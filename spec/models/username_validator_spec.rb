@@ -467,7 +467,6 @@ RSpec.describe UsernameValidator do
       validator = UsernameValidator.new(oversized)
 
       expect(validator.valid_format?).to eq(false)
-      expect(validator.valid_format?).to eq(false)
       expect(validator.errors).to eq(
         [I18n.t(:"user.username.long", count: User.username_length.end)],
       )

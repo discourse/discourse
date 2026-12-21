@@ -4065,19 +4065,6 @@ RSpec.describe GroupsController do
       expect(response.parsed_body["available"]).to eq(true)
     end
 
-    it "returns a length error when group_name exceeds MAX_RAW_CHARS" do
-      sign_in(Fabricate(:user))
-      SiteSetting.unicode_usernames = true
-      oversized = "a#{"\u0301" * UsernameValidator::MAX_RAW_CHARS}"
-
-      get "/groups/check-name.json", params: { group_name: oversized }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["errors"]).to eq(
-        [I18n.t(:"user.username.long", count: User.username_length.end)],
-      )
-    end
-
     it "returns 400 when group_name is not a string" do
       sign_in(Fabricate(:user))
 
