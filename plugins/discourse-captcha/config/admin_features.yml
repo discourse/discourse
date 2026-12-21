@@ -16,3 +16,4 @@ tabs:
     route_models:
     - discourse-captcha
     plugin: discourse-captcha
+settings_tab: security/captcha

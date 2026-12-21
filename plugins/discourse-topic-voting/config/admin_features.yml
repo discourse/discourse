@@ -1,5 +1,7 @@
 # This plugin's features and tabs in the admin navigation, read by
 # Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: topic-voting/settings
 features:
 - section: spaces
   after: boards

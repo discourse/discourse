@@ -7,3 +7,4 @@ tabs:
   tab:
     id: polls
     toggle_setting: poll_enabled
+settings_tab: composer/polls

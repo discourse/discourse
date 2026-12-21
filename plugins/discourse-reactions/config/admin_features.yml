@@ -7,3 +7,4 @@ tabs:
   tab:
     id: reactions
     toggle_setting: discourse_reactions_enabled
+settings_tab: emoji-and-reactions/reactions

@@ -7,3 +7,4 @@ tabs:
   tab:
     id: apple
     toggle_setting: sign_in_with_apple_enabled
+settings_tab: social-login/apple

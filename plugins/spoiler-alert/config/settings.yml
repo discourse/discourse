@@ -2,4 +2,4 @@ plugins:
   spoiler_enabled:
     default: true
     client: true
-    admin_tab: composer/formatting
+    admin_level: advanced

@@ -7,3 +7,4 @@ tabs:
   tab:
     id: amazon
     toggle_setting: enable_login_with_amazon
+settings_tab: social-login/amazon

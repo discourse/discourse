@@ -2,74 +2,64 @@ discourse_affiliate:
   affiliate_enabled:
     default: false
     client: true
-    admin_tab: affiliate/settings
-    admin_level: common
   affiliate_amazon_ca:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_cn:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_co_jp:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_co_uk:
     default: ""
     client: true
-    admin_tab: affiliate/settings
-    admin_level: common
   affiliate_amazon_com:
     default: ""
     client: true
-    admin_tab: affiliate/settings
-    admin_level: common
   affiliate_amazon_com_au:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_com_br:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_com_mx:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_de:
     default: ""
     client: true
-    admin_tab: affiliate/settings
-    admin_level: common
   affiliate_amazon_es:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_fr:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_in:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_it:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_nl:
     default: ""
     client: true
-    admin_tab: affiliate/settings
+    admin_level: advanced
   affiliate_amazon_eu:
     default: ""
     client: true
-    admin_tab: affiliate/settings
-    admin_level: common
   affiliate_ldlc_com:
     default: ""
     client: true
     regex: "^[a-zA-Z0-9]+$"
-    admin_tab: affiliate/settings
+    admin_level: advanced

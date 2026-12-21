@@ -7,3 +7,4 @@ tabs:
   tab:
     id: microsoft
     toggle_setting: microsoft_auth_enabled
+settings_tab: social-login/microsoft

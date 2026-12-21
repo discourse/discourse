@@ -7,3 +7,4 @@ tabs:
   tab:
     id: lti
     toggle_setting: lti_enabled
+settings_tab: single-sign-on/lti

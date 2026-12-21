@@ -2,12 +2,8 @@ documentation:
   documentation_enabled:
     default: false
     client: true
-    admin_tab: documentation/settings
-    admin_level: common
   documentation_docs_legacy_enabled:
     default: false
-    admin_tab: documentation/settings
-    admin_level: common
   documentation_simple_mode:
     default: false
     hidden: true
@@ -31,5 +27,3 @@ documentation:
   documentation_homepage:
     default: ""
     client: true
-    admin_tab: documentation/settings
-    admin_level: common
