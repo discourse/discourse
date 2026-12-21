@@ -16,5 +16,6 @@ features:
     route: adminPlugins.show.automation
     route_models:
     - automation
+    settings_page: true
     plugin: automation
   - id: settings

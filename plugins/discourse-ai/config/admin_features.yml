@@ -48,6 +48,7 @@ features:
     - adminPlugins.show.discourse-ai-llms
     - adminPlugins.show.discourse-ai-embeddings
     - adminPlugins.show.discourse-ai-decision-models
+    settings_page: true
     plugin: discourse-ai
   - id: credentials
     route: adminPlugins.show.discourse-ai-secrets
@@ -68,6 +69,7 @@ features:
     route: adminPlugins.show.discourse-ai-logs
     route_models:
     - discourse-ai
+    settings_page: true
     plugin: discourse-ai
   - id: settings
 - section: ai
