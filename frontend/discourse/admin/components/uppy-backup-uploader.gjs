@@ -15,7 +15,7 @@ export default class UppyBackupUploader extends Component {
   <template>
     <span>
       <label
-        class="btn btn-small btn-primary admin-backups-upload"
+        class="btn btn-small btn-default admin-backups-upload"
         disabled={{@uppyUpload.uploading}}
         title={{i18n "admin.backups.upload.title"}}
         ...attributes
