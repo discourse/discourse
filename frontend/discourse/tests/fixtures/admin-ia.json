@@ -157,6 +157,7 @@
     },
     {
       "id": "workflows",
+      "stats": true,
       "entries": [
         {
           "section": "workflows",

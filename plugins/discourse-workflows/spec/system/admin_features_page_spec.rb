@@ -13,6 +13,7 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
     visit("/admin/features/workflows")
 
     expect(page).to have_css(".d-page-header__title", exact_text: "Workflows")
+    expect(page).to have_css(".admin-feature-page-stats", text: "Last 7 days")
     parts =
       page
         .all(".admin-feature-list__section", count: 3)

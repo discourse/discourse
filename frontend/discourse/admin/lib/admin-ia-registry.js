@@ -215,7 +215,12 @@ export function findAdminIaPage(id, user = { admin: true }) {
       adminIaCoreSections().find((s) => s.id === id)
     );
     const parts = adminIaGroupParts(group, sections);
-    return { ...own, items, parts: group.entries.length > 1 ? parts : [] };
+    return {
+      ...own,
+      items,
+      parts: group.entries.length > 1 ? parts : [],
+      stats: group.stats,
+    };
   }
   // A group without cards (no plugin adds any) is its section's empty page.
   return sections.find((section) => section.id === id);

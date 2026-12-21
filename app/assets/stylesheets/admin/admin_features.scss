@@ -565,6 +565,19 @@
   margin-bottom: var(--space-4);
 }
 
+.admin-feature-page-stats {
+  // Holds the row's place, so the cards don't jump when it arrives.
+  &.--loading {
+    min-height: 7rem;
+  }
+
+  .d-stat-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+}
+
 .admin-feature-overview {
   &__error {
     display: flex;

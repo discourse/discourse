@@ -1,4 +1,11 @@
 en:
+  admin_feature_summaries:
+    workflows:
+      last_7_days: "Last 7 days"
+      executions: "Executions"
+      failed: "Failed"
+      failure_rate: "Failure rate"
+      average_duration: "Average duration"
   activerecord:
     errors:
       models:

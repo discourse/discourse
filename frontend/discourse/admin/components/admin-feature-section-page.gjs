@@ -1,4 +1,5 @@
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
+import AdminFeaturePageStats from "discourse/admin/components/admin-feature-page-stats";
 import AdminFeatureSectionGrid from "discourse/admin/components/admin-feature-section-grid";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
@@ -24,6 +25,9 @@ const AdminFeatureSectionPage = <template>
   </DPageHeader>
 
   <div class="admin-feature-list --section">
+    {{#if @page.stats}}
+      <AdminFeaturePageStats @page={{@page.id}} />
+    {{/if}}
     {{#if @page.parts.length}}
       {{#each @page.parts as |part|}}
         <section

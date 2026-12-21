@@ -87,7 +87,10 @@ groups:
     entries:
       - section: site
   # A page of a plugin's own sections (its `sections:`), hidden without it.
+  # `stats`: the numbers of the summary registered under the page's id
+  # (AdminFeatureSummaries) show above its cards.
   - id: workflows
+    stats: true
     entries:
       - section: workflows
         heading: build
