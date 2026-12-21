@@ -52,21 +52,16 @@ export default class AdminFeatureTab extends Component {
     return this.form?.embedsPage ? null : this.form?.component;
   }
 
-  // The feature's and the tab's on/off switches already edit their setting
-  // (and save at once), so the list leaves it out.
   get common() {
     if (this.form?.ownsSettings) {
       return [];
     }
-    const toggles = [toggleSettingFor(this.args.item?.id), this.toggleSetting];
-    return (this.args.settings.common ?? []).filter(
-      (name) => !toggles.includes(name)
-    );
+    return this.#withoutToggles(this.args.settings.common);
   }
 
   // A simple form also shows the settings placed on the tab's form.
   get formNames() {
-    return [...this.common, ...(this.args.settings.form ?? [])];
+    return [...this.common, ...this.#withoutToggles(this.args.settings.form)];
   }
 
   // Under an embedded page, an untitled card wouldn't say whose settings
@@ -101,6 +96,13 @@ export default class AdminFeatureTab extends Component {
         !this.embeddedPage &&
         Boolean(this.args.tab.route || this.args.tab.href))
     );
+  }
+
+  // The feature's and the tab's on/off switches already edit their setting
+  // (and save at once), so the lists leave it out.
+  #withoutToggles(names) {
+    const toggles = [toggleSettingFor(this.args.item?.id), this.toggleSetting];
+    return (names ?? []).filter((name) => !toggles.includes(name));
   }
 
   <template>

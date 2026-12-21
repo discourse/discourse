@@ -198,6 +198,24 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom("[data-name='discord_client_id']").exists();
   });
 
+  test("leaves out the switch's setting when it's placed on the form too", async function (assert) {
+    const item = { id: "badges" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
+    const settings = {
+      common: ["max_favorite_badges"],
+      form: ["enable_badges"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom("[data-name='enable_badges']").doesNotExist();
+    assert.dom("[data-name='max_favorite_badges']").exists();
+  });
+
   test("a stub tab says it's coming soon", async function (assert) {
     const item = { id: "invites", icon: "paper-plane", description: "Invite" };
     const tab = { id: "invites", name: "Invites", stub: true };
