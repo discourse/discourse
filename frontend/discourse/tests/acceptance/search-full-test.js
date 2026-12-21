@@ -887,6 +887,9 @@ acceptance("Search - Full Page", function (needs) {
   });
 
   test("removing several tags also resets the all tags option", async function (assert) {
+    pretender.get("/search", (request) =>
+      response({ grouped_search_result: { term: request.queryParams.q } })
+    );
     await visit("/search?q=none%20tags%3Amonkey%2Bgazelle&expanded=true");
 
     const tagSelector = selectKit("#search-with-tags");
@@ -937,6 +940,9 @@ acceptance("Search - Full Page", function (needs) {
   });
 
   test("deselecting all tags through the picker preserves other filters and resets the all tags option", async function (assert) {
+    pretender.get("/search", (request) =>
+      response({ grouped_search_result: { term: request.queryParams.q } })
+    );
     await visit(
       "/search?q=none%20status%3Aopen%20tags%3Amonkey%2Bgazelle&expanded=true"
     );

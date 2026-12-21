@@ -119,6 +119,13 @@ export function addAdvancedSearchOptions(options) {
   _extraOptions.push(options);
 }
 
+function termBlocks(term, regexPrefix) {
+  const blocks = escapeExpression(term).match(REGEXP_BLOCKS) ?? [];
+  return blocks.filter(
+    (block) => block.length !== 0 && block.search(regexPrefix) !== -1
+  );
+}
+
 export default class SearchAdvancedOptions extends Component {
   @service appEvents;
   @service currentUser;
@@ -137,7 +144,6 @@ export default class SearchAdvancedOptions extends Component {
     `status:(${this.statusOptions.map((status) => status.value).join("|")})`,
     "i"
   );
-  #submitted = { count: 0 };
 
   #collapseFilters = () => {
     this.isExpanded = false;
@@ -167,61 +173,22 @@ export default class SearchAdvancedOptions extends Component {
   // Rebuilt from the search term, so editing the term resets the fields
   @cached
   get searchedTerms() {
-    const [tagsBlock] = this.siteSettings.tagging_enabled
-      ? this.filterBlocks(REGEXP_TAGS_PREFIX)
-      : [];
-    const allTags = !!tagsBlock?.includes("+");
-    const [timeBlock] = this.filterBlocks(REGEXP_POST_TIME_PREFIX);
-
+    const terms = this.#parseTerm(this.searchTerm);
     return trackedObject({
-      username: this.#valueFromTerm(REGEXP_USERNAME_PREFIX),
-      category: this.#categoryFromTerm(),
-      tags:
-        tagsBlock
-          ?.replace(REGEXP_TAGS_REPLACE, "")
-          .split(allTags ? "+" : ",") ?? null,
-      in: this.#inFiltersFromTerm(),
-      special: trackedObject({ all_tags: allTags }),
-      status: this.#valueFromTerm(REGEXP_STATUS_PREFIX, this.#statusMatch),
-      min_posts: this.#valueFromTerm(REGEXP_MIN_POSTS_PREFIX),
-      max_posts: this.#valueFromTerm(REGEXP_MAX_POSTS_PREFIX),
-      min_views: this.#valueFromTerm(REGEXP_MIN_VIEWS_PREFIX),
-      max_views: this.#valueFromTerm(REGEXP_MAX_VIEWS_PREFIX),
-      time: trackedObject({
-        when:
-          timeBlock?.match(REGEXP_POST_TIME_WHEN)[0].toLowerCase() ?? "before",
-        days: timeBlock?.replace(REGEXP_POST_TIME_PREFIX, "") ?? null,
-      }),
+      ...terms,
+      special: trackedObject(terms.special),
+      time: trackedObject(terms.time),
     });
   }
 
-  get activeFilterCount() {
-    const t = this.searchedTerms;
-    return [
-      t.username,
-      t.category?.id,
-      t.tags?.length,
-      t.in?.length,
-      t.special.all_tags,
-      t.status,
-      t.min_posts,
-      t.max_posts,
-      t.min_views,
-      t.max_views,
-      t.time.days,
-    ].filter(Boolean).length;
-  }
-
-  // The filters of the shown results, lowered as they are removed until the next search
+  // Filters of the shown results that are still set
+  @cached
   get submittedFilterCount() {
-    const { model } = this.args;
-    let count = this.activeFilterCount;
-    if (model === this.#submitted.model) {
-      count = Math.min(this.#submitted.count, count);
-    }
-    // eslint-disable-next-line ember/no-side-effects
-    this.#submitted = { model, count };
-    return count;
+    const active = this.#filters(this.searchedTerms);
+    const submitted = this.#parseTerm(
+      this.args.model?.grouped_search_result?.term
+    );
+    return this.#filters(submitted).filter((f) => active.includes(f)).length;
   }
 
   get showAllTagsCheckbox() {
@@ -243,11 +210,7 @@ export default class SearchAdvancedOptions extends Component {
   }
 
   filterBlocks(regexPrefix) {
-    const searchTerm = escapeExpression(this.searchTerm);
-    const blocks = searchTerm.match(REGEXP_BLOCKS) ?? [];
-    return blocks.filter(
-      (block) => block.length !== 0 && block.search(regexPrefix) !== -1
-    );
+    return termBlocks(this.searchTerm, regexPrefix);
   }
 
   @action
@@ -340,13 +303,57 @@ export default class SearchAdvancedOptions extends Component {
     this.args.onToggleFilters?.(this.isExpanded);
   }
 
-  #valueFromTerm(replaceRegEx, matchRegEx = replaceRegEx) {
-    const [block] = this.filterBlocks(matchRegEx);
-    return block?.replace(replaceRegEx, "").toLowerCase() || null;
+  #parseTerm(term) {
+    const [tagsBlock] = this.siteSettings.tagging_enabled
+      ? termBlocks(term, REGEXP_TAGS_PREFIX)
+      : [];
+    const allTags = !!tagsBlock?.includes("+");
+    const [timeBlock] = termBlocks(term, REGEXP_POST_TIME_PREFIX);
+    const value = (replaceRegEx, matchRegEx = replaceRegEx) => {
+      const [block] = termBlocks(term, matchRegEx);
+      return block?.replace(replaceRegEx, "").toLowerCase() || null;
+    };
+
+    return {
+      username: value(REGEXP_USERNAME_PREFIX),
+      category: this.#categoryFromTerm(term),
+      tags:
+        tagsBlock
+          ?.replace(REGEXP_TAGS_REPLACE, "")
+          .split(allTags ? "+" : ",") ?? null,
+      in: this.#inFiltersFromTerm(term),
+      special: { all_tags: allTags },
+      status: value(REGEXP_STATUS_PREFIX, this.#statusMatch),
+      min_posts: value(REGEXP_MIN_POSTS_PREFIX),
+      max_posts: value(REGEXP_MAX_POSTS_PREFIX),
+      min_views: value(REGEXP_MIN_VIEWS_PREFIX),
+      max_views: value(REGEXP_MAX_VIEWS_PREFIX),
+      time: {
+        when:
+          timeBlock?.match(REGEXP_POST_TIME_WHEN)[0].toLowerCase() ?? "before",
+        days: timeBlock?.replace(REGEXP_POST_TIME_PREFIX, "") ?? null,
+      },
+    };
   }
 
-  #categoryFromTerm() {
-    const [block] = this.filterBlocks(REGEXP_CATEGORY_PREFIX);
+  #filters(t) {
+    return [
+      t.username && `username:${t.username}`,
+      t.category && `category:${t.category.id}`,
+      t.tags?.length && `tags:${t.tags.join(t.special.all_tags ? "+" : ",")}`,
+      t.in?.length && `in:${t.in}`,
+      t.special.all_tags && "all_tags",
+      t.status && `status:${t.status}`,
+      t.min_posts && `min_posts:${t.min_posts}`,
+      t.max_posts && `max_posts:${t.max_posts}`,
+      t.min_views && `min_views:${t.min_views}`,
+      t.max_views && `max_views:${t.max_views}`,
+      t.time.days && `time:${t.time.when}:${t.time.days}`,
+    ].filter(Boolean);
+  }
+
+  #categoryFromTerm(term) {
+    const [block] = termBlocks(term, REGEXP_CATEGORY_PREFIX);
     if (!block) {
       return null;
     }
@@ -373,11 +380,11 @@ export default class SearchAdvancedOptions extends Component {
     );
   }
 
-  #inFiltersFromTerm() {
+  #inFiltersFromTerm(term) {
     const validValues = this.inOptions.map((option) => option.value);
     const selectedFilters = [];
 
-    for (const block of this.filterBlocks(REGEXP_IN_PREFIX)) {
+    for (const block of termBlocks(term, REGEXP_IN_PREFIX)) {
       let value = block.replace(REGEXP_IN_PREFIX, "").toLowerCase();
       // "in:personal" is an alias for "messages"
       if (value === "personal") {
