@@ -1,0 +1,25 @@
+# Its settings sit on Foo › Settings, at `common` unless settings.yml says otherwise.
+settings_tab: foo/settings
+features:
+- section: community
+  item:
+    id: foo
+    icon: bolt
+    toggle_setting: foo_enabled
+  tabs:
+  - id: settings
+    groups:
+    - id: credentials
+      settings:
+      - foo_api_key
+    - id: foo_banner
+      description: admin.foo.banner_description
+      settings:
+      - foo_banner_text
+  - id: reports
+    route: adminPlugins.show.foo-reports
+    route_models:
+    - discourse-foo
+redirects:
+- from: /admin/plugins/discourse-foo/settings
+  to: /admin/features/community/foo/settings

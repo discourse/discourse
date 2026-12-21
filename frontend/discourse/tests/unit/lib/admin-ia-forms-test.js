@@ -3,6 +3,7 @@ import {
   adminIaForm,
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
+import { withPluginApi } from "discourse/lib/plugin-api";
 
 module("Unit | Lib | admin IA forms", function () {
   test("a tab's `groups` make it a simple form with named cards", function (assert) {
@@ -51,6 +52,28 @@ module("Unit | Lib | admin IA forms", function () {
         }
       ).ownsSettings,
       "the provider's page edits its settings"
+    );
+  });
+
+  test("a plugin registers a component for its tab", function (assert) {
+    const FooReports = class {};
+    withPluginApi((api) =>
+      api.registerAdminFeatureTabComponent("foo/reports", FooReports, {
+        embedsPage: true,
+      })
+    );
+    const form = adminIaForm({ id: "foo" }, { id: "reports" });
+
+    assert.strictEqual(form.component, FooReports);
+    assert.true(form.embedsPage);
+    assert.true(
+      showsSimpleForm({ id: "foo" }, { id: "reports" }),
+      "the tab's settings follow the page as a simple form"
+    );
+    assert.strictEqual(
+      adminIaForm({ id: "foo" }, { id: "settings" }),
+      undefined,
+      "other tabs keep the default"
     );
   });
 });

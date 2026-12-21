@@ -51,6 +51,7 @@ import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
 import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
+import { adminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
@@ -393,19 +394,24 @@ const group = ({ id, settings, component, description, required }) => ({
 
 const declaredForms = new Map();
 
-// A tab's simple form as its feature declares it in admin_features.yml:
-// `groups` are its named cards, in order.
+// A tab's form as its feature declares it in admin_features.yml (`groups`: a
+// simple form's named cards, in order) and the component a plugin registered
+// for it (`api.registerAdminFeatureTabComponent`).
 function declaredForm(key, tab) {
+  const registered = adminFeatureTabComponent(key);
   const groups = tab?.groups;
-  if (!groups) {
+  if (!registered && !groups) {
     return;
   }
   const cached = declaredForms.get(key);
-  if (cached?.groups === groups) {
+  if (cached && cached.registered === registered && cached.groups === groups) {
     return cached.form;
   }
-  const form = { simpleForm: true, groups: groups.map(group) };
-  declaredForms.set(key, { groups, form });
+  const form = {
+    ...(groups && { simpleForm: true, groups: groups.map(group) }),
+    ...registered,
+  };
+  declaredForms.set(key, { registered, groups, form });
   return form;
 }
 
@@ -430,7 +436,8 @@ export function showsSimpleForm(item, tab) {
  * the tab's controller); `embedsPage` says it renders in place. Overview
  * tabs (`overview: true` in the registry) show the feature's summary, and a
  * login provider's tab its page's settings. A tab that declares `groups`
- * (admin_features.yml) is a simple form with those named cards.
+ * (admin_features.yml) is a simple form with those named cards, and a
+ * plugin's tab can render a component it registered.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
