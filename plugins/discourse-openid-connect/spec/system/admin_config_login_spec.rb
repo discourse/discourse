@@ -28,4 +28,36 @@ describe "Admin Config Login and Authentication OIDC tab" do
 
     expect(page).to have_current_path("/admin/config/login-and-authentication/oidc")
   end
+
+  describe "in the Login and authentication › Single sign-on › OpenID Connect tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "edits the settings as a simple form, and today's URL opens the tab" do
+      admin_login_page.visit("oidc")
+
+      expect(page).to have_current_path(
+        "/admin/features/login-and-authentication/single-sign-on/openid-connect",
+      )
+      expect(page).to have_no_css(".admin-feature-tab__page")
+      expect(page).to have_css(
+        ".admin-settings-form [data-group='provider'] .admin-config-area-card__title",
+        text: "Provider",
+      )
+      expect(page).to have_css(
+        ".admin-settings-form [data-group='provider'] [data-name='openid_connect_discovery_document']",
+      )
+      expect(page).to have_css(
+        ".admin-settings-form [data-group='credentials'] .admin-config-area-card__title",
+        text: "Credentials",
+      )
+
+      find(
+        ".admin-settings-form [data-group='credentials'] input[name='openid_connect_client_id']",
+      ).fill_in(with: "my-client")
+      find(".d-floating-control-bar .btn-primary").click
+
+      expect(page).to have_no_css(".d-floating-control-bar")
+      expect(SiteSetting.openid_connect_client_id).to eq("my-client")
+    end
+  end
 end
