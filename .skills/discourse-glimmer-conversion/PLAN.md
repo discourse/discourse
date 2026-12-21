@@ -43,8 +43,13 @@ substantial test changes, or edits to a call site another member of the batch al
 A hierarchy converts together and counts as one member. Group ui-kit conversions when they
 can share a TypeScript review.
 
-Before the first push, get one independent review of the final diff from a fresh agent that
-has the code but not your conclusions.
+Before every push, the first and each review round, run these on the final diff in order:
+
+1. `/simplify` through the Skill tool, not agents you launch yourself, and apply its fixes.
+2. A test cleanup pass that follows
+   [Keep tests minimal](references/consumers-and-tests.md#keep-tests-minimal).
+3. Before the first push, one independent review from a fresh agent that has the code but
+   not your conclusions.
 
 Before opening or updating a batch PR, re-run the external sweep for every member on the
 final diff and lead the reply with the batch's breakages outside core, one per file with

@@ -126,6 +126,8 @@ you report against the classic behavior and describe any fix separately.
   and `.gjs`, so the entry silently goes dead. A file that stays `.js` or `.gjs` keeps its
   entry. After any rename or line shift, grep configs and `docs/` for the old path,
   including line-anchored links.
+- Before every push, run `/simplify` and a test cleanup pass, in the order and with the rules
+  in [Batch and open a PR](PLAN.md#batch-and-open-a-pr).
 
 ## Report
 

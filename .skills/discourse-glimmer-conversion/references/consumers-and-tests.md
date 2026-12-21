@@ -112,6 +112,21 @@ await click(".emoji-picker .emoji[title='mega']");
 assert.strictEqual(status.emoji, "mega", "writes the picked emoji to the status object");
 ```
 
+### Keep tests minimal
+
+Write the tests against the classic component first, then cut them down before pushing:
+
+- For each new test or assertion, search the existing suites for the same behavior: the
+  component's integration test, acceptance tests named for the caller's page, and the tests
+  of plugins that extend it. Drop what is already covered.
+- Prefer a line or two in an existing test that already reaches the state over a new test.
+  In `search-advanced-options` the badge and post-time checks joined existing acceptance
+  tests; only the outlet contract, which needs an inline template, got a new file.
+- Assert each behavior once. Drop a second assertion that observes the same state through
+  another element.
+- Re-run the negative controls after cutting: each kept assertion must still fail without
+  the change it pins.
+
 ### Traps when writing them
 
 - One test per redesigned two-way binding (callback fires, arg is not mutated). Render the
