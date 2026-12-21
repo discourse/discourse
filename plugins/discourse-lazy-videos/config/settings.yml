@@ -2,7 +2,6 @@ plugins:
   lazy_videos_enabled:
     default: true
     client: true
-    admin_level: advanced
   lazy_youtube_enabled:
     default: true
     client: true

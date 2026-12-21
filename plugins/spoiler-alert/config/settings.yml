@@ -2,4 +2,3 @@ plugins:
   spoiler_enabled:
     default: true
     client: true
-    admin_level: advanced

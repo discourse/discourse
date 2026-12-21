@@ -2,7 +2,6 @@ discourse_math:
   discourse_math_enabled:
     default: false
     client: true
-    admin_level: advanced
   discourse_math_provider:
     default: "mathjax"
     client: true

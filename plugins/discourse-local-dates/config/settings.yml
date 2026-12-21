@@ -12,7 +12,6 @@ plugins:
     default: true
     client: true
     area: "localization"
-    admin_level: advanced
   discourse_local_dates_default_formats:
     default: "LLL|LTS|LL|LLLL"
     client: true
