@@ -293,9 +293,10 @@ class UsersController < ApplicationController
 
   def username
     params.require(:new_username)
+    raise Discourse::InvalidParameters.new(:new_username) if !params[:new_username].is_a?(String)
 
     # Fast fail for usernames exceeding hardcoded max length
-    if params[:new_username].length > UsernameValidator::MAX_CHARS * 3
+    if params[:new_username].length > UsernameValidator::MAX_RAW_CHARS
       return render_json_error(I18n.t("user.username.long", count: SiteSetting.max_username_length))
     end
 
@@ -657,7 +658,11 @@ class UsersController < ApplicationController
       params.require(:username) if !params[:email].present?
       return render(json: success_json)
     end
-    username = params[:username]&.unicode_normalize
+    raise Discourse::InvalidParameters.new(:username) if !params[:username].is_a?(String)
+    if UsernameValidator.oversized_raw_length?(params[:username])
+      return render(json: { errors: [UsernameValidator.length_error] })
+    end
+    username = params[:username].unicode_normalize
 
     target_user = user_from_params_or_current_user
 
@@ -752,6 +757,7 @@ class UsersController < ApplicationController
 
     params.require(:email)
     params.require(:username)
+    raise Discourse::InvalidParameters.new(:username) if !params[:username].is_a?(String)
     params.require(:invite_code) if SiteSetting.require_invite_code
     params.permit(:user_fields)
     params.permit(:external_ids)
@@ -767,7 +773,7 @@ class UsersController < ApplicationController
       return fail_with("login.password_too_long")
     end
 
-    if params[:username].length > UsernameValidator::MAX_CHARS * 3
+    if params[:username].length > UsernameValidator::MAX_RAW_CHARS
       message =
         User.new.errors.full_message(
           :username,
