@@ -181,16 +181,57 @@ module DiscourseTagging
               h
             end
 
-        missing_parent_tag_ids =
-          parent_tags_map
-            .flat_map do |_, parent_tag_ids|
-              (tag_ids & parent_tag_ids).size == 0 ? parent_tag_ids : []
+        missing_parents_by_child =
+          parent_tags_map.reject { |_, parent_tag_ids| (tag_ids & parent_tag_ids).any? }
+
+        if missing_parents_by_child.present?
+          candidate_parent_ids = missing_parents_by_child.values.flatten.uniq
+          allowed_parent_ids =
+            if guardian.is_admin?
+              candidate_parent_ids
+            else
+              candidate_tags = Tag.where(id: candidate_parent_ids).to_a
+              visible_ids =
+                visible_tags(guardian).where(id: candidate_parent_ids).pluck(:id).to_set
+              restricted_to = restricted_category_ids_by_tag_name(candidate_tags.map(&:name))
+
+              candidate_tags.filter_map do |tag|
+                next tag.id if old_tag_names.include?(tag.name)
+                next if visible_ids.exclude?(tag.id)
+                next if readonly_tags.include?(tag.name)
+                if restricted_to.key?(tag.name) &&
+                     (category.blank? || !restricted_to[tag.name].include?(category.id))
+                  next
+                end
+                tag.id
+              end
             end
-            .uniq
 
-        missing_parent_tags = Tag.where(id: missing_parent_tag_ids).all
+          tags_by_id = tags.index_by(&:id)
+          blocked_children =
+            missing_parents_by_child.filter_map do |child_id, parent_tag_ids|
+              tag = tags_by_id[child_id]
+              next if tag.nil? || old_tag_names.include?(tag.name)
+              tag.name if (parent_tag_ids & allowed_parent_ids).empty?
+            end
 
-        tags = tags + missing_parent_tags unless missing_parent_tags.empty?
+          if blocked_children.present?
+            visible_blocked =
+              filter_visible(Tag.where(name: blocked_children), guardian).pluck(:name)
+            msg =
+              if visible_blocked.size == blocked_children.size
+                I18n.t("tags.restricted_tag_disallowed", tag: blocked_children.join(" "))
+              else
+                I18n.t("tags.forbidden.invalid", count: blocked_children.size)
+              end
+            topic.errors.add(:base, msg)
+            return false
+          end
+
+          missing_parent_tag_ids = candidate_parent_ids & allowed_parent_ids
+          missing_parent_tags = Tag.where(id: missing_parent_tag_ids).all
+          tags = tags + missing_parent_tags unless missing_parent_tags.empty?
+        end
 
         parent_tag_conflicts =
           filter_tags_violating_one_tag_from_group_per_topic(
