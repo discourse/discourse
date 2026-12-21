@@ -190,11 +190,11 @@ describe "Admin new navigation" do
   end
 
   it "keeps history and favorites per admin" do
-    visit "/admin/features/fonts/fonts"
+    visit "/admin/features/logo/mobile"
     find(".admin-feature-favorite").click
     visit "/admin/history"
 
-    expect(page).to have_css(".admin-history__pages", text: "Branding › Fonts")
+    expect(page).to have_css(".admin-history__pages", text: "Logo › Mobile")
     expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")
   end
 
