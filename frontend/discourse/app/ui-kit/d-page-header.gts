@@ -23,7 +23,7 @@ import {
 } from "discourse/ui-kit/d-page-action-button";
 import { i18n } from "discourse-i18n";
 
-const HEADLESS_ACTIONS = ["new", "edit"];
+export const HEADLESS_ACTIONS = ["new", "edit"];
 
 interface DPageHeaderSignature {
   Args: {

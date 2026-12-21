@@ -11,6 +11,23 @@ RSpec.describe "Admin AI agent configuration" do
 
   before { sign_in(admin) }
 
+  it "shows the feature's breadcrumbs on an agent's page in the new admin navigation" do
+    SiteSetting.admin_new_navigation = true
+    agent_editor_page.visit_edit(Fabricate(:ai_agent))
+
+    expect(page).to have_css(".admin-detail-page__breadcrumbs .d-breadcrumbs__item")
+    expect(all(".admin-detail-page__breadcrumbs .d-breadcrumbs__item").map(&:text)).to eq(
+      %w[Admin AI Bot Agents],
+    )
+  end
+
+  it "shows no feature breadcrumbs on an agent's page while the new admin navigation is off" do
+    agent_editor_page.visit_edit(Fabricate(:ai_agent))
+
+    expect(page).to have_css(".ai-agent-editor")
+    expect(page).to have_no_css(".admin-detail-page__breadcrumbs")
+  end
+
   it "shows the post illustrator's automatic tools instead of a stored selection" do
     image_tool =
       Fabricate(
