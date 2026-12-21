@@ -173,6 +173,26 @@ module HasCustomFields
       end
     end
 
+    def preload_all_custom_fields(objects)
+      return if objects.blank?
+
+      map = objects.index_by(&:id)
+      grouped = Hash.new { |hash, key| hash[key] = ActiveSupport::HashWithIndifferentAccess.new }
+      fk = :"#{name.underscore}_id"
+
+      "#{name}CustomField"
+        .constantize
+        .where(fk => map.keys)
+        .order(:id)
+        .pluck(fk, :name, :value)
+        .each { |id, key, value| append_custom_field(grouped[id], key, value) }
+
+      map.each do |id, obj|
+        obj.instance_variable_set(:@custom_fields_orig, grouped[id])
+        obj.instance_variable_set(:@custom_fields, grouped[id].deep_dup)
+      end
+    end
+
     private
 
     def custom_field_meta_data

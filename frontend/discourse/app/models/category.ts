@@ -253,9 +253,6 @@ export default interface Category extends CategoryFields {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export default class Category extends RestModel {
-  // Keep in sync with CategoriesController::MAX_CATEGORIES_LIMIT
-  static MAX_FIND_IDS = 25;
-
   // Sort subcategories directly under parents
   static sortCategories<
     T extends Pick<CategoryFields, "id" | "parent_category_id">,
@@ -375,23 +372,6 @@ export default class Category extends RestModel {
     const loadedCategoryIds = Site.current().loadedCategoryIds || new Set();
     // Only parsed numeric ids are loaded, so a string id never matches.
     return ids.every((id) => loadedCategoryIds.has(id as number));
-  }
-
-  static mergePendingCategoryIds(
-    existingIds: number[] | undefined,
-    selectedIds: number[]
-  ): number[] {
-    if (!Site.current().lazy_load_categories || !existingIds?.length) {
-      return selectedIds;
-    }
-
-    const unresolvedIds = existingIds.filter(
-      (id) =>
-        !this.findById(id) &&
-        !this.hasAsyncFoundAll([id]) &&
-        !selectedIds.includes(id)
-    );
-    return [...unresolvedIds, ...selectedIds];
   }
 
   static async asyncFindByIds(
@@ -1366,32 +1346,21 @@ export default class Category extends RestModel {
 }
 
 const categoryMultiCache = new MultiCache(async (ids: number[]) => {
-  const batches: number[][] = [];
-
-  for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
-    batches.push(ids.slice(i, i + Category.MAX_FIND_IDS));
-  }
-
-  const results = await Promise.all(
-    batches.map(async (batchIds) => {
-      try {
-        const { categories } = await ajax<{ categories: CategoryFields[] }>(
-          "/categories/find",
-          {
-            data: { ids: batchIds },
-          }
-        );
-        return categories;
-      } catch (error) {
-        if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
-          return [];
-        }
-        throw error;
+  try {
+    const { categories } = await ajax<{ categories: CategoryFields[] }>(
+      "/categories/find",
+      {
+        data: { ids },
       }
-    })
-  );
+    );
+    return new Map(categories.map((category) => [category.id, category]));
+  } catch (error) {
+    if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
+      return new Map();
+    }
 
-  return new Map(results.flat().map((category) => [category.id, category]));
+    throw error;
+  }
 });
 
 export function resetCategoryCache() {

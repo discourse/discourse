@@ -33,7 +33,7 @@ class CategoriesController < ApplicationController
   SYMMETRICAL_CATEGORIES_TO_TOPICS_FACTOR = 1.5
   MIN_CATEGORIES_TOPICS = 5
   MAX_CATEGORIES_TOPICS = 100
-  MAX_CATEGORIES_LIMIT = 25 # Keep in sync with Category.MAX_FIND_IDS
+  MAX_CATEGORIES_LIMIT = 25
   MAX_CATEGORY_SEARCH_TERM_LENGTH = 250
   MAX_CATEGORY_SEARCH_WORDS = 25
   MAX_CATEGORY_SEARCH_IDS = 5_000
@@ -417,12 +417,7 @@ class CategoriesController < ApplicationController
     serializer = params[:include_permissions] ? CategorySerializer : SiteCategorySerializer
 
     if params[:ids].present?
-      ids = Array.wrap(params[:ids])
-      if ids.length > MAX_CATEGORIES_LIMIT ||
-           !ids.all? { |id| id.is_a?(String) || id.is_a?(Integer) }
-        raise Discourse::InvalidParameters.new(:ids)
-      end
-      categories = Category.secured(guardian).where(id: ids)
+      categories = Category.secured(guardian).where(id: params[:ids]).to_a
     elsif params[:slug_path].present?
       category = Category.find_by_slug_path(params[:slug_path].split("/"))
       raise Discourse::NotFound if category.blank?
@@ -441,11 +436,11 @@ class CategoriesController < ApplicationController
 
     raise Discourse::NotFound if categories.blank?
 
-    Category.preload_user_fields!(guardian, categories)
-
-    if serializer == SiteCategorySerializer && Site.preloaded_category_custom_fields.present?
-      Category.preload_custom_fields(categories, Site.preloaded_category_custom_fields)
-    end
+    Category::Action::EagerLoadAssociations.call(
+      categories:,
+      guardian:,
+      include_permissions: serializer == CategorySerializer,
+    )
 
     render_serialized(categories, serializer, root: :categories, scope: guardian)
   end

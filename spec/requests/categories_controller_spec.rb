@@ -2352,26 +2352,50 @@ RSpec.describe CategoriesController do
         expect(response.status).to eq(404)
       end
 
-      it "returns 400 when ids exceeds MAX_CATEGORIES_LIMIT" do
-        ids = 3.times.map { |index| Fabricate(:category, name: "Find capped #{index}").id }
+      it "does not perform N+1 queries when finding multiple categories" do
+        form_template = Fabricate(:form_template)
+        categories =
+          3.times.map do |index|
+            Fabricate(:category, name: "Find perf #{index}", form_template_ids: [form_template.id])
+          end
+        ids = categories.map(&:id)
 
-        stub_const(CategoriesController, "MAX_CATEGORIES_LIMIT", 2) do
-          get "/categories/find.json", params: { ids: ids }
-        end
+        get "/categories/find.json", params: { ids: [ids.first] }
+        single_queries =
+          track_sql_queries { get "/categories/find.json", params: { ids: [ids.first] } }
+        multi_queries = track_sql_queries { get "/categories/find.json", params: { ids: ids } }
 
-        expect(response.status).to eq(400)
-        expect(response.parsed_body["error_type"]).to eq("invalid_parameters")
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["categories"].map { |cat| cat["id"] }).to contain_exactly(*ids)
+        expect(multi_queries.length).to eq(single_queries.length)
       end
 
-      it "returns 400 when ids contains non-scalar values" do
-        ids = 3.times.map { |index| Fabricate(:category, name: "Find nested #{index}").id }
+      it "does not perform N+1 queries when including permissions" do
+        categories =
+          3.times.map do |index|
+            cat = Fabricate(:category, name: "Find perms #{index}")
+            cat.upsert_custom_fields("custom_key" => "value_#{index}")
+            cat.topic_posting_review_groups << group
+            cat
+          end
+        ids = categories.map(&:id)
 
-        stub_const(CategoriesController, "MAX_CATEGORIES_LIMIT", 2) do
-          get "/categories/find.json", params: { ids: [ids] }, as: :json
-        end
+        get "/categories/find.json", params: { ids: [ids.first], include_permissions: true }
+        single_queries =
+          track_sql_queries do
+            get "/categories/find.json", params: { ids: [ids.first], include_permissions: true }
+          end
+        multi_queries =
+          track_sql_queries do
+            get "/categories/find.json", params: { ids: ids, include_permissions: true }
+          end
 
-        expect(response.status).to eq(400)
-        expect(response.parsed_body["error_type"]).to eq("invalid_parameters")
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["categories"].map { |cat| cat["id"] }).to contain_exactly(*ids)
+        expect(
+          response.parsed_body["categories"].map { |cat| cat["custom_fields"]["custom_key"] },
+        ).to contain_exactly("value_0", "value_1", "value_2")
+        expect(multi_queries.length).to eq(single_queries.length)
       end
     end
 
