@@ -22,9 +22,10 @@ module DiscourseAi
           ).translate
 
         # Localized excerpts are derived from the translated first post (see
-        # Jobs::ProcessLocalizedCooked), never translated on their own: the post
-        # pipeline already translates that same text. Topic lists and the crawl
-        # view fall back to the source excerpt until one exists.
+        # PostLocalizer and Jobs::ProcessLocalizedCooked), never translated on
+        # their own: the post pipeline already translates that same text. Topic
+        # lists and the crawl view fall back to the source excerpt until one
+        # exists.
         localization =
           TopicLocalization.find_or_initialize_by(topic_id: topic.id, locale: target_locale)
 
