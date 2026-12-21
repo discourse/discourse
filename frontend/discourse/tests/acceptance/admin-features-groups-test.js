@@ -1,9 +1,8 @@
-import { currentURL, fillIn, visit } from "@ember/test-helpers";
+import { currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import groupFixtures from "discourse/tests/fixtures/groups-fixtures";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
-import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const TAB = "/admin/features/members/groups/all-groups";
 
@@ -54,17 +53,17 @@ acceptance("Admin - Groups feature, new navigation on", function (needs) {
     assert.strictEqual(currentURL(), TAB);
     assert.dom(".admin-feature-tab__page").doesNotExist();
     assert
-      .dom(".admin-feature-tab[data-tab-id='all-groups'] .group-box")
+      .dom(
+        ".admin-feature-tab[data-tab-id='all-groups'] .admin-groups-list__row"
+      )
       .exists({ count: 2 });
 
-    await fillIn(".groups-header-filters-name", "disc");
+    await fillIn(".d-filter-controls__input", "disc");
 
     assert.strictEqual(state.requests.at(-1).filter, "disc");
     assert.strictEqual(currentURL(), `${TAB}?filter=disc`);
 
-    const type = selectKit(".groups-header-filters-type");
-    await type.expand();
-    await type.selectRowByValue("automatic");
+    await select(".d-filter-controls__dropdown", "automatic");
 
     assert.strictEqual(state.requests.at(-1).type, "automatic");
     assert.strictEqual(currentURL(), `${TAB}?filter=disc&type=automatic`);
@@ -80,9 +79,7 @@ acceptance("Admin - Groups feature, new navigation on", function (needs) {
     assert.strictEqual(params.type, "automatic");
     assert.strictEqual(params.order, "user_count");
     assert.strictEqual(params.asc, "true");
-    assert
-      .dom(".admin-feature-tab .groups-header-filters-name")
-      .hasValue("disc");
+    assert.dom(".admin-feature-tab .d-filter-controls__input").hasValue("disc");
   });
 
   test("today's groups URL opens the tab with its params", async function (assert) {
@@ -90,6 +87,6 @@ acceptance("Admin - Groups feature, new navigation on", function (needs) {
 
     assert.strictEqual(currentURL(), `${TAB}?filter=disc&type=automatic`);
     assert.strictEqual(state.requests.at(-1).filter, "disc");
-    assert.dom(".admin-feature-tab .group-box").exists();
+    assert.dom(".admin-feature-tab .admin-groups-list__row").exists();
   });
 });

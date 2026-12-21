@@ -2,24 +2,80 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import GroupList from "discourse/components/group-list";
+import { trustHTML } from "@ember/template";
+import AdminList from "discourse/admin/components/admin-list";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
+import { applyQueryParams } from "discourse/lib/url";
+import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DTableHeaderToggle from "discourse/ui-kit/d-table-header-toggle";
+import { i18n } from "discourse-i18n";
+
+const ALL_TYPES = "all";
 
 /**
- * Groups › All groups in its feature tab: today's groups list, with today's
- * `filter` and `type` in the tab's URL, and `order`, `asc` and `username`
- * from the URL passed on as today's route does.
+ * The badges of a group's kind. Each one that is also a type filter on the
+ * server (`GroupDirectoryQuery::TYPE_FILTERS`) carries that type, so
+ * clicking it filters the list the way `?type=` does.
+ */
+export function groupBadges(group) {
+  const badges = [];
+
+  if (group.automatic) {
+    badges.push({ type: "automatic", label: i18n("groups.index.automatic") });
+  } else if (group.public_admission) {
+    badges.push({ type: "public", label: i18n("groups.index.public") });
+  } else {
+    badges.push({ type: "close", label: i18n("groups.index.closed") });
+  }
+
+  if (group.visibility_level > 1) {
+    badges.push({ label: i18n("groups.index.private") });
+  }
+
+  if (group.allow_membership_requests && !group.public_admission) {
+    badges.push({ label: i18n("admin.groups.list.join_requests") });
+  }
+
+  if (group.is_group_owner) {
+    badges.push({ type: "owner", label: i18n("groups.index.is_group_owner") });
+  } else if (group.is_group_user) {
+    badges.push({ type: "my", label: i18n("groups.index.is_group_user") });
+  }
+
+  return badges;
+}
+
+/** The name the groups page shows: full name, else an automatic group's localized name. */
+export function groupDisplayName(group) {
+  return group.full_name || group.display_name || group.name;
+}
+
+/** The group's @name, when the shown name isn't already it. */
+export function groupHandle(group) {
+  return groupDisplayName(group) === group.name ? null : `@${group.name}`;
+}
+
+/**
+ * Groups › All groups in its feature tab: the groups as an admin list, with
+ * search, type and sort in the tab's URL (`filter`, `type`, `order`, `asc`)
+ * and `username` from the URL passed on as today's route does.
  */
 export default class AdminFeatureGroups extends Component {
+  @service currentUser;
+  @service router;
   @service store;
 
   @tracked groups = null;
-  @tracked loading = true;
+  @tracked loading = false;
   @tracked filter = this.args.queryParams?.filter ?? "";
   @tracked type = this.args.queryParams?.type ?? null;
+  @tracked order = this.args.queryParams?.order ?? null;
+  @tracked asc = this.args.queryParams?.asc ?? null;
 
   #sequence = 0;
 
@@ -28,15 +84,35 @@ export default class AdminFeatureGroups extends Component {
     this.load();
   }
 
+  get typeOptions() {
+    return [
+      { value: ALL_TYPES, label: i18n("groups.index.all") },
+      ...(this.groups?.extras?.type_filters ?? []).map((type) => ({
+        value: type,
+        label: i18n(`groups.index.${type}_groups`),
+      })),
+    ];
+  }
+
+  // With a search or type, DFilterControls says there are no results.
+  get isEmpty() {
+    return !this.groups?.content.length && !this.filter && !this.type;
+  }
+
+  get isAscending() {
+    return this.asc === true || this.asc === "true";
+  }
+
   async load() {
     const sequence = ++this.#sequence;
-    const { order, asc, username } = this.args.queryParams ?? {};
+    const { username } = this.args.queryParams ?? {};
+    this.loading = true;
     try {
       const groups = await this.store.findAll("group", {
         filter: this.filter,
         type: this.type,
-        ...(order && { order }),
-        ...(asc && { asc }),
+        ...(this.order && { order: this.order }),
+        ...(this.asc && { asc: this.asc }),
         ...(username && { username }),
       });
       if (sequence === this.#sequence) {
@@ -52,15 +128,61 @@ export default class AdminFeatureGroups extends Component {
   }
 
   @action
-  onTypeChanged(type) {
-    this.type = type;
-    this.args.onChangeQueryParams?.({ type });
+  canManage(group) {
+    return Boolean(group.can_admin_group || group.can_edit_group);
+  }
+
+  @action
+  filterByType(type, event) {
+    event.preventDefault();
+    this.#setType(type);
+  }
+
+  @action
+  async loadMore() {
+    try {
+      await this.groups?.loadMore();
+    } catch (error) {
+      popupAjaxError(error);
+    }
+  }
+
+  @action
+  onTextFilterChange(event) {
+    discourseDebounce(
+      this,
+      this.#changeFilter,
+      event.target.value,
+      INPUT_DELAY
+    );
+  }
+
+  @action
+  onTypeChange(type) {
+    this.#setType(type === ALL_TYPES ? null : type);
+  }
+
+  @action
+  resetFilters() {
+    this.filter = "";
+    this.type = null;
+    this.args.onChangeQueryParams?.({ filter: null, type: null });
     this.load();
   }
 
   @action
-  onFilterChanged(filter) {
-    discourseDebounce(this, this.#changeFilter, filter, INPUT_DELAY);
+  typeHref(type) {
+    return applyQueryParams(this.router.currentURL || "/admin/groups", {
+      type,
+    });
+  }
+
+  @action
+  updateSort(field, asc) {
+    this.order = field;
+    this.asc = asc ? "true" : null;
+    this.args.onChangeQueryParams?.({ order: this.order, asc: this.asc });
+    this.load();
   }
 
   #changeFilter(filter) {
@@ -69,16 +191,127 @@ export default class AdminFeatureGroups extends Component {
     this.load();
   }
 
+  #setType(type) {
+    this.type = type;
+    this.args.onChangeQueryParams?.({ type });
+    this.load();
+  }
+
   <template>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
-      {{#if this.groups}}
-        <GroupList
-          @filter={{this.filter}}
-          @groups={{this.groups}}
-          @onFilterChanged={{this.onFilterChanged}}
-          @onTypeChanged={{this.onTypeChanged}}
-          @type={{this.type}}
-        />
+    {{#if this.currentUser.can_create_group}}
+      <DPageSubheader>
+        <:actions as |actions|>
+          <actions.Primary
+            class="groups-header-new"
+            @icon="plus"
+            @label="admin.groups.new.title"
+            @route="groups.new"
+          />
+        </:actions>
+      </DPageSubheader>
+    {{/if}}
+    <DConditionalLoadingSpinner @condition={{eq this.groups null}}>
+      <DFilterControls
+        @array={{this.groups.content}}
+        @dropdownOptions={{this.typeOptions}}
+        @dropdownValue={{if this.type this.type "all"}}
+        @initialTextFilter={{this.filter}}
+        @inputPlaceholder={{i18n "admin.groups.list.search_placeholder"}}
+        @loading={{this.loading}}
+        @noResultsMessage={{i18n "groups.index.empty"}}
+        @onDropdownFilterChange={{this.onTypeChange}}
+        @onResetFilters={{this.resetFilters}}
+        @onTextFilterChange={{this.onTextFilterChange}}
+      >
+        <:content as |groups|>
+          <AdminList
+            class="admin-groups-list"
+            @canLoadMore={{this.groups.canLoadMore}}
+            @itemKey="name"
+            @items={{groups}}
+            @loadingMore={{this.groups.loadingMore}}
+            @loadMore={{this.loadMore}}
+            @rowClass="admin-groups-list__row"
+          >
+            <:head as |Header|>
+              <Header>
+                <DTableHeaderToggle
+                  @asc={{this.isAscending}}
+                  @automatic={{true}}
+                  @field="name"
+                  @labelKey="admin.groups.list.name"
+                  @onToggle={{this.updateSort}}
+                  @order={{this.order}}
+                />
+              </Header>
+              <Header>
+                <DTableHeaderToggle
+                  @asc={{this.isAscending}}
+                  @automatic={{true}}
+                  @field="user_count"
+                  @labelKey="admin.groups.list.members"
+                  @onToggle={{this.updateSort}}
+                  @order={{this.order}}
+                />
+              </Header>
+              <Header />
+            </:head>
+            <:row as |group cell|>
+              <cell.Overview
+                @about={{if group.bio_excerpt (trustHTML group.bio_excerpt)}}
+                @model={{group.name}}
+                @name={{groupDisplayName group}}
+                @route={{if
+                  (this.canManage group)
+                  "group.manage"
+                  "group.members"
+                }}
+              >
+                <:default>
+                  {{#if (groupHandle group)}}
+                    <div
+                      class="d-table__overview-author admin-groups-list__handle"
+                    >{{groupHandle group}}</div>
+                  {{/if}}
+                </:default>
+                <:badges>
+                  {{#each (groupBadges group) as |badge|}}
+                    {{#if badge.type}}
+                      <cell.Badge
+                        class="admin-groups-list__type"
+                        data-type={{badge.type}}
+                        title={{i18n "admin.groups.list.filter_by_type"}}
+                        @href={{this.typeHref badge.type}}
+                        {{on "click" (fn this.filterByType badge.type)}}
+                      >{{badge.label}}</cell.Badge>
+                    {{else}}
+                      <cell.Badge>{{badge.label}}</cell.Badge>
+                    {{/if}}
+                  {{/each}}
+                </:badges>
+              </cell.Overview>
+              <cell.Detail
+                class="admin-groups-list__members"
+                @label={{i18n "admin.groups.list.members"}}
+              >{{group.user_count}}</cell.Detail>
+              <cell.Controls>
+                {{#if (this.canManage group)}}
+                  <DButton
+                    class="btn-default btn-small admin-groups-list__manage"
+                    @label="admin.groups.list.manage"
+                    @route="group.manage"
+                    @routeModels={{group.name}}
+                  />
+                {{/if}}
+              </cell.Controls>
+            </:row>
+          </AdminList>
+        </:content>
+      </DFilterControls>
+      {{#if this.isEmpty}}
+        <p class="admin-groups-list__empty" role="status">
+          {{i18n "groups.index.empty"}}
+        </p>
       {{/if}}
     </DConditionalLoadingSpinner>
   </template>

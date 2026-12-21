@@ -37,4 +37,23 @@ describe "Admin Users Page" do
     admin_groups_page.search("group_c")
     expect(admin_groups_page).to have_groups(%w[group_c])
   end
+
+  describe "in the Groups › All groups tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "lists the groups, filters by a group's type from its badge and searches" do
+      admin_groups_page.visit
+
+      expect(page).to have_current_path("/admin/features/members/groups/all-groups")
+      expect(admin_groups_page).to have_listed_groups(%w[group_a group_b group_c], count: 11)
+
+      admin_groups_page.filter_by_badge("group_a")
+      expect(admin_groups_page).to have_listed_groups(%w[group_a group_b group_c])
+      expect(page).to have_current_path(/type=close/)
+
+      admin_groups_page.search_list("group_c")
+      expect(admin_groups_page).to have_listed_groups(%w[group_c])
+      expect(page).to have_current_path(/filter=group_c/)
+    end
+  end
 end
