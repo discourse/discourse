@@ -126,8 +126,11 @@ Write the tests against the classic component first, then cut them down before p
   another element.
 - Record callbacks with `assert.step(value)` and check them with `assert.verifySteps([...])`,
   not a `this.value = value` capture: it also fails when the callback never fires or fires
-  twice. Keep the capture when the value feeds back into the render (`@value={{this.value}}`),
-  when only the last of many calls matters (typing), or when the args aren't strings.
+  twice. Define the recorder as a `const` in each test that uses it
+  (`const onChange = (value) => assert.step(value);`), not on `this` in a hook; `assert.step`
+  can't be passed bare, it loses `this`. Keep the capture when the value feeds back into the
+  render (`@value={{this.value}}`), when only the last of many calls matters (typing), or
+  when the args aren't strings.
 - Re-run the negative controls after cutting: each kept assertion must still fail without
   the change it pins.
 
