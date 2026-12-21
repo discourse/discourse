@@ -337,6 +337,7 @@ features:
     icon: user-group
   tabs:
   - id: discord
+    toggle_setting: enable_discord_logins
     covers:
     - adminConfig.login.authenticators
     groups:
@@ -345,18 +346,21 @@ features:
       - discord_client_id
       - discord_secret
   - id: facebook
+    toggle_setting: enable_facebook_logins
     groups:
     - id: credentials
       settings:
       - facebook_app_id
       - facebook_app_secret
   - id: github
+    toggle_setting: enable_github_logins
     groups:
     - id: credentials
       settings:
       - github_client_id
       - github_client_secret
   - id: google
+    toggle_setting: enable_google_oauth2_logins
     groups:
     - id: credentials
       settings:
@@ -370,12 +374,14 @@ features:
       - google_oauth2_hd_groups_service_account_admin_email
       - google_oauth2_hd_groups_service_account_json
   - id: linkedin
+    toggle_setting: enable_linkedin_oidc_logins
     groups:
     - id: credentials
       settings:
       - linkedin_oidc_client_id
       - linkedin_oidc_client_secret
   - id: twitter
+    toggle_setting: enable_twitter_logins
     groups:
     - id: credentials
       settings:
@@ -387,6 +393,7 @@ features:
     icon: key
   tabs:
   - id: discourseconnect
+    toggle_setting: enable_discourse_connect
     covers:
     - adminConfig.login.discourseconnect
     groups:

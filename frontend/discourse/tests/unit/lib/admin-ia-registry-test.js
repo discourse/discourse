@@ -162,6 +162,15 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       "apple"
     );
     assert.strictEqual(
+      toggleSettingFor("social-login", "discord"),
+      "enable_discord_logins",
+      "core's login providers switch on with their enable setting"
+    );
+    assert.strictEqual(
+      toggleSettingFor("single-sign-on", "discourseconnect"),
+      "enable_discourse_connect"
+    );
+    assert.strictEqual(
       toggleSettingFor("social-login", "apple"),
       "apple_enabled"
     );

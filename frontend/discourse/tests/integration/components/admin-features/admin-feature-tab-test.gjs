@@ -108,6 +108,41 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }));
   });
 
+  test("a login provider's tab switches the provider on in its bar, so its form leaves that setting out", async function (assert) {
+    this.owner.lookup("service:current-user").set("admin", true);
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) =>
+      response({
+        site_settings: requestedNames(queryParams).map((name) =>
+          name === "enable_discord_logins"
+            ? { ...setting(name), type: "bool", value: true }
+            : setting(name)
+        ),
+      })
+    );
+    const item = { id: "social-login" };
+    const tab = { id: "discord", name: "Discord", hasSettings: true };
+    const settings = {
+      common: ["enable_discord_logins", "discord_client_id", "discord_secret"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(
+        ".admin-feature-tab__bar .admin-feature-toggle[data-setting='enable_discord_logins']"
+      )
+      .exists("the tab's switch edits the provider's enable setting");
+    assert.dom(".admin-feature-toggle").exists({ count: 1 });
+    assert.dom(".admin-settings-form [data-name='discord_client_id']").exists();
+    assert
+      .dom(".admin-settings-form [data-name='enable_discord_logins']")
+      .doesNotExist("the switch already edits it");
+  });
+
   test("an embedded page that isn't a form gets a simple form under it", async function (assert) {
     pretender.get("/admin/feature-summaries/mcp-server.json", () =>
       response({ status: { state: "on", label: "On" } })

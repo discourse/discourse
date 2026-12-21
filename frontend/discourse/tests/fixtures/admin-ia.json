@@ -630,6 +630,7 @@
       "tabs": [
         {
           "id": "discord",
+          "toggleSetting": "enable_discord_logins",
           "covers": [
             "adminConfig.login.authenticators"
           ],
@@ -646,6 +647,7 @@
         },
         {
           "id": "facebook",
+          "toggleSetting": "enable_facebook_logins",
           "groups": [
             {
               "id": "credentials",
@@ -659,6 +661,7 @@
         },
         {
           "id": "github",
+          "toggleSetting": "enable_github_logins",
           "groups": [
             {
               "id": "credentials",
@@ -672,6 +675,7 @@
         },
         {
           "id": "google",
+          "toggleSetting": "enable_google_oauth2_logins",
           "groups": [
             {
               "id": "credentials",
@@ -695,6 +699,7 @@
         },
         {
           "id": "linkedin",
+          "toggleSetting": "enable_linkedin_oidc_logins",
           "groups": [
             {
               "id": "credentials",
@@ -708,6 +713,7 @@
         },
         {
           "id": "twitter",
+          "toggleSetting": "enable_twitter_logins",
           "groups": [
             {
               "id": "credentials",
@@ -730,6 +736,7 @@
       "tabs": [
         {
           "id": "discourseconnect",
+          "toggleSetting": "enable_discourse_connect",
           "covers": [
             "adminConfig.login.discourseconnect"
           ],
