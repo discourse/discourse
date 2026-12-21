@@ -4,7 +4,7 @@ discourse_rewind:
     client: true
     hidden: true
     upcoming_change:
-      status: "alpha"
+      status: "beta"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/418257"
       allow_enabled_for:
