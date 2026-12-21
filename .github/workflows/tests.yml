@@ -57,10 +57,13 @@ jobs:
     steps:
       - name: Resolve the test image once for the entire matrix
         id: resolve
-        continue-on-error: true
         timeout-minutes: 2
         run: |
-          echo "digest=sha256:e4436683fecb91ebdb41a11203c9d04e802e8079c4c75e5e4b4bffcaf9a99fd4" >> "$GITHUB_OUTPUT"
+          manifest=$(docker buildx imagetools inspect discourse/discourse_test:release)
+          digest=$(awk '$1 == "Digest:" {print $2; exit}' <<< "$manifest")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+          echo "Benchmark image $digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       - name: Find the newest test impact map
         id: find
@@ -96,7 +99,7 @@ jobs:
         if: steps.baseline.outcome == 'success'
         continue-on-error: true
         env:
-          TEST_IMPACT_BRANCH: dev/test-impact-timing-provider-20261220
+          TEST_IMPACT_BRANCH: ${{ github.ref_name }}
           TEST_IMPACT_IMAGE: ${{ steps.resolve.outputs.digest }}
         run: |
           empty=$(TEST_IMPACT_SHADOW=1 script/test_impact/ci_select --map tmp/test-impact-map.json.gz --base HEAD^1 --empty-jobs)
@@ -200,7 +203,7 @@ jobs:
       LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
-      TEST_IMPACT_BRANCH: dev/test-impact-timing-provider-20261220
+      TEST_IMPACT_BRANCH: ${{ github.ref_name }}
       TEST_IMPACT_IMAGE: ${{ needs.test-image.outputs.digest }}
       TEST_IMPACT_MAP_RUN: ${{ needs.test-image.outputs.map_run }}
       TEST_IMPACT_RECORD: ${{ (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
@@ -351,7 +354,18 @@ jobs:
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
               else
-                bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
+                cat > tmp/db_timing.rb <<'RUBY'
+                started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+                %w[boot migrate pending clone].each do |phase|
+                  Rake::Task.define_task("timing:#{phase}") do
+                    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+                    puts format("Database %s: %.3fs", phase, now - started)
+                    started = now
+                  end
+                end
+                RUBY
+                bin/rake -r ./tmp/db_timing.rb timing:boot db:migrate timing:migrate \
+                  db:abort_if_pending_migrations timing:pending parallel:clone timing:clone
               fi
 
           - name: Ember Build

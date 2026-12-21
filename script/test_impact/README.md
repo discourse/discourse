@@ -88,6 +88,13 @@ Loading an unrelated module from a consumer or a browser file that references an
 indirect dependency no longer selects a system spec by itself. Shadow jobs
 still run the full suite.
 
+A direct consumer normally contributes all its system specs. In shadow
+mode, if every integration file has recorded coverage and at least one
+of the consumer's system specs ran or read an integration file, keep
+those system specs instead. Calling any method in the file counts, even
+if it is outside the reference's line range. Explicit spec references
+and other selection paths still contribute independently.
+
 For plugin backend predictions, shadow mode keeps every backend spec of a
 direct consumer with a non-spec reference. For indirect consumers and
 spec-only references, it keeps the referencing specs, recorded callers and

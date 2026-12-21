@@ -571,6 +571,64 @@ RSpec.describe TestImpact::Map do
       )
     end
 
+    describe "direct plugin system predictions" do
+      let(:integration) { "plugins/two/lib/integration.rb" }
+      let(:explicit) { "plugins/two/spec/system/compatibility_spec.rb" }
+      let(:specs) do
+        %w[
+          plugins/two/spec/system/other_method_spec.rb
+          plugins/two/spec/system/reader_spec.rb
+          plugins/two/spec/system/unrelated_spec.rb
+          plugins/two/spec/backend_spec.rb
+        ] + [explicit]
+      end
+      let(:changes) { [TestImpact::Diff::Change.new(new_path: "plugins/one/lib/item.rb")] }
+      let(:data) do
+        {
+          "specs" => specs,
+          "plugin_consumers" => {
+            "one" => ["two"],
+          },
+          "backend_references" => {
+            "one" => [[integration, 4], [explicit, 2]],
+          },
+          "browser_references" => {
+          },
+          "reads" => {
+            integration => [1],
+          },
+          "files" => {
+            integration => {
+              "ranges" => [[7, 9, [0]]],
+            },
+          },
+        }
+      end
+
+      it "keeps callers of other methods, readers and explicit specs in shadow mode" do
+        recording = described_class.new(data)
+        expect(recording.select(changes).specs).to match_array(specs)
+        expect(
+          recording.select(changes, scope_system: true, scope_backend: true).specs,
+        ).to match_array(specs - ["plugins/two/spec/system/unrelated_spec.rb"])
+      end
+
+      it "keeps all owned specs if a second integration file has no coverage" do
+        data["backend_references"]["one"] << ["plugins/two/lib/other.rb", 2]
+        expect(described_class.new(data).select(changes, scope_system: true).specs).to match_array(
+          specs,
+        )
+      end
+
+      it "keeps all owned specs if only backend tests exercised the integration" do
+        data["reads"].clear
+        data["files"][integration]["ranges"] = [[3, 5, [3]]]
+        expect(described_class.new(data).select(changes, scope_system: true).specs).to match_array(
+          specs,
+        )
+      end
+    end
+
     it "requires provider execution for indirect Ruby callers only in measured shadow predictions" do
       provider = "plugins/two/lib/provider.rb"
       integration = "plugins/three/lib/integration.rb"
