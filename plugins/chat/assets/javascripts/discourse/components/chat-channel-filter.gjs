@@ -146,54 +146,60 @@ export default class ChatChannelFilter extends Component {
         class="chat-channel__filter-bar"
         {{didInsert this.clearFilteringState}}
       >
-        <div>
-          <DFilterInput
-            class="no-blur"
-            placeholder={{i18n "chat.search.title"}}
-            @filterAction={{this.loadSearchResults}}
-            @onClearInput={{this.clearInput}}
-            @value={{this.currentChannelFilter}}
-            {{dAutoFocus}}
-            {{closeOnEscape @onToggleFilter}}
-          />
+        <div class="chat-channel__filter-card">
+          <div class="chat-channel__filter-row">
+            <DFilterInput
+              class="no-blur"
+              placeholder={{i18n "chat.search.title"}}
+              @containerClass="chat-channel__filter-input"
+              @filterAction={{this.loadSearchResults}}
+              @icons={{hash left="magnifying-glass"}}
+              @onClearInput={{this.clearInput}}
+              @value={{this.currentChannelFilter}}
+              {{dAutoFocus}}
+              {{closeOnEscape @onToggleFilter}}
+            />
 
-          {{#if this.channelFilterResults.length}}
-            <span class="chat-channel__filter-position">
-              <span
-                class="chat-channel__filter-position-index"
-              >{{this.currentFilterResultPosition}}</span>
-              <span class="chat-channel__filter-position-separator">/</span>
-              <span
-                class="chat-channel__filter-position-total"
-              >{{this.channelFilterResults.length}}</span>
-            </span>
+            {{#if this.channelFilterResults.length}}
+              <span class="chat-channel__filter-position">
+                <span
+                  class="chat-channel__filter-position-index"
+                >{{this.currentFilterResultPosition}}</span>
+                <span class="chat-channel__filter-position-separator">/</span>
+                <span
+                  class="chat-channel__filter-position-total"
+                >{{this.channelFilterResults.length}}</span>
+              </span>
 
-            {{#if (gt this.channelFilterResults.length 1)}}
-              <DButton
-                class="btn-small btn-flat chat-channel__prev-result"
-                @action={{this.navigateToPreviousResult}}
-                @icon="chevron-up"
-              />
-              <DButton
-                class="btn-small btn-flat chat-channel__next-result"
-                @action={{this.navigateToNextResult}}
-                @icon="chevron-down"
-              />
+              {{#if (gt this.channelFilterResults.length 1)}}
+                <DButton
+                  class="btn-small btn-transparent chat-channel__prev-result"
+                  @action={{this.navigateToPreviousResult}}
+                  @icon="chevron-up"
+                />
+                <DButton
+                  class="btn-small btn-transparent chat-channel__next-result"
+                  @action={{this.navigateToNextResult}}
+                  @icon="chevron-down"
+                />
+              {{/if}}
             {{/if}}
-          {{/if}}
 
-          <DButton
-            class="btn-small btn-flat"
-            @action={{@onToggleFilter}}
-            @label="done"
-          />
-        </div>
-
-        {{#if this.noResults}}
-          <div class="alert alert-info">
-            {{i18n "chat.search.no_results"}}
+            <DButton
+              class="btn-transparent btn-small no-text chat-channel__filter-close"
+              @action={{@onToggleFilter}}
+              @ariaLabel="chat.search.close"
+              @icon="xmark"
+              @title="chat.search.close"
+            />
           </div>
-        {{/if}}
+
+          {{#if this.noResults}}
+            <div class="chat-channel__filter-no-results">
+              {{i18n "chat.search.no_results"}}
+            </div>
+          {{/if}}
+        </div>
       </div>
     {{/if}}
   </template>

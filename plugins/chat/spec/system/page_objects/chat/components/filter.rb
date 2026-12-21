@@ -42,7 +42,7 @@ module PageObjects
         end
 
         def has_no_results?
-          has_css?(".alert.alert-info", text: I18n.t("js.chat.search.no_results"))
+          has_css?(".chat-channel__filter-no-results", text: I18n.t("js.chat.search.no_results"))
         end
 
         def has_state?(results: nil, position: nil)

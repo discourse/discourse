@@ -345,7 +345,6 @@ export default class ChatChannel extends Component {
     }
 
     this.messagesManager.clear();
-    this.args.channel.messageListMeta = null;
 
     const result = await this.messagesLoader.load(findArgs);
     if (!result || !this.#canApplyMessages()) {
@@ -982,13 +981,6 @@ export default class ChatChannel extends Component {
     >
       <ChatChannelStatus @channel={{@channel}} />
       <ChatMentionWarnings />
-      <ChatChannelFilter
-        @channel={{@channel}}
-        @isFiltering={{@isFiltering}}
-        @onLoadTargetMessageId={{this.onLoadTargetMessageId}}
-        @onToggleFilter={{@onToggleFilter}}
-      />
-
       <ChatPinnedMessageBar
         @channel={{@channel}}
         @hiddenMessageIds={{this.hiddenMessageIds}}
@@ -997,6 +989,12 @@ export default class ChatChannel extends Component {
       />
 
       <div class="chat-channel__overlays" {{this.elevateOverlays}}>
+        <ChatChannelFilter
+          @channel={{@channel}}
+          @isFiltering={{@isFiltering}}
+          @onLoadTargetMessageId={{this.onLoadTargetMessageId}}
+          @onToggleFilter={{@onToggleFilter}}
+        />
         {{yield to="aboveMessages"}}
         <PluginOutlet
           @name="chat-channel-above-messages"
