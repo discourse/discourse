@@ -589,8 +589,10 @@ features:
         route_models:
           - all
         covers:
-          - adminConfig.content.categoriesAndTags
           - adminConfig.categoryManagement
+      - id: settings
+        covers:
+          - adminConfig.content.categoriesAndTags
           - adminConfig.categoryManagement.settings
   - section: community
     item:

@@ -1,4 +1,5 @@
-import { render } from "@ember/test-helpers";
+import { trackedObject } from "@ember/reactive/collections";
+import { click, fillIn, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminCategoryManagementList from "discourse/admin/components/admin-category-management-list";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -16,7 +17,10 @@ const CATEGORY = {
   id: 7,
   slug: "feature-ideas",
   description_text: "Share what you'd like to see.",
-  badge_chain: [],
+  badge_chain: [
+    { id: 3, name: "Product", slug: "product", color: "0E76BD" },
+    { id: 7, name: "Feature ideas", slug: "feature-ideas", color: "12A89D" },
+  ],
   category_types: [{ id: "ideas", name: "Ideas" }],
   read_restricted: false,
   topic_count: 4,
@@ -50,7 +54,7 @@ module(
       );
 
       assert.strictEqual(this.requests[0].type, "ideas");
-      assert.dom("tr[data-category-id='7']").exists();
+      assert.dom("tr[data-item-id='7']").exists();
       assert.dom(".admin-category-management-list__type-badge").doesNotExist();
     });
 
@@ -70,6 +74,68 @@ module(
           ".admin-category-management-list__type-badge[data-category-type='ideas']"
         )
         .hasText("Ideas");
+    });
+
+    test("rows name the category, with its parents under it", async function (assert) {
+      const all = { id: "all", name: "All categories", available: true };
+
+      await render(
+        <template>
+          <AdminCategoryManagementList @categoryType={{all}} />
+        </template>
+      );
+
+      assert.dom(".admin-list__name").hasText("Feature ideas");
+      assert.dom(".admin-category-management-list__parents").hasText("Product");
+      assert.dom(".admin-list__about").hasText("Share what you'd like to see.");
+    });
+
+    test("the uncategorized category has its name too", async function (assert) {
+      const siteSettings = this.owner.lookup("service:site-settings");
+      siteSettings.suppress_uncategorized_badge = true;
+      this.owner.lookup("service:site").uncategorized_category_id = 7;
+
+      await render(
+        <template>
+          <AdminCategoryManagementList @categoryType={{IDEAS}} />
+        </template>
+      );
+
+      assert.dom(".admin-list__name").hasText("Feature ideas");
+    });
+
+    test("a type badge filters by its type", async function (assert) {
+      const all = { id: "all", name: "All categories", available: true };
+      const picked = [];
+      const onChangeType = (id) => picked.push(id);
+
+      await render(
+        <template>
+          <AdminCategoryManagementList
+            @categoryType={{all}}
+            @onChangeType={{onChangeType}}
+          />
+        </template>
+      );
+      await click(".admin-category-management-list__type-badge");
+
+      assert.deepEqual(picked, ["ideas"]);
+    });
+
+    test("changing the type keeps the search", async function (assert) {
+      const state = trackedObject({ type: IDEAS });
+
+      await render(
+        <template>
+          <AdminCategoryManagementList @categoryType={{state.type}} />
+        </template>
+      );
+      await fillIn(".d-filter-controls__input", "feature");
+      state.type = { ...IDEAS, id: "support", name: "Support" };
+      await settled();
+
+      const { type, filter } = this.requests.at(-1);
+      assert.deepEqual([type, filter], ["support", "feature"]);
     });
 
     // parity: category-management.type.empty

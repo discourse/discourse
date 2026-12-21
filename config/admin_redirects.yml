@@ -92,7 +92,7 @@ redirects:
 - from: /admin/config/category-management
   to: /admin/features/categories/categories
 - from: /admin/config/category-management/settings
-  to: /admin/features/categories/categories
+  to: /admin/features/categories/settings
 - from: /admin/config/category-management/:category_type_id
   to: /admin/features/categories/categories?type=:category_type_id
   note: A category type's list (e.g. Support, Documentation) is the Categories tab filtered to it.
@@ -101,7 +101,7 @@ redirects:
 - from: /admin/config/colors/:palette_id
   to: /admin/features/color-palettes/color-palettes/:palette_id
 - from: /admin/config/content
-  to: /admin/features/categories/categories
+  to: /admin/features/categories/settings
 - from: /admin/config/content/posts-and-topics
   to: /admin/features/posting/posting
 - from: /admin/config/content/settings

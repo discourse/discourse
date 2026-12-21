@@ -35,10 +35,7 @@ module PageObjects
 
       def has_category_details?(category, description:, visibility:, topic_count:)
         page.has_css?(category_badge_selector(category), text: category.name) &&
-          page.has_css?(
-            "#{row_selector(category)} .admin-category-management-list__description",
-            text: description,
-          ) &&
+          page.has_css?("#{row_selector(category)} .admin-list__about", text: description) &&
           page.has_css?(
             "#{row_selector(category)} .admin-category-management-list__visibility",
             text: visibility,
@@ -70,11 +67,11 @@ module PageObjects
       end
 
       def row_selector(category)
-        "#{ROW_SELECTOR}[data-category-id='#{category.id}']"
+        "#{ROW_SELECTOR}[data-item-id='#{category.id}']"
       end
 
       def category_badge_selector(category)
-        "#{row_selector(category)} .admin-category-management-list__category-badges .badge-category[data-category-id='#{category.id}']"
+        "#{row_selector(category)} .admin-list__name .badge-category[data-category-id='#{category.id}']"
       end
     end
   end

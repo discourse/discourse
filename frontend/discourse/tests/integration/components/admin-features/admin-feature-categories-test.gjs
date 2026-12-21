@@ -1,9 +1,8 @@
-import { render } from "@ember/test-helpers";
+import { render, select } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const SUPPORT = {
   id: "support",
@@ -31,7 +30,7 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
 
     await render(<template><AdminFeatureCategories /></template>);
 
-    assert.dom(".admin-feature-categories__type").doesNotExist();
+    assert.dom(".admin-category-management-list__type-filter").doesNotExist();
     assert.deepEqual(this.requestedTypes, ["all"]);
   });
 
@@ -53,11 +52,10 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
 
     assert.deepEqual(this.requestedTypes, ["support"]);
 
-    const type = selectKit(".admin-feature-categories__type");
-    assert.strictEqual(type.header().value(), "support");
+    const type = ".admin-category-management-list__type-filter";
+    assert.dom(type).hasValue("support");
 
-    await type.expand();
-    await type.selectRowByValue("all");
+    await select(type, "all");
     assert.deepEqual(changes, [{ type: null }], "All is no filter");
   });
 

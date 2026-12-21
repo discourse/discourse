@@ -107,7 +107,7 @@ RSpec.describe "Admin community and security settings pages" do
   it "redirects staff from the content settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/content",
-      "/admin/features/categories/categories",
+      "/admin/features/categories/settings",
       filter_area: "categories_and_tags",
     )
   end

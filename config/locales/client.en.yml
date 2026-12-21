@@ -7901,6 +7901,8 @@ en:
           keywords: "categories|category types|discussion|category management"
           create_category: "Create category"
           type_filter: "Category type"
+          all_types: "All types"
+          filter_by_type: "Show only this type"
           tabs:
             settings: "Settings"
           types:
@@ -7910,6 +7912,8 @@ en:
               description: "All categories across every configured category type."
           filter_placeholder: "Filter categories"
           no_results: "No %{type} categories found."
+          no_categories: "No categories found."
+          edit: "Edit"
           open_settings: "Open settings"
           table:
             category: "Category"
@@ -8709,6 +8713,8 @@ en:
               categories:
                 name: "Categories"
                 description: "Create, arrange and secure categories."
+              settings:
+                name: "Settings"
             tags:
               tags:
                 name: "Tags"
