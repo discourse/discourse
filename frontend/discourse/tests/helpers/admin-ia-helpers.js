@@ -27,6 +27,15 @@ export function addAdminFeature({ section, after, before, item, tabs = [] }) {
   store({ ...data, features: inserted(data.features, feature, after, before) });
 }
 
+// …or a section of its own (`{ id, icon }`), after core's…
+export function addAdminSection(section) {
+  const data = PreloadStore.get("adminIa");
+  store({
+    ...data,
+    sections: [...data.sections, { plugin: "test-plugin", ...section }],
+  });
+}
+
 // …or a tab on an existing feature (`{ section, item, after, before, tab }`).
 export function addAdminFeatureTab({ item: itemId, after, before, tab }) {
   const data = PreloadStore.get("adminIa");

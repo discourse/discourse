@@ -11,6 +11,7 @@ import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar"
 import {
   addAdminFeature,
   addAdminFeatureTab,
+  addAdminSection,
   chatFeature,
 } from "discourse/tests/helpers/admin-ia-helpers";
 
@@ -293,19 +294,25 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
-  test("a direct feature link shows up once a plugin adds the feature", function (assert) {
+  test("a group's link shows up once a plugin adds its sections", function (assert) {
+    const manageLinks = () =>
+      newNavigationSections({ router: {} })
+        .find((s) => s.name === "manage")
+        .links.map((l) => l.routeModels[0]);
+    assert.deepEqual(manageLinks(), ["analytics", "moderation"]);
+
+    addAdminSection({ id: "workflows", icon: "code-branch" });
+    addAdminSection({ id: "workflow-monitoring", icon: "chart-line" });
     addAdminFeature({
-      section: "management",
-      item: { id: "workflows", name: "Workflows", icon: "diagram-project" },
-      tabs: [{ id: "workflows", route: "adminReports" }],
+      section: "workflow-monitoring",
+      item: { id: "workflow-executions", icon: "clock-rotate-left" },
+      tabs: [{ id: "executions", route: "adminReports" }],
     });
-    const manage = newNavigationSections({ router: {} }).find(
-      (s) => s.name === "manage"
-    );
 
     assert.deepEqual(
-      manage.links.map((l) => l.routeModels[0]),
-      ["analytics", "moderation", "workflows"]
+      manageLinks(),
+      ["analytics", "moderation", "workflows"],
+      "a part of the group's page is enough for its link"
     );
   });
 

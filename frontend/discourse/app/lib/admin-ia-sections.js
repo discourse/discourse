@@ -117,9 +117,10 @@ function navSection(section, plugins) {
 
 function build(data) {
   const features = data.features ?? [];
-  const sections = (data.sections ?? []).map(({ id, icon }) => ({
+  const sections = (data.sections ?? []).map(({ id, icon, plugin }) => ({
     id,
     icon,
+    ...(plugin ? { plugin } : {}),
     items: features
       .filter((feature) => feature.section === id)
       .map(({ item, tabs }) => ({ ...item, tabs: tabs ?? [] })),

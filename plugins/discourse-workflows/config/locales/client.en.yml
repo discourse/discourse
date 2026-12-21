@@ -3,26 +3,62 @@ en:
     admin:
       new_navigation:
         registry:
-          items:
+          headings:
+            build: Build
+          sections:
             workflows:
               name: Workflows
               description: Automate your community with visual, event-driven workflows.
+            workflow_monitoring:
+              name: Monitor
+              description: See how your workflows ran.
+            workflow_configuration:
+              name: Configure
+              description: What your workflows use, and how they run.
+          items:
+            workflow_list:
+              name: Workflows
+              description: Build, edit and turn on the workflows that run on your community.
+            workflow_templates:
+              name: Templates
+              description: Start a new workflow from a ready-made template.
+            workflow_executions:
+              name: Executions
+              description: Every run of your workflows, with what each step did and why one failed.
+            workflow_variables:
+              name: Variables
+              description: Values your workflows share and read by name.
+            workflow_credentials:
+              name: Credentials
+              description: Keys and secrets workflows use to call other services.
+            workflow_data_tables:
+              name: Data tables
+              description: Tables workflows store and look up data in.
+            workflow_settings:
+              name: Settings
+              description: How workflows run on your site.
           tabs:
-            workflows:
+            workflow_list:
               overview:
                 name: Overview
               workflows:
                 name: Workflows
-              executions:
-                name: Executions
-              variables:
-                name: Variables
-              credentials:
-                name: Credentials
-              data_tables:
-                name: Data tables
+            workflow_templates:
               templates:
                 name: Templates
+            workflow_executions:
+              executions:
+                name: Executions
+            workflow_variables:
+              variables:
+                name: Variables
+            workflow_credentials:
+              credentials:
+                name: Credentials
+            workflow_data_tables:
+              data_tables:
+                name: Data tables
+            workflow_settings:
               settings:
                 name: Settings
       logs:

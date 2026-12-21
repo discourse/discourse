@@ -770,6 +770,8 @@ class Plugin::Instance
   # the new admin navigation, from config/admin_features.yml. Read whether or
   # not the plugin is enabled, so a disabled feature can be switched back on.
   #
+  #   sections:                    # sections of its own, after core's, for
+  #   - { id: polls-manage, icon: chart-bar } # a core group's page (`groups:`)
   #   features:                    # features of their own
   #   - section: spaces            # an admin IA section id
   #     after: tags                # or `before:`; last if neither

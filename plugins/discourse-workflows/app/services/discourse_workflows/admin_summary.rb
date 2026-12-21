@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 module DiscourseWorkflows
-  # Community › Workflows' Overview: whether workflows run, how many there
+  # Workflows › Workflows' Overview: whether workflows run, how many there
   # are, and the last 7 days of executions (the same numbers as each
   # workflow's stats).
   class AdminSummary < ::AdminFeatureSummaries::Base
-    TAB_URL = "/admin/features/workflows"
+    FEATURES_URL = "/admin/features"
 
     def as_json(*)
       stats = Stats::Summary.call(guardian:, params: {})[:stats] || {}
@@ -26,17 +26,17 @@ module DiscourseWorkflows
               {
                 label: t("workflows.workflows"),
                 value: Workflow.count,
-                url: "#{TAB_URL}/workflows",
+                url: "#{FEATURES_URL}/workflow-list/workflows",
               },
               {
                 label: t("workflows.executions"),
                 value: stats[:total].to_i,
-                url: "#{TAB_URL}/executions",
+                url: "#{FEATURES_URL}/workflow-executions/executions",
               },
               {
                 label: t("workflows.failed"),
                 value: stats[:failed].to_i,
-                url: "#{TAB_URL}/executions",
+                url: "#{FEATURES_URL}/workflow-executions/executions",
               },
               {
                 label: t("workflows.failure_rate"),

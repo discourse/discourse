@@ -36,6 +36,22 @@ RSpec.describe AdminFeatureData do
     expect(features.map { _1["item"]["id"] }).not_to include("unlisted")
   end
 
+  it "adds plugins' own sections after core's, with their features" do
+    plugin.stubs(:admin_features).returns(
+      sections: [{ id: "polls-manage", icon: "chart-bar" }],
+      features: [plugin_feature("polls", section: "polls-manage")],
+    )
+    Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    admin_ia = described_class.as_json["adminIa"]
+
+    expect(admin_ia["sections"].last).to eq(
+      "id" => "polls-manage",
+      "icon" => "chart-bar",
+      "plugin" => "sample-plugin",
+    )
+    expect(ids(admin_ia["features"], "polls-manage")).to eq(%w[polls])
+  end
+
   it "puts a plugin without features in the section and tab its settings sit on" do
     plugin.stubs(:admin_features).returns(settings_tab: "composer/formatting")
     Discourse.stubs(:plugins_sorted_by_name).returns([plugin])

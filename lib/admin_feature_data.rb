@@ -38,6 +38,7 @@ module AdminFeatureData
     tab_settings = SiteSetting.admin_tab_settings
     declarations =
       {
+        sections: plugins.flat_map { plugin_sections(_1) },
         features: plugins.flat_map { declared(_1, :features, :item) },
         tabs: plugins.flat_map { declared(_1, :tabs, :tab) },
         settings_plugins: plugins.filter_map { settings_plugin(_1) },
@@ -59,6 +60,7 @@ module AdminFeatureData
   # them, or it is an Advanced tab; a feature is for moderators when one of
   # its tabs is.
   def self.placed(core, declarations, tab_settings)
+    core = core.merge("sections" => core["sections"] + declarations["sections"])
     plugin_tab = ->(item_id, tab) do
       levels = tab["settings"] || tab_settings["#{item_id}/#{tab["id"]}"] || {}
       levels = { "common" => levels } if levels.is_a?(Array)
@@ -186,6 +188,13 @@ module AdminFeatureData
     levels.present? && levels.all?("legacy")
   end
 
+  # Sections a plugin adds for its own features, after core's: a core group
+  # (`groups:`) can show them as parts of its page; one naming a section no
+  # plugin declares hides itself.
+  def self.plugin_sections(plugin)
+    (plugin.admin_features[:sections] || []).map { { plugin: plugin.name }.merge(_1) }
+  end
+
   def self.declared(plugin, kind, key)
     (plugin.admin_features[kind] || []).map do |entry|
       entry.merge(key => { plugin: plugin.name }.merge(entry[key]))
@@ -195,6 +204,7 @@ module AdminFeatureData
                        :frozen,
                        :for_moderators,
                        :declared,
+                       :plugin_sections,
                        :with_settings_plugins,
                        :settings_plugin,
                        :only_legacy_settings?

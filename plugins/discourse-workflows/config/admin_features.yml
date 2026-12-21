@@ -1,12 +1,20 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
 # Settings in config/settings.yml without an admin_tab sit here.
-settings_tab: workflows/settings
+settings_tab: workflow-settings/settings
+# Its own sections: the parts (Build, Monitor, Configure) of the Workflows
+# page of cards, core's `workflows` group.
+sections:
+- id: workflows
+  icon: code-branch
+- id: workflow-monitoring
+  icon: chart-line
+- id: workflow-configuration
+  icon: sliders
 features:
-- section: management
-  after: assign
+- section: workflows
   item:
-    id: workflows
+    id: workflow-list
     icon: code-branch
     is_new: true
     plugin: discourse-workflows
@@ -18,29 +26,71 @@ features:
     route_models:
     - discourse-workflows
     plugin: discourse-workflows
-  - id: executions
-    route: adminPlugins.show.discourse-workflows-executions
-    route_models:
-    - discourse-workflows
+- section: workflows
+  item:
+    id: workflow-templates
+    icon: copy
+    is_new: true
     plugin: discourse-workflows
-  - id: variables
-    route: adminPlugins.show.discourse-workflows-variables
-    route_models:
-    - discourse-workflows
-    plugin: discourse-workflows
-  - id: credentials
-    route: adminPlugins.show.discourse-workflows-credentials
-    route_models:
-    - discourse-workflows
-    plugin: discourse-workflows
-  - id: data-tables
-    route: adminPlugins.show.discourse-workflows-data-tables
-    route_models:
-    - discourse-workflows
-    plugin: discourse-workflows
+  tabs:
   - id: templates
     route: adminPlugins.show.discourse-workflows-templates
     route_models:
     - discourse-workflows
     plugin: discourse-workflows
+- section: workflow-monitoring
+  item:
+    id: workflow-executions
+    icon: clock-rotate-left
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
+  - id: executions
+    route: adminPlugins.show.discourse-workflows-executions
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+- section: workflow-configuration
+  item:
+    id: workflow-variables
+    icon: code
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
+  - id: variables
+    route: adminPlugins.show.discourse-workflows-variables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+- section: workflow-configuration
+  item:
+    id: workflow-credentials
+    icon: key
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
+  - id: credentials
+    route: adminPlugins.show.discourse-workflows-credentials
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+- section: workflow-configuration
+  item:
+    id: workflow-data-tables
+    icon: table
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
+  - id: data-tables
+    route: adminPlugins.show.discourse-workflows-data-tables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+- section: workflow-configuration
+  item:
+    id: workflow-settings
+    icon: gear
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
   - id: settings

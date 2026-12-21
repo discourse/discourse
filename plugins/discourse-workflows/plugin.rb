@@ -111,7 +111,7 @@ DiscoursePluginRegistry.define_filtered_register(:discourse_workflows_nodes)
 DiscoursePluginRegistry.define_filtered_register(:discourse_workflows_credential_types)
 
 after_initialize do
-  register_admin_feature_summary("workflows", "DiscourseWorkflows::AdminSummary")
+  register_admin_feature_summary("workflow-list", "DiscourseWorkflows::AdminSummary")
 
   Rails.application.config.filter_parameters += %i[signature]
 

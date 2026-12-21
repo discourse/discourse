@@ -79,6 +79,13 @@ groups:
   - id: site
     entries:
       - section: site
+  # A page of a plugin's own sections (its `sections:`), hidden without it.
+  - id: workflows
+    entries:
+      - section: workflows
+        heading: build
+      - section: workflow-monitoring
+      - section: workflow-configuration
   - id: monetization
     entries:
       - section: monetization
@@ -112,7 +119,7 @@ sidebar:
       - group: analytics
       - group: ai
       - group: moderation
-      - item: workflows
+      - group: workflows
       - group: monetization
       - group: integrations
   - id: admin

@@ -20,6 +20,16 @@ function underAdmin(section, item) {
   );
 }
 
+// A plugin's own section is a part of its group's page (Workflows › Monitor),
+// not a page the sidebar leads to: the trail goes through the group.
+function trailSection(section, user) {
+  const group = section.plugin && adminIaGroupOf(section.id);
+  return (
+    (group && group.id !== section.id && findAdminIaSection(group.id, user)) ||
+    section
+  );
+}
+
 // Admins' trail follows the sidebar: the page of cards a feature is on, then
 // the feature (Admin › Writing › Composer), or the feature alone when the
 // sidebar links to it (Admin › Search). Moderators reach features that live
@@ -28,7 +38,10 @@ function underAdmin(section, item) {
 export function featureBreadcrumbs(section, item, user) {
   let crumbs;
   if (user?.admin) {
-    crumbs = item && underAdmin(section, item) ? [] : [crumb(section)];
+    crumbs =
+      item && underAdmin(section, item)
+        ? []
+        : [crumb(trailSection(section, user))];
   } else {
     const parent =
       item && section.id !== MODERATION_SECTION
