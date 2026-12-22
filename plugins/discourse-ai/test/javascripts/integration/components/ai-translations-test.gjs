@@ -652,6 +652,19 @@ module("Integration | Component | AiTranslations", function (hooks) {
       );
   });
 
+  // parity: plugin-ai.translations.credit-limit.reset-time
+  test("says when translations resume after the credit limit", async function (assert) {
+    this.owner.lookup("service:ai-credits").getFeatureCreditStatus =
+      async () => ({
+        hard_limit_reached: true,
+        reset_time_formatted: "tomorrow at noon",
+      });
+    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    assert
+      .dom(".ai-translations__credit-warning")
+      .includesText("tomorrow at noon");
+  });
+
   test("renders every setting once, with hidden settings omitted", async function (assert) {
     this.model.formData.ai_translation_category_scope = "include";
     this.model.formData.set_locale_from_param = true;

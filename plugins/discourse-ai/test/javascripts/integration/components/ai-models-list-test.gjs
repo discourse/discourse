@@ -1,6 +1,13 @@
 import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
-import { findAll, render, settled } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  findAll,
+  render,
+  select,
+  settled,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -348,5 +355,71 @@ module("Integration | Component | AiModelsList", function (hooks) {
     assert
       .dom(".ai-configure-default-llm")
       .doesNotExist("hides the default LLM setting with no LLMs to pick");
+  });
+
+  module("finding a model", function (findHooks) {
+    findHooks.beforeEach(async function () {
+      const llms = {
+        content: [
+          { id: 1, name: "a", display_name: "Fast chat", provider: "open_ai" },
+          { id: 2, name: "b", display_name: "Deep chat", provider: "google" },
+        ],
+        resultSetMeta: { presets: [] },
+      };
+      const embeddings = {
+        content: [{ id: 3, display_name: "Vectors", provider: "google" }],
+      };
+      const type = tracked(null);
+      // The page's URL holds the type, so it comes back as an argument.
+      this.type = type;
+      this.owner.lookup("service:router").transitionTo = ({ queryParams }) =>
+        (type.value = queryParams.type);
+
+      await render(
+        <template>
+          <AiModelsList
+            @embeddings={{embeddings}}
+            @llms={{llms}}
+            @type={{type.value}}
+          />
+        </template>
+      );
+    });
+
+    const listedModels = () =>
+      findAll(".ai-models-list__name").map((name) => name.textContent.trim());
+
+    // parity: plugin-ai.models.list.search
+    test("searches models by name and provider", async function (assert) {
+      await fillIn(".admin-filter__input", "CHAT");
+      assert.deepEqual(listedModels(), ["Fast chat", "Deep chat"]);
+
+      await fillIn(".admin-filter__input", "google");
+      assert.deepEqual(listedModels(), ["Deep chat", "Vectors"]);
+    });
+
+    // parity: plugin-ai.models.list.filter-url
+    test("keeps the chosen type in the URL", async function (assert) {
+      await select(".d-filter-controls__dropdown", "embedding");
+      assert.strictEqual(this.type.value, "embedding");
+      assert.deepEqual(listedModels(), ["Vectors"]);
+
+      await select(".d-filter-controls__dropdown", "all");
+      assert.strictEqual(this.type.value, null);
+      assert.deepEqual(listedModels(), ["Fast chat", "Deep chat", "Vectors"]);
+    });
+
+    // parity: plugin-ai.models.list.reset
+    test("resets the search and the type when nothing matches", async function (assert) {
+      await select(".d-filter-controls__dropdown", "embedding");
+      await fillIn(".admin-filter__input", "chat");
+      assert.dom(".ai-models-list__no-results").exists();
+
+      await click(".ai-models-list__no-results .btn");
+
+      assert.dom(".admin-filter__input").hasValue("");
+      assert.dom(".d-filter-controls__dropdown").hasValue("all");
+      assert.deepEqual(listedModels(), ["Fast chat", "Deep chat", "Vectors"]);
+    });
   });
 });
