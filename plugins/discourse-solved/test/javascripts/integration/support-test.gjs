@@ -1,7 +1,12 @@
-import { find, render } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 import SupportSection from "discourse/plugins/discourse-solved/admin/components/dashboard/support";
 
 function buildData(overrides = {}) {
@@ -518,5 +523,109 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       .hasText(
         "Not enough support activity yet There's no support activity in this period yet. Once topics come in, you'll see how your community is handling them."
       );
+  });
+
+  module("with categories to choose from", function (categoryHooks) {
+    const SECTION_URL = "/admin/plugins/solved/dashboard-support.json";
+    const SAVE_URL =
+      "/admin/dashboard/sections/support/settings/categories.json";
+    const answering = (value) => ({
+      ...buildData().kpis,
+      resolution_rate: { value, previous_value: value, report_query: {} },
+    });
+
+    categoryHooks.beforeEach(function () {
+      this.currentUser.admin = true;
+      this.categories = Category.list().slice(0, 2);
+      this.data = buildData({
+        category_options: this.categories.map(({ id, name }) => ({ id, name })),
+      });
+      this.periodStart = tracked(startDate);
+
+      this.requests = [];
+      pretender.get(SECTION_URL, (request) => {
+        this.requests.push(request.queryParams);
+        return response(buildData({ kpis: answering(33) }));
+      });
+      pretender.put(SAVE_URL, (request) => {
+        this.saved = JSON.parse(request.requestBody);
+        return response({});
+      });
+
+      this.renderSection = () =>
+        render(
+          <template>
+            <DialogHolder />
+            <SupportSection
+              @data={{this.data}}
+              @endDate={{endDate}}
+              @startDate={{this.startDate}}
+            />
+          </template>
+        );
+      this.chooseCategory = async () => {
+        const selector = selectKit(".multiple-categories-selector");
+        await selector.expand();
+        await selector.selectRowByValue(this.categories[0].id);
+        await selector.collapse();
+      };
+    });
+
+    // parity: plugin-solved.dashboard.support.ui.category-refetch
+    test("shows and saves the chosen categories once the picker closes", async function (assert) {
+      await this.renderSection();
+      await this.chooseCategory();
+
+      const { id } = this.categories[0];
+      assert.deepEqual(this.requests, [
+        {
+          start_date: "2026-04-01",
+          end_date: "2026-04-30",
+          category_ids: `${id}`,
+        },
+      ]);
+      assert.deepEqual(this.saved, { category_ids: [id] });
+      assert.dom(".db-section__metric-number").hasText("33%");
+    });
+
+    // parity: plugin-solved.dashboard.support.ui.period-keeps-category
+    test("another period keeps the chosen categories", async function (assert) {
+      await this.renderSection();
+      await this.chooseCategory();
+
+      this.periodStart.value = new Date("2026-04-15");
+      await settled();
+
+      assert.strictEqual(this.requests.at(-1).start_date, "2026-04-15");
+      assert.strictEqual(
+        this.requests.at(-1).category_ids,
+        `${this.categories[0].id}`
+      );
+    });
+
+    // parity: plugin-solved.dashboard.support.ui.category-refetch.failed
+    test("keeps the shown numbers when the chosen categories can't load", async function (assert) {
+      pretender.get(SECTION_URL, () =>
+        response(500, { errors: ["Try again later"] })
+      );
+      await this.renderSection();
+      await this.chooseCategory();
+
+      assert.dom(".dialog-body").includesText("Try again later");
+      assert.dom(".db-section__metric-number").hasText("72%");
+    });
+
+    // parity: plugin-solved.dashboard.support.ui.category-save.failed
+    test("says when the choice couldn't be saved", async function (assert) {
+      pretender.put(SAVE_URL, () => response(500, {}));
+      await this.renderSection();
+      await this.chooseCategory();
+
+      const [toast] = this.owner.lookup("service:toasts").activeToasts;
+      assert.strictEqual(
+        toast.options.data.message,
+        i18n("admin.dashboard.sections.support.save_error")
+      );
+    });
   });
 });
