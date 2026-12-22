@@ -6895,16 +6895,6 @@ RSpec.describe TopicsController do
         end
       end
 
-      context "with a message the user takes part in" do
-        let(:topic_ids) { [message_with_user.id] }
-
-        it "answers it" do
-          lookup
-
-          expect(looked_up_ids).to contain_exactly(message_with_user.id)
-        end
-      end
-
       context "with an unlisted topic" do
         let(:topic_ids) { [invisible_topic.id] }
 
@@ -6953,18 +6943,6 @@ RSpec.describe TopicsController do
 
           expect(response.status).to eq(400)
         end
-      end
-    end
-
-    context "when signed in as an admin" do
-      let(:topic_ids) { [staff_topic.id, pm.id] }
-
-      before { sign_in(admin) }
-
-      it "answers every topic that exists" do
-        lookup
-
-        expect(looked_up_ids).to contain_exactly(staff_topic.id, pm.id)
       end
     end
 

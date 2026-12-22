@@ -114,10 +114,10 @@ RSpec.describe Topic::LookupByIds do
     context "with an admin" do
       fab!(:acting_user, :admin)
 
-      let(:topic_ids) { [public_topic.id, secured_topic.id] }
+      let(:topic_ids) { [public_topic.id, secured_topic.id, message_without_user.id] }
 
-      it "answers topics in secured categories" do
-        expect(result.topics).to contain_exactly(public_topic, secured_topic)
+      it "answers topics in secured categories and messages it is not in" do
+        expect(result.topics).to contain_exactly(public_topic, secured_topic, message_without_user)
       end
     end
 
