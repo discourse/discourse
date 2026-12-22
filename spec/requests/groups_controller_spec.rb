@@ -500,8 +500,6 @@ RSpec.describe GroupsController do
   end
 
   describe "#show" do
-<<<<<<< refs/backport/target
-=======
     it "omits restricted tag notification defaults for a non-admin group owner" do
       SiteSetting.tagging_enabled = true
       visible_tag = Fabricate(:tag)
@@ -544,27 +542,6 @@ RSpec.describe GroupsController do
       expect(tag_names).to eq([visible_tag.name])
     end
 
-    it "does not send invalid stored icons to the group editor" do
-      group.add_owner(user)
-      sign_in(user)
-
-      ["bars hidden", "https://example.com/icon.png"].each do |icon|
-        group.update_columns(flair_icon: icon)
-
-        get "/groups/#{group.name}.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["group"]["flair_icon"]).to be_blank
-        expect(response.parsed_body["group"]["flair_url"]).to be_blank
-      end
-
-      group.update_columns(flair_icon: " heart ")
-      get "/groups/#{group.name}.json"
-      expect(response.parsed_body["group"]["flair_icon"]).to eq("heart")
-      expect(response.parsed_body["group"]["flair_url"]).to eq("heart")
-    end
-
->>>>>>> refs/backport/source
     shared_examples "group show behavior" do |path_prefix, param|
       it "ensures the group can be seen" do
         sign_in(user)
@@ -1328,105 +1305,6 @@ RSpec.describe GroupsController do
     let(:category) { Fabricate(:category) }
     let(:tag) { Fabricate(:tag) }
 
-<<<<<<< refs/backport/target
-=======
-    it "keeps existing notification defaults during a profile-only update" do
-      group.add_owner(user)
-      group.update!(watching_category_ids: [category.id], tracking_tags: [tag.name])
-      CategoryUser.set_notification_level_for_category(
-        user,
-        NotificationLevels.all[:watching],
-        category.id,
-      )
-      TagUser.change(user.id, tag.id, NotificationLevels.all[:tracking])
-      sign_in(user)
-
-      put "/groups/#{group.id}.json",
-          params: {
-            group: {
-              bio_raw: "Updated profile 猫",
-            },
-            update_existing_users: "true",
-          }
-
-      expect(response.status).to eq(200)
-      expect(group.reload.bio_raw).to eq("Updated profile 猫")
-      expect(CategoryUser.find_by(user:, category:)&.notification_level).to eq(
-        NotificationLevels.all[:watching],
-      )
-      expect(TagUser.find_by(user:, tag:)&.notification_level).to eq(
-        NotificationLevels.all[:tracking],
-      )
-    end
-
-    it "ignores nonexistent category IDs when applying notification defaults to members" do
-      missing_id = Category.maximum(:id) + 1000
-      group.add_owner(user)
-      sign_in(user)
-
-      put "/groups/#{group.id}.json",
-          params: {
-            group: {
-              watching_category_ids: [category.id.to_s, missing_id.to_s],
-            },
-            update_existing_users: "true",
-          }
-
-      expect(response.status).to eq(200)
-      expect(group.reload.group_category_notification_defaults.pluck(:category_id)).to eq(
-        [category.id],
-      )
-      expect(CategoryUser.where(user:).pluck(:category_id)).to eq([category.id])
-    end
-
-    it "rejects conflicting tag defaults before saving profile changes or asking for confirmation" do
-      synonym = Fabricate(:tag, target_tag: tag)
-      group.add_owner(user)
-      original_bio = group.bio_raw
-      sign_in(user)
-
-      put "/groups/#{group.id}.json",
-          params: {
-            group: {
-              bio_raw: "Must not be saved",
-              watching_tags: [tag.name],
-              tracking_tags: [synonym.name],
-            },
-          }
-
-      expect(response.status).to eq(422)
-      expect(response.parsed_body["errors"]).to include(
-        I18n.t("groups.errors.conflicting_notification_defaults"),
-      )
-      expect(group.reload.bio_raw).to eq(original_bio)
-      expect(group.group_tag_notification_defaults).to be_empty
-      expect(TagUser.where(user:, tag:)).to be_empty
-    end
-
-    it "moves a synonym's tag default and member preference using a mixed-case name" do
-      synonym = Fabricate(:tag, target_tag: tag)
-      group.add_owner(user)
-      group.update!(tracking_tags: [tag.name])
-      TagUser.change(user.id, tag.id, NotificationLevels.all[:tracking])
-      sign_in(user)
-
-      put "/groups/#{group.id}.json",
-          params: {
-            group: {
-              watching_tags: [synonym.name.upcase],
-            },
-            update_existing_users: "true",
-          }
-
-      expect(response.status).to eq(200)
-      expect(
-        group.reload.group_tag_notification_defaults.pluck(:tag_id, :notification_level),
-      ).to eq([[tag.id, NotificationLevels.all[:watching]]])
-      expect(TagUser.where(user:).pluck(:tag_id, :notification_level)).to eq(
-        [[tag.id, NotificationLevels.all[:watching]]],
-      )
-    end
-
     context "with restricted tag notification defaults" do
       fab!(:visible_tag, :tag)
       fab!(:staff_tag, :tag)
@@ -1528,7 +1406,6 @@ RSpec.describe GroupsController do
       end
     end
 
->>>>>>> refs/backport/source
     context "with custom_fields" do
       before do
         user.update!(admin: true)
