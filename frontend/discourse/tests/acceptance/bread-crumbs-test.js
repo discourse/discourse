@@ -45,30 +45,12 @@ acceptance(
       );
     });
 
-    test("picking a category from all categories keeps focus on the category filter", async function (assert) {
-      await visit("/latest");
-
-      const filter = dSelect.byIdentifier("breadcrumb-category");
-      const before = filter.root();
-      await pickWithKeyboard(filter, "bug");
-
-      assert.strictEqual(currentURL(), "/c/bug/1", "the pick changed the page");
-      assert.notStrictEqual(
-        filter.root(),
-        before,
-        "the new page has a new filter"
-      );
-      assert
-        .dom(filter.root())
-        .isFocused("focus is on the category filter of the new page");
-    });
-
-    test("going back to all categories keeps focus on the category filter", async function (assert) {
+    test("a pick keeps focus on its filter, and only a pick does", async function (assert) {
       await visit("/c/bug/1");
 
       const filter = dSelect.byIdentifier("breadcrumb-category");
       await filter.focus();
-      const before = filter.root();
+      let before = filter.root();
       await filter.select("all-categories");
 
       assert.strictEqual(currentURL(), "/", "the pick changed the page");
@@ -80,20 +62,11 @@ acceptance(
       assert
         .dom(filter.root())
         .isFocused("focus is on the category filter of the new page");
-    });
 
-    test("picking a tag keeps focus on the tag filter", async function (assert) {
-      await visit("/latest");
+      before = filter.root();
+      await pickWithKeyboard(filter, "bug");
 
-      const filter = dSelect.byIdentifier("breadcrumb-tag");
-      const before = filter.root();
-      await pickWithKeyboard(filter, "imp");
-
-      assert.strictEqual(
-        currentURL(),
-        "/tag/important/1",
-        "the pick changed the page"
-      );
+      assert.strictEqual(currentURL(), "/c/bug/1", "the pick changed the page");
       assert.notStrictEqual(
         filter.root(),
         before,
@@ -101,29 +74,43 @@ acceptance(
       );
       assert
         .dom(filter.root())
-        .isFocused("focus is on the tag filter of the new page");
-    });
-
-    test("a pick within one route leaves focus alone on a later page change", async function (assert) {
-      await visit("/c/bug/1");
+        .isFocused("focus is on the category filter of the new page");
 
       // Feature has subcategories, so this narrows to the top-level filter.
-      const filter = dSelect(".category-breadcrumb__category-selector");
-      const before = filter.root();
-      await pickWithKeyboard(filter, "feature");
+      const top = dSelect(".category-breadcrumb__category-selector");
+      before = top.root();
+      await pickWithKeyboard(top, "feature");
 
       assert.strictEqual(
         currentURL(),
         "/c/feature/2",
         "the pick changed the category"
       );
-      assert.strictEqual(filter.root(), before, "the filter stayed");
+      assert.strictEqual(top.root(), before, "the filter stayed");
 
       await visit("/latest");
 
       assert
-        .dom(filter.root())
+        .dom(top.root())
         .isNotFocused("focus stays where the new page left it");
+
+      const tag = dSelect.byIdentifier("breadcrumb-tag");
+      before = tag.root();
+      await pickWithKeyboard(tag, "imp");
+
+      assert.strictEqual(
+        currentURL(),
+        "/tag/important/1",
+        "the pick changed the page"
+      );
+      assert.notStrictEqual(
+        tag.root(),
+        before,
+        "the new page has a new filter"
+      );
+      assert
+        .dom(tag.root())
+        .isFocused("focus is on the tag filter of the new page");
     });
   }
 );

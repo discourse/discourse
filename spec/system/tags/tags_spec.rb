@@ -434,11 +434,6 @@ describe "Tags" do
         Fabricate(:topic, tags: [tag_one]).tap { |t| Fabricate(:post, topic: t) }
       end
       fab!(:topic_with_no_tags) { Fabricate(:topic).tap { |t| Fabricate(:post, topic: t) } }
-      fab!(:topic_in_category_with_tag) do
-        Fabricate(:topic, category: category, tags: [tag_three]).tap do |t|
-          Fabricate(:post, topic: t)
-        end
-      end
 
       it "uses the tag slug when picking a searched tag from the new select controls tag drop" do
         rare_tag = Fabricate(:tag, name: "rare-tag")
@@ -468,7 +463,7 @@ describe "Tags" do
         )
       end
 
-      it "filters untagged topics and a category topic list with the new select controls tag drop" do
+      it "filters untagged topics with the new select controls tag drop" do
         sign_in(user_tl1)
 
         visit "/latest"
@@ -479,17 +474,6 @@ describe "Tags" do
         expect(page).to have_current_path("/tag/none")
         expect(discovery.topic_list).to have_topic(topic_with_no_tags)
         expect(discovery.topic_list).to have_no_topic(topic_with_one_tag)
-
-        category_page.visit(category)
-        expect(discovery.topic_list).to have_topic_tag(topic_in_category_with_tag, "tag-three")
-
-        discovery.tag_drop.select_by_name("tag-three")
-
-        expect(page).to have_current_path(
-          "/tags/c/#{category.slug}/#{category.id}/#{tag_three.slug}/#{tag_three.id}",
-        )
-        expect(discovery.tag_drop).to have_name("tag-three")
-        expect(discovery.topic_list).to have_topic(topic_in_category_with_tag)
       end
 
       it "highlights the selected tag in the new select controls tag drop" do

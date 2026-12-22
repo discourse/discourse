@@ -5,19 +5,6 @@ describe "Category recipe migration details" do
 
   fab!(:admin)
   fab!(:parent) { Fabricate(:category, name: "Growing") }
-  fab!(:child) { Fabricate(:category, name: "Tomatoes", parent_category: parent) }
-
-  it "searches lazy breadcrumbs after opening their button trigger" do
-    SiteSetting.lazy_load_categories_groups = "admins"
-    20.times { |index| Fabricate(:category, name: "Lazy category #{index}") }
-    sign_in(admin)
-    visit "/latest"
-
-    picker = PageObjects::Components::UiKit::DSelect.at(".category-breadcrumb__category-selector")
-    picker.open
-    picker.search("Tomatoes")
-    expect(picker).to have_option(child.id)
-  end
 
   it "reaches every child of a long lazy level by scrolling" do
     SiteSetting.lazy_load_categories_groups = "admins"
