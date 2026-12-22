@@ -2,6 +2,7 @@ import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   publishToMessageBus,
@@ -12,6 +13,12 @@ const BACKUPS_TAB = "/admin/features/advanced/backups/backups";
 const LOGS_TAB = "/admin/features/advanced/backups/logs";
 const SETTINGS_TAB = "/admin/features/advanced/backups/settings";
 const EMBED = ".admin-feature-tab__page-embed";
+
+const OPERATIONS = [
+  ".admin-backups__rollback",
+  ".admin-backups__toggle-read-only",
+  ".admin-backups__toggle-site-archived",
+];
 
 function backups(needs) {
   let started;
@@ -26,6 +33,9 @@ function backups(needs) {
         can_rollback: false,
         allow_restore: false,
       })
+    );
+    server.post("/admin/backups/rollback.json", () =>
+      helper.response({ success: false, message: "Nothing to undo" })
     );
     server.get("/admin/backups.json", () => helper.response([]));
     server.post("/admin/backups", () => {
@@ -47,6 +57,17 @@ function backups(needs) {
   });
 
   return () => started;
+}
+
+function stubStatus(status) {
+  pretender.get("/admin/backups/status.json", () =>
+    response({
+      is_operation_running: false,
+      can_rollback: true,
+      allow_restore: true,
+      ...status,
+    })
+  );
 }
 
 acceptance("Admin - Backups feature, new navigation off", function (needs) {
@@ -79,6 +100,13 @@ acceptance("Admin - Backups feature, new navigation off", function (needs) {
     await visit(BACKUPS_TAB);
 
     assert.dom(".page-not-found").exists();
+  });
+
+  test("a running operation leaves the header's other operations clickable", async function (assert) {
+    stubStatus({ is_operation_running: true });
+    await visit("/admin/backups");
+
+    OPERATIONS.forEach((button) => assert.dom(button).isEnabled());
   });
 });
 
@@ -137,6 +165,26 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
 
     assert.true(started(), "the backup started");
     assert.strictEqual(currentURL(), LOGS_TAB);
+  });
+
+  test("a running operation disables the other operations", async function (assert) {
+    stubStatus({ is_operation_running: true });
+
+    for (const tab of [BACKUPS_TAB, LOGS_TAB]) {
+      await visit(tab);
+
+      assert.dom(".admin-backups__cancel").isEnabled();
+      OPERATIONS.forEach((button) => assert.dom(button).isDisabled());
+    }
+  });
+
+  test("a refused rollback says why", async function (assert) {
+    stubStatus();
+    await visit(BACKUPS_TAB);
+    await click(".admin-backups__rollback");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").hasText("Nothing to undo");
   });
 
   test("/admin/backups opens the Backups tab", async function (assert) {

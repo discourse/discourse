@@ -12,8 +12,17 @@ export default class AdminBackupsActions extends Component {
   @service siteSettings;
   @service dialog;
 
+  // The header's default buttons ignore `@disabled`, so on today's page these
+  // stay clickable. The new navigation's tabs disable them by attribute.
   get rollbackDisabled() {
-    return !this.rollbackEnabled;
+    return this.siteSettings.admin_new_navigation && !this.rollbackEnabled;
+  }
+
+  get othersDisabled() {
+    return (
+      this.siteSettings.admin_new_navigation &&
+      this.args.backups.isOperationRunning
+    );
   }
 
   get rollbackEnabled() {
@@ -97,8 +106,8 @@ export default class AdminBackupsActions extends Component {
     {{#if @backups.canRollback}}
       <@actions.Default
         class="admin-backups__rollback"
+        disabled={{this.rollbackDisabled}}
         @action={{this.adminBackups.rollback}}
-        @disabled={{this.rollbackDisabled}}
         @icon="truck-medical"
         @label="admin.backups.operations.rollback.label"
         @title="admin.backups.operations.rollback.title"
@@ -107,8 +116,8 @@ export default class AdminBackupsActions extends Component {
 
     <@actions.Default
       class="admin-backups__toggle-read-only"
+      disabled={{this.othersDisabled}}
       @action={{this.toggleReadOnlyMode}}
-      @disabled={{@backups.isOperationRunning}}
       @icon={{if this.site.isReadOnly "far-eye-slash" "far-eye"}}
       @label={{if
         this.site.isReadOnly
@@ -124,8 +133,8 @@ export default class AdminBackupsActions extends Component {
 
     <@actions.Default
       class="admin-backups__toggle-site-archived"
+      disabled={{this.othersDisabled}}
       @action={{this.toggleSiteArchived}}
-      @disabled={{@backups.isOperationRunning}}
       @icon="box-archive"
       @label={{if
         this.siteSettings.site_archived
