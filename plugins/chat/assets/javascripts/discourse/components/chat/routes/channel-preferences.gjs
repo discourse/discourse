@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -18,8 +17,6 @@ export default class ChatRouteChannelPreferences extends Component {
   @service chatApi;
   @service currentUser;
   @service toasts;
-
-  notificationLevels = NOTIFICATION_LEVELS;
 
   @cached
   get formData() {
@@ -59,6 +56,13 @@ export default class ChatRouteChannelPreferences extends Component {
     });
 
     return options;
+  }
+
+  get notificationLevelOptions() {
+    return NOTIFICATION_LEVELS.map((id) => ({
+      id,
+      name: i18n(`chat.notification_levels.${id}`),
+    }));
   }
 
   @action
@@ -151,13 +155,13 @@ export default class ChatRouteChannelPreferences extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.muteOptions as |option|}}
-              <select.Option @value={{option.value}}>
-                {{option.label}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @labelField="label"
+            @options={{this.muteOptions}}
+            @valueField="value"
+            @variant="static"
+          />
         </form.Field>
 
         {{#if (eq transientData.mute "off")}}
@@ -169,13 +173,11 @@ export default class ChatRouteChannelPreferences extends Component {
             @type="select"
             as |field|
           >
-            <field.Control @includeNone={{false}} as |select|>
-              {{#each this.notificationLevels as |level|}}
-                <select.Option @value={{level}}>
-                  {{i18n (concat "chat.notification_levels." level)}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @includeNone={{false}}
+              @options={{this.notificationLevelOptions}}
+              @variant="static"
+            />
           </form.Field>
         {{/if}}
       </Form>
