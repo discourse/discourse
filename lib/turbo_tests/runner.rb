@@ -33,7 +33,7 @@ module TurboTests
     def initialize(opts)
       @reporter = opts[:reporter]
       @selectors = opts[:files].map { |selector| relative_path(selector) }
-      @seed = opts[:seed].to_s
+      @seed = (opts[:seed] || rand(2**16)).to_s
       @ordered = opts.fetch(:ordered, false)
       @fail_fast = opts[:fail_fast]
       @profile = opts[:profile]

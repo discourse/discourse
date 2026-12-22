@@ -56,6 +56,22 @@ RSpec.describe "Workflow Expression Editor" do
     expect(expression_editor).to have_autocomplete_option("Math")
   end
 
+  it "shows field completions after $execution." do
+    expression_editor.type_in_editor("{{ $execution.")
+
+    expect(expression_editor).to have_autocomplete_dropdown
+    expect(expression_editor).to have_autocomplete_option("id")
+    expect(expression_editor).to have_autocomplete_option("workflow_id")
+  end
+
+  it "shows static method completions for global objects" do
+    expression_editor.type_in_editor("{{ Object.")
+
+    expect(expression_editor).to have_autocomplete_dropdown
+    expect(expression_editor).to have_autocomplete_option("keys")
+    expect(expression_editor).to have_autocomplete_option("values")
+  end
+
   it "highlights closed braces and marks unclosed expressions as errors" do
     expression_editor.type_in_editor("{{ $json.title")
     expect(expression_editor).to have_syntax_highlight("cm-wf-brace")

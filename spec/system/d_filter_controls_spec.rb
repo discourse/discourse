@@ -30,15 +30,18 @@ describe "DFilterControls" do
     filter_controls.type_in_search("csp")
     expect(page).to have_css(".admin-plugins-list__row", count: 1)
 
+    expect(page).to have_current_path("/admin/plugins?filter=csp")
     filter_controls.clear_search
+    expect(page).to have_current_path("/admin/plugins")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
     expect(filter_controls).to have_disabled_reset_button
 
     filter_controls.type_in_search("csp")
     expect(page).to have_css(".admin-plugins-list__row", count: 1)
 
+    expect(page).to have_current_path("/admin/plugins?filter=csp")
     filter_controls.click_reset_button
-    expect(filter_controls.search_input_value).to eq("")
+    expect(filter_controls.component).to have_field(class: "d-filter-controls__input", with: "")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
 
     filter_controls.type_in_search("xyznonexistent")
@@ -48,7 +51,7 @@ describe "DFilterControls" do
 
     expect(page).to have_current_path("/admin/plugins?filter=xyznonexistent")
     filter_controls.click_no_results_reset_button
-    expect(filter_controls.search_input_value).to eq("")
+    expect(filter_controls.component).to have_field(class: "d-filter-controls__input", with: "")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
     expect(filter_controls).to have_disabled_reset_button
   end
