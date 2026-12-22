@@ -43,8 +43,7 @@ module DiscourseTagging
       tag_names = DiscourseTagging.tags_for_saving(tag_names_arg, guardian) || []
 
       if !tag_names.empty?
-        Tag
-          .where_name(tag_names)
+        filter_visible(Tag.where_name(tag_names), guardian)
           .joins(:target_tag)
           .includes(:target_tag)
           .each { |tag| tag_names[tag_names.index(tag.name)] = tag.target_tag.name }
@@ -96,7 +95,17 @@ module DiscourseTagging
         return false
       end
 
-      tag_names += removed_tag_names & hidden_tags
+      invisible_removed_tags =
+        if removed_tag_names.empty? || guardian.is_admin?
+          []
+        else
+          Tag
+            .where(name: removed_tag_names)
+            .where.not(id: visible_tags(guardian).select(:id))
+            .pluck(:name)
+        end
+
+      tag_names += invisible_removed_tags
 
       category = topic.category
       tag_names = tag_names + old_tag_names if append
