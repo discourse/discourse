@@ -16,9 +16,52 @@ RSpec.describe "Plugin admin pages with everything on" do
     locations.select { AdminRedirects.target_for("/admin/plugins/#{_1}") }
   end
 
-  # Left out of the navigation on purpose (PM post 213): reached only from
-  # Advanced › Plugins, so its pages keep their own trail.
-  UNFRAMED = %w[automation]
+  # Where plugins with a page of their own open; the others open their settings.
+  let(:own_pages) do
+    {
+      "discourse-ai" => "ai-features",
+      "automation" => "automation",
+      "blog" => "blogs",
+      "discourse-captcha" => "test",
+      "chat" => "hooks",
+      "discourse-chat-integration" => "providers",
+      "discourse-data-explorer" => "queries",
+      "discourse-events" => "holidays",
+      "discourse-gamification" => "leaderboards",
+      "discourse-adplugin" => "house-ads",
+      "live" => "live-rooms",
+      "discourse-patreon" => "filters",
+      "discourse-rss-polling" => "feeds",
+      "discourse-workflows" => "workflows",
+    }
+  end
+
+  # The tab each plugin's page opens, having checked that it's inside a
+  # feature (but for `unframed`) with at most one primary action.
+  def open_plugin_pages(locations, unframed: [])
+    locations.index_with do |location|
+      visit("/admin/plugins/#{location}")
+      expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
+      expect(page).to have_css(".d-page-header__title")
+      if unframed.include?(location)
+        expect(page).to have_css(".d-breadcrumbs__item:nth-child(3)")
+      else
+        expect(page).to have_css(".admin-feature-item"), location
+        # A plugin in a shared tab (Footnote in Composer › Formatting) is a
+        # page under it, named by its last crumb and its heading.
+        shared = ".admin-plugin-settings__shared-tab-heading"
+        title =
+          if page.has_css?(shared, wait: 0)
+            "#{shared} .d-page-subheader__title"
+          else
+            ".admin-feature-item__name"
+          end
+        expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: find(title).text)
+      end
+      expect(page.all("#main-outlet .btn-primary", wait: 0).size).to be <= 1, location
+      page.current_path.delete_prefix("/admin/plugins/#{location}/")
+    end
+  end
 
   it "opens what replaced a plugin's page" do
     expect(moved_plugins).to include("discourse-cakeday", "discourse-apple-auth")
@@ -31,65 +74,19 @@ RSpec.describe "Plugin admin pages with everything on" do
   end
 
   # parity: everything-on.plugin-pages.render
-  it "opens every plugin page on its first tab, inside a feature" do
-    unframed = []
-    # One primary action per view: the tab's, not also the header's.
-    two_primaries = []
-    landings =
-      Discourse
-        .visible_plugins
-        .filter_map { |plugin| plugin.full_admin_route&.dig(:location) }
-        .excluding(moved_plugins)
-        .to_h do |location|
-          visit("/admin/plugins/#{location}")
-          expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
-          expect(page).to have_css(".d-page-header__title")
-          if page.has_css?(".admin-feature-item", wait: 0)
-            # A plugin in a shared tab (Footnote in Composer › Formatting) is
-            # a page under it, named by its last crumb and its heading.
-            last_crumb =
-              (
-                if page.has_css?(".admin-plugin-settings__shared-tab-heading", wait: 0)
-                  find(".admin-plugin-settings__shared-tab-heading .d-page-subheader__title").text
-                else
-                  find(".admin-feature-item__name").text
-                end
-              )
-            expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: last_crumb)
-          else
-            expect(page).to have_css(".d-breadcrumbs__item:nth-child(3)")
-            unframed << location
-          end
-          two_primaries << location if page.all("#main-outlet .btn-primary", wait: 0).size > 1
-          [location, page.current_path.delete_prefix("/admin/plugins/#{location}/")]
-        end
+  # Automation is left out of the navigation on purpose (PM post 213): reached
+  # only from Advanced › Plugins, so its pages keep their own trail.
+  it "opens a plugin's own page on its first tab, inside a feature" do
+    expect(open_plugin_pages(own_pages.keys, unframed: %w[automation])).to eq(own_pages)
+  end
 
-    expect(unframed).to contain_exactly(*UNFRAMED)
-    expect(two_primaries).to be_empty
+  # parity: everything-on.plugin-pages.render
+  it "opens the other plugins' settings, inside a feature" do
+    locations = Discourse.visible_plugins.filter_map { _1.full_admin_route&.dig(:location) }
+    landings = open_plugin_pages(locations - moved_plugins - own_pages.keys)
 
-    expect(landings).to eq(
-      landings
-        .keys
-        .index_with("settings")
-        .merge(
-          {
-            "discourse-ai" => "ai-features",
-            "automation" => "automation",
-            "blog" => "blogs",
-            "discourse-captcha" => "test",
-            "chat" => "hooks",
-            "discourse-chat-integration" => "providers",
-            "discourse-data-explorer" => "queries",
-            "discourse-events" => "holidays",
-            "discourse-gamification" => "leaderboards",
-            "discourse-adplugin" => "house-ads",
-            "live" => "live-rooms",
-            "discourse-patreon" => "filters",
-            "discourse-rss-polling" => "feeds",
-            "discourse-workflows" => "workflows",
-          },
-        ),
-    )
+    expect(landings.size).to be > 5
+    expect(landings.values.uniq).to eq(%w[settings])
   end
 
   # parity: everything-on.plugin-pages.crumbs

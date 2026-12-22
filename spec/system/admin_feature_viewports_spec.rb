@@ -61,12 +61,14 @@ RSpec.describe "Admin feature pages at three viewports" do
     end
   end
 
+  # Yields on each page, so a check can share its load.
   def overflowing_pages(width, height, user: admin, paths: pages)
     sign_in(user)
     resize_window(width:, height:) do
       paths.filter_map do |path, selector|
         visit(path)
         expect(page).to have_css(selector)
+        yield path if block_given?
         widest = page.evaluate_script(<<~JS)
           (() => {
             const limit = document.documentElement.clientWidth;
@@ -83,8 +85,15 @@ RSpec.describe "Admin feature pages at three viewports" do
     end
   end
 
-  it "fits the window at desktop size (1280x832)" do
-    expect(overflowing_pages(1280, 832)).to eq([])
+  it "fits the window at desktop size (1280x832), with at most one primary button on each page" do
+    two_primaries = []
+    overflowing =
+      overflowing_pages(1280, 832) do |path|
+        two_primaries << path if page.all("#main-outlet .btn-primary", wait: 0).size > 1
+      end
+
+    expect(overflowing).to eq([])
+    expect(two_primaries).to be_empty
   end
 
   it "fits the window at phone size (390x844)" do
@@ -110,7 +119,8 @@ RSpec.describe "Admin feature pages at three viewports" do
 
   it "fits long names and URLs at all three sizes" do
     word = "Telecommunicationsinfrastructuremaintenance"
-    Fabricate(:category, name: "A category for everything that fits nowhere else")
+    category = Fabricate(:category, name: "A category for everything that fits nowhere else")
+    Fabricate(:embeddable_host, host: "discuss.example.com", category:)
     Fabricate(:tag_group, name: "Tags for everything that fits in no other group of tags")
     Fabricate(:user_field, name: word * 2)
     Fabricate(:badge, name: "The badge for people who answer the most questions every single week")
@@ -121,23 +131,11 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/user-fields/user-fields" => ".d-table__row",
       "/admin/features/badges/badges" => ".admin-badge-groupings__badge",
       "/admin/recent-changes" => ".admin-recent-changes__values",
+      "/admin/features/embed-on-your-site/hosts" => ".d-table__row",
     }
 
     [[1280, 832], [390, 844], [744, 1133]].each do |width, height|
       expect(overflowing_pages(width, height, paths: lists)).to eq([])
     end
-  end
-
-  it "has at most one primary button on each page" do
-    sign_in(admin)
-
-    two_primaries =
-      pages.filter_map do |path, selector|
-        visit(path)
-        expect(page).to have_css(selector)
-        path if page.all("#main-outlet .btn-primary", wait: 0).size > 1
-      end
-
-    expect(two_primaries).to be_empty
   end
 end
