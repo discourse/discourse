@@ -71,9 +71,9 @@ describe "Admin | Sidebar Navigation" do
       %w[
         admin_ia_section_site
         admin_ia_section_appearance
+        admin_ia_section_community
         admin_ia_section_login-and-authentication
         admin_ia_section_members
-        admin_ia_section_community
       ],
     )
     expect(link_names("manage")).to include(

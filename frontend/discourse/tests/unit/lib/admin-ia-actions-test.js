@@ -53,8 +53,8 @@ module("Unit | Lib | admin IA search index", function (hooks) {
     ]);
     assert.deepEqual(found("sendgrid"), found("smtp"));
     assert.deepEqual(found("changelog"), [
-      "Site › Updates",
-      "Site › Updates › What's new",
+      "Site details › Updates",
+      "Site details › Updates › What's new",
     ]);
   });
 

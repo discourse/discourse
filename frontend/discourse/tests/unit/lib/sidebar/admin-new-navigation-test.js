@@ -293,9 +293,9 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         [
           "site",
           "appearance",
+          "community",
           "login-and-authentication",
           "members",
-          "community",
         ],
         ["analytics", "moderation", "developers", "advanced"],
       ],

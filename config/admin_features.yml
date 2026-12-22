@@ -68,7 +68,8 @@ groups:
       - section: social-logins
       - section: single-sign-on
   # A page with more than one entry shows each under a heading: `heading`
-  # names it (registry.headings), else it's the section's name.
+  # names it (registry.headings), else it's the section's name. Features with
+  # a `heading` of their own (AI's) split their section under those instead.
   - id: members
     entries:
       - section: members
@@ -113,9 +114,9 @@ sidebar:
     links:
       - group: site
       - group: appearance
+      - group: community
       - group: login-and-authentication
       - group: members
-      - group: community
   - id: manage
     links:
       - group: analytics
@@ -952,7 +953,7 @@ features:
       - id: settings
         covers:
           - adminBadges.settings
-  - section: members
+  - section: site
     item:
       id: localization
       icon: globe

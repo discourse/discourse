@@ -189,6 +189,33 @@ acceptance("Admin - features: sections and cards", function (needs) {
     assert.dom(".admin-feature-card").doesNotExist();
   });
 
+  test("features with a heading are grouped under it, others under the section's name", async function (assert) {
+    const feature = (id, heading) => ({
+      section: "ai",
+      item: { id, name: id, heading, icon: "robot", plugin: "discourse-ai" },
+      tabs: [{ id: "settings", hasSettings: true }],
+    });
+    addAdminFeature(feature("triage", "users"));
+    addAdminFeature(feature("other"));
+    addAdminFeature(feature("models", "themes"));
+    addAdminFeature(feature("spam", "users"));
+    await visit(adminFeatureUrl("ai"));
+
+    const parts = [
+      ...document.querySelectorAll(".admin-feature-list__section"),
+    ].map((part) => [
+      part.querySelector("h2").textContent.trim(),
+      ...[...part.querySelectorAll(".admin-feature-card")].map(
+        (card) => card.dataset.featureId
+      ),
+    ]);
+    assert.deepEqual(parts, [
+      ["Users", "triage", "spam"],
+      ["AI", "other"],
+      ["Themes", "models"],
+    ]);
+  });
+
   test("shortcut tiles go to the canonical item", async function (assert) {
     addAdminFeature(translationShortcut());
     await visit(adminFeatureUrl("ai"));

@@ -106,7 +106,7 @@ export const translationShortcut = () => ({
     icon: "language",
     shortcut: true,
     canonicalItem: "localization",
-    canonicalSection: "members",
+    canonicalSection: "site",
     canonicalTab: "languages",
   },
   tabs: [],

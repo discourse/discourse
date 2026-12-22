@@ -216,13 +216,13 @@
           "group": "appearance"
         },
         {
+          "group": "community"
+        },
+        {
           "group": "login-and-authentication"
         },
         {
           "group": "members"
-        },
-        {
-          "group": "community"
         }
       ]
     },
@@ -1495,58 +1495,6 @@
       ]
     },
     {
-      "section": "members",
-      "item": {
-        "id": "localization",
-        "icon": "globe"
-      },
-      "tabs": [
-        {
-          "id": "site-texts",
-          "route": "adminSiteText",
-          "details": [
-            "adminSiteTextEdit"
-          ],
-          "hasSettings": false
-        },
-        {
-          "id": "languages",
-          "keywords": [
-            "admin.config.localization.keywords"
-          ],
-          "covers": [
-            "adminConfig.localization.settings"
-          ],
-          "groups": [
-            {
-              "id": "member_languages",
-              "settings": [
-                "default_locale",
-                "allowed_user_locales",
-                "set_locale_from_accept_language_header",
-                "support_mixed_text_direction"
-              ]
-            },
-            {
-              "id": "translated_content",
-              "settings": [
-                "content_localization_enabled",
-                "content_localization_supported_locales",
-                "content_localization_language_switcher"
-              ]
-            },
-            {
-              "id": "usernames",
-              "settings": [
-                "unicode_usernames"
-              ]
-            }
-          ],
-          "hasSettings": true
-        }
-      ]
-    },
-    {
       "section": "engagement",
       "item": {
         "id": "search",
@@ -1791,6 +1739,58 @@
           "id": "domain",
           "stub": true,
           "hasSettings": false
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "localization",
+        "icon": "globe"
+      },
+      "tabs": [
+        {
+          "id": "site-texts",
+          "route": "adminSiteText",
+          "details": [
+            "adminSiteTextEdit"
+          ],
+          "hasSettings": false
+        },
+        {
+          "id": "languages",
+          "keywords": [
+            "admin.config.localization.keywords"
+          ],
+          "covers": [
+            "adminConfig.localization.settings"
+          ],
+          "groups": [
+            {
+              "id": "member_languages",
+              "settings": [
+                "default_locale",
+                "allowed_user_locales",
+                "set_locale_from_accept_language_header",
+                "support_mixed_text_direction"
+              ]
+            },
+            {
+              "id": "translated_content",
+              "settings": [
+                "content_localization_enabled",
+                "content_localization_supported_locales",
+                "content_localization_language_switcher"
+              ]
+            },
+            {
+              "id": "usernames",
+              "settings": [
+                "unicode_usernames"
+              ]
+            }
+          ],
+          "hasSettings": true
         }
       ]
     },

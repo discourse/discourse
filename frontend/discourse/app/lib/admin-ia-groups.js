@@ -29,22 +29,26 @@ export function adminIaGroupCards(group, sections) {
   );
 }
 
-// A page with more than one entry (Member experience: Users and Writing)
-// shows each under a heading: the entry's `heading`, else its section's name.
+const headingName = (heading) =>
+  i18n(`admin.new_navigation.registry.headings.${heading}`);
+
+// The headings on a group's page, each with its cards: one per entry (Member
+// experience: Users and Writing), named by the entry's `heading`, else its
+// section. Features with a `heading` (AI's) go under that one instead.
 export function adminIaGroupParts(group, sections) {
-  return group.entries
-    .map((entry) => {
-      const section = sections.find((s) => s.id === entry.section);
+  return group.entries.flatMap((entry) => {
+    const section = sections.find((s) => s.id === entry.section);
+    const items = (section?.items ?? []).filter(
+      (item) => !adminIaHiddenItems().includes(item.id)
+    );
+    return [...new Set(items.map((item) => item.heading))].map((heading) => {
+      const own = heading ?? entry.heading;
       return {
-        id: entry.section,
-        title: entry.heading
-          ? i18n(`admin.new_navigation.registry.headings.${entry.heading}`)
-          : section?.name,
-        items:
-          section?.items.filter(
-            (item) => !adminIaHiddenItems().includes(item.id)
-          ) ?? [],
+        id: heading ? `${entry.section}-${heading}` : entry.section,
+        sectionId: entry.section,
+        title: own ? headingName(own) : section.name,
+        items: items.filter((item) => item.heading === heading),
       };
-    })
-    .filter((part) => part.items.length);
+    });
+  });
 }

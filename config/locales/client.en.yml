@@ -8370,10 +8370,10 @@ en:
               description: "What keeps members coming back: search, notifications, presence, badges and anniversaries."
             members:
               name: "Member experience"
-              description: "Who your members are, how they join and write, and the languages they read."
+              description: "Who your members are, and how they join, take part and write."
             site:
-              name: "Site"
-              description: "Your site's name, contact details, policies and domain."
+              name: "Site details"
+              description: "Your site's name, contact details, policies, domain and languages."
             monetization:
               name: "Monetization"
               description: "Earn from your community with ads, affiliate links and paid memberships."

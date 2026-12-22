@@ -23,6 +23,7 @@ features:
 - section: ai
   item:
     id: ai-overview
+    heading: tooling
     icon: toggle-on
     plugin: discourse-ai
   tabs:
@@ -35,6 +36,7 @@ features:
   after: ai-overview
   item:
     id: llms-and-usage
+    heading: tooling
     icon: microchip
     plugin: discourse-ai
   tabs:
@@ -77,36 +79,8 @@ features:
 - section: ai
   after: llms-and-usage
   item:
-    id: ai-helper
-    icon: wand-magic-sparkles
-    plugin: discourse-ai
-    toggle_setting: ai_helper_enabled
-  tabs:
-  - id: settings
-    route: adminPlugins.show.discourse-ai-features.edit
-    route_models:
-    - discourse-ai
-    - ai_helper
-    settings_page: true
-    plugin: discourse-ai
-- section: ai
-  after: ai-helper
-  item:
-    id: automated-reports
-    icon: file-invoice
-    plugin: discourse-ai
-  tabs:
-  - id: settings
-    route: adminPlugins.show.discourse-ai-features.edit
-    route_models:
-    - discourse-ai
-    - automation_reports
-    settings_page: true
-    plugin: discourse-ai
-- section: ai
-  after: automated-reports
-  item:
     id: bot
+    heading: tooling
     icon: robot
     plugin: discourse-ai
     toggle_setting: ai_bot_enabled
@@ -126,7 +100,83 @@ features:
 - section: ai
   after: bot
   item:
+    id: embeddings
+    heading: tooling
+    icon: diagram-project
+    plugin: discourse-ai
+    toggle_setting: ai_embeddings_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - embeddings
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: embeddings
+  item:
+    id: posts-triage
+    heading: moderation
+    icon: filter
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - automation_triage
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: posts-triage
+  item:
+    id: review-queue-suggestions
+    heading: moderation
+    icon: list-check
+    ai: true
+    plugin: discourse-ai
+    toggle_setting: ai_reviewable_action_suggestions_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - review_queue
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: review-queue-suggestions
+  item:
+    id: spam-detection
+    heading: moderation
+    icon: robot
+    shortcut: true
+    canonical_item: spam
+    canonical_section: moderation
+    canonical_tab: ai-spam-detection
+  tabs: []
+- section: ai
+  after: spam-detection
+  item:
+    id: automated-reports
+    heading: reports
+    icon: file-invoice
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - automation_reports
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: automated-reports
+  item:
     id: concepts
+    heading: reports
     icon: lightbulb
     is_new: true
     plugin: discourse-ai
@@ -146,36 +196,8 @@ features:
 - section: ai
   after: concepts
   item:
-    id: embeddings
-    icon: diagram-project
-    plugin: discourse-ai
-    toggle_setting: ai_embeddings_enabled
-  tabs:
-  - id: settings
-    route: adminPlugins.show.discourse-ai-features.edit
-    route_models:
-    - discourse-ai
-    - embeddings
-    settings_page: true
-    plugin: discourse-ai
-- section: ai
-  after: embeddings
-  item:
-    id: image-caption
-    icon: image
-    plugin: discourse-ai
-  tabs:
-  - id: settings
-    route: adminPlugins.show.discourse-ai-features.edit
-    route_models:
-    - discourse-ai
-    - image_caption
-    settings_page: true
-    plugin: discourse-ai
-- section: ai
-  after: image-caption
-  item:
     id: sentiment-and-emotion
+    heading: reports
     icon: face-grin-beam
     plugin: discourse-ai
     toggle_setting: ai_sentiment_enabled
@@ -190,7 +212,49 @@ features:
 - section: ai
   after: sentiment-and-emotion
   item:
+    id: sentiment-analysis
+    heading: reports
+    icon: face-smile-beam
+    shortcut: true
+    canonical_item: sentiment-analysis
+    canonical_section: analytics
+  tabs: []
+- section: ai
+  after: sentiment-analysis
+  item:
+    id: ai-helper
+    heading: member_experience
+    icon: wand-magic-sparkles
+    plugin: discourse-ai
+    toggle_setting: ai_helper_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - ai_helper
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: ai-helper
+  item:
+    id: image-caption
+    heading: member_experience
+    icon: image
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - image_caption
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: image-caption
+  item:
     id: summaries
+    heading: member_experience
     icon: list-ul
     plugin: discourse-ai
     toggle_setting: ai_summarization_enabled
@@ -205,38 +269,8 @@ features:
 - section: ai
   after: summaries
   item:
-    id: posts-triage
-    icon: filter
-    ai: true
-    plugin: discourse-ai
-  tabs:
-  - id: settings
-    route: adminPlugins.show.discourse-ai-features.edit
-    route_models:
-    - discourse-ai
-    - automation_triage
-    settings_page: true
-    plugin: discourse-ai
-- section: ai
-  after: posts-triage
-  item:
-    id: review-queue-suggestions
-    icon: list-check
-    ai: true
-    plugin: discourse-ai
-    toggle_setting: ai_reviewable_action_suggestions_enabled
-  tabs:
-  - id: settings
-    route: adminPlugins.show.discourse-ai-features.edit
-    route_models:
-    - discourse-ai
-    - review_queue
-    settings_page: true
-    plugin: discourse-ai
-- section: ai
-  after: review-queue-suggestions
-  item:
     id: ai-search
+    heading: member_experience
     icon: magnifying-glass
     shortcut: true
     canonical_item: search
@@ -247,39 +281,12 @@ features:
   after: ai-search
   item:
     id: translation
+    heading: member_experience
     icon: language
     shortcut: true
     canonical_item: localization
-    canonical_section: members
+    canonical_section: site
     canonical_tab: ai-translation
-  tabs: []
-- section: ai
-  after: translation
-  item:
-    id: spam-detection
-    icon: robot
-    shortcut: true
-    canonical_item: spam
-    canonical_section: moderation
-    canonical_tab: ai-spam-detection
-  tabs: []
-- section: ai
-  after: spam-detection
-  item:
-    id: sentiment-analysis
-    icon: face-smile-beam
-    shortcut: true
-    canonical_item: sentiment-analysis
-    canonical_section: analytics
-  tabs: []
-- section: ai
-  after: sentiment-analysis
-  item:
-    id: discord-integration
-    icon: fab-discord
-    shortcut: true
-    canonical_item: discord-integration
-    canonical_section: integrations
   tabs: []
 - section: integrations
   after: chat-integrations
@@ -315,14 +322,14 @@ tabs:
     route_models:
     - discourse-ai
     plugin: discourse-ai
-- section: members
+- section: site
   item: localization
   before: languages
   tab:
     id: overview
     overview: true
     requires_setting: discourse_ai_enabled
-- section: members
+- section: site
   item: localization
   after: languages
   tab:

@@ -778,7 +778,8 @@ class Plugin::Instance
   #     item: { id: polls, icon: chart-bar, plugin: poll, toggle_setting: poll_enabled }
   #                                # `stats: true` shows its summary's numbers above its
   #                                # page of cards; `tiles: [{ heading:, tabs: [] }]`
-  #                                # groups the cards (`registry.headings`)
+  #                                # groups the cards (`registry.headings`);
+  #                                # `heading:` puts the feature's own card under one
   #     tabs:
   #     - id: overview             # first, when register_admin_feature_summary is used
   #       overview: true

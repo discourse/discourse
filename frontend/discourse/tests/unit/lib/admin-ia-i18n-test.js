@@ -22,7 +22,7 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
       tabs: [{ id: "site-admin" }],
     });
 
-    assert.strictEqual(section.name, "Site");
+    assert.strictEqual(section.name, "Site details");
     assert.strictEqual(item.name, "About your site");
     assert.true(item.description.length > 0);
     assert.strictEqual(item.tabs[0].name, "Site admin");
@@ -50,7 +50,10 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
         tabs: [{ id: "site-admin" }],
       });
 
-      assert.strictEqual(localizeAdminIaSection({ id: "site" }).name, "Site");
+      assert.strictEqual(
+        localizeAdminIaSection({ id: "site" }).name,
+        "Site details"
+      );
       assert.strictEqual(item.name, "À propos");
       assert.true(item.description.length > 0);
       assert.strictEqual(item.tabs[0].name, "Site admin");
@@ -76,7 +79,7 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
     const ai = adminIaSections().find((s) => s.id === "ai");
     const shortcut = ai.items.find((i) => i.id === "translation");
 
-    assert.strictEqual(shortcut.canonicalSectionName, "Member experience");
+    assert.strictEqual(shortcut.canonicalSectionName, "Site details");
   });
 
   test("every section, item and tab has a name string", function (assert) {

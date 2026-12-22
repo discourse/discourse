@@ -31,7 +31,10 @@ const AdminFeatureSectionPage = <template>
           data-feature-group={{part.id}}
         >
           <h2 class="admin-feature-list__section-title">{{part.title}}</h2>
-          <AdminFeatureGrid @items={{part.items}} @sectionId={{part.id}} />
+          <AdminFeatureGrid
+            @items={{part.items}}
+            @sectionId={{part.sectionId}}
+          />
         </section>
       {{/each}}
     {{else if @page.items.length}}

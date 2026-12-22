@@ -3,6 +3,11 @@ en:
     admin:
       new_navigation:
         registry:
+          headings:
+            tooling: Tooling
+            moderation: Moderation
+            reports: Reports
+            member_experience: Member experience
           items:
             sentiment_analysis:
               name: Sentiment analysis

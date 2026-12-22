@@ -25,10 +25,7 @@ acceptance("Admin - Site Texts", function (needs) {
     assert.dom(".d-breadcrumbs").exists({ count: 1 });
     assert
       .dom(".d-breadcrumbs__item")
-      .exists(
-        { count: 4 },
-        "Admin › Member experience › Localization › Site texts"
-      );
+      .exists({ count: 4 }, "Admin › Site details › Localization › Site texts");
     assert
       .dom(".d-breadcrumbs__item:last-child a")
       .hasAttribute("href", "/admin/features/localization/site-texts");
