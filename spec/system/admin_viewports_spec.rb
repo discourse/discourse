@@ -25,7 +25,14 @@ RSpec.describe "Admin viewports with everything on" do
 
   before { sign_in(admin) }
 
+  # The dashboard's placeholders and its chart are too wide for an instant while it loads.
   def overflows_horizontally?
+    wait_for_browser_condition(<<~JS)
+      !document.querySelector(".db-skeleton") &&
+        [...document.querySelectorAll(".chart-canvas")].every(
+          (canvas) => canvas.clientWidth <= canvas.parentElement.clientWidth
+        )
+    JS
     page.evaluate_script(
       "document.documentElement.scrollWidth > document.documentElement.clientWidth",
     )
