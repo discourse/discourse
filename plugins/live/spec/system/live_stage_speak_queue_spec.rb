@@ -21,8 +21,6 @@ describe "Live stage speak queue" do
   let(:toasts) { PageObjects::Components::Toasts.new }
 
   before do
-    moderator.activate
-    listener.activate
     SiteSetting.live_enabled = true
     SiteSetting.live_mesh_privacy_warning_enabled = false
     SiteSetting.live_allowed_groups =
@@ -94,8 +92,27 @@ describe "Live stage speak queue" do
 
     using_session(:alice) do
       expect(page).to have_css(".live-speak-queue-trigger__count", text: "1", wait: 10)
+    end
+
+    using_session(:bob) do
+      find(".live-call-controls__raise-hand.--active").click
+      expect(page).to have_css(".live-call-controls__raise-hand:not(.--active)")
+    end
+
+    using_session(:alice) do
+      expect(page).to have_no_css(".live-speak-queue-trigger__count", wait: 10)
 
       open_speak_queue
+      within(speak_queue_menu) { expect(page).to have_css(".live-speak-queue__empty") }
+    end
+    using_session(:bob) do
+      find(".live-call-controls__raise-hand").click
+      expect(page).to have_css(".live-call-controls__raise-hand.--active")
+    end
+
+    using_session(:alice) do
+      expect(page).to have_css(".live-speak-queue-trigger__count", text: "1", wait: 10)
+
       within(speak_queue_menu) do
         find(".live-speak-queue__dismiss").click
         expect(page).to have_css(".live-speak-queue__empty")

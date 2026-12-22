@@ -19,7 +19,6 @@ import {
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
-import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import deprecated from "discourse/lib/deprecated";
 import { isRailsTesting } from "discourse/lib/environment";
@@ -30,6 +29,7 @@ import { shortDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
+import discourseLater from "discourse/lib/later";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -2094,7 +2094,7 @@ export default class ComposerService extends Service {
     }
 
     if (this.model.draftSaving) {
-      this._saveDraftDebounce = discourseDebounce(this, this._saveDraft, 2000);
+      this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
     } else {
       // This is a temporary solution to avoid losing the current form template state
       // until we have a proper draft system for these forms
@@ -2144,10 +2144,14 @@ export default class ComposerService extends Service {
       ) {
         this._saveDraft();
       } else {
-        this._saveDraftDebounce = discourseDebounce(
+        // Preserve the window for explicit save, discard, and beforeunload.
+        cancel(this._saveDraftDebounce);
+        this._saveDraftDebounce = discourseLater(
           this,
           this._saveDraft,
-          2000
+          isRailsTesting() && globalThis.__discourseSystemTestFastDraftAutosave
+            ? 100
+            : 2000
         );
       }
     }

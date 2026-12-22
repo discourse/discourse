@@ -38,15 +38,19 @@ RSpec.describe "Chat channel as the homepage" do
     expect(page).to have_current_path(channel_1.relative_url)
   end
 
-  it "shows the usual homepage when the user cannot chat" do
-    SiteSetting.chat_allowed_groups = Fabricate(:group).id
+  context "when chat is restricted to another group" do
+    fab!(:group)
 
-    visit("/")
+    it "shows the usual homepage when the user cannot chat" do
+      SiteSetting.chat_allowed_groups = group.id
 
-    # the fallback is still served at / like any other homepage
-    expect(page).to have_css(".navigation-container .nav-item_latest.active")
-    expect(page).to have_no_css(".chat-channel")
-    expect(page).to have_current_path("/")
+      visit("/")
+
+      # the fallback is still served at / like any other homepage
+      expect(page).to have_css(".navigation-container .nav-item_latest.active")
+      expect(page).to have_no_css(".chat-channel")
+      expect(page).to have_current_path("/")
+    end
   end
 
   it "shows the usual homepage when the user has disabled chat" do

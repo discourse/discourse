@@ -3,6 +3,10 @@
 module TopicVotingTopic
   include ::RSpec::Matchers
 
+  def click_topic_link_in_post(post, destination)
+    within_post(post) { find(".cooked a[href='#{destination.relative_url}']").click }
+  end
+
   def vote_count
     find(".title-voting .voting-wrapper__count-text")
   end

@@ -23,7 +23,7 @@ describe "Admin Onboarding Banner" do
   end
 
   describe "banner visibility" do
-    it "shows the onboarding banner for admin users" do
+    it "shows all three steps to the admin and lets them dismiss the banner early" do
       visit("/")
       expect(banner).to be_visible
     end
@@ -204,45 +204,7 @@ describe "Admin Onboarding Banner" do
     end
   end
 
-  describe "invite collaborators step" do
-    it "marks step as complete after creating invite" do
-      visit("/")
-      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
-
-      banner.click_step_action("invite_collaborators")
-
-      expect(create_invite_modal).to be_open
-      create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
-
-      create_invite_modal.close
-
-      expect(banner.step_completed?("invite_collaborators")).to eq(true)
-    end
-
-    it "does not mark step complete if modal is cancelled" do
-      visit("/")
-      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
-      banner.click_step_action("invite_collaborators")
-
-      expect(create_invite_modal).to be_open
-      create_invite_modal.close
-
-      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
-    end
-  end
-
   describe "select theme step" do
-    it "opens the design wizard as a sheet" do
-      visit("/")
-      expect(banner.step_not_completed?("select_theme")).to eq(true)
-
-      banner.click_step_action("select_theme")
-
-      expect(design_wizard_panel).to be_visible
-      expect(design_wizard_panel).to have_site_sidebar
-    end
-
     it "docks to the bottom edge on a narrow viewport, leaving the preview visible" do
       admin.update!(uploaded_avatar: Fabricate(:image_upload, width: 100, height: 100))
       visit("/")
@@ -281,11 +243,14 @@ describe "Admin Onboarding Banner" do
       expect(design_wizard_panel).to have_selected_theme(Theme.horizon_theme)
     end
 
-    it "does not mark the step complete when closed without saving" do
+    it "leaves canceled theme and invite steps incomplete and completes the invite step on save" do
       visit("/")
+      expect(banner.step_not_completed?("select_theme")).to eq(true)
+
       banner.click_step_action("select_theme")
 
       expect(design_wizard_panel).to be_visible
+      expect(design_wizard_panel).to have_site_sidebar
 
       design_wizard_panel.next_step
       design_wizard_panel.select_palette("default")
@@ -296,6 +261,23 @@ describe "Admin Onboarding Banner" do
       expect(design_wizard_panel).to be_hidden
       expect(design_wizard_panel).to have_no_palette_preview
       expect(banner.step_not_completed?("select_theme")).to eq(true)
+
+      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
+
+      banner.click_step_action("invite_collaborators")
+      expect(create_invite_modal).to be_open
+      create_invite_modal.close
+      expect(create_invite_modal).to be_closed
+      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
+
+      banner.click_step_action("invite_collaborators")
+      expect(create_invite_modal).to be_open
+      create_invite_modal.save_button.click
+      expect(create_invite_modal).to have_copy_button
+
+      create_invite_modal.close
+
+      expect(banner.step_completed?("invite_collaborators")).to eq(true)
     end
 
     it "reflects and turns off palettes members can switch between" do

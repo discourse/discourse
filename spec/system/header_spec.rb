@@ -2,7 +2,8 @@
 
 RSpec.describe "Glimmer Header" do
   let(:header) { PageObjects::Pages::Header.new }
-  let(:search) { PageObjects::Pages::Search.new }
+  let(:login_page) { PageObjects::Pages::Login.new }
+  let(:signup_page) { PageObjects::Pages::Signup.new }
   let(:user_menu) { PageObjects::Components::UserMenu.new }
 
   fab!(:current_user, :user)
@@ -19,17 +20,16 @@ RSpec.describe "Glimmer Header" do
     expect(page).to have_css("button.sign-up-button")
     expect(page).to have_css("button.login-button")
 
-    find("button.sign-up-button").click
-    expect(page).to have_css(".signup-fullpage")
-  end
+    signup_page.open_from_header
+    expect(signup_page).to be_open
 
-  it "displays login button" do
-    visit "/"
+    page.go_back
+    expect(page).to have_current_path("/")
     expect(page).to have_css("button.sign-up-button")
     expect(page).to have_css("button.login-button")
 
-    find("button.login-button").click
-    expect(page).to have_css(".login-fullpage")
+    login_page.open_from_header
+    expect(login_page).to be_open
   end
 
   it "shows login button when login required" do

@@ -4,9 +4,8 @@ describe "User Card" do
   fab!(:current_user, :admin)
   fab!(:topic) { Fabricate(:post).topic }
   fab!(:user)
-  let(:mention) { "@#{user.username}" }
-  let!(:post_with_mention) do
-    PostCreator.create!(current_user, topic_id: topic.id, raw: "Hello #{mention}")
+  fab!(:post_with_mention) do
+    PostCreator.create!(current_user, topic_id: topic.id, raw: "Hello @#{user.username}")
   end
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:user_card) { PageObjects::Components::UserCard.new }
@@ -53,28 +52,25 @@ describe "User Card" do
 
   context "when filtering posts by user" do
     fab!(:another_user, :user)
-    let!(:first_post_by_another_user) do
+    fab!(:first_post_by_another_user) do
       PostCreator.create!(another_user, topic_id: topic.id, raw: "First post by another user")
     end
-    let!(:second_post_by_another_user) do
+    fab!(:second_post_by_another_user) do
       PostCreator.create!(another_user, topic_id: topic.id, raw: "Second post by another user")
     end
 
-    it "shows filter button when user has 2+ posts in the topic" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_author_avatar(first_post_by_another_user)
-
-      expect(user_card).to be_visible
-      expect(user_card).to have_filter_button
-      expect(user_card.filter_button_text).to match(I18n.t("js.topic.filter_to", count: 2))
-    end
-
-    it "does not show filter button when user has less than 2 posts" do
+    it "offers to filter posts to authors with at least two posts in the topic" do
       topic_page.visit_topic(topic)
       topic_page.click_post_author_avatar(topic.posts.first)
 
-      expect(user_card).to be_visible
+      expect(user_card).to be_showing_user(topic.posts.first.user.username)
       expect(user_card).to have_no_filter_button
+
+      topic_page.click_post_author_avatar(first_post_by_another_user)
+
+      expect(user_card).to be_showing_user(another_user.username)
+      expect(user_card).to have_filter_button
+      expect(user_card.filter_button_text).to match(I18n.t("js.topic.filter_to", count: 2))
     end
 
     context "when user has hidden profile" do

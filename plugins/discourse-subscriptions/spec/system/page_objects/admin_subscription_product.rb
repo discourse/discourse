@@ -11,13 +11,15 @@ module PageObjects
       end
 
       def has_product?(name)
-        has_css?("table.discourse-patrons-table tr", text: name)
-        self
+        has_css?("#{PRODUCTS_TABLE_SELECTOR} tr", text: name)
       end
 
       def has_number_of_products?(count)
-        has_css?("table.discourse-patrons-table tr", count:)
-        self
+        has_css?("#{PRODUCTS_TABLE_SELECTOR} tbody tr", count:)
+      end
+
+      def has_empty_state?
+        has_text?(I18n.t("js.discourse_subscriptions.admin.products.product_help"))
       end
 
       def click_trash_nth_row(row)

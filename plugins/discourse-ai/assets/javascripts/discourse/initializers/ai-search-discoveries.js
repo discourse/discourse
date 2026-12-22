@@ -48,7 +48,7 @@ export default apiInitializer((api) => {
   const startCombined = (query, { trigger }) => {
     // the session runs the keyword searches, so the menu is switched to
     // showing topics
-    aiSearchSession.showTopicsInMenu?.();
+    aiSearchSession.showTopicsInMenu?.({ cancelPendingSearch: true });
     aiSearchSession.start(query, aiSearchSession.contextScope, {
       trigger,
     });

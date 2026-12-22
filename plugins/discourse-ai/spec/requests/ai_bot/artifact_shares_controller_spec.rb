@@ -11,10 +11,10 @@ RSpec.describe DiscourseAi::AiBot::ArtifactSharesController do
   let(:base_path) { "/discourse-ai/ai-bot/artifact-shares" }
   let(:bot_user) { agent.user }
 
+  include_context "with AI bot enabled"
+
   before do
-    enable_current_plugin
     SiteSetting.ai_artifact_security = "strict"
-    SiteSetting.ai_bot_enabled = true
     SiteSetting.ai_bot_public_sharing_allowed_groups = "10"
     toggle_enabled_bots(bots: [llm_model])
     topic.topic_allowed_users.where.not(user_id: owner.id).delete_all

@@ -2,6 +2,7 @@ import Service from "@ember/service";
 import { clearRender, click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import AiLogs from "discourse/plugins/discourse-ai/discourse/components/ai-logs";
@@ -26,13 +27,30 @@ const LOG = {
 
 class RouterStub extends Service {
   currentRouteName = "adminPlugins.show.discourseAiLogs";
+  transitions = [];
 
-  async transitionTo() {}
+  async transitionTo(_name, { queryParams } = {}) {
+    this.transitions.push(queryParams);
+  }
+
   on() {}
   off() {}
 }
 
 let pendingNewLogs;
+
+function respondSlowly() {
+  pretender.get(
+    "/admin/plugins/discourse-ai/ai-logs.json",
+    () =>
+      new Promise((resolve) =>
+        setTimeout(
+          () => resolve(response({ logs: [LOG], meta: { has_more: false } })),
+          50
+        )
+      )
+  );
+}
 let timerDelays;
 let setTimeoutStub;
 
@@ -324,5 +342,88 @@ module("Integration | Component | AiLogs", function (hooks) {
     assert
       .dom('.d-filter-controls__dropdown--outcome option[value="truncated"]')
       .hasText("Truncated", "truncated completions can be filtered");
+  });
+});
+
+module("Integration | Component | ai-logs filter URL", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    this.owner.unregister("service:router");
+    this.owner.register("service:router", RouterStub);
+    pretender.get("/admin/plugins/discourse-ai/ai-logs/new.json", () =>
+      response({ new_logs_count: 0 })
+    );
+    // Slower than the search debounce, so a search can fire mid-request.
+    respondSlowly();
+    sinon.stub(DiscourseURL, "replaceState");
+
+    this.model = {
+      logs: [LOG],
+      meta: { has_more: false },
+      models: [],
+      features: [],
+    };
+    this.queryParams = {};
+  });
+
+  test("clearing filters discards a pending search so the URL stays cleared", async function (assert) {
+    const replaceState = DiscourseURL.replaceState;
+    this.queryParams = { model: "5", period: "day" };
+
+    await render(
+      <template>
+        <AiLogs @model={{this.model}} @queryParams={{this.queryParams}} />
+      </template>
+    );
+
+    const input = document.querySelector(".d-filter-controls__input");
+    input.value = "abc";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector(".d-filter-controls__reset").click();
+    await settled();
+
+    const router = this.owner.lookup("service:router");
+    assert.deepEqual(
+      router.transitions.at(-1),
+      {
+        period: null,
+        start_date: null,
+        end_date: null,
+        outcome: null,
+        has_retries: null,
+        model: null,
+        feature: null,
+        search: null,
+        unattributed: null,
+      },
+      "the URL is rewritten without any filters"
+    );
+    assert.true(
+      replaceState.notCalled,
+      "the discarded search never rewrites the URL"
+    );
+  });
+
+  test("a live search that supersedes a filter change still writes it to the URL", async function (assert) {
+    await render(
+      <template>
+        <AiLogs @model={{this.model}} @queryParams={{this.queryParams}} />
+      </template>
+    );
+
+    document.querySelectorAll(".ai-logs__periods .btn")[1].click();
+    const input = document.querySelector(".d-filter-controls__input");
+    input.value = "abc";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await settled();
+
+    const queryParams = this.owner.lookup("service:router").transitions.at(-1);
+    assert.strictEqual(
+      queryParams?.period,
+      "day",
+      "the period reaches the URL"
+    );
+    assert.strictEqual(queryParams?.search, "abc", "with the search");
   });
 });

@@ -16,6 +16,7 @@ describe "Admin House Ad" do
 
     it "navigates from plugins page to house ads without routing errors" do
       page.visit "/admin/plugins"
+      expect(page).to have_css("tr[data-plugin-name='discourse-adplugin']")
       expect(page).to have_no_css(".alert-error")
 
       find("tr[data-plugin-name='discourse-adplugin'] a.admin-plugins-list__name").click
@@ -27,9 +28,6 @@ describe "Admin House Ad" do
       it "lets an admin search for a category and save it with lazy loading #{lazy_load_categories ? "enabled" : "disabled"}" do
         SiteSetting.lazy_load_categories_groups =
           lazy_load_categories ? Group::AUTO_GROUPS[:admins].to_s : ""
-        category = Fabricate(:category, name: "OpenPanel")
-        another_category = Fabricate(:category, name: "Security summary")
-        Fabricate(:category_sidebar_section_link, user: admin, linkable: category)
         house_ads_page.visit_new
 
         form.field("name").fill_in("Category ad")

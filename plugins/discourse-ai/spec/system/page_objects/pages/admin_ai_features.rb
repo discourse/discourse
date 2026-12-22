@@ -10,6 +10,10 @@ module PageObjects
         self
       end
 
+      def show_all_modules
+        filter_by_status("all")
+      end
+
       def toggle_enabled
         select = page.find("#{FEATURES_PAGE} .ai-features__controls .d-native-select")
         select.find("option[value='enabled']").select_option

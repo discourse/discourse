@@ -31,9 +31,10 @@ export default class AiDiscobotDiscoveries extends Component {
   // show topics. A reopened menu starts without them, so a search still active
   // for its term switches it back.
   connectMenu = modifier(() => {
-    const showTopics = () => this.args.outletArgs.updateTypeFilter(null);
+    const showTopics = (options) =>
+      this.args.outletArgs.updateTypeFilter(null, options);
     this.aiSearchSession.showTopicsInMenu = showTopics;
-    const timer = this.searched ? next(showTopics) : null;
+    const timer = this.searched ? next(() => showTopics()) : null;
     return () => {
       cancel(timer);
       this.aiSearchSession.showTopicsInMenu = null;

@@ -71,27 +71,26 @@ describe "Reviewables" do
         )
       end
 
-      it "opens a modal when suspending a user" do
+      it "lets staff dismiss the suspension modal and see a toast after disagreeing with a flag" do
         visit("/review")
 
-        select_kit =
+        agree_dropdown =
           PageObjects::Components::SelectKit.new(".dropdown-select-box.post-agree-and-hide")
-        select_kit.expand
-
-        select_kit.select_row_by_value("post-agree_and_suspend")
+        agree_dropdown.expand
+        agree_dropdown.select_row_by_value("post-agree_and_suspend")
 
         expect(review_page).to have_css(
           "#discourse-modal-title",
           text: I18n.t("js.flagging.take_action_options.suspend.title"),
         )
-      end
+        suspend_user_modal.close
+        expect(suspend_user_modal).to be_closed
+        expect(review_page).to have_reviewable_with_pending_status(short_reviewable)
 
-      it "shows a toast when disagreeing with a flag" do
-        visit("/review")
-
-        select_kit = PageObjects::Components::SelectKit.new(".dropdown-select-box.post-disagree")
-        select_kit.expand
-        select_kit.select_row_by_value("post-disagree")
+        disagree_dropdown =
+          PageObjects::Components::SelectKit.new(".dropdown-select-box.post-disagree")
+        disagree_dropdown.expand
+        disagree_dropdown.select_row_by_value("post-disagree")
 
         expect(toasts).to have_success(I18n.t("reviewables.actions.disagree.complete"))
       end
@@ -243,12 +242,26 @@ describe "Reviewables" do
     context "with a ReviewableQueuedPost" do
       fab!(:queued_post_reviewable, :reviewable_queued_post)
 
-      it "delete_user does not delete reviewable" do
+      it "keeps the reviewable pending after cancelling author deletion and resolves it after confirming" do
         review_page.visit_reviewable(queued_post_reviewable)
 
         expect(queued_post_reviewable).to be_pending
         expect(queued_post_reviewable.target_created_by).to be_present
         expect(review_page).to have_reviewable_with_pending_status(queued_post_reviewable)
+
+        review_page.select_bundled_action(queued_post_reviewable, "delete_user")
+        dialog.click_no
+
+        expect(dialog).to be_closed
+        expect(review_page).to have_reviewable_with_pending_status(queued_post_reviewable)
+        expect(queued_post_reviewable.reload).to be_pending
+        expect(queued_post_reviewable.target_created_by).to be_present
+
+        try_until_success do
+          expect(
+            ReviewableClaimedTopic.where(topic_id: queued_post_reviewable.topic_id),
+          ).to be_empty
+        end
 
         review_page.select_bundled_action(queued_post_reviewable, "delete_user")
 
