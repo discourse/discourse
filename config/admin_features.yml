@@ -280,9 +280,11 @@ features:
       - id: screened-emails
         route: adminLogs.screenedEmails
         moderator: true
+        requires_user: can_see_emails
       - id: screened-ips
         route: adminLogs.screenedIpAddresses
         moderator: true
+        requires_user: can_see_ip
       - id: screened-urls
         route: adminLogs.screenedUrls
         moderator: true

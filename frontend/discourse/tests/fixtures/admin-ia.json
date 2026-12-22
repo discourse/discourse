@@ -546,12 +546,14 @@
           "id": "screened-emails",
           "route": "adminLogs.screenedEmails",
           "moderator": true,
+          "requiresUser": "can_see_emails",
           "hasSettings": false
         },
         {
           "id": "screened-ips",
           "route": "adminLogs.screenedIpAddresses",
           "moderator": true,
+          "requiresUser": "can_see_ip",
           "hasSettings": false
         },
         {

@@ -19,7 +19,6 @@ import Components from "discourse/admin/components/admin-config-areas/components
 import AdminDesignWizardLaunch from "discourse/admin/components/admin-design-wizard-launch";
 import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
-import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBackups from "discourse/admin/components/admin-feature-backups";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
@@ -74,13 +73,6 @@ import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 import { adminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
-
-// Today's routes check these permissions; a tab renders the page only for
-// users who have them.
-const allowedIf = (permissions, Page) => <template>
-  <AdminFeatureAllowed @permissions={{permissions}}><Page
-    /></AdminFeatureAllowed>
-</template>;
 
 const watchedWords = (actionKey) => <template>
   <AdminFeatureWatchedWords
@@ -274,11 +266,11 @@ const ADMIN_IA_FORMS = {
     ownsSettings: true,
   },
   "logs-and-screening/screened-emails": {
-    component: allowedIf(["can_see_emails"], AdminScreenedEmails),
+    component: AdminScreenedEmails,
     embedsPage: true,
   },
   "logs-and-screening/screened-ips": {
-    component: allowedIf(["can_see_ip"], AdminScreenedIpAddresses),
+    component: AdminScreenedIpAddresses,
     embedsPage: true,
   },
   "logs-and-screening/staff-actions": {

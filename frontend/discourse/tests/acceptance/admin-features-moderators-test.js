@@ -1,7 +1,10 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { adminFeatureUrl } from "discourse/tests/helpers/admin-ia-helpers";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - features for moderators", function (needs) {
   needs.user({ admin: false, moderator: true });
@@ -14,6 +17,12 @@ acceptance("Admin - features for moderators", function (needs) {
           page(adminFeatureUrl("users", "all-users"), "Users"),
           page(adminFeatureUrl("logo", "logo"), "Logo"),
         ],
+      })
+    );
+    server.get("/admin/logs/staff_action_logs", () =>
+      helper.response({
+        staff_action_logs: [],
+        extras: { user_history_actions: [] },
       })
     );
     server.post("/admin/features/history.json", () => helper.response({}));
@@ -84,6 +93,30 @@ acceptance("Admin - features for moderators", function (needs) {
     await visit(adminFeatureUrl("appearance"));
 
     assert.strictEqual(currentURL(), "/admin");
+  });
+
+  // parity: logs.screened-emails.no-email-permission
+  // parity: logs.screened-ips.no-ip-permission
+  test("screened emails and IPs are tabs only for those who may see them", async function (assert) {
+    const tab = (id) =>
+      `.admin-feature-item__tab a[href='${adminFeatureUrl("logs-and-screening", id)}']`;
+    updateCurrentUser({ can_see_emails: true, can_see_ip: false });
+    await visit(adminFeatureUrl("logs-and-screening", "screened-ips"));
+
+    assert.strictEqual(
+      currentURL(),
+      adminFeatureUrl("logs-and-screening", "staff-actions"),
+      "its URL opens the feature"
+    );
+    assert.dom(tab("screened-emails")).exists();
+    assert.dom(tab("screened-ips")).doesNotExist();
+
+    updateCurrentUser({ can_see_emails: false, can_see_ip: true });
+    await visit("/admin");
+    await visit(adminFeatureUrl("logs-and-screening"));
+
+    assert.dom(tab("screened-emails")).doesNotExist();
+    assert.dom(tab("screened-ips")).exists();
   });
 
   test("admin-only pages send moderators Home", async function (assert) {

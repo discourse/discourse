@@ -5,6 +5,7 @@ import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { resetAdminRedirects } from "discourse/admin/lib/admin-redirects";
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 import PreloadStore from "discourse/lib/preload-store";
+import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 // Redirects with their own tests below (their URLs carry an id, or they
 // open a page of cards).
@@ -71,6 +72,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
   }
 
   test("today's pages open a feature tab that exists", function (assert) {
+    logIn(this.owner).setProperties({ can_see_emails: true, can_see_ip: true });
     const params = {
       "adminUsersList.show": { filter: "new" },
       "adminCustomizeEmailStyle.edit": { field_name: "css" },
