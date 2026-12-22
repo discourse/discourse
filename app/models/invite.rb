@@ -325,10 +325,8 @@ class Invite < ActiveRecord::Base
   end
 
   def self.redeem_for_existing_user(user)
-    invite = Invite.find_by(email: Email.downcase(user.email))
-    if invite.present? && invite.redeemable?
-      InviteRedeemer.new(invite: invite, redeeming_user: user).redeem
-    end
+    invite = Invite.where(email: Email.downcase(user.email)).find_each.find(&:redeemable?)
+    InviteRedeemer.new(invite: invite, redeeming_user: user).redeem if invite.present?
     invite
   end
 
