@@ -380,6 +380,13 @@ describe "UiKit | DSelect page object by value" do
     large.select(60)
     expect(large).to have_value("60")
 
+    form = PageObjects::Components::FormKit.new("[data-test-select-form] .form-kit")
+    expect(form.field("mountain")).to have_value("aconcagua")
+    form.field("mountain").select("etna")
+    expect(form.field("mountain")).to have_value("etna")
+    form.field("mountains").select("Zugspitze")
+    expect(form.field("mountains")).to have_value("mont-blanc,zugspitze")
+
     visit "/styleguide/molecules/select?group=content"
     divided = select_at("sg-dividers-on")
     divided.open
