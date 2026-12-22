@@ -3,11 +3,16 @@ import {
   currentURL,
   fillIn,
   select,
+  settled,
   triggerEvent,
   visit,
+  waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { acceptance, createFile } from "discourse/tests/helpers/qunit-helpers";
 
 const emojiList = [
@@ -448,5 +453,56 @@ acceptance("Admin - Emoji", function (needs) {
         "File extension .bmp is not supported",
         "error text matches the validation message"
       );
+  });
+
+  // parity: emoji.import.resolutions-sent
+  // parity: emoji.import.refused
+  test("a refused import says why and keeps the choices made", async function (assert) {
+    const bodies = [];
+    let refused = true;
+    pretender.post("/admin/config/emoji/import_confirm", (request) => {
+      bodies.push(parsePostData(request.requestBody));
+      return refused
+        ? response(422, { errors: ["The file has expired"] })
+        : response({});
+    });
+    const keep = ".admin-emoji-import__conflict-resolution [value='keep']";
+
+    await visit("/admin/config/emoji/import");
+    await triggerEvent(".admin-emoji-import__file-input", "change", {
+      files: [createFile("emojis.zip", "application/zip")],
+    });
+    await click(keep);
+    await click(".admin-emoji-import__actions .btn-primary");
+
+    assert.dom(".dialog-body").includesText("The file has expired");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(keep).isChecked();
+
+    refused = false;
+    await click(".admin-emoji-import__actions .btn-primary");
+    assert.deepEqual(
+      bodies,
+      Array(2).fill({ token: "abc123", resolutions: { wave: "keep" } })
+    );
+    assert.strictEqual(currentURL(), "/admin/config/emoji");
+  });
+
+  // parity: emoji.new.joins-list
+  test("an uploaded emoji joins the list", async function (assert) {
+    pretender.post("/admin/config/emoji.json", () =>
+      response({ name: "okay", group: "fun", url: "/images/okay.png" })
+    );
+
+    await visit("/admin/config/emoji/new");
+    await fillIn("#emoji-name", "okay");
+    await this.container
+      .lookup("service:app-events")
+      .trigger("upload-mixin:emoji-uploader:add-files", createFile("okay.png"));
+    await waitUntil(() => currentURL() === "/admin/config/emoji");
+    await settled();
+
+    assert.dom("#custom_emoji").includesText("okay");
+    assert.dom("#custom_emoji").includesText("eviltrout");
   });
 });
