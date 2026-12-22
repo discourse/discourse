@@ -97,7 +97,7 @@ acceptance(
       });
     });
 
-    test("names the sound and indicator selects, and saves the picks", async function (assert) {
+    test("names the sound and indicator selects, offers no sound as the none row, and saves the picks", async function (assert) {
       await visit("/u/eviltrout/preferences/notifications");
 
       assert
@@ -107,17 +107,14 @@ acceptance(
         .dom(dSelect(".chat-header-indicator-preference").combobox())
         .hasAria("labelledby", "chat-header-indicator-preference-label");
 
+      await dSelect(".chat-sound").open();
+      assert.dSelect(".chat-sound").hasNoneOption(i18n("chat.sounds.none"));
+      await dSelect(".chat-sound").close();
+
       await dSelect(".chat-header-indicator-preference").select("never");
       await click(".save-changes");
 
       assert.strictEqual(savedData.chat_header_indicator_preference, "never");
-    });
-
-    test("offers no sound as the none row", async function (assert) {
-      await visit("/u/eviltrout/preferences/notifications");
-      await dSelect(".chat-sound").open();
-
-      assert.dSelect(".chat-sound").hasNoneOption(i18n("chat.sounds.none"));
     });
   }
 );

@@ -68,19 +68,7 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
         ]);
     });
 
-    test("searches again with the picked sort", async function (assert) {
-      await render(
-        <template>
-          <ChatSearch @enableQueryParams={{false}} @query="hello" />
-        </template>
-      );
-      await dSelect(SORT).select("latest");
-
-      assert.deepEqual(this.sorts, ["relevance", "latest"]);
-      assert.dSelect(SORT).hasValue("latest");
-    });
-
-    test("keeps the sort when Backspace is pressed on it", async function (assert) {
+    test("searches again with the picked sort, and keeps it on Backspace", async function (assert) {
       await render(
         <template>
           <ChatSearch @enableQueryParams={{false}} @query="hello" />
@@ -90,8 +78,8 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
       await focus(SORT);
       await triggerKeyEvent(SORT, "keydown", "Backspace");
 
-      assert.dSelect(SORT).hasValue("latest");
       assert.deepEqual(this.sorts, ["relevance", "latest"]);
+      assert.dSelect(SORT).hasValue("latest");
     });
   });
 });
