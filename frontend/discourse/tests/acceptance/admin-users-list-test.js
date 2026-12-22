@@ -2,11 +2,13 @@ import {
   click,
   currentURL,
   fillIn,
+  findAll,
   settled,
   triggerEvent,
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 import {
@@ -1083,5 +1085,58 @@ acceptance("Admin - Users List - bulk search", function (needs) {
       currentURL().includes("filter="),
       "does not restore the search in the URL"
     );
+  });
+});
+
+acceptance("Admin - Users List - bulk selection", function (needs) {
+  const CHECKBOXES = "input.directory-table__cell-bulk-select";
+  let users;
+
+  needs.user({ admin: true });
+  needs.pretender((server, helper) => {
+    server.get("/admin/users/list/active.json", () => helper.response(users));
+  });
+
+  async function openWithUsers(count) {
+    users = Array.from({ length: count }, (_, index) => ({
+      id: index + 1,
+      username: `user${index + 1}`,
+      can_be_deleted: true,
+      can_be_suspended: true,
+    }));
+    await visit("/admin/users/list/active");
+    await click(".btn.bulk-select");
+  }
+
+  // parity: users.bulk.range
+  test("shift-click selects everyone in between", async function (assert) {
+    await openWithUsers(5);
+    const checkboxes = findAll(CHECKBOXES);
+
+    await click(checkboxes[1]);
+    await click(checkboxes[3], { shiftKey: true });
+
+    assert.deepEqual(
+      checkboxes.map(({ checked }) => checked),
+      [false, true, true, true, false]
+    );
+  });
+
+  // parity: users.bulk.limit
+  test("selects at most 100 people", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+    await openWithUsers(101);
+    await click(".btn.bulk-select-all");
+
+    assert.dom(`${CHECKBOXES}:checked`).exists({ count: 100 });
+    assert.strictEqual(
+      errorToast.lastCall.args[0].data.message,
+      i18n("admin.users.bulk_actions.too_many_selected_users", { count: 100 })
+    );
+
+    await click(findAll(CHECKBOXES).at(-1));
+    assert.dom(`${CHECKBOXES}:checked`).exists({ count: 100 });
   });
 });

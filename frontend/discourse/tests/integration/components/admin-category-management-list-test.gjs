@@ -1,8 +1,13 @@
-import { render } from "@ember/test-helpers";
+import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminCategoryManagementList from "discourse/admin/components/admin-category-management-list";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import {
+  disableLoadMoreObserver,
+  enableLoadMoreObserver,
+} from "discourse/ui-kit/d-load-more";
 import { i18n } from "discourse-i18n";
 
 const IDEAS = {
@@ -35,7 +40,7 @@ module(
           this.requests.push(request.queryParams);
           return response({
             categories: this.categories ?? [CATEGORY],
-            has_more: false,
+            has_more: this.hasMore ?? false,
           });
         }
       );
@@ -107,6 +112,51 @@ module(
         })
       );
       assert.dom(".admin-category-management-list__table").doesNotExist();
+    });
+
+    // parity: category-management.filters
+    test("filters by text and visibility until the filters are reset", async function (assert) {
+      await render(
+        <template>
+          <AdminCategoryManagementList @categoryType={{IDEAS}} />
+        </template>
+      );
+      await fillIn(".d-filter-controls__input", "feature");
+      await fillIn("select.d-filter-controls__dropdown", "restricted");
+
+      assert.strictEqual(this.requests.at(-1).filter, "feature");
+      assert.strictEqual(this.requests.at(-1).visibility, "restricted");
+
+      await click(".d-filter-controls__reset");
+
+      assert.false(Boolean(this.requests.at(-1).filter));
+      assert.false(Boolean(this.requests.at(-1).visibility));
+    });
+
+    // parity: category-management.load-more
+    test("loads the next page on scroll", async function (assert) {
+      enableLoadMoreObserver();
+      const observations = stubIntersectionObserver();
+      this.hasMore = true;
+
+      try {
+        await render(
+          <template>
+            <AdminCategoryManagementList @categoryType={{IDEAS}} />
+          </template>
+        );
+
+        this.hasMore = false;
+        this.categories = [{ ...CATEGORY, id: 8, slug: "older-ideas" }];
+        await observations
+          .findLast(({ element }) => element.matches(".load-more-sentinel"))
+          .trigger();
+
+        assert.strictEqual(this.requests.at(-1).page, "1");
+        assert.dom("tr[data-category-id]").exists({ count: 2 });
+      } finally {
+        disableLoadMoreObserver();
+      }
     });
   }
 );
