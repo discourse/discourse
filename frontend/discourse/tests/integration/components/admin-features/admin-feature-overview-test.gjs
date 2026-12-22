@@ -2,6 +2,7 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import { setPrefix } from "discourse/lib/get-url";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -88,6 +89,42 @@ module("Integration | Component | AdminFeatureOverview", function (hooks) {
     assert
       .dom(".admin-feature-overview__links a")
       .hasAttribute("href", "/forum/admin/backups/settings");
+  });
+
+  test("doesn't link to the feature's tabs that aren't there", async function (assert) {
+    addAdminFeature({
+      section: "spaces",
+      item: { id: "rooms", icon: "video" },
+      tabs: [{ id: "overview", overview: true }, { id: "settings" }],
+    });
+    const url = "/admin/features/spaces/rooms";
+    pretender.get("/admin/feature-summaries/rooms.json", () =>
+      response({
+        numbers: [
+          {
+            heading: "Last 7 days",
+            items: [{ label: "Rooms", value: 0, url: `${url}/rooms` }],
+          },
+        ],
+        checklist: [
+          { label: "Add a room", complete: false, url: `${url}/rooms` },
+          { label: "Turn it on", complete: false, url: `${url}/settings` },
+        ],
+      })
+    );
+
+    await render(
+      <template><AdminFeatureOverview @feature="rooms" /></template>
+    );
+
+    assert.dom(".d-stat-tile").exists();
+    assert.dom(".d-stat-tile a").doesNotExist();
+    assert.dom(".admin-feature-overview__step").exists({ count: 2 });
+    assert
+      .dom(".admin-feature-overview__step a")
+      .exists({ count: 1 })
+      .hasText("Turn it on")
+      .hasAttribute("href", `${url}/settings`);
   });
 
   test("lists the setup steps while some are left", async function (assert) {

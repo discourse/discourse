@@ -22,6 +22,24 @@ RSpec.describe "Discourse AI in the new admin navigation" do
     )
   end
 
+  it "shows only AI's own page while AI is off" do
+    tabs =
+      AdminFeatureData.as_json(admin.guardian)["adminIa"]["features"].flat_map do |feature|
+        own = feature["item"]["plugin"] == "discourse-ai"
+        feature["tabs"]
+          .select { own || _1["plugin"] == "discourse-ai" }
+          .map { _1.merge("key" => "#{feature["item"]["id"]}/#{_1["id"]}") }
+      end
+    # A plugin that is off has no routes, which hides the tabs that open one.
+    left =
+      tabs.reject do |tab|
+        tab["route"]&.start_with?("adminPlugins.show.") ||
+          tab["requiresSetting"] == "discourse_ai_enabled"
+      end
+
+    expect(left.pluck("key")).to eq(%w[llms-and-usage/overview llms-and-usage/settings])
+  end
+
   it "puts AI spam detection's setting on its Spam tab, which opens the spam page and keeps one switch" do
     features = AdminFeatureData.as_json(admin.guardian)["adminIa"]["features"]
     tab =

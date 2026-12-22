@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -12,6 +13,8 @@ import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+const TAB_URL = /^\/admin\/features\/[^/]+\/([^/?#]+)\/([^/?#]+)/;
 
 const PILL_TYPES = {
   on: "success",
@@ -24,12 +27,21 @@ const PILL_TYPES = {
  * A feature's Overview tab, built from the summary its server loader returns
  * (`AdminFeatureSummaries`): status, facts, key numbers, a setup checklist
  * while a step is left, recent activity and links. The summary's URLs are
- * root-relative, so they get the subfolder prefix here.
+ * root-relative, so they get the subfolder prefix here. Those to the feature's
+ * missing tabs (a plugin that is off has no pages) aren't linked.
  */
 export default class AdminFeatureOverview extends Component {
   @tracked failed = false;
   @tracked loading = true;
   @tracked summary = null;
+
+  linkTo = (url) => {
+    const [, feature, tabId] = url?.match(TAB_URL) ?? [];
+    const tabs =
+      feature === this.args.feature && findAdminIaFeature(feature)?.tabs;
+    const missing = tabs && tabs.every((tab) => tab.id !== tabId);
+    return url && !missing ? getURL(url) : null;
+  };
 
   constructor() {
     super(...arguments);
@@ -118,11 +130,13 @@ export default class AdminFeatureOverview extends Component {
                           {{if step.complete '--complete'}}"
                       >
                         {{dIcon (if step.complete "circle-check" "far-circle")}}
-                        {{#if step.url}}
-                          <a href={{getURL step.url}}>{{step.label}}</a>
-                        {{else}}
-                          <span>{{step.label}}</span>
-                        {{/if}}
+                        {{#let (this.linkTo step.url) as |href|}}
+                          {{#if href}}
+                            <a href={{href}}>{{step.label}}</a>
+                          {{else}}
+                            <span>{{step.label}}</span>
+                          {{/if}}
+                        {{/let}}
                       </li>
                     {{/each}}
                   </ol>
@@ -142,7 +156,7 @@ export default class AdminFeatureOverview extends Component {
                         @formattedValue={{number.formatted}}
                         @label={{number.label}}
                         @tooltip={{number.tooltip}}
-                        @url={{if number.url (getURL number.url)}}
+                        @url={{this.linkTo number.url}}
                         @value={{number.value}}
                       />
                     {{/each}}
