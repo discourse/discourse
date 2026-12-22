@@ -38,9 +38,16 @@ module PageObjects
       def select_permission(permission)
         menu = open_permission_menu
         menu.option(permission_option_selector(permission)).click
-        # The menu hands focus back to its trigger only when it is removed, a frame after the
-        # click. Keys typed elsewhere before then would land on the trigger.
-        menu.wait_until_closed
+
+        if permission == "remove"
+          # Removing the row takes the menu's trigger with it, and focus moves to another row.
+          page.assert_no_selector(@selector)
+          page.assert_no_selector(menu.portal_with_identifier_selector)
+        else
+          # The menu hands focus back to its trigger only when it is removed, a frame after the
+          # click. Keys typed elsewhere before then would land on the trigger.
+          menu.wait_until_closed
+        end
       end
 
       private
