@@ -60,8 +60,8 @@ module DiscourseWorkflows
             warnings: warnings,
             sample_output_items: errors.empty? ? sample_output_items : [],
           }
-        rescue MiniRacer::Error => e
-          invalid_response(["JavaScript execution error: #{e.message}"], [])
+        rescue QuickRacer::Error => e
+          invalid_response(["JavaScript execution error: #{e.try(:js_message) || e.message}"], [])
         end
 
         private
@@ -85,7 +85,7 @@ module DiscourseWorkflows
         end
 
         def execute_sample(code, mode, sample_input_items)
-          context = MiniRacer::Context.new(timeout: 100, max_memory: 10.megabytes)
+          context = QuickRacer::Context.new(fuel: JsSandbox::FUEL, max_memory: 16.megabytes)
           context.eval("var __sampleInputItems = #{sample_items_json(sample_input_items)};")
           context.eval(runtime_js(mode))
           context.eval("(function() {\n#{code}\n}).call({});")

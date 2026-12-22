@@ -499,6 +499,8 @@ module DiscourseAi
         end
 
         result
+      ensure
+        tool.dispose
       end
 
       COMPRESSION_INSTRUCTION = <<~TEXT
