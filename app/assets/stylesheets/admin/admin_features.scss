@@ -452,6 +452,12 @@
   align-items: center;
   gap: var(--space-2);
 
+  // Wide headers space their buttons with this margin, icon-only ones with a
+  // gap.
+  .d-page-header__actions:not(.--icons-only) & {
+    margin-left: var(--space-2);
+  }
+
   &__state,
   &__setup {
     font-size: var(--font-down-1);

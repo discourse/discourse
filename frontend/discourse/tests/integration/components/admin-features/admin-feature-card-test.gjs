@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureCard from "discourse/admin/components/admin-feature-card";
+import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { i18n } from "discourse-i18n";
 
@@ -98,6 +99,21 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert
       .dom(".admin-feature-card__shortcut")
       .exists("its arrow says it leaves the admin");
+  });
+
+  test("has no arrow when the first tab shows that page in the admin", async function (assert) {
+    const item = findAdminIaItem("community", "tags");
+
+    await render(
+      <template>
+        <AdminFeatureCard @item={{item}} @sectionId="community" />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-card__link")
+      .hasAttribute("href", "/admin/features/tags");
+    assert.dom(".admin-feature-card__shortcut").doesNotExist();
   });
 
   test("the AI badge marks AI features outside the AI page", async function (assert) {
