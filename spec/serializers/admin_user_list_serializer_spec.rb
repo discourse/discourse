@@ -27,6 +27,24 @@ RSpec.describe AdminUserListSerializer do
     end
   end
 
+  context "when DiscourseConnect is enabled or local logins are disabled" do
+    fab!(:user_totp) { Fabricate(:user_second_factor_totp, user: user) }
+
+    it "still reports second_factor_enabled when DiscourseConnect is enabled" do
+      SiteSetting.discourse_connect_url = "https://example.com/sso"
+      SiteSetting.discourse_connect_secret = "x" * 10
+      SiteSetting.enable_discourse_connect = true
+
+      expect(serializer.as_json[:second_factor_enabled]).to eq(true)
+    end
+
+    it "still reports second_factor_enabled when local logins are disabled" do
+      SiteSetting.enable_local_logins = false
+
+      expect(serializer.as_json[:second_factor_enabled]).to eq(true)
+    end
+  end
+
   describe "emails" do
     subject(:json) do
       described_class.new(
