@@ -55,6 +55,11 @@ export default class AdminFeaturePlugins extends Component {
         {{i18n "admin.plugins.broken_route" name=(i18n route.label)}}
       </div>
     {{/each}}
+    <p class="admin-feature-plugins__howto">
+      <a href="https://meta.discourse.org/t/install-a-plugin/19157">
+        {{i18n "admin.plugins.howto"}}
+      </a>
+    </p>
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       <AdminConfigAreasPlugins @plugins={{this.plugins}} />
     </DConditionalLoadingSpinner>

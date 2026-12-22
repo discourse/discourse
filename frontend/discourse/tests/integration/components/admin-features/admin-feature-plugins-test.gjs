@@ -54,6 +54,20 @@ module("Integration | Component | AdminFeaturePlugins", function (hooks) {
     assert.dom().includesText(i18n("admin.plugins.none_installed"));
   });
 
+  test("links to how to install plugins", async function (assert) {
+    pretender.get("/admin/plugins", () => response({ plugins: [] }));
+
+    await render(<template><AdminFeaturePlugins /></template>);
+
+    assert
+      .dom(".admin-feature-plugins__howto a")
+      .hasAttribute(
+        "href",
+        "https://meta.discourse.org/t/install-a-plugin/19157"
+      )
+      .hasText(i18n("admin.plugins.howto"));
+  });
+
   test("warns about an enabled plugin's admin page that doesn't load", async function (assert) {
     pretender.get("/admin/plugins", () =>
       response({
