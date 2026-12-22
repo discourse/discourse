@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+describe "Admin feature lists with long names" do
+  fab!(:admin)
+
+  let(:word) { "Telecommunicationsinfrastructuremaintenance" }
+  # Path => element that shows the list has rendered.
+  let(:lists) do
+    {
+      "/admin/features/spaces/discussion/categories" =>
+        ".admin-feature-category-list .admin-list__row",
+      "/admin/features/spaces/discussion/tags" => ".admin-feature-tag-groups__group",
+      "/admin/features/members/user-fields/user-fields" => ".admin-user_field-item",
+      "/admin/features/members/badges/badges" => ".admin-badge-list-item",
+      "/admin/features/appearance/branding/color-palettes" => ".color-palette__details",
+      "/admin/recent-changes" => ".admin-recent-changes__values",
+    }
+  end
+
+  before do
+    SiteSetting.admin_new_navigation = true
+    sign_in(admin)
+  end
+
+  def widths
+    page.evaluate_script(
+      "[document.documentElement.scrollWidth, document.documentElement.clientWidth]",
+    )
+  end
+
+  it "fits them at desktop, phone and tablet sizes" do
+    SiteSetting.tagging_enabled = true
+    Fabricate(:category, name: "A category for everything that fits nowhere else")
+    Fabricate(:tag_group, name: "Tags for everything that fits in no other group of tags")
+    Fabricate(:user_field, name: word * 2)
+    Fabricate(:badge, name: word * 2)
+    Fabricate(:color_scheme, name: word * 2)
+    SiteSetting.set_and_log(:site_description, "https://example.com/#{word * 3}", admin)
+
+    overflowing =
+      [[1280, 832], [390, 844], [744, 1133]].flat_map do |width, height|
+        resize_window(width:, height:) do
+          lists.filter_map do |path, selector|
+            visit(path)
+            expect(page).to have_css(selector)
+            content, window = widths
+            "#{path} at #{width}: #{content}" if content > window
+          end
+        end
+      end
+
+    expect(overflowing).to eq([])
+  end
+
+  it "keeps badge names' words whole on phones" do
+    resize_window(width: 390, height: 844) do
+      visit("/admin/features/members/badges/badges")
+      expect(page).to have_css(".admin-badge-list-item", text: "Regular")
+
+      lines = page.evaluate_script(<<~JS)
+        (() => {
+          const range = document.createRange();
+          range.selectNodeContents(
+            document.querySelector("[data-badge-name='Regular'] .badge-display-name")
+          );
+          return range.getClientRects().length;
+        })()
+      JS
+
+      expect(lines).to eq(1)
+    end
+  end
+
+  it "keeps a name clear of the row's buttons on phones" do
+    # One-letter words fill each line up to where the buttons are.
+    name = (["a"] * 60).join(" ")
+    Fabricate(:user_field, name:)
+
+    resize_window(width: 390, height: 844) do
+      visit("/admin/features/members/user-fields/user-fields")
+      expect(page).to have_css(".admin-user_field-item", text: name)
+
+      overlaps = page.evaluate_script(<<~JS)
+        (() => {
+          const row = [...document.querySelectorAll(".admin-user_field-item")].find((r) =>
+            r.textContent.includes("#{name}")
+          );
+          const range = document.createRange();
+          range.selectNodeContents(row.querySelector(".d-table__overview-name"));
+          const lines = [...range.getClientRects()];
+          return [...row.querySelectorAll(".--controls .btn")].some((button) => {
+            const b = button.getBoundingClientRect();
+            return lines.some(
+              (l) => l.right > b.left && l.left < b.right && l.bottom > b.top && l.top < b.bottom
+            );
+          });
+        })()
+      JS
+
+      expect(overlaps).to eq(false)
+    end
+  end
+end

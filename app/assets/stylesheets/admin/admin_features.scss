@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 // All features, section and feature pages of the new admin navigation.
 .admin-features {
   display: flex;
@@ -308,6 +310,65 @@
   margin-top: 1em;
 }
 
+// Long names and URLs without spaces wrap instead of widening the page. Only
+// the new navigation's pages: today's pages use these tables too.
+.admin-feature-item,
+.admin-recent-changes {
+  .d-table__cell.--overview {
+    overflow-wrap: anywhere;
+  }
+
+  .d-table__cell.--detail {
+    @include viewport.until(md) {
+      gap: 0 var(--space-2);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .d-table__mobile-label {
+    @include viewport.until(md) {
+      overflow-wrap: normal;
+    }
+  }
+
+  // On phones the row's buttons sit on top of the overview cell: its text
+  // wraps around a float of their size (one button, or two).
+  .d-table__row:has(> .d-table__cell.--controls .btn) {
+    @include viewport.until(md) {
+      > .d-table__cell.--overview::before {
+        content: "";
+        float: right;
+        width: 4.5em;
+        height: 1.6em;
+      }
+
+      &:has(.btn ~ .btn) > .d-table__cell.--overview::before {
+        width: 7.25em;
+      }
+    }
+  }
+}
+
+.admin-feature-item {
+  // Nothing sits beside the tab's list, so on phones it takes the full width
+  .badges > .content-list:only-child {
+    @include viewport.until(md) {
+      float: none;
+      width: 100%;
+    }
+  }
+
+  .admin-badge-list .user-badge {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .color-palette__details h3 {
+    overflow-wrap: anywhere;
+  }
+}
+
 .admin-all-settings {
   .admin-detail {
     float: none;
@@ -569,11 +630,36 @@
       text-decoration: none;
     }
   }
+
+  // Long values wrap, and don't squeeze the setting's name
+  .admin-recent-changes__values {
+    overflow-wrap: anywhere;
+  }
+
+  .d-table__cell.--overview {
+    @include viewport.from(md) {
+      min-width: 12em;
+    }
+  }
 }
 
 // A detail page under a feature tab leads with the feature's breadcrumbs.
 .admin-detail-page__breadcrumbs {
   margin-bottom: var(--space-4);
+}
+
+// On phones the list is narrow only beside a group's form
+.admin-feature-tag-groups .tag-groups-sidebar:only-child {
+  @include viewport.until(md) {
+    grid-area: fullwidth;
+    max-width: none;
+  }
+}
+
+.admin-feature-tag-groups__group .d-button-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 // Before the first tag group, the explanation spans the Tags tab.
