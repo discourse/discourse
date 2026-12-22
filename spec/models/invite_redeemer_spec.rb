@@ -3,6 +3,177 @@
 RSpec.describe InviteRedeemer do
   fab!(:admin)
 
+  describe "#complete_private_topic_grants" do
+    fab!(:inviter) { Fabricate(:user, trust_level: TrustLevel[2]) }
+    fab!(:invite) { Fabricate(:invite, invited_by: inviter, email: "recipient@example.com") }
+    fab!(:user) { Fabricate(:user, email: invite.email) }
+    fab!(:topic) { Fabricate(:private_message_topic, user: inviter) }
+    fab!(:invited_user) do
+      InvitedUser.create!(
+        invite: invite,
+        user: user,
+        redeemed_at: Time.zone.now,
+        private_topic_grants_pending: true,
+      )
+    end
+
+    before { TopicInvite.create!(invite: invite, topic: topic) }
+
+    it "preserves deferred grants when creating membership fails so confirmation can be retried" do
+      redeemer = described_class.new(invite: invite, redeeming_user: user)
+      TopicAllowedUser.stubs(:create!).raises(ActiveRecord::RecordInvalid)
+
+      expect { redeemer.complete_private_topic_grants }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(invited_user.reload.private_topic_grants_pending).to eq(true)
+
+      TopicAllowedUser.unstub(:create!)
+      redeemer.complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+      expect(invited_user.reload.private_topic_grants_pending).to eq(false)
+    end
+
+    it "withholds access until the user is active" do
+      user.update!(active: false)
+
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+    end
+
+    it "withholds access when the verified address differs from the invited address" do
+      user.update!(email: "other@example.com")
+
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+    end
+
+    it "withholds access when another account redeemed the invite" do
+      invite.invited_users.update_all(user_id: Fabricate(:user).id)
+
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+    end
+
+    it "withholds access when redemption never deferred the grants" do
+      invited_user.update!(private_topic_grants_pending: false)
+
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+    end
+
+    it "completes grants only for the invite that recorded them as pending" do
+      other_inviter = Fabricate(:admin)
+      other_topic = Fabricate(:private_message_topic, user: other_inviter)
+      other_invite = Fabricate(:invite, invited_by: other_inviter)
+      # An unused invite can predate the account that now owns its address.
+      other_invite.update_column(:email, invite.email)
+      TopicInvite.create!(invite: other_invite, topic: other_topic)
+
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(topic.id)
+      expect(other_invite.reload).to be_redeemable
+    end
+
+    it "does not recreate grants that were completed and then removed" do
+      redeemer = described_class.new(invite: invite, redeeming_user: user)
+      expect { 2.times { redeemer.complete_private_topic_grants } }.not_to change {
+        InvitedUser.count
+      }
+      expect(TopicAllowedUser.where(user: user, topic: topic).count).to eq(1)
+
+      topic.topic_allowed_users.where(user_id: user.id).destroy_all
+      redeemer.complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      expect(
+        user
+          .notifications
+          .where(notification_type: Notification.types[:invited_to_topic], topic:)
+          .count,
+      ).to eq(1)
+    end
+
+    it "cancels only the removed topic's grant while email verification is pending" do
+      other_topic = Fabricate(:private_message_topic, user: inviter)
+      invite.topics << other_topic
+      topic.allowed_users << user
+
+      expect(topic.remove_allowed_user(inviter, user)).to eq(true)
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(other_topic.id)
+      expect(
+        user.notifications.where(notification_type: Notification.types[:invited_to_topic], topic:),
+      ).to be_empty
+    end
+
+    it "completes the pending grant without notifying a recipient who muted the inviter" do
+      Fabricate(:muted_user, user: user, muted_user: inviter)
+
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+      expect(
+        user.notifications.where(notification_type: Notification.types[:invited_to_topic], topic:),
+      ).to be_empty
+    end
+
+    it "rechecks expiry when the invite was loaded before revocation" do
+      redeemer = described_class.new(invite: invite, redeeming_user: user)
+      Invite.find(invite.id).update!(expires_at: 1.day.ago)
+
+      redeemer.complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      expect(invited_user.reload.private_topic_grants_pending).to eq(true)
+    end
+
+    it "does not complete a grant after the invite is revoked" do
+      redeemer = described_class.new(invite: invite, redeeming_user: user)
+      Invite.find(invite.id).invalidate!
+
+      redeemer.complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      expect(invited_user.reload.private_topic_grants_pending).to eq(false)
+    end
+
+    it "discards a general-link grant when the separate PM invite is revoked" do
+      unredeemed_invite = Fabricate(:invite, invited_by: inviter)
+      unredeemed_invite.update_column(:email, invite.email)
+      unredeemed_invite.topic_invites.create!(topic: topic, deferred_recipient_id: user.id)
+      redeemer = described_class.new(invite: unredeemed_invite, redeeming_user: user)
+
+      unredeemed_invite.invalidate!
+      redeemer.complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+    end
+
+    it "rechecks deletion when the invite was loaded before revocation" do
+      redeemer = described_class.new(invite: invite, redeeming_user: user)
+      Invite.find(invite.id).trash!
+
+      redeemer.complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      expect(invited_user.reload.private_topic_grants_pending).to eq(true)
+    end
+
+    it "rechecks the inviter's permission at activation" do
+      topic.topic_allowed_users.where(user_id: inviter.id).destroy_all
+
+      described_class.new(invite: invite, redeeming_user: user).complete_private_topic_grants
+
+      expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+    end
+  end
+
   describe "#initialize" do
     fab!(:redeeming_user) { Fabricate(:user, email: "redeemer@test.com") }
 
@@ -661,6 +832,7 @@ RSpec.describe InviteRedeemer do
 
       it "adds the user to the appropriate private topic and no others" do
         invite.invited_by.change_trust_level!(TrustLevel[2])
+        invite.update_columns(emailed_status: Invite.emailed_status_types[:sent])
         topic1 = Fabricate(:private_message_topic, user: invite.invited_by)
         topic2 = Fabricate(:private_message_topic)
         TopicInvite.create(invite: invite, topic: topic1)
@@ -671,13 +843,61 @@ RSpec.describe InviteRedeemer do
             username: username,
             name: name,
             password: password,
+            email_token: invite.email_token,
           ).redeem
         expect(TopicAllowedUser.exists?(topic: topic1, user: user)).to eq(true)
         expect(TopicAllowedUser.exists?(topic: topic2, user: user)).to eq(false)
+        expect(user.reload.invited_user.private_topic_grants_pending).to eq(false)
+      end
+
+      it "does not add the user to a private topic when the invite email was never sent" do
+        invite.invited_by.change_trust_level!(TrustLevel[2])
+        undelivered_invite =
+          Fabricate(
+            :invite,
+            invited_by: invite.invited_by,
+            email: "undelivered@example.com",
+            emailed_status: Invite.emailed_status_types[:not_required],
+          )
+        topic = Fabricate(:private_message_topic, user: invite.invited_by)
+        TopicInvite.create!(invite: undelivered_invite, topic: topic)
+
+        user =
+          InviteRedeemer.new(
+            invite: undelivered_invite,
+            email: undelivered_invite.email,
+            username: username,
+            name: name,
+            password: password,
+            email_token: undelivered_invite.email_token,
+          ).redeem
+
+        expect(user).to be_present
+        expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(false)
+      end
+
+      it "does not add the user to a private topic when the invite email token is not presented" do
+        invite.invited_by.change_trust_level!(TrustLevel[2])
+        invite.update_columns(emailed_status: Invite.emailed_status_types[:sent])
+        topic = Fabricate(:private_message_topic, user: invite.invited_by)
+        TopicInvite.create!(invite: invite, topic: topic)
+
+        user =
+          InviteRedeemer.new(
+            invite: invite,
+            email: invite.email,
+            username: username,
+            name: name,
+            password: password,
+          ).redeem
+
+        expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(false)
+        expect(user.reload.invited_user.private_topic_grants_pending).to eq(true)
       end
 
       it "does not add the user to a private topic when the inviter can no longer invite to it" do
         invite.invited_by.change_trust_level!(TrustLevel[2])
+        invite.update!(emailed_status: Invite.emailed_status_types[:sent])
         topic = Fabricate(:private_message_topic, user: invite.invited_by)
         TopicInvite.create!(invite: invite, topic: topic)
 
@@ -694,6 +914,7 @@ RSpec.describe InviteRedeemer do
             username: username,
             name: name,
             password: password,
+            email_token: invite.email_token,
           ).redeem
 
         expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(false)
