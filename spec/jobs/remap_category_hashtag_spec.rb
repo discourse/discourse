@@ -67,4 +67,39 @@ RSpec.describe Jobs::RemapCategoryHashtag do
 
     expect(post.reload.raw).to eq("See #defect")
   end
+
+  it "leaves a restricted category unchanged in a public post with stale cooked HTML" do
+    category = Fabricate(:category, slug: "team-notes")
+    post = create_post(raw: "See #team-notes for details.")
+
+    expect(post.cooked).to include(%{data-id="#{category.id}"})
+
+    category.set_permissions(Group[:admins] => :full)
+    category.save!
+    category.update!(slug: "team-archive")
+
+    described_class.new.execute(
+      category_id: category.id,
+      old_ref: "team-notes",
+      new_ref: "team-archive",
+    )
+
+    expect(post.reload.raw).to eq("See #team-notes for details.")
+  end
+
+  it "rewrites a restricted category reference inside a topic in that category" do
+    admin = Fabricate(:admin)
+    private_category = Fabricate(:private_category, group: Fabricate(:group), slug: "team-notes")
+    post = create_post(user: admin, category: private_category, raw: "See #team-notes.")
+
+    private_category.update!(slug: "team-archive")
+
+    described_class.new.execute(
+      category_id: private_category.id,
+      old_ref: "team-notes",
+      new_ref: "team-archive",
+    )
+
+    expect(post.reload.raw).to eq("See #team-archive.")
+  end
 end
