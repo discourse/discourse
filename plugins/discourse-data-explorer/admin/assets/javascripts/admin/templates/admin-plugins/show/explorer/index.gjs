@@ -64,7 +64,7 @@ export default <template>
         {{#if @controller.queries.length}}
           <DConditionalLoadingSpinner @condition={{@controller.loading}} />
 
-          <div class="container discourse-data-explorer-query-list">
+          <div class="discourse-data-explorer-query-list">
             <AdminList
               class="recent-queries"
               @canLoadMore={{@controller.canLoadMore}}
