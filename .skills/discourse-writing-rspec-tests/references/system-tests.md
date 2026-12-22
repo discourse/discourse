@@ -22,7 +22,7 @@ Only reach into the database when no UI signal exists for the behavior being tes
 
 **Do not race transient UI states in system tests.** Loading spinners, in-flight error banners, optimistic updates, and skeleton placeholders may resolve before Capybara observes them, producing timing-dependent tests.
 
-When the transient state is part of a browser-level user flow, hold it deterministically with the system-test infrastructure, such as `with_pending_requests` or `with_slow_upload`, and assert both the intermediate state and stable outcome. Use a QUnit component test instead when the behavior is local to a component and does not require browser-server integration.
+When the transient state is part of a browser-level user flow, hold it deterministically with the system-test infrastructure, such as `with_pending_requests` or `with_paused_request`, and assert both the intermediate state and stable outcome. Use a QUnit component test instead when the behavior is local to a component and does not require browser-server integration.
 
 ## URL Assertions
 
