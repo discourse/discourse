@@ -376,6 +376,17 @@
   .color-palette__details h3 {
     overflow-wrap: anywhere;
   }
+
+  // A dark scheme that keeps the default highlight has a bright yellow fill
+  // under the pill's grey text.
+  .d-pill.--warning {
+    background: color-mix(
+      in srgb,
+      var(--highlight-medium) 50%,
+      var(--secondary)
+    );
+    color: var(--primary-very-high);
+  }
 }
 
 .admin-all-settings {
