@@ -62,11 +62,7 @@ module("Unit | Lib | admin IA forms", function () {
     const form = adminIaForm({ id: "foo" }, tab);
 
     assert.true(form.embedsPage);
-    assert.true(form.ownsSettings);
-    assert.false(
-      showsSimpleForm({ id: "foo" }, tab),
-      "the switch is the tab's only setting"
-    );
+    assert.true(showsSimpleForm({ id: "foo" }, tab), "settings follow it");
   });
 
   test("a plugin tab's `linkCard` opens its page elsewhere", function (assert) {

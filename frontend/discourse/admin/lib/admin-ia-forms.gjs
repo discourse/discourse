@@ -100,14 +100,14 @@ const backups = (tab) => <template>
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
 // A feature that is an upcoming change (its setting hidden from settings
-// lists) is switched on its tab's card.
+// lists) is switched on its tab's card, the tab's settings following it.
 const upcomingChange = (setting, heading) => ({
   component: <template>
     <AdminFeatureUpcomingChange @heading={{heading}} @setting={{setting}} />
   </template>,
   embedsPage: true,
   isForm: true,
-  ownsSettings: true,
+  simpleForm: true,
 });
 
 const logo = (section) => ({
@@ -399,7 +399,10 @@ function declaredForm(key, tab) {
   const name = `admin.new_navigation.registry.tabs.${key.replaceAll("-", "_").replace("/", ".")}.name`;
   const form = {
     ...(groups && { simpleForm: true, groups: groups.map(group) }),
-    ...(setting && upcomingChange(setting, name)),
+    // A tab named "Settings" doesn't say what its card switches, so the card
+    // goes by the change's own name.
+    ...(setting &&
+      upcomingChange(setting, tab.id === "settings" ? undefined : name)),
     ...(card && linkCard(name, card)),
     ...(tab.replacesPage && {
       replacesPage: true,

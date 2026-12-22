@@ -335,6 +335,39 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
+  test("an upcoming change's card leads the tab's settings", async function (assert) {
+    pretender.get("/admin/config/upcoming-changes", () =>
+      response({
+        upcoming_changes: [
+          {
+            setting: "example_enabled",
+            humanized_name: "Example enabled",
+            upcoming_change: { enabled_for: "no_one" },
+          },
+        ],
+      })
+    );
+    const item = { id: "example-feature" };
+    const tab = {
+      id: "settings",
+      name: "Settings",
+      hasSettings: true,
+      upcomingChange: "example_enabled",
+    };
+    const settings = { common: ["logo"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-upcoming-change .admin-config-area-card__title")
+      .hasText("Example enabled");
+    assert.dom(".admin-settings-form [data-name='logo']").exists();
+  });
+
   test("has no filter, and every setting shown needs no link", async function (assert) {
     const item = { id: "example-feature" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };

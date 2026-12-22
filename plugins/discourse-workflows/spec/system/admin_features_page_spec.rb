@@ -50,4 +50,17 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
       ".sidebar-section-link[data-link-name='admin_ia_section_workflows'].active",
     )
   end
+
+  it "opens on the switch to turn Workflows on while it is off" do
+    SiteSetting.enable_discourse_workflows = false
+    visit("/admin/features/workflows")
+
+    switch = PageObjects::Components::DToggleSwitch.new(".admin-feature-upcoming-change__toggle")
+    expect(switch).to be_unchecked
+    expect(page).to have_css("[data-name='discourse_workflows_ai_authoring_enabled']")
+    switch.toggle
+
+    expect(switch).to be_checked
+    expect(SiteSetting.enable_discourse_workflows).to eq(true)
+  end
 end
