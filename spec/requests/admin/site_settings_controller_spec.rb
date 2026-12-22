@@ -430,6 +430,19 @@ RSpec.describe Admin::SiteSettingsController do
         expect(SiteSetting.title).to eq("hello")
       end
 
+      # parity: settings-save.archived
+      it "only lets an archived site turn archiving off" do
+        SiteSetting.site_archived = true
+
+        put "/admin/site_settings/title.json", params: { title: "hello" }
+        expect(response.status).to eq(503)
+        expect(SiteSetting.title).not_to eq("hello")
+
+        put "/admin/site_settings/site_archived.json", params: { site_archived: false }
+        expect(response.status).to eq(204)
+        expect(SiteSetting.site_archived).to eq(false)
+      end
+
       # parity: settings-save.bulk.updates
       it "bulk updates settings" do
         put "/admin/site_settings/bulk_update.json",

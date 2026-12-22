@@ -47,6 +47,14 @@ RSpec.describe AdminDashboardSystem do
     )
   end
 
+  # parity: dashboard.system.api.storage.unavailable
+  it "leaves storage out when the report fails" do
+    Report.stubs(:find_cached).with("storage_stats").returns(nil)
+    Report.stubs(:find).with("storage_stats").returns(stub(error: :timeout))
+
+    expect(build(admin)[:storage]).to be_nil
+  end
+
   # parity: dashboard.system.api.storage.moderator
   it "leaves backups out of the storage moderators get" do
     expect(build(moderator)[:storage].keys).to eq([:uploads])

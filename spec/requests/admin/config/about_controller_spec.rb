@@ -227,6 +227,27 @@ describe Admin::Config::AboutController do
         expect(SiteSetting.company_name).to eq("ACME")
       end
 
+      # parity: about.save.extra-groups
+      it "saves the extra groups section" do
+        group = Fabricate(:group)
+
+        put "/admin/config/about.json",
+            params: {
+              extra_groups: {
+                groups: group.id.to_s,
+                initial_members: 12,
+                order: "alphabetically",
+                show_description: false,
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(SiteSetting.about_page_extra_groups_map).to eq([group.id])
+        expect(SiteSetting.about_page_extra_groups_initial_members).to eq(12)
+        expect(SiteSetting.about_page_extra_groups_order).to eq("alphabetically")
+        expect(SiteSetting.about_page_extra_groups_show_description).to eq(false)
+      end
+
       # parity: about.save.invalid
       # Today an invalid value fails inside SiteSetting::Update's `try` block;
       # the controller handles no generic failure, so the response is an empty
