@@ -4,12 +4,11 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import EmailSettings from "discourse/admin/models/email-settings";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import { escapeExpression } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
@@ -23,21 +22,13 @@ export default class AdminEmailServerSettings extends Component {
   @tracked sendingEmail = false;
   @tracked sentTestEmailMessage = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
   get sendTestEmailDisabled() {
     return isEmpty(this.testEmailAddress);
   }
 
+  @action
   async load() {
-    try {
-      this.emailSettings = await EmailSettings.find();
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    this.emailSettings = await EmailSettings.find();
   }
 
   @action
@@ -68,7 +59,7 @@ export default class AdminEmailServerSettings extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.emailSettings false true}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.emailSettings}}>
       <table class="table admin-email-server-settings__table">
         <tbody>
           <tr>
@@ -84,7 +75,7 @@ export default class AdminEmailServerSettings extends Component {
           {{/each}}
         </tbody>
       </table>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
 
     <form class="admin-email-server-settings__test">
       {{#if this.sendingEmail}}

@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminPermalinksList from "discourse/admin/components/admin-permalinks-list";
 import Permalink from "discourse/admin/models/permalink";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
-// Spike: Organize and publish › Tracking & SEO › Permalinks is today's
+// Spike: Tracking & SEO › Permalinks is today's
 // permalinks list, above the tab's settings.
 export default class AdminFeaturePermalinks extends Component {
   @tracked permalinks = null;
@@ -15,17 +15,9 @@ export default class AdminFeaturePermalinks extends Component {
     this.permalinks = this.permalinks.filter((p) => p !== permalink);
   };
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      this.permalinks = await Permalink.findAll();
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    this.permalinks = await Permalink.findAll();
   }
 
   <template>
@@ -39,11 +31,11 @@ export default class AdminFeaturePermalinks extends Component {
         />
       </:actions>
     </DPageSubheader>
-    <DConditionalLoadingSpinner @condition={{eq this.permalinks null}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.permalinks}}>
       <AdminPermalinksList
         @onDestroy={{this.removed}}
         @permalinks={{this.permalinks}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

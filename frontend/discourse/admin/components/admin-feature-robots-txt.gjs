@@ -1,31 +1,23 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminRobotsTxtForm from "discourse/admin/components/admin-robots-txt-form";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
-// Spike: Organize and publish › Tracking & SEO › Robots.txt is today's
+// Spike: Tracking & SEO › Robots.txt is today's
 // robots.txt editor.
 export default class AdminFeatureRobotsTxt extends Component {
   @tracked robots = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      this.robots = await ajax("/admin/customize/robots");
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    this.robots = await ajax("/admin/customize/robots");
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{eq this.robots null}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.robots}}>
       <AdminRobotsTxtForm @model={{this.robots}} />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

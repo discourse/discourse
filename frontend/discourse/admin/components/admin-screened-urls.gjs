@@ -1,10 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import ScreenedUrl from "discourse/admin/models/screened-url";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -13,20 +13,11 @@ import { i18n } from "discourse-i18n";
 // Screened URLs: today's /admin/logs/screened_urls and the Logs & screening
 // feature tab.
 export default class AdminScreenedUrls extends Component {
-  @tracked loading = true;
   @tracked model = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      this.model = await ScreenedUrl.findAll();
-    } finally {
-      this.loading = false;
-    }
+    this.model = await ScreenedUrl.findAll();
   }
 
   @action
@@ -47,7 +38,7 @@ export default class AdminScreenedUrls extends Component {
       </:actions>
     </DPageSubheader>
 
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.model}}>
       {{#if this.model.length}}
         <table class="d-table screened-urls">
           <thead class="d-table__header">
@@ -111,6 +102,6 @@ export default class AdminScreenedUrls extends Component {
           @title={{i18n "search.no_results"}}
         />
       {{/if}}
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

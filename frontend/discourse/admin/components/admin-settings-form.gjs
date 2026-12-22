@@ -8,6 +8,7 @@ import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import "discourse/admin/lib/setting-field-types";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminSettingsFormField, {
   fieldName,
   isDisabled,
@@ -16,8 +17,6 @@ import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-sit
 import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Group choosers hold numeric ids; a group setting stores one id.
 const groupId = (value) => (/^\d+$/.test(value) ? Number(value) : value);
@@ -83,11 +82,6 @@ export default class AdminSettingsForm extends Component {
 
   #loading = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
   @cached
   get byField() {
     return new Map(this.settings.map((s) => [fieldName(s), s]));
@@ -149,25 +143,21 @@ export default class AdminSettingsForm extends Component {
     return this.settings.map((s) => s.buffered.get("value"));
   }
 
+  @action
   async load() {
     const request = (this.#loading = this.adminSiteSettingStore.load({
       filter_names: this.loadedNames,
     }));
-    try {
-      const settings = await request;
-      if (request !== this.#loading) {
-        return;
-      }
+    const settings = await request;
+    if (request === this.#loading) {
       this.settings = settings;
-    } catch (error) {
-      popupAjaxError(error);
     }
   }
 
   @action
-  reload() {
+  reload(load) {
     this.settings = null;
-    this.load();
+    load();
   }
 
   @action
@@ -211,7 +201,7 @@ export default class AdminSettingsForm extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.settings false true}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.settings}} as |load|>
       <Form
         class="admin-settings-form"
         @data={{this.formData}}
@@ -219,7 +209,7 @@ export default class AdminSettingsForm extends Component {
         @onSet={{this.onSet}}
         @validateOn="change"
         {{didUpdate this.syncDrafts this.pendingValues}}
-        {{didUpdate this.reload this.namesKey}}
+        {{didUpdate (fn this.reload load) this.namesKey}}
         as |form data|
       >
         {{#each this.cards as |card|}}
@@ -258,7 +248,7 @@ export default class AdminSettingsForm extends Component {
         {{/each}}
         {{yield}}
       </Form>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
     <AdminSiteSettingsChangesBanner />
   </template>
 }

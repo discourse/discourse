@@ -1,24 +1,19 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreasPlugins from "discourse/admin/components/admin-config-areas/plugins";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminPlugin from "discourse/admin/models/admin-plugin";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import { i18n } from "discourse-i18n";
 
-// Spike: Advanced › Plugins is today's installed plugins list.
+// Spike: Plugins is today's installed plugins list.
 export default class AdminFeaturePlugins extends Component {
   @service router;
   @service store;
 
   @tracked plugins = null;
-
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
 
   get brokenAdminRoutes() {
     return (this.plugins ?? [])
@@ -32,15 +27,10 @@ export default class AdminFeaturePlugins extends Component {
       .filter((route) => !adminRouteValid(this.router, route));
   }
 
+  @action
   async load() {
-    try {
-      const plugins = await this.store.findAll("plugin");
-      this.plugins = plugins.content.map((plugin) =>
-        AdminPlugin.create(plugin)
-      );
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    const plugins = await this.store.findAll("plugin");
+    this.plugins = plugins.content.map((plugin) => AdminPlugin.create(plugin));
   }
 
   <template>
@@ -49,8 +39,8 @@ export default class AdminFeaturePlugins extends Component {
         {{i18n "admin.plugins.broken_route" name=(i18n route.label)}}
       </div>
     {{/each}}
-    <DConditionalLoadingSpinner @condition={{eq this.plugins null}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.plugins}}>
       <AdminConfigAreasPlugins @plugins={{this.plugins}} />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

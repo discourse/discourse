@@ -5,12 +5,12 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { debounce } from "@ember/runloop";
 import { service } from "@ember/service";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import ReviewIndex from "discourse/components/reviewable/index";
 import ReviewIndexController from "discourse/controllers/review/index";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import { loadReviewQueue, setupReviewQueue } from "discourse/lib/review-queue";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Today's /review controller, without its route: the tab's query params
 // stand in for the route's.
@@ -27,7 +27,7 @@ class ReviewQueue extends ReviewIndexController {
   }
 }
 
-// Spike: Moderation › Review › Queue is today's review queue, inside the
+// Spike: Review › Queue is today's review queue, inside the
 // admin; its filters live in the tab's query params, like /review's.
 export default class AdminFeatureReviewQueue extends Component {
   @service currentUser;
@@ -39,7 +39,7 @@ export default class AdminFeatureReviewQueue extends Component {
   queue = ReviewQueue.create(getOwner(this).ownerInjection(), {
     onRefresh: () => {
       this.args.onChangeQueryParams?.(this.#urlParams);
-      this.load();
+      this.refresh();
     },
   });
 
@@ -55,7 +55,6 @@ export default class AdminFeatureReviewQueue extends Component {
       }
     }
     this.messageBus.subscribe(this.#channel, this.updateReviewables);
-    this.load();
   }
 
   willDestroy() {
@@ -90,23 +89,28 @@ export default class AdminFeatureReviewQueue extends Component {
     }
   }
 
+  @action
   async load() {
+    const model = await loadReviewQueue(this.store, this.#params);
+    if (!this.isDestroying) {
+      setupReviewQueue(this.queue, model, this.currentUser);
+      this.loaded = true;
+    }
+  }
+
+  async refresh() {
     try {
-      const model = await loadReviewQueue(this.store, this.#params);
-      if (!this.isDestroying) {
-        setupReviewQueue(this.queue, model, this.currentUser);
-        this.loaded = true;
-      }
+      await this.load();
     } catch (error) {
       popupAjaxError(error);
     }
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       <div class="reviewable admin-feature-review-queue">
         <ReviewIndex @controller={{this.queue}} />
       </div>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

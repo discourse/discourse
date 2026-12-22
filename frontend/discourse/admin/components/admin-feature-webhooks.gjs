@@ -1,28 +1,20 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import WebhooksList from "discourse/admin/components/admin-config-areas/webhooks-list";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
-// Spike: Developers › Webhooks is today's webhooks list, in the tab.
+// Spike: Webhooks is today's webhooks list, in the tab.
 export default class AdminFeatureWebhooks extends Component {
   @service store;
 
   @tracked webhooks = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      this.webhooks = await this.store.findAll("web-hook");
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    this.webhooks = await this.store.findAll("web-hook");
   }
 
   <template>
@@ -34,8 +26,8 @@ export default class AdminFeatureWebhooks extends Component {
         />
       </:actions>
     </DPageSubheader>
-    <DConditionalLoadingSpinner @condition={{eq this.webhooks null}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.webhooks}}>
       <WebhooksList @webhooks={{this.webhooks}} />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

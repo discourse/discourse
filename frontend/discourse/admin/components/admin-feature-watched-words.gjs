@@ -2,16 +2,15 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
 import AdminWatchedWordsActions from "discourse/admin/components/admin-watched-words-actions";
 import WatchedWord from "discourse/admin/models/watched-word";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
-// Spike: each Moderation › Watched words tab is one action's words
+// Spike: each Watched words tab is one action's words
 // (AdminWatchedWordsAction); the tabs are the action list. The search
 // filter lives in the tab's query params.
 export default class AdminFeatureWatchedWords extends Component {
@@ -22,25 +21,21 @@ export default class AdminFeatureWatchedWords extends Component {
   constructor() {
     super(...arguments);
     this.state.subscribe();
-    this.load();
   }
 
   get state() {
     return this.adminWatchedWords.state;
   }
 
+  @action
   async load() {
-    try {
-      const words = await WatchedWord.findAll();
-      if (!this.isDestroying) {
-        // The state is shared by the tabs, so it's set once loaded rather
-        // than while the previous tab still renders it.
-        this.state.filter = this.args.queryParams?.filter ?? "";
-        this.state.setWords(words);
-        this.loaded = true;
-      }
-    } catch (error) {
-      popupAjaxError(error);
+    const words = await WatchedWord.findAll();
+    if (!this.isDestroying) {
+      // The state is shared by the tabs, so it's set once loaded rather
+      // than while the previous tab still renders it.
+      this.state.filter = this.args.queryParams?.filter ?? "";
+      this.state.setWords(words);
+      this.loaded = true;
     }
   }
 
@@ -61,7 +56,7 @@ export default class AdminFeatureWatchedWords extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       <div class="admin-feature-watched-words">
         <DPageSubheader>
           <:actions as |actions|>
@@ -88,6 +83,6 @@ export default class AdminFeatureWatchedWords extends Component {
           />
         </div>
       </div>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

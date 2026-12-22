@@ -2,11 +2,11 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import ScreenedEmail from "discourse/admin/models/screened-email";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -17,20 +17,11 @@ import { i18n } from "discourse-i18n";
 export default class AdminScreenedEmails extends Component {
   @service currentUser;
 
-  @tracked loading = true;
   @tracked model = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      this.model = await ScreenedEmail.findAll();
-    } finally {
-      this.loading = false;
-    }
+    this.model = await ScreenedEmail.findAll();
   }
 
   @action
@@ -63,7 +54,7 @@ export default class AdminScreenedEmails extends Component {
       </:actions>
     </DPageSubheader>
 
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.model}}>
       {{#if this.model.length}}
 
         <table class="d-table screened-emails">
@@ -153,6 +144,6 @@ export default class AdminScreenedEmails extends Component {
           @title={{i18n "search.no_results"}}
         />
       {{/if}}
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

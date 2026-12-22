@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import {
   canRevert,
   loadSettingChanges,
@@ -8,7 +10,6 @@ import {
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
@@ -18,9 +19,8 @@ import { i18n } from "discourse-i18n";
 export default class AdminRecentChanges extends Component {
   @service toasts;
 
-  @tracked changes = [];
+  @tracked changes = null;
   @tracked filter = "";
-  @tracked loading = true;
 
   updateFilter = (event) => (this.filter = event.target.value);
 
@@ -45,11 +45,6 @@ export default class AdminRecentChanges extends Component {
     }
   };
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
   // By name, key or place: what a row shows of its setting.
   get filteredChanges() {
     const term = this.filter.trim().toLowerCase();
@@ -60,15 +55,9 @@ export default class AdminRecentChanges extends Component {
     );
   }
 
+  @action
   async load() {
-    this.loading = true;
-    try {
-      this.changes = await loadSettingChanges();
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.loading = false;
-    }
+    this.changes = await loadSettingChanges();
   }
 
   <template>
@@ -84,7 +73,7 @@ export default class AdminRecentChanges extends Component {
         @onClearInput={{this.clearFilter}}
         @value={{this.filter}}
       />
-      <DConditionalLoadingSpinner @condition={{this.loading}}>
+      <AdminLoadedContent @load={{this.load}} @loaded={{this.changes}}>
         {{#if this.filteredChanges.length}}
           <table class="d-table admin-recent-changes__table">
             <thead class="d-table__header">
@@ -150,7 +139,7 @@ export default class AdminRecentChanges extends Component {
             @title={{i18n "admin.new_navigation.recent_changes.empty"}}
           />
         {{/if}}
-      </DConditionalLoadingSpinner>
+      </AdminLoadedContent>
     </div>
   </template>
 }

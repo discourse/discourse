@@ -1,6 +1,5 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import sinon from "sinon";
 import AdminFeatureTagGroups from "discourse/admin/components/admin-feature-tag-groups";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -37,10 +36,9 @@ module("Integration | Component | AdminFeatureTagGroups", function (hooks) {
 
   test("says so when tag groups can't load", async function (assert) {
     pretender.get("/tag_groups", () => response(500, {}));
-    const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
     await render(<template><AdminFeatureTagGroups /></template>);
 
-    assert.true(alert.calledOnce);
+    assert.dom(".admin-load-error").exists();
   });
 
   // parity: tag-groups.empty-state

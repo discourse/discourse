@@ -1,35 +1,27 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import Themes from "discourse/admin/components/admin-config-areas/themes";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { loadConfigThemes } from "discourse/admin/lib/config-themes";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Spike: Themes & components › Themes is the themes page, in the tab.
 // `?repoUrl=&repoName=` (theme install links) open the install modal.
 export default class AdminFeatureThemes extends Component {
   @tracked themes = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      this.themes = await loadConfigThemes();
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    this.themes = await loadConfigThemes();
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{eq this.themes null}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.themes}}>
       <Themes
         @repoName={{@queryParams.repoName}}
         @repoUrl={{@queryParams.repoUrl}}
         @themes={{this.themes}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

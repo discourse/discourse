@@ -1,16 +1,16 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminBackupsActions from "discourse/admin/components/admin-backups-actions";
 import AdminBackupsFiles from "discourse/admin/components/admin-backups-files";
 import AdminBackupsLogs from "discourse/admin/components/admin-backups-logs";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
 const TAB_URL = "/admin/features/backups";
 
-// Spike: Advanced › Backups › Backups and › Logs are today's backup files and
+// Spike: Backups › Backups and › Logs are today's backup files and
 // logs, sharing the backup status and operations with /admin/backups.
 // Starting a backup or a restore opens the Logs tab.
 export default class AdminFeatureBackups extends Component {
@@ -25,7 +25,6 @@ export default class AdminFeatureBackups extends Component {
     this.adminBackups.subscribe(() =>
       this.router.transitionTo(`${TAB_URL}/logs`)
     );
-    this.load();
   }
 
   willDestroy() {
@@ -37,13 +36,9 @@ export default class AdminFeatureBackups extends Component {
     return `${TAB_URL}/settings`;
   }
 
+  @action
   async load() {
-    try {
-      await this.adminBackups.loadStatus();
-    } catch (error) {
-      popupAjaxError(error);
-      return;
-    }
+    await this.adminBackups.loadStatus();
     if (this.args.tab === "backups") {
       await this.adminBackups.refreshBackups();
     } else {
@@ -53,7 +48,7 @@ export default class AdminFeatureBackups extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       {{#if (eq @tab "logs")}}
         {{#if this.siteSettings.enable_backups}}
           <DPageSubheader>
@@ -75,6 +70,6 @@ export default class AdminFeatureBackups extends Component {
           @restoreSettingsUrl={{this.restoreSettingsUrl}}
         />
       {{/if}}
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

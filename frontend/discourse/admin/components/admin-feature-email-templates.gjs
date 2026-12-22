@@ -3,9 +3,8 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminEmailTemplatesList from "discourse/admin/components/admin-email-templates-list";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Spike: Email › Templates is the email templates list, loading and
 // filtering in the tab. Like the list's filter, "overridden only" is written
@@ -20,15 +19,11 @@ export default class AdminFeatureEmailTemplates extends Component {
   constructor() {
     super(...arguments);
     this.showOverriddenOnly = this.args.queryParams?.overridden === "true";
-    this.load();
   }
 
+  @action
   async load() {
-    try {
-      this.templates = await this.store.findAll("email-template");
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    this.templates = await this.store.findAll("email-template");
   }
 
   @action
@@ -42,12 +37,12 @@ export default class AdminFeatureEmailTemplates extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{eq this.templates null}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.templates}}>
       <AdminEmailTemplatesList
         @onToggleOverridden={{this.toggleOverridden}}
         @showOverriddenOnly={{this.showOverriddenOnly}}
         @templates={{this.templates}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }
