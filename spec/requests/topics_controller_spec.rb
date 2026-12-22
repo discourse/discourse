@@ -2449,6 +2449,58 @@ RSpec.describe TopicsController do
         expect(response.body).not_to include(secret_cat_tag.name)
       end
 
+      it "redacts hidden tag names from tag ID refusals and one-per-topic conflicts" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+
+        public_tag = Fabricate(:tag, name: "err-pub-1")
+        public_tag2 = Fabricate(:tag, name: "err-pub-2")
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        secret_cat_tag = Fabricate(:tag, name: "err-secret-cat")
+        CategoryTag.create!(category: private_category, tag: secret_cat_tag)
+
+        topic.tags = [public_tag]
+        put "/t/#{topic.id}/tags.json", params: { tags: [{ id: secret_cat_tag.id }] }, as: :json
+        expect(response.status).to eq(422)
+        expect(response.body).not_to include(secret_cat_tag.name)
+        expect(topic.reload.tags).to contain_exactly(public_tag)
+
+        staff_tag = Fabricate(:tag, name: "err-secret-staff")
+        one_per_group =
+          Fabricate(
+            :tag_group,
+            permissions: {
+              "staff" => 1,
+            },
+            tags: [public_tag, public_tag2, staff_tag],
+            one_per_topic: true,
+          )
+        Fabricate(:tag_group, permissions: { "everyone" => 1 }, tags: [public_tag, public_tag2])
+        topic.category.update!(allowed_tag_groups: [one_per_group.name])
+        topic.tags = [staff_tag]
+
+        put "/t/#{topic.id}/tags.json", params: { tags: [{ id: public_tag.id }] }, as: :json
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("tags.limited_to_one_tag_from_group_without_names"),
+        )
+        expect(response.body).not_to include(staff_tag.name)
+
+        put "/t/#{topic.id}/tags.json",
+            params: {
+              tags: [{ id: public_tag.id }, { id: public_tag2.id }],
+            },
+            as: :json
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t(
+            "tags.limited_to_one_tag_from_group",
+            tags: [public_tag.name, public_tag2.name].sort.join(", "),
+          ),
+        )
+        expect(response.body).not_to include(staff_tag.name)
+      end
+
       it "throws an error if it could not be saved" do
         PostRevisor.any_instance.stubs(:should_revise?).returns(false)
         put "/t/#{topic.slug}/#{topic.id}.json", params: { title: "brand new title" }

@@ -347,12 +347,12 @@ class TopicsBulkAction
   end
 
   def change_tags
-    tags = resolve_tag_names || []
-    topics_with_tags.each { |t| apply_tag_revision(t, tags) }
+    tags = resolve_tag_names
+    topics_with_tags.each { |t| apply_tag_revision(t, tags) } if tags
   end
 
   def append_tags
-    tags = resolve_tag_names || []
+    tags = resolve_tag_names
     return if tags.blank?
 
     topics_with_tags.each do |t|
@@ -372,7 +372,8 @@ class TopicsBulkAction
     replace_pairs =
       (@operation[:replace_tags] || []).map { |e| [e[:from_tag_id].to_i, e[:to_tag_id].to_i] }
 
-    valid_ids = Tag.where(id: (add_ids + remove_ids + replace_pairs).flatten).pluck(:id)
+    valid_ids =
+      Tag.visible(guardian).where(id: (add_ids + remove_ids + replace_pairs).flatten).pluck(:id)
     add_ids &= valid_ids
     remove_ids &= valid_ids
     replace_map =
@@ -435,7 +436,15 @@ class TopicsBulkAction
 
   def resolve_tag_names
     if @operation[:tag_ids].present?
-      Tag.where(id: @operation[:tag_ids]).pluck(:name)
+      ids = @operation[:tag_ids].filter_map { |id| id.presence&.to_s&.to_i }.uniq
+      return [] if ids.empty?
+
+      names = Tag.visible(guardian).where(id: ids).pluck(:name)
+      return names if names.size == ids.size
+
+      count = topics.count
+      @errors[I18n.t("tags.forbidden.invalid", count: ids.size - names.size)] += count if count > 0
+      nil
     elsif @operation[:tags].present?
       Discourse.deprecate(
         "the tags param for bulk actions is deprecated, use tag_ids instead",
@@ -443,6 +452,8 @@ class TopicsBulkAction
         drop_from: "2026.07",
       )
       @operation[:tags]
+    else
+      []
     end
   end
 

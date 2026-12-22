@@ -30,11 +30,21 @@ module DiscourseTagging
       return tag_topic_by_names(topic, guardian, tags_param)
     end
 
-    tag_ids = tags_param.filter_map { |t| t[:id]&.to_i }
+    tag_ids = tags_param.filter_map { |t| t[:id]&.to_i }.uniq
     new_names = tags_param.filter_map { |t| t[:id].blank? && t[:name].presence }
 
     tag_names = new_names
-    tag_names += Tag.where(id: tag_ids).pluck(:name) if tag_ids.present?
+    if tag_ids.present?
+      visible_names = Tag.visible(guardian).where(id: tag_ids).pluck(:name)
+      if visible_names.size < tag_ids.size
+        topic.errors.add(
+          :base,
+          I18n.t("tags.forbidden.invalid", count: tag_ids.size - visible_names.size),
+        )
+        return false
+      end
+      tag_names += visible_names
+    end
     tag_topic_by_names(topic, guardian, tag_names)
   end
 
@@ -56,10 +66,14 @@ module DiscourseTagging
       # tag names being removed from the topic
       removed_tag_names = old_tag_names - tag_names
 
+      invisible_new_tags = invisible_tag_names(new_tag_names, guardian)
+      if invisible_new_tags.present?
+        topic.errors.add(:base, I18n.t("tags.forbidden.invalid", count: invisible_new_tags.size))
+        return false
+      end
+
       # tag names which are visible, but not usable, by *some users*
       readonly_tags = DiscourseTagging.readonly_tag_names(guardian)
-      # tags names which are not visible or usable by this user
-      hidden_tags = DiscourseTagging.hidden_tag_names(guardian)
 
       # tag names which ARE permitted by *this user*
       permitted_tags = DiscourseTagging.permitted_tag_names(guardian)
@@ -71,22 +85,16 @@ module DiscourseTagging
 
       # visible, but not usable, tags this user is trying to use
       disallowed_tags = new_tag_names & readonly_tags
-      # hidden tags this user is trying to use
-      disallowed_tags += new_tag_names & hidden_tags
-
       if disallowed_tags.present?
-        visible_disallowed = disallowed_tags - hidden_tags
-        msg =
-          if visible_disallowed.size == disallowed_tags.size
-            I18n.t("tags.restricted_tag_disallowed", tag: disallowed_tags.join(" "))
-          else
-            I18n.t("tags.forbidden.invalid", count: disallowed_tags.size)
-          end
-        topic.errors.add(:base, msg)
+        topic.errors.add(
+          :base,
+          I18n.t("tags.restricted_tag_disallowed", tag: disallowed_tags.join(" ")),
+        )
         return false
       end
 
-      removed_readonly_tags = removed_tag_names & readonly_tags
+      invisible_removed_tags = invisible_tag_names(removed_tag_names, guardian)
+      removed_readonly_tags = (removed_tag_names - invisible_removed_tags) & readonly_tags
       if removed_readonly_tags.present?
         topic.errors.add(
           :base,
@@ -94,16 +102,6 @@ module DiscourseTagging
         )
         return false
       end
-
-      invisible_removed_tags =
-        if removed_tag_names.empty? || guardian.is_admin?
-          []
-        else
-          Tag
-            .where(name: removed_tag_names)
-            .where.not(id: visible_tags(guardian).select(:id))
-            .pluck(:name)
-        end
 
       tag_names += invisible_removed_tags
 
@@ -141,7 +139,9 @@ module DiscourseTagging
         # mandatory parent tags because later we want to test if the mandatory parent tags introduce any conflicts
         # and be able to pinpoint the tag that is introducing it
         # guardian like above is nil to prevent stripping tags that already passed validation
-        return false unless validate_one_tag_from_group_per_topic(nil, topic, category, tags)
+        unless validate_one_tag_from_group_per_topic(nil, topic, category, tags, viewer: guardian)
+          return false
+        end
 
         # add missing mandatory parent tags
         tag_ids = tags.map(&:id)
@@ -271,21 +271,14 @@ module DiscourseTagging
 
           # replaces the added missing parent tags with the original tag
           parent_tag_conflicts.map do |_, conflicting_tags|
+            conflicting_names =
+              conflicting_tags.map do |tag|
+                tag_name = tag.name
+                parent_child_names_map[tag_name].presence || tag_name
+              end
             topic.errors.add(
               :base,
-              I18n.t(
-                "tags.limited_to_one_tag_from_group",
-                tags:
-                  conflicting_tags
-                    .map do |tag|
-                      tag_name = tag.name
-
-                      parent_child_names_map[tag_name].presence || tag_name
-                    end
-                    .uniq
-                    .sort
-                    .join(", "),
-              ),
+              limited_to_one_tag_from_group_error(conflicting_names, guardian),
             )
           end
 
@@ -340,7 +333,15 @@ module DiscourseTagging
   end
 
   def self.tag_topic_by_ids(topic, guardian, tag_ids, append: false)
-    tag_names = Tag.where(id: tag_ids).pluck(:name)
+    ids = Array(tag_ids).filter_map { |id| id.to_i if id.to_s.match?(/\A[1-9]\d*\z/) }.uniq
+    return tag_topic_by_names(topic, guardian, [], append: append) if ids.empty?
+
+    tag_names = Tag.visible(guardian).where(id: ids).pluck(:name)
+    if tag_names.size < ids.size
+      topic.errors.add(:base, I18n.t("tags.forbidden.invalid", count: ids.size - tag_names.size))
+      return false
+    end
+
     tag_topic_by_names(topic, guardian, tag_names, append: append)
   end
 
@@ -379,15 +380,24 @@ module DiscourseTagging
            crtg.tag_group.tags.where("tags.id in (?)", tags.map(&:id)).count < crtg.min_count
         success = false
 
-        model.errors.add(
-          :base,
-          I18n.t(
-            "tags.required_tags_from_group",
-            count: crtg.min_count,
-            tag_group_name: crtg.tag_group.name,
-            tags: crtg.tag_group.tags.order(:id).pluck(:name).join(", "),
-          ),
-        )
+        visible_names = filter_visible(crtg.tag_group.tags, guardian).order(:id).pluck(:name)
+        msg =
+          if visible_names.present?
+            I18n.t(
+              "tags.required_tags_from_group",
+              count: crtg.min_count,
+              tag_group_name: crtg.tag_group.name,
+              tags: visible_names.join(", "),
+            )
+          else
+            I18n.t(
+              "tags.required_tags_from_group_without_names",
+              count: crtg.min_count,
+              tag_group_name: crtg.tag_group.name,
+            )
+          end
+
+        model.errors.add(:base, msg)
       end
     end
 
@@ -434,12 +444,16 @@ module DiscourseTagging
       return true if guardian.is_admin?
 
       msg =
-        I18n.t(
-          "tags.forbidden.restricted_tags_cannot_be_used_in_category",
-          count: unallowed_tags.size,
-          tags: unallowed_tags.sort.join(", "),
-          category: category.name,
-        )
+        if invisible_tag_names(unallowed_tags, guardian).present?
+          I18n.t("category.errors.disallowed_tags_generic")
+        else
+          I18n.t(
+            "tags.forbidden.restricted_tags_cannot_be_used_in_category",
+            count: unallowed_tags.size,
+            tags: unallowed_tags.sort.join(", "),
+            category: category.name,
+          )
+        end
       model.errors.add(:base, msg)
       return false
     end
@@ -450,12 +464,16 @@ module DiscourseTagging
         return true if guardian.is_admin?
 
         msg =
-          I18n.t(
-            "tags.forbidden.category_does_not_allow_tags",
-            count: unrestricted_tags.size,
-            tags: unrestricted_tags.sort.join(", "),
-            category: category.name,
-          )
+          if invisible_tag_names(unrestricted_tags, guardian).present?
+            I18n.t("category.errors.disallowed_tags_generic")
+          else
+            I18n.t(
+              "tags.forbidden.category_does_not_allow_tags",
+              count: unrestricted_tags.size,
+              tags: unrestricted_tags.sort.join(", "),
+              category: category.name,
+            )
+          end
         model.errors.add(:base, msg)
         return false
       end
@@ -464,7 +482,13 @@ module DiscourseTagging
     true
   end
 
-  def self.validate_one_tag_from_group_per_topic(guardian, model, category, tags = [])
+  def self.validate_one_tag_from_group_per_topic(
+    guardian,
+    model,
+    category,
+    tags = [],
+    viewer: guardian
+  )
     tags_cant_be_used = filter_tags_violating_one_tag_from_group_per_topic(guardian, category, tags)
 
     return true if tags_cant_be_used.blank?
@@ -473,14 +497,21 @@ module DiscourseTagging
     tags_cant_be_used.each do |_, incompatible_tags|
       model.errors.add(
         :base,
-        I18n.t(
-          "tags.limited_to_one_tag_from_group",
-          tags: incompatible_tags.map(&:name).sort.join(", "),
-        ),
+        limited_to_one_tag_from_group_error(incompatible_tags.map(&:name), viewer),
       )
     end
 
     false
+  end
+
+  def self.limited_to_one_tag_from_group_error(tag_names, guardian)
+    names = tag_names.uniq.sort
+    visible = names - invisible_tag_names(names, guardian)
+    if visible.size == names.size || visible.size > 1
+      I18n.t("tags.limited_to_one_tag_from_group", tags: visible.join(", "))
+    else
+      I18n.t("tags.limited_to_one_tag_from_group_without_names")
+    end
   end
 
   def self.filter_tags_violating_one_tag_from_group_per_topic(guardian, category, tags = [])
@@ -868,6 +899,12 @@ module DiscourseTagging
 
   def self.filter_visible(query, guardian = nil)
     guardian&.is_admin? ? query : query.where(id: visible_tags(guardian).select(:id))
+  end
+
+  def self.invisible_tag_names(tag_names, guardian)
+    return [] if tag_names.empty? || guardian&.is_admin?
+
+    Tag.where(name: tag_names).where.not(id: visible_tags(guardian).select(:id)).pluck(:name)
   end
 
   def self.visible_tag_ids(tags, guardian = nil)
