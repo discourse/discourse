@@ -44,8 +44,12 @@ acceptance("Admin - Logs - Screened", function (needs) {
     });
     server.put("/admin/logs/screened_ip_addresses/2.json", (request) => {
       const params = new URLSearchParams(request.requestBody);
-      ipRequests.push(`PUT ${params.get("ip_address")}`);
-      return helper.response({ success: "OK" });
+      ipRequests.push(
+        `${params.get("action_name")} ${params.get("ip_address")}`
+      );
+      return params.get("ip_address") === "nonsense"
+        ? helper.response(422, { errors: ["Not an address"] })
+        : helper.response({ success: "OK" });
     });
     server.delete("/admin/logs/screened_ip_addresses/2.json", () => {
       ipRequests.push("DELETE");
@@ -122,7 +126,33 @@ acceptance("Admin - Logs - Screened", function (needs) {
     await click(".screened-ip-addresses .admin-list-item .btn-default");
 
     assert.dom(ip).hasText("10.0.0.3");
-    assert.deepEqual(ipRequests, ["PUT 10.0.0.3"]);
+    assert.deepEqual(ipRequests, ["block 10.0.0.3"]);
+  });
+
+  // parity: logs.screened-ips.edit.refused
+  test("a refused address says why and stays open", async function (assert) {
+    await visit("/admin/logs/screened_ip_addresses");
+    const ip = ".screened-ip-addresses .admin-list-item .ip_address";
+
+    await click(`${ip} .inline-editable-field`);
+    await fillIn(`${ip} input`, "nonsense");
+    await click(".screened-ip-addresses .admin-list-item .btn-default");
+
+    assert.dom(".dialog-body").includesText("Not an address");
+    assert.dom(`${ip} input`).hasValue("nonsense");
+  });
+
+  // parity: logs.screened-ips.allow-block
+  test("allows a blocked address and blocks it again", async function (assert) {
+    await visit("/admin/logs/screened_ip_addresses");
+    const row = ".screened-ip-addresses .admin-list-item";
+
+    await click(`${row} .btn .d-icon-check`);
+    assert.dom(`${row} td.action .d-icon-check`).exists();
+
+    await click(`${row} .btn .d-icon-ban`);
+    assert.dom(`${row} td.action .d-icon-ban`).exists();
+    assert.deepEqual(ipRequests, ["do_nothing 10.0.0.2", "block 10.0.0.2"]);
   });
 
   // parity: logs.screened-ips.delete

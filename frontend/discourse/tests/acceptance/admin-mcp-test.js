@@ -1502,6 +1502,28 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("Chat channel", "the replacement match is visible");
   });
 
+  // parity: mcp.capabilities.filter-impact
+  // parity: mcp.capabilities.filter-state
+  test("filters primitives by impact and by state", async function (assert) {
+    const impact = ".admin-mcp__filter-impact select";
+    const state = `select[aria-label="${i18n("admin.config.mcp.primitives.state")}"]`;
+    const shows = (shown, hidden) =>
+      assert
+        .dom(".admin-mcp__primitive-list")
+        .includesText(shown)
+        .doesNotIncludeText(hidden);
+    await visit("/admin/config/mcp/capabilities");
+
+    await select(impact, "write");
+    shows("Create topic", "Search Discourse");
+    await select(impact, "all");
+
+    await select(state, "enabled");
+    shows("Search Discourse", "Create topic");
+    await select(state, "disabled");
+    shows("Create topic", "Search Discourse");
+  });
+
   // parity: mcp.capabilities.unsaved-save
   test("floats the save action while primitive changes are unsaved", async function (assert) {
     await visit("/admin/config/mcp/capabilities");

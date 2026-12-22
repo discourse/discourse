@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { fillInCodeEditor } from "discourse/tests/helpers/code-editor-helper";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Customize email style", function (needs) {
   needs.user({ admin: true });
@@ -57,5 +58,26 @@ acceptance("Admin - Customize email style", function (needs) {
 
     assert.dom(".dialog-body").exists();
     assert.strictEqual(currentURL(), "/admin/customize/email_style/css");
+
+    await click(".dialog-footer .btn-primary");
+    assert.strictEqual(currentURL(), "/admin");
+  });
+
+  // parity: email.appearance.save.refused
+  test("a refused style says why and keeps the text", async function (assert) {
+    pretender.put("/admin/customize/email_style", () =>
+      response(422, { errors: ["%{email_content} is missing"] })
+    );
+
+    await visit("/admin/customize/email_style/css");
+    await fillInCodeEditor(".code-editor", "body { color: green; }");
+    await click(".admin-footer .btn-primary");
+
+    assert.dom(".dialog-body").hasText(
+      i18n("admin.customize.email_style.save_error_with_reason", {
+        error: "%{email_content} is missing",
+      })
+    );
+    assert.dom(".code-editor").includesText("color: green");
   });
 });

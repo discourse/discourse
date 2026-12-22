@@ -1,6 +1,7 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
@@ -131,5 +132,17 @@ acceptance("Admin - Permalinks", function (needs) {
     assert.dom(".dialog-body").includesText("Url has already been taken");
     assert.strictEqual(currentURL(), "/admin/config/permalinks/new");
     assert.form().field("url").hasValue("c/feature/announcements");
+  });
+
+  // parity: permalinks.delete.failed
+  test("a permalink that can't be deleted stays in the list", async function (assert) {
+    pretender.delete("/admin/permalinks/38", () => response(500, {}));
+    await visit("/admin/config/permalinks");
+    await click(".permalink-menu-trigger");
+    await click(".admin-permalink-item__delete");
+    await click(".dialog-footer .btn-danger");
+
+    assert.dom(".dialog-body").hasText(i18n("generic_error"));
+    assert.dom(".admin-permalink-item__url").exists({ count: 1 });
   });
 });

@@ -1,14 +1,18 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Logs - Staff actions", function (needs) {
-  let requests;
+  let actionName, requests;
 
   needs.user({ admin: true });
-  needs.hooks.beforeEach(() => (requests = []));
+  needs.hooks.beforeEach(() => {
+    actionName = "change_site_setting";
+    requests = [];
+  });
   needs.pretender((server, helper) => {
     server.get("/admin/logs/staff_action_logs", (request) => {
       requests.push(request.queryParams);
@@ -16,7 +20,7 @@ acceptance("Admin - Logs - Staff actions", function (needs) {
         staff_action_logs: [
           {
             id: 1,
-            action_name: "change_site_setting",
+            action_name: actionName,
             action: 3,
             subject: "title",
             created_at: "2026-01-06T00:00:00Z",
@@ -105,5 +109,18 @@ acceptance("Admin - Logs - Staff actions", function (needs) {
 
     await click(".staff-logs__show");
     assert.dom(".log-details-modal pre").hasText("from: Old name to: New name");
+  });
+
+  // parity: logs.staff-actions.theme-changes
+  test("a changed theme shows what changed", async function (assert) {
+    actionName = "change_theme";
+    pretender.get("/admin/logs/staff_action_logs/1/diff", () =>
+      response({ side_by_side: "<ins>new color</ins>" })
+    );
+
+    await visit("/admin/logs/staff_action_logs");
+    await click(".staff-logs__show");
+
+    assert.dom(".history-modal ins").hasText("new color");
   });
 });
