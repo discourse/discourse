@@ -62,6 +62,8 @@
   }
 
   &__access-table {
+    // The buttons sit at the foot of the card, not on top of the name
+    --d-table-controls-width: 0;
     width: 100%;
     margin-bottom: var(--space-4);
 

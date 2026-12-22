@@ -24,6 +24,7 @@
     background-color: var(--primary-low);
     padding: var(--space-half) var(--space-2);
     border-radius: var(--d-border-radius);
+    white-space: nowrap;
 
     .status-label-indicator {
       display: inline-block;
@@ -215,7 +216,7 @@
   @include viewport.until(md) {
     display: flex;
     justify-content: space-between;
-    gap: 0 var(--space-2);
+    column-gap: var(--space-2);
     overflow-wrap: anywhere;
 
     .badge-category__wrapper {
