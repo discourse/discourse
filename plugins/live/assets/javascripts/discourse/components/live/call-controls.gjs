@@ -853,15 +853,23 @@ export default class LiveCallControls extends Component {
             (if this.liveWebrtc.subtitlesEnabled "--active")
           }}
           @action={{this.toggleSubtitles}}
-          @icon="closed-captioning"
+          @icon={{if
+            this.liveWebrtc.subtitlesEnabled
+            "closed-captioning"
+            "far-closed-captioning"
+          }}
           @translatedAriaLabel={{this.captionsTitle}}
           @translatedTitle={{this.captionsTitle}}
         />
         <combo.Menu
-          class="live-call-controls__combo-caret"
+          class={{dConcatClass
+            "live-call-controls__combo-caret"
+            (if this.transcribing "--recording")
+          }}
           @ariaLabel={{i18n "live.room.captions_options"}}
           @icon="angle-down"
           @identifier="live-captions-menu"
+          @modalForMobile={{true}}
           @placement="top-end"
           @title={{i18n "live.room.captions_options"}}
           as |captionsMenu|
@@ -874,7 +882,7 @@ export default class LiveCallControls extends Component {
                   (if this.transcribing "--recording")
                 }}
                 @action={{fn this.toggleTranscript captionsMenu.close}}
-                @icon={{if this.transcribing "stop" "closed-captioning"}}
+                @icon={{if this.transcribing "stop" "far-file-lines"}}
                 @translatedLabel={{this.transcriptToggleTitle}}
               />
             </dropdown.item>
@@ -883,7 +891,7 @@ export default class LiveCallControls extends Component {
                 <DButton
                   class="btn-transparent live-call-controls__transcript-draft"
                   @action={{fn this.draftTranscriptTopic captionsMenu.close}}
-                  @icon="far-file-lines"
+                  @icon="up-right-from-square"
                   @translatedLabel={{this.transcriptDraftLabel}}
                 />
               </dropdown.item>

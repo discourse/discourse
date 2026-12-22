@@ -68,9 +68,10 @@ describe "Live subtitles" do
 
     expect(page).to have_css(".live-call-controls__captions-combo")
     captions_toggle = find(".live-call-controls__captions-combo .live-call-controls__combo-main")
+    expect(captions_toggle).to have_css("svg.d-icon-far-closed-captioning")
     captions_toggle.click
     expect(page).to have_css(
-      ".live-call-controls__captions-combo .live-call-controls__combo-main.--active",
+      ".live-call-controls__captions-combo .live-call-controls__combo-main.--active svg.d-icon-closed-captioning",
     )
     expect(page).to have_css(".live-captions", visible: :all)
 
@@ -78,6 +79,7 @@ describe "Live subtitles" do
     expect(page).to have_no_css(
       ".live-call-controls__captions-combo .live-call-controls__combo-main.--active",
     )
+    expect(captions_toggle).to have_css("svg.d-icon-far-closed-captioning")
     expect(page).to have_no_css(".live-captions", visible: :all)
 
     find("button[data-identifier='live-room-menu']").click
@@ -94,7 +96,14 @@ describe "Live subtitles" do
     expect(page).to have_css(".live-caption-settings-modal")
 
     within(".live-caption-settings-modal") do
-      expect(page).to have_content(I18n.t("js.live.caption_settings.description"))
+      expect(page).to have_css(
+        ".live-caption-settings__description",
+        text: I18n.t("js.live.caption_settings.description"),
+      )
+      expect(page).to have_css(".live-caption-settings__languages")
+      expect(find(".live-caption-settings__model-select")["aria-labelledby"]).to eq(
+        "live-caption-settings-model-label",
+      )
       expect(page).to have_no_css(".d-toggle-switch")
     end
 
@@ -103,7 +112,11 @@ describe "Live subtitles" do
 
     menu = model_menu
     menu.expand
+    expect(page).to have_css(".live-stt-model-option__description", count: 4)
     expect(page).to have_css(".live-stt-model-option__languages", count: 4)
+    expect(page).to have_css(
+      ".live-stt-model-option[data-model='cohere_2_nano'] .live-stt-model-option__check",
+    )
     menu.option(".live-stt-model-option[data-model='ultra']").click
 
     expect(model_menu).to have_value(I18n.t("js.live.caption_settings.models.ultra"))
