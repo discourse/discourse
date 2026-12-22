@@ -440,6 +440,6 @@ export default class TranscriptionCoordinator {
     }
     this.#subtitles.setEnabled(false);
     this.captions = [];
-    this.#showError("live.voice_settings.subtitles_failed");
+    this.#showError("live.caption_settings.failed");
   }
 }
