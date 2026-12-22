@@ -370,4 +370,25 @@ acceptance("Admin - Site Texts - untranslated texts", function (needs) {
     assert.strictEqual(requests.at(-1).locale, "fr");
     assert.strictEqual(requests.at(-1).untranslated, "true");
   });
+
+  // parity: site-texts.filter.only-selected-locale
+  test("can show only texts translated in the selected language", async function (assert) {
+    const requests = [];
+    pretender.get("/admin/customize/site_texts", (request) => {
+      requests.push(request.queryParams);
+      return response({ site_texts: [], extras: { locale: "fr" } });
+    });
+
+    await visit("/admin/customize/site_texts?locale=fr");
+    await click(".d-filter-controls__toggle-filters");
+    await click("#toggle-only-locale");
+
+    assert.true(currentURL().includes("onlySelectedLocale=true"));
+    assert.strictEqual(requests.at(-1).only_selected_locale, "true");
+
+    await visit(
+      "/admin/customize/site_texts?locale=fr&onlySelectedLocale=true"
+    );
+    assert.dom("#toggle-only-locale").isChecked("a link keeps the filter on");
+  });
 });
