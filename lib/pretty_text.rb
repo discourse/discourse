@@ -521,6 +521,37 @@ module PrettyText
             "data-video-base62-sha1"
           ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
         end
+<<<<<<< refs/backport/target
+=======
+    return if videos.empty?
+
+    thumbnails = VideoThumbnail.by_video_sha1(videos.map(&:last).uniq)
+
+    videos.each do |video, video_src, video_sha1|
+      thumbnail = thumbnails[video_sha1]
+      next if thumbnail.nil?
+
+      video["data-thumbnail-src"] = UrlHelper.absolute(GlobalPath.upload_cdn_path(thumbnail.url))
+      video[
+        "data-video-base62-sha1"
+      ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    end
+  end
+
+  def self.extract_hashtags(html, include_raw: false)
+    return [] if html.blank?
+
+    selector = include_raw ? "a.hashtag-cooked, span.hashtag-raw" : "a.hashtag-cooked"
+    Nokogiri::HTML5
+      .fragment(html)
+      .css(selector)
+      .map do |node|
+        {
+          type: node["data-type"],
+          id: node["data-id"],
+          ref: node["data-ref"] || node["data-slug"] || node.text.strip.delete_prefix("#"),
+        }
+>>>>>>> refs/backport/source
       end
   end
 
