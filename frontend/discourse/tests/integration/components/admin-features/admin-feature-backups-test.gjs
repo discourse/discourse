@@ -57,4 +57,36 @@ module("Integration | Component | AdminFeatureBackups", function (hooks) {
     assert.true(cancelled);
     assert.dom(".admin-backups__start").exists("the operation stopped");
   });
+
+  test("a running operation disables the other operations", async function (assert) {
+    Object.assign(this.status, {
+      is_operation_running: true,
+      can_rollback: true,
+    });
+
+    await render(<template><AdminFeatureBackups @tab="backups" /></template>);
+
+    assert.dom(".admin-backups__cancel").isEnabled();
+    assert.dom(".admin-backups__rollback").isDisabled();
+    assert.dom(".admin-backups__toggle-read-only").isDisabled();
+    assert.dom(".admin-backups__toggle-site-archived").isDisabled();
+  });
+
+  // parity: backups.rollback.refused
+  test("a refused rollback says why", async function (assert) {
+    this.status.can_rollback = true;
+    pretender.post("/admin/backups/rollback.json", () =>
+      response({ success: false, message: "Nothing to undo" })
+    );
+    const dialog = this.owner.lookup("service:dialog");
+    sinon
+      .stub(dialog, "yesNoConfirm")
+      .callsFake(({ didConfirm }) => didConfirm());
+    const alert = sinon.stub(dialog, "alert");
+
+    await render(<template><AdminFeatureBackups @tab="backups" /></template>);
+    await click(".admin-backups__rollback");
+
+    assert.true(alert.calledOnceWith("Nothing to undo"));
+  });
 });
