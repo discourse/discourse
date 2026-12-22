@@ -39,11 +39,16 @@ async function fetchAssignData(url, data, signal) {
 }
 
 async function assignUserToTopic(taskActions, topic, user) {
+  if (topic.assigned_to_user?.username === user.username) {
+    return;
+  }
+
   try {
     await taskActions.putAssignment({
       username: user.username,
       targetId: topic.id,
       targetType: "Topic",
+      note: topic.assignment_note,
       status: topic.assignment_status,
     });
     topic.assigned_to_user = user;
@@ -738,7 +743,8 @@ export default {
             return [];
           }
 
-          const activeUser = context?.currentUser || currentUser;
+          const activeUser =
+            context?.currentUser || container.lookup("service:current-user");
           const items = [
             {
               id: "discourse-assign:assign-to",
@@ -818,11 +824,16 @@ export default {
                       Boolean
                     ),
                     perform: async () => {
+                      if (topic.assigned_to_group?.name === group.name) {
+                        return;
+                      }
+
                       try {
                         await taskActions.putAssignment({
                           group_name: group.name,
                           targetId: topic.id,
                           targetType: "Topic",
+                          note: topic.assignment_note,
                           status: topic.assignment_status,
                         });
                         topic.assigned_to_user = null;
@@ -881,7 +892,9 @@ export default {
       api.registerValueTransformer(
         "command-center-entity-actions",
         ({ value, context }) => {
-          const activeUser = context.context?.currentUser || currentUser;
+          const activeUser =
+            context.context?.currentUser ||
+            container.lookup("service:current-user");
           if (!activeUser?.can_assign_globally) {
             return value;
           }
@@ -912,7 +925,8 @@ export default {
         priority: 12,
 
         getItems(_query, context) {
-          const activeUser = context?.currentUser || currentUser;
+          const activeUser =
+            context?.currentUser || container.lookup("service:current-user");
           if (
             !activeUser?.can_assign_globally ||
             !context?.routeName?.startsWith("group.")

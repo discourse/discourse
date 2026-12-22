@@ -76,6 +76,7 @@ acceptance("Assign | Command center", function (needs) {
     server.get("/t/280.json", () => {
       const json = cloneJSON(topicFixtures["/t/280/1.json"]);
       json.can_assign = true;
+      json.assignment_note = "Existing handoff note";
       return helper.response(json);
     });
 
@@ -156,9 +157,64 @@ acceptance("Assign | Command center", function (needs) {
     await click('[data-command-id="discourse-assign:assign-user:carol"]');
 
     assert.strictEqual(assignCalls.length, 1, "submits PUT /assign/assign");
-    assert.true(
-      assignCalls[0].includes("username=carol"),
+    const userPayload = new URLSearchParams(assignCalls[0]);
+    assert.strictEqual(
+      userPayload.get("username"),
+      "carol",
       "assigns selected user carol"
+    );
+    assert.strictEqual(
+      userPayload.get("note"),
+      "Existing handoff note",
+      "preserves existing assignment note when assigning a user"
+    );
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="discourse-assign:assign-to"]');
+    await fillIn(".command-center__input", "carol");
+    await waitUntil(() =>
+      find('[data-command-id="discourse-assign:assign-user:carol"]')
+    );
+    await click('[data-command-id="discourse-assign:assign-user:carol"]');
+    assert.strictEqual(
+      assignCalls.length,
+      1,
+      "does not re-submit PUT /assign/assign for the already-assigned user"
+    );
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="discourse-assign:assign-to"]');
+    await waitUntil(() =>
+      find('[data-command-id="discourse-assign:assign-group:team"]')
+    );
+    await click('[data-command-id="discourse-assign:assign-group:team"]');
+    assert.strictEqual(
+      assignCalls.length,
+      2,
+      "submits PUT /assign/assign for selected group"
+    );
+    const groupPayload = new URLSearchParams(assignCalls[1]);
+    assert.strictEqual(
+      groupPayload.get("group_name"),
+      "team",
+      "assigns selected group team"
+    );
+    assert.strictEqual(
+      groupPayload.get("note"),
+      "Existing handoff note",
+      "preserves existing assignment note when assigning a group"
+    );
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="discourse-assign:assign-to"]');
+    await waitUntil(() =>
+      find('[data-command-id="discourse-assign:assign-group:team"]')
+    );
+    await click('[data-command-id="discourse-assign:assign-group:team"]');
+    assert.strictEqual(
+      assignCalls.length,
+      2,
+      "does not re-submit PUT /assign/assign for the already-assigned group"
     );
 
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
