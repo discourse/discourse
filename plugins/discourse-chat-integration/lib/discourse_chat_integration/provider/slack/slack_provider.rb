@@ -412,21 +412,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
     end
 
     if content.include?("${REMOVED_TAGS}")
-<<<<<<< refs/backport/target
-      if context["removed_tags"].empty?
-        raise StandardError.new "No tags but content includes reference."
-      end
-      removed_tags_names = create_tag_list(context["removed_tags"])
-      content = content.gsub("${REMOVED_TAGS}", removed_tags_names)
-    end
-
-    if content.include?("${ADDED_TAGS}")
-      if context["added_tags"].empty?
-        raise StandardError.new "No tags but content includes reference."
-      end
-      added_tags_names = create_tag_list(context["added_tags"])
-      content = content.gsub("${ADDED_TAGS}", added_tags_names)
-=======
       raise StandardError.new "No tags but content includes reference." if removed_tags.empty?
       removed_tags_names = create_tag_list(removed_tags)
       content = content.gsub("${REMOVED_TAGS}") { removed_tags_names }
@@ -436,7 +421,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
       raise StandardError.new "No tags but content includes reference." if added_tags.empty?
       added_tags_names = create_tag_list(added_tags)
       content = content.gsub("${ADDED_TAGS}") { added_tags_names }
->>>>>>> refs/backport/source
     end
 
     if content.include?("${ADDED_AND_REMOVED}")
