@@ -71,13 +71,11 @@ export default {
           Boolean(
             ctx.siteSettings?.user_notes_enabled &&
             ctx.currentUser?.staff &&
-            ctx.routeName?.startsWith("user.") &&
-            ctx.owner?.lookup("controller:user")?.model?.id != null
+            ctx.user?.id != null
           ),
         perform: (ctx) => {
-          const user = ctx.owner?.lookup("controller:user")?.model;
-          if (user?.id != null) {
-            showUserNotes(store, user.id, () => {});
+          if (ctx.user?.id != null) {
+            showUserNotes(store, ctx.user.id, () => {});
           }
         },
       });

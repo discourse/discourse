@@ -22,6 +22,7 @@ import DiscourseURL from "discourse/lib/url";
 import { resetUserSearchCache } from "discourse/lib/user-search";
 import Category from "discourse/models/category";
 import { addNavItem, clearNavItems } from "discourse/models/nav-item";
+import Topic from "discourse/models/topic";
 import {
   buildContext,
   executeItem,
@@ -3338,6 +3339,7 @@ module("Unit | Service | command-center", function (hooks) {
         hide_presence: false,
       },
     });
+    this.owner.lookup("service:site").set("can_tag_topics", true);
     const siteSettings = this.owner.lookup("service:site-settings");
     siteSettings.tagging_enabled = true;
     siteSettings.allow_user_locale = true;
@@ -3497,5 +3499,240 @@ module("Unit | Service | command-center", function (hooks) {
     }
 
     context.owner.lookup.restore();
+  });
+
+  test("handles topic search labeling, tag permissions, category no-op, and action errors", async function (assert) {
+    logIn(this.owner);
+    updateCurrentUser({
+      username: "alice",
+      user_option: { hide_presence: false },
+      status: { description: "Focus", emoji: "computer" },
+    });
+
+    const site = this.owner.lookup("service:site");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    const currentUser = this.owner.lookup("service:current-user");
+    const dialog = this.owner.lookup("service:dialog");
+    const userStatus = this.owner.lookup("service:user-status");
+
+    siteSettings.tagging_enabled = true;
+    siteSettings.enable_user_status = true;
+    site.set("can_tag_topics", false);
+    site.set("categories", [
+      { id: 5, name: "Support", slug: "support", canCreateTopic: true },
+      { id: 6, name: "Meta", slug: "meta", canCreateTopic: true },
+    ]);
+
+    let tagSearchParams = null;
+    pretender.get("/tags/filter/search", (request) => {
+      tagSearchParams = request.queryParams;
+      return response({ results: [{ id: 2, name: "bug", slug: "bug" }] });
+    });
+    pretender.get("/search/query", () =>
+      response({
+        posts: [
+          {
+            id: 99,
+            topic_id: 77,
+            post_number: 4,
+            username: "bob",
+            blurb: "Search hit",
+          },
+        ],
+        topics: [{ id: 77, title: "Topic 77", slug: "topic-77" }],
+        users: [],
+        categories: [],
+        tags: [],
+      })
+    );
+
+    const failure = {
+      jqXHR: { status: 500, responseJSON: { errors: ["boom"] } },
+    };
+    const topic = {
+      id: 77,
+      title: "Topic 77",
+      slug: "topic-77",
+      category_id: 5,
+      tags: [{ id: 1, name: "existing" }],
+      isPrivateMessage: false,
+      details: {
+        can_edit: true,
+        notification_level: 1,
+        updateNotifications: async () => {
+          throw failure;
+        },
+      },
+    };
+    const category = {
+      id: 5,
+      name: "Support",
+      slug: "support",
+      notification_level: 1,
+      setNotification: async () => {
+        throw failure;
+      },
+    };
+    const tagContextExtras = {
+      routeName: "tag.show",
+      tag: { name: "bugs", slug: "bugs", id: 9 },
+      router: {
+        urlFor: (...args) =>
+          this.owner.lookup("service:router").urlFor(...args),
+        currentRoute: {
+          attributes: {
+            tagNotification: {
+              notification_level: 1,
+              update: async () => {
+                throw failure;
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const baseContext = buildContext(this.owner);
+    const itemsWithoutTagPerm = getSyncItems({
+      query: "",
+      context: { ...baseContext, topic },
+    });
+    assert.false(
+      itemsWithoutTagPerm.some((item) => item.id === "topic:add-tag"),
+      "hides topic:add-tag when site.can_tag_topics is false"
+    );
+
+    site.set("can_tag_topics", true);
+    const topicContext = { ...baseContext, topic };
+    const topicItems = getSyncItems({ query: "", context: topicContext });
+    assert.true(
+      topicItems.some((item) => item.id === "topic:add-tag"),
+      "shows topic:add-tag when site.can_tag_topics is true"
+    );
+
+    const addTagItem = topicItems.find((item) => item.id === "topic:add-tag");
+    await getSubMenuItems(addTagItem, { query: "bug", context: topicContext });
+    const selectedTagIds =
+      tagSearchParams["selected_tag_ids[]"] || tagSearchParams.selected_tag_ids;
+    const selectedTags =
+      tagSearchParams["selected_tags[]"] || tagSearchParams.selected_tags;
+    assert.deepEqual(
+      selectedTagIds,
+      ["1"],
+      "sends selected_tag_ids for tag objects"
+    );
+    assert.strictEqual(
+      selectedTags,
+      undefined,
+      "does not send deprecated selected_tags when tags have ids"
+    );
+
+    const searchInTopicItem = topicItems.find(
+      (item) => item.id === "topic:search-in-topic"
+    );
+    const searchResults = await getSubMenuItems(searchInTopicItem, {
+      query: "hit",
+      context: topicContext,
+    });
+    assert.strictEqual(
+      searchResults[0]?.label,
+      i18n("command_center.actions.post_number_by_user", {
+        number: 4,
+        username: "bob",
+      }),
+      "labels in-topic search hits with post number and author instead of repeating topic title"
+    );
+
+    const updateStub = sinon.stub(Topic, "update").resolves({});
+    const alertStub = sinon.stub(dialog, "alert");
+    const saveStub = sinon.stub(currentUser, "save").rejects(failure);
+    const clearStub = sinon.stub(userStatus, "clear").rejects(failure);
+
+    try {
+      const moveItem = topicItems.find(
+        (item) => item.id === "topic:move-to-category"
+      );
+      const moveChildren = await getSubMenuItems(moveItem, {
+        query: "",
+        context: topicContext,
+      });
+      const currentCategoryOption = moveChildren.find(
+        (item) => item.id === "topic:move-category:5"
+      );
+      await currentCategoryOption.perform();
+      assert.true(
+        updateStub.notCalled,
+        "does not call Topic.update when selecting the topic's current category"
+      );
+
+      const togglePresence = getSyncItems({
+        query: "presence",
+        context: topicContext,
+      }).find((item) => item.id === "action:toggle-presence");
+      await togglePresence.perform();
+      assert.false(
+        currentUser.user_option.hide_presence,
+        "rolls back hide_presence when save fails"
+      );
+      assert.strictEqual(
+        alertStub.callCount,
+        1,
+        "surfaces error when toggle-presence fails"
+      );
+
+      const topicNotify = topicItems.find(
+        (item) => item.id === "topic:notifications"
+      );
+      await topicNotify.children[0].perform();
+      assert.strictEqual(
+        alertStub.callCount,
+        2,
+        "catches and surfaces topic notification failure"
+      );
+
+      const categoryItems = getSyncItems({
+        query: "",
+        context: { ...baseContext, category },
+      });
+      const categoryNotify = categoryItems.find(
+        (item) => item.id === "category:notifications:5"
+      );
+      await categoryNotify.children[0].perform();
+      assert.strictEqual(
+        alertStub.callCount,
+        3,
+        "catches and surfaces category notification failure"
+      );
+
+      const tagItems = getSyncItems({
+        query: "",
+        context: { ...baseContext, ...tagContextExtras },
+      });
+      const tagNotify = tagItems.find(
+        (item) => item.id === "tag:notifications:bugs"
+      );
+      await tagNotify.children[0].perform();
+      assert.strictEqual(
+        alertStub.callCount,
+        4,
+        "catches and surfaces tag notification failure"
+      );
+
+      const clearStatus = getSyncItems({
+        query: "clear status",
+        context: topicContext,
+      }).find((item) => item.id === "action:clear-status");
+      await clearStatus.perform();
+      assert.strictEqual(
+        alertStub.callCount,
+        5,
+        "catches and surfaces clear-status failure"
+      );
+    } finally {
+      updateStub.restore();
+      alertStub.restore();
+      saveStub.restore();
+      clearStub.restore();
+    }
   });
 });

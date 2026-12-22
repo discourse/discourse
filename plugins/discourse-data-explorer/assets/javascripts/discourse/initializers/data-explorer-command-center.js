@@ -145,41 +145,6 @@ export default {
           });
         },
       });
-
-      api.registerValueTransformer(
-        "command-center-entity-actions",
-        ({ value, context }) => {
-          if (!context?.context?.siteSettings?.data_explorer_enabled) {
-            return value;
-          }
-
-          const { type, entity } = context;
-          if (
-            type === "group" &&
-            entity?.name &&
-            entity?.has_visible_data_explorer_queries
-          ) {
-            return [
-              ...value,
-              {
-                id: `data-explorer:group-reports:${entity.name}`,
-                label: i18n("explorer.command_center.view_group_reports"),
-                icon: "chart-line",
-                url: getURL(`/g/${encodeURIComponent(entity.name)}/reports`),
-                keywords: [
-                  "reports",
-                  "data explorer",
-                  "queries",
-                  entity.name,
-                  entity.fullName,
-                ].filter(Boolean),
-              },
-            ];
-          }
-
-          return value;
-        }
-      );
     });
   },
 };

@@ -311,5 +311,20 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
       null,
       "scores multi-accent labels with ASCII search terms"
     );
+
+    assert.strictEqual(
+      fuzzyMatch("café", "Cafe\u0301").score,
+      fuzzyMatch("café", "Café").score,
+      "does not apply fold penalty between NFC and NFD equivalents"
+    );
+    assert.true(
+      fuzzyMatch("cafe", "Café").score < fuzzyMatch("café", "Café").score,
+      "still penalizes folded ASCII query relative to exact accented match"
+    );
+    assert.strictEqual(
+      fuzzyMatch("\u0301", "Settings"),
+      null,
+      "returns null for combining-marks-only query"
+    );
   });
 });

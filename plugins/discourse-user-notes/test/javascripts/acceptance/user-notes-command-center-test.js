@@ -105,4 +105,22 @@ acceptance("User Notes | Command center", function (needs) {
       .dom(".user-notes-modal")
       .exists("opens User notes modal for profile user");
   });
+
+  test("surfaces contextual User notes action on user activity sub-route", async function (assert) {
+    await visit("/u/eviltrout/activity");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom(
+        '[data-group="contextual"] [data-command-id="user-notes:profile-notes"]'
+      )
+      .exists(
+        "shows contextual User notes action on reset-namespace user sub-route"
+      );
+
+    await click('[data-command-id="user-notes:profile-notes"]');
+    assert
+      .dom(".user-notes-modal")
+      .exists("opens User notes modal from user activity sub-route");
+  });
 });

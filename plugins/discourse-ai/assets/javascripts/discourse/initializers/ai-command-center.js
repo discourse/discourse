@@ -13,8 +13,12 @@ function agentQueryParam(agents, name) {
 }
 
 function getEligibleAgents(currentUser) {
+  const hasModels = Boolean(currentUser?.ai_available_llm_models?.length);
   return (currentUser?.ai_enabled_agents || []).filter(
-    (agent) => agent.allow_personal_messages && agent.username
+    (agent) =>
+      agent.allow_personal_messages &&
+      agent.username &&
+      (agent.external_bot || agent.has_default_llm || hasModels)
   );
 }
 
@@ -83,6 +87,7 @@ export default {
 
   initialize(owner) {
     withPluginApi((api) => {
+      const appEvents = owner.lookup("service:app-events");
       const router = owner.lookup("service:router");
       const sessionStore = owner.lookup("service:session-store");
 
@@ -248,6 +253,7 @@ export default {
               keywords: ["ai", "ask", "bot", cleanTerm],
               perform: () => {
                 storeConversationDraft(sessionStore, cleanTerm);
+                appEvents.trigger("discourse-ai:restore-conversation-draft");
                 router.transitionTo("discourse-ai-bot-conversations", {
                   queryParams: { agent: null },
                 });

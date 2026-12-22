@@ -9,6 +9,18 @@ import { i18n } from "discourse-i18n";
 import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 import ChatChatable from "discourse/plugins/chat/discourse/models/chat-chatable";
 
+function plainTextFromHtml(html) {
+  if (!html) {
+    return "";
+  }
+
+  const body = new DOMParser().parseFromString(html, "text/html").body;
+  for (const img of body.querySelectorAll("img[alt]")) {
+    img.replaceWith(img.getAttribute("alt") || "");
+  }
+  return (body.textContent || "").replace(/\s+/g, " ").trim();
+}
+
 async function fetchChatSearchMessages(
   query,
   { channelId, limit = 8, signal } = {}
@@ -427,41 +439,17 @@ export default {
           });
 
           if (chatService.userCanChat) {
-            items.push(
-              {
-                id: "chat:mark-all-read",
-                label: i18n("chat.command_center.mark_all_read"),
-                icon: "check",
-                shortcut: "shift+esc",
-                group: "chat",
-                groupLabel,
-                modes: ["default", "commands"],
-                keywords: ["chat", "read", "mark", "unread", "clear"],
-                perform: () => chatChannelsManager.markAllChannelsRead(),
-              },
-              {
-                id: "chat:next-unread",
-                label: i18n("chat.command_center.next_unread"),
-                icon: "arrow-down",
-                shortcut: "alt+shift+down",
-                group: "chat",
-                groupLabel,
-                modes: ["default", "commands"],
-                keywords: ["chat", "unread", "next", "channel", "jump"],
-                perform: () => chatService.switchChannelUpOrDown("down", true),
-              },
-              {
-                id: "chat:prev-unread",
-                label: i18n("chat.command_center.prev_unread"),
-                icon: "arrow-up",
-                shortcut: "alt+shift+up",
-                group: "chat",
-                groupLabel,
-                modes: ["default", "commands"],
-                keywords: ["chat", "unread", "previous", "channel", "jump"],
-                perform: () => chatService.switchChannelUpOrDown("up", true),
-              }
-            );
+            items.push({
+              id: "chat:mark-all-read",
+              label: i18n("chat.command_center.mark_all_read"),
+              icon: "check",
+              shortcut: "shift+esc",
+              group: "chat",
+              groupLabel,
+              modes: ["default", "commands"],
+              keywords: ["chat", "read", "mark", "unread", "clear"],
+              perform: () => chatChannelsManager.markAllChannelsRead(),
+            });
 
             if (siteSettings.enable_public_channels) {
               items.push({
@@ -509,6 +497,32 @@ export default {
               }
             };
 
+            if (chatService.userCanChat) {
+              items.push(
+                {
+                  id: "chat:next-unread",
+                  label: i18n("chat.command_center.next_unread"),
+                  icon: "arrow-down",
+                  shortcut: "alt+shift+down",
+                  group: "contextual",
+                  modes: ["default", "commands"],
+                  keywords: ["chat", "unread", "next", "channel", "jump"],
+                  perform: () =>
+                    chatService.switchChannelUpOrDown("down", true),
+                },
+                {
+                  id: "chat:prev-unread",
+                  label: i18n("chat.command_center.prev_unread"),
+                  icon: "arrow-up",
+                  shortcut: "alt+shift+up",
+                  group: "contextual",
+                  modes: ["default", "commands"],
+                  keywords: ["chat", "unread", "previous", "channel", "jump"],
+                  perform: () => chatService.switchChannelUpOrDown("up", true),
+                }
+              );
+            }
+
             if (siteSettings.chat_search_enabled) {
               items.push({
                 id: "chat:search-in-channel",
@@ -538,7 +552,7 @@ export default {
 
                   const results = messages.map((msg) => ({
                     id: `chat:channel:${activeChannel.id}:message:${msg.id}`,
-                    label: msg.excerpt || msg.message || "",
+                    label: plainTextFromHtml(msg.excerpt) || msg.message || "",
                     subtitle: msg.user?.username
                       ? `@${msg.user.username}`
                       : activeChannel.title,
@@ -689,12 +703,18 @@ export default {
           }
 
           const groupLabel = i18n("chat.command_center.group");
-          const items = messages.map((msg) => {
+          const items = [];
+          for (const msg of messages) {
+            const channelId = msg.chat_channel_id ?? msg.channel?.id;
+            if (channelId == null) {
+              continue;
+            }
+
             const channelSlug = msg.channel?.slug || "-";
             const channelTitle = msg.channel?.title;
-            return {
+            items.push({
               id: `chat:message:${msg.id}`,
-              label: msg.excerpt || msg.message || "",
+              label: plainTextFromHtml(msg.excerpt) || msg.message || "",
               subtitle:
                 [
                   msg.user?.username ? `@${msg.user.username}` : null,
@@ -703,7 +723,7 @@ export default {
                   .filter(Boolean)
                   .join(" · ") || i18n("chat.command_center.message_subtitle"),
               icon: "d-chat",
-              url: getURL(`/chat/c/${channelSlug}/${msg.channel_id}/${msg.id}`),
+              url: getURL(`/chat/c/${channelSlug}/${channelId}/${msg.id}`),
               group: "chat",
               groupLabel,
               modes: ["default"],
@@ -711,8 +731,8 @@ export default {
               keywords: [msg.user?.username, channelTitle, msg.message].filter(
                 Boolean
               ),
-            };
-          });
+            });
+          }
 
           items.push({
             id: `chat:search-all:${cleanTerm}`,

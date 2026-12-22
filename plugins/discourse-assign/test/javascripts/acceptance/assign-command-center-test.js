@@ -8,6 +8,7 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
+import groupFixtures from "discourse/tests/fixtures/group-fixtures";
 import topicFixtures from "discourse/tests/fixtures/topic";
 import {
   acceptance,
@@ -117,6 +118,13 @@ acceptance("Assign | Command center", function (needs) {
       unassignCalled = true;
       return helper.response({ success: true });
     });
+
+    server.get("/groups/discourse.json", () => {
+      const json = cloneJSON(groupFixtures["/groups/discourse.json"]);
+      json.group.can_show_assigned_tab = true;
+      json.group.can_see_members = true;
+      return helper.response(json);
+    });
   });
 
   test("assigns and unassigns a topic via contextual submenu and actions", async function (assert) {
@@ -162,7 +170,7 @@ acceptance("Assign | Command center", function (needs) {
     assert.true(unassignCalled, "submits PUT /assign/unassign");
   });
 
-  test("adds View assigned topics action to user and group entity submenus", async function (assert) {
+  test("adds View assigned topics action to user entity submenu but not group search submenu", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     await fillIn(".command-center__input", "@alice");
@@ -180,6 +188,61 @@ acceptance("Assign | Command center", function (needs) {
     await click('[data-command-id="group:team"]');
     assert
       .dom('[data-command-id="discourse-assign:group-assigned:team"]')
-      .exists("adds View assigned topics to group entity submenu");
+      .doesNotExist(
+        "does not add View assigned topics to group entity submenu"
+      );
+  });
+
+  test("shows contextual View assigned topics action on group route when assignable tab is enabled", async function (assert) {
+    await visit("/g/discourse");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom(
+        '[data-group="contextual"] [data-command-id="discourse-assign:group-assigned:discourse"]'
+      )
+      .exists("shows contextual View assigned topics action on group route")
+      .hasAttribute(
+        "href",
+        "/g/discourse/assigned/everyone",
+        "links directly to group assigned topics"
+      );
+  });
+});
+
+acceptance("Assign | Command center - non-assignable group", function (needs) {
+  needs.settings({
+    assign_enabled: true,
+    enable_command_center: true,
+  });
+
+  needs.user({
+    id: 1,
+    username: "eviltrout",
+    admin: true,
+    can_assign: true,
+    can_assign_globally: true,
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/groups/discourse.json", () => {
+      const json = cloneJSON(groupFixtures["/groups/discourse.json"]);
+      json.group.can_show_assigned_tab = false;
+      json.group.can_see_members = true;
+      return helper.response(json);
+    });
+  });
+
+  test("hides contextual View assigned topics action when group cannot show assigned tab", async function (assert) {
+    await visit("/g/discourse");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom(
+        '[data-group="contextual"] [data-command-id="discourse-assign:group-assigned:discourse"]'
+      )
+      .doesNotExist(
+        "hides View assigned topics when can_show_assigned_tab is false"
+      );
   });
 });

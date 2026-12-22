@@ -7,7 +7,6 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
-import { applyValueTransformer } from "discourse/lib/transformer";
 import groupFixtures from "discourse/tests/fixtures/group-fixtures";
 import {
   acceptance,
@@ -126,28 +125,5 @@ acceptance("Data Explorer | Command center", function (needs) {
         "/g/discourse/reports",
         "links directly to group reports"
       );
-
-    const entityActions = applyValueTransformer(
-      "command-center-entity-actions",
-      [],
-      {
-        type: "group",
-        entity: {
-          id: 10,
-          name: "team",
-          fullName: "Core Team",
-          has_visible_data_explorer_queries: true,
-        },
-        context: {
-          siteSettings: { data_explorer_enabled: true },
-        },
-      }
-    );
-    assert.true(
-      entityActions.some(
-        (action) => action.id === "data-explorer:group-reports:team"
-      ),
-      "adds View group reports action in entity transformer when visible queries exist"
-    );
   });
 });

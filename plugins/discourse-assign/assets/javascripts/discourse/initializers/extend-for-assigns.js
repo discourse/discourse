@@ -894,7 +894,7 @@ export default {
                 id: `discourse-assign:user-assigned:${entity.username}`,
                 label: i18n("discourse_assign.command_center.view_assigned"),
                 icon: "user-plus",
-                url: getURL(assignedToUserPath(entity)),
+                url: assignedToUserPath(entity),
                 keywords: ["assigned", "tasks", entity.username].filter(
                   Boolean
                 ),
@@ -902,28 +902,52 @@ export default {
             ];
           }
 
-          if (type === "group" && entity?.name) {
-            return [
-              ...value,
-              {
-                id: `discourse-assign:group-assigned:${entity.name}`,
-                label: i18n("discourse_assign.command_center.view_assigned"),
-                icon: "user-plus",
-                url: getURL(assignedToGroupPath(entity)),
-                keywords: [
-                  "assigned",
-                  "tasks",
-                  "group",
-                  entity.name,
-                  entity.fullName,
-                ].filter(Boolean),
-              },
-            ];
-          }
-
           return value;
         }
       );
+
+      api.registerCommandCenterProvider({
+        id: "discourse-assign-group",
+        modes: ["default", "commands"],
+        priority: 12,
+
+        getItems(_query, context) {
+          const activeUser = context?.currentUser || currentUser;
+          if (
+            !activeUser?.can_assign_globally ||
+            !context?.routeName?.startsWith("group.")
+          ) {
+            return [];
+          }
+
+          const group = container.lookup("controller:group")?.model;
+          if (
+            !group?.name ||
+            !group.can_show_assigned_tab ||
+            !group.can_see_members
+          ) {
+            return [];
+          }
+
+          return [
+            {
+              id: `discourse-assign:group-assigned:${group.name}`,
+              label: i18n("discourse_assign.command_center.view_assigned"),
+              icon: "user-plus",
+              url: assignedToGroupPath(group),
+              group: "contextual",
+              modes: ["default", "commands"],
+              keywords: [
+                "assigned",
+                "tasks",
+                "group",
+                group.name,
+                group.full_name,
+              ].filter(Boolean),
+            },
+          ];
+        },
+      });
     });
   },
 };

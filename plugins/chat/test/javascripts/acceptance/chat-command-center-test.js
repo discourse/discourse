@@ -852,8 +852,8 @@ acceptance(
             {
               id: 501,
               message: `Found ${query}`,
-              excerpt: `Matched ${query}`,
-              channel_id: channelId ? Number(channelId) : 11,
+              excerpt: `Matched <a class="mention">@alice</a> &amp; &quot;${query}&quot;`,
+              chat_channel_id: channelId ? Number(channelId) : 11,
               channel: devChannel,
               user: { id: 2, username: "alice" },
             },
@@ -905,6 +905,14 @@ acceptance(
         .dom('[data-command-id="chat:create-channel"]')
         .exists("shows Create chat channel action for staff");
 
+      await fillIn(".command-center__input", "> next unread");
+      assert
+        .dom('[data-command-id="chat:next-unread"]')
+        .doesNotExist("hides Next unread action outside an active channel");
+      assert
+        .dom('[data-command-id="chat:prev-unread"]')
+        .doesNotExist("hides Previous unread action outside an active channel");
+
       await fillIn(".command-center__input", "> mark all");
       assert
         .dom('[data-command-id="chat:mark-all-read"]')
@@ -922,13 +930,30 @@ acceptance(
       await waitUntil(() => find('[data-command-id="chat:message:501"]'));
       assert
         .dom('[data-command-id="chat:message:501"]')
-        .exists("surfaces slow chat message search results");
+        .exists("surfaces slow chat message search results")
+        .hasAttribute(
+          "href",
+          "/chat/c/dev-chat/11/501",
+          "links chat search results using chat_channel_id"
+        );
+      assert
+        .dom('[data-command-id="chat:message:501"] .command-center__item-label')
+        .hasText(
+          'Matched @alice & "deployment"',
+          "strips HTML tags and decodes entities in message excerpts"
+        );
     });
 
     test("surfaces active channel contextual actions and channel-scoped search", async function (assert) {
       await visit("/chat/c/dev-chat/11");
       await triggerKeyEvent(document, "keydown", "K", metaModifier);
 
+      assert
+        .dom('[data-group="contextual"] [data-command-id="chat:next-unread"]')
+        .exists("shows Next unread action inside an active channel");
+      assert
+        .dom('[data-group="contextual"] [data-command-id="chat:prev-unread"]')
+        .exists("shows Previous unread action inside an active channel");
       assert
         .dom(
           '[data-group="contextual"] [data-command-id="chat:channel-threads"]'
@@ -956,6 +981,14 @@ acceptance(
       assert
         .dom('[data-command-id="chat:channel:11:message:501"]')
         .exists("renders channel-scoped message results inside submenu");
+      assert
+        .dom(
+          '[data-command-id="chat:channel:11:message:501"] .command-center__item-label'
+        )
+        .hasText(
+          'Matched @alice & "release"',
+          "strips HTML tags and decodes entities in channel-scoped excerpts"
+        );
     });
   }
 );

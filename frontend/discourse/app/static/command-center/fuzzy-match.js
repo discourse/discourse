@@ -107,7 +107,7 @@ function applyFoldPenalty(match, rawQueryLower, text) {
     .join("")
     .toLowerCase();
 
-  if (matchedRaw === rawQueryLower) {
+  if (matchedRaw.normalize("NFC") === rawQueryLower.normalize("NFC")) {
     return match;
   }
 
@@ -119,9 +119,13 @@ function applyFoldPenalty(match, rawQueryLower, text) {
 
 export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
   const rawTrimmed = query?.trim();
+  if (!rawTrimmed) {
+    return { score: 1, ranges: [], matchType: "exact" };
+  }
+
   const { folded: normalizedQuery } = foldForMatch(rawTrimmed);
   if (!normalizedQuery) {
-    return { score: 1, ranges: [], matchType: "exact" };
+    return null;
   }
 
   if (!text) {

@@ -115,6 +115,7 @@ function buildScopedSearchSubMenu({
   fullSearchLabelArgs = {},
   keywords,
   context,
+  labelAsPost = false,
 }) {
   const { router, siteSettings } = context;
 
@@ -178,17 +179,13 @@ function buildScopedSearchSubMenu({
           continue;
         }
 
-        const itemLabel =
-          childContext?.topic && !postTopic?.title
-            ? i18n("command_center.actions.post_number_by_user", {
-                number: post.post_number,
-                username: post.username,
-              })
-            : postTopic?.title ||
-              i18n("command_center.actions.post_number_by_user", {
-                number: post.post_number,
-                username: post.username,
-              });
+        const postLabel = i18n("command_center.actions.post_number_by_user", {
+          number: post.post_number,
+          username: post.username,
+        });
+        const itemLabel = labelAsPost
+          ? postLabel
+          : postTopic?.title || postLabel;
         const subtitle =
           stripHtml(post.blurb || "") ||
           (post.username ? `@${post.username}` : undefined);
@@ -324,18 +321,22 @@ function buildTopicActions(context) {
                 parentCategory?.name,
                 "category",
               ].filter(Boolean),
-              perform: () =>
-                Topic.update(
+              perform: () => {
+                if (category.id === topic.category_id) {
+                  return;
+                }
+                return Topic.update(
                   topic,
                   { category_id: category.id },
                   { fastEdit: true }
-                ).catch(popupAjaxError),
+                ).catch(popupAjaxError);
+              },
             };
           });
       },
     });
 
-    if (siteSettings?.tagging_enabled) {
+    if (siteSettings?.tagging_enabled && context.site?.can_tag_topics) {
       items.push({
         id: "topic:add-tag",
         label: i18n("command_center.actions.add_tag"),
@@ -346,6 +347,12 @@ function buildTopicActions(context) {
         keywords: ["tag", "add", "label"],
         getChildren: async (query, _childContext, signal) => {
           const existingTags = topic.tags || [];
+          const existingTagIds = existingTags
+            .map((tag) => (typeof tag === "object" ? tag?.id : null))
+            .filter((id) => id != null);
+          const legacyTagNames = existingTags.filter(
+            (tag) => typeof tag === "string"
+          );
           const existingNames = existingTags
             .map((tag) => (typeof tag === "string" ? tag : tag?.name))
             .filter(Boolean);
@@ -353,17 +360,22 @@ function buildTopicActions(context) {
             existingNames.map((name) => name.toLowerCase())
           );
 
+          const data = {
+            q: query.trim(),
+            categoryId: topic.category_id,
+            filterForInput: true,
+          };
+          if (existingTagIds.length) {
+            data.selected_tag_ids = existingTagIds;
+          }
+          if (legacyTagNames.length) {
+            data.selected_tags = legacyTagNames;
+          }
+
           let response;
           try {
             response = await awaitAbortable(
-              ajax("/tags/filter/search", {
-                data: {
-                  q: query.trim(),
-                  categoryId: topic.category_id,
-                  filterForInput: true,
-                  selected_tags: existingNames,
-                },
-              }),
+              ajax("/tags/filter/search", { data }),
               signal
             );
           } catch {
@@ -538,7 +550,9 @@ function buildTopicActions(context) {
           shortcut: "m w",
           active: currentLevel === NotificationLevels.WATCHING,
           perform: () =>
-            details.updateNotifications(NotificationLevels.WATCHING),
+            Promise.resolve(
+              details.updateNotifications(NotificationLevels.WATCHING)
+            ).catch(popupAjaxError),
         },
         {
           id: "topic:notify-tracking",
@@ -547,7 +561,9 @@ function buildTopicActions(context) {
           shortcut: "m t",
           active: currentLevel === NotificationLevels.TRACKING,
           perform: () =>
-            details.updateNotifications(NotificationLevels.TRACKING),
+            Promise.resolve(
+              details.updateNotifications(NotificationLevels.TRACKING)
+            ).catch(popupAjaxError),
         },
         {
           id: "topic:notify-regular",
@@ -556,7 +572,9 @@ function buildTopicActions(context) {
           shortcut: "m r",
           active: currentLevel === NotificationLevels.REGULAR,
           perform: () =>
-            details.updateNotifications(NotificationLevels.REGULAR),
+            Promise.resolve(
+              details.updateNotifications(NotificationLevels.REGULAR)
+            ).catch(popupAjaxError),
         },
         {
           id: "topic:notify-muted",
@@ -564,7 +582,10 @@ function buildTopicActions(context) {
           icon: "discourse-bell-slash",
           shortcut: "m m",
           active: currentLevel === NotificationLevels.MUTED,
-          perform: () => details.updateNotifications(NotificationLevels.MUTED),
+          perform: () =>
+            Promise.resolve(
+              details.updateNotifications(NotificationLevels.MUTED)
+            ).catch(popupAjaxError),
         },
       ],
     });
@@ -697,6 +718,7 @@ function buildTopicActions(context) {
         fullSearchLabelKey: "command_center.actions.search_this_topic_all",
         keywords: ["search", "topic", "find"],
         context,
+        labelAsPost: true,
       })
     );
   }
@@ -997,7 +1019,8 @@ function buildCategoryActions(context) {
       children: buildNotificationLevelChildren(
         `category:notify:${category.id}`,
         currentLevel,
-        (level) => category.setNotification(level)
+        (level) =>
+          Promise.resolve(category.setNotification(level)).catch(popupAjaxError)
       ),
     });
   }
@@ -1101,19 +1124,23 @@ function buildTagActions(context) {
         `tag:notify:${tag.name}`,
         tagNotification.notification_level,
         async (notificationLevel) => {
-          const response = await tagNotification.update({
-            notification_level: notificationLevel,
-          });
-          const payload = response?.responseJson;
-          tagNotification.set?.("notification_level", notificationLevel);
-          if (payload) {
-            currentUser.setProperties({
-              watched_tags: payload.watched_tags,
-              watching_first_post_tags: payload.watching_first_post_tags,
-              tracked_tags: payload.tracked_tags,
-              muted_tags: payload.muted_tags,
-              regular_tags: payload.regular_tags,
+          try {
+            const response = await tagNotification.update({
+              notification_level: notificationLevel,
             });
+            const payload = response?.responseJson;
+            tagNotification.set?.("notification_level", notificationLevel);
+            if (payload) {
+              currentUser.setProperties({
+                watched_tags: payload.watched_tags,
+                watching_first_post_tags: payload.watching_first_post_tags,
+                tracked_tags: payload.tracked_tags,
+                muted_tags: payload.muted_tags,
+                regular_tags: payload.regular_tags,
+              });
+            }
+          } catch (error) {
+            popupAjaxError(error);
           }
         }
       ),
@@ -1444,7 +1471,8 @@ function buildGlobalActions(context) {
           group: "actions",
           modes: ["default", "commands"],
           keywords: ["status", "clear", "remove"],
-          perform: () => userStatus.clear(),
+          perform: () =>
+            Promise.resolve(userStatus.clear()).catch(popupAjaxError),
         });
       }
     }
@@ -1475,9 +1503,14 @@ function buildGlobalActions(context) {
       group: "actions",
       modes: ["default", "commands"],
       keywords: ["presence", "online", "offline", "status", "hide"],
-      perform: () => {
+      perform: async () => {
         currentUser.set("user_option.hide_presence", !presenceHidden);
-        return currentUser.save(["hide_presence"]).catch(popupAjaxError);
+        try {
+          await currentUser.save(["hide_presence"]);
+        } catch (error) {
+          currentUser.set("user_option.hide_presence", presenceHidden);
+          popupAjaxError(error);
+        }
       },
     });
 
