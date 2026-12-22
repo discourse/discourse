@@ -76,6 +76,27 @@ RSpec.describe Admin::FeatureSummariesController do
       expect(clients_count).to eq(0)
     end
 
+    # parity: mcp.index.overview.catalog.json
+    it "counts what is exposed and available, and ticks off that something is" do
+      search = DiscourseMcp.registry.find(:tool, "discourse_search")
+      McpPrimitive.create!(kind: "tool", identifier: search.identifier, enabled: true)
+      McpPrimitive.create!(kind: "tool", identifier: "from_a_removed_plugin", enabled: true)
+      McpPrimitive.create!(
+        kind: "tool",
+        identifier: "discourse_read_topic",
+        enabled: true,
+        emergency_blocked: true,
+      )
+
+      overview = summary
+      catalog = overview["numbers"].first["items"].to_h { [_1["label"], _1["value"]] }
+
+      expect(catalog.values).to eq([1, 0, 0, JSON.generate(search.input_schema).bytesize])
+      expect(overview["checklist"]).to include(
+        include("label" => I18n.t("mcp.admin.primitives_enabled"), "complete" => true),
+      )
+    end
+
     it "counts dynamically registered clients only after authorization or admin management while enabled" do
       register = ->(name) do
         registration =

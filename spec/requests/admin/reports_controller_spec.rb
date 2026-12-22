@@ -115,6 +115,27 @@ RSpec.describe Admin::ReportsController do
           expect(response.parsed_body["reports"].count).to eq(2)
         end
 
+        # parity: reports.bulk.cached
+        it "answers from the cache only when asked to" do
+          count = ->(cache) do
+            get "/admin/reports/bulk.json",
+                params: {
+                  reports: {
+                    topics: {
+                      cache:,
+                      facets: %w[total],
+                    },
+                  },
+                }
+            response.parsed_body["reports"].first["total"]
+          end
+          first = count.(true)
+          Fabricate(:topic)
+
+          expect(count.(true)).to eq(first)
+          expect(count.(nil)).to eq(first + 1)
+        end
+
         it "uses the user's locale for report names and descriptions" do
           SiteSetting.allowed_user_locales = "all"
           admin.update!(locale: "es")

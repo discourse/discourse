@@ -20,6 +20,16 @@ RSpec.describe Admin::SiteTextsController do
         )
       end
 
+      # parity: site-texts.recommended.json
+      it "suggests the texts most sites change when nothing is searched" do
+        get "/admin/customize/site_texts.json", params: { locale: }
+
+        expect(response.parsed_body["extras"]["recommended"]).to eq(true)
+        expect(response.parsed_body["site_texts"].pluck("id")).to eq(
+          described_class::PREFERRED_KEYS.first(50),
+        )
+      end
+
       it "orders search results alphabetically by key rather than text value" do
         I18n.backend.store_translations(
           :en,
@@ -199,6 +209,38 @@ RSpec.describe Admin::SiteTextsController do
 
         value = site_texts.find { |text| text["id"] == "login_required.welcome_message" }["value"]
         expect(value).to eq("login_required.welcome_message override")
+      end
+
+      # parity: site-texts.filter.outdated.json
+      it "returns only texts whose default changed after they were edited" do
+        outdated = TranslationOverride.upsert!(:en, "login_required.welcome_message", "Welcome")
+        outdated.update_columns(status: TranslationOverride.statuses[:outdated])
+        TranslationOverride.upsert!(:en, "js.yes_value", "Yep")
+
+        get "/admin/customize/site_texts.json", params: { locale: "en", outdated: true }
+
+        expect(response.parsed_body["site_texts"].pluck("id")).to eq(
+          %w[login_required.welcome_message],
+        )
+      end
+
+      # parity: site-texts.filter.only-selected-locale.json
+      it "shows texts found in another language in the chosen one" do
+        I18n.backend.store_translations(:en, { shrubbery: "Knights who say ni" })
+        I18n.backend.store_translations(:de, { shrubbery: "Ritter" })
+        value = ->(**extra) do
+          get "/admin/customize/site_texts.json",
+              params: {
+                q: "Knights who",
+                locale: "de",
+                **extra,
+              }
+          response.parsed_body["site_texts"].map { |text| text["value"] }
+        end
+
+        expect([value.(), value.(only_selected_locale: true)]).to eq(
+          [["Knights who say ni"], ["Ritter"]],
+        )
       end
 
       it "returns only untranslated (english) strings" do

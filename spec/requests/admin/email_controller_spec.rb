@@ -182,6 +182,15 @@ RSpec.describe Admin::EmailController do
         expect(response.status).to eq(400)
       end
 
+      # parity: email.server-settings.send-test.failed
+      it "says why the mail server refused the email" do
+        Email::Sender.any_instance.stubs(:send).raises(Net::SMTPAuthenticationError.new("535"))
+        post "/admin/email/test.json", params: { email_address: "eviltrout@test.domain" }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["535"])
+      end
+
       context "with an email address" do
         it "enqueues a test email job" do
           post "/admin/email/test.json", params: { email_address: "eviltrout@test.domain" }
@@ -448,6 +457,20 @@ RSpec.describe Admin::EmailController do
                email: admin.email,
              }
         expect(response.status).to eq(422)
+      end
+
+      # parity: email.preview.send.failed
+      it "says why the mail server refused the preview" do
+        Email::Sender.any_instance.stubs(:send).raises(Net::SMTPAuthenticationError.new("535"))
+        post "/admin/email/send-preview.json",
+             params: {
+               username: admin.username,
+               email: admin.email,
+               email_type: "test_email",
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["535"])
       end
 
       it "enforces disable_emails settings including trimmed staff-only recipients" do
