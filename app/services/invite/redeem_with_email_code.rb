@@ -2,6 +2,7 @@
 
 class Invite::RedeemWithEmailCode
   include Service::Base
+  include EmailLoginCode::DeferredPrivateTopicGrants
 
   params base_class: EmailLoginCode::Verify::Contract do
     attribute :invite_key, :string
@@ -46,6 +47,7 @@ class Invite::RedeemWithEmailCode
     lock(:email) do
       transaction do
         step :consume_code
+        only_if(:verified_primary_email_for_active_user?) { step :complete_private_topic_grants }
         model :user, :redeem_invite
         only_if(:user_requires_activation?) { step :activate_user }
       end
@@ -133,6 +135,10 @@ class Invite::RedeemWithEmailCode
       end
     end
     fail!("code already redeemed") unless login_code.consume!
+  end
+
+  def complete_private_topic_grants(existing_user:, params:, invite:)
+    complete_private_topic_grants_for_verified_email(existing_user:, params:, except_invite: invite)
   end
 
   def redeem_invite(existing_user:, invite:, params:, ip_address:)

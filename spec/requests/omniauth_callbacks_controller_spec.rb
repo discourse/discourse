@@ -673,6 +673,59 @@ RSpec.describe Users::OmniauthCallbacksController do
         expect(invite.reload.invalidated_at).not_to eq(nil)
       end
 
+      context "with a deferred PM grant from DiscourseConnect" do
+        fab!(:inviter, :admin)
+        fab!(:pm_invite) { Fabricate(:invite, email: "invitee@example.com", invited_by: inviter) }
+        fab!(:topic) { Fabricate(:private_message_topic, user: inviter) }
+        fab!(:user) { Fabricate(:active_user, email: pm_invite.email) }
+
+        before do
+          Fabricate(:single_sign_on_record, user: user, external_email: user.email)
+          Fabricate(
+            :invited_user,
+            invite: pm_invite,
+            user: user,
+            private_topic_grants_pending: true,
+          )
+          pm_invite.topics << topic
+        end
+
+        it "completes the PM grant when OAuth verifies the invited address" do
+          expect(user.reload).to be_email_confirmed
+
+          get "/auth/google_oauth2/callback.json"
+
+          expect(session[:current_user_id]).to eq(user.id)
+          expect(user.email_tokens.where(confirmed: true)).to be_empty
+          expect(pm_invite.reload.invalidated_at).to be_present
+          expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(true)
+        end
+
+        it "preserves the grant until OAuth verifies the invited address" do
+          SiteSetting.auth_overrides_email = false
+          UserAssociatedAccount.create!(
+            provider_name: "google_oauth2",
+            provider_uid: uid,
+            user: user,
+          )
+          mock_auth("other@example.com", nil, nil, uid)
+
+          get "/auth/google_oauth2/callback.json"
+
+          expect(session[:current_user_id]).to eq(user.id)
+          expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(false)
+          expect(pm_invite.reload).not_to be_link_valid
+
+          sign_out
+          mock_auth(user.email, nil, nil, uid)
+
+          get "/auth/google_oauth2/callback.json"
+
+          expect(session[:current_user_id]).to eq(user.id)
+          expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(true)
+        end
+      end
+
       it "updates name, username, and email when authentication overrides are enabled" do
         SiteSetting.email_editable = false
         SiteSetting.auth_overrides_email = true
