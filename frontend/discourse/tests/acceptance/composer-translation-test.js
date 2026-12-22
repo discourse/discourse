@@ -87,15 +87,11 @@ acceptance(
       await dSelect(SELECTOR).select("fr");
 
       assert.dom(".d-editor-input").hasValue("Le message traduit");
-    });
 
-    test("keeps the typed translation when Backspace is pressed on the field", async function (assert) {
-      await openTranslationComposer();
-      await dSelect(SELECTOR).select("ja");
       await fillIn(".d-editor-input", "翻訳された投稿");
       await triggerKeyEvent(dSelect(SELECTOR).root(), "keydown", "Backspace");
 
-      assert.dSelect(SELECTOR).hasValue("ja");
+      assert.dSelect(SELECTOR).hasValue("fr");
       assert.dom(".d-editor-input").hasValue("翻訳された投稿");
     });
   }

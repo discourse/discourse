@@ -49,13 +49,39 @@ acceptance("Post language selector | new select controls", function (needs) {
       .hasLabel(i18n("post.localizations.post_language_selector.none"));
     assert.dom(`${SELECTOR} .d-icon-language`).exists();
     assert.dSelect(SELECTOR).hasNoCaret();
-  });
 
-  test("lists the languages under its header and checks the post's", async function (assert) {
-    await visit("/new-topic");
+    const buttons = findAll(".d-editor-button-bar > *");
+    const index = buttons.indexOf(find(SELECTOR));
+    const next = buttons.slice(index + 1).find((b) => b.matches("button"));
+
+    await focus(next);
+    await triggerEvent(next, "keydown", {
+      key: "ArrowLeft",
+      code: "ArrowLeft",
+    });
+
+    assert.dom(SELECTOR).isFocused("ArrowLeft reaches it");
+
+    await triggerEvent(SELECTOR, "keydown", {
+      key: "ArrowRight",
+      code: "ArrowRight",
+    });
+
+    assert.dom(next).isFocused("ArrowRight leaves it");
+
+    const trigger = sinon.spy(
+      this.owner.lookup("service:app-events"),
+      "trigger"
+    );
     const select = dSelect(SELECTOR);
     await select.open();
 
+    assert.true(
+      trigger.calledWith(
+        "d-editor:toolbar-button-clicked",
+        sinon.match({ id: "post-language-selector" })
+      )
+    );
     assert.dSelect(select).hasOptions(["en", "fr", "none"]);
     assert
       .dSelect(select)
@@ -99,43 +125,5 @@ acceptance("Post language selector | new select controls", function (needs) {
       "fr"
     );
     assert.dSelect(SELECTOR).hasValue("fr");
-  });
-
-  test("the toolbar's arrow keys move to it and on from it", async function (assert) {
-    await visit("/new-topic");
-    const buttons = findAll(".d-editor-button-bar > *");
-    const index = buttons.indexOf(find(SELECTOR));
-    const next = buttons.slice(index + 1).find((b) => b.matches("button"));
-
-    await focus(next);
-    await triggerEvent(next, "keydown", {
-      key: "ArrowLeft",
-      code: "ArrowLeft",
-    });
-
-    assert.dom(SELECTOR).isFocused("ArrowLeft reaches it");
-
-    await triggerEvent(SELECTOR, "keydown", {
-      key: "ArrowRight",
-      code: "ArrowRight",
-    });
-
-    assert.dom(next).isFocused("ArrowRight leaves it");
-  });
-
-  test("opening it tells plugins the toolbar button was used", async function (assert) {
-    await visit("/new-topic");
-    const trigger = sinon.spy(
-      this.owner.lookup("service:app-events"),
-      "trigger"
-    );
-    await dSelect(SELECTOR).open();
-
-    assert.true(
-      trigger.calledWith(
-        "d-editor:toolbar-button-clicked",
-        sinon.match({ id: "post-language-selector" })
-      )
-    );
   });
 });

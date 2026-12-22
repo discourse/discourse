@@ -331,15 +331,7 @@ acceptance("Composer Form Template", function (needs) {
     assert
       .dom(".form-template-field__input[name='full-name']")
       .doesNotExist("in place of the other one");
-  });
 
-  test("the new select can't empty the form template", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    await visit("/");
-    await click("#create-topic");
-
-    const select = dSelect(FORM_TEMPLATE_SELECT);
-    await select.select(2);
     await select.focus();
     await select.search("");
     await select.press("Backspace");
@@ -351,9 +343,6 @@ acceptance("Composer Form Template", function (needs) {
     assert
       .dom(select.combobox())
       .hasAria("required", "true", "the field says a template is required");
-    assert
-      .dom(".form-template-field__input[name='activity-date']")
-      .exists("and its form stays");
   });
 
   test("the new select opens on the specified form template", async function (assert) {

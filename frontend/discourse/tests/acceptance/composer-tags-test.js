@@ -194,47 +194,10 @@ acceptance("Composer - Tags (new select controls)", function (needs) {
     enable_new_select_controls: true,
   });
 
-  test("the composer renders the DSelect tag chooser", async function (assert) {
-    await visit("/");
-    await click("#create-topic");
-
-    assert.dom(".tags-input .d-select-tag").exists();
-    assert.dom(".tags-input .select-kit").doesNotExist();
-  });
-
-  test("a created tag is written as a new tag", async function (assert) {
-    await visit("/");
-    await click("#create-topic");
-    const tagsInput = dSelect(".tags-input .d-select");
-    await tagsInput.search("brandnew");
-    await tagsInput.press("Enter");
-
-    const tags = getOwner(this).lookup("service:composer").model.tags;
-    assert.deepEqual(tags, [{ id: "brandnew", name: "brandnew", isNew: true }]);
-  });
-
   test("tags from the URL show as held names", async function (assert) {
     await visit("/new-topic?tags=public");
 
     assert.dSelect(".tags-input .d-select").hasName("public");
-  });
-
-  test("the tag field is named Tags, and its placeholder carries the requirement", async function (assert) {
-    await visit("/");
-    await click("#create-topic");
-    const tagsInput = dSelect(".tags-input .d-select");
-
-    assert.dSelect(tagsInput).hasAccessibleName("Tags");
-    assert.dSelect(tagsInput).hasPlaceholder(i18n("tagging.choose_for_topic"));
-
-    Category.findById(2).set("minimum_required_tags", 1);
-    getOwner(this).lookup("service:composer").model.set("categoryId", 2);
-    await settled();
-
-    assert.dSelect(tagsInput).hasAccessibleName("Tags");
-    assert
-      .dSelect(tagsInput)
-      .hasPlaceholder(i18n("tagging.choose_for_topic_required", { count: 1 }));
   });
 });
 
@@ -298,11 +261,33 @@ acceptance(
       await click("#create-topic");
 
       const tagsInput = dSelect(".tags-input .d-select");
+      assert.dom(".tags-input .d-select-tag").exists();
+      assert.dom(".tags-input .select-kit").doesNotExist();
+      assert.dSelect(tagsInput).hasAccessibleName("Tags");
+      assert
+        .dSelect(tagsInput)
+        .hasPlaceholder(i18n("tagging.choose_for_topic"));
+
+      Category.findById(2).set("minimum_required_tags", 1);
+      await dSelect(".category-input .d-select").select(2);
+
+      assert.dSelect(tagsInput).hasAccessibleName("Tags");
+      assert
+        .dSelect(tagsInput)
+        .hasPlaceholder(
+          i18n("tagging.choose_for_topic_required", { count: 1 })
+        );
+
       await tagsInput.selectByName("monkey");
       await tagsInput.search("brandnew");
       await tagsInput.press("Enter");
-      await dSelect(".category-input .d-select").select(2);
 
+      const tags = getOwner(this).lookup("service:composer").model.tags;
+      assert.deepEqual(tags.at(-1), {
+        id: "brandnew",
+        name: "brandnew",
+        isNew: true,
+      });
       assert.deepEqual(draftTagsAndCategory(getOwner(this)), SAVED);
     });
 
