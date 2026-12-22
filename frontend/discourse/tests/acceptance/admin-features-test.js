@@ -206,6 +206,22 @@ acceptance("Admin - features, new navigation on", function (needs) {
     assert.true(document.title.startsWith("Fonts - Branding - "));
   });
 
+  test("a page under a tab is titled by the tab, unless it has its own title", async function (assert) {
+    await visit("/admin/features/community/composer/form-templates/new");
+    assert.true(
+      document.title.startsWith("Form templates - Composer - Admin - "),
+      document.title
+    );
+
+    await visit("/admin/features/members/user-fields/user-fields/new");
+    assert.true(
+      document.title.startsWith(
+        `${i18n("admin.user_fields.new_header")} - Admin - `
+      ),
+      document.title
+    );
+  });
+
   test("a feature with an Overview opens on it", async function (assert) {
     pretender.get("/admin/feature-summaries/problem-checks.json", () =>
       response({
