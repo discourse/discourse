@@ -43,6 +43,37 @@ module Chat
         .map { |channel| channel_to_hashtag_item(guardian, channel) }
     end
 
+    def self.visible_ids_for_group_sets(ids:, group_id_sets:)
+      return [] if ids.blank? || !SiteSetting.chat_enabled || !SiteSetting.enable_public_channels
+
+      allowed_group_ids = Chat.allowed_group_ids
+      unless group_id_sets.all? { |group_ids|
+               HashtagAudience.group_set_matches?(group_ids:, allowed_group_ids:)
+             }
+        return []
+      end
+
+      category_scope = Category.all
+      group_id_sets.each do |group_ids|
+        category_scope =
+          category_scope.where(id: Category.post_create_allowed_for_groups(group_ids).select(:id))
+      end
+
+      relation =
+        Chat::Channel.where(id: ids, chatable_type: "Category").where(
+          chatable_id: category_scope.select(:id),
+        )
+
+      relation =
+        DiscoursePluginRegistry.apply_modifier(
+          :chat_channel_fetcher_category_channels_query,
+          relation,
+          Guardian.new,
+        )
+
+      relation.pluck(:id)
+    end
+
     def self.lookup(guardian, slugs)
       return [] if !guardian.can_chat?
       Chat::ChannelFetcher
