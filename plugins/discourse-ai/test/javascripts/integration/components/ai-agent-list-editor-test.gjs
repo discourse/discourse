@@ -1,6 +1,7 @@
 import Service from "@ember/service";
 import {
   click,
+  fillIn,
   findAll,
   render,
   select,
@@ -77,6 +78,20 @@ module("Integration | Component | AiAgentListEditor", function (hooks) {
     await select(".d-filter-controls__dropdown", "summarization");
 
     assert.deepEqual(listedAgents(), ["Summarizer"]);
+  });
+
+  // parity: plugin-ai.agents.list.filter-text
+  test("finds agents by name or description", async function (assert) {
+    await this.renderAgents([
+      { id: 1, name: "Summarizer", description: "Shortens topics" },
+      { id: 2, name: "Helper", description: "Answers questions" },
+    ]);
+
+    await fillIn(".d-filter-controls__input", "summ");
+    assert.deepEqual(listedAgents(), ["Summarizer"]);
+
+    await fillIn(".d-filter-controls__input", "questions");
+    assert.deepEqual(listedAgents(), ["Helper"]);
   });
 
   // parity: plugin-ai.agents.list.layout

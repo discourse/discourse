@@ -12,6 +12,7 @@ import { i18n } from "discourse-i18n";
 import AiSpam from "discourse/plugins/discourse-ai/discourse/components/ai-spam";
 
 const SPAM_URL = "/admin/plugins/discourse-ai/ai-spam.json";
+const TOGGLE = ".ai-spam__toggle";
 
 const model = (overrides = {}) => ({
   is_enabled: true,
@@ -96,5 +97,69 @@ module("Integration | Component | AiSpam", function (hooks) {
     assert
       .dom(".spam-test-modal__info-box--reason")
       .includesText("Sells watches");
+  });
+
+  // parity: plugin-ai.spam.models
+  test("saves the chosen LLM and decision model", async function (assert) {
+    let sent;
+    pretender.put(SPAM_URL, (request) => {
+      sent = parsePostData(request.requestBody);
+      return response({});
+    });
+    const spam = model({
+      available_llms: [
+        { id: 1, name: "Fast chat" },
+        { id: 2, name: "Smart chat" },
+      ],
+      available_decision_models: [{ id: 5, name: "Spam classifier" }],
+    });
+    await render(<template><AiSpam @model={{spam}} /></template>);
+
+    const llms = selectKit(".ai-spam__llm-selector");
+    await llms.expand();
+    await llms.selectRowByValue(2);
+    const decisionModels = selectKit(".ai-spam__decision-model-selector");
+    await decisionModels.expand();
+    await decisionModels.selectRowByValue(5);
+    await click(".ai-spam__instructions-save");
+
+    assert.strictEqual(sent.llm_model_id, "2");
+    assert.strictEqual(sent.decision_model_id, "5");
+  });
+
+  // parity: plugin-ai.spam.enable.first-llm
+  test("enabling without a chosen LLM saves the first one", async function (assert) {
+    const sent = [];
+    pretender.put(SPAM_URL, (request) => {
+      const data = parsePostData(request.requestBody);
+      sent.push(data);
+      return response({ is_enabled: data.is_enabled === "true" });
+    });
+    const spam = model({ is_enabled: false, llm_id: null });
+    await render(<template><AiSpam @model={{spam}} /></template>);
+
+    await click(TOGGLE);
+    await click(TOGGLE);
+
+    assert.deepEqual(sent, [
+      { is_enabled: "true", llm_model_id: "1" },
+      { is_enabled: "false" },
+    ]);
+  });
+
+  // parity: plugin-ai.spam.enable.refused
+  test("the switch goes back when enabling is refused", async function (assert) {
+    pretender.put(SPAM_URL, () =>
+      response(422, { errors: ["Pick another model"] })
+    );
+    const spam = model({ is_enabled: false });
+    await render(
+      <template><DialogHolder /><AiSpam @model={{spam}} /></template>
+    );
+
+    await click(TOGGLE);
+
+    assert.dom(".dialog-body").includesText("Pick another model");
+    assert.dom(TOGGLE).hasAria("checked", "false");
   });
 });
