@@ -26,7 +26,7 @@ require_relative "turbo_tests/progress_formatter"
 require_relative "turbo_tests/reporter"
 require_relative "turbo_tests/runner"
 require_relative "turbo_tests/telemetry"
-require_relative "turbo_tests/verbose_formatter"
+require_relative "turbo_tests/documentation_formatter"
 
 RSpec.configure do |config|
   # this is an unusual config option because it is used by the formatter, not just the runner

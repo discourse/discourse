@@ -294,7 +294,7 @@ describe "Post event" do
 
     let(:viewer) { rsvp_user }
 
-    it "lets an attendee choose all occurrences or just the current recurring event" do
+    it "lets an attendee join all occurrences and then leave" do
       raw = "[event status='public' start='2222-02-22 14:22' recurrence='every_week']\n[/event]"
       post = PostCreator.create!(admin, title: "My recurring meetup event", raw:)
       invitees = DiscourseEvents::Events::Invitee.where(user_id: rsvp_user.id, post_id: post.id)
@@ -311,8 +311,14 @@ describe "Post event" do
       post_event_page.leave_recurring_event
       expect(post_event_page).to have_no_selected_status(:going)
       expect(invitees).to be_empty
-      wait_for_message_bus_catch_up
+    end
 
+    it "lets an attendee join just the current occurrence" do
+      raw = "[event status='public' start='2222-02-22 14:22' recurrence='every_week']\n[/event]"
+      post = PostCreator.create!(admin, title: "My recurring meetup event", raw:)
+      invitees = DiscourseEvents::Events::Invitee.where(user_id: rsvp_user.id, post_id: post.id)
+
+      visit(post.topic.url)
       post_event_page.going_this_event
 
       expect(post_event_page).to have_going_status

@@ -46,6 +46,7 @@ describe "DFilterControls" do
     expect(filter_controls).to have_no_results_message
     expect(filter_controls).to have_no_results_reset_button
 
+    expect(page).to have_current_path("/admin/plugins?filter=xyznonexistent")
     filter_controls.click_no_results_reset_button
     expect(filter_controls.search_input_value).to eq("")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)

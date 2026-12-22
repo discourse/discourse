@@ -582,11 +582,25 @@ describe "AI combined search" do
 
     after { SearchIndexer.disable }
 
-    it "opens lookups and search syntax on topics, and questions and people on answers" do
+    it "lets the reader choose recent searches, refine a lookup and ask about people" do
+      SearchLog.log(
+        term: "gardening",
+        search_type: :header,
+        ip_address: "127.0.0.1",
+        user_id: user.id,
+      )
       visit "/"
-      ask("gardening")
+      search.select_recent("gardening")
+      wait_for_request("gardening", after: 0)
       search.expect_tab("topics")
       search.expect_topic_results(gardening_topics.first)
+      search.expect_query("gardening")
+      expect(requests.last.fetch(:trigger)).to eq(["recent", ""])
+      expect_opening("gardening", tab: "topics", reason: "topic_results")
+
+      ask("spring gardening")
+      search.expect_tab("ask")
+      expect_opening("spring gardening", tab: "ask", reason: "searched_again")
 
       ask("green thumb")
       search.expect_tab("ask")

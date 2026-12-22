@@ -19,22 +19,25 @@ module TurboTests
       )
     private_constant :WorkerConnection
 
-    def initialize(
-      reporter:,
-      files:,
-      seed:,
-      fail_fast:,
-      profile:,
-      retry_and_log_flaky_tests:,
-      ordered:
-    )
-      @reporter = reporter
-      @selectors = files.map { |selector| relative_path(selector) }
-      @seed = seed
-      @ordered = ordered
-      @fail_fast = fail_fast
-      @profile = profile
-      @retry_and_log_flaky_tests = retry_and_log_flaky_tests && !ordered
+    def self.run(opts = {})
+      reporter =
+        Reporter.from_config(
+          opts[:formatters],
+          opts.fetch(:start_time) { Time.now },
+          max_timings_count: opts[:profile_print_slowest_examples_count],
+        )
+
+      new(opts.merge(reporter: reporter)).run
+    end
+
+    def initialize(opts)
+      @reporter = opts[:reporter]
+      @selectors = opts[:files].map { |selector| relative_path(selector) }
+      @seed = opts[:seed].to_s
+      @ordered = opts.fetch(:ordered, false)
+      @fail_fast = opts[:fail_fast]
+      @profile = opts[:profile]
+      @retry_and_log_flaky_tests = opts[:retry_and_log_flaky_tests] && !@ordered
       @telemetry = Telemetry.from_env
       @events = Queue.new
       @workers = []

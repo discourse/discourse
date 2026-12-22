@@ -23,7 +23,6 @@ parser =
     opts.on("-r", "--require PATH", "Require a file.") { |filename| requires << filename }
 
     opts.on("-f", "--format FORMATTER", "Choose a formatter.") do |name|
-      abort "Use --verbose instead of --format documentation." if %w[d documentation].include?(name)
       formatters << { name: name, outputs: [] }
     end
 
@@ -106,9 +105,7 @@ requires.each { |f| require(f) }
 formatters << { name: "progress", outputs: [] } if formatters.empty?
 
 formatters.each do |formatter|
-  if verbose && %w[p progress].include?(formatter[:name])
-    formatter[:name] = "TurboTests::VerboseFormatter"
-  end
+  formatter[:name] = "documentation" if verbose && %w[p progress].include?(formatter[:name])
   formatter[:outputs] << "-" if formatter[:outputs].empty?
 end
 
@@ -125,22 +122,16 @@ else
 end
 puts "::endgroup::" if ENV["GITHUB_ACTIONS"]
 
-reporter =
-  TurboTests::Reporter.from_config(
-    formatters,
-    Time.now,
-    max_timings_count: profile_print_slowest_examples_count,
-  )
-
 success =
-  TurboTests::Runner.new(
-    reporter: reporter,
+  TurboTests::Runner.run(
+    formatters: formatters,
     files: files,
     fail_fast: fail_fast,
     seed: seed.to_s,
     profile: profile,
+    profile_print_slowest_examples_count: profile_print_slowest_examples_count,
     retry_and_log_flaky_tests: retry_and_log_flaky_tests,
     ordered: ordered,
-  ).run
+  )
 
 exit(success ? 0 : 1)

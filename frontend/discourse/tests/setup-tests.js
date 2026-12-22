@@ -453,9 +453,7 @@ export default async function setupTests(config) {
   } else {
     setupToolbar();
   }
-  if (getUrlParameter("report_memory") === "1") {
-    reportMemoryUsageAfterTests();
-  }
+  reportMemoryUsageAfterTests();
   // With load balancing, test modules load one at a time after the run
   // starts, so no page knows its total up front.
   if (window.Testem && !getUrlParameter("loadBalance")) {

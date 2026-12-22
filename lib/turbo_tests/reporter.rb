@@ -25,6 +25,7 @@ module TurboTests
 
     attr_reader :pending_examples
     attr_reader :failed_examples
+    attr_reader :formatters
 
     def initialize(start_time:, max_timings_count:)
       @formatters = []
@@ -44,6 +45,8 @@ module TurboTests
           case name
           when "p", "progress"
             TurboTests::ProgressFormatter
+          when "d", "documentation"
+            TurboTests::DocumentationFormatter
           else
             Kernel.const_get(name)
           end
