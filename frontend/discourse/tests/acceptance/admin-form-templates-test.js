@@ -1,6 +1,9 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { parsePostData } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const LINK =
   ".sidebar-section[data-section-name='admin-appearance'] .sidebar-section-link[data-link-name='admin_customize_form_templates']";
@@ -33,5 +36,177 @@ acceptance("Admin | Form templates | sidebar link disabled", function (needs) {
       )
       .exists("the section is expanded");
     assert.dom(LINK).doesNotExist();
+  });
+});
+
+acceptance("Admin | Form templates | pages", function (needs) {
+  const LIST = "/admin/customize/form-templates";
+  const EDIT = `${LIST}/1`;
+  const TRANSLATIONS = `${EDIT}/translations`;
+  let deleted;
+  let templates;
+
+  needs.user({ admin: true });
+  needs.settings({
+    enable_form_templates: true,
+    content_localization_enabled: true,
+    default_locale: "en",
+    available_locales: [
+      { value: "en", name: "English" },
+      { value: "fr", name: "Français" },
+      { value: "ja", name: "日本語" },
+    ],
+    available_content_localization_locales: [
+      { value: "en", name: "English" },
+      { value: "fr", name: "Français" },
+      { value: "ja", name: "日本語" },
+    ],
+  });
+  needs.site({
+    categories: [{ id: 7, name: "Bugs", slug: "bugs", form_template_ids: [1] }],
+  });
+  needs.hooks.beforeEach(() => {
+    deleted = [];
+    templates = [{ id: 1, name: "Bug report", template: "- type: input" }];
+  });
+  needs.pretender((server, helper) => {
+    const translations = (localizations) => ({
+      form_template: {
+        id: 1,
+        name: "Bug report",
+        locale: "en",
+        items: [
+          { field_id: null, attribute: "name", source: "Bug report" },
+          {
+            field_id: "device",
+            field_label: "Device",
+            attribute: "label",
+            source: "Device",
+          },
+        ],
+        localizations,
+      },
+    });
+    server.get(`${LIST}.json`, () =>
+      helper.response({ form_templates: templates })
+    );
+    server.get(`${LIST}/1.json`, () =>
+      helper.response({ form_template: templates[0] })
+    );
+    server.delete(`${LIST}/1.json`, () => {
+      deleted.push("template");
+      templates = [];
+      return helper.response({ success: "OK" });
+    });
+    server.get(`${TRANSLATIONS}.json`, () =>
+      helper.response(
+        translations([
+          {
+            locale: "fr",
+            entries: [
+              {
+                field_id: "device",
+                attribute: "label",
+                source: "Device",
+                text: "Appareil",
+              },
+            ],
+          },
+        ])
+      )
+    );
+    server.put(`${TRANSLATIONS}/ja.json`, (request) => {
+      const { source_locale } = parsePostData(request.requestBody);
+      return helper.response(422, { errors: [`Not from ${source_locale}`] });
+    });
+    server.delete(`${TRANSLATIONS}/fr.json`, () => {
+      deleted.push("translation");
+      return helper.response(translations([]));
+    });
+  });
+
+  // parity: form-templates.list.delete
+  test("deletes a template from its row after a confirmation", async function (assert) {
+    await visit(LIST);
+    await click(".btn-delete-template");
+    await click(".dialog-footer .btn-default");
+    assert.deepEqual(deleted, []);
+
+    await click(".btn-delete-template");
+    await click(".dialog-footer .btn-danger");
+
+    assert.deepEqual(deleted, ["template"]);
+    assert.dom(".btn-delete-template").doesNotExist();
+  });
+
+  // parity: form-templates.edit.delete
+  test("deletes a template from its edit page", async function (assert) {
+    await visit(EDIT);
+    await click(".footer-buttons .btn-danger");
+    await click(".dialog-footer .btn-danger");
+
+    assert.deepEqual(deleted, ["template"]);
+    assert.strictEqual(currentURL(), LIST);
+  });
+
+  // parity: form-templates.edit.unsaved-changes
+  test("leaving with unsaved changes asks first, Cancel doesn't", async function (assert) {
+    await visit(EDIT);
+    await fillIn(".form-templates__form-name-input", "Crash report");
+    await click(".form-templates__tab-translations a");
+
+    assert.dom(".dialog-body").hasText(i18n("form_kit.dirty_form"));
+    await click(".dialog-footer .btn-default");
+    assert.strictEqual(currentURL(), EDIT);
+
+    await click(".footer-buttons .btn-default");
+    assert.dom(".dialog-body").doesNotExist();
+    assert.strictEqual(currentURL(), LIST);
+  });
+
+  // parity: form-templates.translations.delete
+  test("deletes a translation after a confirmation", async function (assert) {
+    await visit(TRANSLATIONS);
+    assert.form().field("item_1").hasValue("Appareil");
+
+    await click(".form-template-translations__form .btn-danger");
+    await click(".dialog-footer .btn-danger");
+
+    assert.deepEqual(deleted, ["translation"]);
+    assert.form().field("item_1").hasNoValue();
+    assert
+      .dom(".form-template-translations__form .btn-danger")
+      .doesNotExist("nothing is left to delete");
+  });
+
+  // parity: form-templates.translations.source-language
+  test("the original language can't also be the one translated to", async function (assert) {
+    await visit(TRANSLATIONS);
+    await formKit().field("item_1").fillIn("Téléphone");
+    await fillIn("#form-template-source-locale", "fr");
+
+    assert.dom(".dialog-body").hasText(i18n("form_kit.dirty_form"));
+    await click(".dialog-footer .btn-default");
+    assert.dom("#form-template-source-locale").hasValue("en");
+    assert.form().field("item_1").hasValue("Téléphone");
+
+    await fillIn("#form-template-source-locale", "fr");
+    await click(".dialog-footer .btn-primary");
+    assert.dom("#form-template-source-locale").hasValue("fr");
+    assert.dom(".form-template-translations__form").doesNotExist();
+    assert
+      .dom("#form-template-target-locale option[value=fr]")
+      .doesNotExist("French is the original now");
+  });
+
+  // parity: form-templates.translations.refused
+  test("a refused translation says why and keeps the text", async function (assert) {
+    await visit(TRANSLATIONS);
+    await fillIn("#form-template-target-locale", "ja");
+    await formKit().field("item_1").fillIn("端末");
+    await formKit().submit();
+
+    assert.dom(".dialog-body").includesText("Not from en");
+    assert.form().field("item_1").hasValue("端末");
   });
 });

@@ -1,4 +1,4 @@
-import { visit } from "@ember/test-helpers";
+import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import { tabSettings } from "discourse/tests/helpers/admin-ia-helpers";
@@ -37,10 +37,14 @@ acceptance("Admin - What's New", function (needs) {
 });
 
 acceptance("Admin - What's New - anchors and scroll", function (needs) {
+  let requests;
+
   needs.user();
+  needs.hooks.beforeEach(() => (requests = []));
 
   needs.pretender((server, helper) => {
-    server.get("/admin/whats-new.json", () => {
+    server.get("/admin/whats-new.json", (request) => {
+      requests.push(request.queryParams.force_refresh);
       return helper.response({
         new_features: [
           {
@@ -88,6 +92,16 @@ acceptance("Admin - What's New - anchors and scroll", function (needs) {
         ),
       "scrolls the targeted change into view"
     );
+  });
+
+  // parity: whats-new.check-for-updates
+  test("checking for updates skips the cached list", async function (assert) {
+    await visit("/admin/whats-new");
+    assert.strictEqual(requests.at(-1), "false");
+
+    await click(".d-page-header__actions .btn-primary");
+    assert.strictEqual(requests.at(-1), "true");
+    assert.dom("#new-color-palettes").exists();
   });
 });
 

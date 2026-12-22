@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import groupFixtures from "discourse/tests/fixtures/groups-fixtures";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin | Groups", function (needs) {
@@ -11,12 +12,15 @@ acceptance("Admin | Groups", function (needs) {
   needs.user({ admin: true, can_create_group: true });
   needs.hooks.beforeEach(() => (requests = []));
   needs.pretender((server, helper) => {
-    server.get("/groups.json", (request) => {
+    const list = (request) => {
       requests.push(request.queryParams);
       const json = cloneJSON(groupFixtures["/groups.json"]);
       delete json.load_more_groups;
+      json.extras = { type_filters: ["public", "automatic"] };
       return helper.response(json);
-    });
+    };
+    server.get("/groups", list);
+    server.get("/groups.json", list);
   });
 
   // parity: groups.header
@@ -61,6 +65,18 @@ acceptance("Admin | Groups", function (needs) {
     assert.strictEqual(requests.at(-1).type, "automatic");
     assert.strictEqual(requests.at(-1).order, "user_count");
     assert.strictEqual(requests.at(-1).asc, "true");
+  });
+
+  // parity: groups.list.type-filter.menu
+  test("filters by a type picked from the menu", async function (assert) {
+    await visit("/admin/groups");
+
+    const types = selectKit(".groups-header-filters-type");
+    await types.expand();
+    await types.selectRowByValue("public");
+
+    assert.strictEqual(requests.at(-1).type, "public");
+    assert.strictEqual(currentURL(), "/admin/groups?type=public");
   });
 
   // parity: groups.new-link
