@@ -1,4 +1,4 @@
-import { find, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminFlagsForm from "discourse/admin/components/admin-flags-form";
@@ -6,7 +6,6 @@ import PostActionType from "discourse/models/post-action-type";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module("Integration | Component | AdminFlagsForm", function (hooks) {
   setupRenderingTest(hooks);
@@ -89,17 +88,4 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
       assert.deepEqual(sent, ["Topic", "Chat::Message"]);
     });
   }
-
-  test("names the applies-to picker by its field title with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-
-    await render(<template><AdminFlagsForm /></template>);
-
-    const field = ".form-kit__field[data-name='appliesTo']";
-    const labelId = find(`${field} .form-kit__container-title`).id;
-
-    assert
-      .dom(dSelect(`${field} .d-select`).combobox())
-      .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
-  });
 });

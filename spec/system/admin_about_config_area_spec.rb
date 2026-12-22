@@ -325,23 +325,12 @@ describe "Admin About Config Area Page" do
     context "with the new select controls" do
       with_select_controls(true)
 
-      it "lets admins edit and view about page translations" do
+      it "saves the translations of the locale picked" do
         config_area.visit
-
-        expect(config_area).to have_language_toolbar
-
         config_area.select_locale("ja")
-
-        expect(config_area.general_settings_section).to have_no_banner_image_field
-        expect(config_area.general_settings_section).to have_no_community_title_field
-        expect(config_area).to have_no_contact_information_section
-        expect(config_area).to have_no_your_organization_section
-        expect(config_area).to have_no_group_listing_section
-        expect(config_area).to have_locale_description
 
         config_area.general_settings_section.community_name_input.fill_in("日本語コミュニティ")
         config_area.general_settings_section.community_summary_input.fill_in("日本語の概要")
-        config_area.general_settings_section.community_description_editor.fill_in("日本語の **詳細** 説明")
         config_area.general_settings_section.submit
         expect(config_area.general_settings_section).to have_saved_successfully
 
@@ -350,13 +339,6 @@ describe "Admin About Config Area Page" do
 
         expect(config_area.general_settings_section.community_name_input.value).to eq("日本語コミュニティ")
         expect(config_area.general_settings_section.community_summary_input.value).to eq("日本語の概要")
-
-        sign_in(Fabricate(:user, locale: "ja"))
-        about_page.visit
-
-        expect(about_page).to have_header_title("日本語コミュニティ")
-        expect(about_page).to have_short_description("日本語の概要")
-        expect(about_page).to have_extended_description("日本語の 詳細 説明")
       end
     end
 

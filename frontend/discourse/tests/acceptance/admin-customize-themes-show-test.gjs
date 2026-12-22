@@ -734,7 +734,7 @@ acceptance(
 
     const savedThemes = setupColorPalettes(needs);
 
-    test("saves the light color palette picked with the new select", async function (assert) {
+    test("saves the light and dark color palettes picked with the new select", async function (assert) {
       await visit("/admin/customize/themes/7");
 
       const field =
@@ -760,20 +760,18 @@ acceptance(
       await click(".submit-light-edit");
 
       assert.deepEqual(savedThemes, [{ color_scheme_id: 3 }]);
-    });
 
-    test("saves the dark color palette picked with the new select", async function (assert) {
-      await visit("/admin/customize/themes/7");
-
-      const field =
+      const darkField =
         ".theme-settings__dark-color-scheme .d-select[data-trigger]";
-      assert.dSelect(field).hasName("Night");
+      assert.dSelect(darkField).hasName("Night");
 
-      const select = dSelect(field);
-      await select.select(4);
+      await dSelect(darkField).select(4);
       await click(".submit-dark-edit");
 
-      assert.deepEqual(savedThemes, [{ dark_color_scheme_id: 4 }]);
+      assert.deepEqual(savedThemes, [
+        { color_scheme_id: 3 },
+        { dark_color_scheme_id: 4 },
+      ]);
     });
   }
 );

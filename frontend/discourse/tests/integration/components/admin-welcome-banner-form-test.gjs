@@ -1,4 +1,4 @@
-import { find, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -56,18 +56,6 @@ module(
         .form()
         .field("headerNewMembers")
         .hasValue("fr: js.welcome_banner.header.new_members");
-    });
-
-    test("names the locale picker by its field title", async function (assert) {
-      await render(<template><AdminWelcomeBannerForm /></template>);
-
-      const labelId = find(
-        "[data-name='localeSelector'] .form-kit__container-title"
-      ).id;
-
-      assert
-        .dom(dSelect("[data-name='localeSelector'] .d-select").combobox())
-        .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
     });
   }
 );

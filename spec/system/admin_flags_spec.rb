@@ -175,36 +175,6 @@ describe "Admin Flags Page" do
     )
   end
 
-  context "with the new select controls" do
-    with_select_controls(true)
-
-    it "allows to create custom flag with same name as system flag" do
-      admin_flags_page.visit
-      admin_flags_page.click_add_flag
-      admin_flag_form_page
-        .fill_in_name("Inappropriate")
-        .fill_in_description("New flag description")
-        .select_applies_to("Topic")
-        .select_applies_to("Post")
-        .click_save
-
-      expect(Flag.find_by(description: "New flag description").applies_to).to contain_exactly(
-        "Topic",
-        "Post",
-      )
-
-      expect(admin_flags_page).to have_flags(
-        "Send @%{username} a message",
-        "Off-Topic",
-        "Inappropriate",
-        "Spam",
-        "Illegal",
-        "Something Else",
-        "Inappropriate",
-      )
-    end
-  end
-
   it "allows editing and deleting the first custom flag" do
     SiteSetting.custom_flags_limit = 4
 

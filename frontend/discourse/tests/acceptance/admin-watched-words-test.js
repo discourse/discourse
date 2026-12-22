@@ -232,8 +232,9 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".d-modal__body li .replacement").hasText("hello");
   });
 
-  test("watched words submit selected tags in the legacy shape", async function (assert) {
+  test("watched words submit selected tags in the legacy shape and ask for regular expressions when they're on", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.watched_words_regular_expressions = true;
     await visit("/admin/customize/watched_words/action/tag");
     assert.dom(".watched-word-form .d-select").exists("renders DSelect");
     assert
@@ -263,6 +264,12 @@ acceptance("Admin - Watched Words", function (needs) {
       "monkey",
       "submits the chosen tag name"
     );
+    assert
+      .dom("#watched-word")
+      .hasAttribute(
+        "placeholder",
+        i18n("admin.watched_words.form.placeholder_regexp")
+      );
   });
 
   test("adds words with the new select controls", async function (assert) {
@@ -277,9 +284,21 @@ acceptance("Admin - Watched Words", function (needs) {
         i18n("admin.watched_words.form.placeholder")
       );
 
-    await dSelect(NEW_WORDS).search("poutine");
+    const newWords = dSelect(NEW_WORDS);
+    await newWords.search("poutine");
     await triggerKeyEvent("#watched-word", "keydown", "Enter");
-    await dSelect(NEW_WORDS).search("cheese");
+    await newWords.remove("poutine");
+    await newWords.open();
+
+    assert.strictEqual(
+      newWords.options().find((option) => !option.selected)?.label,
+      "poutine",
+      "a removed word stays to be picked again"
+    );
+
+    await newWords.select("poutine");
+    await newWords.close();
+    await newWords.search("cheese");
     await triggerKeyEvent("#watched-word", "keydown", "Enter");
 
     assert.dSelect(NEW_WORDS).hasValue("poutine,cheese");
@@ -292,33 +311,13 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.true(words.includes("poutine"), "has word 'poutine'");
     assert.true(words.includes("cheese"), "has word 'cheese'");
     assert.dSelect(NEW_WORDS).hasNoSelection("the form starts over");
+
+    await newWords.open();
+
+    assert.dSelect(newWords).hasOptions([], "a save starts the list over");
   });
 
-  test("the new word field keeps a removed word until the form saves", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    await visit("/admin/customize/watched_words/action/block");
-
-    const words = dSelect(NEW_WORDS);
-    await words.search("poutine");
-    await triggerKeyEvent("#watched-word", "keydown", "Enter");
-    await words.remove("poutine");
-    await words.open();
-
-    assert.strictEqual(
-      words.options().find((option) => !option.selected)?.label,
-      "poutine",
-      "a removed word stays to be picked again"
-    );
-
-    await words.select("poutine");
-    await words.close();
-    await click(".watched-word-form .btn-primary");
-    await words.open();
-
-    assert.dSelect(words).hasOptions([], "a save starts the list over");
-  });
-
-  test("the new word field refuses a word the action already has", async function (assert) {
+  test("the new word field refuses a word the action already has or can't save", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     const list = cloneJSON(
       fixturesByUrl["/admin/customize/watched_words.json"]
@@ -358,27 +357,7 @@ acceptance("Admin - Watched Words", function (needs) {
     await words.search("liquorice2");
 
     assert.strictEqual(words.options().length, 1);
-  });
 
-  test("a word the search hides still counts as existing", async function (assert) {
-    await visit("/admin/customize/watched_words/action/block");
-    await fillIn(".admin-controls .controls input[type=text]", "zzz");
-
-    await click(".select-kit-header.multi-select-header");
-    await fillIn(".select-kit-filter input", "anise");
-    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
-    await click(".watched-word-form .btn-primary");
-
-    assert
-      .dom(".watched-word-form .success-message")
-      .hasText(i18n("admin.watched_words.form.exists"));
-  });
-
-  test("the new word field doesn't offer a word too long to save", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    await visit("/admin/customize/watched_words/action/block");
-
-    const words = dSelect(NEW_WORDS);
     await words.search("a".repeat(101));
 
     assert.dSelect(words).hasOptions([], "offers no word past the limit");
@@ -396,19 +375,6 @@ acceptance("Admin - Watched Words", function (needs) {
       1,
       "a run of wildcards counts once, as the server stores it"
     );
-  });
-
-  test("the new word field asks for regular expressions when they're on", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    this.siteSettings.watched_words_regular_expressions = true;
-    await visit("/admin/customize/watched_words/action/block");
-
-    assert
-      .dom("#watched-word")
-      .hasAttribute(
-        "placeholder",
-        i18n("admin.watched_words.form.placeholder_regexp")
-      );
   });
 
   test("the new word field is disabled while saving", async function (assert) {

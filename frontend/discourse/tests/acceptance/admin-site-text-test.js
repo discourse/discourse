@@ -419,15 +419,6 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
 
     await select.selectNone();
     assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
-  });
-
-  test("shows the theme the address filters by", async function (assert) {
-    pretender.get("/admin/customize/site_texts", () =>
-      response({
-        site_texts: [],
-        extras: { themes: [{ id: 7, name: "Midnight", enabled: true }] },
-      })
-    );
 
     await visit("/admin/customize/site_texts?theme_id=7");
 
