@@ -229,6 +229,8 @@ describe "Using #hashtag autocompletion to search for and lookup channels" do
     end
 
     it "cooks the post with the channel hashtag on submit" do
+      SiteSetting.chat_allowed_groups =
+        "#{Group::AUTO_GROUPS[:anonymous_users]}|#{Group::AUTO_GROUPS[:everyone]}"
       topic_page.visit_topic_and_open_composer(topic)
       expect(topic_page).to have_expanded_composer
       topic_page.type_in_composer("something #random is what i am typing")

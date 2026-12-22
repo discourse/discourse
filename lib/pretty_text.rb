@@ -784,7 +784,7 @@ module PrettyText
   GROUP_MENTIONABLE_TYPE = "group-mentionable"
 
   def self.filter_hashtags_for_audience(doc, opts)
-    anchors = doc.css("a.hashtag-cooked")
+    anchors = doc.css("a.hashtag-cooked[data-type][data-id]")
     return if anchors.empty?
 
     audience = HashtagAudience.for_cook_options(opts)
