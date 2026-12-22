@@ -371,12 +371,14 @@
         {
           "id": "screened-emails",
           "route": "adminLogs.screenedEmails",
-          "moderator": true
+          "moderator": true,
+          "requiresUser": "can_see_emails"
         },
         {
           "id": "screened-ips",
           "route": "adminLogs.screenedIpAddresses",
-          "moderator": true
+          "moderator": true,
+          "requiresUser": "can_see_ip"
         },
         {
           "id": "screened-urls",

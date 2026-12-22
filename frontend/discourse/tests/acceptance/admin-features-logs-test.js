@@ -1,7 +1,9 @@
 import { currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
+import {
+  acceptance,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
 
 const FEATURE = "/admin/features/moderation/logs-and-screening";
 
@@ -33,6 +35,12 @@ function logs(needs) {
       helper.response([
         { ...ROW, domain: "spam.example.com", action: "do_nothing" },
       ])
+    );
+    server.get("/admin/logs/staff_action_logs", () =>
+      helper.response({
+        staff_action_logs: [],
+        extras: { user_history_actions: [] },
+      })
     );
     server.get("/admin/features/registry.json", () =>
       helper.response({
@@ -144,18 +152,28 @@ acceptance(
       assert.strictEqual(currentURL(), "/admin/logs/screened_urls");
     });
 
-    test("tabs whose page needs a permission they lack say so", async function (assert) {
-      await visit(`${FEATURE}/screened-emails`);
+    // parity: logs.screened-emails.no-email-permission
+    // parity: logs.screened-ips.no-ip-permission
+    test("screened emails and IPs are tabs only for those who may see them", async function (assert) {
+      const link = (id) => `.admin-feature-item__tab[data-tab-id='${id}']`;
 
-      assert.dom(".screened-emails").doesNotExist();
-      assert
-        .dom(".admin-feature-tab__not-allowed .empty-state__title")
-        .hasText(i18n("admin.new_navigation.tab.not_allowed"));
-
+      updateCurrentUser({ can_see_emails: true, can_see_ip: false });
       await visit(`${FEATURE}/screened-ips`);
 
-      assert.dom(".screened-ip-addresses").doesNotExist();
-      assert.dom(".admin-feature-tab__not-allowed").exists();
+      assert.strictEqual(
+        currentURL(),
+        `${FEATURE}/staff-actions`,
+        "its URL opens the feature"
+      );
+      assert.dom(link("screened-emails")).exists();
+      assert.dom(link("screened-ips")).doesNotExist();
+
+      updateCurrentUser({ can_see_emails: false, can_see_ip: true });
+      await visit("/admin/all-settings");
+      await visit(FEATURE);
+
+      assert.dom(link("screened-emails")).doesNotExist();
+      assert.dom(link("screened-ips")).exists();
     });
   }
 );

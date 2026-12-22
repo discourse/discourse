@@ -9,6 +9,7 @@ import {
 } from "discourse/admin/lib/admin-redirects";
 import PreloadStore from "discourse/lib/preload-store";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
+import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 // The map's old detail URLs, with sample values for their segments → today's
 // route for the URL, the route of its page under the feature tab, or null
@@ -170,6 +171,7 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
   });
 
   test("follows the map to a feature tab that shows a page in place", function (assert) {
+    logIn(this.owner).setProperties({ can_see_emails: true, can_see_ip: true });
     const lists = {
       "/admin/reports": "/admin/features/analytics/reports/reports",
       "/admin/dashboard": "/admin/features/analytics/dashboard/highlights",

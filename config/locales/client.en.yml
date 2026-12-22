@@ -8132,7 +8132,6 @@ en:
         tab:
           manage: "Manage %{name}"
           coming_soon: "Coming soon"
-          not_allowed: "You don't have access to this page."
           advanced_name: "Advanced"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
