@@ -104,14 +104,13 @@ module PrettyText
 
     Discourse.plugins.each do |plugin|
       Dir
-        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.{js,js.es6}")
+        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.js")
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").sub(
-              /\.js(\.es6)?\z/,
-              "",
-            )
+            f
+              .sub(%r{\A.+assets/javascripts/}) { "discourse/plugins/#{plugin.name}/" }
+              .delete_suffix(".js")
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end
     end
@@ -481,36 +480,41 @@ module PrettyText
   end
 
   def self.add_video_placeholder_image(doc)
-    doc
-      .css(".video-placeholder-container")
-      .each do |video|
-        video_src = video["data-video-src"]
-        next if video_src == "/404" || video_src.nil?
-        video_sha1 = File.basename(video_src, File.extname(video_src))
-        thumbnail =
-          Upload.where("original_filename LIKE ?", "#{Upload.sanitize_sql_like(video_sha1)}.%").last
-        if thumbnail
-          video["data-thumbnail-src"] = UrlHelper.absolute(
-            GlobalPath.upload_cdn_path(thumbnail.url),
-          )
-          video[
-            "data-video-base62-sha1"
-          ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    videos =
+      doc
+        .css(".video-placeholder-container")
+        .filter_map do |video|
+          video_src = video["data-video-src"]
+          next if video_src == "/404" || video_src.nil?
+          [video, video_src, File.basename(video_src, File.extname(video_src))]
         end
-      end
+    return if videos.empty?
+
+    thumbnails = VideoThumbnail.by_video_sha1(videos.map(&:last).uniq)
+
+    videos.each do |video, video_src, video_sha1|
+      thumbnail = thumbnails[video_sha1]
+      next if thumbnail.nil?
+
+      video["data-thumbnail-src"] = UrlHelper.absolute(GlobalPath.upload_cdn_path(thumbnail.url))
+      video[
+        "data-video-base62-sha1"
+      ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    end
   end
 
-  def self.extract_hashtags(html)
+  def self.extract_hashtags(html, include_raw: false)
     return [] if html.blank?
 
+    selector = include_raw ? "a.hashtag-cooked, span.hashtag-raw" : "a.hashtag-cooked"
     Nokogiri::HTML5
       .fragment(html)
-      .css("a.hashtag-cooked")
-      .map do |anchor|
+      .css(selector)
+      .map do |node|
         {
-          type: anchor["data-type"],
-          id: anchor["data-id"],
-          ref: anchor["data-ref"] || anchor["data-slug"],
+          type: node["data-type"],
+          id: node["data-id"],
+          ref: node["data-ref"] || node["data-slug"] || node.text.strip.delete_prefix("#"),
         }
       end
   end
@@ -627,6 +631,8 @@ module PrettyText
     return nil if video_id.nil?
 
     ["https://vimeo.com", video_id, vimeo_unlisted_hash(uri.query)].compact.join("/")
+  rescue ArgumentError, URI::Error, Addressable::URI::InvalidURIError
+    nil
   end
 
   def self.vimeo_unlisted_hash(query)
@@ -765,6 +771,7 @@ module PrettyText
     strip_hidden_unicode_bidirectional_characters(doc)
     sanitize_hotlinked_media(doc)
     add_video_placeholder_image(doc)
+    filter_hashtags_for_audience(doc, opts)
 
     add_mentions(doc, user_id: opts[:user_id]) if SiteSetting.enable_mentions
 
@@ -778,6 +785,34 @@ module PrettyText
   USER_TYPE = "user"
   GROUP_TYPE = "group"
   GROUP_MENTIONABLE_TYPE = "group-mentionable"
+
+  def self.filter_hashtags_for_audience(doc, opts)
+    anchors = doc.css("a.hashtag-cooked[data-type][data-id]")
+    return if anchors.empty?
+
+    audience = HashtagAudience.for_cook_options(opts)
+    return if audience.nil? || audience.unrestricted?
+
+    ids_by_type = Hash.new { |h, k| h[k] = [] }
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      ids_by_type[type] << id if type.present? && id > 0
+    end
+    ids_by_type.transform_values!(&:uniq)
+
+    visible_by_type = HashtagAutocompleteService.visible_ids_for_audience(ids_by_type:, audience:)
+
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      next if visible_by_type[type]&.include?(id)
+
+      ref = anchor["data-ref"].presence || anchor["data-slug"]
+      span = doc.document.create_element("span", "##{ref}", class: "hashtag-raw")
+      anchor.replace(span)
+    end
+  end
 
   def self.add_mentions(doc, user_id: nil)
     elements = doc.css("span.mention")

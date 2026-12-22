@@ -607,6 +607,16 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(agents[ai_agent.id]).not_to have_key("automatic_image_tools")
     end
 
+    it "marks shared tools that are turned off on the site as unavailable" do
+      allow(DiscourseMcp::Tools::SourceSupport).to receive(:available?).and_return(false)
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      catalog_tools = response.parsed_body.dig("meta", "tools").index_by { |tool| tool["id"] }
+      expect(catalog_tools.fetch("GetSourceVersion")["unavailable"]).to eq(true)
+      expect(catalog_tools.fetch("ListReports")).not_to have_key("unavailable")
+    end
+
     it "offers uploaded document search in the tool catalog" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
@@ -683,14 +693,6 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
 
     it "includes token cost and on-demand eligibility for custom tools" do
       tool = Fabricate(:ai_tool, enabled: true, script: "function invoke() { return 'test'; }")
-      prompt_tool =
-        Fabricate(
-          :ai_tool,
-          enabled: true,
-          name: "Prompt context",
-          tool_name: "prompt_context",
-          script: "function customContext() { return 'Context'; }",
-        )
 
       get "/admin/plugins/discourse-ai/ai-agents.json"
       expect(response).to be_successful
@@ -700,7 +702,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         "token_count" => be_a(Integer).and(be_positive),
         "deferable" => true,
       )
-      expect(tools["custom-#{prompt_tool.id}"]).to include("deferable" => false)
+      expect(tools["Search"]).to include("deferable" => false)
     end
 
     it "sideloads llms" do

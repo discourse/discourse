@@ -563,7 +563,7 @@ RSpec.describe AdminDashboardSiteTraffic do
         expect(result.keys).to contain_exactly(:kpis, :pageview_series)
       end
 
-      it "returns the same top five card rows from fresh and cached results" do
+      it "shares the top five card rows between admins" do
         %w[US GB DE FR JP CA].each do |code|
           Fabricate(
             :browser_pageview_event,
@@ -608,7 +608,7 @@ RSpec.describe AdminDashboardSiteTraffic do
         BrowserPageviewEntryUrlDailyRollup.delete_all
         BrowserPageviewEvent.delete_all
 
-        cached = build_traffic(start_date: nil, end_date: nil)
+        cached = build_traffic(guardian: Fabricate(:admin).guardian)
         expect(cached.slice(*expected_cards.keys)).to eq(expected_cards)
       end
 

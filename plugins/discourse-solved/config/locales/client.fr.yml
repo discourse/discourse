@@ -24,8 +24,34 @@ fr:
             headline:
               titles:
                 insufficient_activity: "L'activité d'assistance est encore insuffisante"
+                resolution_rate_and_first_reply_time_improved: "Le taux de résolution et le délai de première réponse se sont améliorés pendant la période sélectionnée"
+                resolution_rate_improved: "Le taux de résolution s'est amélioré pendant la période sélectionnée"
+                first_reply_time_decreased: "Le délai de première réponse s'est raccourci pendant la période sélectionnée"
+                resolution_rate_and_first_reply_time_declined: "Le taux de résolution et le délai de première réponse se sont dégradés pendant la période sélectionnée"
+                resolution_rate_decreased: "Le taux de résolution a baissé pendant la période sélectionnée"
+                first_reply_time_increased: "Le délai de première réponse s'est allongé pendant la période sélectionnée"
+                support_steady: "Le support est stable pendant la période sélectionnée"
               summaries:
                 insufficient_activity: "Il n'y a encore aucune activité d'assistance pour cette période. Dès que des sujets seront créés, vous pourrez voir comment votre communauté les traite."
+                more_answers_and_faster_replies: "Davantage de questions sont résolues, et elles le sont plus rapidement."
+                more_answers_but_slower_replies: "Davantage de questions sont résolues, mais le délai de première réponse s'est allongé."
+                more_answers_first_reply_time_flat: "Davantage de questions sont résolues, mais le délai de première réponse n'a pas évolué."
+                faster_replies_but_lower_resolution_rate: "Les membres obtiennent des réponses plus rapidement, mais le taux de résolution a baissé."
+                faster_replies_resolution_rate_steady: "Les membres obtiennent des réponses plus rapidement, mais le taux de résolution n'a pas évolué."
+                fewer_answers_and_slower_replies: "Les membres obtiennent moins de solutions et attendent plus longtemps leur première réponse."
+                fewer_answers_first_reply_time_steady: "Les membres obtiennent moins de solutions, mais le délai de première réponse reste stable."
+                slower_replies_resolution_rate_steady: "Les membres attendent plus longtemps leur première réponse, mais le taux de résolution reste stable."
+                resolution_rate_and_first_reply_time_steady: "Aucun changement notable du taux de résolution ni du délai de première réponse."
+                more_answers: "Davantage de questions sont résolues."
+                fewer_answers: "Les membres obtiennent moins de solutions."
+                resolution_rate_steady: "Aucun changement notable du taux de résolution."
+                faster_replies: "Les membres obtiennent des réponses plus rapidement."
+                slower_replies: "Les membres attendent plus longtemps leur première réponse."
+                first_reply_time_steady: "Aucun changement notable du délai de première réponse."
+              cta:
+                unanswered: "Consultez les sujets sans réponse pour voir ceux que vous pouvez traiter."
+                in_progress: "Jetez un œil aux sujets en cours pour voir si certaines réponses devraient être marquées comme solutions."
+                in_progress_and_unanswered: "Examinez les sujets en cours et sans réponse pour vous assurer que les membres obtiennent des réponses dans des délais raisonnables."
             kpi:
               resolution_rate:
                 label: "Taux de résolution"
@@ -68,9 +94,18 @@ fr:
                 tooltip: "Évolution du délai moyen de réponse."
   js:
     discourse_workflows:
+      node_unavailable:
+        requires_solved: "Nécessite l'activation de l'extension Solved"
+      nodes:
+        "trigger:solution_changed": "Solution modifiée"
+      node_descriptions:
+        "trigger:solution_changed": "Se déclenche lorsqu'une réponse est acceptée comme solution ou que son acceptation est annulée"
       solution_changed:
         changes: "Modifications"
+        changes_description: "Laissez vide pour correspondre à toute modification."
+        changes_accepted: "Acceptée"
         changes_removed: "Supprimé"
+        changes_placeholder: "Toute modification"
         tag_names: "Étiquettes"
         tag_names_description: "Déclencher uniquement pour les sujets comportant au moins une de ces étiquettes."
     notifications:
@@ -119,6 +154,10 @@ fr:
       confirm_solved_removal: "Cette modification désactivera les solutions pour ce sujet et supprimera la solution acceptée."
       confirm_solved_removal_confirm: "Confirmer"
       confirm_solved_removal_cancel: "Annuler"
+      confirm_bulk_solved_removal_title: "Les solutions seront supprimées"
+      confirm_bulk_solved_removal:
+        one: "%{count} des sujets sélectionnés a une solution acceptée. Le déplacer vers cette catégorie désactivera les solutions pour ce sujet et supprimera la solution acceptée."
+        other: "%{count} des sujets sélectionnés ont des solutions acceptées. Les déplacer vers cette catégorie désactivera les solutions pour ces sujets et supprimera leurs solutions acceptées."
       shared_issue:
         label: "Moi aussi"
         label_with_count: "%{label} (%{count})"
@@ -151,9 +190,15 @@ fr:
     admin:
       reports:
         related_items:
+          solved_topics:
+            title: "Sujets résolus"
+            description: "Sujets marqués comme résolus entre le %{startDate} et le %{endDate}, du plus récent au plus ancien."
           labels:
             topic: "Sujet"
+            solved_by: "Résolu par"
             category: "Catégorie"
+          table_summary:
+            solved_topics_title: "Sujets résolus le %{date}"
       web_hooks:
         solved_event:
           group_name: "Événement résolu"

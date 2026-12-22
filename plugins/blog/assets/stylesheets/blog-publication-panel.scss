@@ -55,11 +55,16 @@
     border-inline-start-color: var(--danger);
   }
 
+  // The status shares a row with the actions; the text under it gets the
+  // panel's full width, so it stays on one line beside wide action buttons.
   &__summary {
-    min-width: 0;
+    display: contents;
   }
 
   &__status {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -73,7 +78,9 @@
   }
 
   &__meta {
-    margin: var(--space-1) 0 0;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
     padding-inline-start: 0.6em;
     color: var(--primary-high);
     font-size: var(--font-down-1);
@@ -88,6 +95,8 @@
   }
 
   &__actions {
+    grid-column: 2;
+    grid-row: 1;
     display: flex;
     align-items: stretch;
     justify-content: flex-end;
@@ -108,14 +117,6 @@
     font-size: var(--font-down-1);
   }
 
-  &__reviews-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
   &__reviews-title {
     font-weight: 600;
   }
@@ -128,10 +129,6 @@
 
   &__toggle-older-feedback {
     margin-top: var(--space-2);
-  }
-
-  &__manage-reviews {
-    margin-inline-end: calc(-1 * #{$hpad});
   }
 
   &__feedback-notice,
@@ -222,17 +219,6 @@
       max-width: 100%;
     }
   }
-
-  &__menu-hint {
-    color: var(--primary-high);
-    font-size: var(--font-down-1);
-  }
-
-  &__menu-text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }
 
 .blog-discussion-banner {
@@ -267,4 +253,25 @@
 
 .blog-article-settings .file-uploader__preview {
   max-width: none;
+}
+
+// The blog's path stays on one line; a hyphen in it would otherwise wrap it.
+.blog-article-settings .form-kit__before-input {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+// The tabs sit in a form that sizes its children to their content.
+.blog-article-settings__tabs {
+  width: 100%;
+
+  .d-tabs__strip {
+    margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--content-border-color);
+  }
+}
+
+// One height for every tab, so the modal doesn't jump as they are switched.
+.blog-article-settings .d-modal__body {
+  height: 34rem;
 }

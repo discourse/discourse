@@ -202,6 +202,58 @@ RSpec.describe Blog::Publication do
     end
   end
 
+  describe ".related_to" do
+    subject(:related) { described_class.publicly_visible.related_to(article) }
+
+    include_context "with a public blog"
+
+    fab!(:tag) { Fabricate(:tag, name: "field-notes") }
+    fab!(:hidden_tag) { Fabricate(:tag, name: "staff-only") }
+    fab!(:article) { publish_tagged([tag, hidden_tag], published_at: 30.days.ago) }
+    fab!(:latest) { publish_tagged([], published_at: 1.day.ago) }
+
+    before { Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden_tag.name]) }
+
+    def publish_tagged(tags, published_at:, **attributes)
+      publish_blog_article(
+        Fabricate(:topic, category: blog_category, tags:),
+        published_at:,
+        **attributes,
+      )
+    end
+
+    it "relates articles sharing a tag, newest first, then fills up with the latest others" do
+      older_match = publish_tagged([tag], published_at: 9.days.ago)
+      newer_match = publish_tagged([tag], published_at: 5.days.ago)
+      publish_tagged([], published_at: 3.days.ago)
+
+      expect(related).to eq([newer_match, older_match, latest])
+    end
+
+    it "doesn't relate articles through a tag readers can't see" do
+      publish_tagged([hidden_tag], published_at: 9.days.ago)
+      recent = publish_tagged([], published_at: 3.days.ago)
+      newer = publish_tagged([], published_at: 2.days.ago)
+
+      expect(related).to eq([latest, newer, recent])
+    end
+
+    it "leaves out pages, unpublished articles and other blogs' articles" do
+      other_blog = Blog::Instance.create!(name: "Engineering", slug: "engineering")
+      publish_tagged([tag], published_at: 2.days.ago, page: true)
+      publish_tagged([tag], published_at: 2.days.ago, published: false)
+      publish_tagged([tag], published_at: 2.days.ago).update_columns(blog_id: other_blog.id)
+
+      expect(related).to eq([latest])
+    end
+
+    it "relates nothing to a standalone page" do
+      article.update!(page: true)
+
+      expect(related).to be_empty
+    end
+  end
+
   describe ".for_topic" do
     it "suffixes the topic id when the topic's slug is reserved" do
       reserved_topic = Fabricate(:topic)

@@ -384,7 +384,30 @@ module TopicGuardian
   end
 
   def affected_by_slow_mode?(topic)
-    topic&.slow_mode_seconds.to_i > 0 && @user.human? && !is_staff?
+    authenticated? && topic&.slow_mode_seconds.to_i > 0 && @user.human? && !is_staff?
+  end
+
+  def can_reply_in_slow_mode?(topic)
+    return true if topic.blank? || topic.slow_mode_seconds.to_i <= 0
+    return true if is_staff? || (authenticated? && !@user.human?)
+
+    allowed_group_ids = topic.topic_slow_mode&.allowed_group_ids
+    return true if allowed_group_ids.blank?
+
+    authenticated? && @user.in_any_groups?(allowed_group_ids)
+  end
+
+  def slow_mode_prevents_reply?(topic)
+    return false if topic.blank? || topic.trashed?
+    return false if can_reply_in_slow_mode?(topic)
+    return false if !can_see?(topic)
+
+    trusted =
+      (authenticated? && user.has_trust_level?(TrustLevel[4])) || is_moderator? ||
+        can_perform_action_available_to_group_moderators?(topic)
+
+    (!(topic.closed? || topic.archived?) || trusted) &&
+      can_create_post_in_topic?(topic, ignore_slow_mode: true)
   end
 
   def private_message_topic_scope(scope)

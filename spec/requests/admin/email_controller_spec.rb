@@ -2,8 +2,80 @@
 
 RSpec.describe Admin::EmailController do
   fab!(:admin)
+  fab!(:other_admin, :admin)
+  fab!(:secondary_email) { Fabricate(:secondary_email, user: admin) }
+  fab!(:draft_theme) do
+    Fabricate(:theme, user_selectable: false).tap do |theme|
+      theme.set_field(
+        target: :email,
+        name: "header",
+        value: "<header>Draft preview branding %{missing.notice}</header>",
+      )
+      theme.save!
+    end
+  end
   fab!(:moderator)
   fab!(:user)
+
+  shared_examples "restricted and rate-limited admin email sends" do
+    it "enforces single-recipient and self-only address restrictions" do
+      [
+        [admin.email, "outsider@example.com"],
+        "#{admin.email}, outsider@example.com",
+      ].each do |recipient|
+        expect do
+          post email_send_path, params: email_send_params.merge(recipient_parameter => recipient)
+        end.not_to change { ActionMailer::Base.deliveries.size }
+        expect(response.status).to eq(400)
+      end
+
+      SiteSetting.restrict_admin_email_test_sends_to_self = true
+
+      [admin.email.upcase, " #{secondary_email.email} "].each do |recipient|
+        post email_send_path, params: email_send_params.merge(recipient_parameter => recipient)
+
+        expect(response.status).to eq(200)
+        expect(ActionMailer::Base.deliveries.last.to.map(&:downcase)).to contain_exactly(
+          recipient.strip.downcase,
+        )
+      end
+
+      [user.email, other_admin.email, "#{admin.email}, #{user.email}"].each do |recipient|
+        expect do
+          post email_send_path, params: email_send_params.merge(recipient_parameter => recipient)
+        end.not_to change { ActionMailer::Base.deliveries.size }
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"].join).to include(
+          I18n.t("email_settings.test_email_restricted"),
+        )
+      end
+      expect do
+        post email_send_path,
+             params: email_send_params.merge(recipient_parameter => [admin.email, user.email])
+      end.not_to change { ActionMailer::Base.deliveries.size }
+      expect(response.status).to eq(400)
+    end
+
+    it "limits each administrator to ten sends per minute" do
+      request_params = email_send_params.merge(recipient_parameter => admin.email)
+      RateLimiter.enable
+      limiter = RateLimiter.new(admin, rate_limit_key, 10, 1.minute, apply_limit_to_staff: true)
+      9.times { limiter.performed! }
+
+      expect { post email_send_path, params: request_params }.to change {
+        ActionMailer::Base.deliveries.size
+      }.by(1)
+      expect(response.status).to eq(200)
+
+      expect { post email_send_path, params: request_params }.not_to change {
+        ActionMailer::Base.deliveries.size
+      }
+      expect(response.status).to eq(429)
+    ensure
+      RateLimiter.disable
+    end
+  end
 
   describe "#server_settings" do
     context "when logged in as an admin" do
@@ -96,7 +168,14 @@ RSpec.describe Admin::EmailController do
 
   describe "#test" do
     context "when logged in as an admin" do
+      let(:email_send_path) { "/admin/email/test.json" }
+      let(:recipient_parameter) { :email_address }
+      let(:email_send_params) { {} }
+      let(:rate_limit_key) { "admin-email-test-send" }
+
       before { sign_in(admin) }
+
+      include_examples "restricted and rate-limited admin email sends"
 
       it "raises an error without the email parameter" do
         post "/admin/email/test.json"
@@ -174,32 +253,135 @@ RSpec.describe Admin::EmailController do
     end
   end
 
-  describe "#preview_digest" do
+  describe "#preview_types" do
+    it "returns the message, template, and branding theme catalogs to admins" do
+      sign_in(admin)
+
+      get "/admin/email/preview-types.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["message_types"]).to include(
+        "id" => "password_reset",
+        "title" => I18n.t("admin_js.admin.email.preview_types.password_reset"),
+      )
+      expect(response.parsed_body["email_templates"]).to include(
+        "id" => "system_messages.backup_failed",
+        "title" => I18n.t("system_messages.backup_failed.title"),
+      )
+      expect(response.parsed_body["branding_themes"]).to include(
+        "id" => draft_theme.id,
+        "title" => draft_theme.name,
+      )
+    end
+
+    it "denies access to non-admins" do
+      sign_in(user)
+
+      get "/admin/email/preview-types.json"
+
+      expect(response.status).to eq(404)
+    end
+  end
+
+  describe "#preview_redirect" do
+    it "redirects legacy page loads while preserving the query string and subfolder" do
+      sign_in(admin)
+
+      get "/admin/email/preview-digest",
+          params: {
+            email_type: "password_reset",
+            locale: "fr",
+            theme_id: "25",
+          }
+
+      expect(response.status).to eq(301)
+      location = URI(response.location)
+      expect(location.path).to eq("/admin/email/preview")
+      expect(Rack::Utils.parse_query(location.query)).to eq(
+        "email_type" => "password_reset",
+        "locale" => "fr",
+        "theme_id" => "25",
+      )
+
+      set_subfolder "/forum"
+      get "/admin/email/preview-digest"
+
+      expect(response).to redirect_to("#{Discourse.base_url}/admin/email/preview")
+    end
+  end
+
+  describe "#preview" do
+    it "routes direct page loads for admins and hides the route from non-admins" do
+      CurrentUser.stubs(:lookup_from_env).returns(admin)
+      expect(Rails.application.routes.recognize_path("/admin/email/preview", method: :get)).to eq(
+        controller: "admin/email",
+        action: "preview",
+      )
+
+      CurrentUser.stubs(:lookup_from_env).returns(user)
+      expect {
+        Rails.application.routes.recognize_path("/admin/email/preview", method: :get)
+      }.to raise_error(ActionController::RoutingError)
+    end
+
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
-      it "raises an error without the last_seen_at parameter" do
-        get "/admin/email/preview-digest.json"
-        expect(response.status).to eq(400)
+      it "returns a 400 for missing or invalid preview parameters" do
+        [
+          {},
+          { last_seen_at: 1.week.ago, username: "somerandomeusername" },
+          { username: admin.username, email_type: ["signup"] },
+          { last_seen_at: 1.week.ago, username: admin.username, locale: "unsupported" },
+          { username: admin.username, email_type: "test_email", theme_id: 0 },
+        ].each do |params|
+          get "/admin/email/preview.json", params: params
+          expect(response.status).to eq(400)
+        end
       end
 
-      it "returns the right response when username is invalid" do
-        get "/admin/email/preview-digest.json",
-            params: {
-              last_seen_at: 1.week.ago,
-              username: "somerandomeusername",
-            }
+      it "returns an empty preview for an empty digest on current and legacy JSON routes" do
+        %w[/admin/email/preview.json /admin/email/preview-digest.json].each do |path|
+          get path, params: { last_seen_at: 1.week.ago, username: admin.username }
 
-        expect(response.status).to eq(400)
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq(
+            "subject" => nil,
+            "html_content" => "",
+            "text_content" => "",
+          )
+        end
       end
 
-      it "previews the digest" do
-        get "/admin/email/preview-digest.json",
-            params: {
-              last_seen_at: 1.week.ago,
-              username: admin.username,
-            }
+      it "forwards email_type, locale, and draft theme_id without creating credentials" do
+        expect do
+          get "/admin/email/preview.json",
+              params: {
+                username: admin.username,
+                email_type: "password_reset",
+                locale: "fr",
+                theme_id: draft_theme.id,
+              }
+        end.not_to change { EmailToken.count }
+
         expect(response.status).to eq(200)
+        expect(response.parsed_body["missing_translations"]).to eq(["missing.notice"])
+        expect(response.parsed_body["subject"]).to be_present
+        expect(response.parsed_body.values_at("html_content", "text_content")).to all(
+          include(
+            "Draft preview branding",
+            "/u/password-reset/#{Email::Preview::PASSWORD_RESET_TOKEN}",
+          ),
+        )
+        expect(response.parsed_body["text_content"]).to include(
+          I18n.t(
+            "user_notifications.forgot_password.text_body_template",
+            locale: :fr,
+            site_name: SiteSetting.title,
+            base_url: Discourse.base_url,
+            email_token: Email::Preview::PASSWORD_RESET_TOKEN,
+          ),
+        )
       end
 
       it "does not turn a post attribute into executable HTML" do
@@ -214,7 +396,7 @@ RSpec.describe Admin::EmailController do
         end
 
         sign_in(admin)
-        get "/admin/email/preview-digest.json",
+        get "/admin/email/preview.json",
             params: {
               last_seen_at: 1.week.ago,
               username: admin.username,
@@ -228,7 +410,7 @@ RSpec.describe Admin::EmailController do
 
     shared_examples "preview digest inaccessible" do
       it "denies access with a 404 response" do
-        get "/admin/email/preview-digest.json",
+        get "/admin/email/preview.json",
             params: {
               last_seen_at: 1.week.ago,
               username: moderator.username,
@@ -252,42 +434,167 @@ RSpec.describe Admin::EmailController do
     end
   end
 
-  describe "#send_digest" do
+  describe "#send_preview" do
     context "when logged in as an admin" do
+      let(:email_send_path) { "/admin/email/send-preview.json" }
+      let(:recipient_parameter) { :email }
+      let(:email_send_params) { { username: user.username, email_type: "test_email" } }
+      let(:rate_limit_key) { "admin-email-preview-send" }
+
       before { sign_in(admin) }
 
-      it "sends the digest" do
-        post "/admin/email/send-digest.json",
+      include_examples "restricted and rate-limited admin email sends"
+
+      it "rejects sending an empty digest" do
+        post "/admin/email/send-preview.json",
              params: {
                last_seen_at: 1.week.ago,
                username: admin.username,
                email: admin.email,
              }
-        expect(response.status).to eq(200)
+        expect(response.status).to eq(422)
       end
 
-      it "sends the digest to the requested email without unsubscribe links" do
+      it "enforces disable_emails settings including trimmed staff-only recipients" do
+        SiteSetting.disable_emails = "yes"
+        %w[admin_login test_email template:system_messages.backup_failed].each do |email_type|
+          expect do
+            post "/admin/email/send-preview.json",
+                 params: {
+                   username: admin.username,
+                   email: admin.email,
+                   email_type:,
+                 }
+          end.not_to change { ActionMailer::Base.deliveries.length }
+          expect(response.status).to eq(422)
+        end
+
+        SiteSetting.disable_emails = "non-staff"
+        expect do
+          post "/admin/email/send-preview.json",
+               params: {
+                 username: user.username,
+                 email: user.email,
+                 email_type: "test_email",
+               }
+        end.not_to change { ActionMailer::Base.deliveries.length }
+        expect(response.status).to eq(422)
+
+        post "/admin/email/send-preview.json",
+             params: {
+               username: user.username,
+               email: " #{admin.email} ",
+               email_type: "test_email",
+             }
+        expect(response.status).to eq(200)
+        expect(ActionMailer::Base.deliveries.last.to).to contain_exactly(admin.email)
+      end
+
+      it "returns the reason when SMTP rejects a preview" do
+        reason = "550 Mailbox unavailable"
+        Mail::TestMailer
+          .any_instance
+          .stubs(:deliver!)
+          .raises(Net::SMTPFatalError.new(nil, message: reason))
+
+        post "/admin/email/send-preview.json",
+             params: {
+               username: user.username,
+               email: admin.email,
+               email_type: "test_email",
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(reason)
+      end
+
+      it "sends draft theme branding in the requested locale without mutating settings or tokens" do
+        default_theme_id = SiteSetting.default_theme_id
+
+        expect do
+          post "/admin/email/send-preview.json",
+               params: {
+                 username: admin.username,
+                 email: admin.email,
+                 email_type: "password_reset",
+                 locale: "ar",
+                 theme_id: draft_theme.id,
+               }
+        end.not_to change { EmailToken.count }
+
+        expect(response.status).to eq(200)
+        message = ActionMailer::Base.deliveries.last
+        expect([message.html_part.body.decoded, message.text_part.body.decoded]).to all(
+          include(
+            "Draft preview branding",
+            "/u/password-reset/#{Email::Preview::PASSWORD_RESET_TOKEN}",
+          ),
+        )
+        doc = Nokogiri::HTML5.parse(message.html_part.decoded)
+        expect(doc.at_css("html")["lang"]).to eq("ar")
+        expect(doc.at_css("body")["dir"]).to eq("rtl")
+        expect(doc.at_css("body")["style"]).to include("text-align:right")
+        expect(SiteSetting.default_theme_id).to eq(default_theme_id)
+        expect(SiteSetting.enable_email_theme_header_and_footer).to eq(false)
+      end
+
+      it "delivers digest previews via the canonical and legacy endpoints without unsubscribe links" do
         Fabricate(:topic, created_at: 1.day.ago)
         ActionMailer::Base.deliveries.clear
 
-        expect {
-          post "/admin/email/send-digest.json",
+        expect do
+          post "/admin/email/send-preview.json",
                params: {
                  last_seen_at: 1.month.ago,
                  username: user.username,
                  email: "attacker@evil.com",
+                 locale: "fr",
                }
-        }.not_to change { UnsubscribeKey.count }
+        end.not_to change { UnsubscribeKey.count }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["success"]).to eq("OK")
 
         message = ActionMailer::Base.deliveries.last
         expect(message.to).to eq(["attacker@evil.com"])
-        expect(message.html_part.body.to_s).not_to include("/email/unsubscribe/")
-        expect(message.text_part.body.to_s).not_to include("/email/unsubscribe/")
+        rendered_contents = [message.html_part.body.to_s, message.text_part.body.to_s]
+        expect(rendered_contents).to all(
+          include(I18n.t("user_notifications.digest.new_topics", locale: :fr)),
+        )
+        expect(rendered_contents).to all(exclude("/email/unsubscribe/"))
         expect(message.header["List-Unsubscribe"].to_s).to be_blank
         expect(message.header["List-Unsubscribe-Post"].to_s).to be_blank
+
+        expect do
+          post "/admin/email/send-digest.json",
+               params: {
+                 last_seen_at: 1.week.ago,
+                 username: user.username,
+                 email: admin.email,
+               }
+        end.to change { ActionMailer::Base.deliveries.size }.by(1)
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["success"]).to eq("OK")
+        expect(ActionMailer::Base.deliveries.last.to).to contain_exactly(admin.email)
+      end
+    end
+
+    context "when logged in as a moderator" do
+      before { sign_in(moderator) }
+
+      it "denies test sends" do
+        expect do
+          post "/admin/email/send-preview.json",
+               params: {
+                 username: user.username,
+                 email: user.email,
+                 email_type: "template:test_mailer",
+                 locale: "en",
+               }
+        end.not_to change { ActionMailer::Base.deliveries.length }
+
+        expect(response.status).to eq(404)
       end
     end
   end

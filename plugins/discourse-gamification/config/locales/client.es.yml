@@ -7,6 +7,13 @@
 es:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            gamification:
+              read_score_events: "Leer eventos de puntuación de gamificación."
+              create_score_events: "Crear eventos de puntuación de gamificación para otorgar o restar puntos."
+              update_score_events: "Actualizar eventos de puntuación de gamificación existentes."
       site_settings:
         categories:
           discourse_gamification: "Gamificación de Discourse"
@@ -14,6 +21,7 @@ es:
     gamification_score: "Puntos"
     gamification:
       score: "Puntos"
+      profile_rank: "N.º %{position} histórico"
       you: "Tú"
       leaderboard:
         title: "Clasificaciones"
@@ -26,6 +34,8 @@ es:
         name: "Nombre"
         name_placeholder: "Nombre..."
         new: "Nueva tabla de clasificación"
+        edit: "Editar tabla de clasificación"
+        view: "Ver tabla de clasificación"
         create_success: "Tabla de clasificación creada"
         delete_success: "Tabla de clasificación eliminada"
         save_success: "Tabla de clasificación guardada"
@@ -33,7 +43,10 @@ es:
         none: "Todavía no hay ninguna tabla de clasificación."
         confirm_destroy: "¿Estás seguro de que quieres eliminar esta tabla de clasificación?"
         section:
+          time_period: "Periodo de tiempo"
+          time_period_description: "Controla el intervalo de fechas y el periodo por defecto de esta clasificación."
           groups: "Grupos"
+          groups_description: "Controla qué usuarios se incluyen en esta clasificación y pueden verla."
         date:
           range: "Fecha de inicio/fin"
           from: "Desde la fecha"
@@ -48,9 +61,28 @@ es:
         default_period: "Período predeterminado"
         default_period_help: "Establece el período de tiempo predeterminado que se mostrará en esta tabla de clasificación."
         period_filter_disabled: "Desactivar el filtro de periodo de tiempo"
+        scoring_configuration: "Configuración de la puntuación"
+        scoring_configuration_description: "Anula las reglas de puntuación globales para esta clasificación. Deja los campos vacíos para usar los valores globales por defecto."
+        scorable_categories: "Categorías puntuables"
+        scorable_categories_help: "Selecciona categorías para contar solo la actividad basada en categorías. Se excluyen las visitas, la lectura, las invitaciones, las denuncias y el chat, y las modificaciones manuales de la puntuación solo cuentan cuando se asignan a una de estas categorías. Deja en blanco para usar los ajustes globales de puntuación."
+        score_overrides: "Valores de puntuación"
+        score_overrides_help: "Anula los valores en puntos de cada acción. Deja el campo vacío para usar el valor global por defecto. Establece 0 para desactivarla."
         weight:
+          like_given: "Me gusta dado"
+          like_received: "Me gusta recibido"
           post_created: "Publicación creada"
+          topic_created: "Tema creado"
           solution: "Solución"
+          day_visited: "Día visitado"
+          flag_created: "Denuncia creada"
+          post_read: "Publicación leída"
+          time_read: "Tiempo de lectura"
+          user_invited: "Usuario invitado"
+          reaction_given: "Reacción dada"
+          reaction_received: "Reacción recibida"
+          chat_message_created: "Mensaje de chat creado"
+          chat_reaction_given: "Reacción de chat dada"
+          chat_reaction_received: "Reacción de chat recibida"
         period:
           all_time: "Siempre"
           yearly: "Anualmente"
@@ -64,6 +96,7 @@ es:
       close: "Cerrar"
       delete: "Eliminar"
       edit: "Editar"
+      back_to_leaderboards: "Volver a las tablas de clasificación"
       save: "Guardar"
       recalculate: "Recalcular puntuaciones"
       recalculating: "Recalculando puntuaciones..."
@@ -86,8 +119,19 @@ es:
         created_by: "Creado por"
         period: "Período"
     discourse_workflows:
+      node_unavailable:
+        requires_gamification: "Requiere que el plugin Gamification esté activado"
+      nodes:
+        "action:gamification_score": "Otorgar puntuación"
+      node_descriptions:
+        "action:gamification_score": "Sumar o restar puntos de gamificación a un usuario"
       gamification_score:
         username: "Usuario"
+        points: "Puntos"
+        points_description: "Número de puntos que se otorgarán. Usa un valor negativo para restar puntos."
         date: "Fecha"
+        date_description: "Fecha a la que se aplican los puntos (AAAA-MM-DD). Por defecto, la fecha de hoy."
         description: "Descripción"
+        description_description: "Nota opcional que se muestra junto al evento de puntuación."
         category_id: "Categoría"
+        category_id_description: "Opcional. Los puntos asignados a una categoría también cuentan en las tablas de clasificación limitadas a esa categoría."

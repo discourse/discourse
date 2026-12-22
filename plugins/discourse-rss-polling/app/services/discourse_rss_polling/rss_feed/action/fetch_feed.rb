@@ -18,7 +18,7 @@ module DiscourseRssPolling
             return Result.new(items: [], error: :fetch_failed)
           end
 
-          parsed_feed = RSS::Parser.parse(raw_feed, false)
+          parsed_feed = RSS::Parser.parse(StringIO.new(raw_feed), false)
 
           if parsed_feed.blank?
             Rails.logger.warn("RSS Polling: Unable to parse feed from #{redacted_url}")
@@ -56,23 +56,26 @@ module DiscourseRssPolling
             FinalDestination.new(
               request_url,
               headers:,
-              timeout: SiteSetting.rss_polling_feed_request_timeout,
+              read_timeout: SiteSetting.rss_polling_feed_request_timeout,
               total_timeout: SiteSetting.rss_polling_feed_request_timeout,
             )
 
-          fd.get do |response, chunk, uri|
-            if uri.blank? || !response.is_a?(Net::HTTPSuccess)
-              response_status = response&.code
-              throw :done
+          completed =
+            fd.get do |response, chunk, uri|
+              if uri.blank? || !response.is_a?(Net::HTTPSuccess)
+                response_status = response&.code
+                throw :done
+              end
+              body << chunk
             end
-            body << chunk
-          end
 
           if body.blank? && response_status.present?
             Rails.logger.warn(
               "RSS Polling: HTTP #{response_status} when fetching #{redacted_url} (status: #{fd.status})",
             )
           end
+
+          return if !completed
 
           body.presence
         end

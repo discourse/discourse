@@ -9,20 +9,21 @@ require "optparse"
 requires = []
 formatters = []
 verbose = false
-fail_fast = nil
+fail_fast = 1 if ENV["RSPEC_FAIL_FAST"] == "1"
 seed = rand(2**16)
 profile = false
 profile_print_slowest_examples_count = 10
-use_runtime_info = nil
+ordered = false
 enable_system_tests = nil
 retry_and_log_flaky_tests = ENV["DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS"].to_s == "1"
 exclude_patterns = []
 
-OptionParser
-  .new do |opts|
+parser =
+  OptionParser.new do |opts|
     opts.on("-r", "--require PATH", "Require a file.") { |filename| requires << filename }
 
     opts.on("-f", "--format FORMATTER", "Choose a formatter.") do |name|
+      abort "Use --verbose instead of --format documentation." if %w[d documentation].include?(name)
       formatters << { name: name, outputs: [] }
     end
 
@@ -31,7 +32,7 @@ OptionParser
       formatters.last[:outputs] << filename
     end
 
-    opts.on("-v", "--verbose", "More output") { verbose = true }
+    opts.on("-v", "--verbose", "Print each example with its worker ID.") { verbose = true }
 
     opts.on(
       "-p",
@@ -59,9 +60,7 @@ OptionParser
 
     opts.on("--seed SEED", "The seed for the random order") { |s| seed = s.to_i }
 
-    opts.on("--use-runtime-info", "Use runtime info for tests group splitting") do
-      use_runtime_info = true
-    end
+    opts.on("--ordered", "Run files in the supplied order in one worker.") { ordered = true }
 
     opts.on("--enable-system-tests", "Run the system tests (defaults false)") do
       enable_system_tests = true
@@ -72,14 +71,22 @@ OptionParser
       "Exclude files that matches against the pattern using unix-style pattern matching (comma-separated for multiple patterns)",
     ) { |pattern| exclude_patterns.concat(pattern.split(",").map(&:strip)) }
   end
-  .parse!(ARGV)
+
+begin
+  parser.parse!(ARGV)
+rescue OptionParser::InvalidOption => error
+  if error.args.include?("--use-runtime-info")
+    abort "Remove --use-runtime-info. turbo_rspec now schedules files from a shared queue."
+  end
+  abort error.message
+rescue OptionParser::ParseError, ArgumentError => error
+  abort error.message
+end
 
 # OptionParser modifies ARGV, leaving the leftover arguments in ARGV
 if ARGV.empty?
   files = Dir.glob("spec/**/*_spec.rb")
   files.reject! { |file| File.fnmatch("*spec/system*", file) } if !enable_system_tests
-
-  use_runtime_info = true if use_runtime_info.nil?
 else
   STDERR.puts "Ignoring system test options since files were specified" if enable_system_tests
 
@@ -91,8 +98,6 @@ else
         arg
       end
     end
-
-  use_runtime_info = false if use_runtime_info.nil?
 end
 
 if exclude_patterns.any?
@@ -103,7 +108,12 @@ requires.each { |f| require(f) }
 
 formatters << { name: "progress", outputs: [] } if formatters.empty?
 
-formatters.each { |formatter| formatter[:outputs] << "-" if formatter[:outputs].empty? }
+formatters.each do |formatter|
+  if verbose && %w[p progress].include?(formatter[:name])
+    formatter[:name] = "TurboTests::VerboseFormatter"
+  end
+  formatter[:outputs] << "-" if formatter[:outputs].empty?
+end
 
 if formatters.any? { |formatter| formatter[:name] == "RspecPerformanceFormatter" }
   ENV["DISCOURSE_RSPEC_PERFORMANCE_FORMATTER"] = "1"
@@ -118,21 +128,22 @@ else
 end
 puts "::endgroup::" if ENV["GITHUB_ACTIONS"]
 
-success =
-  TurboTests::Runner.run(
-    formatters: formatters,
-    files: files,
-    verbose: verbose,
-    fail_fast: fail_fast,
-    use_runtime_info: use_runtime_info,
-    seed: seed.to_s,
-    profile:,
-    profile_print_slowest_examples_count:,
-    retry_and_log_flaky_tests:,
+reporter =
+  TurboTests::Reporter.from_config(
+    formatters,
+    Time.now,
+    max_timings_count: profile_print_slowest_examples_count,
   )
 
-if success
-  exit 0
-else
-  exit 1
-end
+success =
+  TurboTests::Runner.new(
+    reporter: reporter,
+    files: files,
+    fail_fast: fail_fast,
+    seed: seed.to_s,
+    profile: profile,
+    retry_and_log_flaky_tests: retry_and_log_flaky_tests,
+    ordered: ordered,
+  ).run
+
+exit(success ? 0 : 1)

@@ -370,9 +370,13 @@ module Live
 
     def start_recording
       guardian.ensure_can_manage_live_room!(@room)
-      render json: { recording: Live::RecordingManager.start!(@room, current_user) }
-    rescue Live::RecordingManager::Error => e
-      render_json_error(e.message, status: 422)
+      room = @room
+      user = current_user
+      hijack do
+        render json: { recording: Live::RecordingManager.start!(room, user) }
+      rescue Live::RecordingManager::Error => e
+        render_json_error(e.message, status: 422)
+      end
     end
 
     def stop_recording

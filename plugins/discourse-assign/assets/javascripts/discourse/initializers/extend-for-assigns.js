@@ -352,8 +352,7 @@ function initialize(api) {
       topic.getProperties(
         "assigned_to_user",
         "assigned_to_group",
-        "assignment_note",
-        "assignment_status"
+        "assignment_note"
       )
     );
 
@@ -381,12 +380,7 @@ function initialize(api) {
           note: assigned.assignment_note,
         }))
       )
-      .filter(({ assignee }) => assignee)
-      .flat();
-
-    if (!assignedTo) {
-      return "";
-    }
+      .filter(({ assignee }) => assignee);
 
     const createTagHtml = ({ assignee, note }) => {
       let assignedPath;
@@ -588,8 +582,6 @@ function customizePostMenu(api) {
   );
 }
 
-const REGEXP_USERNAME_PREFIX = /^(assigned:)/gi;
-
 export default {
   name: "extend-for-assign",
 
@@ -600,53 +592,13 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("activity", {
+      api.registerCommandCenterUserLink("activity", {
         name: "activity-assigned",
         route: "userActivity.assigned",
         label: "discourse_assign.assigned",
         icon: "user-plus",
         displayed: ({ currentUser }) => currentUser?.can_assign_globally,
       });
-
-      const currentUser = container.lookup("service:current-user");
-      if (currentUser?.can_assign_globally) {
-        api.modifyClass(
-          "component:search-advanced-options",
-          (Superclass) =>
-            class extends Superclass {
-              didReceiveAttrs() {
-                super.didReceiveAttrs(...arguments);
-                this.setSearchedTermValue(
-                  "searchedTerms.assigned",
-                  REGEXP_USERNAME_PREFIX
-                );
-              }
-
-              updateSearchTermForAssignedUsername() {
-                const match = this.filterBlocks(REGEXP_USERNAME_PREFIX);
-                const userFilter = this.searchedTerms?.assigned;
-                let searchTerm = this.searchTerm || "";
-                let keyword = "assigned";
-
-                if (userFilter?.length !== 0) {
-                  if (match.length !== 0) {
-                    searchTerm = searchTerm.replace(
-                      match[0],
-                      `${keyword}:${userFilter}`
-                    );
-                  } else {
-                    searchTerm += ` ${keyword}:${userFilter}`;
-                  }
-
-                  this._updateSearchTerm(searchTerm);
-                } else if (match.length !== 0) {
-                  searchTerm = searchTerm.replace(match[0], "");
-                  this._updateSearchTerm(searchTerm);
-                }
-              }
-            }
-        );
-      }
 
       extendTopicModel(api);
       initialize(api);
@@ -665,6 +617,10 @@ export default {
 
       api.addSaveableUserOption("notification_level_when_assigned", {
         page: "tracking",
+      });
+
+      api.addSaveableUserOption("email_level_when_assigned", {
+        page: "emails",
       });
 
       api.addBulkActionButton({

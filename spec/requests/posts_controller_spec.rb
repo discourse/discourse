@@ -3293,25 +3293,43 @@ RSpec.describe PostsController do
       context "when topic is in slow mode" do
         fab!(:slow_topic) { Fabricate(:topic, slow_mode_seconds: 86_400) }
 
-        it "enforces slow mode even when auto_track is false" do
+        it "enforces slow mode cooldown and group restrictions with specific error messages" do
+          freeze_time do
+            post "/posts.json",
+                 params: {
+                   raw: "this is the first reply in slow mode",
+                   topic_id: slow_topic.id,
+                   auto_track: false,
+                 }
+
+            expect(response.status).to eq(200)
+
+            post "/posts.json",
+                 params: {
+                   raw: "this is the second reply in slow mode bypassing",
+                   topic_id: slow_topic.id,
+                   auto_track: false,
+                 }
+
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(
+              I18n.t(:slow_mode_enabled, time: RateLimiter.time_left(86_400)),
+            )
+          end
+
+          allowed_group = Fabricate(:group)
+          TopicSlowMode.create!(topic: slow_topic, allowed_group_ids: [allowed_group.id])
+
           post "/posts.json",
                params: {
-                 raw: "this is the first reply in slow mode",
+                 raw: "replying while restricted to another group",
                  topic_id: slow_topic.id,
-                 auto_track: false,
-               }
-
-          expect(response.status).to eq(200)
-
-          post "/posts.json",
-               params: {
-                 raw: "this is the second reply in slow mode bypassing",
-                 topic_id: slow_topic.id,
-                 auto_track: false,
                }
 
           expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to include(I18n.t(:slow_mode_enabled))
+          expect(response.parsed_body["errors"]).to include(
+            I18n.t("slow_mode.restricted_groups", groups: allowed_group.name),
+          )
         end
 
         it "does not create a TopicUser record when auto_track is false" do
@@ -3691,7 +3709,7 @@ RSpec.describe PostsController do
         expect(response.status).to eq(422)
       end
 
-      it "doesn't allow to create topics with featured links if featured links are disabled in settings" do
+      it "reports when featured links are disabled site-wide" do
         SiteSetting.topic_featured_link_enabled = false
         sign_in(user_trust_level_1)
 
@@ -3703,9 +3721,12 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          "Featured links are disabled on this site.",
+        )
       end
 
-      it "doesn't allow to create topics with featured links in the category with forbidden feature links" do
+      it "reports when the category disallows featured links" do
         category = Fabricate(:category, topic_featured_link_allowed: false)
         sign_in(user_trust_level_1)
 
@@ -3718,6 +3739,9 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          "Featured Link is not allowed in this category.",
+        )
       end
     end
 

@@ -244,6 +244,25 @@ export default class AiBotConversations extends Component {
         this.prepareAndSubmitToBot();
         return;
       }
+      // Cancel a plain Enter here rather than only its line break in
+      // beforeinput: WebKit stops wheel scrolling on the topic we open next
+      // if the Enter keydown itself goes through. Safari reports IME-confirming
+      // keydowns as keyCode 229, even after compositionend; beforeinput still
+      // decides those.
+      if (
+        !this.sendOnMetaEnter &&
+        !event.shiftKey &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.isComposing &&
+        event.keyCode !== 229
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.prepareAndSubmitToBot();
+        return;
+      }
       this.shiftHeldOnEnter = event.shiftKey;
     }
   }

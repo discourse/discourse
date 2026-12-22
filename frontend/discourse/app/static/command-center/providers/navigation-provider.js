@@ -1,16 +1,16 @@
 import { setOwner } from "@ember/owner";
 import getURL from "discourse/lib/get-url";
 import CommonCommunitySection from "discourse/lib/sidebar/common/community-section/section";
-import { ADMIN_PANEL, USER_NAV_PANEL } from "discourse/lib/sidebar/panels";
+import { ADMIN_PANEL } from "discourse/lib/sidebar/panels";
 import {
   getCustomCategoryLockIcon,
   getCustomCategorySectionLinkPrefix,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
 import PMTagSectionLink from "discourse/lib/sidebar/user/tags-section/pm-tag-section-link";
-import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
 import { defaultHomepage } from "discourse/lib/utilities";
 import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
+import { collectUserItems } from "discourse/static/command-center/providers/user-navigation";
 import {
   buildTagUrl,
   sanitizeCommandUrl,
@@ -142,7 +142,6 @@ function addPanelLink(link, sectionTitle, router, items) {
   items.push({
     id: `sidebar:${link.name || url}`,
     label: text,
-    subtitle: sectionTitle || undefined,
     icon:
       link.prefixType === "icon" || !link.prefixType
         ? link.prefixValue || "arrow-right"
@@ -156,12 +155,10 @@ function addPanelLink(link, sectionTitle, router, items) {
 
 function collectCoreDiscoveryItems(context) {
   const { currentUser, router, site, siteSettings } = context;
-  const discoverySubtitle = i18n("command_center.subtitles.discovery");
   const items = [
     {
       id: "nav:home",
       label: i18n("home"),
-      subtitle: discoverySubtitle,
       icon: "house",
       url: getURL("/"),
       group: "navigation",
@@ -244,7 +241,6 @@ function collectCoreDiscoveryItems(context) {
     const item = {
       id: `nav:${filterType}`,
       label,
-      subtitle: discoverySubtitle,
       icon: TOP_MENU_ICONS[filterType] || "list",
       url,
       group: "navigation",
@@ -311,9 +307,6 @@ function collectCoreDiscoveryItems(context) {
           items.push({
             id: `nav:extra:${navItem.name || url}`,
             label,
-            subtitle: context.category
-              ? `${discoverySubtitle} · ${context.category.name}`
-              : discoverySubtitle,
             icon: "arrow-right",
             url,
             group: "navigation",
@@ -362,9 +355,6 @@ function collectCoreDiscoveryItems(context) {
           items.push({
             id: `nav:extra:${descriptor.name || url}`,
             label,
-            subtitle: context.category
-              ? `${discoverySubtitle} · ${context.category.name}`
-              : discoverySubtitle,
             icon: "arrow-right",
             url,
             group: "navigation",
@@ -390,7 +380,6 @@ function collectCoreDiscoveryItems(context) {
       items.push({
         id: "nav:tags",
         label: tagsLabel,
-        subtitle: discoverySubtitle,
         icon: "tags",
         url,
         group: "navigation",
@@ -452,7 +441,7 @@ function collectSidebarSectionItems(context) {
 
   const panels = sidebarState?.panels || [];
   for (const panel of panels) {
-    if (panel.key === ADMIN_PANEL || panel.key === USER_NAV_PANEL) {
+    if (panel.key === ADMIN_PANEL) {
       continue;
     }
 
@@ -668,24 +657,7 @@ export const navigationProvider = {
 
     collectCoreDiscoveryItems(context).forEach(addUniqueNav);
     collectSidebarSectionItems(context).forEach(addUniqueNav);
-
-    if (context.currentUser) {
-      for (const link of getUserNavLinksForUser(
-        context.owner,
-        context.currentUser
-      )) {
-        addUniqueNav({
-          id: link.id,
-          label: link.label,
-          subtitle: link.sectionTitle || i18n("command_center.groups.user"),
-          icon: link.icon || "user",
-          url: link.url,
-          group: "user",
-          modes: ["default"],
-          keywords: link.keywords,
-        });
-      }
-    }
+    collectUserItems(context).forEach(addUniqueNav);
 
     return [
       ...navItems,

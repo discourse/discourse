@@ -243,10 +243,11 @@ module("Component | ChatComposerUpload", function (hooks) {
   });
 
   test("image - upload complete uses CDN in preview", async function (assert) {
+    // a CDN host that doesn't resolve fires the img error handler, removing the preview
+    const cdn = window.location.origin;
+
     try {
-      setupURL("//cdn.example.com", "http://test.local", "", {
-        snapshot: true,
-      });
+      setupURL(cdn, "http://test.local", "", { snapshot: true });
 
       this.upload = {
         type: ".png",
@@ -263,7 +264,7 @@ module("Component | ChatComposerUpload", function (hooks) {
 
       assert
         .dom("img.preview-img")
-        .hasAttribute("src", "//cdn.example.com/images/avatar.png");
+        .hasAttribute("src", `${cdn}/images/avatar.png`);
     } finally {
       restoreBaseUri();
     }

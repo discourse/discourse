@@ -4,7 +4,7 @@ require "chunky_png"
 
 Fabricator(:upload) do
   user
-  sha1 { sequence(:sha1) { |n| Digest::SHA1.hexdigest("#{n}#{Process.pid}") } }
+  sha1 { SecureRandom.hex(20) }
   original_filename "logo.png"
   filesize 1234
   width 100

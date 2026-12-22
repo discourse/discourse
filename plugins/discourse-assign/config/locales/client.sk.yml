@@ -87,7 +87,6 @@ sk:
         help: "Priradiť tému sebe"
       assign_mailer:
         never: "Nikdy"
-        different_users: "Iba ak sú priraďovateľ a príjemca rôzni používatelia"
         always: "Vždy"
       reminders_frequency:
         description: "Frekvencia prijímania pripomienok k prideleným témam"

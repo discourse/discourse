@@ -1170,6 +1170,15 @@ RSpec.describe ApplicationController do
       expect(response.body).to eq(I18n.t("user_api_key.invalid_public_key"))
     end
 
+    it "returns an invalid public key error when a private key PEM is supplied" do
+      args[:auth_redirect] = "discourse://auth_redirect"
+      args[:user_api_public_key] = OpenSSL::PKey::RSA.new(2048).to_pem
+
+      get "/latest", params: args
+
+      expect(response.body).to eq(I18n.t("user_api_key.invalid_public_key"))
+    end
+
     it "does not allow invalid auth_redirect" do
       args[:user_api_public_key] = public_key
       get "/latest", params: args
@@ -1936,6 +1945,19 @@ RSpec.describe ApplicationController do
       expect(response.status).to eq(200)
       expect(response.headers["Vary"]).to eq(nil)
     end
+  end
+
+  it "renders RecordInvalid errors in the user's preferred locale" do
+    SiteSetting.allowed_user_locales = "all"
+    sign_in(Fabricate(:admin, locale: "de"))
+
+    post "/admin/customize/watched_words.json", params: { action_key: "block", words: ["a" * 101] }
+
+    expect(response.status).to eq(422)
+    expect(response.parsed_body["error_type"]).to eq("record_invalid")
+    expect(response.parsed_body["errors"].first).to include(
+      I18n.t("errors.messages.too_long", count: 100, locale: :de),
+    )
   end
 
   describe "Discourse-Rate-Limit-Error-Code header" do

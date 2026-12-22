@@ -1,13 +1,10 @@
-/* eslint-disable ember/no-classic-components */
 import Component from "@glimmer/component";
 import { DEBUG } from "@glimmer/env";
 import { cached } from "@glimmer/tracking";
-import ClassicComponent from "@ember/component";
 import { concat } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import curryComponent from "ember-curry-component";
-import PluginConnector from "discourse/components/plugin-connector";
 import { bind } from "discourse/lib/decorators";
 import deprecated from "discourse/lib/deprecated";
 import { helperContext } from "discourse/lib/helpers";
@@ -16,9 +13,6 @@ import {
   connectorsExist,
   renderedConnectorsFor,
 } from "discourse/lib/plugin-connectors";
-
-const ARGS_DEPRECATION_MSG =
-  "PluginOutlet arguments should now be passed using `@outletArgs=` instead of `@args=`";
 
 const DEPRECATION_ONLY_KEYS = ["since", "message", "id", "url", "raiseError"];
 const VALID_POSITIONS = ["before", "after"];
@@ -205,29 +199,6 @@ export function normalizeAlias(alias) {
  * sub-outlet instead, preserving the wrapped content. `position="before"`
  * works the same way for the `__before` sub-outlet.
  *
- * If the original standalone outlet declared a `@connectorTagName` (so that
- * legacy `.hbs` connectors received an automatic wrapper element), preserve
- * that behavior on the alias so existing connectors keep their wrapper:
- *
- * ```handlebars
- * <PluginOutlet
- *   @name="latest-topic-list-item__post-count"
- *   @aliases={{array
- *     (hash
- *       name="above-latest-topic-list-item-post-count"
- *       position="before"
- *       connectorTagName="div"
- *       deprecated=true
- *       since="2026.3.0"
- *     )
- *   }}
- * />
- * ```
- *
- * `connectorTagName` only applies to legacy file-based connectors registered
- * under the aliased name. Modern `.gjs` connectors control their own DOM and
- * ignore it.
- *
  * ### Deprecating an outlet entirely
  *
  * ```handlebars
@@ -285,9 +256,6 @@ export function normalizeAlias(alias) {
  * @property {string} [id] Deprecation ID for silencing (auto-generated if omitted).
  * @property {string} [url] URL with more detail about the deprecation.
  * @property {boolean} [raiseError] Whether to throw instead of warn.
- * @property {string} [connectorTagName] HTML tag for legacy file-based connector
- *   wrapper (e.g. `"div"`, `"span"`). Only relevant for position-targeted aliases
- *   merging standalone outlets that had `@connectorTagName`.
  */
 
 /**
@@ -314,7 +282,6 @@ export function normalizeAlias(alias) {
  *   in this outlet.
  * @property {object} [Args.deprecatedArgs] Args with per-access deprecation
  *   warnings. Build entries with `deprecatedOutletArgument()`.
- * @property {object} [Args.args] Deprecated legacy alias for `outletArgs`.
  *
  * // Aliases & deprecation
  * @property {Array<string|PluginOutletAlias>} [Args.aliases] Alternative outlet
@@ -323,14 +290,6 @@ export function normalizeAlias(alias) {
  * @property {PluginOutletDeprecated} [Args.deprecated] Marks this outlet itself
  *   as deprecated. When set, a deprecation warning is emitted if any connectors
  *   are registered for this outlet.
- *
- * // Legacy file-based connector rendering
- * @property {string} [Args.tagName] HTML tag for the wrapper element rendered
- *   around legacy file-based connectors.
- * @property {string} [Args.connectorTagName] HTML tag for legacy file-based
- *   connector wrappers (e.g. `"div"`, `"span"`).
- * @property {boolean} [Args.defaultGlimmer] When true, file-based connectors
- *   are rendered as template-only Glimmer components (no `this` context).
  *
  * // Optional wrapped content (wrapper outlets)
  * @property {object} Blocks
@@ -345,18 +304,6 @@ export default class PluginOutlet extends Component {
   context = {
     ...helperContext(),
   };
-
-  constructor() {
-    const result = super(...arguments);
-
-    if (this.args.args) {
-      deprecated(`${ARGS_DEPRECATION_MSG} (outlet: ${this.args.name})`, {
-        id: "discourse.plugin-outlet-args",
-      });
-    }
-
-    return result;
-  }
 
   /**
    * Normalized alias entries from @aliases arg.
@@ -420,45 +367,9 @@ export default class PluginOutlet extends Component {
     return result;
   }
 
-  /**
-   * The connector tag name inherited from a position-targeted alias routed
-   * to the `__before` sub-outlet. Preserves the old standalone outlet's
-   * `@connectorTagName` for legacy file-based connectors.
-   *
-   * @returns {string|undefined}
-   */
-  @cached
-  get connectorTagNameForBefore() {
-    for (const alias of this.normalizedAliases) {
-      if (alias.position === "before" && alias.connectorTagName) {
-        return alias.connectorTagName;
-      }
-    }
-    return undefined;
-  }
-
-  /**
-   * The connector tag name inherited from a position-targeted alias routed
-   * to the `__after` sub-outlet. Preserves the old standalone outlet's
-   * `@connectorTagName` for legacy file-based connectors.
-   *
-   * @returns {string|undefined}
-   */
-  @cached
-  get connectorTagNameForAfter() {
-    for (const alias of this.normalizedAliases) {
-      if (alias.position === "after" && alias.connectorTagName) {
-        return alias.connectorTagName;
-      }
-    }
-    return undefined;
-  }
-
-  // Traditionally, pluginOutlets had an argument named 'args'. However, that name is reserved
-  // in recent versions of ember so we need to migrate to outletArgs
   @cached
   get outletArgs() {
-    return this.args.outletArgs || this.args.args || {};
+    return this.args.outletArgs || {};
   }
 
   @cached
@@ -554,25 +465,7 @@ export default class PluginOutlet extends Component {
   }
 
   @bind
-  safeCurryComponent(component, args) {
-    if (component.prototype instanceof ClassicComponent) {
-      for (const arg of Object.keys(args)) {
-        if (component.prototype.hasOwnProperty(arg)) {
-          deprecated(
-            `Unable to set @${arg} on connector for ${this.args.name}, because a property on the component class clashes with the argument name. Resolve the clash, or convert to a glimmer component.`,
-            {
-              id: "discourse.plugin-outlet-classic-args-clash",
-            }
-          );
-
-          // Build a clone of `args`, without the offending key, while preserving getters
-          const descriptors = Object.getOwnPropertyDescriptors(args);
-          delete descriptors[arg];
-          args = Object.defineProperties({}, descriptors);
-        }
-      }
-    }
-
+  curryConnector(component, args) {
     return curryComponent(component, args, getOwner(this));
   }
 
@@ -622,39 +515,20 @@ export default class PluginOutlet extends Component {
       {{~#if (has-block)~}}
         <PluginOutlet
           @aliases={{this.aliasesForBefore}}
-          @connectorTagName={{this.connectorTagNameForBefore}}
           @name={{concat @name "__before"}}
           @outletArgs={{this.outletArgsWithDeprecations}}
         />
       {{~/if~}}
 
       {{~#each (this.getConnectors hasBlock=(has-block)) as |c|~}}
-        {{~#if c.componentClass~}}
-          {{~#let
-            (this.safeCurryComponent
-              c.componentClass this.outletArgsWithDeprecations
-            )
-            as |CurriedComponent|
-          ~}}
-            <CurriedComponent
-              @outletArgs={{this.outletArgsWithDeprecations}}
-            >{{yield}}</CurriedComponent>
-          {{~/let~}}
-        {{~else if @defaultGlimmer~}}
-          <c.templateOnly
+        {{~#let
+          (this.curryConnector c.componentClass this.outletArgsWithDeprecations)
+          as |CurriedComponent|
+        ~}}
+          <CurriedComponent
             @outletArgs={{this.outletArgsWithDeprecations}}
-          >{{yield}}</c.templateOnly>
-        {{~else~}}
-          <PluginConnector
-            class={{c.classicClassNames}}
-            @args={{this.outletArgs}}
-            @connector={{c}}
-            @deprecatedArgs={{@deprecatedArgs}}
-            @layout={{c.template}}
-            @outletArgs={{this.outletArgsWithDeprecations}}
-            @tagName={{or @connectorTagName ""}}
-          >{{yield}}</PluginConnector>
-        {{~/if~}}
+          >{{yield}}</CurriedComponent>
+        {{~/let~}}
       {{~else~}}
         {{yield}}
       {{~/each~}}
@@ -662,7 +536,6 @@ export default class PluginOutlet extends Component {
       {{~#if (has-block)~}}
         <PluginOutlet
           @aliases={{this.aliasesForAfter}}
-          @connectorTagName={{this.connectorTagNameForAfter}}
           @name={{concat @name "__after"}}
           @outletArgs={{this.outletArgsWithDeprecations}}
         />

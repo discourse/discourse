@@ -111,6 +111,13 @@ RSpec.describe Blog::BlogTheme::Pull do
           "locally_modified" => false,
         )
       end
+
+      it "takes the repository's assets" do
+        FileUtils.mkdir_p(File.join(@directory, "assets"))
+        File.binwrite(File.join(@directory, "assets/logo.png"), "image bytes")
+
+        expect(Blog::ThemeAssets.read(result.pulled_theme)).to eq("logo.png" => "image bytes".b)
+      end
     end
   end
 end

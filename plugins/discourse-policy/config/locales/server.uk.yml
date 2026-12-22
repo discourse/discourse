@@ -35,9 +35,3 @@ uk:
       visit_link_to_respond: "%{visit_topic_link} щоб відповісти."
       unsubscribe: "Змініть %{email_preferences_link}, або %{unsubscribe_link} , щоб скасувати підписку."
       your_policy_email_settings: "політика налаштування частоти електронних листів"
-  unsubscribe:
-    policy_emails:
-      select_title: "Налаштуйте частоту сповіщень на:"
-      never: Ніколи
-      when_away: Тільки коли офлайн
-      always: Завжди

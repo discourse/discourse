@@ -4,7 +4,7 @@ module DiscourseAi
   module Discoveries
     class EntryPoint
       def inject_into(plugin)
-        UserUpdater::OPTION_ATTR.push(:ai_ask_ai_default)
+        plugin.register_editable_user_option(:ai_ask_ai_default)
 
         %i[user_option current_user_option].each do |serializer|
           plugin.add_to_serializer(

@@ -70,18 +70,18 @@ import { cloneJSON, deepMerge } from "discourse/lib/object";
 import { resetOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   clearCache as clearOutletCache,
-  resetExtraClasses,
+  resetExtraComponents,
 } from "discourse/lib/plugin-connectors";
 import PreloadStore from "discourse/lib/preload-store";
 import { clearTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
 import { clearTopicFooterDropdowns } from "discourse/lib/register-topic-footer-dropdown";
 import { clearTagsHtmlCallbacks } from "discourse/lib/render-tags";
 import { resetLogSearchLinkClickedCallbacks } from "discourse/lib/search";
+import { resetSelectKitLegacyRenderNotices } from "discourse/lib/select-kit-modify-class-deprecation";
 import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-retired-families";
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
-import { clearAdditionalUserNavSidebarLinks } from "discourse/lib/sidebar/user-nav-sidebar";
 import {
   resetHighestReadCache,
   setTopicList,
@@ -104,6 +104,7 @@ import Site from "discourse/models/site";
 import { clearAddedTrackedTopicProperties } from "discourse/models/topic";
 import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
+import { clearCallbacks as clearSelectKitCallbacks } from "discourse/select-kit/lib/plugin-api";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import {
   noteKeyboardEvidence,
@@ -131,11 +132,13 @@ import { resetHtmlDecorators } from "discourse/ui-kit/d-decorated-html";
 import { clearToolbarCallbacks } from "discourse/ui-kit/d-editor";
 import { resetDragSourcesForTesting } from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { resetPointerDragForTesting } from "discourse/ui-kit/modifiers/d-pointer-drag";
+import { resetSelectTextNotices } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import I18n from "discourse-i18n";
 import { setupDNativeSelectAssertions } from "./d-native-select-assertions.js";
 import { setupFormKitAssertions } from "./form-kit-assertions.js";
 import { setupNotificationsTrackingAssertions } from "./notifications-tracking-assertions.js";
 import { cleanupTemporaryModuleRegistrations } from "./temporary-module-helper.js";
+import { setupDSelectAssertions } from "./ui-kit/select/d-select-assertions.ts";
 
 export function currentUser() {
   return User.create({
@@ -178,7 +181,8 @@ export function loggedInUser() {
 }
 
 export function fakeTime(timeString, timezone = null, advanceTime = false) {
-  let now = moment.tz(timeString, timezone);
+  // Without a zone, read the time in the browser zone like `moment()` does
+  const now = timezone ? moment.tz(timeString, timezone) : moment(timeString);
   return sinon.useFakeTimers({
     now: now.valueOf(),
     shouldAdvanceTime: advanceTime,
@@ -235,7 +239,9 @@ export function testCleanup(app) {
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
   resetDeferredClassModifications();
-  resetExtraClasses();
+  resetSelectKitLegacyRenderNotices();
+  resetSelectTextNotices();
+  resetExtraComponents();
   clearOutletCache();
   clearHTMLCache();
   clearRewrites();
@@ -295,9 +301,9 @@ export function testCleanup(app) {
   clearPopupMenuOptions();
   resetComposerPickerTabs();
   clearAdditionalAdminSidebarSectionLinks();
-  clearAdditionalUserNavSidebarLinks();
   resetAdminPluginConfigNav();
   resetTransformers();
+  clearSelectKitCallbacks();
   rollbackAllPrepends();
   resetRetiredSelectKitRenderNotices();
   clearAboutPageActivities();
@@ -450,6 +456,7 @@ QUnit.assert.containsInstance = function (collection, klass, message) {
 
 setupFormKitAssertions();
 setupDNativeSelectAssertions();
+setupDSelectAssertions();
 setupNotificationsTrackingAssertions();
 
 export async function selectDate(selector, date) {
@@ -458,6 +465,7 @@ export async function selectDate(selector, date) {
   const evt = new Event("input", { bubbles: true, cancelable: false });
   elem.dispatchEvent(evt);
   elem.blur();
+  await settled();
 }
 
 export function query() {

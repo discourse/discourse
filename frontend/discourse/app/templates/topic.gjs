@@ -20,6 +20,7 @@ import SelectedPosts from "discourse/components/selected-posts";
 import SharedDraftControls from "discourse/components/shared-draft-controls";
 import SignupCta from "discourse/components/signup-cta";
 import SlowModeInfo from "discourse/components/slow-mode-info";
+import SlowModeNotice from "discourse/components/slow-mode-notice";
 import TopicAdminMenu from "discourse/components/topic-admin-menu";
 import TopicCategory from "discourse/components/topic-category";
 import TopicContentLanguagePreferences from "discourse/components/topic-content-language-preferences";
@@ -58,8 +59,8 @@ export default <template>
 
   <DiscourseTopic
     @enteredAt={{@controller.enteredAt}}
-    @hasScrolled={{@controller.hasScrolled}}
     @multiSelect={{@controller.multiSelect}}
+    @setHasScrolled={{fn (mut @controller.hasScrolled)}}
     @topic={{@controller.model}}
   >
     <TopicSkipLinks
@@ -162,6 +163,7 @@ export default <template>
             @topic={{@controller.model}}
             @topicCategoryChanged={{nested.topicCategoryChanged}}
             @topicTagsChanged={{nested.topicTagsChanged}}
+            @totalRootCount={{nested.totalRootCount}}
             @unhidePost={{nested.unhidePost}}
             @unlockPost={{nested.unlockPost}}
             @viewFullThread={{nested.viewFullThread}}
@@ -186,7 +188,6 @@ export default <template>
 
           <span>
             <PluginOutlet
-              @connectorTagName="div"
               @name="topic-above-post-stream"
               @outletArgs={{lazyHash
                 model=@controller.model
@@ -297,6 +298,12 @@ export default <template>
               {{/if}}
             </TopicTitle>
 
+            <SlowModeNotice
+              @showTopicSlowModeUpdate={{routeAction "showTopicSlowModeUpdate"}}
+              @topic={{@controller.model}}
+              @user={{@controller.currentUser}}
+            />
+
             {{#if @controller.model.publishedPage}}
               <div class="published-page-notice">
                 <div class="details">
@@ -365,7 +372,7 @@ export default <template>
               </div>
             {{/if}}
 
-            <PluginOutlet @connectorTagName="div" @name="above-timeline" />
+            <PluginOutlet @name="above-timeline" />
 
             <TopicNavigation
               class="topic-navigation"
@@ -375,7 +382,6 @@ export default <template>
               as |info toggleProgressExpansion footerSlot|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation"
                 @outletArgs={{lazyHash
                   topic=@controller.model
@@ -430,7 +436,6 @@ export default <template>
                     @topic={{@controller.model}}
                   >
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="before-topic-progress"
                       @outletArgs={{lazyHash
                         model=@controller.model
@@ -463,7 +468,6 @@ export default <template>
               {{/if}}
 
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation-bottom"
                 @outletArgs={{lazyHash model=@controller.model}}
               />
@@ -478,7 +482,6 @@ export default <template>
             }}
               <div class="topic-footer-presence">
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="topic-footer-presence"
                   @outletArgs={{lazyHash model=@controller.model}}
                 />
@@ -494,7 +497,6 @@ export default <template>
                 <div class="posts-wrapper">
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="topic-above-posts"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -641,6 +643,9 @@ export default <template>
                     {{/if}}
 
                     <SlowModeInfo
+                      @showTopicSlowModeUpdate={{routeAction
+                        "showTopicSlowModeUpdate"
+                      }}
                       @topic={{@controller.model}}
                       @user={{@controller.currentUser}}
                     />
@@ -688,7 +693,6 @@ export default <template>
                 </DConditionalLoadingSpinner>
 
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="topic-area-bottom"
                   @outletArgs={{lazyHash model=@controller.model}}
                 />
@@ -704,7 +708,6 @@ export default <template>
               {{#if @controller.currentUser}}
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="topic-above-footer-buttons"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />
@@ -745,7 +748,6 @@ export default <template>
 
             <span>
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-above-suggested"
                 @outletArgs={{lazyHash model=@controller.model}}
               />

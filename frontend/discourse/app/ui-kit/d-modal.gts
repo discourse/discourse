@@ -41,7 +41,8 @@ export const CLOSE_INITIATED_BY_SWIPE_DOWN = "initiatedBySwipeDown";
 
 /**
  * Controls that do something with Enter of their own: activate, insert a
- * newline, follow a link, open a disclosure or a file picker.
+ * newline, follow a link, open a disclosure or a file picker, or pick a focused
+ * listbox option.
  *
  * Membership is by evidence, not by looking interactive. A plain text input and
  * a `select` both do nothing with Enter outside a form, and a form is matched
@@ -60,6 +61,7 @@ const ENTER_HANDLING_CONTROLS = [
   'input[type="reset"]',
   'input[type="submit"]',
   '[role="button"]',
+  '[role="option"]',
   '[contenteditable]:not([contenteditable="false"])',
 ].join(", ");
 
@@ -232,7 +234,9 @@ export default class DModal extends Component<DModalSignature> {
       }
     };
   });
-  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden);
+  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden, {
+    modal: true,
+  });
   #modalContainerElement?: HTMLElement;
   #lockedScrollY?: number;
   @tracked _wrapperElement?: HTMLElement;
@@ -451,12 +455,12 @@ export default class DModal extends Component<DModalSignature> {
 
     // Prevent keyboard events from leaking to elements behind the modal.
     // Allow events when focus is inside another modal stacked above this one,
-    // or inside a float-kit portal (menu/tooltip) opened from this modal,
+    // or inside a menu, tooltip, or calendar popup opened from this modal,
     // since those render outside the modal DOM.
     if (
       !this._wrapperElement?.contains(document.activeElement) &&
       !document.activeElement?.closest(
-        ".d-modal, .fk-d-menu, .fk-d-menu-modal, .fk-d-tooltip"
+        ".d-modal, .fk-d-menu, .fk-d-menu-modal, .fk-d-tooltip, .pika-single"
       )
     ) {
       event.stopPropagation();
@@ -472,7 +476,13 @@ export default class DModal extends Component<DModalSignature> {
       this.closeModal(CLOSE_INITIATED_BY_ESC);
     }
 
-    if (event.key === "Enter" && this.#shouldTriggerClickOnEnter(event)) {
+    // A modal opened above this one owns Enter. Popups and tooltips don't, since
+    // the shortcut is the modal's own.
+    if (
+      event.key === "Enter" &&
+      this.#escapeLayer.isTopModal(event) &&
+      this.#shouldTriggerClickOnEnter(event)
+    ) {
       // The first primary is the modal's primary action, and stays so whether or
       // not it can currently act. Excluding unavailable ones in the selector
       // instead would not find nothing, it would find the NEXT primary along —
@@ -511,7 +521,9 @@ export default class DModal extends Component<DModalSignature> {
       document.activeElement?.closest("form") ||
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
       document.activeElement?.closest(".select-kit") ||
-      this.#focusedComboboxClaimsEnter()
+      this.#focusedComboboxClaimsEnter() ||
+      // A select's search field handles Enter itself, even with no list to pick from.
+      !!document.activeElement?.closest(".d-select__filter")
     ) {
       return false;
     }
@@ -552,7 +564,7 @@ export default class DModal extends Component<DModalSignature> {
 
   /**
    * The focused field when it drives a rendered listbox through `aria-autocomplete` and
-   * `aria-controls`, or `null`.
+   * `aria-controls`, or a select's search field; otherwise `null`.
    */
   #focusedListField(): HTMLInputElement | null {
     const field = document.activeElement;
@@ -561,6 +573,11 @@ export default class DModal extends Component<DModalSignature> {
       !field.hasAttribute("aria-autocomplete")
     ) {
       return null;
+    }
+    // A select's search with no listbox (one that matched nothing, or is below a minimum
+    // length) still owns its keys.
+    if (field.classList.contains("d-select__filter")) {
+      return field;
     }
 
     const controlsListbox = (field.getAttribute("aria-controls") ?? "")

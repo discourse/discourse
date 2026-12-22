@@ -2,8 +2,10 @@ import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
 import { findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import I18n from "discourse-i18n";
 import { usageRoute } from "discourse/plugins/discourse-ai/discourse/components/ai-llm-usages";
 import AiModelsList, {
   modelTypes,
@@ -21,6 +23,9 @@ module("Integration | Component | AiModelsList", function (hooks) {
     this.owner.register(
       "service:admin-plugin-nav-manager",
       AdminPluginNavManagerStub
+    );
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [] })
     );
   });
 
@@ -131,6 +136,50 @@ module("Integration | Component | AiModelsList", function (hooks) {
     );
   });
 
+  test("matches configured models to descriptions by preset ID and exact model name", async function (assert) {
+    sinon.replace(
+      I18n.translations[I18n.locale].js.discourse_ai.llms,
+      "model_description",
+      {
+        "google-vendor-model-1-0-preview": "Preview model description",
+      }
+    );
+    const provider = "gemini_interactions";
+    const name = "vendor/model-1.0:preview";
+    const llms = {
+      content: [
+        { id: 1, provider, name, display_name: "My model" },
+        {
+          id: 2,
+          provider,
+          name: "vendor-model-1-0-preview",
+          display_name: "Custom model",
+        },
+      ],
+      resultSetMeta: {
+        presets: [{ id: "google", provider, models: [{ name }] }],
+      },
+    };
+    const embeddings = { content: [] };
+
+    await render(
+      <template>
+        <AiModelsList @embeddings={{embeddings}} @llms={{llms}} />
+      </template>
+    );
+
+    assert
+      .dom(`[data-model-id='${name}'] .ai-models-list__description`)
+      .hasText("Preview model description");
+    assert
+      .dom(
+        "[data-model-id='vendor-model-1-0-preview'] .ai-models-list__description"
+      )
+      .doesNotExist(
+        "a similar custom ID does not inherit the preset description"
+      );
+  });
+
   test("lists every model type and filters by type", async function (assert) {
     this.llms = {
       content: [
@@ -217,7 +266,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
       .exists("offers the decision type even without models");
   });
 
-  test("shows the default LLM setting only when filtered to LLMs", async function (assert) {
+  test("hides the default LLM setting only when filtered to another model type", async function (assert) {
     pretender.get("/admin/config/site_settings.json", () =>
       response({
         site_settings: [
@@ -256,6 +305,11 @@ module("Integration | Component | AiModelsList", function (hooks) {
       </template>
     );
 
+    assert.dom(".ai-configure-default-llm").exists("shown for all model types");
+
+    type.value = "embedding";
+    await settled();
+
     assert.dom(".ai-configure-default-llm").doesNotExist();
 
     type.value = "llm";
@@ -289,5 +343,8 @@ module("Integration | Component | AiModelsList", function (hooks) {
     assert
       .dom(".ai-models-list__empty-new-button")
       .exists("offers creation from the empty state");
+    assert
+      .dom(".ai-configure-default-llm")
+      .doesNotExist("hides the default LLM setting with no LLMs to pick");
   });
 });

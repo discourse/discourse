@@ -179,11 +179,17 @@ acceptance("Blog themes", function (needs) {
         "window.demo = true;",
         "JavaScript reaches the draft endpoint"
       );
+      assert.strictEqual(
+        values.get("theme[description]"),
+        "For the spring relaunch",
+        "the description reaches the draft endpoint"
+      );
       draft = { ...draft, revision: 2 };
       return response(draft);
     });
     await visit("/admin/plugins/blog/themes/candidate/edit");
     const form = formKit(".blog-theme-editor__form");
+    await form.field("description").fillIn("For the spring relaunch");
     await form.field("css").fillIn(".blog { font-size: 18px; }");
     await click(".blog-theme-editor__javascript summary");
     await form.field("javascript").fillIn("window.demo = true;");
@@ -367,6 +373,7 @@ acceptance("Blog themes", function (needs) {
           site: { title: "Example blog" },
           article: { title: "Published sample", body_html: "<p>Body</p>" },
           articles: [{ title: "Published sample" }],
+          related_articles: [{ title: "Related sample" }],
           labels: { read_more: "Read more", posted: "Posted %{date}" },
         },
         tags: ["for", "if", "raw"],
@@ -382,8 +389,9 @@ acceptance("Blog themes", function (needs) {
     );
     const view = codeEditorView('[data-name="template_layout"]');
 
-    assert.true(
-      (await typeAndComplete(view, "{{ si", "site")).includes("site"),
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ si", "site"),
+      ["site"],
       "top-level variables"
     );
     await typeAndComplete(view, "{{ content", "content_html");
@@ -402,6 +410,11 @@ acceptance("Blog themes", function (needs) {
       await typeAndComplete(view, "{{ articles.first.", "title"),
       ["title"],
       "list elements resolve through first"
+    );
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ rel", "related_articles"),
+      ["related_articles"],
+      "the articles related to the one on the page"
     );
 
     assert.deepEqual(
@@ -457,6 +470,37 @@ acceptance("Blog themes", function (needs) {
       await codeEditorCompletions(view),
       [],
       "standard Liquid would offer tags the renderer rejects"
+    );
+  });
+
+  test("lists a theme's fonts and images, and previews unsaved changes with them", async function (assert) {
+    draft.assets = ["fonts/body.woff2", "logo.png"];
+    let previewedTheme;
+    pretender.post(
+      "/admin/plugins/blog/theme-authoring/preview.json",
+      (request) => {
+        previewedTheme = new URLSearchParams(request.requestBody).get(
+          "theme_id"
+        );
+        return response({ url: "about:blank#preview" });
+      }
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+
+    assert
+      .dom(".blog-theme-editor__assets li")
+      .exists({ count: 2 }, "each file is listed");
+    assert
+      .dom(".blog-theme-editor__assets li:first-child")
+      .hasText("assets/fonts/body.woff2");
+
+    await click(".blog-theme-editor__preview-draft");
+
+    assert.strictEqual(
+      previewedTheme,
+      "candidate",
+      "the preview names the draft whose files it needs"
     );
   });
 
@@ -899,6 +943,7 @@ acceptance("Blog themes", function (needs) {
         commit: "abc1234",
       },
       locally_modified: true,
+      description: "A candidate for the relaunch.",
     };
     pretender.get("/admin/plugins/blog/themes.json", () =>
       response({ themes: [active, imported], active })
@@ -918,6 +963,16 @@ acceptance("Blog themes", function (needs) {
     assert
       .dom(`.theme-card[data-theme-id="live"] .theme-card__description`)
       .includesText("Draft revision 2", "the card names the saved revision");
+    assert
+      .dom(`.theme-card[data-theme-id="candidate"]`)
+      .includesText(
+        "A candidate for the relaunch.",
+        "a described theme shows its description"
+      )
+      .doesNotIncludeText(
+        "Draft revision",
+        "the description takes the revision's place"
+      );
     await click(
       `.theme-card[data-theme-id="candidate"] .theme-card__footer-menu`
     );
@@ -941,6 +996,23 @@ acceptance("Blog themes", function (needs) {
         draft.preview_url,
         "the saved revision can be previewed without activating it"
       );
+
+    const exportLink = find(
+      '[data-identifier="blog-theme-actions-candidate"] .export'
+    );
+    assert
+      .dom(exportLink)
+      .hasAttribute(
+        "href",
+        "/admin/plugins/blog/themes/candidate/export",
+        "the saved draft can be exported from its card"
+      );
+    const event = { target: exportLink, preventDefault: sinon.spy() };
+    interceptClick(event);
+    assert.false(
+      event.preventDefault.called,
+      "the client router leaves the download to the browser"
+    );
 
     await click(`.theme-card[data-theme-id="live"] .theme-card__footer-menu`);
     assert

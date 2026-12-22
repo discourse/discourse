@@ -3099,8 +3099,6 @@ hu:
       yourself_confirm:
         title: "Elfelejtett címzettet hozzáadni?"
         body: "Jelenleg ez az üzenet csak saját magának lett elküldve."
-      slow_mode:
-        error: "Ez a téma lassú módban van. Nemrég már tett közzé bejegyzést; %{timeLeft} múlva teheti meg újra."
       user_not_seen_in_a_while:
         single: "A személy, akinek üzenetet küldene, <b>%{usernames}</b>, nagyon régóta nem volt itt – %{time_ago}. Előfordulhat, hogy nem kapja meg az üzenetét. Érdemes alternatív módokat keresnie a kapcsolatfelvételre vele: %{usernames}."
         multiple: "A személy, akinek üzenetet küldene, <b>%{usernames}</b>, nagyon régóta nem volt itt – %{time_ago}. Előfordulhat, hogy nem kapja meg az üzenetét. Érdemes alternatív módokat keresnie a kapcsolatfelvételre."
@@ -3651,6 +3649,17 @@ hu:
         one: "%{count} válasz"
         other: "%{count} válasz"
       collapse: "Összecsukás"
+      minimap:
+        aria_value_op: "Eredeti bejegyzés"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiemelt"
+        replies_count:
+          one: "%{count} válasz"
+          other: "%{count} válasz"
+        likes_count:
+          one: "%{count} kedvelés"
+          other: "%{count} kedvelés"
       no_replies: "Még nincsenek hozzászólások."
       deleted_post_placeholder: "[törölve]"
       ignored_post_placeholder: "[figyelmen kívül hagyott]"
@@ -3724,29 +3733,43 @@ hu:
       deleted: "A téma törölve lett"
       slow_mode_update:
         title: "Lassú mód"
-        select: "A felhasználók ennyi időnként csak egyszer tehetnek közzé bejegyzést:"
-        description: "A gyorsan változó vagy vitás témák átgondolt megvitatásának elősegítése érdekében a felhasználóknak várniuk kell, mielőtt újra hozzászólnának ebben a témában."
+        limit_groups_placeholder: "Csoportok kiválasztása…"
         enable: "Engedélyezés"
         update: "Frissítés"
-        enabled_until: "Engedélyezve eddig:"
-        remove: "Letiltás"
-        hours: "Óráig:"
-        minutes: "Percig:"
-        seconds: "Másodpercig:"
+        hours: "óra"
+        minutes: "perc"
         durations:
           10_minutes: "10 percig"
           15_minutes: "15 percig"
           30_minutes: "30 percig"
-          45_minutes: "45 percig"
           1_hour: "1 óráig"
           2_hours: "2 óráig"
           4_hours: "4 óráig"
           8_hours: "8 óráig"
           12_hours: "12 óráig"
           24_hours: "24 óráig"
-          custom: "Egyéni időtartam"
+          custom: "Egyéni"
+        ends_options:
+          later_today: "Ma később"
+          tomorrow: "Holnap"
+          next_week: "Jövő hét"
+          next_month: "Jövő hónap"
       slow_mode_notice:
-        duration: "Kérlek, várj %{duration} a témában tett hozzászólásaid között"
+        edit: "Szerkesztés"
+        ends_on: "Véget ér: %{date}"
+        units:
+          minute:
+            one: "perc"
+            other: "%{count} perc"
+          hour:
+            one: "óra"
+            other: "%{count} óra"
+          hours_label:
+            one: "%{count} óra"
+            other: "%{count} óra"
+          minutes_label:
+            one: "%{count} perc"
+            other: "%{count} perc"
       topic_status_update:
         title: "Téma időzítése"
         save: "Időzítő beállítása"
@@ -4329,15 +4352,8 @@ hu:
           edit_post: "Bejegyzés szerkesztése"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Az előállított kimenet soron belüli megjelenítése kiegészítésekkel és eltávolításokkal"
-            button: "HTML"
-          side_by_side:
-            title: "Az előállított kimenet különbségének egymás melletti megjelenítése"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "A nyers forráskülönbségek egymás melletti megjelenítése"
-            button: "Nyers"
+          content: "Tartalom"
+          raw: "Nyers"
       raw_email:
         displays:
           raw:
@@ -4477,8 +4493,6 @@ hu:
       no_description: "Adjon leírást ehhez a kategóriához."
       change_in_category_topic: "Leírás szerkesztése"
       latest_topics: "Legutóbbi témák"
-      description_expand: "Több megjelenítése"
-      description_collapse: "Kevesebb megjelenítése"
       already_used: "Ezt a színt már egy másik kategória is használja."
       color_palette: "Színpaletta"
       security: "Biztonság"
@@ -5540,6 +5554,8 @@ hu:
       scopes:
         admin: "Adminisztrátor"
       actions:
+        insert_link: "Hivatkozás beszúrása"
+        upload_file: "Fájl feltöltése"
         create_topic: "Új téma"
         color_mode: "Színmód"
         log_out: "Kijelentkezés"
@@ -5549,12 +5565,10 @@ hu:
         tracking_regular: "Átlagos"
         tracking_muted: "Némítás"
       subtitles:
-        discovery: "Felfedezés"
         category: "Kategória"
         tag: "Címke"
         user: "Felhasználó"
         group: "Csoport"
-        topic: "Téma"
         admin_page: "Adminisztrátor"
         admin_theme: "Téma"
         admin_report: "Jelentés"
@@ -6090,9 +6104,6 @@ hu:
             server_settings:
               title: "Kiszolgálóbeállítások"
               header_description: "Konfigurálja a tagjainak küldött e-mailek beállításait"
-            preview_summary:
-              title: "Előnézet összefoglalója"
-              header_description: "Inaktív felhasználóknak küldött összefoglaló e-mailek tartalmának áttekintése"
             advanced_test:
               title: "Speciális teszt"
               header_description: "Tekintse meg, hogyan dolgozza fel a Discourse a kapott e-maileket"
@@ -6144,7 +6155,6 @@ hu:
           header_description: "A bővítmények további funkciókkal bővítik közösségedet. Az alábbiakban mind az előre telepített, mind az egyéni bővítmények listája található."
         api_keys:
           title: "API kulcsok"
-          header_description: "Az API-kulcsok funkció lehetővé teszi a Discourse külső rendszerekkel való biztonságos integrálását és a műveletek automatizálását. A rendszergazdák meghatározott hatókörű kulcsokat hozhatnak létre az erőforrásokhoz és az érzékeny adatokhoz való hozzáférés szabályozására. A hatókör korlátozza a funkcionalitást, és fokozott biztonságot biztosít."
           keywords: "token|hatókör"
         webhooks:
           title: "Webhooks"
@@ -6411,7 +6421,6 @@ hu:
         no_custom_groups: "Új egyéni csoport létrehozása"
       api_keys:
         title: "API kulcsok"
-        description: "Az API-kulcsok funkció lehetővé teszi a Discourse külső rendszerekkel való biztonságos integrálását és a műveletek automatizálását. A rendszergazdák meghatározott hatókörű kulcsokat hozhatnak létre az erőforrásokhoz és az érzékeny adatokhoz való hozzáférés szabályozására. A hatókör korlátozza a funkcionalitást, és fokozott biztonságot biztosít."
         add: "API-kulcs hozzáadása"
         edit: "Szerkesztés"
         save: "Mentés"
@@ -6424,6 +6433,8 @@ hu:
         revoked: "Visszavonva"
         delete: Végleges törlés
         no_api_keys: "Még nem rendelkezik API-kulccsal."
+        ip_access:
+          any: "Bármely"
       api:
         generate_master: "Mester API-kulcs létrehozása"
         none: "Jelenleg nincsenek elérhető API kulcsok."
@@ -6452,6 +6463,9 @@ hu:
         single_user: "Egyetlen felhasználó"
         user_placeholder: Felhasználónév megadása
         description_placeholder: Mire fogják használni ezt a kulcsot?
+        ip:
+          site: "Webhely alapértelmezése"
+          default_label: "Webhely alapértelmezése:"
         save: Mentés
         revoked: Visszavonva
         expires: Lejár
@@ -6462,12 +6476,8 @@ hu:
           never: Soha
           until: "Eddig: %{date}"
         delete: Végleges törlés
-        not_shown_again: Ez a gomb nem jelenik meg újra. A folytatás előtt győződj meg róla, hogy készítettél egy másolatot róla.
         continue: Folytatás
         scopes:
-          description: |
-            Hatókörök használatakor egy API-kulcsot a végpontok egy adott csoportjára korlátozhat.
-            Azt is meghatározhatja, hogy mely paraméterek lesznek megengedettek. Több érték elválasztásához használj vesszőt.
           title: Hatókör
           one_or_more: Legalább egy hatókört ki kell választani.
           granular: Szemcsés
@@ -7246,6 +7256,7 @@ hu:
           footer:
             text: "Lábléc"
             title: "Az oldal alján megjelenítendő alap HTML kódok"
+          email: "E-mail:"
           embedded_scss:
             text: "Ágyazott CSS"
             title: "A CSS-t akkor kell megadni, ha a Discourse megjegyzései egy másik webhelyen vannak beágyazva"
@@ -7418,7 +7429,6 @@ hu:
         settings: "Beállítások"
         templates: "Sablonok"
         templates_title: "E-mail-sablonok"
-        preview_digest: "Előnézet összefoglalója"
         advanced_test:
           title: "Speciális teszt"
           desc: "Tekintse meg, hogyan dolgozza fel a Discourse a kapott e-maileket. Az e-mail helyes feldolgozása érdekében a teljes eredeti e-mailt beillesztése alá."
@@ -7444,7 +7454,10 @@ hu:
         send_test: "Teszt e-mail küldése"
         sent_test: "elküldve!"
         delivery_method: "Szálítási módszer"
-        preview_digest_desc: "Inaktív felhasználóknak küldött összefoglaló e-mailek tartalmának áttekintése."
+        preview_types:
+          digest: "Összefoglaló"
+        preview_default_theme: "Webhely alapértelmezése"
+        preview_subject: "Tárgy"
         refresh: "Frissítés"
         send_digest_label: "Eredmény elküldése:"
         send_digest: "Küldés"
@@ -7454,7 +7467,6 @@ hu:
         text: "szöveges"
         html_preview: "E-mail-tartalom előnézete"
         last_seen_user: "Legutóbb látott felhasználó:"
-        no_result: "Nincsenek összefoglalható találatok."
         reply_key: "Válasz kulcs"
         post_link_with_smtp: "Küldés és SMTP részletek"
         skipped_reason: "Ok kihagyása"
@@ -7532,11 +7544,12 @@ hu:
           details: "Részletek"
           previous_value: "Előző"
           new_value: "Új"
-          show: "Mutat"
           modal_title: "Részletek"
           no_previous: "Nincsen előzőleges érték"
           deleted: "Nincs új érték. A feljegyzés törölve lett"
           filter_date_time: "Dátum és idő szűrése"
+          api_key_allowed_ips_default: "Webhely alapértelmezése"
+          api_key_allowed_ips_none: "Egyik sem"
           actions:
             permanently_delete_post_revisions: "véglegesen törölni a hozzászólás módosításait"
             delete_user: "felhasználó törlése"
@@ -7829,6 +7842,14 @@ hu:
               description: "A beviteli mezők esetében megadhatja a várható bevitel típusát (szöveg|email|dátum|szám|url|tel|szín)."
         preview_modal:
           title: "Sablon megtekintése"
+        tabs:
+          template: "Sablon"
+          translations: "Fordítások"
+        translations:
+          kinds:
+            description: "Leírás"
+          save: "Fordítás mentése"
+          preview: "Előnézet"
         field_placeholders:
           validations: "ide írja az ellenőrzéseket"
           id: "itt adja meg az azonosítót"
@@ -8315,6 +8336,7 @@ hu:
       site_settings:
         title: "Webhely beállítások"
         description: "Konfigurálja a Discourse webhely beállításait a megjelenés, a funkcionalitás és a felhasználói élmény testreszabása érdekében."
+        no_category: "Nincs kategória"
         discard:
           one: "Változás elvetése"
           other: "Változások elvetése"
@@ -8424,6 +8446,8 @@ hu:
           modal_no: "Nem, csak mostantól alkalmazza a változtatást"
         simple_list:
           add_item: "Elem hozzáadása…"
+        ip_address_list:
+          remove_entry: "%{entry} eltávolítás"
         json_schema:
           edit: Szerkesztő indítása
           modal_title: "Szerkesztés: %{name}"

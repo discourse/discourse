@@ -15,6 +15,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import { i18n } from "discourse-i18n";
 
@@ -96,6 +97,66 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
     assert
       .dom(".d-filter-controls__dropdown")
       .doesNotExist("no empty select is rendered");
+  });
+
+  test("a date range shares the drawer and reset with a single dropdown", async function (assert) {
+    const range = tracked({ from: null, to: null });
+    const setRange = (dates) => (range.value = dates);
+    const reset = () => setRange({ from: null, to: null });
+
+    await render(
+      <template>
+        <DFilterControls
+          @additionalFiltersActive={{if
+            (or range.value.from range.value.to)
+            true
+            false
+          }}
+          @dropdownOptions={{SAMPLE_DROPDOWN_OPTIONS}}
+          @filterDropdownsExpanded={{true}}
+          @forceShowDropdownFilterToggle={{true}}
+          @onResetFilters={{reset}}
+        >
+          <:additionalFilters>
+            <DDateTimeInputRange
+              @from={{range.value.from}}
+              @onChange={{setRange}}
+              @showFromTime={{false}}
+              @showToTime={{false}}
+              @to={{range.value.to}}
+            />
+          </:additionalFilters>
+        </DFilterControls>
+      </template>
+    );
+
+    assert
+      .dom(".from .date-picker")
+      .hasAttribute(
+        "aria-label",
+        i18n("dates.from_placeholder"),
+        "labels the start date"
+      );
+    assert
+      .dom(".to .date-picker")
+      .hasAttribute(
+        "aria-label",
+        i18n("dates.to_placeholder"),
+        "labels the end date"
+      );
+    await fillIn(".from .date-picker", "2026-01-01");
+    await click(".d-filter-controls__toggle-filters");
+    assert.dom(".date-picker").doesNotExist("collapses the range");
+    assert.dom(".d-filter-controls__reset").isEnabled("the range is active");
+    await click(".d-filter-controls__toggle-filters");
+    assert.dom(".from .date-picker").hasValue("2026-01-01", "keeps the date");
+
+    await select(".d-filter-controls__dropdown", "feature");
+    await click(".d-filter-controls__reset");
+    assert.dom(".from .date-picker").hasNoValue("clears the range");
+    assert
+      .dom(".d-filter-controls__dropdown")
+      .hasValue("all", "resets the dropdown");
   });
 
   test("renders text filter input", async function (assert) {

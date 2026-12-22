@@ -44,13 +44,18 @@ hu:
             canned_reply:
               label: "Válasz"
     discourse_ai:
+      review_assessment:
+        show_details: "Részletek"
+        action: "Művelet"
+        outcome_spam: "Kéretlen tartalom"
+        outcome_inappropriate: "Nem ideillő"
       review_bulk:
         refresh: "Újratöltés"
-        columns:
-          user: "Felhasználó"
-          reason: "Megjelölt"
-          created: "Létrehozott"
-          status: "Állapot"
+      review_scan:
+        all: "Összes"
+        pagination:
+          previous: "Vissza"
+          next: "Következő"
       copied: "Másolva"
       ai_decoded_transcript:
         arguments: "Paraméterek"
@@ -298,6 +303,8 @@ hu:
         name: "Név"
         description: "Leírás"
         summary: "Összefoglaló"
+        select_credential: "kiválasztás"
+        done: "Kész"
         script: "Parancsfájl"
         save: "Mentés"
         remove_parameter: "Eltávolítás"
@@ -345,6 +352,14 @@ hu:
           tag_name: "Címke neve"
         views:
           list: "Lista"
+        activity:
+          posts: "Bejegyzések"
+          topics: "Témák"
+          neutral: "Semleges"
+          top_topics: "Top témák"
+          participant_posts:
+            one: "%{count} bejegyzés"
+            other: "%{count} bejegyzés"
         hierarchy:
           topics_count:
             one: "%{count} téma"
@@ -421,7 +436,6 @@ hu:
           region: "Régió"
           adaptive_thinking: "Adaptív gondolkodás engedélyezése (Claude 4.6 modellekhez javasolt)"
           enable_thinking: "Gondolkodás engedélyezése (Gemini 2.5 modellek – token-keretet használ)"
-          thinking_level: "Gondolkodási szint (Gemini 3 modellek – a következtetési mélységet szabályozza)"
       related_topics:
         pill: "Kapcsolódó"
       ai_helper:

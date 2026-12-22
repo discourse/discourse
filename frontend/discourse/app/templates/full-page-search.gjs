@@ -31,7 +31,6 @@ export default <template>
 
   <section class="search-container">
     <PluginOutlet
-      @connectorTagName="div"
       @name="full-page-search-above-search-header"
       @outletArgs={{lazyHash searchTerm=@controller.searchTerm}}
     />
@@ -156,7 +155,6 @@ export default <template>
 
     <div class="search-advanced">
       <PluginOutlet
-        @connectorTagName="div"
         @name="full-page-search-below-search-header"
         @outletArgs={{lazyHash
           search=@controller.searchTerm
@@ -235,7 +233,6 @@ export default <template>
       </div>
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="full-page-search-below-search-info"
         @outletArgs={{lazyHash search=@controller.searchTerm}}
       />
@@ -259,7 +256,6 @@ export default <template>
               )
             }}
               <PluginOutlet
-                @connectorTagName="div"
                 @name="full-page-search-before-results"
                 @outletArgs={{lazyHash
                   model=@controller.model

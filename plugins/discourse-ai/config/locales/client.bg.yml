@@ -43,12 +43,18 @@ bg:
               label: "Отговорете"
     discourse_ai:
       title: "ИИ"
+      review_assessment:
+        show_details: "Подробности"
+        action: "Действия"
+        outcome_spam: "Спам"
+        outcome_inappropriate: "Неприлично"
       review_bulk:
         refresh: "Обнови"
-        columns:
-          user: "Потребител"
-          created: "Създадени"
-          status: "Статус"
+      review_scan:
+        all: "Всички"
+        pagination:
+          previous: "Предишни"
+          next: "Напред"
       copied: "Копирано"
       ai_decoded_transcript:
         type: "Тип"
@@ -254,6 +260,8 @@ bg:
         name: "Име"
         description: "Описание"
         summary: "Сумарно"
+        select_credential: "избери"
+        done: "Готово"
         save: "Запази"
         remove_parameter: "Премахване"
         parameter_required: "Задъжителни"
@@ -296,6 +304,13 @@ bg:
           primary: "Основен"
           relevance: "Приложимост"
         primary_badge: "Основен"
+        activity:
+          posts: "Публикации"
+          topics: "Теми"
+          top_topics: "Най-добри теми"
+          participant_posts:
+            one: "%{count} публикация"
+            other: "%{count} публикации"
         hierarchy:
           topics_count:
             one: "%{count} тема"

@@ -17,12 +17,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
   CHANNEL_PARAMETERS = [{ key: "identifier", regex: '^[@#]?\S*$', unique: true }]
   ADDITIONAL_SITE_SETTINGS_REQUIRED = true
 
-  require_dependency "topic"
-  ::Topic.register_custom_field_type(
-    DiscourseChatIntegration::Provider::SlackProvider::THREAD_LEGACY,
-    :string,
-  )
-
   def self.setup(current_user, provider_site_settings = {})
     token = provider_site_settings[:chat_integration_slack_access_token].to_s.strip
     webhook_url = provider_site_settings[:chat_integration_slack_outbound_webhook_url].to_s.strip
@@ -92,7 +86,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
 
   def self.verify_slack_access_token!(token)
     http = slack_api_http
-    req = Net::HTTP::Post.new(URI("https://slack.com/api/auth.test"))
+    req = FinalDestination::HTTP::Post.new(URI("https://slack.com/api/auth.test"))
     req.set_form_data(token: token)
     response = http.request(req)
 
@@ -272,7 +266,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
     # <!--SLACK_CHANNEL_ID=#{@channel_id};SLACK_TS=#{@requested_thread_ts}-->
     slack_thread_regex = /<!--SLACK_CHANNEL_ID=([^;.]+);SLACK_TS=([0-9]{10}.[0-9]{6})-->/
 
-    req = Net::HTTP::Post.new(URI("https://slack.com/api/chat.postMessage"))
+    req = FinalDestination::HTTP::Post.new(URI("https://slack.com/api/chat.postMessage"))
 
     data = {
       token: SiteSetting.chat_integration_slack_access_token,
@@ -337,7 +331,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
     http = FinalDestination::HTTP.new("hooks.slack.com", 443)
     http.use_ssl = true
     req =
-      Net::HTTP::Post.new(
+      FinalDestination::HTTP::Post.new(
         URI(SiteSetting.chat_integration_slack_outbound_webhook_url),
         "Content-Type" => "application/json",
       )
@@ -376,7 +370,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
   def self.slack_api_http
     http = FinalDestination::HTTP.new("slack.com", 443)
     http.use_ssl = true
-    http.read_timeout = 5 # seconds
     http
   end
 
@@ -401,7 +394,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
   def self.replace_placehoders(content, context)
     if context["topic"] && content.include?("${TOPIC}")
       topic = context["topic"]
-      content = content.gsub("${TOPIC}", topic.title)
+      content = content.gsub("${TOPIC}") { topic.title }
     end
 
     if content.include?("${REMOVED_TAGS}")
@@ -409,7 +402,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
         raise StandardError.new "No tags but content includes reference."
       end
       removed_tags_names = create_tag_list(context["removed_tags"])
-      content = content.gsub("${REMOVED_TAGS}", removed_tags_names)
+      content = content.gsub("${REMOVED_TAGS}") { removed_tags_names }
     end
 
     if content.include?("${ADDED_TAGS}")
@@ -417,7 +410,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
         raise StandardError.new "No tags but content includes reference."
       end
       added_tags_names = create_tag_list(context["added_tags"])
-      content = content.gsub("${ADDED_TAGS}", added_tags_names)
+      content = content.gsub("${ADDED_TAGS}") { added_tags_names }
     end
 
     if content.include?("${ADDED_AND_REMOVED}")
@@ -443,10 +436,10 @@ module DiscourseChatIntegration::Provider::SlackProvider
           )
         end
 
-      content = content.gsub("${ADDED_AND_REMOVED}", text)
+      content = content.gsub("${ADDED_AND_REMOVED}") { text }
     end
 
-    content = content.gsub("${URL}", url) if content.include?("${URL}")
+    content = content.gsub("${URL}") { url } if content.include?("${URL}")
 
     content
   end

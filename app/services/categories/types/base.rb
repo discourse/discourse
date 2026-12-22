@@ -329,7 +329,7 @@ module Categories
         end
 
         # Also used as an extension point to add additional keys/values to
-        # the metadata hash returned by +metadata+, mostly for Discourse hosting.
+        # the hashes returned by +summary+ and +metadata+, mostly for Discourse hosting.
         def additional_metadata
           {}
         end
@@ -398,8 +398,9 @@ module Categories
           )
         end
 
-        # Used when serializing the category configuration schema to the client.
-        def metadata(guardian: nil, overridden_site_settings: nil)
+        # Describes the type without its configuration schema, which is expensive
+        # to resolve and only needed when creating or editing a category.
+        def summary(guardian: nil)
           name = I18n.t("category_types.#{type_id}.name", default: type_id.to_s.titleize)
           result = {
             id: type_id,
@@ -410,7 +411,6 @@ module Categories
             svg_icon:,
             available: available?,
             visible: visible?,
-            configuration_schema: resolved_configuration_schema(overridden_site_settings:),
           }
           if enables_plugin?
             result[:required_plugin] = Categories::TypeRegistry.plugin_display_name(type_id)
@@ -420,6 +420,13 @@ module Categories
             end
           end
           result.merge(additional_metadata)
+        end
+
+        # Used when serializing the category configuration schema to the client.
+        def metadata(guardian: nil, overridden_site_settings: nil)
+          summary(guardian:).merge(
+            configuration_schema: resolved_configuration_schema(overridden_site_settings:),
+          )
         end
 
         def most_recently_active_admin

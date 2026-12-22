@@ -159,6 +159,111 @@ RSpec.describe UserUpdater do
       ).to eq(1)
     end
 
+    it "ignores synonyms of hidden or inaccessible category tags when updating watched tags" do
+      staff_tag = Fabricate(:tag, name: "pref-secret-staff")
+      staff_syn = Fabricate(:tag, name: "pref-staff-alias", target_tag: staff_tag)
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [staff_tag])
+
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      cat_tag = Fabricate(:tag, name: "pref-secret-cat")
+      cat_syn = Fabricate(:tag, name: "pref-cat-alias", target_tag: cat_tag)
+      CategoryTag.create!(category: private_category, tag: cat_tag)
+
+      existing_hidden = Fabricate(:tag, name: "pref-existing-hidden")
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [existing_hidden])
+      TagUser.create!(
+        user: user,
+        tag: existing_hidden,
+        notification_level: TagUser.notification_levels[:watching],
+      )
+
+      UserUpdater.new(user, user).update(
+        watched_tags: "#{tag.name},#{staff_syn.name},#{cat_syn.name}",
+      )
+
+      expect(TagUser.where(user: user).pluck(:tag_id)).to contain_exactly(
+        tag.id,
+        existing_hidden.id,
+      )
+      expect(TagUser.notification_levels_for(user).keys).to contain_exactly(tag.id)
+    end
+
+    describe "preference list bounds" do
+      it "rejects every list attribute exceeding MAX_LIST_SIZE" do
+        oversized_count = UserUpdater::MAX_LIST_SIZE + 1
+
+        UserUpdater::LIST_ATTR.each do |attr|
+          value =
+            if UserUpdater::ARRAY_LIST_ATTR.include?(attr)
+              Array.new(oversized_count) { |index| index + 1 }
+            else
+              Array.new(oversized_count) { |index| "item#{index}" }.join(",")
+            end
+
+          expect { UserUpdater.new(user, user).update(attr => value) }.to raise_error(
+            Discourse::InvalidParameters,
+          ),
+          "#{attr} was not rejected"
+        end
+      end
+
+      it "rejects a string list exceeding MAX_LIST_BYTES without querying tags" do
+        SiteSetting.tagging_enabled = true
+        value = "a" * (UserUpdater::MAX_LIST_BYTES + 1)
+
+        queries =
+          track_sql_queries do
+            expect { UserUpdater.new(user, user).update(watched_tags: value) }.to raise_error(
+              Discourse::InvalidParameters,
+            )
+          end
+
+        expect(queries.select { |sql| sql.include?("lower(tags.name) IN") }).to be_empty
+        expect(TagUser.where(user_id: user.id)).to be_empty
+      end
+
+      it "rejects an array list whose total bytes exceed MAX_LIST_BYTES" do
+        oversized = Array.new(2) { "a" * (UserUpdater::MAX_LIST_BYTES / 2 + 1) }
+
+        expect { UserUpdater.new(user, user).update(sidebar_tag_names: oversized) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
+
+      it "clears seen_popups for a form-encoded empty string" do
+        user.user_option.update!(seen_popups: [1, 2])
+
+        expect(UserUpdater.new(user, user).update(seen_popups: "")).to eq(true)
+        expect(user.user_option.reload.seen_popups).to eq([])
+      end
+
+      it "rejects a non-empty string for seen_popups" do
+        expect { UserUpdater.new(user, user).update(seen_popups: "1,2") }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
+
+      it "rejects mismatched list container types" do
+        expect { UserUpdater.new(user, user).update(theme_ids: "1,2") }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+        expect { UserUpdater.new(user, user).update(muted_usernames: ["a"]) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
+
+      it "rejects array lists with non-scalar or invalid UTF-8 elements" do
+        expect { UserUpdater.new(user, user).update(watched_category_ids: [[1]]) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+        expect {
+          UserUpdater.new(user, user).update(
+            sidebar_tag_names: ["\xFF".dup.force_encoding("UTF-8")],
+          )
+        }.to raise_error(Discourse::InvalidParameters)
+      end
+    end
+
     context "with a staged user" do
       let(:staged_user) { Fabricate(:staged) }
 

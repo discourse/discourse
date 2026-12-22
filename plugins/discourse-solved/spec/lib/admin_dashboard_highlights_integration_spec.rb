@@ -18,7 +18,7 @@ describe AdminDashboardHighlights do
 
     it "includes the KPI when at least one category supports accepted answers" do
       category = Fabricate(:category)
-      category.custom_fields[DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD] = "true"
+      category.enable_accepted_answers = true
       category.save!
 
       result = AdminDashboardHighlights.build(start_date: "2026-04-01", end_date: "2026-04-28")
@@ -34,7 +34,7 @@ describe AdminDashboardHighlights do
 
     it "omits the KPI even if a category enables accepted answers" do
       category = Fabricate(:category)
-      category.custom_fields[DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD] = "true"
+      category.enable_accepted_answers = true
       category.save!
 
       result = AdminDashboardHighlights.build(start_date: "2026-04-01", end_date: "2026-04-28")

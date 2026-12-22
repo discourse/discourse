@@ -68,7 +68,6 @@ gem "aws-sdk-sns", require: false
 gem "aws-sdk-sts", require: false
 gem "aws-sdk-mediaconvert", require: false
 gem "aws-sdk-bedrockruntime", require: false
-gem "excon"
 gem "unf", require: false
 
 gem "email_reply_trimmer"
@@ -194,7 +193,7 @@ gem "htmlentities", require: false
 #  If you want to amend mini profiler to do the monkey patches in the railties
 #  we are open to it. by deferring require to the initializer we can configure discourse installs without it
 
-gem "rack-mini-profiler", require: ["enable_rails_patches"]
+gem "rack-mini-profiler", ">= 6.0.0.pre6", require: ["enable_rails_patches"]
 
 gem "pitchfork", require: false
 

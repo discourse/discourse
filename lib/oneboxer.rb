@@ -743,7 +743,6 @@ module Oneboxer
       force_get_hosts: force_get_hosts,
       force_custom_user_agent_hosts: force_custom_user_agent_hosts,
       preserve_fragment_url_hosts: preserve_fragment_url_hosts,
-      timeout: 5,
       headers: {
         "Accept-Language" => accept_language,
       },

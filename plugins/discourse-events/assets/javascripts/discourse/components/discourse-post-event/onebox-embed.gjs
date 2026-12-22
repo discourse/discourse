@@ -3,7 +3,12 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import { optionalRequire } from "discourse/lib/utilities";
+import LazyVideo from "discourse/plugins/discourse-lazy-videos/discourse/components/lazy-video" with {
+  discourseImport: "optional",
+};
+import getVideoAttributes from "discourse/plugins/discourse-lazy-videos/lib/lazy-video-attributes" with {
+  discourseImport: "optional",
+};
 
 // Renders a server-cooked onebox inside the event card. For supported video
 // providers we hand the resolved attributes to lazy-videos' LazyVideo component
@@ -12,19 +17,12 @@ import { optionalRequire } from "discourse/lib/utilities";
 export default class DiscoursePostEventOneboxEmbed extends Component {
   @service siteSettings;
 
-  // Resolved at runtime: lazy-videos may not be installed, and resolving at
-  // module load can return false before the plugin's modules are registered.
   get lazyVideo() {
-    return optionalRequire(
-      "discourse/plugins/discourse-lazy-videos/discourse/components/lazy-video"
-    );
+    return LazyVideo;
   }
 
   get videoAttributes() {
     const html = this.args.html;
-    const getVideoAttributes = optionalRequire(
-      "discourse/plugins/discourse-lazy-videos/lib/lazy-video-attributes"
-    );
     if (!html || !getVideoAttributes || !this.lazyVideo) {
       return null;
     }

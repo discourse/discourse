@@ -8,7 +8,6 @@ module Live
     # being slow or down must never fail the Discourse request that triggered
     # the call, and mesh rooms must make zero HTTP requests.
     class RoomServiceClient
-      TIMEOUT_SECONDS = 2
       HUMAN_IDENTITY = /\A[1-9]\d*\z/
 
       class << self
@@ -224,13 +223,7 @@ module Live
         end
 
         def post(method, body, grants)
-          Twirp.post(
-            service: "RoomService",
-            method: method,
-            body: body,
-            grants: grants,
-            timeout: TIMEOUT_SECONDS,
-          )
+          Twirp.post(service: "RoomService", method: method, body: body, grants: grants, timeout: 2)
         end
       end
     end
