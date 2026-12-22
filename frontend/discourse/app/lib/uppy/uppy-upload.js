@@ -90,6 +90,12 @@ function validateConfig(config) {
   }
 }
 
+const AUDIO_META_FIELDS = [
+  "audio_duration_ms",
+  "audio_waveform",
+  "audio_waveform_version",
+];
+
 export default class UppyUpload {
   @service dialog;
   @service messageBus;
@@ -231,7 +237,17 @@ export default class UppyUpload {
               count: this.allowMultipleFiles ? maxFiles : 1,
             })
           );
-          this.#reset();
+          if (this.inProgressUploads.length) {
+            const activeIds = new Set(
+              this.inProgressUploads.map((upload) => upload.id)
+            );
+            const pendingIds = Object.keys(files).filter(
+              (id) => !activeIds.has(id) && !files[id].progress.uploadStarted
+            );
+            this.uppyWrapper.uppyInstance.removeFiles(pendingIds);
+          } else {
+            this.#reset();
+          }
           return false;
         }
 
@@ -284,8 +300,15 @@ export default class UppyUpload {
     this.uppyWrapper.uppyInstance.on("upload-success", (file, response) => {
       if (this.#usingS3Uploads) {
         Object.assign(this, { uploading: false, processing: true });
+        const pending = this.inProgressUploads.find(
+          (upload) => upload.id === file.id
+        );
         this.#completeExternalUpload(file)
           .then((completeResponse) => {
+            if (!this.inProgressUploads.includes(pending)) {
+              return;
+            }
+            this.clearBufferedUploadError(file.data);
             this.#removeInProgressUpload(file.id);
             this.appEvents.trigger(
               `upload-mixin:${this.config.id}:upload-success`,
@@ -293,7 +316,8 @@ export default class UppyUpload {
               completeResponse
             );
             this.config.uploadDone(
-              deepMerge(completeResponse, { file_name: file.name })
+              deepMerge(completeResponse, { file_name: file.name }),
+              file
             );
 
             this.#triggerInProgressUploadsEvent();
@@ -302,12 +326,16 @@ export default class UppyUpload {
             }
           })
           .catch((errResponse) => {
+            if (!this.inProgressUploads.includes(pending)) {
+              return;
+            }
             this.#removeInProgressUpload(file.id);
-            this.#bufferUploadError(errResponse, file.name);
+            this.#bufferUploadError(errResponse, file.name, file.data);
 
             this.#finishBatch();
           });
       } else {
+        this.clearBufferedUploadError(file.data);
         this.#removeInProgressUpload(file.id);
         const upload = response?.body || {};
         this.appEvents.trigger(
@@ -315,7 +343,10 @@ export default class UppyUpload {
           file.name,
           upload
         );
-        this.config.uploadDone(deepMerge(upload, { file_name: file.name }));
+        this.config.uploadDone(
+          deepMerge(upload, { file_name: file.name }),
+          file
+        );
 
         this.#triggerInProgressUploadsEvent();
         if (this.inProgressUploads.length === 0) {
@@ -328,7 +359,12 @@ export default class UppyUpload {
       "upload-error",
       (file, error, response) => {
         this.#removeInProgressUpload(file.id);
-        this.#bufferUploadError(response || error, file.name);
+        // Removing a failed file can abort its XHR before the batch displays the error.
+        const failure =
+          response?.status === 422 && response.responseText
+            ? { status: response.status, responseText: response.responseText }
+            : response || error;
+        this.#bufferUploadError(failure, file.name, file.data);
 
         this.#finishBatch();
       }
@@ -446,7 +482,9 @@ export default class UppyUpload {
 
   @bind
   cancelSingleUpload(data) {
-    if (this.uppyWrapper.uppyInstance.getFile(data.fileId)) {
+    const file = this.uppyWrapper.uppyInstance.getFile(data.fileId);
+    if (file) {
+      this.clearBufferedUploadError(file.data);
       this.uppyWrapper.uppyInstance.removeFile(data.fileId);
       this.appEvents.trigger(
         `upload-mixin:${this.config.id}:upload-cancelled`,
@@ -479,6 +517,9 @@ export default class UppyUpload {
     files = Array.isArray(files) ? files : [files];
 
     try {
+      const existingFileIds = new Set(
+        this.uppyWrapper.uppyInstance.getFiles().map((file) => file.id)
+      );
       this.uppyWrapper.uppyInstance.addFiles(
         files.map((file) => {
           return {
@@ -486,15 +527,30 @@ export default class UppyUpload {
             name: file.name,
             type: file.type,
             data: file,
-            meta: { pasted: opts.pasted },
+            meta: deepMerge({ pasted: opts.pasted }, opts.meta),
           };
         })
       );
+      return this.uppyWrapper.uppyInstance
+        .getFiles()
+        .filter((file) => !existingFileIds.has(file.id))
+        .map((file) => file.id);
     } catch (err) {
       warn(`error adding files to uppy: ${err}`, {
         id: "discourse.upload.uppy-add-files-error",
       });
+      return [];
     }
+  }
+
+  clearBufferedUploadError(fileData) {
+    if (!fileData) {
+      return;
+    }
+
+    this.#bufferedUploadErrors = this.#bufferedUploadErrors.filter(
+      (entry) => entry.fileData !== fileData
+    );
   }
 
   #triggerInProgressUploadsEvent() {
@@ -596,13 +652,19 @@ export default class UppyUpload {
       type: "POST",
       data: deepMerge(
         { unique_identifier: file.meta.uniqueUploadIdentifier },
-        this.#resolvedAdditionalParams
+        this.#resolvedAdditionalParams,
+        Object.fromEntries(
+          AUDIO_META_FIELDS.filter((key) => file.meta[key] != null).map(
+            (key) => [key, file.meta[key]]
+          )
+        )
       ),
     });
   }
 
-  #bufferUploadError(data, fileName) {
-    this.#bufferedUploadErrors.push({ data, fileName });
+  #bufferUploadError(data, fileName, fileData) {
+    this.clearBufferedUploadError(fileData);
+    this.#bufferedUploadErrors.push({ data, fileName, fileData });
   }
 
   #finishBatch() {

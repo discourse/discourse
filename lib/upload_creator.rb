@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "base64"
 require "fastimage"
 
 class UploadCreator
@@ -157,7 +158,7 @@ class UploadCreator
 
         # return the previous upload if any
         if @upload
-          add_metadata!
+          add_metadata!(include_audio: false)
           UserUpload.find_or_create_by!(user_id: user_id, upload_id: @upload.id) if user_id
           return @upload
         end
@@ -539,7 +540,7 @@ class UploadCreator
       "//*[#{ALLOWED_SVG_ELEMENTS.map { |e| "name()!='#{e}'" }.join(" and ")}]"
   end
 
-  def add_metadata!
+  def add_metadata!(include_audio: true)
     @upload.for_private_message = true if @opts[:for_private_message]
     @upload.for_group_message = true if @opts[:for_group_message]
     @upload.for_theme = true if @opts[:for_theme]
@@ -547,6 +548,32 @@ class UploadCreator
     @upload.for_site_setting = true if @opts[:for_site_setting]
     @upload.site_setting_name = @opts[:site_setting_name] if @opts[:site_setting_name]
     @upload.for_gravatar = true if @opts[:for_gravatar]
+    add_audio_metadata! if include_audio
+  end
+
+  def add_audio_metadata!
+    return if !FileHelper.is_supported_audio?(@upload.original_filename)
+
+    duration, waveform, version =
+      @opts.values_at(:audio_duration_ms, :audio_waveform, :audio_waveform_version)
+    return if [duration, waveform, version].all?(&:blank?)
+
+    expected_waveform_length = ((Upload::AUDIO_WAVEFORM_SAMPLES + 2) / 3) * 4
+
+    if !duration.to_s.match?(/\A[1-9]\d{0,8}\z/) ||
+         (version.present? && version.to_s != Upload::AUDIO_WAVEFORM_VERSION.to_s) ||
+         (
+           waveform.present? &&
+             (!waveform.is_a?(String) || waveform.bytesize != expected_waveform_length)
+         )
+      return @upload.errors.add(:audio_waveform, :invalid)
+    end
+
+    @upload.audio_duration_ms = duration.to_i
+    @upload.audio_waveform_version = Upload::AUDIO_WAVEFORM_VERSION if version.present?
+    @upload.audio_waveform = Base64.strict_decode64(waveform) if waveform.present?
+  rescue ArgumentError
+    @upload.errors.add(:audio_waveform, :invalid)
   end
 
   private

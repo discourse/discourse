@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DMenu from "discourse/float-kit/components/d-menu";
+import { rmsToPercent, sampleRms } from "discourse/lib/audio-input-level";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
@@ -13,7 +14,6 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { NOISE_SUPPRESSION_MODES } from "../../lib/live/audio-processing.js";
-import { rmsToPercent, sampleRms } from "../../lib/live/input-gate.js";
 import {
   applyOutputDevice,
   audioConstraints,

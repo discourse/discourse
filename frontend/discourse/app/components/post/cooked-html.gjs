@@ -10,6 +10,7 @@ import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { makeArray } from "discourse/lib/helpers";
 import decorateLinkCounts from "discourse/lib/post-cooked-html-decorators/link-counts";
 import decorateLocalizedOneboxes from "discourse/lib/post-cooked-html-decorators/localized-oneboxes";
+import decorateMediaPlayback from "discourse/lib/post-cooked-html-decorators/media-playback";
 import decorateMentions from "discourse/lib/post-cooked-html-decorators/mentions";
 import decorateQuoteControls from "discourse/lib/post-cooked-html-decorators/quote-controls";
 import decorateQuoteHighlight from "discourse/lib/post-cooked-html-decorators/quote-highlight";
@@ -26,6 +27,7 @@ const detachedDocument = document.implementation.createHTMLDocument("detached");
 
 const POST_COOKED_DECORATORS = [
   decorateStatefulHtmlElements,
+  decorateMediaPlayback,
   decorateLocalizedOneboxes,
   decorateQuoteControls,
   decorateLinkCounts,

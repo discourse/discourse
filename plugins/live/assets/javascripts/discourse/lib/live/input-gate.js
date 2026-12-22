@@ -1,31 +1,13 @@
+import { METER_MAX_RMS, sampleRms } from "discourse/lib/audio-input-level";
+
 const SAMPLE_INTERVAL_MS = 50;
 const RELEASE_HOLD_MS = 400;
 // Pre-rename key, kept so saved preferences survive.
 const THRESHOLD_STORAGE_KEY = "voice_gate_threshold";
 
-// Full scale for the sensitivity slider and the settings meter, in byte
-// time-domain RMS units (speech peaks land mid-range). Because both the
-// meter and the slider map linearly onto this value, a slider value of N
-// sits at N% of the meter — the threshold marker lines up with no extra
-// conversion.
-export const METER_MAX_RMS = 50;
-
+// Shares the meter's full scale so a slider value of N lines up with N% of the meter.
 export function sliderToRms(value) {
   return (Math.max(0, Math.min(100, value)) / 100) * METER_MAX_RMS;
-}
-
-export function rmsToPercent(rms) {
-  return Math.max(0, Math.min(100, (rms / METER_MAX_RMS) * 100));
-}
-
-export function sampleRms(analyser, dataArray) {
-  analyser.getByteTimeDomainData(dataArray);
-  let sum = 0;
-  for (let i = 0; i < dataArray.length; i++) {
-    const deviation = dataArray[i] - 128;
-    sum += deviation * deviation;
-  }
-  return Math.sqrt(sum / dataArray.length);
 }
 
 // A noise gate for the outgoing mic stream: audio only passes while the
