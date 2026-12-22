@@ -200,6 +200,9 @@ class Users::OmniauthCallbacksController < ApplicationController
       begin
         user.save! if @auth_result.apply_user_attributes!
         @auth_result.apply_associated_attributes!
+        if @auth_result.email_valid && @auth_result.email == user.email
+          Invite.complete_private_topic_grants_for(user, email_verified: true)
+        end
       rescue ActiveRecord::RecordInvalid => e
         @auth_result.failed = true
         @auth_result.failed_reason = e.record.errors.full_messages.join(", ")

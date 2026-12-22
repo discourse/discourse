@@ -371,6 +371,41 @@ RSpec.describe EmailLoginCode::Redeem do
       end
     end
 
+    context "when an active DiscourseConnect account has a deferred PM grant" do
+      fab!(:inviter, :admin)
+      fab!(:pm_invite) { Fabricate(:invite, email: "invitee@example.com", invited_by: inviter) }
+      fab!(:topic) { Fabricate(:private_message_topic, user: inviter) }
+      fab!(:invitee) { Fabricate(:active_user, email: pm_invite.email) }
+
+      let(:email) { invitee.email }
+
+      before do
+        Fabricate(:single_sign_on_record, user: invitee, external_email: "other@example.com")
+        Fabricate(
+          :invited_user,
+          invite: pm_invite,
+          user: invitee,
+          private_topic_grants_pending: true,
+        )
+        pm_invite.topics << topic
+      end
+
+      it "completes the deferred PM grant after verifying the invited address" do
+        expect(result).to run_successfully
+        expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(true)
+      end
+
+      context "when the code verifies a secondary address" do
+        let(:email) { Fabricate(:secondary_email, user: invitee).email }
+
+        it "returns the user without completing the grant for the primary address" do
+          expect(result).to run_successfully
+          expect(result[:user]).to eq(invitee)
+          expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(false)
+        end
+      end
+    end
+
     context "when users must be approved" do
       before do
         SiteSetting.must_approve_users = true

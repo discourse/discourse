@@ -64,7 +64,20 @@ class EmailToken < ActiveRecord::Base
       user.create_reviewable if !skip_reviewable
       user.set_automatic_groups
       DiscourseEvent.trigger(:user_confirmed_email, user, scope)
-      Invite.redeem_for_existing_user(user) if scope == EmailToken.scopes[:signup]
+      if scope == EmailToken.scopes[:signup] &&
+           !InviteRedeemer.redemption_in_progress_for?(user.email) &&
+           !InvitedUser.exists?(user_id: user.id)
+        Invite.redeem_for_existing_user(user)
+      elsif scope.in?(
+            [
+              EmailToken.scopes[:signup],
+              EmailToken.scopes[:password_reset],
+              EmailToken.scopes[:email_login],
+            ],
+          )
+        # Password reset invalidates the invite after confirmation, so finish grants here.
+        Invite.complete_private_topic_grants_for(user, email_verified: true)
+      end
 
       user.reload
     end
