@@ -110,27 +110,29 @@ describe Jobs::LocalizeCategories do
     job.execute({ limit: 5 })
   end
 
-  it "skips categories that already have localizations" do
-    localize_all_categories("pt", "zh_CN")
+  it "reaches categories beyond the limit when earlier ones have nothing to translate" do
+    Fabricate(:category)
+    Category.update_all(locale: "en")
+    localize_all_categories("pt_BR", "zh_CN")
+    text_less_category = Fabricate(:category, locale: "en")
+    text_less_category.update_column(:description, "<p></p>")
+    %w[pt_BR zh_CN].each do |locale|
+      Fabricate(:category_localization, category: text_less_category, locale:, description: "")
+    end
+    new_category = Fabricate(:category, locale: "en")
 
-    DiscourseAi::Translation::CategoryLocalizer
-      .expects(:localize)
-      .with(
-        is_a(Category),
-        "pt_BR",
-        has_entries(short_text_llm_model: anything, post_raw_llm_model: anything),
-      )
-      .never
-    DiscourseAi::Translation::CategoryLocalizer
-      .expects(:localize)
-      .with(
-        is_a(Category),
-        "zh_CN",
-        has_entries(short_text_llm_model: anything, post_raw_llm_model: anything),
-      )
-      .never
+    DiscourseAi::Translation::CategoryLocalizer.expects(:localize).with(
+      new_category,
+      "pt_BR",
+      anything,
+    )
+    DiscourseAi::Translation::CategoryLocalizer.expects(:localize).with(
+      new_category,
+      "zh_CN",
+      anything,
+    )
 
-    job.execute({ limit: 10 })
+    job.execute({ limit: 1 })
   end
 
   it "retranslates existing localizations for a requested category" do
@@ -167,7 +169,7 @@ describe Jobs::LocalizeCategories do
 
   it "translates blank descriptions of existing localizations" do
     category = Fabricate(:category, locale: "en", description: "Source description")
-    Fabricate(:category_localization, category:, locale: "pt_BR", name: "Nome", description: "")
+    Fabricate(:category_localization, category:, locale: "pt_BR", name: "Nome", description: "\n")
     Fabricate(
       :category_localization,
       category:,
