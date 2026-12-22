@@ -1,5 +1,6 @@
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AdminSiteTexts from "discourse/admin/components/admin-site-texts";
 import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -62,6 +63,17 @@ module("Integration | Component | AdminSiteTexts", function (hooks) {
     await click("#toggle-outdated");
 
     assert.deepEqual(changes, [{ q: "hello" }, { outdated: true }]);
+  });
+
+  test("a failed search says so", async function (assert) {
+    pretender.get("/admin/customize/site_texts", () => response(500, {}));
+    const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
+    const queryParams = {};
+    await render(
+      <template><AdminSiteTexts @queryParams={{queryParams}} /></template>
+    );
+
+    assert.true(alert.calledOnce);
   });
 
   // parity: site-texts.filter.untranslated

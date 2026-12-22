@@ -88,6 +88,14 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     assert.dom(".admin-all-settings__empty").exists();
   });
 
+  test("says when the settings can't load, not that there are none", async function (assert) {
+    pretender.get("/admin/site_settings.json", () => response(500, {}));
+    await render(<template><AdminAllSettings /></template>);
+
+    assert.dom(".admin-load-error").exists();
+    assert.dom(".admin-all-settings__empty").doesNotExist();
+  });
+
   test("filters from two characters", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 

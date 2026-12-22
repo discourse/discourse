@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import ReseedModal from "discourse/admin/components/modal/reseed";
 import SiteTextSummary from "discourse/admin/components/site-text-summary";
 import SiteTextThemeSelector from "discourse/admin/components/site-text-theme-selector";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
@@ -233,6 +234,9 @@ export default class AdminSiteTexts extends Component {
 
       this.#results.push(this.model.content);
       this.canLoadMore = this.model.extras?.has_more ?? false;
+    } catch (error) {
+      this.canLoadMore = false;
+      popupAjaxError(error);
     } finally {
       if (requestId === this.#searchRequestId && !this.isDestroying) {
         this.searching = false;
