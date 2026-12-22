@@ -559,7 +559,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
             <SupportSection
               @data={{this.data}}
               @endDate={{endDate}}
-              @startDate={{this.startDate}}
+              @startDate={{this.periodStart.value}}
             />
           </template>
         );
