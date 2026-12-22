@@ -186,13 +186,21 @@ export const adminNavProvider = {
   modes: ["default", "admin"],
   priority: 25,
 
-  getItems(_query, context) {
+  getItems(query, context) {
     if (!context?.currentUser?.staff) {
       return [];
     }
 
-    const index = featureIndex(context);
-    return index?.pages ?? [];
+    const pages = featureIndex(context)?.pages ?? [];
+    const term = query
+      ?.trim()
+      .replace(/^[#@>]\s*/, "")
+      .toLowerCase();
+    // A part's heading finds its page before the features under it
+    const isHeading = (heading) => heading?.toLowerCase() === term;
+    return pages.map((page) =>
+      page.headings?.some(isHeading) ? { ...page, prioritized: true } : page
+    );
   },
 };
 

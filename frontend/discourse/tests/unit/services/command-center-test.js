@@ -557,6 +557,10 @@ module("Unit | Service | command-center", function (hooks) {
       "admin:feature:page/login-and-authentication"
     );
     assert.strictEqual(first("Writing"), "admin:feature:page/members");
+    assert.true(
+      first("Search").endsWith("/search"),
+      "a feature's name finds the feature"
+    );
   });
 
   test("orders groups by default, admin-route, and prioritized rules", function (assert) {

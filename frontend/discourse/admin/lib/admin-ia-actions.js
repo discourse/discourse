@@ -102,7 +102,7 @@ export function actionItems(filter, toggles) {
 
 function featurePage(
   id,
-  { label, description, icon, url, keywords, primary, prioritized }
+  { label, description, icon, url, keywords, primary, headings }
 ) {
   return {
     id: `admin:feature:${id}`,
@@ -113,7 +113,7 @@ function featurePage(
     group: "admin",
     modes: ["default", "admin"],
     primaryNav: primary,
-    prioritized,
+    headings,
     keywords: [...keywords, "admin"].filter(Boolean),
   };
 }
@@ -207,18 +207,18 @@ export function featureSearchIndex(user, router) {
     sidebar.find((page) => page.id === adminIaGroupOf(section.id)?.id)?.name ??
     section.name;
 
-  const pages = sidebar.map((page) =>
-    featurePage(`page/${page.id}`, {
+  const pages = sidebar.map((page) => {
+    const headings = (page.parts ?? []).map((part) => part.title);
+    return featurePage(`page/${page.id}`, {
       label: page.name,
       description: page.description,
       icon: page.icon,
       url: getURL(`/admin/features/${page.id}`),
-      keywords: [...(page.parts ?? []).map((p) => p.title), page.name, page.id],
+      keywords: [...headings, page.name, page.id],
+      headings,
       primary: true,
-      // A part's heading finds its page before the features under it.
-      prioritized: true,
-    })
-  );
+    });
+  });
 
   for (const section of visibleAdminIaSections(user)) {
     for (const item of section.items.filter((i) => !i.shortcut)) {
