@@ -44,6 +44,10 @@ RSpec.describe AdminRedirects do
     )
   end
 
+  it "keeps a segment as visited, backslashes included" do
+    expect(described_class.target_for('/admin/users/list/\\0')).to eq('/admin/features/users/\\0')
+  end
+
   it "prefers an exact entry and lets the visited query win over the target's" do
     expect(described_class.target_for("/admin/site_settings/category/all_results")).to eq(
       "/admin/all-settings",

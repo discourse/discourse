@@ -105,7 +105,7 @@ module AdminRedirects
   end
 
   def self.substitute(value, params)
-    params.reduce(value) { |result, (name, actual)| result.gsub(":#{name}", actual) }
+    params.reduce(value) { |result, (name, actual)| result.gsub(":#{name}") { actual } }
   end
 
   # Routes: answer HTML page loads by staff for an old URL with a permanent
