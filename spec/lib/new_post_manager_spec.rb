@@ -558,20 +558,24 @@ RSpec.describe NewPostManager do
       )
     end
 
-    it "rejects enqueueing a topic with a disallowed tag" do
+    it "rejects enqueueing a topic with a disallowed tag without leaking hidden tag names" do
+      other_category = Fabricate(:category)
+      other_category.update!(allowed_tags: [staff_tag.name])
+
       manager =
         NewPostManager.new(
           user,
           raw: "Queued topic body with restricted tag.",
           title: "Queued topic with restricted tag",
           category: category.id,
-          tags: [staff_tag.name],
+          tags: [{ id: staff_tag.id }],
         )
 
       result = manager.enqueue(:needs_approval)
 
       expect(result).not_to be_success
       expect(result.reviewable).not_to be_persisted
+      expect(result.errors.full_messages.join).not_to include(staff_tag.name)
     end
   end
 

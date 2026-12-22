@@ -103,11 +103,12 @@ module DiscourseTagging
 
     def input_names
       return [] if @input.blank?
-      return @input if @input.all?(String)
+      items = Array(@input)
+      return items if items.all?(String)
 
       ids = []
       names = []
-      @input.each do |tag|
+      items.each do |tag|
         if tag.is_a?(String)
           names << tag if tag.present?
         elsif tag.is_a?(Hash) || tag.is_a?(ActionController::Parameters)
