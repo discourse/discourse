@@ -834,7 +834,22 @@ class TopicsFilter
         )
     end
 
+<<<<<<< refs/backport/target
     @scope = apply_custom_filter!(scope: @scope, filter_name: "in", values:)
+=======
+    if values.delete("untagged")
+      @scope =
+        @scope.where.not(
+          DiscourseTagging
+            .visible_topic_tags(@guardian)
+            .where("topic_tags.topic_id = topics.id")
+            .arel
+            .exists,
+        )
+    end
+
+    apply_custom_in_filters!(values)
+>>>>>>> refs/backport/source
 
     if @guardian.authenticated?
       if values.delete("new-topics")
