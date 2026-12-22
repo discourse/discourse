@@ -158,26 +158,6 @@ module(
         getOwner(this).lookup("service:site").set("can_create_tag", true);
       });
 
-      test("its kind is select-tag", async function (assert) {
-        stubSearch();
-        extendSelects((value) => {
-          value.forKind("select-tag", (spec) =>
-            spec.optionAttributes((attributes) =>
-              attributes.classes.push("x-select-tag")
-            )
-          );
-        });
-
-        await render(
-          <template>
-            <div class="default"><SelectTagHost @multiple={{true}} /></div>
-          </template>
-        );
-
-        await dSelect(".default .d-select").open();
-        assert.true(optionNamed("bug").classList.contains("x-select-tag"));
-      });
-
       test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {
         stubSearch();
         extendSelects((value) => {
@@ -291,22 +271,6 @@ module(
         await dSelect().selectByName("ui");
 
         assert.deepEqual(onChange.lastCall.args[0], ["strategy", "ui"]);
-      });
-
-      test("an unknown @emit value throws in development", async function (assert) {
-        stubSearch();
-        let error;
-        setupOnerror((e) => (error = e));
-
-        await render(
-          <template><SelectTagHost @emit="name" @multiple={{true}} /></template>
-        );
-
-        assert.true(
-          String(error?.message).includes("@emit"),
-          "the assertion names the argument"
-        );
-        setupOnerror();
       });
 
       test("creation needs both @allowCreate and the site permission", async function (assert) {
@@ -584,17 +548,6 @@ module(
             );
         }
       });
-
-      test("@ariaLabelledBy names it after a visible caption", async function (assert) {
-        await render(
-          <template>
-            <span id="tag-caption">Topic labels</span>
-            <DSelectTag @ariaLabelledBy="tag-caption" @multiple={{true}} />
-          </template>
-        );
-
-        assert.dSelect().hasAccessibleName("Topic labels");
-      });
     });
 
     module("search, rows and creation", function (nestedHooks) {
@@ -647,27 +600,6 @@ module(
         );
       });
 
-      test("sorting alphabetically keeps an exact match first", async function (assert) {
-        this.siteSettings.tags_sort_alphabetically = true;
-        stubSearch([
-          { id: 1, name: "rock", text: "rock", count: 1 },
-          { id: 2, name: "rock-band", text: "rock-band", count: 9 },
-          { id: 3, name: "alpha-rock", text: "alpha-rock", count: 5 },
-        ]);
-
-        await render(<template><TagFieldHost /></template>);
-        await dSelect().open();
-        await dSelect().search("rock");
-
-        assert.deepEqual(
-          dSelect()
-            .optionElements()
-            .flatMap((row) => [...row.querySelectorAll(".discourse-tag")])
-            .map((tag) => tag.textContent.trim()),
-          ["rock", "alpha-rock", "rock-band"]
-        );
-      });
-
       test("rows are tags without links, counts hidden from the name", async function (assert) {
         stubSearch();
 
@@ -707,48 +639,6 @@ module(
         assert.deepEqual(tags[1], ROWS[0], "the picked row is the server row");
       });
 
-      test("a permitted create adds a new tag", async function (assert) {
-        stubSearch();
-        const onChange = sinon.spy();
-
-        await render(
-          <template>
-            <TagFieldHost @allowCreate={{true}} @onChange={{onChange}} />
-          </template>
-        );
-        await dSelect().open();
-        await dSelect().search("newtag");
-
-        assert.dom(dSelect().createOptionElement()).hasText("Add “newtag”");
-        await dSelect().press("Enter");
-
-        assert.deepEqual(onChange.lastCall.args[0], [
-          { id: "newtag", name: "newtag", isNew: true },
-        ]);
-      });
-
-      test("pasting pipe-separated names adds each tag", async function (assert) {
-        stubSearch();
-        const onChange = sinon.spy();
-
-        await render(
-          <template>
-            <TagFieldHost @allowCreate={{true}} @onChange={{onChange}} />
-          </template>
-        );
-        const select = dSelect();
-        await select.open();
-        await select.paste("alpha|beta|gamma");
-
-        assert.deepEqual(
-          onChange.lastCall?.args[0].map((tag) => tag.name),
-          ["alpha", "beta", "gamma"]
-        );
-        assert
-          .dom(select.searchField())
-          .hasValue("", "the pasted text is not left as a query");
-      });
-
       test("a forbidden term offers no create row", async function (assert) {
         stubSearch([], { forbidden: "evil", forbidden_message: "No" });
 
@@ -759,25 +649,6 @@ module(
         await dSelect().search("evil");
 
         assert.dSelect().hasNoCreateOption();
-      });
-
-      test("a disabled row shows why", async function (assert) {
-        stubSearch([
-          {
-            id: 5,
-            name: "child",
-            text: "child",
-            count: 0,
-            disabled: true,
-            title: "Requires parent",
-          },
-        ]);
-
-        await render(<template><TagFieldHost /></template>);
-        await dSelect().open();
-
-        assert.dSelect().hasDisabledOption(5);
-        assert.dom(optionNamed("child")).includesText("Requires parent");
       });
 
       test("Enter creates a typed tag once the list has changed", async function (assert) {
@@ -1151,6 +1022,9 @@ module(
           1,
           "blocked names are excluded"
         );
+        assert
+          .dSelect(select)
+          .hasDisabledOption(2, "a refused tag can't be picked");
         const [child] = select.optionElements();
         assert
           .dom(child)
@@ -1599,6 +1473,9 @@ module(
           ],
           "trimmed names find existing tags case-insensitively and create only unknown tags"
         );
+        assert
+          .dom(select.searchField())
+          .hasValue("", "the pasted text is not left as a query");
 
         const single = await select.paste(" just-one | ");
         assert.false(

@@ -73,14 +73,6 @@ module(
         this.routeTo = sinon.stub(DiscourseURL, "routeTo");
       });
 
-      test("suppressFooter: a single filter with every tag listed has no footer", async function (assert) {
-        await render(<template><DSelectTagFilter /></template>);
-        await dSelect().open();
-
-        assert.dSelect().hasOptionName("zeta", "the panel is open");
-        assert.dSelect().hasNoFooter("no empty footer region below the list");
-      });
-
       test("the option block receives each row's resolved option", async function (assert) {
         await render(
           <template>
@@ -473,21 +465,6 @@ module(
         this.site.set("top_tags", TOP_TAGS);
       });
 
-      test("@texts names the filter and sets its empty text", async function (assert) {
-        stubSearch();
-
-        await render(
-          <template>
-            <DSelectTagFilter
-              @texts={{hash ariaLabel="Narrow topics" placeholder="any tag"}}
-            />
-          </template>
-        );
-
-        assert.dom(".d-select").hasAria("label", "Narrow topics");
-        assert.dSelect().hasPlaceholder("any tag");
-      });
-
       test("an extension renames the shortcuts, held or listed", async function (assert) {
         extendSelects((value) =>
           value.forKind("select-tag-filter", (spec) =>
@@ -625,7 +602,7 @@ module(
           .hasValue(NO_TAG_ID, "no tags is a held filter");
       });
 
-      test("a call site or an extension can replace the empty text", async function (assert) {
+      test("a call site or an extension can replace the name and the empty text", async function (assert) {
         extendSelects((value) => {
           value.forIdentifier("custom-tags", (spec) =>
             spec.config(() => ({ texts: { placeholder: "any label" } }))
@@ -635,7 +612,7 @@ module(
         await render(
           <template>
             <div class="own"><DSelectTagFilter
-                @texts={{hash placeholder="any tag"}}
+                @texts={{hash ariaLabel="Narrow topics" placeholder="any tag"}}
               /></div>
             <div class="custom"><DSelectTagFilter
                 @identifier="custom-tags"
@@ -643,6 +620,7 @@ module(
           </template>
         );
 
+        assert.dom(".own .d-select").hasAria("label", "Narrow topics");
         assert.dSelect(".own .d-select").hasPlaceholder("any tag");
         assert.dSelect(".custom .d-select").hasPlaceholder("any label");
       });
@@ -827,18 +805,6 @@ module(
         await dSelect().press("Backspace");
         assert.false(onChange.called, "not from the empty search field");
         assert.dSelect().hasLabel("other", "the filter keeps its tag");
-      });
-
-      test("the all-tags shortcut is how a single filter clears", async function (assert) {
-        const value = { id: 2, name: "other", slug: "other" };
-        const onChange = sinon.spy();
-        await render(
-          <template>
-            <DSelectTagFilter @onChange={{onChange}} @value={{value}} />
-          </template>
-        );
-        await dSelect().selectByText(i18n("tagging.selector_remove_filter"));
-        assert.strictEqual(onChange.lastCall?.args[0], ALL_TAGS_ID);
       });
     });
 

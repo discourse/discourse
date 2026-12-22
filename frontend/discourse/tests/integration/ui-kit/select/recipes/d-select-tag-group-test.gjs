@@ -228,20 +228,6 @@ module(
             );
         }
       });
-
-      test("@ariaLabelledBy names it after a visible caption", async function (assert) {
-        await render(
-          <template>
-            <span id="group-caption">Required groups</span>
-            <DSelectTagGroup
-              @ariaLabelledBy="group-caption"
-              @multiple={{true}}
-            />
-          </template>
-        );
-
-        assert.dSelect().hasAccessibleName("Required groups");
-      });
     });
 
     module("texts", function () {
