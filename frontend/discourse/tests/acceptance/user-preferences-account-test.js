@@ -402,15 +402,19 @@ acceptance("User Preferences - Account", function (needs) {
       .doesNotExist("provider choices require the same permission as uploads");
   });
 
-  test("picks a flair with the new select controls", async function (assert) {
+  test("picks a flair, a title and a primary group with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.user_selected_primary_groups = true;
     customUserProps = {
       flair_group_id: null,
+      title: null,
+      primary_group_id: null,
       groups: [
         {
           id: 44,
           name: "ubuntu",
           automatic: false,
+          title: "<b>Ubuntu</b> & friends",
           flair_url: "rocket",
           flair_bg_color: "cc0000",
           flair_color: "ffffff",
@@ -472,6 +476,52 @@ acceptance("User Preferences - Account", function (needs) {
     await click(".save-changes");
 
     assert.strictEqual(savedUserData.flair_group_id, "", "clears the flair");
+
+    const title = dSelect(".pref-title .d-select");
+    const primaryGroup = dSelect(".pref-primary-group .d-select");
+
+    assert
+      .dom(title.combobox())
+      .hasAria("labelledby", "user-title-label")
+      .hasAttribute("placeholder", i18n("user.title.none"));
+    assert
+      .dom(primaryGroup.combobox())
+      .hasAria("labelledby", "user-primary-group-label")
+      .hasAttribute("placeholder", i18n("user.primary_group.none"));
+
+    await title.open();
+    assert
+      .dom(title.optionElement("<b>Ubuntu</b> & friends"))
+      .hasText("<b>Ubuntu</b> & friends", "shows the title as written");
+    await title.select("<b>Ubuntu</b> & friends");
+    await primaryGroup.open();
+    assert
+      .dom(".d-group-option__name", primaryGroup.optionElement(47))
+      .hasText("discourse", "lists groups as the group picker does");
+    await primaryGroup.select(47);
+    await click(".save-changes");
+
+    assert.strictEqual(
+      savedUserData.title,
+      "<b>Ubuntu</b> & friends",
+      "saves the title as written"
+    );
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "47",
+      "saves the primary group"
+    );
+
+    await title.clear();
+    await primaryGroup.clear();
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.title, "", "clears the title");
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "",
+      "clears the primary group"
+    );
   });
 
   test("saves the selected primary group", async function (assert) {
@@ -533,78 +583,6 @@ acceptance("User Preferences - Account", function (needs) {
     assert
       .dom(".pref-title .select-kit-row b")
       .doesNotExist("renders the title's markup as text");
-  });
-
-  test("picks a title and a primary group with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    this.siteSettings.user_selected_primary_groups = true;
-    customUserProps = {
-      title: null,
-      primary_group_id: null,
-      groups: [
-        {
-          id: 44,
-          name: "ubuntu",
-          automatic: false,
-          title: "<b>Ubuntu</b> & friends",
-        },
-        { id: 47, name: "discourse", automatic: false },
-      ],
-    };
-
-    let savedUserData;
-    pretender.put("/u/eviltrout.json", (request) => {
-      savedUserData = parsePostData(request.requestBody);
-      return response({ user: {} });
-    });
-
-    await visit("/u/eviltrout/preferences/account");
-
-    const title = dSelect(".pref-title .d-select");
-    const primaryGroup = dSelect(".pref-primary-group .d-select");
-
-    assert
-      .dom(title.combobox())
-      .hasAria("labelledby", "user-title-label")
-      .hasAttribute("placeholder", i18n("user.title.none"));
-    assert
-      .dom(primaryGroup.combobox())
-      .hasAria("labelledby", "user-primary-group-label")
-      .hasAttribute("placeholder", i18n("user.primary_group.none"));
-
-    await title.open();
-    assert
-      .dom(title.optionElement("<b>Ubuntu</b> & friends"))
-      .hasText("<b>Ubuntu</b> & friends", "shows the title as written");
-    await title.select("<b>Ubuntu</b> & friends");
-    await primaryGroup.open();
-    assert
-      .dom(".d-group-option__name", primaryGroup.optionElement(47))
-      .hasText("discourse", "lists groups as the group picker does");
-    await primaryGroup.select(47);
-    await click(".save-changes");
-
-    assert.strictEqual(
-      savedUserData.title,
-      "<b>Ubuntu</b> & friends",
-      "saves the title as written"
-    );
-    assert.strictEqual(
-      savedUserData.primary_group_id,
-      "47",
-      "saves the primary group"
-    );
-
-    await title.clear();
-    await primaryGroup.clear();
-    await click(".save-changes");
-
-    assert.strictEqual(savedUserData.title, "", "clears the title");
-    assert.strictEqual(
-      savedUserData.primary_group_id,
-      "",
-      "clears the primary group"
-    );
   });
 });
 

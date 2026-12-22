@@ -434,7 +434,7 @@ acceptance(
       });
     });
 
-    test("shows the held level and saves a picked one", async function (assert) {
+    test("shows the held level, saves a picked one and keeps it when saving fails", async function (assert) {
       await visit("/u/charlie");
 
       assert.dSelect(LEVEL).hasValue("normal");
@@ -469,18 +469,28 @@ acceptance(
         1,
         "the held level isn't saved again"
       );
-    });
 
-    test("keeps the held level when saving fails", async function (assert) {
       pretender.put("/u/charlie/notification_level.json", () =>
         jsonResponse(422, { errors: ["No"] })
       );
 
-      await visit("/u/charlie");
-      await dSelect(LEVEL).select("mute");
+      await dSelect(LEVEL).select("normal");
 
       assert.dom(".dialog-body").includesText("No");
-      assert.dSelect(LEVEL).hasValue("normal");
+      assert.dSelect(LEVEL).hasValue("mute", "keeps the held level on failure");
+
+      pretender.get("/u/eviltrout.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/eviltrout.json"]);
+        cloned.user.can_mute_user = true;
+        return jsonResponse(cloned);
+      });
+      await visit("/u/eviltrout");
+
+      assert
+        .dSelect(LEVEL)
+        .hasValue("normal", "a saved level doesn't follow to another user");
+      await dSelect(LEVEL).open();
+      assert.dSelect(LEVEL).hasNoOption("ignore");
     });
 
     test("holds ignored only once the dialog is confirmed", async function (assert) {
@@ -518,22 +528,6 @@ acceptance(
       } finally {
         clock.restore();
       }
-    });
-
-    test("a saved level doesn't follow to another user", async function (assert) {
-      await visit("/u/charlie");
-      await dSelect(LEVEL).select("mute");
-
-      pretender.get("/u/eviltrout.json", () => {
-        const cloned = cloneJSON(userFixtures["/u/eviltrout.json"]);
-        cloned.user.can_mute_user = true;
-        return jsonResponse(cloned);
-      });
-      await visit("/u/eviltrout");
-
-      assert.dSelect(LEVEL).hasValue("normal");
-      await dSelect(LEVEL).open();
-      assert.dSelect(LEVEL).hasNoOption("ignore");
     });
   }
 );

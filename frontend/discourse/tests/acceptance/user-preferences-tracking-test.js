@@ -264,7 +264,7 @@ acceptance(
       putRequestData = null;
     });
 
-    test("names each select with its caption and shows the held choice", async function (assert) {
+    test("names each select with its caption, shows the held choice and saves the picked choices", async function (assert) {
       await visit("/u/eviltrout/preferences/tracking");
 
       assert
@@ -279,10 +279,7 @@ acceptance(
       assert
         .dom(field("user-notification-level-when-replying").combobox())
         .hasAria("labelledby", "user-notification-level-when-replying-label");
-    });
 
-    test("saves the picked choices", async function (assert) {
-      await visit("/u/eviltrout/preferences/tracking");
       await field("user-auto-track-topics").select(-1);
       await field("user-new-topic-duration").select(-1);
       await click(".save-changes");

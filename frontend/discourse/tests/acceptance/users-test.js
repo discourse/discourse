@@ -278,38 +278,11 @@ acceptance("User directory - Editing columns", function (needs) {
 });
 
 acceptance(
-  "User Directory | period with new select controls",
-  function (needs) {
-    needs.settings({ enable_new_select_controls: true });
-
-    test("picking a period lists the users for it", async function (assert) {
-      let requestedPeriod;
-      pretender.get("/directory_items", (request) => {
-        requestedPeriod = request.queryParams.period;
-        return response(cloneJSON(directoryFixtures["directory_items"]));
-      });
-
-      await visit("/u");
-      const period = ".directory-period-trigger";
-
-      assert.dSelect(period).hasValue("weekly");
-
-      await dSelect(period).select("all");
-
-      assert.strictEqual(
-        new URL(currentURL(), "http://localhost").searchParams.get("period"),
-        "all"
-      );
-      assert.strictEqual(requestedPeriod, "all", "asks for the period's users");
-    });
-  }
-);
-
-acceptance(
   "User Directory | group filter with new select controls",
   function (needs) {
     const GROUP = ".directory-group-selector";
     let requestedGroup;
+    let requestedPeriod;
 
     needs.user();
     needs.settings({ enable_new_select_controls: true });
@@ -345,12 +318,24 @@ acceptance(
       );
       server.get("/directory_items", (request) => {
         requestedGroup = request.queryParams.group;
+        requestedPeriod = request.queryParams.period;
         return helper.response(cloneJSON(directoryFixtures["directory_items"]));
       });
     });
 
-    test("picking a group lists its members, and all groups removes the filter", async function (assert) {
+    test("picking a period or a group lists its users, and all groups removes the filter", async function (assert) {
       await visit("/u");
+      const period = ".directory-period-trigger";
+
+      assert.dSelect(period).hasValue("weekly");
+
+      await dSelect(period).select("all");
+
+      assert.strictEqual(
+        new URL(currentURL(), "http://localhost").searchParams.get("period"),
+        "all"
+      );
+      assert.strictEqual(requestedPeriod, "all", "asks for the period's users");
 
       assert.dSelect(GROUP).hasNoSelection();
       assert.dSelect(GROUP).hasLabel(i18n("directory.group.all"));

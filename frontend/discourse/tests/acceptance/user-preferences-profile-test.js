@@ -131,12 +131,20 @@ acceptance(
       });
     });
 
-    test("picks the featured topic in the form and saves it with the profile", async function (assert) {
+    test("picks the featured topic in the form and saves it with the profile, not when untouched", async function (assert) {
       await visit("/u/eviltrout/preferences/profile");
 
       assert
         .dom(".feature-topic-on-profile-btn")
         .doesNotExist("no modal to open");
+
+      await click(".save-changes");
+
+      assert.strictEqual(saves.length, 1);
+      assert.false(
+        saves[0].has("featured_topic_id"),
+        "the held topic is left as it is when the field is untouched"
+      );
 
       const select = dSelect(FIELD);
       await select.search("some");
@@ -146,8 +154,8 @@ acceptance(
 
       await click(".save-changes");
 
-      assert.strictEqual(saves.length, 1);
-      assert.strictEqual(saves[0].get("featured_topic_id"), "280");
+      assert.strictEqual(saves.length, 2);
+      assert.strictEqual(saves[1].get("featured_topic_id"), "280");
       assert.deepEqual(featureRequests, [], "the profile save carries it");
     });
 
@@ -174,17 +182,6 @@ acceptance(
       assert.strictEqual(saves[0].get("featured_topic_id"), "");
       assert.dSelect(select).hasNoSelection("and stays cleared");
       assert.deepEqual(featureRequests, [], "the profile save carries it");
-    });
-
-    test("saving an untouched field sends no featured topic", async function (assert) {
-      await visit("/u/eviltrout/preferences/profile");
-      await click(".save-changes");
-
-      assert.strictEqual(saves.length, 1);
-      assert.false(
-        saves[0].has("featured_topic_id"),
-        "the held topic is left as it is"
-      );
     });
   }
 );
@@ -258,7 +255,20 @@ acceptance(
       sinon.stub(moment.tz, "guess").returns("Europe/Lisbon");
     });
 
-    test("offers the device's zone in the list instead of a separate button", async function (assert) {
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+    });
+
+    test("offers the device's zone in the list instead of a separate button, and names the default calendar", async function (assert) {
       await visit("/my/preferences/profile");
       const select = dSelect(TIMEZONE_FIELD);
       await select.open();
@@ -271,6 +281,25 @@ acceptance(
       assert
         .dom(".pref-timezone .btn")
         .doesNotExist("no button repeats what the list offers");
+
+      await select.close();
+
+      assert
+        .dom("#user-default-calendar")
+        .hasAria("labelledby", "user-default-calendar-label");
+      assert
+        .dom("#user-default-calendar-label")
+        .hasText(i18n("download_calendar.default_calendar"));
+
+      await dSelect(
+        "[data-setting-name='user-default-calendar'] .d-select"
+      ).select("outlook");
+      await click(".save-changes");
+
+      assert
+        .dom("#user-default-calendar")
+        .hasText(i18n("download_calendar.outlook"));
+      assert.strictEqual(putRequestData.default_calendar, "outlook");
     });
 
     test("doesn't suggest the viewer's zone on another user's profile", async function (assert) {
@@ -301,48 +330,6 @@ acceptance(
       await visit("/my/preferences/profile");
 
       assert.dom(".pref-timezone .btn").exists();
-    });
-  }
-);
-
-acceptance(
-  "User Preferences - Profile | new select controls",
-  function (needs) {
-    needs.user();
-    needs.settings({ enable_new_select_controls: true });
-
-    let putRequestData;
-
-    needs.pretender((server, helper) => {
-      server.put("/u/eviltrout.json", (request) => {
-        putRequestData = helper.parsePostData(request.requestBody);
-        return helper.response({ user: {} });
-      });
-    });
-
-    needs.hooks.afterEach(() => {
-      putRequestData = null;
-    });
-
-    test("names the default calendar with its caption and saves the pick", async function (assert) {
-      const select = "[data-setting-name='user-default-calendar'] .d-select";
-
-      await visit("/u/eviltrout/preferences/profile");
-
-      assert
-        .dom("#user-default-calendar")
-        .hasAria("labelledby", "user-default-calendar-label");
-      assert
-        .dom("#user-default-calendar-label")
-        .hasText(i18n("download_calendar.default_calendar"));
-
-      await dSelect(select).select("outlook");
-      await click(".save-changes");
-
-      assert
-        .dom("#user-default-calendar")
-        .hasText(i18n("download_calendar.outlook"));
-      assert.strictEqual(putRequestData.default_calendar, "outlook");
     });
   }
 );

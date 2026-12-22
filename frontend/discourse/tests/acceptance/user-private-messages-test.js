@@ -750,28 +750,16 @@ acceptance(
     withGroupMessagesSetup(needs);
     needs.settings({ enable_new_select_controls: true });
 
-    test("names the picker and shows the current inbox", async function (assert) {
-      await visit("/u/charlie/messages");
-
-      assert.dom(PICKER).hasAria("label", i18n("user.messages.inboxes"));
-      assert.dSelect(PICKER).hasValue(INBOX);
-      assert.strictEqual(
-        spokenText(document.querySelector(PICKER)),
-        i18n("user.messages.inbox")
-      );
-    });
-
-    test("lists the inboxes and checks the current one", async function (assert) {
-      await visit("/u/charlie/messages/group/awesome_group");
-      await dSelect(PICKER).open();
-
-      assert.dSelect(PICKER).hasOptions([INBOX, GROUP_INBOX, TAGS]);
-    });
-
-    test("opens the picked inbox", async function (assert) {
+    test("lists the inboxes and opens the picked one", async function (assert) {
       await visit("/u/charlie/messages/sent");
 
       assert.dSelect(PICKER).hasValue(INBOX, "sent messages are the inbox's");
+
+      await dSelect(PICKER).open();
+
+      assert.dSelect(PICKER).hasOptions([INBOX, GROUP_INBOX, TAGS]);
+
+      await dSelect(PICKER).close();
 
       await dSelect(PICKER).select(GROUP_INBOX);
 
@@ -787,16 +775,6 @@ acceptance(
       await dSelect(PICKER).select(TAGS);
 
       assert.strictEqual(currentURL(), TAGS);
-    });
-
-    test("keeps the current inbox on Backspace", async function (assert) {
-      await visit("/u/charlie/messages");
-      const routeTo = sinon.spy(DiscourseURL, "routeTo");
-      await focus(PICKER);
-      await triggerKeyEvent(PICKER, "keydown", "Backspace");
-
-      assert.true(routeTo.notCalled, "opens nothing");
-      assert.dSelect(PICKER).hasValue(INBOX);
     });
 
     test("lists rows added through the plugin API", async function (assert) {
@@ -825,8 +803,23 @@ acceptance(
       }
     });
 
-    test("marks inboxes with new or unread messages", async function (assert) {
+    test("names the picker, keeps the current inbox on Backspace and marks inboxes with new or unread messages", async function (assert) {
       await visit("/u/charlie/messages");
+
+      assert.dom(PICKER).hasAria("label", i18n("user.messages.inboxes"));
+      assert.dSelect(PICKER).hasValue(INBOX);
+      assert.strictEqual(
+        spokenText(document.querySelector(PICKER)),
+        i18n("user.messages.inbox")
+      );
+
+      const routeTo = sinon.spy(DiscourseURL, "routeTo");
+      await focus(PICKER);
+      await triggerKeyEvent(PICKER, "keydown", "Backspace");
+
+      assert.true(routeTo.notCalled, "opens nothing");
+      assert.dSelect(PICKER).hasValue(INBOX);
+
       await publishUnreadToMessageBus({ topicId: 1 });
       await publishNewToMessageBus({ groupIds: [14], topicId: 2 });
 

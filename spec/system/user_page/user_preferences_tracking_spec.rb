@@ -46,18 +46,6 @@ RSpec.describe "User preferences tracking page" do
       PageObjects::Components::UiKit::DSelect.at(".tracking-controls__muted-tags .d-select-tag")
     end
 
-    it "displays tag names instead of IDs with the new select controls" do
-      TagUser.create!(user:, tag: tag1, notification_level: TagUser.notification_levels[:watching])
-      TagUser.create!(user:, tag: tag2, notification_level: TagUser.notification_levels[:watching])
-      TagUser.create!(user:, tag: tag3, notification_level: TagUser.notification_levels[:muted])
-      TagUser.create!(user:, tag: tag4, notification_level: TagUser.notification_levels[:muted])
-
-      visit "/u/#{user.username}/preferences/tracking"
-
-      expect(watched_tags).to have_name("javascript", "ruby")
-      expect(muted_tags).to have_name("python", "golang")
-    end
-
     it "saves a tracked tag and hides tags chosen in another level with the new select controls" do
       TagUser.create!(user:, tag: tag1, notification_level: TagUser.notification_levels[:watching])
 

@@ -26,7 +26,9 @@ acceptance("User Preferences - Emails | new select controls", function (needs) {
     putRequestData = null;
   });
 
-  test("names each select with its caption and shows the held choice", async function (assert) {
+  test("names each select with its caption, shows the held choice and saves the picked choices", async function (assert) {
+    this.siteSettings.disable_mailing_list_mode = false;
+
     await visit("/u/eviltrout/preferences/emails");
 
     assert
@@ -48,12 +50,7 @@ acceptance("User Preferences - Emails | new select controls", function (needs) {
     assert
       .dom("#user-email-digests-label")
       .hasText(i18n("user.email_activity_summary"));
-  });
 
-  test("names the mailing list frequency with its section", async function (assert) {
-    this.siteSettings.disable_mailing_list_mode = false;
-
-    await visit("/u/eviltrout/preferences/emails");
     await click("[data-setting-name='user-mailing-list-mode-enabled'] input");
 
     assert
@@ -62,10 +59,7 @@ acceptance("User Preferences - Emails | new select controls", function (needs) {
     assert
       .dom("#user-mailing-list-mode-label")
       .hasText(i18n("user.mailing_list_mode.label"));
-  });
 
-  test("saves the picked choices", async function (assert) {
-    await visit("/u/eviltrout/preferences/emails");
     await dSelect(field("user-email-level")).select(2);
     await dSelect(field("user-email-digests-frequency")).select(1440);
     await click(".save-changes");

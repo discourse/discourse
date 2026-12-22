@@ -114,7 +114,7 @@ acceptance(
     needs.user();
     needs.settings({ enable_new_select_controls: true });
 
-    test("each time is named by its day and shows the held time", async function (assert) {
+    test("each time is named by its day and shows the held time, and its choices follow the start time", async function (assert) {
       await visit("/u/eviltrout/preferences/notifications");
       await click(".control-group.notification-schedule input");
 
@@ -126,23 +126,11 @@ acceptance(
 
       assert.dSelect(MONDAY_START).hasValue(480).hasLabel("8:00 AM");
       assert.dSelect(MONDAY_END).hasValue(1020).hasLabel("5:00 PM");
-    });
 
-    test("picking no start time removes the end time", async function (assert) {
-      await visit("/u/eviltrout/preferences/notifications");
-      await click(".control-group.notification-schedule input");
-
-      await dSelect(MONDAY_START).select(-1);
-
-      assert
-        .dSelect(MONDAY_START)
-        .hasLabel(i18n("user.notification_schedule.none"));
-      assert.dom(MONDAY_END).doesNotExist();
-    });
-
-    test("a start time past the end time moves the end time after it", async function (assert) {
-      await visit("/u/eviltrout/preferences/notifications");
-      await click(".control-group.notification-schedule input");
+      const start = dSelect(MONDAY_START);
+      await start.search("");
+      await start.press("Backspace");
+      assert.dSelect(start).hasValue(480);
 
       await dSelect(MONDAY_START).select(1350);
       assert.dSelect(MONDAY_END).hasValue(1380);
@@ -154,16 +142,13 @@ acceptance(
       assert
         .dSelect(MONDAY_END)
         .hasLabel(i18n("user.notification_schedule.midnight"));
-    });
 
-    test("a time can't be emptied", async function (assert) {
-      await visit("/u/eviltrout/preferences/notifications");
-      await click(".control-group.notification-schedule input");
+      await dSelect(MONDAY_START).select(-1);
 
-      const start = dSelect(MONDAY_START);
-      await start.search("");
-      await start.press("Backspace");
-      assert.dSelect(start).hasValue(480);
+      assert
+        .dSelect(MONDAY_START)
+        .hasLabel(i18n("user.notification_schedule.none"));
+      assert.dom(MONDAY_END).doesNotExist();
     });
   }
 );

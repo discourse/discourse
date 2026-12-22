@@ -475,11 +475,11 @@ acceptance(
     const LIGHT = ".light-color-scheme .d-select[data-trigger]";
     const DARK = ".dark-color-scheme .d-select[data-trigger]";
 
-    test("puts the mode first, with its hint under it, then the two palettes", async function (assert) {
+    test("puts the mode first, names it, and marks the palettes in use while another is picked, until it's saved", async function (assert) {
       const site = Site.current();
       const session = Session.current();
       session.userColorSchemeId = null;
-      session.userDarkSchemeId = 1;
+      session.userDarkSchemeId = 1; // the site's default dark palette
 
       site.set("default_dark_color_scheme", { id: 1, name: "Dark" });
       site.set("user_color_schemes", [
@@ -506,18 +506,6 @@ acceptance(
         1,
         "the hint is shown once"
       );
-    });
-
-    test("names the mode select with its caption", async function (assert) {
-      const site = Site.current();
-      Session.current().userDarkSchemeId = 1;
-      site.set("default_dark_color_scheme", { id: 1, name: "Dark" });
-      site.set("user_color_schemes", [
-        { id: 2, name: "Cool Breeze" },
-        { id: 3, name: "Dark Night", is_dark: true },
-      ]);
-
-      await visit("/u/eviltrout/preferences/interface");
 
       assert
         .dom(dSelect(".interface-color-mode .d-select").combobox())
@@ -525,21 +513,6 @@ acceptance(
       assert
         .dom("#user-interface-color-mode-label")
         .hasText(i18n("user.color_schemes.interface_mode"));
-    });
-
-    test("marks the palettes in use while another is picked, until it's saved", async function (assert) {
-      const site = Site.current();
-      const session = Session.current();
-      session.userColorSchemeId = null;
-      session.userDarkSchemeId = 1; // the site's default dark palette
-
-      site.set("default_dark_color_scheme", { id: 1, name: "Dark" });
-      site.set("user_color_schemes", [
-        { id: 2, name: "Cool Breeze" },
-        { id: 3, name: "Dark Night", is_dark: true },
-      ]);
-
-      await visit("/u/eviltrout/preferences/interface");
 
       assert
         .dSelect(LIGHT)
@@ -601,7 +574,13 @@ acceptance(
       removeCookie("text_size");
     });
 
-    test("names each select with its caption", async function (assert) {
+    test("names each select with its caption, previews a text size, and saves the picked choices and theme", async function (assert) {
+      removeCookie("text_size");
+      Site.current().set("user_themes", [
+        { theme_id: 1, name: "A Theme", default: true },
+        { theme_id: 2, name: "Another Theme" },
+      ]);
+
       await visit("/u/eviltrout/preferences/interface");
 
       for (const id of [
@@ -616,18 +595,20 @@ acceptance(
       assert
         .dom("#text-size-selector-label")
         .hasText(i18n("user.text_size.title"));
-    });
 
-    test("previews a picked text size at once", async function (assert) {
-      removeCookie("text_size");
-      await visit("/u/eviltrout/preferences/interface");
       await dSelect(".text-size .d-select").select("larger");
 
       assert.dom(document.documentElement).hasClass("text-size-larger");
-    });
 
-    test("saves the picked choices", async function (assert) {
-      await visit("/u/eviltrout/preferences/interface");
+      const theme = dSelect("[data-setting-name='user-theme'] .d-select");
+      assert.dom(theme.combobox()).hasAria("labelledby", "user-theme-label");
+
+      await theme.select(2);
+
+      assert
+        .dom(".save-theme-alert")
+        .exists("asks to save to change the theme");
+
       await dSelect("[data-setting-name='user-page-title'] .d-select").select(
         "contextual"
       );
@@ -642,6 +623,7 @@ acceptance(
       assert.strictEqual(putRequestData.title_count_mode, "contextual");
       assert.strictEqual(putRequestData.send_shortcut, "meta_enter");
       assert.strictEqual(putRequestData.bookmark_auto_delete_preference, "2");
+      assert.deepEqual(putRequestData["theme_ids[]"], ["2"]);
     });
 
     test("limits the interface languages, offers the site default and keeps the saved one", async function (assert) {
@@ -708,28 +690,6 @@ acceptance(
 
       assert.strictEqual(putRequestData.locale, "de");
       assert.deepEqual(putRequestData["understood_languages[]"], ["fr"]);
-    });
-
-    test("saves the picked theme", async function (assert) {
-      Site.current().set("user_themes", [
-        { theme_id: 1, name: "A Theme", default: true },
-        { theme_id: 2, name: "Another Theme" },
-      ]);
-
-      await visit("/u/eviltrout/preferences/interface");
-
-      const theme = dSelect("[data-setting-name='user-theme'] .d-select");
-      assert.dom(theme.combobox()).hasAria("labelledby", "user-theme-label");
-
-      await theme.select(2);
-
-      assert
-        .dom(".save-theme-alert")
-        .exists("asks to save to change the theme");
-
-      await click(".save-changes");
-
-      assert.deepEqual(putRequestData["theme_ids[]"], ["2"]);
     });
   }
 );
