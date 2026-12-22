@@ -8,11 +8,14 @@ function invoke(params) {
 
   const result = http.get(
     `https://api.search.tinyfish.ai/?query=${encodeURIComponent(params.query)}`,
-    { headers: { "X-API-Key": apiKey, Accept: "application/json" } },
+    { headers: { "X-API-Key": apiKey, Accept: "application/json" } }
   );
 
-  if (result.status === 401 || result.status === 403) {
+  if (result.status === 401) {
     return { error: "TinyFish rejected the API key" };
+  }
+  if (result.status === 402) {
+    return { error: "The TinyFish account has no balance left" };
   }
   if (result.status === 429) {
     return { error: "TinyFish search is rate limited, try again shortly" };

@@ -225,6 +225,22 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response.parsed_body["ai_tool"]["tool_name"]).to eq("test_tool_1")
     end
 
+    it "creates the TinyFish presets with their default tool names" do
+      presets = AiTool.presets.select { |preset| preset[:preset_id].end_with?("_tinyfish") }
+
+      presets.each do |preset|
+        post "/admin/plugins/discourse-ai/ai-tools.json",
+             params: {
+               ai_tool: preset.except(:preset_id, :preset_name),
+             },
+             as: :json
+
+        expect(response).to have_http_status(:created)
+      end
+
+      expect(AiTool.pluck(:tool_name)).to include("tinyfish_web_search", "tinyfish_browse_web")
+    end
+
     it "rejects a conflicting tool name submitted directly" do
       Fabricate(:ai_tool, tool_name: "test_tool_1")
 

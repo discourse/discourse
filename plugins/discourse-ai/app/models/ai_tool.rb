@@ -344,7 +344,7 @@ class AiTool < ActiveRecord::Base
         {
           preset_id: "web_search_tinyfish",
           name: "Web Search (TinyFish)",
-          tool_name: "web_search",
+          tool_name: "tinyfish_web_search",
           description: "Search the web and return the top results with titles, URLs and snippets",
           parameters: [
             { name: "query", type: "string", required: true, description: "The search query" },
@@ -356,8 +356,8 @@ class AiTool < ActiveRecord::Base
         {
           preset_id: "browse_web_tinyfish",
           name: "Browse Web (TinyFish)",
-          tool_name: "browse_web",
-          description: "Read a web page as a markdown document, including pages rendered with JavaScript",
+          tool_name: "tinyfish_browse_web",
+          description: "Read a web page as a markdown document",
           parameters: [
             { name: "url", type: "string", required: true, description: "The URL to read" },
           ],

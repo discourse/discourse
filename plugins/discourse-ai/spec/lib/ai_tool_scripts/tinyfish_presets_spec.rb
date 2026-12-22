@@ -70,6 +70,8 @@ RSpec.describe AiTool, ".presets (TinyFish)" do
     it "returns an error for rejected keys, rate limits and unreadable responses" do
       [
         [401, "{}", "TinyFish rejected the API key"],
+        [402, "{}", "The TinyFish account has no balance left"],
+        [403, "{}", "TinyFish search failed with status 403"],
         [429, "{}", "TinyFish search is rate limited, try again shortly"],
         [500, "{}", "TinyFish search failed with status 500"],
         [200, "<html>oops</html>", "TinyFish search returned an unreadable response"],
@@ -89,7 +91,7 @@ RSpec.describe AiTool, ".presets (TinyFish)" do
       request =
         stub_request(:post, "https://api.fetch.tinyfish.ai")
           .with(headers: key_header) do |req|
-            req.body == { urls: [page_url], format: "markdown" }.to_json
+            req.body == { urls: [page_url], format: "markdown", per_url_timeout_ms: 4000 }.to_json
           end
           .to_return(
             status: 200,
@@ -117,10 +119,24 @@ RSpec.describe AiTool, ".presets (TinyFish)" do
       )
     end
 
-    it "returns an error for rejected keys" do
-      stub_request(:post, "https://api.fetch.tinyfish.ai").to_return(status: 401, body: "{}")
+    it "returns an error when the request times out" do
+      stub_request(:post, "https://api.fetch.tinyfish.ai").to_timeout
 
-      expect(run_tool("url" => page_url)).to eq("error" => "TinyFish rejected the API key")
+      expect(run_tool("url" => page_url)).to eq(
+        "error" => "Could not read #{page_url}: no response from TinyFish",
+      )
+    end
+
+    it "returns an error for rejected keys and other failed requests" do
+      [
+        [401, "TinyFish rejected the API key"],
+        [402, "The TinyFish account has no balance left"],
+        [403, "TinyFish fetch failed with status 403"],
+      ].each do |status, error|
+        stub_request(:post, "https://api.fetch.tinyfish.ai").to_return(status: status, body: "{}")
+
+        expect(run_tool("url" => page_url)).to eq("error" => error)
+      end
     end
   end
 end
