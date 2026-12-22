@@ -3,12 +3,14 @@
 module PageObjects
   module Pages
     class AdminTagGroups < PageObjects::Pages::Base
+      TAGS_CHOOSERS = ".group-tags-list .tag-chooser, .group-tags-list .d-select-tag"
+
       def tags_chooser
-        PageObjects::Components::SelectKit.new(".group-tags-list .tag-chooser")
+        tag_chooser(".group-tags-list")
       end
 
       def parent_tag_chooser
-        PageObjects::Components::SelectKit.new(".parent-tag-section .tag-chooser")
+        tag_chooser(".parent-tag-section")
       end
 
       def has_tag_group_in_sidebar?(name)
@@ -39,11 +41,11 @@ module PageObjects
       end
 
       def has_tag_in_group?(tag_name)
-        has_css?(".group-tags-list .tag-chooser", text: tag_name)
+        has_css?(TAGS_CHOOSERS, text: tag_name)
       end
 
       def has_no_tag_in_group?(tag_name)
-        has_no_css?(".group-tags-list .tag-chooser", text: tag_name)
+        has_no_css?(TAGS_CHOOSERS, text: tag_name)
       end
 
       def visit
@@ -118,6 +120,20 @@ module PageObjects
       def click_tag_group(name)
         find(".tag-groups-sidebar li a", text: name).click
         self
+      end
+
+      private
+
+      # A DSelect driver when the new select controls render the chooser, a select-kit one
+      # otherwise.
+      def tag_chooser(container)
+        legacy_selector = "#{container} .tag-chooser"
+        selector = "#{container} .d-select-tag"
+        if has_css?("#{legacy_selector}, #{selector}") && has_css?(selector, wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(selector)
+        else
+          PageObjects::Components::SelectKit.new(legacy_selector)
+        end
       end
     end
   end
