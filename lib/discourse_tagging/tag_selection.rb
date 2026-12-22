@@ -48,8 +48,8 @@ module DiscourseTagging
           kept_proposed = input_names.select { |name| current_names.include?(name) } - names
           names += kept_proposed if kept_proposed.present?
           synonyms =
-            Tag
-              .where_name(names)
+            DiscourseTagging
+              .filter_visible(Tag.where_name(names), guardian)
               .where.not(target_tag_id: nil)
               .includes(:target_tag)
               .index_by(&:name)
