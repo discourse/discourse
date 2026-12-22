@@ -2,7 +2,7 @@
 
 module DiscourseAi
   module AdminSummaries
-    # Site › Localization: whether AI translation runs and how much of the
+    # Localization: whether AI translation runs and how much of the
     # content it has translated into every language (cached progress, as on
     # the AI translation tab).
     class Translations < ::AdminFeatureSummaries::Base

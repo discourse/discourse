@@ -87,7 +87,7 @@ class GroupingRow {
 }
 
 /**
- * Spike: Recognition › Badges. One screen for the badges, their groupings
+ * Spike: Badges. One screen for the badges, their groupings
  * and the order of the groupings, after the documentation index editor.
  * A badge opens its form in place; "New badge" adds one to a grouping.
  * Saving the groupings writes them, then each moved badge, through today's

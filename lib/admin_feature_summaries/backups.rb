@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module AdminFeatureSummaries
-  # Advanced › Backups: whether backups run, where they go, how much space
+  # Backups: whether backups run, where they go, how much space
   # they take, and the latest ones.
   class Backups < Base
     RECENT = 5

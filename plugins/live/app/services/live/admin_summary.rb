@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Live
-  # Spaces › Live's Overview: whether Live is on, its rooms, and the last 7
+  # Live's Overview: whether Live is on, its rooms, and the last 7
   # days of sessions (the numbers the Reports tab breaks down).
   class AdminSummary < ::AdminFeatureSummaries::Base
     TAB_URL = "/admin/features/live"

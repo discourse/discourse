@@ -34,8 +34,6 @@ sections:
     icon: layer-group
   - id: writing
     icon: pen-to-square
-  - id: management
-    icon: list-check
   - id: members
     icon: users
   - id: engagement

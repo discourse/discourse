@@ -149,7 +149,7 @@
 
 // Every kind of tab content (description, embedded page, simple form,
 // settings list) sits in this one layout, which owns the spacing around it.
-// Developer › Debug: one card per tool, spaced like simple-form cards.
+// Debug: one card per tool, spaced like simple-form cards.
 .admin-feature-debug {
   display: flex;
   flex-direction: column;
@@ -785,7 +785,7 @@
   gap: var(--space-4);
 }
 
-// Moderation › Review › Queue: the tab's layout owns the space above the
+// Review › Queue: the tab's layout owns the space above the
 // queue, which /review gives its container.
 .reviewable.admin-feature-review-queue > .reviewable-container {
   margin-top: 0;

@@ -3,7 +3,7 @@ import { service } from "@ember/service";
 import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
-// Spike: Moderation › Flags is today's flags list, with its Add action.
+// Spike: Flags is today's flags list, with its Add action.
 export default class AdminFeatureFlags extends Component {
   @service site;
   @service siteSettings;

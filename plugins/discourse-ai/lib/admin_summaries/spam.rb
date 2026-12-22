@@ -2,7 +2,7 @@
 
 module DiscourseAi
   module AdminSummaries
-    # Moderation › Spam: whether AI spam detection runs and what it caught in
+    # Spam: whether AI spam detection runs and what it caught in
     # the last 7 days.
     class Spam < ::AdminFeatureSummaries::Base
       TAB_URL = "/admin/features/spam/ai-spam-detection"

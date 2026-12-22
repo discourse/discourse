@@ -2,7 +2,7 @@ import { set } from "@ember/object";
 import { isPresent } from "@ember/utils";
 
 // The review queue's loading and controller setup, shared by the /review
-// route and the admin's Moderation › Review › Queue tab.
+// route and the admin's Review › Queue tab.
 export function loadReviewQueue(store, params) {
   if (params.sort_order === null) {
     if (params.status === "reviewed" || params.status === "all") {

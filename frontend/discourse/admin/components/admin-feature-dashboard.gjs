@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import AdminDashboardPage from "discourse/admin/components/admin-dashboard-page";
 import { DEFAULT_PERIOD } from "discourse/admin/lib/dashboard-date-range";
 
-// Spike: Analytics › Dashboard is today's dashboard, its date range in the
+// Spike: the Dashboard feature is today's dashboard, its date range in the
 // tab's URL (`range`, `start_date`, `end_date`; the default range stays out).
 export default class AdminFeatureDashboard extends Component {
   @action

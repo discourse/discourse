@@ -18,7 +18,7 @@ const LISTS = [
   "bots",
 ];
 
-// Spike: People › Users › All users is today's users list, in the tab. The
+// Spike: Users › All users is today's users list, in the tab. The
 // list, filters and sorting come from the tab's query params.
 export default class AdminFeatureUsers extends Component {
   @service adminUsersList;

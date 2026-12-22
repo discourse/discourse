@@ -5,7 +5,7 @@ import AdminCategoryManagementList from "discourse/admin/components/admin-catego
 import { allCategoriesType } from "discourse/admin/lib/category-management-types";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
-// Spike: Community › Categories › Categories is today's category list; the
+// Spike: Discussions › Categories is today's category list; the
 // category types (today's per-type pages) are a filter, in `?type=`.
 export default class AdminFeatureCategories extends Component {
   @service site;

@@ -12,7 +12,7 @@ import { currentThemeId } from "discourse/lib/theme-selector";
 import { i18n } from "discourse-i18n";
 
 // Today's color palettes list state (was the color palettes index
-// controller): Branding › Color palettes owns one per visit.
+// controller): Color palettes owns one per visit.
 export default class ColorPalettesList {
   @service router;
   @service modal;

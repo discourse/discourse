@@ -4,7 +4,7 @@ import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
-// Spike: Developer › Debug, one card per tool that leaves the admin (safe
+// Spike: Debug, one card per tool that leaves the admin (safe
 // mode, Sidekiq, Logster). Sidekiq isn't an Ember route, so its link is a
 // raw link (a full page load). Safe mode's card also switches whether members can
 // use it (`enable_safe_mode`), with the shared feature switch.

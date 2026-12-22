@@ -14,7 +14,7 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 const MESSAGE_BUS_UPLOAD_PATH = "/watched_words/upload";
 
 // Watched words for all actions, the search filter and the words shown for
-// it, for the Moderation › Watched words tabs (one instance, held by the
+// it, for the Watched words tabs (one instance, held by the
 // admin-watched-words service).
 export default class WatchedWordsState {
   @service messageBus;

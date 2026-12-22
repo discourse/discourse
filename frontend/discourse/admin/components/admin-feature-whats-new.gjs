@@ -9,7 +9,7 @@ import DashboardNewFeatures from "discourse/admin/components/dashboard-new-featu
 import { ajax } from "discourse/lib/ajax";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
-// Spike: Your site › Updates › What's new is the installed version and
+// Spike: Updates › What's new is the installed version and
 // whether it's up to date (Updates owns them) above today's What's new
 // page, with "Check for updates" as the tab's action; `scrollTo` (from
 // notifications) still scrolls to a feature.

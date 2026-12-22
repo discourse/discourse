@@ -7,7 +7,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { i18n } from "discourse-i18n";
 
 // Review priorities per score type, shared by /review/settings and the
-// admin's Moderation › Review › Settings tab. `@settings` is the
+// admin's Review › Settings tab. `@settings` is the
 // reviewable-settings model.
 export default class ReviewableSettings extends Component {
   @service toasts;

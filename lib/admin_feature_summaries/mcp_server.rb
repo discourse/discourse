@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module AdminFeatureSummaries
-  # Developers › MCP server: the endpoint, what it exposes, who uses it and
+  # MCP server: the endpoint, what it exposes, who uses it and
   # what's left to set up. No status: the header's switch already says On
   # or Off, and the checklist says what's missing.
   class McpServer < Base

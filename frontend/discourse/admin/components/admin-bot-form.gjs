@@ -135,7 +135,7 @@ export default class AdminBotForm extends Component {
     }
   }
 
-  // Newest-first Bots, in People › Users › All users (by URL, so no
+  // Newest-first Bots, in Users › All users (by URL, so no
   // filters stick from an earlier visit to the tab).
   @action
   showBots() {

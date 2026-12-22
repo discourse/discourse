@@ -1,6 +1,6 @@
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-// /admin/users/list/:filter opens Members › Users › All users with that list
+// /admin/users/list/:filter opens Users › All users with that list
 // (its `list` query param; active is the default) and today's filters.
 export default class AdminUsersListShowRoute extends FeatureTabRedirectRoute {
   queryParams = {

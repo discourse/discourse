@@ -781,7 +781,7 @@ class Plugin::Instance
   #                                # groups the cards (`registry.headings`);
   #                                # `heading:` puts the feature's own card under one
   #     tabs:
-  #     - id: overview             # first, when register_admin_feature_summary is used
+  #     - id: overview             # when register_admin_feature_summary is used
   #       overview: true
   #     - id: settings             # shows the settings placed on it (`admin_tab`)
   #     - id: reports              # or opens one of the plugin's admin routes
