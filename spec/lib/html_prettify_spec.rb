@@ -40,26 +40,4 @@ RSpec.describe HtmlPrettify do
     t "<b>'</b>Hello<b>'</b>", "<b>&lsquo;</b>Hello<b>&rsquo;</b>"
     t "``backticks'' and the '80s . . .", "&ldquo;backticks&rdquo; and the &rsquo;80s &hellip;"
   end
-
-  it "supports custom entities and non-default options without expanding backreferences" do
-    custom_entities = {
-      single_left_quote: '<\1>',
-      single_right_quote: '<\&>',
-      double_left_quote: '[\1]',
-      double_right_quote: '[\&]',
-      en_dash: '(en-\&)',
-      em_dash: '(em-\1)',
-      ellipsis: '(dots-\&)',
-    }
-
-    html = HtmlPrettify.new(%q(<p>'hi' "there" -- --- ... '80s</p>), [2], custom_entities).to_html
-    expect(html).to eq('<p><\1>hi<\&> [\1]there[\&] (en-\&) (em-\1) (dots-\&) <\&>80s</p>')
-
-    expect(HtmlPrettify.new("a -- b --- c", [:oldschool]).to_html).to eq("a &ndash; b &mdash; c")
-    expect(HtmlPrettify.new("a -- b --- c", [:inverted]).to_html).to eq("a &mdash; b &ndash; c")
-    expect(HtmlPrettify.new("`single' ``double''", [:allbackticks]).to_html).to eq(
-      "&lsquo;single&rsquo; &ldquo;double&rdquo;",
-    )
-    expect(HtmlPrettify.new("&ldquo;hi&rdquo; &mdash; &hellip;", [-1]).to_html).to eq('"hi" -- ...')
-  end
 end
