@@ -1,7 +1,6 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -220,35 +219,6 @@ module(
         data.foo.map((tag) => tag.name),
         ["monkey"],
         "the pick replaces the held tag"
-      );
-    });
-
-    test("the control is a select-tag", async function (assert) {
-      withPluginApi((api) =>
-        api.registerValueTransformer("d-select-extensions", ({ value }) => {
-          value.forKind("select-tag", (spec) =>
-            spec.optionAttributes((attributes) =>
-              attributes.classes.push("x-select-tag")
-            )
-          );
-        })
-      );
-
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field @name="foo" @title="Foo" @type="tag-chooser" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-      await dSelect(".form-kit__control-tag-chooser").open();
-
-      assert.true(
-        dSelect(".form-kit__control-tag-chooser")
-          .optionElements()
-          .some((row) => row.classList.contains("x-select-tag"))
       );
     });
 

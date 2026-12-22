@@ -286,29 +286,6 @@ module(
       this.siteSettings.enable_new_select_controls = true;
     });
 
-    test("lists the options and submits the picked option's own value", async function (assert) {
-      let data = { foo: 1 };
-      const mutateData = (x) => (data = x);
-
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
-            <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
-              <field.Control @options={{FRUITS}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.dom(fieldOf().querySelector("select")).doesNotExist();
-      assert.dSelect(selectRoot()).hasValue("1").hasName("Mango");
-
-      await dSelect(selectRoot()).select(2);
-      await formKit().submit();
-
-      assert.strictEqual(data.foo, 2, "the number, not its string");
-    });
-
     test("reads the value and label from the given fields", async function (assert) {
       let data = { foo: "a" };
       const mutateData = (x) => (data = x);

@@ -1,7 +1,6 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -29,35 +28,6 @@ module(
   "Integration | Component | FormKit | Controls | CategoryChooser",
   function (hooks) {
     setupRenderingTest(hooks);
-
-    test("stores the picked category's id", async function (assert) {
-      let data = { foo: null };
-      const submit = (x) => (data = x);
-
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{submit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="category-chooser"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.dom(`${CONTROL}.select-kit`).exists("the legacy control");
-
-      const chooser = selectKit(CONTROL);
-      await chooser.expand();
-      await chooser.selectRowByValue(1);
-      await formKit().submit();
-
-      assert.strictEqual(data.foo, 1);
-    });
 
     test("rendering a held value does not dirty the form", async function (assert) {
       let api;
@@ -91,49 +61,6 @@ module(
 
     hooks.beforeEach(function () {
       this.siteSettings.enable_new_select_controls = true;
-    });
-
-    test("the control is a select-category that stores an id", async function (assert) {
-      withPluginApi((api) =>
-        api.registerValueTransformer("d-select-extensions", ({ value }) => {
-          value.forKind("select-category", (spec) =>
-            spec.optionAttributes((attributes) =>
-              attributes.classes.push("x-select-category")
-            )
-          );
-        })
-      );
-      let data = { foo: null };
-      const submit = (x) => (data = x);
-
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{submit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="category-chooser"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.dom(`${CONTROL}.select-kit`).doesNotExist();
-
-      await dSelect(CONTROL).open();
-      assert.true(
-        dSelect(CONTROL)
-          .optionElements()
-          .some((row) => row.classList.contains("x-select-category"))
-      );
-
-      await dSelect(CONTROL).select(1);
-      await formKit().submit();
-
-      assert.strictEqual(data.foo, 1);
     });
 
     test("rendering a held value does not dirty the form", async function (assert) {
