@@ -75,6 +75,38 @@ describe "Admin feature lists with long names" do
     end
   end
 
+  it "keeps a status in one piece on desktop" do
+    ProblemCheckTracker[:rails_env, word * 3].no_problem!
+
+    resize_window(width: 1280, height: 832) do
+      visit("/admin/features/advanced/problem-checks/checks")
+      expect(page).to have_css(".status-label-text")
+
+      lines = page.evaluate_script(<<~JS)
+        (() => {
+          const range = document.createRange();
+          range.selectNodeContents(document.querySelector(".status-label-text"));
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        })()
+      JS
+
+      expect(lines).to eq(1)
+    end
+  end
+
+  it "keeps the space under an upcoming change's Availability on phones" do
+    resize_window(width: 390, height: 844) do
+      visit("/admin/features/site/updates/upcoming-changes")
+      expect(page).to have_css(".upcoming-change__availability-cell")
+
+      row_gap = page.evaluate_script(<<~JS)
+        getComputedStyle(document.querySelector(".upcoming-change__availability-cell")).rowGap
+      JS
+
+      expect(row_gap).to eq("8px")
+    end
+  end
+
   it "keeps a name clear of the row's buttons on phones" do
     # One-letter words fill each line up to where the buttons are.
     name = (["a"] * 60).join(" ")

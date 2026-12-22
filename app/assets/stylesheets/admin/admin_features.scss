@@ -318,9 +318,13 @@
     overflow-wrap: anywhere;
   }
 
+  .status-label {
+    white-space: nowrap;
+  }
+
   .d-table__cell.--detail {
     @include viewport.until(md) {
-      gap: 0 var(--space-2);
+      column-gap: var(--space-2);
       overflow-wrap: anywhere;
     }
   }
