@@ -13,6 +13,8 @@ const TOOL_GROUPS = {
     "ListLatestPosts",
     "ListTopics",
     "ListEvents",
+    "ReadDocumentationIndex",
+    "ListUnindexedDocumentationTopics",
     "Search",
     "SearchUploadedDocuments",
     "Researcher",
