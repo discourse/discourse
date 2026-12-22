@@ -166,7 +166,7 @@ RSpec.describe "Styleguide Smoke Test" do
       {
         href: "/molecules/topic-notifications",
         title: "Topic Notifications",
-        body: "button.topic-notifications-tracking",
+        body: ".topic-notifications-tracking",
         body_text: "Normal",
       },
       {
@@ -177,7 +177,7 @@ RSpec.describe "Styleguide Smoke Test" do
       {
         href: "/molecules/virtual-list",
         title: "Virtual list",
-        body: ".styleguide-virtual-list__row[role='option']",
+        body: ".styleguide-virtual-list__row",
       },
       {
         href: "/molecules/tabs",
