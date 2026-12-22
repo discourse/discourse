@@ -5916,7 +5916,39 @@ RSpec.describe TopicsController do
         expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(2)
       end
 
+<<<<<<< refs/backport/target
       it "can append tags" do
+=======
+      it "does not match topics by a restricted tag_name" do
+        hidden_tag = Fabricate(:tag, name: "bulk-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        TopicTag.create!(topic_id: topic.id, tag_id: hidden_tag.id)
+
+        post1 = create_post(user: user, topic_id: topic.id)
+        create_post(user: post_author2, topic_id: topic.id)
+
+        put "/topics/bulk.json",
+            params: {
+              tag_name: hidden_tag.name,
+              filter: "unread",
+              operation: {
+                type: "dismiss_posts",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topic_ids"]).to eq([])
+        expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(1)
+      end
+
+      it "appends tags by id and by name" do
+>>>>>>> refs/backport/source
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
         tag1 = Fabricate(:tag)
