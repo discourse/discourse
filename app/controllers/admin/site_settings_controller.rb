@@ -42,6 +42,11 @@ class Admin::SiteSettingsController < Admin::AdminController
       settings = [{ setting_name: id, value: params[id], backfill: }]
     end
 
+    # Derived from the saved markdown, never taken from the request.
+    if settings.any? { |s| s[:setting_name].to_s == "extended_site_description_cooked" }
+      raise Discourse::InvalidParameters.new(:extended_site_description_cooked)
+    end
+
     if (description = settings.find { |s| s[:setting_name].to_s == "extended_site_description" })
       settings << {
         setting_name: "extended_site_description_cooked",

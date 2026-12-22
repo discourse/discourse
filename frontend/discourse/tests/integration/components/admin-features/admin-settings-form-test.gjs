@@ -8,6 +8,7 @@ import {
   settled,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
 import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
@@ -494,6 +495,58 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
         "10|11"
       );
       assert.dom(SAVE).doesNotExist("nothing left to save");
+    });
+
+    // parity: about.extra-groups.empty-setting-holds-saves-no, about.extra-groups.group-picked-empty-setting-saved
+    test("an empty group list holds no groups, and one picked is saved alone", async function (assert) {
+      this.owner.lookup("service:site").groups = [
+        { id: 0, name: "everyone" },
+        { id: 11, name: "design" },
+      ];
+      pretender.get("/admin/config/site_settings.json", () =>
+        response({
+          site_settings: ABOUT_SETTINGS.map((s) =>
+            s.setting === "about_page_extra_groups" ? { ...s, value: "" } : s
+          ),
+        })
+      );
+      await render(
+        <template>
+          <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+        </template>
+      );
+      const chooser = selectKit(
+        "[data-name='about_page_extra_groups'] .group-chooser"
+      );
+      assert.strictEqual(chooser.header().value(), null);
+
+      await chooser.expand();
+      await chooser.selectRowByValue(11);
+      await click(SAVE);
+
+      assert.strictEqual(
+        this.bulkUpdates[0].get("settings[about_page_extra_groups][value]"),
+        "11"
+      );
+    });
+
+    // parity: about.save.refused
+    test("a refused save says why and keeps what was typed", async function (assert) {
+      pretender.put("/admin/site_settings/bulk_update.json", () =>
+        response(422, { errors: ["Not like this"] })
+      );
+      const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
+      await render(
+        <template>
+          <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+        </template>
+      );
+      await fillIn("input[name='title']", "Renamed forum");
+      await click(SAVE);
+
+      assert.true(String(alert.firstCall?.args[0]).includes("Not like this"));
+      assert.dom("input[name='title']").hasValue("Renamed forum");
+      assert.dom(SAVE).exists("the change can still be saved");
     });
 
     test("a required setting isn't saved while empty", async function (assert) {
