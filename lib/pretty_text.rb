@@ -108,10 +108,9 @@ module PrettyText
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").sub(
-              /\.js(\.es6)?\z/,
-              "",
-            )
+            f
+              .sub(%r{\A.+assets/javascripts/}) { "discourse/plugins/#{plugin.name}/" }
+              .sub(/\.js(\.es6)?\z/, "")
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end
     end
@@ -333,19 +332,29 @@ module PrettyText
       end
   end
 
+  # Only http(s), protocol-relative and site-relative values may be kept as the link of a
+  # blocked media placeholder, so a blocked value can never become a clickable script URL.
+  def self.safe_media_url?(url)
+    url.start_with?("/") || url.match?(%r{\Ahttps?://}i)
+  end
+
   def self.sanitize_hotlinked_media(doc)
     return if !SiteSetting.block_hotlinked_media
 
     allowed_pattern = allowed_src_pattern
 
     doc
-      .css("img[src], source[src], source[srcset], track[src], div[data-video-src]")
+      .css("img[src], source[src], source[srcset], track[src], video[poster], div[data-video-src]")
       .each do |el|
         if el["src"] && !el["src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el.delete("src")
         end
         if el["data-video-src"] && !el["data-video-src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el["data-video-src"]
+        end
+        if el["poster"] && !el["poster"].match?(allowed_pattern)
+          poster = el.delete("poster").to_s
+          el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = poster if safe_media_url?(poster)
         end
 
         if el["srcset"]
@@ -849,6 +858,8 @@ module PrettyText
     allowed_src_prefixes = [
       Discourse.base_path,
       Discourse.base_url,
+      Discourse.store.absolute_base_url,
+      SiteSetting.Upload.s3_cdn_url.presence,
       GlobalSetting.s3_cdn_url,
       GlobalSetting.cdn_url,
       SiteSetting.external_emoji_url.presence,
@@ -857,10 +868,15 @@ module PrettyText
 
     patterns =
       allowed_src_prefixes.compact.map do |url|
-        pattern = Regexp.escape(url)
+        # If 'https://example.com' is allowed, so is the protocol-relative '//example.com'
+        pattern = Regexp.escape(url).sub(/\Ahttps?:/) { |scheme| "(?:#{scheme})?" }
 
         # If 'https://example.com' is allowed, ensure 'https://example.com.blah.com' is not
         pattern += '(?:/|\z)' if !pattern.ends_with?("\/")
+
+        # A site-relative base path stands for '/path' on this host. Ensure it does not also allow
+        # '//example.com/path', or the variations browsers treat the same way
+        pattern += '(?![\t\n\r]*[/\\\\])' if url.blank? || url == "/"
 
         pattern
       end
