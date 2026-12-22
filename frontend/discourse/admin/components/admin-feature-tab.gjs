@@ -116,12 +116,15 @@ export default class AdminFeatureTab extends Component {
         />
       {{else if this.embeddedPage}}
         <div class="admin-feature-tab__page-embed">
-          <this.embeddedPage
-            @item={{@item}}
-            @onChangeQueryParams={{@onChangeQueryParams}}
-            @queryParams={{@queryParams}}
-            @tab={{@tab}}
-          />
+          {{! A link to the open tab with other filters opens it again }}
+          {{#each (array @openings) key="@identity"}}
+            <this.embeddedPage
+              @item={{@item}}
+              @onChangeQueryParams={{@onChangeQueryParams}}
+              @queryParams={{@queryParams}}
+              @tab={{@tab}}
+            />
+          {{/each}}
         </div>
       {{else if this.hasPage}}
         <DButton

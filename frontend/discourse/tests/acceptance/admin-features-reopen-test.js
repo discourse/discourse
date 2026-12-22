@@ -1,6 +1,7 @@
 import { click, currentURL, find, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { adminFeatureUrl } from "discourse/tests/helpers/admin-ia-helpers";
+import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const LOGS = ["sent", "skipped", "bounced", "received", "rejected"];
@@ -191,4 +192,56 @@ acceptance("Admin - opening a list again, new navigation on", function (needs) {
       }
     });
   }
+
+  // parity: users.list.username.same-page-link
+  // parity: logs.search-logs.filter.same-page-link
+  // parity: logs.staff-actions.filter.same-page-link
+  // parity: api-keys.filter.same-page-link
+  for (const [item, tab, filters, endpoint, sent] of [
+    [
+      "users",
+      "all-users",
+      "username=sam",
+      "/admin/users/list/active.json",
+      "filter=sam",
+    ],
+    [
+      "logs-and-screening",
+      "search-logs",
+      "period=weekly",
+      "/admin/logs/search_logs.json",
+      "period=weekly",
+    ],
+    [
+      "logs-and-screening",
+      "staff-actions",
+      "filters=%7B%22acting_user%22%3A%22sam%22%7D",
+      "/admin/logs/staff_action_logs",
+      "acting_user=sam",
+    ],
+    ["api-keys", "api-keys", "username=sam", "/admin/api/keys", "username=sam"],
+  ]) {
+    test(`a link with a filter to the open ${tab} tab filters it`, async function (assert) {
+      const url = adminFeatureUrl(item, tab);
+      const filtered = () =>
+        pretender.handledRequests
+          .findLast((request) => request.url.startsWith(endpoint))
+          .url.includes(sent);
+
+      await visit(url);
+      assert.false(filtered());
+
+      await visit(`${url}?${filters}`);
+      assert.true(filtered());
+    });
+  }
+
+  // parity: watched-words.filter.same-page-link
+  test("a link with a search searches the watched words that are open", async function (assert) {
+    const url = adminFeatureUrl("watched-words", "block");
+    await visit(url);
+    await visit(`${url}?filter=li`);
+
+    assert.dom(".admin-nav-filter input").hasValue("li");
+  });
 });
