@@ -368,3 +368,36 @@ coverage missed during isolated execution, but it can also preserve
 dependencies the spec no longer has. A new spec has no history to restore.
 Each shadow run starts from a full map so retained edges cannot accumulate
 across runs.
+
+### Building a shadow candidate across suites
+
+`refresh.rb` plans a single update from a full baseline. Use a clean checkout
+at the target commit, set `TEST_IMPACT_BRANCH` and `TEST_IMPACT_IMAGE`, and
+pin external plugins and themes to the same revisions for both recordings.
+Supply the complete current inventory of runnable test files, one repository
+path per line, including external tests. An omitted path counts as deleted.
+
+```sh
+ruby script/test_impact/refresh.rb previous.gz inventory.txt > plan.json
+jq -r '.refresh[]' plan.json > refresh.txt
+```
+
+If the mode is `full`, rebuild the baseline. Otherwise record the refresh
+list with the usual suite runners and build a combined map at HEAD. The
+planner operates on individual files. Runners may need to record more files
+to accommodate filters, directory arguments or whole-suite fallbacks.
+
+```sh
+ruby script/test_impact/refresh.rb previous.gz inventory.txt fresh.gz candidate.gz
+```
+
+This recomputes the plan and writes a new file. It replaces refreshed rows,
+remaps reused rows by test path, and rejects missing refresh recordings.
+A full recording can stand in for `fresh.gz` to simulate the update. Only
+the planned rows are taken from it. Global plugin and gem metadata comes
+from the fresh map, so partial runs may lack information from other jobs.
+
+Ordinary map loading rejects the candidate. Inspect it with
+`TestImpact::Map.load(path, shadow: true)` and compare against a separate
+full recording at HEAD before drawing conclusions about missed coverage.
+The tool does not start jobs, chain candidates or publish a CI map.

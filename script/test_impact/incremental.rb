@@ -6,10 +6,9 @@ require_relative "map"
 module TestImpact
   # The recording plan is a simulation. Only additive coverage goes into the CI map.
   class Incremental
-    def initialize(previous, inventory)
+    def initialize(previous, inventory, job: Job.new("backend/plugins"))
       @previous = previous
-      job = Job.new("backend/plugins")
-      @inventory = inventory.select { |path| job.runs?(path, []) }.sort
+      @inventory = inventory.select { |path| !job || job.runs?(path, []) }.uniq.sort
     end
 
     def retained_coverage(full, branch:, image:)

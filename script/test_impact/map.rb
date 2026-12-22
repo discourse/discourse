@@ -142,8 +142,9 @@ module TestImpact
       )
     end
 
-    def self.load(path, retained: true)
+    def self.load(path, retained: true, shadow: false)
       data = JSON.parse(Zlib::GzipReader.open(path, &:read))
+      raise "incremental candidate is shadow only" if data["incremental_base"] && !shadow
       data.delete("retained") unless retained
       new(data)
     end
@@ -209,6 +210,7 @@ module TestImpact
       ids = Set.new
       paths.each do |path|
         ids.merge(@indexes["reads"][path] || [])
+        @data.dig("css", path)&.each_value { |callers| ids.merge(callers) }
         @files.dig(path, "ranges")&.each { |_, _, callers| ids.merge(callers) }
       end
       ids.map { |id| @specs.fetch(id) }
