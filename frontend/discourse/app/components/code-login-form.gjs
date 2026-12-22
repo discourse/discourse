@@ -32,11 +32,13 @@ import DOtp from "discourse/ui-kit/d-otp";
 import DSecondFactorInput from "discourse/ui-kit/d-second-factor-input";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
 export default class CodeLoginForm extends Component {
+  @service a11y;
   @service site;
   @service modal;
 
@@ -44,6 +46,7 @@ export default class CodeLoginForm extends Component {
   @tracked verifying = false;
   @tracked codeError;
   @tracked notice;
+  @tracked passwordRemovalConfirmationRequired = false;
   @tracked resendCooldown = 0;
   @tracked otpGeneration = 0;
   @tracked newAccount;
@@ -73,6 +76,7 @@ export default class CodeLoginForm extends Component {
     getAccountPassword: () => null,
     showValidationOnInit: false,
   });
+  #passwordRemovalConfirmed = false;
   #cooldownTimer;
   #usernameCheckSeq = 0;
   @tracked _step = "email";
@@ -224,6 +228,8 @@ export default class CodeLoginForm extends Component {
   @action
   changeEmail() {
     cancel(this.#cooldownTimer);
+    this.passwordRemovalConfirmationRequired = false;
+    this.#passwordRemovalConfirmed = false;
     this.resendCooldown = 0;
     this.code = "";
     this.codeError = null;
@@ -236,6 +242,12 @@ export default class CodeLoginForm extends Component {
   codeChanged(value) {
     this.code = value;
     this.codeError = null;
+  }
+
+  @action
+  confirmPasswordRemoval() {
+    this.#passwordRemovalConfirmed = true;
+    this.verifyCode();
   }
 
   @action
@@ -257,6 +269,10 @@ export default class CodeLoginForm extends Component {
       code: this.code,
       timezone: moment.tz.guess(),
     };
+
+    if (this.#passwordRemovalConfirmed) {
+      data.confirm_password_removal = true;
+    }
 
     if (this.isSecondFactorStep) {
       data.second_factor_token =
@@ -282,6 +298,17 @@ export default class CodeLoginForm extends Component {
         this.isSignup && this.isCodeStep
           ? await applyBehaviorTransformer("create-account", verify)
           : await verify();
+
+      if (this.isDestroying) {
+        return;
+      }
+
+      this.passwordRemovalConfirmationRequired = false;
+      if (result?.password_removal_required) {
+        this.passwordRemovalConfirmationRequired = true;
+        this.a11y.announce(i18n("email_login.password_removal_explanation"));
+        return;
+      }
 
       if (
         (result?.user_fields_required || result?.name_required) &&
@@ -312,6 +339,7 @@ export default class CodeLoginForm extends Component {
         } else if (this.isUserFieldsStep) {
           this.codeError = result.error;
         } else {
+          this.#passwordRemovalConfirmed = false;
           this.codeError = result.error;
           this.code = "";
           this.otpGeneration++;
@@ -537,6 +565,8 @@ export default class CodeLoginForm extends Component {
         },
       });
 
+      this.passwordRemovalConfirmationRequired = false;
+      this.#passwordRemovalConfirmed = false;
       this.step = "code";
       this.startResendCooldown();
       return true;
@@ -615,7 +645,26 @@ export default class CodeLoginForm extends Component {
         />
       {{/unless}}
 
-      {{#if this.isEmailStep}}
+      {{#if this.passwordRemovalConfirmationRequired}}
+        <p class="code-login-form__password-removal">
+          {{i18n "email_login.password_removal_explanation"}}
+        </p>
+        {{#if this.codeError}}
+          <p class="code-login-form__error" role="alert">{{this.codeError}}</p>
+        {{/if}}
+        <DButton
+          class="btn-primary code-login-form__confirm-password-removal"
+          @action={{this.confirmPasswordRemoval}}
+          @isLoading={{this.verifying}}
+          @label="email_login.confirm_password_removal"
+          {{dAutoFocus}}
+        />
+        <DButton
+          class="btn-flat code-login-form__change-email"
+          @action={{this.changeEmail}}
+          @label="code_login.use_different_email"
+        />
+      {{else if this.isEmailStep}}
         {{#if this.isSignup}}
           <p class="code-login-form__instructions">
             {{i18n "code_login.signup_instructions"}}

@@ -358,6 +358,15 @@ RSpec.describe Invite do
       expect { invite.redeem }.to change { Notification.count }
     end
 
+    it "preserves another invite for the same address until the email is verified" do
+      another_invite = Fabricate(:invite, email: invite.email, invited_by: Fabricate(:user))
+
+      user = invite.redeem
+
+      expect(user).not_to be_active
+      expect(another_invite.reload).to be_redeemable
+    end
+
     it "does not work with expired invites" do
       invite.update!(expires_at: 1.day.ago)
       expect(invite.redeem).to be_blank
@@ -373,13 +382,13 @@ RSpec.describe Invite do
       expect(invite.redeem).to be_blank
     end
 
-    it "deletes duplicate invite" do
+    it "deletes duplicate invite when the email is verified" do
       another_invite = Fabricate(:invite, email: invite.email, invited_by: Fabricate(:user))
       another_redeemed_invite =
         Fabricate(:invite, email: invite.email, invited_by: Fabricate(:user))
       Fabricate(:invited_user, invite: another_redeemed_invite)
 
-      user = invite.redeem
+      user = invite.redeem(email_verified: true)
       expect(user).not_to eq(nil)
       expect(Invite.find_by(id: another_invite.id)).to eq(nil)
       expect(Invite.find_by(id: another_redeemed_invite.id)).not_to eq(nil)
@@ -426,13 +435,16 @@ RSpec.describe Invite do
     end
 
     context "when inviting to a topic" do
-      fab!(:topic, :private_message_topic)
+      fab!(:topic) { Fabricate(:private_message_topic, user: invite.invited_by) }
       fab!(:another_topic, :private_message_topic)
 
-      before { invite.topic_invites.create!(topic: topic) }
+      before do
+        invite.invited_by.change_trust_level!(TrustLevel[2])
+        invite.topic_invites.create!(topic: topic)
+      end
 
       it "adds the user to topic_users" do
-        invited_user = invite.redeem
+        invited_user = invite.redeem(email_token: invite.email_token)
         expect(invited_user).not_to eq(nil)
         expect(topic.reload.allowed_users.include?(invited_user)).to eq(true)
         expect(Guardian.new(invited_user).can_see?(topic)).to eq(true)

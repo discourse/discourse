@@ -512,6 +512,32 @@ RSpec.describe UsersController do
         expect(UserAuthToken.where(id: user_auth_token.id).count).to eq(0)
       end
 
+      it "removes unverified login methods when the replacement password is invalid" do
+        user1.update!(active: false)
+        association = Fabricate(:user_associated_account, user: user1, provider_name: "github")
+        old_password = "myawesomepassword"
+        expect(user1.confirm_password?(old_password)).to eq(true)
+
+        put "/u/password-reset/#{email_token.token}.json", params: { password: "" }
+
+        expect(response.parsed_body["success"]).to eq(false)
+        expect(user1.reload).to be_active
+        expect(user1.confirm_password?(old_password)).to eq(false)
+        expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+      end
+
+      it "removes an unverified OAuth login after a successful password reset" do
+        user1.update!(active: false)
+        association = Fabricate(:user_associated_account, user: user1, provider_name: "github")
+        new_password = "another-strong-password"
+
+        put "/u/password-reset/#{email_token.token}.json", params: { password: new_password }
+
+        expect(response.parsed_body["success"]).to eq(true)
+        expect(user1.reload.confirm_password?(new_password)).to eq(true)
+        expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+      end
+
       it "stops private message pushes to previously authorized browsers after a password reset" do
         Fabricate(:push_subscription, user: user1)
         allow(WebPush).to receive(:payload_send)
@@ -1230,6 +1256,30 @@ RSpec.describe UsersController do
       expect(response.parsed_body["success"]).to eq(true)
       created_user = User.find(response.parsed_body["user_id"])
       expect(created_user.user_fields).to eq(hidden_field.id.to_s => "provisioned")
+    end
+
+    it "does not log in the registrant when the email owner activates the account before signup finishes" do
+      activated = false
+      allow_any_instance_of(User).to receive(:save).and_wrap_original do |save, *args|
+        saved = save.call(*args)
+        if saved && !activated && (created_user = User.find_by_email(post_user_params[:email]))
+          activated = true
+          token =
+            Fabricate(:email_token, user: created_user, scope: EmailToken.scopes[:email_login])
+          EmailToken.confirm(
+            token.token,
+            scope: EmailToken.scopes[:email_login],
+            invalidate_unverified_password: true,
+          )
+        end
+        saved
+      end
+
+      post_user
+
+      expect(response.parsed_body["success"]).to eq(false)
+      expect(session[:current_user_id]).to be_nil
+      expect(User.find_by_email(post_user_params[:email])).to be_active
     end
 
     context "when email params is missing" do
@@ -2487,6 +2537,36 @@ RSpec.describe UsersController do
       end
 
       fab!(:staged) { Fabricate(:staged, email: "staged@account.com", active: true) }
+
+      it "does not set a password after email verification claims the staged account" do
+        staged.update!(active: false)
+        login_code = EmailLoginCode.generate!(email: staged.email)
+        redeemed = false
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          if !redeemed
+            redeemed = true
+            result =
+              EmailLoginCode::Redeem.call(
+                params: {
+                  email: staged.email,
+                  code: login_code.code,
+                  username: "verified_owner",
+                },
+                ip_address: "127.0.0.1",
+              )
+            expect(result).to run_successfully
+          end
+          lock.call(*args)
+        end
+
+        post "/u.json",
+             params:
+               honeypot_magic(email: staged.email, username: "attacker", password: "P4ssw0rd$$")
+
+        expect(response.parsed_body["success"]).to eq(false)
+        expect(staged.reload).to be_active
+        expect(staged.confirm_password?("P4ssw0rd$$")).to eq(false)
+      end
 
       it "succeeds" do
         post "/u.json",
@@ -5958,6 +6038,25 @@ RSpec.describe UsersController do
         expect(response.status).to eq(403)
       end
 
+      it "rejects an email change when email login activates the user before the lock is acquired" do
+        user = post_user
+        email = user.email
+        activation_pending = true
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          if activation_pending
+            activation_pending = false
+            user.activate(invalidate_unverified_password: true)
+          end
+          lock.call(*args)
+        end
+
+        put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq(email)
+        expect(user.email_tokens.where(email: "attacker@example.com")).not_to exist
+      end
+
       it "raises an error for an account that has been active before" do
         user = post_user
         user.update!(last_seen_at: 1.year.ago)
@@ -6043,6 +6142,27 @@ RSpec.describe UsersController do
             }
 
         expect(response.status).to eq(403)
+      end
+
+      it "rejects a password that changes before the lock is acquired" do
+        user = inactive_user
+        email = user.email
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          user.password = "replacementpassword"
+          user.save!
+          lock.call(*args)
+        end
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: user.username,
+              password: "qwerqwer123",
+              email: "attacker@example.com",
+            }
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq(email)
+        expect(user.email_tokens.where(email: "attacker@example.com")).not_to exist
       end
 
       it "raises an error with an invalid password" do
@@ -7552,6 +7672,25 @@ RSpec.describe UsersController do
 
   describe "#email_login" do
     before { SiteSetting.enable_local_logins_via_email = true }
+
+    it "issues the login token for the current address when activation email changes before the lock" do
+      user1.update!(active: false)
+      changed_email = false
+      allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+        if !changed_email
+          changed_email = true
+          user1.primary_email.update!(email: "new-address@example.com")
+        end
+        lock.call(*args)
+      end
+
+      post "/u/email-login.json", params: { login: user1.username }
+
+      expect(response.status).to eq(200)
+      expect(user1.email_tokens.where(scope: EmailToken.scopes[:email_login]).last.email).to eq(
+        "new-address@example.com",
+      )
+    end
 
     it "applies the same per-login limits to known and unknown emails across IP addresses" do
       RateLimiter.enable
