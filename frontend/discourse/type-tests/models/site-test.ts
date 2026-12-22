@@ -146,7 +146,7 @@ interface ExpectedAclEntry {
   permission: string;
 }
 
-/** Categories::Types::Base#metadata and #resolved_configuration_schema. */
+/** Categories::Types::Base#summary. */
 interface ExpectedCategoryType {
   id: string;
   name: string;
@@ -156,7 +156,6 @@ interface ExpectedCategoryType {
   svg_icon: string | null;
   available: boolean;
   visible: boolean;
-  configuration_schema: Record<string, Record<string, unknown>[]>;
   [key: string]: unknown;
 }
 

@@ -19,7 +19,7 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import Archetype from "discourse/models/archetype";
 import Category, {
   type CategoryFields,
-  type CategoryTypeMetadata,
+  type CategoryTypeSummary,
 } from "discourse/models/category";
 import PostActionType from "discourse/models/post-action-type";
 import RestModel, {
@@ -170,8 +170,8 @@ export interface SiteAclEntry {
   permission: string;
 }
 
-/** A category type as the site lists it, with every metadata key present. */
-export interface SiteCategoryType extends CategoryTypeMetadata {
+/** A category type as the site lists it, with every summary key present. */
+export interface SiteCategoryType extends CategoryTypeSummary {
   description: string;
   icon: string | null;
   svg_icon: string | null;
