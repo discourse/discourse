@@ -29,6 +29,7 @@ class RobotsTxtController < ApplicationController
     /g/
     /g$
     /g?
+    /g.
     /groups
     /t/*/*.rss
     /c/*.rss

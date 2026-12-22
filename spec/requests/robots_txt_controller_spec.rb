@@ -89,7 +89,7 @@ RSpec.describe RobotsTxtController do
         expect(i).to be_present
         expect(response.body[i..-1]).to include("Disallow: /auth/")
         expect(response.body[i..-1]).to include(
-          "Disallow: /g/\nDisallow: /g$\nDisallow: /g?\nDisallow: /groups\n",
+          "Disallow: /g/\nDisallow: /g$\nDisallow: /g?\nDisallow: /g.\nDisallow: /groups\n",
         )
         expect(response.body).not_to include("Disallow: /g\n")
         # we have to insert Googlebot for special handling
