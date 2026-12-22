@@ -1,6 +1,8 @@
-import { render } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
@@ -70,5 +72,22 @@ module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
       .dom(".plugin-action")
       .hasClass("btn-default")
       .doesNotHaveClass("btn-primary");
+  });
+
+  test("going from a feature without a switch to one with shows its switch", async function (assert) {
+    this.owner.lookup("service:current-user").set("admin", true);
+    stubSiteSettings([
+      { setting: "enable_discord_logins", value: true, type: "bool" },
+    ]);
+    const item = tracked({ id: "logo", name: "Logo", tabs: [] });
+
+    await render(
+      <template><AdminFeatureItemHeader @item={{item.value}} /></template>
+    );
+    assert.dom(".admin-feature-toggle").doesNotExist();
+
+    item.value = { id: "discord-login", name: "Discord", tabs: [] };
+    await settled();
+    assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
   });
 });

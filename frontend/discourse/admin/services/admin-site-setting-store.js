@@ -14,6 +14,12 @@ function meetsDependency(value, type, allowedValues) {
     return allowedValues.map(String).includes(String(value));
   }
 
+  // Without its type (a setting of another page), "false" is off and any other
+  // value is a choice.
+  if (!type) {
+    return !["", "false"].includes(String(value ?? ""));
+  }
+
   return type === "list" ? !!value : isSettingValueTrue(value);
 }
 

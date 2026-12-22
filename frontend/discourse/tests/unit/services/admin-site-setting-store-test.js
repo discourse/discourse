@@ -74,6 +74,17 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
     );
   });
 
+  test("a list dependency uses the client value when the parent is absent", function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    const setting = build({ depends_on: ["parent_list"] });
+
+    siteSettings.parent_list = "all";
+    assert.true(this.store.dependenciesSatisfied(setting));
+
+    siteSettings.parent_list = "";
+    assert.false(this.store.dependenciesSatisfied(setting));
+  });
+
   module("isVisible", function () {
     test("uses the site-wide rollout for an admin outside the audience", function (assert) {
       this.owner.lookup("service:site-settings").mobile_footer_navigation =

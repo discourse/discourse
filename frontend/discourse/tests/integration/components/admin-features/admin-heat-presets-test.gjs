@@ -36,6 +36,9 @@ module("Integration | Component | AdminHeatPresets", function (hooks) {
   test("a preset drafts the thresholds for the Save bar", async function (assert) {
     await render(<template><AdminHeatPresets /></template>);
     assert.form().field("preset").hasValue("average");
+    assert
+      .dom("select")
+      .hasAttribute("aria-labelledby", "admin-heat-presets-title");
 
     await formKit().field("preset").select("busy");
 

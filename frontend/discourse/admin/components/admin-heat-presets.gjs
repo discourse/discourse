@@ -93,7 +93,9 @@ export default class AdminHeatPresets extends Component {
       <div class="row setting admin-heat-presets">
         <div class="setting-label">
           <div class="setting-label__heading">
-            <h3>{{i18n "admin.new_navigation.heat.title"}}</h3>
+            <h3 id="admin-heat-presets-title">{{i18n
+                "admin.new_navigation.heat.title"
+              }}</h3>
           </div>
         </div>
         <div class="setting-value">
@@ -107,7 +109,11 @@ export default class AdminHeatPresets extends Component {
               @type="select"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
+              <field.Control
+                aria-labelledby="admin-heat-presets-title"
+                @includeNone={{false}}
+                as |select|
+              >
                 {{#each CHOICES as |choice|}}
                   <select.Option @value={{choice}}>
                     {{i18n (concat "admin.new_navigation.heat." choice)}}
