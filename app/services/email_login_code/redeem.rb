@@ -39,13 +39,11 @@ class EmailLoginCode::Redeem
       step :consume_code
       only_if(:verified_primary_email_for_active_user?) { step :complete_private_topic_grants }
       model :user, :ensure_user
+      only_if(:user_requires_activation?) { step :activate_user }
     end
   end
 
-  only_if(:user_requires_activation?) do
-    step :activate_user
-    step :send_welcome_message
-  end
+  only_if(:welcome_message_pending?) { step :send_welcome_message }
 
   private
 
@@ -104,7 +102,13 @@ class EmailLoginCode::Redeem
     !Site.full_name_required_for_signup || params.name.present?
   end
 
-  def consume_code(login_code:)
+  def consume_code(login_code:, existing_user:, params:)
+    if existing_user
+      existing_user.lock!
+      if !User.real.where(id: existing_user.id, staged: false).with_email(params.email).exists?
+        fail!("email no longer belongs to user")
+      end
+    end
     # consume! is atomic; if it lost a race with a concurrent redemption the
     # code is already spent, so this redemption must not log anyone in.
     fail!("code already redeemed") unless login_code.consume!
@@ -129,7 +133,13 @@ class EmailLoginCode::Redeem
   end
 
   def activate_user(user:, params:)
-    user.activate(params.email)
+    user.activate(params.email, invalidate_unverified_password: true)
+    fail!("activation failed") if !user.active?
+    user.send_welcome_message = true
+  end
+
+  def welcome_message_pending?(user:)
+    user.send_welcome_message
   end
 
   def send_welcome_message(user:)

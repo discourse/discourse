@@ -10,8 +10,24 @@ class User::Action::CreateFromVerifiedEmail < Service::ActionBase
     username = UserNameSuggester.suggest(email)
 
     user = User.where(staged: true).with_email(email).first
-    user&.unstage!
-    user ||= User.new
+    if user
+      user.with_lock do
+        if !user.staged? || !user.user_emails.where(email: email).exists?
+          user.errors.add(:base, I18n.t("login.something_already_taken"))
+          raise ActiveRecord::RecordInvalid.new(user)
+        end
+
+        create_user(user, username)
+      end
+    else
+      create_user(User.new, username)
+    end
+  end
+
+  private
+
+  def create_user(user, username)
+    user.unstage! if user.staged?
 
     user.attributes = {
       email: email,
@@ -32,8 +48,6 @@ class User::Action::CreateFromVerifiedEmail < Service::ActionBase
     user.save!
     user
   end
-
-  private
 
   def assign_user_fields(user)
     return if user_fields.blank?

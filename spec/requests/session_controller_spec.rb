@@ -25,6 +25,22 @@ RSpec.describe SessionController do
 
     before { SiteSetting.enable_local_logins_via_email = true }
 
+    it "explains password removal only for an unverified registration" do
+      user.update!(active: false)
+
+      get "/session/email-login/#{email_token.token}.json"
+
+      expect(response.parsed_body["password_removal_required"]).to eq(true)
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      expect(user).not_to be_active
+      expect(email_token.reload).not_to be_confirmed
+      expect(session[:current_user_id]).to be_nil
+
+      user.update!(active: true)
+      get "/session/email-login/#{email_token.token}.json"
+      expect(response.parsed_body).not_to have_key("password_removal_required")
+    end
+
     context "when local logins via email disabled" do
       before { SiteSetting.enable_local_logins_via_email = false }
 
@@ -230,6 +246,93 @@ RSpec.describe SessionController do
     end
 
     context "with valid token" do
+      it "prevents a pre-registrant from signing in after the email owner verifies their address" do
+        get "/session/hp.json"
+        signup_challenge = response.parsed_body
+        post "/users.json",
+             params: {
+               email: "email-owner@example.com",
+               username: "preregistered-owner",
+               password: "attacker-chosen-password",
+               password_confirmation: signup_challenge["value"],
+               challenge: signup_challenge["challenge"].reverse,
+             }
+        expect(response.parsed_body["success"]).to eq(true)
+        preregistered = User.find_by_email("email-owner@example.com")
+        expect(preregistered).not_to be_active
+
+        post "/session.json",
+             params: {
+               login: preregistered.username,
+               password: "attacker-chosen-password",
+             }
+        expect(session[:current_user_id]).to be_nil
+
+        token = Fabricate(:email_token, user: preregistered, scope: EmailToken.scopes[:email_login])
+        post "/session/email-login/#{token.token}.json"
+        expect(session[:current_user_id]).to eq(preregistered.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(response.cookies).not_to have_key("unverified_password_removed")
+
+        private_topic = Fabricate(:private_message_topic, user: admin, recipient: preregistered)
+        private_post =
+          Fabricate(:post, topic: private_topic, user: admin, raw: "Private message for 猫")
+        get "/t/#{private_topic.id}.json"
+        expect(response.parsed_body.dig("post_stream", "posts", 0, "cooked")).to eq(
+          private_post.cooked,
+        )
+
+        attacker = ActionDispatch::Integration::Session.new(Rails.application)
+        attacker.post "/session.json",
+                      params: {
+                        login: preregistered.username,
+                        password: "attacker-chosen-password",
+                      }
+        expect(attacker.response.parsed_body["error"]).to be_present
+        attacker.get "/session/current.json"
+        expect(attacker.response.status).to eq(404)
+        attacker.get "/t/#{private_topic.id}.json"
+        expect(attacker.response.status).to eq(404)
+        expect(attacker.response.body).not_to include(private_post.cooked)
+      end
+
+      it "preserves the password of a verified account that was later deactivated" do
+        user.activate
+        user.deactivate(Discourse.system_user)
+        post "/session/email-login/#{email_token.token}.json"
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      end
+
+      it "preserves a previously verified password after an email change and admin deactivation" do
+        user.activate
+        user.update_last_seen!(Time.zone.now, force: true)
+        user.update!(email: "changed-email@example.com")
+        user.deactivate(Discourse.system_user)
+
+        post "/session/email-login/#{email_token.token}.json"
+
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      end
+
+      it "removes the earlier password before approval and lets the approved owner sign in by email" do
+        SiteSetting.must_approve_users = true
+        user.update!(active: false, approved: false)
+        post "/session/email-login/#{email_token.token}.json"
+
+        expect(response.parsed_body["error"]).to eq(I18n.t("login.not_approved"))
+        expect(user.reload).not_to have_password
+
+        user.update!(approved: true)
+        next_token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+        post "/session/email-login/#{next_token.token}.json"
+
+        expect(session[:current_user_id]).to eq(user.id)
+      end
+
       it "returns success" do
         post "/session/email-login/#{email_token.token}.json"
 
@@ -760,12 +863,19 @@ RSpec.describe SessionController do
     end
 
     it "renders an error for a wrong code" do
+      user.update!(active: false)
       wrong_code = code == "000000" ? "000001" : "000000"
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: wrong_code }
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             code: wrong_code,
+             confirm_password_removal: true,
+           }
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+      expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
       expect(session[:current_user_id]).to be_nil
     end
 
@@ -776,6 +886,69 @@ RSpec.describe SessionController do
       expect(response.parsed_body.dig("user", "username")).to eq(user.username)
       expect(session[:current_user_id]).to eq(user.id)
       expect(EmailLoginCode.active.for_email(user.email)).to be_empty
+    end
+
+    it "removes an unverified registration password before logging in with a code" do
+      user.update!(active: false)
+      post "/session/login-code/verify.json", params: { email: user.email, code: }
+
+      expect(response.parsed_body).to eq("password_removal_required" => true)
+      expect(session[:current_user_id]).to be_nil
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      expect(user).not_to be_active
+      expect(login_code.reload.consumed_at).to be_nil
+
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             code:,
+             confirm_password_removal: true,
+           }
+
+      expect(session[:current_user_id]).to eq(user.id)
+      expect(response.parsed_body["redirect_url"]).to be_nil
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
+    end
+
+    context "when activation fails validation" do
+      before do
+        user.update!(active: false)
+        field = Fabricate(:user_field, show_on_profile: true)
+        user.set_user_field(field.id, "newlyblocked")
+        user.custom_fields["activation_reminder"] = true
+        user.save!
+        Fabricate(:watched_word, word: "newlyblocked", action: WatchedWord.actions[:block])
+      end
+
+      it "returns an error without signing in or consuming the login code" do
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               code:,
+               confirm_password_removal: true,
+             }
+
+        expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+        expect(session[:current_user_id]).to be_nil
+        expect(login_code.reload.consumed_at).to be_nil
+      end
+
+      it "returns an error without signing in or redeeming the invite" do
+        invite = Fabricate(:invite, email: nil)
+
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               email: user.email,
+               code:,
+               confirm_password_removal: true,
+             }
+
+        expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+        expect(session[:current_user_id]).to be_nil
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(invite.reload).not_to be_redeemed
+      end
     end
 
     it "activates the address the code was sent to when the primary email was changed before verification" do
@@ -798,6 +971,7 @@ RSpec.describe SessionController do
            params: {
              email: secondary_code.email,
              code: secondary_code.code,
+             confirm_password_removal: true,
            }
       expect(response.status).to eq(200)
 
@@ -1074,6 +1248,49 @@ RSpec.describe SessionController do
 
     context "when the user has TOTP enabled" do
       let!(:user_second_factor) { Fabricate(:user_second_factor_totp, user: user) }
+
+      it "requires both password removal confirmation and a valid second factor" do
+        user.update!(active: false)
+        post "/session/login-code/verify.json", params: { email: user.email, code: }
+        expect(response.parsed_body).to eq("password_removal_required" => true)
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               code:,
+               confirm_password_removal: true,
+             },
+             as: :json
+        expect(response.parsed_body["second_factor_required"]).to eq(true)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               code:,
+               confirm_password_removal: true,
+               second_factor_token: "0000",
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+        expect(response.parsed_body["error"]).to eq(I18n.t("login.invalid_second_factor_code"))
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               code:,
+               confirm_password_removal: true,
+               second_factor_token: ROTP::TOTP.new(user_second_factor.data).now,
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
+        expect(login_code.reload.consumed_at).to be_present
+      end
 
       it "requires a second factor without consuming the code" do
         post "/session/login-code/verify.json", params: { email: user.email, code: }
