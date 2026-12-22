@@ -1,6 +1,9 @@
 import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  loggedInUser,
+} from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Logs - Screened", function (needs) {
@@ -197,3 +200,65 @@ acceptance("Admin - Logs - Screened", function (needs) {
     ]);
   });
 });
+
+acceptance(
+  "Admin - Logs - Screened - moderator who can't see IP addresses",
+  function (needs) {
+    needs.user({
+      admin: false,
+      moderator: true,
+      can_see_emails: true,
+      can_see_ip: false,
+    });
+    needs.pretender((server, helper) => {
+      server.get("/admin/logs/screened_emails.json", () =>
+        helper.response([
+          {
+            id: 1,
+            email: "spammer@example.com",
+            action: "block",
+            match_count: 3,
+            last_match_at: null,
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        ])
+      );
+      server.get("/admin/logs/staff_action_logs", () =>
+        helper.response({
+          staff_action_logs: [],
+          extras: { user_history_actions: [] },
+        })
+      );
+    });
+
+    // parity: logs.screened-emails.no-ip-permission
+    test("screened emails leave out the addresses and the export", async function (assert) {
+      await visit("/admin/logs/screened_emails");
+
+      assert.dom(".screened-emails td.email").hasText("spammer@example.com");
+      assert.dom(".screened-emails .ip_address").doesNotExist();
+      assert.dom(".screened-email-export").doesNotExist();
+    });
+
+    // parity: logs.screened-ips.no-ip-permission
+    test("screened IPs have no tab", async function (assert) {
+      await visit("/admin/logs/staff_action_logs");
+
+      assert.dom(".d-nav-submenu__tabs a[href$='screened_emails']").exists();
+      assert
+        .dom(".d-nav-submenu__tabs a[href$='screened_ip_addresses']")
+        .doesNotExist();
+    });
+
+    // parity: logs.screened-emails.no-email-permission
+    test("screened emails have no tab without permission to see emails", async function (assert) {
+      loggedInUser().can_see_emails = false;
+      await visit("/admin/logs/staff_action_logs");
+
+      assert.dom(".d-nav-submenu__tabs a[href$='screened_urls']").exists();
+      assert
+        .dom(".d-nav-submenu__tabs a[href$='screened_emails']")
+        .doesNotExist();
+    });
+  }
+);
