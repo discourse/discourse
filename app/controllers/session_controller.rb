@@ -469,6 +469,7 @@ class SessionController < ApplicationController
       response = { can_login: true, token: token, token_email: matched_token.email }
 
       matched_user = matched_token.user
+      response[:password_removal_required] = true if matched_user&.unverified_registration_password?
       if matched_user&.totp_enabled?
         response.merge!(
           second_factor_required: true,
@@ -506,7 +507,12 @@ class SessionController < ApplicationController
       return render(json: @second_factor_failure_payload)
     end
 
-    if user = EmailToken.confirm(token, scope: EmailToken.scopes[:email_login])
+    if user =
+         EmailToken.confirm(
+           token,
+           scope: EmailToken.scopes[:email_login],
+           invalidate_unverified_password: true,
+         )
       if @staff_writes_only_mode
         raise Discourse::ReadOnly unless user.staff?
       elsif @readonly_mode
@@ -986,6 +992,11 @@ class SessionController < ApplicationController
     # Service framework swallows exceptions inside ModelStep, so raising here
     # is what actually surfaces the 503 archive response.
     raise Discourse::SiteArchived if SiteSetting.site_archived && matched_user.nil?
+
+    if matched_user&.unverified_registration_password? &&
+         params[:confirm_password_removal].to_s != "true"
+      return render json: { password_removal_required: true }
+    end
 
     if matched_user &&
          (matched_user.totp_or_backup_codes_enabled? || matched_user.security_keys_enabled?)

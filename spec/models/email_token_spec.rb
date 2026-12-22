@@ -45,6 +45,88 @@ RSpec.describe EmailToken do
     fab!(:user) { Fabricate(:user, active: false) }
     let!(:email_token) { Fabricate(:email_token, user: user) }
 
+    it "keeps the password when confirming the original signup" do
+      token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:signup])
+      confirmed_user = EmailToken.confirm(token.token, scope: EmailToken.scopes[:signup])
+
+      expect(confirmed_user).to be_active
+      expect(confirmed_user.confirm_password?("myawesomepassword")).to eq(true)
+    end
+
+    it "removes an unverified OAuth account when confirming an email login token" do
+      user.user_password.destroy!
+      association = Fabricate(:user_associated_account, user:, provider_name: "github")
+      token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+
+      expect(
+        EmailToken.confirm(
+          token.token,
+          scope: EmailToken.scopes[:email_login],
+          invalidate_unverified_password: true,
+        ),
+      ).to eq(user)
+      expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+    end
+
+    it "keeps an OAuth account on a previously used account" do
+      user.update!(last_seen_at: 1.day.ago)
+      association = Fabricate(:user_associated_account, user:, provider_name: "github")
+      token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+
+      EmailToken.confirm(
+        token.token,
+        scope: EmailToken.scopes[:email_login],
+        invalidate_unverified_password: true,
+      )
+
+      expect(UserAssociatedAccount.where(id: association.id)).to exist
+    end
+
+    it "rejects an email login token for an address removed from the user" do
+      old_email = user.email
+      user.primary_email.update!(email: "new-address@example.com")
+      stale_token =
+        Fabricate(:email_token, user:, email: old_email, scope: EmailToken.scopes[:email_login])
+      signup_token =
+        Fabricate(:email_token, user:, email: user.reload.email, scope: EmailToken.scopes[:signup])
+      EmailToken.confirm(signup_token.token, scope: EmailToken.scopes[:signup])
+
+      expect(
+        EmailToken.confirm(stale_token.token, scope: EmailToken.scopes[:email_login]),
+      ).to be_nil
+      expect(user.reload.email).to eq("new-address@example.com")
+      expect(stale_token.reload).not_to be_confirmed
+    end
+
+    it "rejects a password reset token for an address removed from the user" do
+      old_email = user.email
+      user.primary_email.update!(email: "new-address@example.com")
+      stale_token =
+        Fabricate(:email_token, user:, email: old_email, scope: EmailToken.scopes[:password_reset])
+
+      expect(
+        EmailToken.confirm(
+          stale_token.token,
+          scope: EmailToken.scopes[:password_reset],
+          invalidate_unverified_password: true,
+        ),
+      ).to be_nil
+      expect(user.reload.email).to eq("new-address@example.com")
+      expect(stale_token.reload).not_to be_confirmed
+    end
+
+    it "rejects a signup token created after its address was removed from the user" do
+      old_email = user.email
+      user.primary_email.update!(email: "new-address@example.com")
+      stale_token =
+        Fabricate(:email_token, user:, email: old_email, scope: EmailToken.scopes[:signup])
+
+      expect(EmailToken.confirm(stale_token.token, scope: EmailToken.scopes[:signup])).to be_nil
+      expect(user.reload.email).to eq("new-address@example.com")
+      expect(user).not_to be_active
+      expect(stale_token.reload).not_to be_confirmed
+    end
+
     it "returns nil with a nil token" do
       expect(EmailToken.confirm(nil)).to be_blank
     end

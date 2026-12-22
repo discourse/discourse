@@ -33,6 +33,7 @@ class InviteRedeemer
               :session,
               :email_token,
               :email_verified,
+              :invalidate_unverified_password,
               :redeeming_user
 
   def initialize(
@@ -46,6 +47,7 @@ class InviteRedeemer
     session: nil,
     email_token: nil,
     email_verified: false,
+    invalidate_unverified_password: false,
     redeeming_user: nil
   )
     @invite = invite
@@ -57,6 +59,7 @@ class InviteRedeemer
     @session = session
     @email_token = email_token
     @email_verified = email_verified
+    @invalidate_unverified_password = invalidate_unverified_password
     @redeeming_user = redeeming_user
 
     ensure_email_is_present!(email)
@@ -143,7 +146,8 @@ class InviteRedeemer
     ip_address: nil,
     session: nil,
     email_token: nil,
-    email_verified: false
+    email_verified: false,
+    invalidate_unverified_password: false
   )
     raise Discourse::SiteArchived if SiteSetting.site_archived
 
@@ -163,74 +167,96 @@ class InviteRedeemer
       available_username = UserNameSuggester.suggest(email)
     end
 
+    verified_by_invite_token =
+      invite.emailed_status != Invite.emailed_status_types[:not_required] &&
+        email == invite.email && invite.email_token.present? && email_token == invite.email_token
+
     signup_email = email.strip.downcase
-    user = User.where(staged: true).with_email(signup_email).first || User.new
-    authenticator = UserAuthenticator.new(user, session, require_password: false)
-    authenticator.unstage!(signup_email:) if user.staged?
-
-    user.attributes = {
-      email: email,
-      username: available_username,
-      name: name.presence || (email_verified ? user.name : available_username),
-      active: false,
-      trust_level: SiteSetting.default_invitee_trust_level,
-      ip_address: ip_address,
-      registration_ip_address: ip_address,
-    }
-
-    if (!SiteSetting.must_approve_users && SiteSetting.invite_only) ||
-         (SiteSetting.must_approve_users? && EmailValidator.can_auto_approve_user?(user.email))
-      ReviewableUser.set_approved_fields!(user, Discourse.system_user)
-    end
-
-    user_fields = UserField.where(show_on_signup: true).includes(:user_field_options)
-    if user_custom_fields.present? && user_fields.present?
-      field_params = user_custom_fields || {}
-      fields = user.custom_fields
-
-      user_fields.each do |f|
-        field_params[f.id.to_s] = nil if field_params[f.id.to_s] === "false"
-        field_val = UserCreator.clean_custom_field_values(f, field_params[f.id.to_s])
-        fields["#{User::USER_FIELD_PREFIX}#{f.id}"] = field_val[
-          0...UserField.max_length
-        ] if field_val.present?
+    User.transaction do
+      user = User.where(staged: true).with_email(signup_email).first
+      if user
+        user.lock!
+        if !user.staged? || !user.user_emails.where(email: signup_email).exists?
+          raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
+        end
+        authenticator = UserAuthenticator.new(user, session, require_password: false)
+        if (
+             email_verified || verified_by_invite_token ||
+               authenticator.authenticated?(email: email)
+           ) && user.unverified_registration?
+          user.user_password&.destroy!
+          user.association(:user_password).reset
+          user
+            .user_associated_accounts
+            .where.not(id: authenticator.authenticated_associated_account_id(email: email))
+            .destroy_all
+        end
+        authenticator.unstage!(signup_email:)
       end
-      user.custom_fields = fields
+      user ||= User.new
+      authenticator ||= UserAuthenticator.new(user, session, require_password: false)
+
+      user.attributes = {
+        email: email,
+        username: available_username,
+        name: name.presence || (email_verified ? user.name : available_username),
+        active: false,
+        trust_level: SiteSetting.default_invitee_trust_level,
+        ip_address: ip_address,
+        registration_ip_address: ip_address,
+      }
+
+      if (!SiteSetting.must_approve_users && SiteSetting.invite_only) ||
+           (SiteSetting.must_approve_users? && EmailValidator.can_auto_approve_user?(user.email))
+        ReviewableUser.set_approved_fields!(user, Discourse.system_user)
+      end
+
+      user_fields = UserField.where(show_on_signup: true).includes(:user_field_options)
+      if user_custom_fields.present? && user_fields.present?
+        field_params = user_custom_fields || {}
+        fields = user.custom_fields
+
+        user_fields.each do |f|
+          field_params[f.id.to_s] = nil if field_params[f.id.to_s] === "false"
+          field_val = UserCreator.clean_custom_field_values(f, field_params[f.id.to_s])
+          fields["#{User::USER_FIELD_PREFIX}#{f.id}"] = field_val[
+            0...UserField.max_length
+          ] if field_val.present?
+        end
+        user.custom_fields = fields
+      end
+
+      if (invite.moderator? && invite.invited_by.staff?) ||
+           InviteRedeemer.admin_invite_grantable?(invite)
+        user.moderator = true
+      end
+
+      if password
+        user.password = password
+        user.password_required!
+      end
+
+      if !authenticator.has_authenticator? && !SiteSetting.enable_local_logins
+        raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
+      end
+
+      authenticator.start
+
+      if authenticator.email_valid? && !authenticator.authenticated?
+        raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
+      end
+
+      user.save!
+      if !authenticator.finish
+        raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
+      end
+
+      if email_verified || verified_by_invite_token
+        user.activate(invalidate_unverified_password: invalidate_unverified_password)
+      end
+
+      User.find(user.id)
     end
-
-    if (invite.moderator? && invite.invited_by.staff?) ||
-         InviteRedeemer.admin_invite_grantable?(invite)
-      user.moderator = true
-    end
-
-    if password
-      user.password = password
-      user.password_required!
-    end
-
-    if !authenticator.has_authenticator? && !SiteSetting.enable_local_logins
-      raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
-    end
-
-    authenticator.start
-
-    if authenticator.email_valid? && !authenticator.authenticated?
-      raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
-    end
-
-    user.save!
-    authenticator.finish
-
-    if email_verified ||
-         (
-           invite.emailed_status != Invite.emailed_status_types[:not_required] &&
-             email == invite.email && invite.email_token.present? &&
-             email_token == invite.email_token
-         )
-      user.activate
-    end
-
-    User.find(user.id)
   end
 
   def self.admin_invite_grantable?(invite)
@@ -301,6 +327,7 @@ class InviteRedeemer
         ip_address: ip_address,
         session: session,
         email_token: email_token,
+        invalidate_unverified_password: invalidate_unverified_password,
         email_verified: email_verified,
       )
     invited_user.send_welcome_message = false

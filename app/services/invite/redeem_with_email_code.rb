@@ -49,11 +49,11 @@ class Invite::RedeemWithEmailCode
         step :consume_code
         only_if(:verified_primary_email_for_active_user?) { step :complete_private_topic_grants }
         model :user, :redeem_invite
+        only_if(:user_requires_activation?) { step :activate_user }
       end
     end
   end
 
-  only_if(:user_requires_activation?) { step :activate_user }
   only_if(:welcome_message_pending?) { step :send_welcome_message }
   only_if(:staff_user?) { step :refresh_automatic_groups }
   step :create_topic_notifications
@@ -127,7 +127,13 @@ class Invite::RedeemWithEmailCode
       !UsernameValidator.clashing_with_existing_route?(params.username)
   end
 
-  def consume_code(login_code:)
+  def consume_code(login_code:, existing_user:, params:)
+    if existing_user
+      existing_user.lock!
+      if !User.real.where(id: existing_user.id, staged: false).with_email(params.email).exists?
+        fail!("email no longer belongs to user")
+      end
+    end
     fail!("code already redeemed") unless login_code.consume!
   end
 
@@ -147,6 +153,7 @@ class Invite::RedeemWithEmailCode
           user_custom_fields: params.user_fields,
           ip_address: ip_address,
           email_verified: true,
+          invalidate_unverified_password: true,
         }
       end
 
@@ -158,7 +165,8 @@ class Invite::RedeemWithEmailCode
   end
 
   def activate_user(user:, params:)
-    user.activate(params.email)
+    user.activate(params.email, invalidate_unverified_password: true)
+    fail!("activation failed") if !user.active?
   end
 
   def welcome_message_pending?(user:)
