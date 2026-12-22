@@ -6,6 +6,8 @@ RSpec.describe "Concord sidebar" do
   include_context "with the Concord sidebar"
 
   describe "text channels someone hasn't joined" do
+    let(:signed_in_user) { newcomer }
+
     fab!(:newcomer) { Fabricate(:user, trust_level: TrustLevel[0]) }
     fab!(:porch) { Fabricate(:category_channel, chatable: category, name: "porch") }
     fab!(:secret_category) { Fabricate(:private_category, group:, name: "Secret") }
@@ -15,7 +17,6 @@ RSpec.describe "Concord sidebar" do
       SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
       porch.add(newcomer)
       porch.membership_for(newcomer).update!(following: false)
-      sign_in(newcomer)
     end
 
     it "can post in a channel whose category only lets them reply" do
@@ -180,6 +181,12 @@ RSpec.describe "Concord sidebar" do
     fab!(:topic) { Fabricate(:topic, category: category) }
     fab!(:post) { Fabricate(:post, topic: topic) }
 
+    def saved_channel
+      page.evaluate_script(
+        "JSON.parse(localStorage.getItem('discourse_concord-last-channel:#{admin.id}'))",
+      )
+    end
+
     it "reopens the last channel on the site's address" do
       visit("/chat/c/#{chat_channel.slug}/#{chat_channel.id}")
       expect(page).to have_css(".chat-channel[data-id='#{chat_channel.id}']")
@@ -209,27 +216,26 @@ RSpec.describe "Concord sidebar" do
     it "falls back to the homepage when the channel's gone" do
       visit("/chat/c/#{chat_channel.slug}/#{chat_channel.id}")
       expect(page).to have_css(".chat-channel[data-id='#{chat_channel.id}']")
+      expect(saved_channel).to include("type" => "text", "id" => chat_channel.id)
       chat_channel.trash!
 
       visit("/")
       expect(page).to have_css(".topic-list")
       expect(page).to have_current_path("/")
-      expect(
-        page.evaluate_script(
-          "String(localStorage.getItem('discourse_concord-last-channel:#{admin.id}'))",
-        ),
-      ).to eq("null")
+      expect(saved_channel).to be_nil
     end
 
     it "falls back to the homepage when a tag channel's gone" do
       tag = Fabricate(:tag, name: "campfire-songs")
       visit("/tag/#{tag.name}")
       expect(page).to have_css(".concord-channel-header")
+      expect(saved_channel).to include("type" => "tag", "id" => tag.id)
       tag.destroy!
 
       visit("/")
       expect(page).to have_css(".topic-list")
       expect(page).to have_current_path("/")
+      expect(saved_channel).to be_nil
     end
 
     it "can be turned off" do

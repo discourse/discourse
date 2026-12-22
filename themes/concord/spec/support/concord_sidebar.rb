@@ -14,6 +14,7 @@ RSpec.shared_context "with the Concord sidebar" do
     SystemThemesManager.sync_theme!("concord")
     Theme.concord_theme
   end
+  let(:signed_in_user) { admin }
   let(:sidebar) { find(".sidebar-wrapper") }
   let(:modal) { PageObjects::Modals::Base.new }
 
@@ -25,7 +26,7 @@ RSpec.shared_context "with the Concord sidebar" do
     SiteSetting.live_create_room_allowed_groups = Group::AUTO_GROUPS[:admins]
     chat_system_bootstrap(admin, [chat_channel])
     group.add(admin)
-    sign_in(admin)
+    sign_in(signed_in_user) if signed_in_user
   end
 
   def screenshot(name)
