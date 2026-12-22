@@ -132,6 +132,7 @@ module("Integration | Component | AdminFeatureGroups", function (hooks) {
     assert.strictEqual(params.values.filter, "staff");
   });
 
+  // parity: groups.list.type-filter.menu
   test("filters by group type from the dropdown, a badge or ?type=", async function (assert) {
     stubGroups(assert, [{ id: 1, name: "everyone", automatic: true }]);
     const params = new TabQueryParams({ type: "close" });

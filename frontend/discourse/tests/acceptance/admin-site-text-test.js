@@ -1,4 +1,12 @@
-import { click, currentURL, fillIn, find, visit } from "@ember/test-helpers";
+import {
+  blur,
+  click,
+  currentURL,
+  fillIn,
+  find,
+  focus,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -191,6 +199,30 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
       }
       return helper.response({ site_texts: texts, extras: {} });
     });
+  });
+
+  // parity: site-texts.edit.insert-placeholder
+  test("clicking a placeholder puts it where the cursor is", async function (assert) {
+    pretender.get("/admin/customize/site_texts/sample.greeting", () =>
+      response({
+        site_text: {
+          id: "sample.greeting",
+          value: "Hello, welcome",
+          status: "up_to_date",
+          interpolation_keys: ["username"],
+        },
+      })
+    );
+
+    await visit("/admin/customize/site_texts/sample.greeting?locale=en");
+    const textarea = find("textarea.site-text-value");
+    await focus(textarea);
+    textarea.setSelectionRange(5, 5);
+    await blur(textarea);
+    await click("button.interpolation-keys__pill");
+
+    assert.dom(textarea).hasValue("Hello%{username}, welcome");
+    assert.dom(".save-changes").isEnabled();
   });
 
   test("theme locale-file runtime arguments do not show invalid placeholder warnings", async function (assert) {

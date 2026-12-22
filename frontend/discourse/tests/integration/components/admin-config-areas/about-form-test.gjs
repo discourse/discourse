@@ -1,5 +1,6 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AboutForm from "discourse/admin/components/admin-config-areas/about-form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
@@ -133,6 +134,25 @@ module(
       await formKit().submit();
 
       assert.strictEqual(this.requests[0].extra_groups.groups, "10|11");
+    });
+
+    // parity: about.save.refused
+    test("a refused save says why and keeps what was typed", async function (assert) {
+      pretender.put("/admin/config/about.json", () =>
+        response(422, { errors: ["Not like this"] })
+      );
+      const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
+
+      const data = aboutSettings();
+      await render(<template><AboutForm @data={{data}} /></template>);
+      await formKit().field("title").fillIn("Renamed forum");
+      await formKit().submit();
+
+      assert.strictEqual(
+        String(alert.firstCall.args[0]),
+        "An error occurred: Not like this"
+      );
+      assert.dom("[name=title]").hasValue("Renamed forum");
     });
   }
 );

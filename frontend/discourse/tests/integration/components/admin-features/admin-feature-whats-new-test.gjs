@@ -7,6 +7,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 module("Integration | Component | AdminFeatureWhatsNew", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: whats-new.check-for-updates
   test("lists new features and checks for updates", async function (assert) {
     pretender.get("/admin/whats-new.json", ({ queryParams }) => {
       assert.step(`force_refresh=${queryParams.force_refresh}`);

@@ -2,6 +2,7 @@ import {
   click,
   currentURL,
   fillIn,
+  find,
   findAll,
   select,
   visit,
@@ -1454,6 +1455,29 @@ acceptance("Admin - MCP", function (needs) {
         ".admin-mcp__primitive-selection-form .form-kit__actions.is-floating"
       )
       .doesNotExist("restoring the newly saved value clears the change");
+  });
+
+  // parity: mcp.capabilities.enable-visible
+  test("enables or disables only the primitives in view", async function (assert) {
+    const button = (number) =>
+      `.admin-mcp__primitive-group-actions .btn:nth-child(${number})`;
+    const save =
+      ".admin-mcp__primitive-selection-form .form-kit__actions .btn-primary";
+
+    await visit("/admin/config/mcp/capabilities");
+    await fillIn('[name="primitiveFilter"]', "vote");
+    const { primitiveId } = find(".admin-mcp__primitive").dataset;
+    await click(button(1));
+    await click(save);
+    assert.deepEqual(
+      savedPrimitiveIds,
+      ["tool:discourse_search", primitiveId],
+      "the ones filtered out keep their state"
+    );
+
+    await click(button(2));
+    await click(save);
+    assert.deepEqual(savedPrimitiveIds, ["tool:discourse_search"]);
   });
 
   test("clears a primitive change when its saved value is restored", async function (assert) {

@@ -1,4 +1,4 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -76,6 +76,49 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
     assert
       .dom(".upcoming-change-row[data-upcoming-change='beta_sidebar']")
       .doesNotExist();
+  });
+
+  // parity: upcoming-changes.filter-options
+  test("each filter option keeps only the changes it names", async function (assert) {
+    await visit("/admin/config/upcoming-changes");
+
+    for (const [dropdown, matches] of Object.entries({
+      status: {
+        experimental: [],
+        alpha: ["alpha_composer"],
+        beta: ["beta_sidebar"],
+        stable: ["stable_defaults"],
+      },
+      type: {
+        feature: ["beta_sidebar"],
+        other: ["alpha_composer"],
+        site_setting_default: ["stable_defaults"],
+      },
+      impactRole: {
+        admins: [],
+        moderators: ["alpha_composer"],
+        staff: ["stable_defaults"],
+        all_members: ["beta_sidebar"],
+        developers: [],
+      },
+      enabled: {
+        enabled_for_specific_groups: [],
+        disabled: ["alpha_composer"],
+      },
+    })) {
+      const select = `.d-filter-controls__dropdown--${dropdown}`;
+      for (const [option, changes] of Object.entries(matches)) {
+        await fillIn(select, option);
+        assert.deepEqual(
+          findAll(".upcoming-change-row").map(
+            (row) => row.dataset.upcomingChange
+          ),
+          changes,
+          `${dropdown}: ${option}`
+        );
+      }
+      await fillIn(select, "all");
+    }
   });
 
   test("preserves the legacy changeNamesFilter parameter", async function (assert) {

@@ -1,5 +1,6 @@
 import { click, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -59,6 +60,28 @@ module("Integration | Component | AdminFeatureProblemChecks", function (hooks) {
     await waitFor(".admin-problem-checks__items");
     await click(".admin-problem-checks__items .d-table__body .btn");
 
+    assert
+      .dom(".admin-problem-checks__items .d-table__body .btn")
+      .hasText(i18n("admin.config.problem_checks.ignore"));
+  });
+
+  // parity: problem-checks.refused
+  test("a refused change says why and changes nothing", async function (assert) {
+    pretender.get("/admin/problem_checks.json", () =>
+      response([
+        { id: 2, identifier: "s3_backup", status: "failing", ignored: false },
+      ])
+    );
+    pretender.put("/admin/problem_checks/2/ignore.json", () =>
+      response(422, { errors: ["Not this check"] })
+    );
+    const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
+
+    await render(<template><AdminFeatureProblemChecks /></template>);
+    await waitFor(".admin-problem-checks__items");
+    await click(".admin-problem-checks__items .d-table__body .btn");
+
+    assert.true(alert.calledOnce);
     assert
       .dom(".admin-problem-checks__items .d-table__body .btn")
       .hasText(i18n("admin.config.problem_checks.ignore"));
