@@ -21,6 +21,32 @@ describe Admin::McpController do
       )
     end
 
+    # parity: mcp.index.overview.catalog.json
+    it "counts what is exposed and available, and ticks off that something is" do
+      search = DiscourseMcp.registry.find(:tool, "discourse_search")
+      McpPrimitive.create!(kind: "tool", identifier: search.identifier, enabled: true)
+      McpPrimitive.create!(kind: "tool", identifier: "from_a_removed_plugin", enabled: true)
+      McpPrimitive.create!(
+        kind: "tool",
+        identifier: "discourse_read_topic",
+        enabled: true,
+        emergency_blocked: true,
+      )
+
+      get "/admin/mcp/overview.json"
+
+      expect(response.parsed_body["catalog"]).to eq(
+        "tools" => 1,
+        "resources" => 0,
+        "prompts" => 0,
+        "schema_bytes" => JSON.generate(search.input_schema).bytesize,
+      )
+      expect(response.parsed_body["setup_checklist"]).to include(
+        "label" => I18n.t("mcp.admin.primitives_enabled"),
+        "complete" => true,
+      )
+    end
+
     it "counts dynamically registered clients only after authorization or admin management while enabled" do
       register = ->(name) do
         registration =
