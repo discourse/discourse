@@ -6,6 +6,7 @@ import {
   firstTab,
   leavesAdmin,
   opensElsewhere,
+  tabUrl,
 } from "discourse/admin/lib/admin-ia-destination";
 import { shortcutPath } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
@@ -41,15 +42,7 @@ export default class AdminFeatureCard extends Component {
   @service currentUser;
   @service router;
 
-  tabHref = (tab) => {
-    const { item } = this.args;
-    if (opensElsewhere(item, tab)) {
-      return tab.href
-        ? getURL(tab.href)
-        : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));
-    }
-    return getURL(`/admin/features/${item.id}/${tab.id}`);
-  };
+  tabHref = (tab) => tabUrl(this.args.item, tab, this.router);
 
   // What the card is named after.
   get subject() {

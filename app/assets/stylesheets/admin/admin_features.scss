@@ -587,6 +587,16 @@
 // U1: a detail page under a feature tab leads with the feature's breadcrumbs.
 .admin-detail-page__breadcrumbs {
   margin-bottom: var(--space-4);
+
+  // The phone header names the page, as on the tabs' own pages.
+  html.mobile-tab-bar-titled & {
+    display: none;
+  }
+
+  // Lines up with the breadcrumbs, also where customize pages are inset.
+  + .admin-container {
+    padding-inline: 0;
+  }
 }
 
 .admin-feature-page-stats {

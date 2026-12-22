@@ -103,6 +103,17 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     );
   });
 
+  test("a page under a tab ends the trail with that tab", async function (assert) {
+    await visit(`${adminFeatureUrl("composer", "form-templates")}/new`);
+
+    assert
+      .dom(".d-breadcrumbs")
+      .hasText("Admin Writing Composer Form templates");
+    assert
+      .dom(".d-breadcrumbs__item:last-child a")
+      .hasAttribute("href", adminFeatureUrl("composer", "form-templates"));
+  });
+
   test("a single-tab feature ends the trail with the feature", async function (assert) {
     await visit(adminFeatureUrl("debug"));
 
@@ -113,6 +124,13 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     await visit(adminFeatureUrl("badges", "badges"));
 
     assert.dom(".d-breadcrumbs").hasText("Admin Engagement Badges");
+
+    pretender.get("/admin/api/keys/scopes.json", () =>
+      response({ scopes: {} })
+    );
+    await visit(`${adminFeatureUrl("api-keys", "api-keys")}/new`);
+
+    assert.dom(".d-breadcrumbs").hasText("Admin Developer API keys");
   });
 
   test("Fonts is today's page, folded into its tab; Social logins open the login page", async function (assert) {
@@ -201,7 +219,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       .hasClass("active");
     assert
       .dom(".d-breadcrumbs__item")
-      .exists({ count: 3 }, "today's Admin and Users crumbs aren't repeated");
+      .exists({ count: 4 }, "today's Admin and Users crumbs aren't repeated");
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
       .hasAttribute("href", adminFeatureUrl("members"))
@@ -209,6 +227,10 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     assert
       .dom(".d-breadcrumbs__item:nth-child(3) a")
       .hasAttribute("href", adminFeatureUrl("users"));
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(4) a")
+      .hasAttribute("href", adminFeatureUrl("users", "all-users"))
+      .hasText("All users");
 
     assert
       .dom(

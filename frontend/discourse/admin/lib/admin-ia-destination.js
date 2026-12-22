@@ -6,6 +6,7 @@ import {
   replacesPage,
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
+import getURL from "discourse/lib/get-url";
 
 // `settingsPage`: the tab's page is where its settings are edited (a plugin's
 // own editor), so the tab opens it instead of listing them.
@@ -72,6 +73,16 @@ export function firstTab(item) {
 // its own is the page of its tabs as cards.
 export function featureUrl(item) {
   return `/admin/features/${item.id}/${firstTab(item).id}`;
+}
+
+// Where a link to a tab goes: its place in the feature, or the page it opens.
+export function tabUrl(item, tab, router) {
+  if (opensElsewhere(item, tab)) {
+    return tab.href
+      ? getURL(tab.href)
+      : router.urlFor(tab.route, ...(tab.routeModels ?? []));
+  }
+  return getURL(`/admin/features/${item.id}/${tab.id}`);
 }
 
 // A tab whose page is outside the admin (/logs, /sidekiq, /wizard): its link

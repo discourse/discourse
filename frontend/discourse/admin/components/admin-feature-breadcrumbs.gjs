@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
+import { tabUrl } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
@@ -8,6 +9,15 @@ import { i18n } from "discourse-i18n";
 
 const OWN_TRAIL =
   /^(adminFeatures|adminHistory|adminAllSettings|adminRecentChanges)\b/;
+
+// A page under a tab names that tab after its feature, whose own crumb opens
+// the tabs as cards. A feature with one tab has no such page, and a tab named
+// like its feature isn't repeated.
+function tabCrumbs({ item, tab }, router) {
+  return item.tabs.length > 1 && tab.name !== item.name
+    ? [{ label: tab.name, path: tabUrl(item, tab, router) }]
+    : [];
+}
 
 /**
  * The feature trail for today's admin page at the current route, or nothing
@@ -28,18 +38,22 @@ export function currentFeatureTrail({ currentUser, router }) {
   if (!found) {
     return;
   }
-  const crumbs = featureBreadcrumbs(found.section, found.item, currentUser);
+  // The tab's own page, not a detail page under it.
+  const ownPage =
+    !found.detail &&
+    (found.route === route ||
+      (route.name.endsWith(".index") && found.route === route.parent));
+  const crumbs = [
+    ...featureBreadcrumbs(found.section, found.item, currentUser),
+    ...(ownPage ? [] : tabCrumbs(found, router)),
+  ];
   return {
     key: crumbs.map((crumb) => crumb.path).join(),
     crumbs,
     section: found.section,
     item: found.item,
     tab: found.tab,
-    // The tab's own page, not a detail page under it.
-    ownPage:
-      !found.detail &&
-      (found.route === route ||
-        (route.name.endsWith(".index") && found.route === route.parent)),
+    ownPage,
   };
 }
 
@@ -49,7 +63,7 @@ export function currentFeatureTrail({ currentUser, router }) {
  * only place registering it there (AdminFeatureShell's header shows it). It
  * renders before the page, so its crumbs register first; it leads the trail,
  * so the container skips the page's own crumbs naming the same places
- * ("Admin", "Users"). On the tab's own page the trail ends with the feature,
+ * ("Admin", "Users", the tab). On the tab's own page the trail ends with the feature,
  * as on core tabs: the page's own crumbs after it are skipped.
  */
 export default class AdminFeatureBreadcrumbs extends Component {

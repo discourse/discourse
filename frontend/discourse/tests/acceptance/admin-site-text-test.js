@@ -19,16 +19,16 @@ acceptance("Admin - Site Texts", function (needs) {
   });
 
   // parity: site-texts.edit.breadcrumbs
-  test("the editor shows one breadcrumb trail, ending with the feature", async function (assert) {
+  test("the editor shows one breadcrumb trail, ending with its tab", async function (assert) {
     await visit("/admin/customize/site_texts/site.test?locale=en");
 
     assert.dom(".d-breadcrumbs").exists({ count: 1 });
     assert
       .dom(".d-breadcrumbs__item")
-      .exists({ count: 3 }, "Admin › Site details › Localization");
+      .exists({ count: 4 }, "Admin › Site details › Localization › Site texts");
     assert
       .dom(".d-breadcrumbs__item:last-child a")
-      .hasAttribute("href", "/admin/features/localization");
+      .hasAttribute("href", "/admin/features/localization/site-texts");
   });
 
   test("search for a key", async function (assert) {
