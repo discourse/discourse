@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { isDestroying } from "@ember/destroyable";
 import { action, get } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -119,7 +118,7 @@ export default class ComposerBody extends Component {
   }
 
   composerResized() {
-    if (isDestroying(this)) {
+    if (this.isDestroying) {
       return;
     }
 
