@@ -8,11 +8,7 @@ RSpec.describe Chat::MessageProcessor do
       message.message,
       user_id: message.last_editor_id,
       hashtag_user_ids: message.hashtag_user_ids,
-<<<<<<< refs/backport/target
-=======
       chat_channel: message.chat_channel,
-      author_username: message.user.username,
->>>>>>> refs/backport/source
     )
     described_class.new(message)
   end
@@ -22,11 +18,7 @@ RSpec.describe Chat::MessageProcessor do
       message.message,
       user_id: message.last_editor_id,
       hashtag_user_ids: message.hashtag_user_ids,
-<<<<<<< refs/backport/target
-=======
       chat_channel: message.chat_channel,
-      author_username: message.user.username,
->>>>>>> refs/backport/source
       invalidate_oneboxes: true,
     )
     described_class.new(message, invalidate_oneboxes: true)

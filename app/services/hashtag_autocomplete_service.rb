@@ -48,12 +48,6 @@ class HashtagAutocompleteService
     enabled_data_sources.find { |ds| ds.type == type }
   end
 
-<<<<<<< refs/backport/target
-=======
-  def self.ref_for(type, record_id)
-    data_sources.find { |ds| ds.type == type }.try(:ref_for, record_id).presence
-  end
-
   def self.visible_ids_for_audience(ids_by_type:, audience:)
     return {} if ids_by_type.blank?
 
@@ -74,8 +68,6 @@ class HashtagAutocompleteService
       hash[type] = visible_ids.to_set if visible_ids.present?
     end
   end
-
->>>>>>> refs/backport/source
   def self.find_priorities_for_context(context)
     contextual_type_priorities.select { |ctp| ctp[:context] == context }
   end

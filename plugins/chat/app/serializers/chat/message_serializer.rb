@@ -169,11 +169,6 @@ module Chat
       ActiveModel::ArraySerializer.new(
         object.blocks || [],
         each_serializer: Chat::BlockSerializer,
-<<<<<<< refs/backport/target
-=======
-        user_id: object.user_id,
-        chat_channel: object.chat_channel,
->>>>>>> refs/backport/source
         scope:,
         root: false,
       ).as_json

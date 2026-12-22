@@ -181,17 +181,7 @@ module Chat
         message: params.message,
         uploads: uploads,
         thread: thread,
-<<<<<<< refs/backport/target
-        cooked: ::Chat::Message.cook(params.message, user_id: guardian.user.id),
-=======
-        cooked:
-          ::Chat::Message.cook(
-            params.message,
-            user_id: guardian.user.id,
-            chat_channel: channel,
-            author_username: guardian.user.username,
-          ),
->>>>>>> refs/backport/source
+        cooked: ::Chat::Message.cook(params.message, user_id: guardian.user.id, chat_channel: channel),
         cooked_version: ::Chat::Message::BAKED_VERSION,
         streaming: options.streaming,
         blocks: params.blocks,

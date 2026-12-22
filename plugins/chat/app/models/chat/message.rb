@@ -215,18 +215,13 @@ module Chat
     def cook
       ensure_last_editor_id
 
-<<<<<<< refs/backport/target
-      self.cooked = self.class.cook(message, user_id: last_editor_id, hashtag_user_ids:)
-=======
       self.cooked =
         self.class.cook(
           message,
           user_id: last_editor_id,
-          hashtag_user_ids: hashtag_user_ids,
+          hashtag_user_ids:,
           chat_channel: chat_channel,
-          author_username: user&.username,
         )
->>>>>>> refs/backport/source
       self.cooked_version = BAKED_VERSION
 
       invalidate_parsed_mentions
@@ -302,38 +297,16 @@ module Chat
       # A rule in our Markdown pipeline may have Guardian checks that require a
       # user to be present. The last editing user of the message will be more
       # generally up to date than the creating user.
-<<<<<<< refs/backport/target
-      cooked =
-        PrettyText.cook(
-          message,
-          features_override: features + DiscoursePluginRegistry.chat_markdown_features.to_a,
-          markdown_it_rules: rules,
-          force_quote_link: true,
-          user_id: opts[:user_id],
-          hashtag_user_ids: opts[:hashtag_user_ids],
-          hashtag_context: "chat-composer",
-        )
-=======
-      options = {
+      cook_options = {
         features_override: features + DiscoursePluginRegistry.chat_markdown_features.to_a,
         markdown_it_rules: rules,
         force_quote_link: true,
-        onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
         user_id: opts[:user_id],
         hashtag_user_ids: opts[:hashtag_user_ids],
         hashtag_context: "chat-composer",
       }
-      options[:hashtag_destination] = opts[:chat_channel] if opts.key?(:chat_channel)
-      options
-    end
-
-    def self.cook(message, opts = {})
-      slash_command = match_slash_command(message, opts[:author_username])
-      message_to_cook = slash_command ? slash_command[:content] : message
-
-      cooked = PrettyText.cook(message_to_cook, markdown_options(opts))
-      cooked = format_slash_command(cooked, slash_command, opts[:author_username]) if slash_command
->>>>>>> refs/backport/source
+      cook_options[:hashtag_destination] = opts[:chat_channel] if opts.key?(:chat_channel)
+      cooked = PrettyText.cook(message, cook_options)
 
       result =
         Oneboxer.apply(cooked) do |url|
