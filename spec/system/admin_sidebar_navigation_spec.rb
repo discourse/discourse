@@ -87,10 +87,13 @@ describe "Admin | Sidebar Navigation" do
     )
     expect(sidebar).to have_section_expanded("admin-customize")
 
-    sidebar.toggle_all_sections
+    expect(page).to have_no_css(".sidebar-toggle-all-sections")
+
+    customize = ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-header"
+    find(customize).click
     expect(sidebar).to have_section_collapsed("admin-customize")
 
-    sidebar.toggle_all_sections
+    find(customize).click
     expect(sidebar).to have_section_expanded("admin-customize")
   end
 

@@ -59,10 +59,6 @@ module PageObjects
           page.has_no_css?(".sidebar-panel-header")
         end
 
-        def toggle_all_sections
-          find(".sidebar-toggle-all-sections").click
-        end
-
         def toggle_section(name)
           find("[data-section-name='admin-#{name.to_s.downcase}']").click
         end

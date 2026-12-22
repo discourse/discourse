@@ -90,6 +90,14 @@ export default class BaseCustomSidebarPanel {
     return false;
   }
 
+  /**
+   * @returns {boolean} Controls whether the header has the button that expands
+   * or collapses every section.
+   */
+  get canToggleAllSections() {
+    return true;
+  }
+
   get expandActiveSection() {
     return false;
   }

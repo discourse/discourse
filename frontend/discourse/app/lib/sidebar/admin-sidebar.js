@@ -337,6 +337,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
   key = ADMIN_PANEL;
   hidden = true;
   displayHeader = true;
+  canToggleAllSections = false;
   expandActiveSection = true;
   scrollActiveLinkIntoView = true;
 
