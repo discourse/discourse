@@ -43,8 +43,7 @@ module DiscourseTagging
       tag_names = DiscourseTagging.tags_for_saving(tag_names_arg, guardian) || []
 
       if !tag_names.empty?
-        Tag
-          .where_name(tag_names)
+        filter_visible(Tag.where_name(tag_names), guardian)
           .joins(:target_tag)
           .includes(:target_tag)
           .each { |tag| tag_names[tag_names.index(tag.name)] = tag.target_tag.name }
@@ -96,7 +95,17 @@ module DiscourseTagging
         return false
       end
 
-      tag_names += removed_tag_names & hidden_tags
+      invisible_removed_tags =
+        if removed_tag_names.empty? || guardian.is_admin?
+          []
+        else
+          Tag
+            .where(name: removed_tag_names)
+            .where.not(id: visible_tags(guardian).select(:id))
+            .pluck(:name)
+        end
+
+      tag_names += invisible_removed_tags
 
       category = topic.category
       tag_names = tag_names + old_tag_names if append
@@ -786,30 +795,28 @@ module DiscourseTagging
 
   def self.visible_tags_for_groups(group_ids:, category_ids:)
     permitted =
-      Tag
-        .where.not(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
-        .or(
-          Tag.where(
-            id:
-              TagGroupPermission
-                .joins(tag_group: :tag_group_memberships)
-                .where(group_id: group_ids)
-                .select("tag_group_memberships.tag_id"),
-          ),
-        )
+      permitted_tags_for_groups(group_ids).merge(tags_in_accessible_categories(category_ids))
 
-    filter_visible_in_accessible_categories(permitted, category_ids:)
+    where_row_and_target_in(Tag, :visible_tag_ids, permitted)
   end
 
-  def self.filter_visible(query, guardian = nil)
-    guardian&.is_admin? ? query : query.where(id: visible_tags(guardian).select(:id))
+  def self.permitted_tags_for_groups(group_ids)
+    Tag
+      .where.not(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
+      .or(
+        Tag.where(
+          id:
+            TagGroupPermission
+              .joins(tag_group: :tag_group_memberships)
+              .where(group_id: group_ids)
+              .select("tag_group_memberships.tag_id"),
+        ),
+      )
   end
+  private_class_method :permitted_tags_for_groups
 
-  def self.filter_visible_in_accessible_categories(query, guardian = nil, category_ids: nil)
-    guardian ||= Guardian.new
-    return query if guardian.is_admin?
-
-    query.where(<<~SQL, ids: category_ids || guardian.allowed_category_ids)
+  def self.tags_in_accessible_categories(category_ids)
+    Tag.where(<<~SQL, ids: category_ids)
       tags.id NOT IN (
         SELECT tag_id FROM category_tags
         UNION
@@ -827,6 +834,42 @@ module DiscourseTagging
       )
     SQL
   end
+  private_class_method :tags_in_accessible_categories
+
+  def self.where_row_and_target_in(query, cte_name, allowed_tags)
+    ids =
+      Tag
+        .with(cte_name => allowed_tags.select(:id))
+        .where(
+          "tags.id IN (SELECT id FROM #{cte_name}) AND " \
+            "(tags.target_tag_id IS NULL OR tags.target_tag_id IN (SELECT id FROM #{cte_name}))",
+        )
+        .select(:id)
+
+    query.where(id: ids)
+  end
+  private_class_method :where_row_and_target_in
+
+  def self.filter_visible(query, guardian = nil)
+    guardian&.is_admin? ? query : query.where(id: visible_tags(guardian).select(:id))
+  end
+
+  def self.visible_tag_ids(tags, guardian = nil)
+    ids = tags.map(&:id).uniq
+    return ids.to_set if ids.empty? || guardian&.is_admin?
+    visible_tags(guardian).where(id: ids).pluck(:id).to_set
+  end
+
+  def self.filter_visible_in_accessible_categories(query, guardian = nil, category_ids: nil)
+    guardian ||= Guardian.new
+    return query if guardian.is_admin?
+
+    where_row_and_target_in(
+      query,
+      :accessible_tag_ids,
+      tags_in_accessible_categories(category_ids || guardian.allowed_category_ids),
+    )
+  end
 
   def self.without_pm_only_tags(tags, guardian)
     return tags if guardian.can_tag_pms?
@@ -840,15 +883,31 @@ module DiscourseTagging
       Tag.none
     else
       # Hidden tags have at least one TagGroupPermission but must not have any for permitted groups
-      Tag
-        .where(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
-        .where.not(
-          id:
-            TagGroupPermission
-              .joins(tag_group: :tag_group_memberships)
-              .where(group_id: permitted_group_ids_query(guardian))
-              .select("tag_group_memberships.tag_id"),
-        )
+      group_permitted = permitted_tags_for_groups(permitted_group_ids_query(guardian))
+      category_ids = (guardian || Guardian.new).allowed_category_ids
+      hidden_ids =
+        Tag
+          .with(
+            group_permitted_tag_ids: group_permitted.select(:id),
+            visible_tag_ids:
+              Tag
+                .where("tags.id IN (SELECT id FROM group_permitted_tag_ids)")
+                .merge(tags_in_accessible_categories(category_ids))
+                .select(:id),
+          )
+          .where(<<~SQL)
+            tags.id NOT IN (SELECT id FROM group_permitted_tag_ids)
+            OR (
+              tags.target_tag_id IS NOT NULL
+              AND (
+                tags.id NOT IN (SELECT id FROM visible_tag_ids)
+                OR tags.target_tag_id NOT IN (SELECT id FROM visible_tag_ids)
+              )
+            )
+          SQL
+          .select(:id)
+
+      Tag.where(id: hidden_ids)
     end
   end
 

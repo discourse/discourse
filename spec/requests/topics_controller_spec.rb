@@ -2536,6 +2536,46 @@ RSpec.describe TopicsController do
           )
         end
 
+        it "does not leak hidden or private-category targets via synonyms or original_tags" do
+          SiteSetting.tagging_enabled = true
+          SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+
+          public_tag = Fabricate(:tag, name: "vis-public")
+          private_category = Fabricate(:private_category, group: Fabricate(:group))
+          secret_cat_tag = Fabricate(:tag, name: "vis-secret-cat")
+          secret_cat_syn = Fabricate(:tag, name: "vis-cat-alias", target_tag: secret_cat_tag)
+          CategoryTag.create!(category: private_category, tag: secret_cat_tag)
+
+          topic.tags = [public_tag, secret_cat_tag]
+
+          public_tag2 = Fabricate(:tag, name: "vis-public-2")
+          put "/t/#{topic.slug}/#{topic.id}.json",
+              params: {
+                title: "Updated title without conflict",
+                original_tags: [{ id: public_tag.id, name: public_tag.name }],
+                tags: [
+                  { id: public_tag.id, name: public_tag.name },
+                  { id: public_tag2.id, name: public_tag2.name },
+                ],
+              },
+              as: :json
+          expect(response.status).to eq(200)
+          expect(topic.reload.tags).to contain_exactly(public_tag, public_tag2, secret_cat_tag)
+
+          put "/t/#{topic.slug}/#{topic.id}.json", params: { tags: [secret_cat_syn.name] }
+          expect(response.status).to eq(422)
+          expect(response.body).not_to include(secret_cat_tag.name)
+
+          other_topic = Fabricate(:post, user: topic.user).topic
+          other_topic.tags = [public_tag]
+          put "/t/#{other_topic.slug}/#{other_topic.id}.json",
+              params: {
+                tags: [secret_cat_syn.name],
+              }
+          expect(response.status).to eq(422)
+          expect(response.body).not_to include(secret_cat_tag.name)
+        end
+
         it "returns errors when the rate limit is exceeded" do
           EditRateLimiter
             .any_instance
