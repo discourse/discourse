@@ -1,4 +1,12 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import {
+  blur,
+  click,
+  currentURL,
+  fillIn,
+  find,
+  focus,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
@@ -36,6 +44,7 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
             title: "Admin Login",
             subject: "Subject",
             body: "Body",
+            interpolation_keys: ["site_name"],
             can_revert: true,
           },
           {
@@ -63,6 +72,19 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
 
     await click(".dialog-footer .btn-primary");
     assert.dom(".email-template__subject").hasValue("Default subject");
+  });
+
+  // parity: email.templates.insert-key
+  test("a key is inserted where the cursor was", async function (assert) {
+    await visit("/admin/email/templates/user_notifications.admin_login");
+    const subject = find(".email-template__subject");
+    await focus(subject);
+    subject.setSelectionRange(0, 0);
+    await blur(subject);
+    await click("button.interpolation-keys__pill");
+
+    assert.dom(subject).hasValue("%{site_name}Subject");
+    assert.dom("button.interpolation-keys__pill").hasClass("is-used");
   });
 
   // parity: email.templates.preview

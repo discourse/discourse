@@ -1,5 +1,6 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -54,6 +55,19 @@ acceptance("Admin - Category management", function (needs) {
         ".d-nav-submenu__tabs a[href='/admin/config/category-management/ideas']"
       )
       .hasText("Ideas");
+  });
+
+  // parity: category-management.type.by-url
+  test("a category type's page can be opened by its URL", async function (assert) {
+    pretender.get("/admin/config/category-management/categories", (request) => {
+      assert.step(request.queryParams.type);
+      return response({ categories: [], has_more: false });
+    });
+
+    await visit("/admin/config/category-management/ideas");
+
+    assert.verifySteps(["ideas"]);
+    assert.dom(".d-nav-submenu__tabs a.active").hasText("Ideas");
   });
 
   // parity: category-management.create-category
