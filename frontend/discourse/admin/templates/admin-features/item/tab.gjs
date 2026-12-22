@@ -16,6 +16,7 @@ export default <template>
       <AdminFeatureTab
         @item={{model.item}}
         @onChangeQueryParams={{@controller.changeTabQueryParams}}
+        @openings={{@controller.openings}}
         @queryParams={{@controller.tabQueryParams}}
         @settings={{model.settings}}
         @tab={{model.tab}}

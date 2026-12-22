@@ -68,6 +68,9 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked username = null;
   @tracked uses_default = null;
 
+  /** Counts the times a link opened the open tab with other params. */
+  @tracked openings = 0;
+
   queryParams = [
     "account_type",
     "activation",
@@ -128,12 +131,18 @@ export default class AdminFeaturesItemTabController extends Controller {
     "uses_default",
   ];
 
+  #shownParams = null;
+
   get tabQueryParams() {
     const params = { ...this.router.currentRoute?.queryParams };
     for (const name of this.queryParams) {
       params[name] = this[name];
     }
     return params;
+  }
+
+  get #serializedParams() {
+    return JSON.stringify(this.queryParams.map((name) => this[name] ?? null));
   }
 
   @action
@@ -143,5 +152,18 @@ export default class AdminFeaturesItemTabController extends Controller {
         this[name] = value ?? null;
       }
     }
+    this.#shownParams = this.#serializedParams;
+  }
+
+  /**
+   * After each transition: when the open tab's params aren't the ones it
+   * wrote itself, the tab opens again, as it only reads them when it opens.
+   */
+  paramsChanged({ sameTab }) {
+    const params = this.#serializedParams;
+    if (sameTab && params !== this.#shownParams) {
+      this.openings++;
+    }
+    this.#shownParams = params;
   }
 }

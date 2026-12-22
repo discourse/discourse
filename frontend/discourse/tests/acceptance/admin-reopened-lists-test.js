@@ -1,5 +1,6 @@
 import { click, currentURL, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - Lists opened again by a link", function (needs) {
@@ -17,6 +18,12 @@ acceptance("Admin - Lists opened again by a link", function (needs) {
       helper.response({ email_templates: [] })
     );
     server.get("/admin/logs/search_logs.json", () => helper.response([]));
+    server.get("/admin/logs/staff_action_logs", () =>
+      helper.response({
+        staff_action_logs: [],
+        extras: { user_history_actions: [] },
+      })
+    );
     server.get("/admin/config/colors", () =>
       helper.response({ palettes: [], extras: {} })
     );
@@ -116,5 +123,57 @@ acceptance("Admin - Lists opened again by a link", function (needs) {
     await click(tab("sent"));
 
     assert.strictEqual(currentURL(), "/admin/features/email-logs/sent");
+  });
+
+  // parity: users.list.username.same-page-link
+  // parity: logs.search-logs.filter.same-page-link
+  // parity: logs.staff-actions.filter.same-page-link
+  // parity: api-keys.filter.same-page-link
+  test("a link with a filter filters the list that's open", async function (assert) {
+    for (const [url, filter, endpoint, sent] of [
+      [
+        "/admin/features/users/all-users",
+        "username=sam",
+        "/admin/users/list/active.json",
+        "filter=sam",
+      ],
+      [
+        "/admin/features/logs-and-screening/search-logs",
+        "period=weekly",
+        "/admin/logs/search_logs.json",
+        "period=weekly",
+      ],
+      [
+        "/admin/features/logs-and-screening/staff-actions",
+        "filters=%7B%22acting_user%22%3A%22sam%22%7D",
+        "/admin/logs/staff_action_logs",
+        "acting_user=sam",
+      ],
+      [
+        "/admin/features/api-keys/api-keys",
+        "username=sam",
+        "/admin/api/keys",
+        "username=sam",
+      ],
+    ]) {
+      const lastRequest = () =>
+        pretender.handledRequests.findLast((request) =>
+          request.url.startsWith(endpoint)
+        ).url;
+
+      await visit(url);
+      assert.false(lastRequest().includes(sent), `${url} opens unfiltered`);
+
+      await visit(`${url}?${filter}`);
+      assert.true(lastRequest().includes(sent), `${url} is filtered`);
+    }
+  });
+
+  // parity: watched-words.filter.same-page-link
+  test("a link with a search searches the watched words that are open", async function (assert) {
+    await visit("/admin/features/watched-words/block");
+    await visit("/admin/features/watched-words/block?filter=li");
+
+    assert.dom(".admin-nav-filter input").hasValue("li");
   });
 });

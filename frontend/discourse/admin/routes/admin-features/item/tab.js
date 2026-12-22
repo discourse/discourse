@@ -7,6 +7,7 @@ import {
   adminRedirectTarget,
   movedFeatureTarget,
 } from "discourse/admin/lib/admin-redirects";
+import { bind } from "discourse/lib/decorators";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
@@ -72,6 +73,25 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     username: { replace: true },
     uses_default: { replace: true },
   };
+
+  activate() {
+    super.activate(...arguments);
+    this.router.on("routeDidChange", this.paramsChanged);
+  }
+
+  deactivate() {
+    super.deactivate(...arguments);
+    this.router.off("routeDidChange", this.paramsChanged);
+  }
+
+  @bind
+  paramsChanged({ from, to }) {
+    const path = (route) =>
+      route && [route.name, route.parent?.params.item_id, route.params.tab_id];
+    this.controller?.paramsChanged({
+      sameTab: String(path(from)) === String(path(to)),
+    });
+  }
 
   model(params) {
     const { section, item, breadcrumbs } =

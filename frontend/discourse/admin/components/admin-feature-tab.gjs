@@ -139,10 +139,13 @@ export default class AdminFeatureTab extends Component {
             (if this.form.isForm "--form")
           }}
         >
-          <this.embeddedPage
-            @onChangeQueryParams={{@onChangeQueryParams}}
-            @queryParams={{@queryParams}}
-          />
+          {{! A link to the open tab with other filters opens it again }}
+          {{#each (array @openings) key="@identity"}}
+            <this.embeddedPage
+              @onChangeQueryParams={{@onChangeQueryParams}}
+              @queryParams={{@queryParams}}
+            />
+          {{/each}}
         </div>
       {{else if this.linksToPage}}
         <DButton
