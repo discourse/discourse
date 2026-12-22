@@ -1467,7 +1467,7 @@ class _PluginApi {
    * api.registerTopicFooterButton({
    *   id: "flag",
    *   icon: "flag",
-   *   action(context) { console.log(context.get("topic.id")) },
+   *   action() { console.log(this.topic.id) },
    * });
    * ```
    **/
