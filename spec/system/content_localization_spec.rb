@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 describe "Content Localization" do
-  let(:switcher_selector) { "button[data-identifier='language-switcher']" }
+  with_select_controls(false)
+
+  let(:switcher_selector) { PageObjects::Components::LanguageSwitcher.selector }
 
   fab!(:japanese_user) { Fabricate(:user, locale: "ja") }
   fab!(:site_local_user) { Fabricate(:user, locale: "en") }
@@ -705,7 +707,7 @@ describe "Content Localization" do
     context "for tags" do
       let(:discovery) { PageObjects::Pages::Discovery.new }
       let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
-      let(:switcher) { PageObjects::Components::DMenu.new(switcher_selector) }
+      let(:switcher) { PageObjects::Components::LanguageSwitcher.new }
 
       fab!(:tag) { Fabricate(:tag, name: "strategy", locale: "en") }
       fab!(:tag_localization) { Fabricate(:tag_localization, tag:, locale: "ja", name: "戦略") }
@@ -734,8 +736,7 @@ describe "Content Localization" do
         topic_list.visit_topic_with_title("孫子兵法からの人生戦略")
         expect(page).to have_css(".title-wrapper .discourse-tag", text: "戦略")
 
-        switcher.expand
-        switcher.option("[data-menu-option-id='en']").click
+        switcher.select_language("en")
 
         visit("/")
         expect(sidebar).to have_section_link("strategy")
