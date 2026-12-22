@@ -860,6 +860,53 @@ module("Integration | Component | AiConceptsList", function (hooks) {
         .doesNotExist("there is nothing left to load");
     });
 
+    // parity: plugin-ai.concepts.list.load-failed
+    test("keeps the listed concepts when loading others fails", async function (assert) {
+      pretender.get(LIST_URL, () =>
+        response(500, { errors: ["The list is unavailable"] })
+      );
+      await this.renderList(
+        listOf([concept(1, "Kubernetes")], { has_more: true })
+      );
+
+      await click(".ai-concepts-list__load-more");
+      assert.dom(".dialog-body").includesText("The list is unavailable");
+      await click(".dialog-footer .btn-primary");
+
+      await select(".d-filter-controls__dropdown", "candidate");
+      assert.dom(".dialog-body").includesText("The list is unavailable");
+      assert.deepEqual(listedConcepts(), ["Kubernetes"]);
+    });
+
+    // parity: plugin-ai.concepts.curation.refused
+    test("shows why curation didn't start", async function (assert) {
+      pretender.post(
+        "/admin/plugins/discourse-ai/ai-concepts/curate.json",
+        () => response(422, { errors: ["Choose an agent first"] })
+      );
+      await this.renderList(listOf([concept(1, "Kubernetes")]));
+
+      await click(".ai-concepts-list__curate-btn");
+
+      assert.dom(".dialog-body").includesText("Choose an agent first");
+    });
+
+    // parity: plugin-ai.concepts.seed.refused
+    test("offers to seed again when seeding didn't start", async function (assert) {
+      pretender.post("/admin/plugins/discourse-ai/ai-concepts/seed.json", () =>
+        response(422, { errors: ["Choose an agent first"] })
+      );
+      await this.renderList(
+        listOf([], { counts: { active: 0, candidate: 0, retired: 0 } })
+      );
+
+      await click(".ai-concepts-list__seed-btn");
+
+      assert.dom(".dialog-body").includesText("Choose an agent first");
+      assert.dom(".ai-concepts-list__seed-status").doesNotExist();
+      assert.dom(".ai-concepts-list__seed-btn").isNotDisabled();
+    });
+
     // parity: plugin-ai.concepts.retire
     test("retires a concept and brings it back", async function (assert) {
       const sent = [];
