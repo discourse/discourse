@@ -21,7 +21,19 @@ class RobotsTxtController < ApplicationController
     /*?*api_key*
   ]
 
-  DISALLOWED_WITH_HEADER_PATHS = %w[/badges /my /search /tag/*/l /g /t/*/*.rss /c/*.rss]
+  # Rules match by prefix, so a bare `/g` would also block `/guidelines`.
+  DISALLOWED_WITH_HEADER_PATHS = %w[
+    /badges
+    /my
+    /search
+    /tag/*/l
+    /g$
+    /g?
+    /g/
+    /groups
+    /t/*/*.rss
+    /c/*.rss
+  ]
 
   def index
     if (overridden = SiteSetting.overridden_robots_txt.dup).present?

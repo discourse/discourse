@@ -10,6 +10,14 @@ RSpec.describe RobotsTxtController do
       expect(json["agents"]).to be_present
     end
 
+    it "blocks group pages without blocking the guidelines page" do
+      get "/robots-builder.json"
+
+      disallowed = response.parsed_body["agents"].find { |agent| agent["name"] == "*" }["disallow"]
+      expect(disallowed.select { |path| "/guidelines".start_with?(path) }).to be_empty
+      expect(disallowed).to include("/g$", "/g?", "/g/", "/groups")
+    end
+
     it "includes overridden content if robots.txt is is overridden" do
       SiteSetting.overridden_robots_txt = "something"
 
