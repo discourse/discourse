@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { clearRender, click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
@@ -92,5 +92,32 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
 
     assert.dom(".admin-users__header-send-invites").exists();
     assert.dom(".admin-users__header-export-users").doesNotExist();
+  });
+
+  // parity: users.list.show-emails.kept
+  test("emails stay shown on another list and after leaving the tab", async function (assert) {
+    this.currentUser.setProperties({ admin: true, can_check_emails: true });
+    ["active", "staff"].forEach((query) =>
+      pretender.get(`/admin/users/list/${query}.json`, () => response([]))
+    );
+    const params = new TabQueryParams();
+    const renderTab = () =>
+      render(
+        <template>
+          <AdminFeatureUsers
+            @onChangeQueryParams={{params.change}}
+            @queryParams={{params.values}}
+          />
+        </template>
+      );
+
+    await renderTab();
+    await click(".admin-users__subheader-show-emails");
+    await click(".admin-feature-users__lists input[value='staff']");
+    assert.dom(".admin-users__subheader-hide-emails").exists();
+
+    await clearRender();
+    await renderTab();
+    assert.dom(".admin-users__subheader-hide-emails").exists();
   });
 });

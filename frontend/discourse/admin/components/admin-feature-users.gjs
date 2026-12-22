@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminUsersList from "discourse/admin/components/admin-users-list";
@@ -22,10 +21,9 @@ const LISTS = [
 // Spike: People › Users › All users is today's users list, in the tab. The
 // list, filters and sorting come from the tab's query params.
 export default class AdminFeatureUsers extends Component {
+  @service adminUsersList;
   @service currentUser;
   @service router;
-
-  @tracked showEmails = false;
 
   lists = LISTS.map((value) => ({
     value,
@@ -58,7 +56,7 @@ export default class AdminFeatureUsers extends Component {
 
   @action
   setShowEmails(value) {
-    this.showEmails = value;
+    this.adminUsersList.showEmails = value;
   }
 
   @action
@@ -111,7 +109,7 @@ export default class AdminFeatureUsers extends Component {
           @onToggleEmails={{this.setShowEmails}}
           @order={{@queryParams.order}}
           @query={{query}}
-          @showEmails={{this.showEmails}}
+          @showEmails={{this.adminUsersList.showEmails}}
         />
       {{/each}}
     </div>
