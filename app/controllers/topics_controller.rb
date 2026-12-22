@@ -478,7 +478,7 @@ class TopicsController < ApplicationController
             invalid_tags = Tag.where_name(invalid_tags).pluck(:name)
 
             if !invalid_tags.empty?
-              if (invalid_tags & DiscourseTagging.hidden_tag_names).present?
+              if DiscourseTagging.invisible_tag_names(invalid_tags, guardian).present?
                 return render_json_error(I18n.t("category.errors.disallowed_tags_generic"))
               else
                 return(
