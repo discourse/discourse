@@ -208,11 +208,15 @@ describe Jobs::LocalizeTags do
     Fabricate(:tag_localization, tag: tag2, locale: "pt")
     Fabricate(:tag_localization, tag: tag2, locale: "zh_CN")
 
-    DiscourseAi::Translation::TagLocalizer.stubs(:localize)
-
-    job.execute({ limit: 10 })
+    DiscourseAi::Translation::TagLocalizer.expects(:localize).never
+    job.execute({ limit: 1 })
 
     expect(TagLocalization.where(tag: tag1).pluck(:locale)).to eq(%w[zh_CN])
+    expect(TagLocalization.where(tag: tag2).pluck(:locale)).to contain_exactly("pt", "zh_CN")
+
+    DiscourseAi::Translation::TagLocalizer.stubs(:localize)
+    job.execute({ limit: 1 })
+
     expect(TagLocalization.where(tag: tag2).pluck(:locale)).to eq(%w[pt])
   end
 

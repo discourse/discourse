@@ -29,13 +29,14 @@ module Jobs
       tags = DiscourseAi::Translation::TagCandidates.get.where.not(locale: nil)
       tags = needing_localization(tags, locales) if !force
       tags = tags.where(id: args[:tag_id]) if args[:tag_id].present?
-      tags = tags.order(:id).limit(limit)
+      # load once, the cleanup below changes which tags match the filter
+      tags = tags.order(:id).limit(limit).to_a
       return if tags.empty?
 
       # we remove localizations in locales that match the tag's locale
       TagLocalization
         .joins("INNER JOIN tags ON tags.id = tag_localizations.tag_id")
-        .where(tag_id: tags)
+        .where(tag_id: tags.map(&:id))
         .where("tag_localizations.locale = tags.locale")
         .delete_all
 
