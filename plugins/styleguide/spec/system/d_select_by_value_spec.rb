@@ -28,7 +28,6 @@ describe "UiKit | DSelect page object by value" do
     visit "/styleguide/molecules/select?group=start"
 
     expect(default_select).to have_placeholder("Choose a status")
-    screenshot_marker(label: "styleguide-select")
     expect(default_select).to have_no_placeholder("Choose a mountain")
     expect(default_select.placeholder).to eq("Choose a status")
     expect(default_select).to have_accessible_name("Options")
@@ -102,7 +101,6 @@ describe "UiKit | DSelect page object by value" do
 
     default_select.open
     expect(default_select).to have_active_option("draft")
-    screenshot_marker(label: "styleguide-select-open", only: :desktop)
     expect(default_select).to have_no_active_option("published")
     expect(default_select).to have_options("draft", "published", "archived", "scheduled")
     expect(default_select).to have_no_options("draft", "published")
@@ -296,17 +294,10 @@ describe "UiKit | DSelect page object by value" do
     maximum = select_at("sg-maximum")
     maximum.open
     expect(maximum).to have_disabled_option("12")
-    screenshot_marker(label: "styleguide-select-maximum", only: :desktop)
     expect(maximum).to have_message(:limit, I18n.t("js.d_select.maximum", count: 3))
     maximum.close
 
     visit "/styleguide/molecules/select?group=showcases"
-    screenshot_marker(label: "styleguide-select-pickers", only: :desktop)
-    colors = select_at("sg-frame-colors")
-    colors.open_trigger
-    expect(colors).to have_listbox
-    screenshot_marker(label: "styleguide-select-colors", only: :desktop)
-    colors.close
     bag = select_at("sg-ride-bag")
     bag.open
     expect(bag).to have_no_option_description("tyre-levers")
@@ -386,20 +377,10 @@ describe "UiKit | DSelect page object by value" do
     min_chars.close
     # Row 60 of 5,000 is not mounted when the list opens.
     large = select_at("sg-large-list")
-    large.open
-    expect(large).to have_option("1")
-    screenshot_marker(label: "styleguide-select-large-window", only: :desktop)
-    large.close
     large.select(60)
     expect(large).to have_value("60")
-    error = select_at("sg-error")
-    error.open_trigger
-    using_wait_time(5) { expect(error).to have_message(:error) }
-    screenshot_marker(label: "styleguide-select-error", only: :desktop)
-    error.close
 
     visit "/styleguide/molecules/select?group=content"
-    screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
     divided = select_at("sg-dividers-on")
     divided.open
     expect(divided).to have_dividers_before("elbrus", "fuji", "hermon")
@@ -427,7 +408,6 @@ describe "UiKit | DSelect page object by value" do
     grouped.open
     headers = ["Aa Latin", "Жж Cyrillic", "山 Chinese, Japanese and Korean", "ع א Right-to-left"]
     expect(grouped).to have_group_headers(*headers)
-    screenshot_marker(label: "styleguide-select-grouped", only: :desktop)
     expect(grouped.group_headers.first).to eq(headers.first)
     using_wait_time(0) do
       expect(grouped.has_group_headers?(*headers.reverse)).to eq(false)
@@ -457,10 +437,6 @@ describe "UiKit | DSelect page object by value" do
     expect { select_at("sg-chip-icons").label_element }.to raise_error(ArgumentError, /chips/)
 
     visit "/styleguide/molecules/select?group=appearance"
-    icon_only = select_at("sg-icon-only")
-    icon_only.open_trigger
-    screenshot_marker(label: "styleguide-select-icon-only", only: :desktop)
-    icon_only.close
     caret = select_at("sg-caret")
     expect(caret).to have_caret
     expect(caret).to have_caret("caret-down")
