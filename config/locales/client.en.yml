@@ -5814,6 +5814,7 @@ en:
       select_with_subcategories_count:
         one: "%{category} (%{count} topic) and all subcategories"
         other: "%{category} (%{count} topics) and all subcategories"
+      read_only_description: "This category is read-only so you cannot choose it for this topic"
       none: "(no category)"
       all: "All categories"
       choose: "Category…"

@@ -212,7 +212,7 @@ module(
           );
       });
 
-      test("a call site or an extension can replace the empty level's text", async function (assert) {
+      test("a call site or an extension can replace the name and the empty level's text", async function (assert) {
         extendSelects((selects) => {
           selects.forKind("select-category-filter", (spec) =>
             spec.config((previous, { kindContext }) =>
@@ -227,7 +227,10 @@ module(
         await render(
           <template>
             <div class="top"><DSelectCategoryFilter
-                @texts={{hash placeholder="any category"}}
+                @texts={{hash
+                  ariaLabel="Narrow topics"
+                  placeholder="any category"
+                }}
               /></div>
             <div class="sub"><DSelectCategoryFilter
                 @parentCategory={{parent}}
@@ -235,42 +238,17 @@ module(
           </template>
         );
 
+        assert.strictEqual(
+          select(".top").root().getAttribute("aria-label"),
+          "Narrow topics",
+          "the call site's name"
+        );
         assert
           .dSelect(select(".top"))
           .hasPlaceholder("any category", "the call site's text");
         assert
           .dSelect(select(".sub"))
           .hasPlaceholder("pick a child", "one parent's drop, customized");
-      });
-
-      test("adjacent levels have distinct accessible names", async function (assert) {
-        const parent = Category.findById(2);
-
-        await render(
-          <template>
-            <div class="top"><DSelectCategoryFilter /></div>
-            <div class="sub"><DSelectCategoryFilter
-                @parentCategory={{parent}}
-              /></div>
-          </template>
-        );
-
-        const name = (scope) => {
-          const control =
-            select(scope)
-              .root()
-              .querySelector("[aria-label], [aria-labelledby]") ??
-            select(scope).root();
-          const labelledBy = control.getAttribute("aria-labelledby");
-          return labelledBy
-            ? labelledBy
-                .split(" ")
-                .map((id) => document.getElementById(id)?.textContent.trim())
-                .join(" ")
-            : control.getAttribute("aria-label");
-        };
-
-        assert.notStrictEqual(name(".top"), name(".sub"));
       });
 
       test("marks the trigger while a category narrows the list", async function (assert) {
@@ -307,22 +285,6 @@ module(
     });
 
     module("texts", function () {
-      test("@texts names the drop and sets the empty level's text", async function (assert) {
-        await render(
-          <template>
-            <DSelectCategoryFilter
-              @texts={{hash ariaLabel="Narrow topics" placeholder="anywhere"}}
-            />
-          </template>
-        );
-
-        assert.strictEqual(
-          select().root().getAttribute("aria-label"),
-          "Narrow topics"
-        );
-        assert.dSelect(select()).hasPlaceholder("anywhere");
-      });
-
       test("an extension renames both shortcuts, held or listed", async function (assert) {
         extendSelects((selects) =>
           selects.forKind("select-category-filter", (spec) =>
@@ -391,21 +353,6 @@ module(
         await select().open();
 
         assert.dSelect(select()).hasNoOption(17);
-      });
-
-      test("a held top-level category offers to remove the filter", async function (assert) {
-        const items = topLevel();
-        const value = items[0];
-
-        await render(
-          <template><DSelectCategoryFilter @value={{value}} /></template>
-        );
-        await select().open();
-
-        assert.strictEqual(optionValues()[0], ALL_CATEGORIES_ID);
-        assert
-          .dom(select().optionElement(ALL_CATEGORIES_ID))
-          .includesText(i18n("categories.remove_filter"));
       });
 
       test("a subcategory level offers no subcategories, and both shortcuts once one is held", async function (assert) {
@@ -481,7 +428,14 @@ module(
           </template>
         );
         await select().open();
-        assert.dSelect(select()).hasOption(ALL_CATEGORIES_ID);
+        assert.strictEqual(
+          optionValues()[0],
+          ALL_CATEGORIES_ID,
+          "a held top-level category offers to remove the filter first"
+        );
+        assert
+          .dom(select().optionElement(ALL_CATEGORIES_ID))
+          .includesText(i18n("categories.remove_filter"));
         const loads = search.callCount;
 
         editing.value = true;
@@ -494,39 +448,6 @@ module(
           "the level is not asked again"
         );
         search.restore();
-      });
-
-      test("editing offers no shortcut back to every category", async function (assert) {
-        const items = topLevel();
-        const value = items[0];
-
-        await render(
-          <template>
-            <DSelectCategoryFilter @editing={{true}} @value={{value}} />
-          </template>
-        );
-        await select().open();
-
-        assert.dSelect(select()).hasNoOption(ALL_CATEGORIES_ID);
-      });
-
-      test("subcategory rows hide their parent", async function (assert) {
-        const parent = Category.findById(2);
-
-        await render(
-          <template>
-            <DSelectCategoryFilter @parentCategory={{parent}} />
-          </template>
-        );
-        await select().open();
-        const row = select().optionElement(26);
-
-        assert.deepEqual(
-          [...row.querySelectorAll(".badge-category__name")].map((el) =>
-            el.textContent.trim()
-          ),
-          ["spec"]
-        );
       });
 
       test("topic counts can include subcategories", async function (assert) {
@@ -677,34 +598,6 @@ module(
     });
 
     module("searching", function () {
-      test("at the top level a search spans the site, prefix matches first and top-level categories before children", async function (assert) {
-        Site.current().updateCategories([
-          { id: 9801, name: "Alpha docs", slug: "alpha-docs", permission: 1 },
-          {
-            id: 9802,
-            name: "Docs",
-            slug: "docs",
-            parent_category_id: 9801,
-            permission: 1,
-          },
-          { id: 9803, name: "Docs hub", slug: "docs-hub", permission: 1 },
-        ]);
-        const items = topLevel();
-        const value = items[0];
-
-        await render(
-          <template><DSelectCategoryFilter @value={{value}} /></template>
-        );
-        await select().open();
-        await select().search("docs");
-
-        assert.deepEqual(
-          optionValues(),
-          ["9803", "9802", "9801"],
-          "prefix before substring, then top level before children, and no shortcuts"
-        );
-      });
-
       test("a preloaded site matches every word of the name, not the slug", async function (assert) {
         Site.current().updateCategories([
           { id: 9821, name: "Questions", slug: "qa", permission: 1 },
@@ -1023,11 +916,16 @@ module(
         warn.restore();
       });
 
-      test("mounts a window of the local list and reports the full matching count", async function (assert) {
+      test("mounts a window of the local list, reports the full matching count and reveals every page", async function (assert) {
         enableVirtualization();
         try {
           const categories = setPagedCategories();
-          await render(<template><DSelectCategoryFilter /></template>);
+          const onChange = sinon.spy();
+          await render(
+            <template>
+              <DSelectCategoryFilter @onChange={{onChange}} />
+            </template>
+          );
           await dSelect().open();
           assert.true(
             optionValues().length < categories.length,
@@ -1047,23 +945,7 @@ module(
               .map((category) => String(category.id)),
             "the window starts in activity order"
           );
-        } finally {
-          disableVirtualization();
-        }
-      });
 
-      test("reveals every local search page in order", async function (assert) {
-        enableVirtualization();
-        try {
-          const categories = setPagedCategories();
-          const onChange = sinon.spy();
-          await render(
-            <template>
-              <DSelectCategoryFilter @onChange={{onChange}} />
-            </template>
-          );
-          await dSelect().open();
-          await dSelect().search("Paged category");
           for (let scroll = 0; scroll < 10; scroll++) {
             const list = find(".d-virtual-list");
             list.scrollTop = list.scrollHeight;

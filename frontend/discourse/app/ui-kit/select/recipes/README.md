@@ -531,7 +531,7 @@ engine keys through `@kindTexts`.
 |---|---|---|---|
 | `DSelectCategory` | `ariaLabel` | `categories.category`, or `categories.categories` when multiple without `@maximum={{1}}` | |
 | | `placeholder` | single: Uncategorized's name when it is offered, otherwise `category.choose`; multiple: the engine's | |
-| | `readOnlyDescription` | `category_row.read_only_description` | |
+| | `readOnlyDescription` | `category.read_only_description` | |
 | | `familyFooter` | `category.select_with_subcategories_count`, or `category.select_with_subcategories` with no count | `category`, `count` |
 | `DSelectCategoryFilter` | `ariaLabel` | `categories.filter_by_categories_label` / `filter_by_subcategories_label` | |
 | | `placeholder` | `categories.categories_label` / `subcategories_label` | |

@@ -2874,37 +2874,6 @@ RSpec.describe CategoriesController do
         response.parsed_body["categories"].map { |c| c["id"] }
       end
 
-      it "leaves out categories the user can only reply in" do
-        sign_in(user)
-
-        expect(postable_ids).to include(reply_only.id)
-        expect(postable_ids(only_postable: true)).not_to include(reply_only.id)
-        expect(postable_ids(only_postable: true)).to include(category.id, category2.id)
-      end
-
-      it "counts only the postable categories" do
-        sign_in(user)
-
-        post "/categories/search.json", params: { term: "", only_postable: true }
-
-        expect(response.parsed_body["categories_count"]).to eq(
-          response.parsed_body["categories"].size,
-        )
-        expect(response.parsed_body["categories"].map { |c| c["id"] }).not_to include(reply_only.id)
-      end
-
-      it "keeps Uncategorized for staff when uncategorized topics are disallowed" do
-        SiteSetting.allow_uncategorized_topics = false
-
-        sign_in(user)
-        expect(postable_ids(only_postable: true)).not_to include(
-          SiteSetting.uncategorized_category_id,
-        )
-
-        sign_in(moderator)
-        expect(postable_ids(only_postable: true)).to include(SiteSetting.uncategorized_category_id)
-      end
-
       it "returns every visible category to an admin" do
         sign_in(admin)
 

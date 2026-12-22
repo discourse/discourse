@@ -636,10 +636,7 @@ module(
         assert.dSelect().hasDisabledOption(9600);
         assert
           .dSelect(select())
-          .hasOptionDescription(
-            9600,
-            i18n("category_row.read_only_description")
-          );
+          .hasOptionDescription(9600, i18n("category.read_only_description"));
         assert
           .dom(".read-only", select().optionElement(9600))
           .exists("its badge carries the read-only marker");
@@ -685,7 +682,7 @@ module(
         assert.false(
           select()
             .option(2)
-            .description?.includes(i18n("category_row.read_only_description")),
+            .description?.includes(i18n("category.read_only_description")),
           "nor the read-only note"
         );
         await select().select(2);
@@ -760,20 +757,6 @@ module(
     });
 
     module("texts", function () {
-      test("@texts names the control and sets its prompt", async function (assert) {
-        await render(
-          <template>
-            <Host
-              @multiple={{false}}
-              @texts={{hash ariaLabel="Destination" placeholder="Pick a home"}}
-            />
-          </template>
-        );
-
-        assert.dSelect(select()).hasAccessibleName("Destination");
-        assert.dSelect().hasPlaceholder("Pick a home");
-      });
-
       test("an extension rewords the read-only note", async function (assert) {
         Site.current().updateCategories([
           { id: 9600, name: "Announcements", slug: "news", permission: null },
@@ -1193,16 +1176,22 @@ module(
         );
       });
 
-      test("descriptions never render markup and are cut at 200 characters", async function (assert) {
+      test("descriptions never render markup, and are decoded and cut at 200 characters after the transformer", async function (assert) {
         Site.current().updateCategories([
           {
             id: 9801,
             name: "Markup",
             slug: "markup",
             permission: 1,
-            description_text: `<b>bold</b> ${"x".repeat(300)}`,
+            description_text: `<b>bold</b> &quot;${"x".repeat(300)}`,
           },
         ]);
+        withPluginApi((api) =>
+          api.registerValueTransformer(
+            "category-description-text",
+            ({ value }) => `prefix ${value}`
+          )
+        );
 
         await render(<template><Host @multiple={{false}} /></template>);
         await select().open();
@@ -1211,14 +1200,11 @@ module(
         assert
           .dom("b", select().optionElement(9801))
           .doesNotExist("no element is created");
-        const { description } = select().option(9801);
-        assert.true(description.startsWith("<b>bold</b>"));
         assert.strictEqual(
-          description.length,
-          201,
-          "200 characters and an ellipsis"
+          select().option(9801).description,
+          `prefix <b>bold</b> "${"x".repeat(300)}`.slice(0, 200) + "…",
+          "the transformed text is decoded, then cut to 200 characters and an ellipsis"
         );
-        assert.true(description.endsWith("…"));
       });
 
       test("descriptions go through the category-description-text transformer", async function (assert) {
@@ -1300,39 +1286,6 @@ module(
     });
 
     module("descendants", function () {
-      test("multiple mode offers a row for each match with children once the search has two characters", async function (assert) {
-        await render(<template><Host @multiple={{true}} /></template>);
-        await select().open();
-
-        await select().search("S");
-        const matching = Site.current().categories.filter((category) =>
-          category.name.toLowerCase().includes("s")
-        ).length;
-        assert.strictEqual(
-          setSize(),
-          matching,
-          "only category rows for a single character"
-        );
-
-        await select().search("Category");
-        const rows = select().optionElements();
-        assert.strictEqual(
-          rows.length,
-          5,
-          "three categories, two of them with children"
-        );
-        assert.dom(rows[0]).includesText("Parent Category");
-        assert.false(
-          /subcategories/i.test(rows[0].textContent),
-          "the category row comes first"
-        );
-        assert.dom(rows[1]).includesText("Parent Category");
-        assert.true(
-          /subcategories/i.test(rows[1].textContent),
-          "its descendants row follows it"
-        );
-      });
-
       test("picking the descendants row adds the category and every level below it that is not excluded", async function (assert) {
         const variants = [
           {
@@ -1419,6 +1372,17 @@ module(
       test("each family's footer follows its category, and a second level gets its own", async function (assert) {
         await render(<template><Host @multiple={{true}} /></template>);
         await select().open();
+
+        await select().search("S");
+        const matching = Site.current().categories.filter((category) =>
+          category.name.toLowerCase().includes("s")
+        ).length;
+        assert.strictEqual(
+          setSize(),
+          matching,
+          "a single character lists only category rows"
+        );
+
         await select().search("Category");
 
         assert.deepEqual(optionValues(), [
@@ -1626,21 +1590,6 @@ module(
           `still aligned when the spacing changes (off by ${offset()})`
         );
       });
-      test("picking a footer adds the family and every level below it", async function (assert) {
-        const onChange = sinon.spy();
-
-        await render(
-          <template>
-            <Host @emit="ids" @multiple={{true}} @onChange={{onChange}} />
-          </template>
-        );
-        await select().open();
-        await select().search("Category");
-        await select().select("category-descendants-1002");
-
-        assert.deepEqual(onChange.lastCall.args[0], [1002, 1003]);
-      });
-
       test("an eager site answers locally, without a request or an input delay", async function (assert) {
         let requests = 0;
         pretender.post("/categories/search", () => {
@@ -1948,55 +1897,6 @@ module(
     });
 
     module("edge cases", function () {
-      test("empty single typeahead exposes the requested placeholder", async function (assert) {
-        await render(
-          <template>
-            <DSelectCategory
-              @multiple={{false}}
-              @texts={{hash placeholder="Pick one"}}
-              @value={{null}}
-            />
-          </template>
-        );
-        assert
-          .dSelect()
-          .hasPlaceholder(
-            "Pick one",
-            "the typeahead input has the placeholder"
-          );
-      });
-
-      test("descriptions preserve literal markup, decode entities, and truncate after transformation", async function (assert) {
-        Site.current().updateCategories([
-          {
-            id: 9801,
-            name: "Markup",
-            slug: "markup",
-            permission: 1,
-            description_text: `<b>bold</b> &quot;${"x".repeat(300)}`,
-          },
-        ]);
-        withPluginApi((api) =>
-          api.registerValueTransformer(
-            "category-description-text",
-            ({ value }) => `prefix ${value}`
-          )
-        );
-        await render(
-          <template><DSelectCategory @multiple={{false}} /></template>
-        );
-        await dSelect().open();
-        await dSelect().search("markup");
-        assert
-          .dom("b", dSelect().optionElement(9801))
-          .doesNotExist("description markup stays text");
-        assert.strictEqual(
-          dSelect().option(9801).description,
-          `prefix <b>bold</b> "${"x".repeat(300)}`.slice(0, 200) + "…",
-          "decode and cut transformed text"
-        );
-      });
-
       test("chips omit topic counts and forwarded maximum caps bulk selection", async function (assert) {
         const held = tracked([1001]);
         const onChange = (value) => (held.value = value);
@@ -2365,45 +2265,6 @@ module(
         );
       });
 
-      test("an ordinary pick does not reload the category source", async function (assert) {
-        Site.current().set("lazy_load_categories", true);
-        let requests = 0;
-        pretender.post("/categories/search", () => {
-          requests++;
-          return response({
-            categories_count: 2,
-            categories: [
-              { id: 1, name: "bug", permission: 1, has_children: false },
-              { id: 2, name: "feature", permission: 1, has_children: false },
-            ],
-            ancestors: [],
-          });
-        });
-        const value = tracked([]);
-        const onChange = (next) => (value.value = next);
-        await render(
-          <template>
-            <DSelectCategory
-              @emit="ids"
-              @multiple={{true}}
-              @onChange={{onChange}}
-              @value={{value.value}}
-            />
-          </template>
-        );
-        await dSelect().select(1);
-        assert.deepEqual(
-          value.value,
-          [1],
-          "the pick updates the controlled value"
-        );
-        assert.strictEqual(
-          requests,
-          1,
-          "a pick leaves the existing page intact"
-        );
-      });
-
       test("selection never reloads the category list, a changed exclusion does", async function (assert) {
         Site.current().set("lazy_load_categories", true);
         const requests = [];
@@ -2438,6 +2299,7 @@ module(
         );
         await dSelect().select(2);
         await dSelect().remove(1);
+        assert.deepEqual(value.value, [2], "the picks update the held value");
         assert.deepEqual(requests, [[]], "picking and removing do not reload");
 
         exclude.value = [2];
@@ -2531,12 +2393,15 @@ module(
         }
       });
 
-      test("mounts a window of the local list and reports the full matching count", async function (assert) {
+      test("mounts a window of the local list, reports the full matching count and reveals every page", async function (assert) {
         enableVirtualization();
         try {
           const categories = setPagedCategories();
+          const onChange = sinon.spy();
           await render(
-            <template><DSelectCategory @multiple={{true}} /></template>
+            <template>
+              <DSelectCategory @multiple={{true}} @onChange={{onChange}} />
+            </template>
           );
           await dSelect().open();
           assert.true(
@@ -2557,23 +2422,7 @@ module(
               .map((category) => String(category.id)),
             "the window starts in search order"
           );
-        } finally {
-          disableVirtualization();
-        }
-      });
 
-      test("reveals every local search page in order", async function (assert) {
-        enableVirtualization();
-        try {
-          const categories = setPagedCategories();
-          const onChange = sinon.spy();
-          await render(
-            <template>
-              <DSelectCategory @multiple={{true}} @onChange={{onChange}} />
-            </template>
-          );
-          await dSelect().open();
-          await dSelect().search("Paged category");
           for (let scroll = 0; scroll < 10; scroll++) {
             const list = find(".d-virtual-list");
             list.scrollTop = list.scrollHeight;
