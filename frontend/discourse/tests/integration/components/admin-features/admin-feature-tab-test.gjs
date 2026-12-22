@@ -559,6 +559,41 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .doesNotIncludeText(i18n("admin.settings.not_found"));
   });
 
+  test("an upcoming change's card leads the tab's settings", async function (assert) {
+    pretender.get("/admin/config/upcoming-changes", () =>
+      response({
+        upcoming_changes: [
+          {
+            setting: "example_enabled",
+            humanized_name: "Example enabled",
+            upcoming_change: { enabled_for: "no_one" },
+          },
+        ],
+      })
+    );
+    const item = { id: "example-feature" };
+    const tab = {
+      id: "settings",
+      name: "Settings",
+      hasSettings: true,
+      upcomingChange: "example_enabled",
+    };
+    const settings = { common: ["example_allowed_groups"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-upcoming-change .admin-config-area-card__title")
+      .hasText("Example enabled");
+    assert
+      .dom(".admin-settings-form [data-name='example_allowed_groups']")
+      .exists("the tab's settings follow as a simple form");
+  });
+
   test("Setup wizard's tabs open the wizards from cards", async function (assert) {
     setPrefix("/forum");
     this.owner

@@ -452,14 +452,19 @@ function declaredForm(key, tab) {
 }
 
 // A feature that is an upcoming change (its setting hidden from settings
-// lists) is switched on its tab's card.
+// lists) is switched on its tab's card, the tab's settings following it. A tab
+// named "Settings" doesn't say what its card switches, so there the card goes
+// by the change's own name.
 const upcomingChange = (setting) => ({
   component: <template>
-    <AdminFeatureUpcomingChange @heading={{@tab.name}} @setting={{setting}} />
+    <AdminFeatureUpcomingChange
+      @heading={{unless (eq @tab.id "settings") @tab.name}}
+      @setting={{setting}}
+    />
   </template>,
   embedsPage: true,
   isForm: true,
-  ownsSettings: true,
+  simpleForm: true,
 });
 
 // A tab whose page is elsewhere: a card with a button that opens it, as wide

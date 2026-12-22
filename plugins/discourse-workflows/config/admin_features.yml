@@ -43,3 +43,5 @@ features:
     - discourse-workflows
     plugin: discourse-workflows
   - id: settings
+    # Leads the settings; with Workflows off this tab is all its page has.
+    upcoming_change: enable_discourse_workflows
