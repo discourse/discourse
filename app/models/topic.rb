@@ -798,12 +798,18 @@ class Topic < ActiveRecord::Base
     # Remove muted tags
     muted_tag_ids = TagUser.lookup(user, :muted).pluck(:tag_id)
     unless muted_tag_ids.empty?
+      topic_tags = TopicTag.where("topic_tags.topic_id = topics.id")
+      excluded_tag_ids = (muted_tag_ids + DiscourseTagging.invisible_tag_ids(user.guardian)).uniq
       # If multiple tags per topic, include topics with tags that aren't muted,
       # and don't forget untagged topics.
       topics =
         topics.where(
-          "EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id AND tag_id NOT IN (?)) OR NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id)",
-          muted_tag_ids,
+          topic_tags
+            .where(tag_id: muted_tag_ids)
+            .arel
+            .exists
+            .not
+            .or(topic_tags.where.not(tag_id: excluded_tag_ids).arel.exists),
         )
     end
 
