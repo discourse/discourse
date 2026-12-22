@@ -71,8 +71,15 @@
     flex-shrink: 0;
   }
 
+  // The global link rules are more specific than one class, so a visited or
+  // hovered card's title would turn link blue next to the others.
   &__link {
-    color: inherit;
+    &,
+    &:visited,
+    &:hover,
+    &:active {
+      color: inherit;
+    }
 
     &::after {
       content: "";
