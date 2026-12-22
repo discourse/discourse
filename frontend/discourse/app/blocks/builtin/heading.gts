@@ -54,7 +54,7 @@ interface HeadingSignature {
       integer: true,
       enum: VALID_LEVELS,
       ui: {
-        control: "radio-group",
+        control: "select",
         label: i18n("blocks.builtin.heading.level"),
       },
     },
