@@ -308,10 +308,10 @@ describe Chat::ChannelArchiveService do
           message:
             "Archive ##{category.slug} ##{private_category.slug} ##{hidden_tag.name} ##{private_channel.slug}",
         )
-        channel_archive
-        described_class.new(channel_archive).execute
+        start_archive
+        described_class.new(@channel_archive).execute
 
-        cooked = channel_archive.reload.destination_topic.posts.last.cooked
+        cooked = @channel_archive.reload.destination_topic.posts.last.cooked
         expect(cooked).to include(category.name)
         expect(cooked).not_to include(
           private_category.name,
