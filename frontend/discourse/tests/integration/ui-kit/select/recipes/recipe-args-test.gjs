@@ -17,9 +17,11 @@ import {
 } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 
 const IDENTIFIER = "recipe-args";
 const CONTENT_CLASS = "call-site-list-class";
@@ -61,6 +63,12 @@ const RECIPES = [
     value: () => Site.current().categories[0],
   },
   {
+    name: "DSelectGroup",
+    component: DSelectGroup,
+    emit: "names",
+    values: () => ["staff", "support"],
+  },
+  {
     name: "DSelectTag",
     component: DSelectTag,
     // Known ids and a differently cased name: the lock must reach the id the tag is held by.
@@ -88,6 +96,11 @@ const RECIPES = [
     name: "DSelectTagGroup",
     component: DSelectTagGroup,
     values: () => ["Languages", "Frameworks"],
+  },
+  {
+    name: "DSelectUser",
+    component: DSelectUser,
+    values: () => ["sam", "eve"],
   },
 ];
 
@@ -295,6 +308,13 @@ module(
 
     hooks.beforeEach(function () {
       resetTagSourceCache();
+      this.owner.lookup("service:site").groups = [
+        { id: 3, name: "staff", automatic: true },
+        { id: 41, name: "support" },
+      ];
+      pretender.get("/u/search/users", () =>
+        response({ users: [{ username: "eve", name: "Eve" }] })
+      );
       pretender.get("/tags/filter/search", () =>
         response({ results: [{ id: 7, name: "elixir", text: "elixir" }] })
       );

@@ -3633,6 +3633,27 @@ en:
       selected_icon: "Selected icon: %{iconName}"
       clear: "Clear icon"
 
+    select_user:
+      user: "User"
+      users: "Users"
+      user_or_group: "User or group"
+      users_or_groups: "Users or groups"
+      user_or_email: "User or email"
+      users_or_emails: "Users or emails"
+      user_group_or_email: "User, group or email"
+      users_groups_or_emails: "Users, groups or emails"
+      group_type: "Group"
+      email_type: "Email"
+      unknown_type: "Not found"
+      type_to_search: "Type to search for users"
+      type_to_search_with_groups: "Type to search for users or groups"
+      recent_users: "Recent users. Type to search for others."
+      recent_users_with_groups: "Recent users. Type to search for others or for groups."
+
+    select_group:
+      group: "Group"
+      groups: "Groups"
+
     d_select:
       create_option: "Add “%{label}”"
       type_to_add: "Type to add a new one"

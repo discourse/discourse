@@ -28,7 +28,8 @@ exception to the kit's domain-free primitives. A recipe:
   uses. The recipe runs its rules on those records, lists them as they are wherever it can so
   `option.record` is what the caller passed, and documents which rules it leaves to the source.
   A recipe that must build its own record from a caller's carries the caller's settings over
-  with `option.settings`. An extension changes the options through `spec.load` or `spec.content`;
+  with `option.settings`. `DSelectGroup` and `DSelectTagFilter` take `@options`, `DSelectUser`
+  takes `@load`. An extension changes the options through `spec.load` or `spec.content`;
 - passes `@suppressFooter={{not (has-block "footer")}}` with a forwarded `:footer`. A forwarded
   block always counts as passed, so without it every recipe panel ends in an empty footer;
 - never sets its own `@identifier`, which would take the call-site tier away from its callers.
@@ -259,6 +260,68 @@ server's way. Browsing lists a level in the site's order (by topic count, or by 
 is reachable. Both leave out the categories the user mutes only through a parent
 (`rejectIndirectlyMuted`), the set the navigation drops from its own list; a category muted
 directly stays.
+
+## User and group recipes
+
+The people family has two recipes, one per data source:
+
+- **`DSelectUser`** (kind `select-user`) picks users from the server's user search, and groups
+  or email addresses when asked. `@value` takes usernames, group names or addresses, as one
+  string or an array; it holds one unless `@multiple={{true}}`. `@onChange` emits the held
+  values and their records, whose `type` (`"user"`, `"group"` or `"email"`) tells them apart:
+  arrays when multiple, otherwise one value or `null`. The rules:
+  - `@includeGroups` offers groups: the visible ones (`"visible"`), those the user can mention
+    (`"mentionable"`) or those they can message (`"messageable"`). `@emails` offers a valid
+    typed address as an option.
+  - `@exclude` lists usernames and group names never offered, in any case.
+    `@excludeCurrentUser` adds the current user. `@includeStaged` includes staged users.
+  - Before anything is typed the picker lists the users seen last, below the call site's
+    `@extraOptions` when it passes any, and a line above them says that typing finds others (the
+    `typeHint` text). Groups are only found by typing. `@listRecent={{false}}` lists nobody, as
+    the recipients of a new message do, and the list says "Type to search for users". So does
+    `@includeStaged`, because the server doesn't mix recent users with staged ones.
+  - `@topicId` or `@categoryId` scope the search, and list that topic's or category's users
+    before anything is typed.
+  - `@searchParams` adds search parameters: camelCase keys are sent snake_cased, and unset
+    keys are not sent. Extensions override it as the `searchParams` config key; the value is
+    replaced, not merged, so an extension spreads `current.searchParams`.
+  - `@showStatus` shows each user's status in the options.
+  - `@load(term)` answers searches in place of the user search, for a call site with its own
+    endpoint. It answers in the user search's shape, `{ users, groups }`, as a value or a
+    promise, the empty query included, so it decides what is listed before anything is typed.
+    The picker still applies `@exclude` and `@excludeCurrentUser`, ranks the results and draws them;
+    the loader decides how many, with no cut at six. A search row with `disabled: true` is listed but
+    can't be picked, and its `disabledReason` is drawn in its option beside the name. An entry may
+    be an option, whose settings apply on top of the picker's. Picked records
+    carry the search row's `id` as `sourceId`, and a group's `automatic`. Held names are still looked
+    up through the user search. Keep `@load` stable and pass its inputs through `@loadContext`.
+  - Held names are looked up together, in one request per value change, and keep the
+    spelling they were given. A name nothing resolves stays as typed, with no `type`.
+  - Names match in any case, as the server matches them: a held `sam` marks the `Sam` option
+    selected, and picking that option removes it rather than adding a second chip.
+  - With `@multiple`, pasting a list that has a comma, a newline or an `@` adds every name in
+    it at once, except `@exclude` names. The list is split on commas and whitespace, and a
+    leading `@` is dropped. A single plain name is typed as usual.
+  - Options show the avatar, the username (through `formatUsername`) and the name. In a list that
+    mixes users with groups or addresses, groups get a group icon and addresses an envelope,
+    and chips speak a type word after a group or an address (`groupType`, `emailType`).
+- **`DSelectGroup`** (kind `select-group`) picks from the site's groups, filtered locally.
+  A group goes by its full name, with its name on a second line, or by its name alone when the
+  full name is missing or the same. Groups are sorted by the name shown, a call site's own
+  `@options` included. A search matches either name, whatever the case or accents.
+  `@value` and `@onChange` use group ids, or names with `@emit="names"`; both follow it, since a
+  name and a string id can't be told apart. `@automatic={{false}}` and `@everyone={{false}}`
+  leave those groups out, `@exclude` lists group ids never offered, and `@only` lists the only
+  ones offered. `@options` replaces the site's groups for a call site with its own list, as group
+  records or options; the other filters still apply, to action options too. Held names
+  match their groups in any case. `@noneOption` offers a first option that clears the group,
+  as the primary group preference does with the user's own groups. The group page's switcher
+  passes the page's groups as `@options`, leads with an "All groups" extra option, and
+  navigates in its call site.
+
+Without an `ariaLabel` text or `@ariaLabelledBy`, a user picker is named for what it offers,
+one whole string per case ("User", "User or group", "User or email", "User, group or email"),
+plural when it can hold more than one. A group picker is named "Group" or "Groups".
 
 ## Recipe config
 
