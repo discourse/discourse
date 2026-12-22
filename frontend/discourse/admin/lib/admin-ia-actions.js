@@ -67,6 +67,7 @@ export function homeActions(filter, isOn, limit = 3) {
 export function actionItems(filter, toggles) {
   const isOn = (setting) =>
     toggles.has(setting) ? toggles.isOn(setting) : undefined;
+  const isOffer = !VERB.test(filter.trim().toLowerCase());
 
   return homeActions(filter, isOn).map((action) =>
     action.type === "toggle"
@@ -79,6 +80,7 @@ export function actionItems(filter, toggles) {
           icon: action.on ? "toggle-on" : "toggle-off",
           group: "admin",
           modes: ["default", "admin", "commands"],
+          isOffer,
           perform: () => toggles.toggle(action.setting, action.name),
         }
       : {
@@ -96,7 +98,10 @@ export function actionItems(filter, toggles) {
   );
 }
 
-function featurePage(id, { label, description, icon, url, keywords, primary }) {
+function featurePage(
+  id,
+  { label, name, description, icon, url, keywords, primary }
+) {
   return {
     id: `admin:feature:${id}`,
     label,
@@ -106,6 +111,7 @@ function featurePage(id, { label, description, icon, url, keywords, primary }) {
     group: "admin",
     modes: ["default", "admin"],
     primaryNav: primary,
+    name,
     keywords: [...keywords, "admin"].filter(Boolean),
   };
 }
@@ -155,6 +161,7 @@ export function featureSearchIndex(user, router) {
       pages.push(
         featurePage(`${section.id}/${item.id}`, {
           label,
+          name: item.name,
           description: item.description,
           icon: item.icon,
           url: getURL(featurePath(item.id)),

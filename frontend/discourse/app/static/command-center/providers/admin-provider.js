@@ -301,12 +301,26 @@ export const adminNavProvider = {
   modes: ["default", "admin"],
   priority: 25,
 
-  getItems(_query, context) {
+  getItems(query, context) {
     if (!context?.currentUser?.staff) {
       return [];
     }
 
-    return adminPages(context);
+    const pages = adminPages(context);
+    if (!context.isAdmin && context.scope !== "admin") {
+      return pages;
+    }
+
+    // In the admin, a feature's exact name finds it first
+    const term = query
+      ?.trim()
+      .replace(/^[#@>]\s*/, "")
+      .toLowerCase();
+    return pages.map((page) =>
+      term && page.name?.toLowerCase() === term
+        ? { ...page, prioritized: true }
+        : page
+    );
   },
 };
 

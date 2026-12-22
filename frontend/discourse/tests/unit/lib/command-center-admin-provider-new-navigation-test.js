@@ -367,6 +367,26 @@ module(
       );
     });
 
+    test("on: enter opens the page a name finds, and only switches it when asked to", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      const first = async (query) => {
+        const items = (await search(this.owner, query)).sort(
+          (a, b) => b.score - a.score
+        );
+        assert.notStrictEqual(
+          find(items, "admin-feature-toggle:enable_gifs"),
+          undefined
+        );
+        return items[0].id;
+      };
+
+      assert.true((await first("gifs")).startsWith("admin:"));
+      assert.strictEqual(
+        await first("turn on gifs"),
+        "admin-feature-toggle:enable_gifs"
+      );
+    });
+
     test("on: moderators get their features and no admin actions", async function (assert) {
       this.siteSettings.admin_new_navigation = true;
       updateCurrentUser({ id: 2, admin: false, moderator: true });
