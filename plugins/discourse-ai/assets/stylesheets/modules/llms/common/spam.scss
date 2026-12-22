@@ -40,6 +40,10 @@
     font-weight: bold;
   }
 
+  .d-select {
+    max-width: var(--form-kit-large-input);
+  }
+
   &__instructions-input {
     width: 100%;
     min-height: 100px;
