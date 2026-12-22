@@ -143,7 +143,6 @@ en:
           text: "Text"
           icon: "Icon"
           level: "Level"
-          level_option: "H%{level}"
           align: "Alignment"
         paragraph:
           text: "Text"

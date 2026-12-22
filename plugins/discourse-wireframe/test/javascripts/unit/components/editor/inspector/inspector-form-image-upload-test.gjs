@@ -1,9 +1,7 @@
 import Service from "@ember/service";
 import {
   click,
-  fillIn,
   find,
-  findAll,
   focus,
   render,
   settled,
@@ -12,7 +10,6 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import FeaturedTopics from "discourse/blocks/builtin/featured-topics";
-import Heading from "discourse/blocks/builtin/heading";
 import { getBlockMetadata } from "discourse/lib/blocks/-internals/decorator";
 import { ERROR_CODES } from "discourse/lib/blocks/-internals/validation/error-codes";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
@@ -770,29 +767,6 @@ module(
       assert
         .dom(item.querySelector("a"))
         .doesNotExist("no focus-the-field anchor for a form-level error");
-    });
-
-    test("Heading size offers H1 through H6 and writes a numeric level", async function (assert) {
-      stubWireframe(this.owner, {
-        metadata: getBlockMetadata(Heading),
-        argsSnapshot: { text: "Hello" },
-      });
-      await render(<template><InspectorForm /></template>);
-
-      const dropdown = "#control-level select";
-      assert.dom(dropdown).hasValue("2", "H2 is selected by default");
-      assert.deepEqual(
-        findAll(`${dropdown} option`).map((option) => option.label),
-        ["H1", "H2", "H3", "H4", "H5", "H6"],
-        "only heading levels are offered"
-      );
-      await fillIn(dropdown, "4");
-      const stub = this.owner.lookup("service:wireframe-inspector-args");
-      assert.deepEqual(
-        stub.updateSelectedArgCalls.at(-1),
-        { name: "level", value: 4 },
-        "H4 stores the numeric level"
-      );
     });
 
     test("coerces radio-group values back to the schema's declared number type", async function (assert) {
