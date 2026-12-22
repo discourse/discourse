@@ -23,9 +23,12 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(guardian: request_context.guardian))
+      end
+
+      def self.list!(guardian:)
         guardian.ensure_is_staff!
-        ToolHelpers.text_and_structured(reports: Reports::ListQuery.call(guardian:))
+        { reports: Reports::ListQuery.call(guardian:) }
       end
     end
 
@@ -33,6 +36,12 @@ module DiscourseMcp
       MAX_RANGE_DAYS = 366
       MAX_LIMIT = 50
       REQUIRED_SCOPES = ListReports::REQUIRED_SCOPES
+      PRIVATE_MESSAGE_REPORTS = %w[
+        topic_view_stats
+        top_entry_urls
+        top_uploads
+        top_referrers_by_browser_pageviews
+      ].freeze
       SCALAR_FILTER_SCHEMA = {
         anyOf: [
           SchemaDefinition.string(max_length: 250),
@@ -89,6 +98,9 @@ module DiscourseMcp
         type = arguments.fetch("report_type")
         unless Reports::ListQuery.call(guardian:).any? { |report| report[:type] == type }
           raise ToolError, I18n.t("mcp.errors.report_not_found")
+        end
+        if PRIVATE_MESSAGE_REPORTS.include?(type)
+          request_context.ensure_scopes!([Scopes::PRIVATE_MESSAGES_READ])
         end
 
         options = report_options(arguments).merge(guardian:)

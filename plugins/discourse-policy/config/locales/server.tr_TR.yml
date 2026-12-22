@@ -34,9 +34,3 @@ tr_TR:
       visit_link_to_respond: "Yanıtlamak için %{visit_topic_link}."
       unsubscribe: "Aboneliğinizi iptal etmek için %{email_preferences_link} veya %{unsubscribe_link} bağlantınızı değiştirin."
       your_policy_email_settings: "politika e-postaları sıklığı tercihi"
-  unsubscribe:
-    policy_emails:
-      select_title: "Politika uyarısı e-postalarının sıklığını şu şekilde ayarlayın:"
-      never: Asla
-      when_away: Yalnızca uzaktayken
-      always: Her zaman

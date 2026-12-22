@@ -3,6 +3,7 @@
 module Boards
   class Archive
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :board_id, :integer
@@ -12,8 +13,9 @@ module Boards
     end
 
     try ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique do
-      transaction do
+      transaction(requires_new: true) do
         model :board
+        step :lock_board
         policy :can_archive
         step :archive_board
         step :record_history
@@ -25,7 +27,7 @@ module Boards
     private
 
     def fetch_board(params:)
-      Board.lock.find_by(id: params.board_id)
+      Board.find_by(id: params.board_id)
     end
 
     def can_archive(guardian:, board:)

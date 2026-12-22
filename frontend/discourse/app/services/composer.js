@@ -15,11 +15,14 @@ import PostEnqueuedModal from "discourse/components/modal/post-enqueued";
 import TopicReplyChoiceDialog from "discourse/components/topic-reply-choice-dialog";
 import WrapAttributesModal from "discourse/components/wrap-attributes-modal";
 import {
-  cannotPostAgain,
-  durationTextFromSeconds,
+  canPostAgainAt,
+  formatCooldownTime,
+  isRestrictedBySlowMode,
+  remainingCooldownSeconds,
 } from "discourse/helpers/slow-mode";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
+import { buildToolbarEvent } from "discourse/lib/composer/toolbar";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
@@ -31,6 +34,7 @@ import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import discourseLater from "discourse/lib/later";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -160,6 +164,7 @@ export default class ComposerService extends Service {
   #renderingForm = false;
 
   #onSaved = null;
+  #textManipulation = null;
 
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
@@ -1247,6 +1252,7 @@ export default class ComposerService extends Service {
 
     maxMentions = parseInt(maxMentions, 10);
     userCount = parseInt(userCount, 10);
+    name = escapeExpression(name);
 
     let body;
     const groupLink = getURL(`/g/${name}/members`);
@@ -1282,6 +1288,8 @@ export default class ComposerService extends Service {
   @action
   cannotSeeMention({ name, reason, notifiedCount, isGroup }) {
     notifiedCount = parseInt(notifiedCount, 10);
+    name = escapeExpression(name);
+    reason = escapeExpression(reason);
 
     let body;
     if (isGroup) {
@@ -1396,33 +1404,26 @@ export default class ComposerService extends Service {
     }
 
     const topic = composer.topic;
-    const slowModePost =
-      topic && topic.slow_mode_seconds && topic.user_last_posted_at;
-    const notEditing = this.get("model.action") !== "edit";
+    const isReplyingToTopic = composer.replyingToTopic;
 
-    // Editing a topic in slow mode is directly handled by the backend.
-    if (slowModePost && notEditing) {
+    // Editing a post in slow mode is handled by the backend.
+    if (
+      topic &&
+      isReplyingToTopic &&
+      topic.slow_mode_seconds > 0 &&
+      !topic.closed &&
+      this.currentUser &&
+      !this.currentUser.staff
+    ) {
       if (
-        cannotPostAgain(
+        isRestrictedBySlowMode(topic, this.currentUser) ||
+        remainingCooldownSeconds(
           this.currentUser,
           topic.slow_mode_seconds,
           topic.user_last_posted_at
-        )
+        ) > 0
       ) {
-        const canPostAt = new moment(topic.user_last_posted_at).add(
-          topic.slow_mode_seconds,
-          "seconds"
-        );
-        const timeLeft = moment().diff(canPostAt, "seconds");
-        const message = i18n("composer.slow_mode.error", {
-          timeLeft: durationTextFromSeconds(timeLeft),
-        });
-
-        this.dialog.alert(message);
         return;
-      } else {
-        // Edge case where the user tries to post again immediately.
-        topic.set("user_last_posted_at", new Date().toISOString());
       }
     }
 
@@ -1532,6 +1533,35 @@ export default class ComposerService extends Service {
             result.payload.post_number,
             options
           );
+
+          const savedTopic = composer.topic;
+          if (
+            isReplyingToTopic &&
+            savedTopic?.slow_mode_seconds > 0 &&
+            this.currentUser &&
+            !this.currentUser.staff
+          ) {
+            const postedAt =
+              result.responseJson.post?.created_at || new Date().toISOString();
+            savedTopic.set("user_last_posted_at", postedAt);
+
+            const nextPostAt = canPostAgainAt(
+              postedAt,
+              savedTopic.slow_mode_seconds
+            );
+            this.toasts.success({
+              duration: "long",
+              data: {
+                icon: "hourglass-start",
+                title: i18n("composer.slow_mode.posted_toast_title"),
+                message: i18n("composer.slow_mode.posted_toast_message", {
+                  time: formatCooldownTime(nextPostAt, {
+                    timezone: this.currentUser?.user_option?.timezone,
+                  }),
+                }),
+              },
+            });
+          }
         }
 
         if (result.responseJson.route_to) {
@@ -1614,7 +1644,10 @@ export default class ComposerService extends Service {
         this.model.reply
       );
 
-      if (this.model.post.firstPost) {
+      if (
+        this.model.post.firstPost &&
+        !isSameLocale(this.selectedTranslationLocale, this.model.topic?.locale)
+      ) {
         await TopicLocalization.createOrUpdate(
           this.model.post.topic_id,
           this.selectedTranslationLocale,
@@ -1632,6 +1665,7 @@ export default class ComposerService extends Service {
       });
       this.selectedTranslationLocale = null;
     } catch (e) {
+      this.set("model.loading", false);
       popupAjaxError(e);
     }
   }
@@ -1958,6 +1992,27 @@ export default class ComposerService extends Service {
       composer?.set("composeState", Composer.FULLSCREEN);
       composer?.set("showFullScreenExitPrompt", true);
     }
+  }
+
+  registerEditor(textManipulation) {
+    this.#textManipulation = textManipulation;
+  }
+
+  unregisterEditor(textManipulation) {
+    if (this.#textManipulation === textManipulation) {
+      this.#textManipulation = null;
+    }
+  }
+
+  createToolbarEvent(trimLeading = false) {
+    if (!this.#textManipulation) {
+      return null;
+    }
+
+    return buildToolbarEvent(this.#textManipulation, {
+      trimLeading,
+      getText: () => this.model?.reply ?? "",
+    });
   }
 
   close() {

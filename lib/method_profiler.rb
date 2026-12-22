@@ -157,9 +157,7 @@ class MethodProfiler
         MethodProfiler.patch(Redis::Client, %i[call_v], :redis)
         MethodProfiler.patch(RedisClient::RubyConnection, %i[call_pipelined], :redis)
 
-        MethodProfiler.patch(Net::HTTP, [:request], :net, no_recurse: true)
-
-        MethodProfiler.patch(Excon::Connection, [:request], :net)
+        MethodProfiler.patch(Net::HTTP, [:request], :net, no_recurse: true) # rubocop:disable Discourse/UseSafeHttpClient
         true
       end
   end

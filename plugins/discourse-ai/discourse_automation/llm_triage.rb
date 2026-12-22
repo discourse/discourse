@@ -70,15 +70,23 @@ if defined?(DiscourseAutomation)
       triage_agent_id = fields.dig("triage_agent", "value")
 
       canned_reply = fields.dig("canned_reply", "value")
-      canned_reply_user = fields.dig("canned_reply_user", "value")
+      canned_reply_user_field = fields["canned_reply_user"] || {}
+      canned_reply_user_id = Array(canned_reply_user_field["user_ids"]).first.to_i
+      canned_reply_user = canned_reply_user_field["value"]
       reply_agent_id = fields.dig("reply_agent", "value")
       whisper = fields.dig("whisper", "value")
       notify_author_pm = fields.dig("notify_author_pm", "value")
-      notify_author_pm_user = fields.dig("notify_author_pm_user", "value")
+      notify_author_pm_user_field = fields["notify_author_pm_user"] || {}
+      notify_author_pm_user_id = Array(notify_author_pm_user_field["user_ids"]).first.to_i
+      notify_author_pm_user = notify_author_pm_user_field["value"]
       notify_author_pm_message = fields.dig("notify_author_pm_message", "value")
 
       # nothing to do if we already replied
-      next if post.user.username == canned_reply_user
+      if canned_reply_user_id != 0
+        next if post.user_id == canned_reply_user_id
+      elsif canned_reply_user.present? && post.user.username == canned_reply_user
+        next
+      end
       next if post.raw.strip == canned_reply.to_s.strip
 
       search_for_text = fields.dig("search_for_text", "value")
@@ -140,6 +148,7 @@ if defined?(DiscourseAutomation)
           tags: tags,
           canned_reply: canned_reply,
           canned_reply_user: canned_reply_user,
+          canned_reply_user_id: canned_reply_user_id != 0 ? canned_reply_user_id : nil,
           reply_agent_id: reply_agent_id,
           whisper: whisper,
           hide_topic: hide_topic,
@@ -152,6 +161,7 @@ if defined?(DiscourseAutomation)
           action: context["action"],
           notify_author_pm: notify_author_pm,
           notify_author_pm_user: notify_author_pm_user,
+          notify_author_pm_user_id: notify_author_pm_user_id != 0 ? notify_author_pm_user_id : nil,
           notify_author_pm_message: notify_author_pm_message,
         )
       rescue => e

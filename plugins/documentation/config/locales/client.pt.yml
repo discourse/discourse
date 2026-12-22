@@ -5,25 +5,37 @@
 # https://translate.discourse.org/
 
 pt:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categoria"
   js:
     documentation:
+      move_selection:
+        position: "Posição"
       simple_mode:
         updated: "Atualizado"
       category_settings:
         sidebar_structure_editor:
           mode_none: "Desativado"
           mode_direct: "Editor"
-          remove_link: "Remover hiperligação"
-          edit_link: "Editar hiperligação"
+          add_menu:
+            label: "Adicionar…"
+            topic: "Tópico"
+            link: "Hiperligação"
           save: "Guardar"
-          batch_select_all: "Selecionar tudo"
-          batch_delete: "Eliminar seleção"
+          batch_select_all: "selecionar tudo "
+          batch_delete: "eliminar selecionados"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "Procurar"
+            shown: "%{shown} de %{total}"
             selected:
               one: "%{count} selecionado"
               other: "%{count} selecionados"
+            clear: "Limpar"
             retry: "Tentar novamente"
-            undo: "Desfazer"
             dismiss: "Ignorar"

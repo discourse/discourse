@@ -5,3 +5,12 @@
 # https://translate.discourse.org/
 
 da:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Emne"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Begrundelse"
+  documentation:
+    all_topics: "Alle emner"

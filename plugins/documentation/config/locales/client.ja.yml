@@ -12,42 +12,36 @@ ja:
           filters:
             doc_category:
               label: "カテゴリ"
-            include_topic_from_subcategories:
-              label: "サブカテゴリのトピックを含める"
-      site_settings:
-        categories:
-          documentation: "ドキュメントのカテゴリ"
   js:
     documentation:
+      move_selection:
+        destination: "リンク先"
+        position: "位置"
       simple_mode:
         updated: "更新"
       category_settings:
-        title: "ドキュメントモード"
-        index_topic:
-          label: "トピックのインデックス"
-          errors:
-            topic_not_found: "トピックが見つかりません！インデックスは表示されません"
         sidebar_structure_editor:
           stay: "移動しない"
           mode_none: "無効"
           mode_direct: "編集者"
+          add_menu:
+            label: "追加…"
+            topic: "トピック"
+            link: "リンク"
           section_title_placeholder: "セクションのタイトル"
-          remove_link: "リンクの削除"
-          edit_link: "リンクの編集"
+          edit_link_title: "%{title} の編集"
           all_topics_section: "すべてのトピック"
           save: "保存"
+          batch_edit: "一括選択"
           batch_select_all: "すべて選択"
-          batch_delete: "選択項目を削除"
+          batch_delete: "選択済みを削除"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "検索"
             search_placeholder: "タイトルで絞り込みます"
+            shown: "%{shown} / %{total}"
             selected:
               other: "%{count} 個選択済み"
+            clear: "クリア"
             retry: "再試行"
-            undo: "元に戻す"
             dismiss: "閉じる"
-      sidebar:
-        filter:
-          no_results:
-            description: '‘%{filter}’ に一致するものは見つかりませんでした。<br><br><a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">このカテゴリで検索</a>しますか？それとも<a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">サイト全体を検索</a>しますか？'

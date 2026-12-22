@@ -376,12 +376,19 @@ export default class SiteSetting extends EmberObject {
     return DEFAULT_USER_PREFERENCES.includes(this.setting);
   }
 
-  commit() {
-    if (this.has_history === false && this.hasPendingChanges) {
+  /** Commit the saved value without discarding any newer draft. */
+  commit(savedValue = this.pendingValue) {
+    const draft = this.pendingValue;
+    if (this.has_history === false && savedValue !== this.value) {
       set(this, "has_history", true);
     }
     this.validationMessage = null;
-    this.buffered.applyChanges();
+    if (savedValue === draft) {
+      this.buffered.applyChanges();
+    } else {
+      set(this, "value", savedValue);
+      this.buffered.set("value", draft);
+    }
   }
 
   rollback() {

@@ -5,8 +5,18 @@
 # https://translate.discourse.org/
 
 da:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
   js:
     documentation:
+      move_selection:
+        destination: "Destination"
+        position: "Position"
       simple_mode:
         updated: "Opdateret"
       category_settings:
@@ -14,15 +24,23 @@ da:
           stay: "Bliv"
           mode_none: "Deaktiveret"
           mode_direct: "Redaktør"
+          add_menu:
+            label: "Tilføj…"
+            topic: "Emne"
+            link: "Link"
           section_title_placeholder: "Sektionens titel"
-          edit_link: "Rediger link"
+          edit_link_title: "Rediger %{title}"
           all_topics_section: "Alle emner"
           save: "Gem"
+          batch_select_all: "marker alle"
+          batch_delete: "slet valgte"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "Søg"
+            search_placeholder: "Filtrer efter titel"
+            shown: "%{shown} af %{total}"
             selected:
               one: "%{count} valgt"
               other: "%{count} valgt"
-            undo: "Fortryd"
+            clear: "Ryd"
             dismiss: "Afvis alle"

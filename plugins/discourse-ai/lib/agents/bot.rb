@@ -536,13 +536,16 @@ module DiscourseAi
         raise if !context.is_a?(BotContext)
         context.partial_raw_context = embed_thinking(raw_context || [])
         if context.history_snapshot
-          context.partial_raw_context =
-            DiscourseAi::Completions::PromptMessagesBuilder.without_checkpoint(
-              context.partial_raw_context,
-            )
-          context.partial_raw_context.each do |entry|
-            entry[7] = context.history_snapshot.evidence_scope
-          end
+          builder = DiscourseAi::Completions::PromptMessagesBuilder
+          snapshot = context.history_snapshot
+          scope =
+            if builder.checkpoint_entry(context.partial_raw_context)
+              snapshot.compressed_evidence_scope
+            else
+              snapshot.evidence_scope
+            end
+          context.partial_raw_context = builder.without_checkpoint(context.partial_raw_context)
+          context.partial_raw_context.each { |entry| entry[7] = scope }
         end
         error.raw_context = context.partial_raw_context if error.is_a?(
           DiscourseAi::Completions::ContextPreparation::Error,
@@ -648,7 +651,7 @@ module DiscourseAi
           ReviewableAiToolAction.needs_review!(
             target: tool_action,
             created_by: @bot_user,
-            reviewable_by_moderator: true,
+            reviewable_by_moderator: tool.class.reviewable_by_moderator?,
             payload: {
               agent_name: @agent.class.name,
               reason: tool.parameters[:reason],
@@ -656,6 +659,7 @@ module DiscourseAi
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
               visibility_user_id: context.guardian&.user&.id || context.user&.id,
+              whisper: !!context.whisper_reply,
             },
           )
 

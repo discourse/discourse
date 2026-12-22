@@ -30,6 +30,6 @@ module UserTagNotificationsMixin
   end
 
   def tag_user_notification_levels
-    @tag_user_notification_levels ||= TagUser.notification_levels_for(user)
+    @tag_user_notification_levels ||= TagUser.notification_levels_for(user, guardian: scope)
   end
 end

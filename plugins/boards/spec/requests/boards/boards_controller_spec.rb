@@ -641,6 +641,26 @@ RSpec.describe Boards::Api::BoardsController do
   end
 
   describe "#create" do
+    it "rejects permission lists over the limit without creating a board" do
+      sign_in(manager)
+      entries = Array.new(3) { { type: "group", id: read_group.id, permission: "view" } }
+
+      stub_const(AccessControlList, :MAX_ENTRIES, 2) do
+        expect do
+          post "/boards/api/boards.json",
+               params: {
+                 board: {
+                   name: "Board",
+                   acl: entries,
+                 },
+               },
+               as: :json
+        end.not_to change { [Boards::Board.count, AccessControlList.count] }
+      end
+
+      expect(response.status).to eq(400)
+    end
+
     it "saves the description and returns it cooked" do
       sign_in(manager)
 
@@ -821,6 +841,26 @@ RSpec.describe Boards::Api::BoardsController do
   describe "#update" do
     fab!(:acl_board) do
       Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+    end
+
+    it "rejects owner lists over the limit without changing board permissions" do
+      sign_in(admin)
+      previous_acls = AccessControlList.where(target: acl_board).order(:id).map(&:attributes)
+
+      stub_const(AccessControlList, :MAX_OWNERS, 1) do
+        put "/boards/api/boards/#{acl_board.id}.json",
+            params: {
+              board: {
+                owner_user_ids: [admin.id, outsider.id],
+              },
+            },
+            as: :json
+      end
+
+      expect(response.status).to eq(400)
+      expect(AccessControlList.where(target: acl_board).order(:id).map(&:attributes)).to eq(
+        previous_acls,
+      )
     end
 
     it "saves settings with the replacement owner after the previous owner is deleted" do
@@ -1283,6 +1323,51 @@ RSpec.describe Boards::Api::BoardsController do
       )
 
       expect(response.status).to eq(204)
+    end
+
+    it "notifies the pre-deletion audience after commit" do
+      board = Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+      Fabricate(
+        :access_control_list_with_groups,
+        target: board,
+        permission: "view",
+        groups: [read_group],
+      )
+      sign_in(manager)
+
+      messages =
+        MessageBus.track_publish("/boards/#{board.id}") do
+          Boards::Board.transaction(requires_new: true) do
+            delete "/boards/api/boards/#{board.id}.json"
+            expect(response.status).to eq(204)
+            expect(Boards::Board.exists?(board.id)).to be(false)
+          end
+        end
+
+      expect(messages).to contain_exactly(
+        have_attributes(
+          data: include(type: "board_updated"),
+          group_ids: contain_exactly(Group::AUTO_GROUPS[:admins], manage_group.id, read_group.id),
+          user_ids: [admin.id],
+        ),
+      )
+    end
+
+    it "discards the deletion update on outer rollback" do
+      board = Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+      sign_in(manager)
+
+      messages =
+        MessageBus.track_publish("/boards/#{board.id}") do
+          Boards::Board.transaction(requires_new: true) do
+            delete "/boards/api/boards/#{board.id}.json"
+            expect(response.status).to eq(204)
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(Boards::Board.exists?(board.id)).to be(true)
+      expect(messages).to be_empty
     end
 
     it "rejects users not in the manage group" do

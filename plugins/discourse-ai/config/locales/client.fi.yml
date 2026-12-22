@@ -163,15 +163,21 @@ fi:
               description: "Kun tämä määritetään, se asettaa ylärajan mallin luomien saneiden enimmäismäärälle. Noudattaa LLM:n tuotossaneiden enimmäisrajaa."
     discourse_ai:
       title: "Tekoäly"
+      review_assessment:
+        show_details: "Tiedot"
+        action: "Toiminto"
+        outcome_not_spam: "Ei roskapostia"
+        outcome_spam: "Roskaposti"
+        outcome_inappropriate: "Sopimaton"
       review_bulk:
         refresh: "Päivitä"
-        columns:
-          user: "Käyttäjä"
-          reason: "Liputettu merkinnällä"
-          created: "Luotu"
-          status: "Tila"
       dsa_classification:
         suggest: "Ehdota tekoälyllä"
+      review_scan:
+        all: "Kaikki"
+        pagination:
+          previous: "Edellinen"
+          next: "Seuraava"
       copied: "Kopioitiin"
       ai_decoded_transcript:
         tool: "Työkalu"
@@ -280,6 +286,7 @@ fi:
           setting_groups:
             automation: "Automaatio"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Mukautetut ohjeet"
           setting_groups:
             settings: "Asetukset"
         image_caption:
@@ -487,6 +494,11 @@ fi:
           list_status:
             disabled: "Pois käytöstä"
             active: "Aktiivinen"
+          setup:
+            roles:
+              title:
+                admin: "Ylläpitäjä"
+                moderator: "Valvoja"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -503,11 +515,15 @@ fi:
           fewer: "Näytä vähemmän"
         tools_modal:
           configured_status: "Määritetty"
+          description: "Kuvaus"
           group: "Ryhmä"
           tool: "Työkalu"
           selected: "valittuna (%{count})"
           all_groups: "Kaikki ryhmät"
           group_count: "%{name} (%{count})"
+          selected_count_label: "valittu"
+          mcp_server_assigned: "Osoitettu"
+          mcp_server_unassigned: "Osoittamattomat"
           configure: "Määritä"
         tool_strategies:
           all: "Käytä kaikkiin vastauksiin"
@@ -539,8 +555,6 @@ fi:
         save: "Tallenna"
         enabled: "Otettu käyttöön?"
         tools: "Käytössä olevat työkalut"
-        mcp_tools_modal:
-          clear_all: "Tyhjennä kaikki"
         forced_tools: "Pakotetut työkalut"
         allowed_groups: "Sallitut ryhmät"
         duplicate: "Monista"
@@ -616,13 +630,13 @@ fi:
         overwrite: "Korvaa"
         no_tools: "Et ole vielä luonut työkaluja"
         name: "Nimi"
-        name_help: "Nimi näkyy Discoursen käyttöliittymässä ja on lyhyt tunniste, jota käytät työkalun löytämiseen eri tilanteissa. Sen täytyy olla yksilöllinen."
         new: "Uusi työkalu"
         tool_name: "Työkalun nimi"
         description: "Kuvaus"
         description_help: "Selkeä kuvaus työkalun tarkoituksesta kielimallissa"
         summary: "Yhteenveto"
-        summary_help: "Loppukäyttäjille näytettävä yhteenveto työkalujen tarkoituksesta"
+        select_credential: "valitse"
+        done: "Valmis"
         script: "Skripti"
         parameters: "Parametrit"
         save: "Tallenna"
@@ -630,11 +644,8 @@ fi:
         add_parameter: "Lisää parametri"
         remove_parameter: "Poista"
         parameter_required: "Pakollinen"
-        parameter_enum: "Enum"
         parameter_name: "Parametrin nimi"
         parameter_description: "Parametrin kuvaus"
-        enum_value: "Enum-arvo"
-        add_enum_value: "Lisää enum-arvo"
         credential_not_set: "(ei asetettu)"
         edit: "Muokkaa"
         test: "Testi"
@@ -642,7 +653,6 @@ fi:
         saved: "Työkalu tallennettu"
         confirm_delete: "Oletko varma, että haluat poistaa tämän työkalun?"
         test_modal:
-          title: "Testaa tekoälytyökalua"
           run: "Suorita testi"
           result: "Testin tulos"
       secrets:
@@ -682,6 +692,16 @@ fi:
           tag_name: "Tunnisteen nimi"
         views:
           list: "Luettelo"
+        activity:
+          posts: "Viestejä"
+          topics: "Aiheet"
+          negative: "Negatiivinen"
+          neutral: "Neutraali"
+          positive: "Positiivinen"
+          top_topics: "Suositut ketjut"
+          participant_posts:
+            one: "ensimmäisen %{count} viestin"
+            other: "ensimmäisen %{count} viestin"
         hierarchy:
           topics_count:
             one: "%{count} ketju"

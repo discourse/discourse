@@ -78,9 +78,13 @@ export function hasEventEnded({
   endsAt,
   recurrence,
   recurrenceUntil,
+  timezone,
 }) {
   if (recurrence) {
-    return !!recurrenceUntil && moment().isAfter(moment(recurrenceUntil));
+    return (
+      !!recurrenceUntil &&
+      moment().isAfter(eventDateInTimezone(recurrenceUntil, timezone))
+    );
   }
 
   const end = endsAt || (startsAt && moment(startsAt).endOf("day"));
@@ -283,9 +287,10 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
   }
 
   if (event.recurrenceUntil) {
-    params.recurrenceUntil = moment(event.recurrenceUntil)
-      .tz(eventTz)
-      .format("YYYY-MM-DD HH:mm");
+    params.recurrenceUntil = eventDateInTimezone(
+      event.recurrenceUntil,
+      eventTz
+    ).format("YYYY-MM-DD HH:mm");
   }
 
   if (event.showLocalTime) {

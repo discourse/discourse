@@ -14,8 +14,3 @@ fa_IR:
   user_notifications:
     policy_email:
       from: "%{site_name}"
-  unsubscribe:
-    policy_emails:
-      never: هیچ‌وقت
-      when_away: فقط وقتی نیستم
-      always: همیشه

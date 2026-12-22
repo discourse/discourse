@@ -6,8 +6,6 @@ import DEditor from "discourse/ui-kit/d-editor";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 export default class FKControlComposer extends FKBaseControl {
-  static controlType = "composer";
-
   get style() {
     if (!this.args.height) {
       return;
@@ -31,6 +29,7 @@ export default class FKControlComposer extends FKBaseControl {
       @change={{this.handleInput}}
       @disabled={{@field.disabled}}
       @forceEditorMode={{@forceEditorMode}}
+      @placeholder={{@placeholder}}
       @textAreaId={{@field.id}}
       @value={{readonly @field.value}}
     />

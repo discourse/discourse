@@ -41,6 +41,7 @@
     { "path": "plugins/discourse-templates" },
     { "path": "plugins/discourse-topic-voting" },
     { "path": "plugins/discourse-user-notes" },
+    { "path": "plugins/discourse-workflows" },
     { "path": "plugins/discourse-zendesk-plugin" },
     { "path": "plugins/documentation" },
     { "path": "plugins/footnote" },

@@ -2,6 +2,7 @@ import { mentionRegex } from "pretty-text/mentions";
 import { ajax } from "discourse/lib/ajax";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import getURL from "discourse/lib/get-url";
+import { escapeExpression } from "discourse/lib/utilities";
 import { isBoundary } from "discourse/static/prosemirror/lib/markdown-it";
 import { i18n } from "discourse-i18n";
 
@@ -214,17 +215,18 @@ function checkMentionWarning(name, response, context) {
   );
   const lowerName = name.toLowerCase();
   const group = response.groups[lowerName];
+  name = escapeExpression(name);
 
   let reason;
   let body;
 
   if (hereCount > 0) {
     body = i18n(`composer.here_mention`, {
-      here: context.siteSettings.here_mention,
+      here: escapeExpression(context.siteSettings.here_mention),
       count: hereCount,
     });
   } else if (response.users.includes(lowerName)) {
-    reason = response.user_reasons?.[lowerName];
+    reason = escapeExpression(response.user_reasons?.[lowerName]);
 
     if (reason) {
       body = i18n(`composer.cannot_see_mention.${reason}`, {
@@ -234,7 +236,7 @@ function checkMentionWarning(name, response, context) {
   } else if (group) {
     const userCount = group.user_count || 0;
     const notifiedCount = group.notified_count || 0;
-    reason = response.group_reasons?.[lowerName];
+    reason = escapeExpression(response.group_reasons?.[lowerName]);
 
     const groupLink = getURL(`/g/${name}/members`);
 

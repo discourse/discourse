@@ -15,6 +15,7 @@ ru:
       create_zendesk_issue: "Создать тикет в Zendesk"
       view_zendesk_issue: "Посмотреть на Zendesk"
     zendesk:
+      ticket_created: "Тикет в Zendesk создан"
       credentials_not_setup: Вы не настроили учётные данные Zendesk.
       url_not_set: URL-адрес Zendesk не установлен.
       general_error: Ошибка.

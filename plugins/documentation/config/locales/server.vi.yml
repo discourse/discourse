@@ -5,3 +5,12 @@
 # https://translate.discourse.org/
 
 vi:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Chủ đề"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Lý do"
+  documentation:
+    all_topics: "Tất cả chủ đề"

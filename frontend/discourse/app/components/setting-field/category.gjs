@@ -19,8 +19,9 @@ export default class SettingFieldCategory extends Component {
         @onChange={{this.onChange}}
         @options={{hash
           allowUncategorized=true
-          none=true
+          autoInsertNoneItem=true
           disabled=@field.disabled
+          none="admin.site_settings.no_category"
         }}
         @value={{this.categoryId}}
       />

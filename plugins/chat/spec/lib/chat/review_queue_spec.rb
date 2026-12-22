@@ -328,13 +328,16 @@ describe Chat::ReviewQueue do
     end
 
     context "when immediately taking action" do
-      it "agrees with the flag and deletes the chat message" do
-        queue.flag_message(
-          message,
-          admin_guardian,
-          ReviewableScore.types[:off_topic],
-          take_action: true,
-        )
+      it "agrees with the flag and deletes the chat message without queuing a removal notice" do
+        Jobs.run_later!
+        expect {
+          queue.flag_message(
+            message,
+            admin_guardian,
+            ReviewableScore.types[:off_topic],
+            take_action: true,
+          )
+        }.not_to change { Jobs::SendSystemMessage.jobs.size }
 
         reviewable = Chat::ReviewableMessage.find_by(target: message)
 

@@ -59,8 +59,12 @@ function initializeAIBotReplies(api) {
       const el = document.querySelector(`#post_${userPostNumber}`);
       if (el) {
         appEvents.off("page:changed", cancel);
-        const top = el.getBoundingClientRect().top + window.scrollY - 10;
-        window.scrollTo({ top: Math.max(0, top) });
+        const stream = el.closest(".ai-bot-keyboard-scroll__posts");
+        const top =
+          el.getBoundingClientRect().top -
+          (stream?.getBoundingClientRect().top ?? 0) -
+          10;
+        (stream ?? window).scrollBy({ top });
       } else if (++attempts < 60) {
         requestAnimationFrame(tryScroll);
       } else {

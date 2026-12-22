@@ -553,6 +553,29 @@ RSpec.describe "Blog publication", type: :request do
       expect(response.body).to include(publication.url)
     end
 
+    it "credits a group as the author and gives it an author page" do
+      team = Fabricate(:group, name: "team", full_name: "Discourse Team", bio_raw: "We **ship**.")
+      update_blog_metadata(publication, admin, author: "team")
+      publish_blog_draft(publication, admin)
+      team_url = "https://blog.example.com/author/team"
+
+      get publication.url
+      byline = Nokogiri.HTML5(response.body).at_css(%(a[href="#{team_url}"])).parent
+      expect(byline.text).to eq("Discourse Team")
+
+      get team_url
+      html = Nokogiri.HTML5(response.body)
+      expect(html.at_css("h1").text).to eq("Discourse Team")
+      expect(html.at_css("img.blog__author-avatar")["src"]).to be_present
+      expect(html.at_css(".blog__description strong").text).to eq("ship")
+      expect(response.body).to include(publication.url)
+
+      team.update!(visibility_level: Group.visibility_levels[:members])
+      get team_url
+      expect(response.status).to eq(200)
+      expect(response.body).not_to include("ship")
+    end
+
     it "shows no byline for an article the system user owns" do
       publication.discussion_topic.update!(user: Discourse.system_user)
 

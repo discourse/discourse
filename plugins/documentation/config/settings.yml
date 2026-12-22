@@ -9,7 +9,7 @@ documentation:
     hidden: true
     client: true
     upcoming_change:
-      status: "experimental"
+      status: "alpha"
       impact: "other,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/403366"
   documentation_index_editor:
@@ -17,7 +17,7 @@ documentation:
     hidden: true
     client: true
     upcoming_change:
-      status: "alpha"
+      status: "beta"
       impact: "feature,admins"
       learn_more_url: "https://meta.discourse.org/t/-/415945"
       # The Documentation setup card lets admins enable the plugin.

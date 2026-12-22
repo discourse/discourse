@@ -207,7 +207,7 @@ export default class PostStream extends Component {
         // is a no-op when anchoring works correctly.
         const shift = anchorElement.getBoundingClientRect().top - anchorTop;
         if (shift !== 0) {
-          window.scrollBy(0, shift);
+          (this.viewportTracker.scrollContainer ?? window).scrollBy(0, shift);
         }
 
         // The primary scrollBy above compensates for newly prepended posts,
@@ -220,7 +220,10 @@ export default class PostStream extends Component {
           const renderShift =
             anchorElement.getBoundingClientRect().top - anchorTop;
           if (renderShift !== 0) {
-            window.scrollBy(0, renderShift);
+            (this.viewportTracker.scrollContainer ?? window).scrollBy(
+              0,
+              renderShift
+            );
           }
           // Defer re-enabling the load-more sentinel to the next run loop
           // turn so that all pending renders (new posts, spinner removal)

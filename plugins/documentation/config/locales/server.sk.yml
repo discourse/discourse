@@ -5,3 +5,12 @@
 # https://translate.discourse.org/
 
 sk:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Téma"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Dôvod"
+  documentation:
+    all_topics: "Všetky témy"

@@ -5,5 +5,12 @@
 # https://translate.discourse.org/
 
 he:
-  site_settings:
-    documentation_simple_mode: "הפעלת מצב פשוט לקטגוריות מסמכים. מפשט את רשימות הנושאים ומצמצם תגובות מאחורי מצד בעמודי נושאים."
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "נושא"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "סיבה"
+  documentation:
+    all_topics: "כל הנושאים"

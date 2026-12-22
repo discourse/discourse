@@ -16,6 +16,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DPill from "discourse/ui-kit/d-pill";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -25,9 +26,9 @@ import AiAgentEditor from "./ai-agent-editor.gjs";
 
 const ExternalAgentStatus = <template>
   {{#if (not @enabled)}}
-    <span class="ai-agent-list__status --disabled">{{i18n
-        "discourse_ai.ai_agent.external.list_status.disabled"
-      }}</span>
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.disabled"}}
+    />
   {{else if
     (or
       (not @setup.feature_enabled)
@@ -35,17 +36,20 @@ const ExternalAgentStatus = <template>
       (not @setup.api_keys.global)
     )
   }}
-    <span class="ai-agent-list__status --needs-setup">{{i18n
-        "discourse_ai.ai_agent.external.list_status.needs_setup"
-      }}</span>
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.needs_setup"}}
+      @type="danger"
+    />
   {{else if (not @setup.api_keys.last_used_at)}}
-    <span class="ai-agent-list__status --key-unused">{{i18n
-        "discourse_ai.ai_agent.external.list_status.key_unused"
-      }}</span>
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.key_unused"}}
+      @type="warning"
+    />
   {{else}}
-    <span class="ai-agent-list__status --active">{{i18n
-        "discourse_ai.ai_agent.external.list_status.active"
-      }}</span>
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.active"}}
+      @type="success"
+    />
   {{/if}}
 </template>;
 

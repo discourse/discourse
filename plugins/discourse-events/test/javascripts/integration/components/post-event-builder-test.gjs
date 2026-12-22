@@ -3,6 +3,7 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import PostEventBuilder from "discourse/plugins/discourse-events/discourse/components/modal/post-event-builder";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
@@ -226,6 +227,55 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       savedDates.endsAt.format("YYYY-MM-DD HH:mm Z"),
       "2026-09-30 22:15 +02:00",
       "the end remains anchored to the event timezone"
+    );
+  });
+
+  test("recurrence end keeps the picked day in the event timezone", async function (assert) {
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_day",
+        recurrence_until: "2026-06-14 23:59",
+        timezone: "Pacific/Kiritimati",
+      })
+    );
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-14", "reads an offset-less end in the event timezone");
+
+    await fillIn(".recurrence-until .date-picker", "2026-06-15");
+
+    assert.dom(".recurrence-until .date-picker").hasValue("2026-06-15");
+
+    const timezoneInput = selectKit('[data-name="timezone"] .timezone-input');
+    await timezoneInput.expand();
+    await timezoneInput.selectRowByValue("Pacific/Honolulu");
+
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-15", "a timezone change keeps the day");
+  });
+
+  test("a timezone picked after removing one keeps the start time", async function (assert) {
+    let savedStartsAt;
+    await renderAdvanced(
+      eventWith({
+        starts_at: "2026-09-30T20:15:00",
+        ends_at: "2026-09-30T22:15:00",
+        timezone: "Europe/Madrid",
+      }),
+      { onUpdate: (startsAt) => (savedStartsAt = startsAt) }
+    );
+
+    const timezoneInput = selectKit('[data-name="timezone"] .timezone-input');
+    await timezoneInput.expand();
+    await timezoneInput.selectNoneRow();
+    await timezoneInput.expand();
+    await timezoneInput.selectRowByValue("Europe/London");
+    await click(".btn-primary");
+
+    assert.strictEqual(
+      savedStartsAt.format("YYYY-MM-DD HH:mm Z"),
+      "2026-09-30 20:15 +01:00"
     );
   });
 

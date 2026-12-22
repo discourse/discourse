@@ -13,7 +13,6 @@ export default <template>
   <form class="groups-form form-vertical groups-notifications-form">
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="before-manage-group-tags"
       @outletArgs={{lazyHash model=@controller.model}}
     />

@@ -7,8 +7,8 @@ import DAFieldLabel from "./da-field-label.gjs";
 
 export default class UserField extends BaseField {
   @action
-  onChangeUsername(usernames) {
-    this.mutValue(usernames[0]);
+  onChangeUsername(usernames, items) {
+    this.mutValue(usernames?.[0], items);
   }
 
   @action

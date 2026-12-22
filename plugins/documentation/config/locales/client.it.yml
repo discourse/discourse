@@ -5,8 +5,18 @@
 # https://translate.discourse.org/
 
 it:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categoria"
   js:
     documentation:
+      move_selection:
+        destination: "Destinazione"
+        position: "Posizione"
       simple_mode:
         updated: "Aggiornamento"
       category_settings:
@@ -14,18 +24,24 @@ it:
           stay: "Resta"
           mode_none: "Disabilitati"
           mode_direct: "Redattore"
+          add_menu:
+            label: "Aggiungi…"
+            topic: "Argomento"
+            link: "Link"
           section_title_placeholder: "Titolo della sezione"
-          remove_link: "Rimuovi link"
-          edit_link: "Modifica link"
+          edit_link_title: "Modifica %{title}"
           all_topics_section: "Tutti gli argomenti"
           save: "Salva"
+          batch_select_all: "seleziona tutto"
+          batch_delete: "elimina i selezionati"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "Cerca"
             search_placeholder: "Filtra per titolo"
+            shown: "%{shown} di %{total}"
             selected:
-              one: "%{count} selezionati"
-              other: "%{count} selezionati"
+              one: "%{count} selezionato"
+              other: "%{count} selezionato"
+            clear: "Pulisci"
             retry: "Riprova"
-            undo: "Annulla"
             dismiss: "Ignora"

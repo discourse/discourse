@@ -5,3 +5,12 @@
 # https://translate.discourse.org/
 
 fa_IR:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "موضوع"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "دلیل"
+  documentation:
+    all_topics: "همه موضوعات"

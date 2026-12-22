@@ -408,6 +408,7 @@ module SiteSettingExtension
     only_overridden: false,
     basic_attributes: false,
     only_upcoming_changes: false,
+    include_secret_values: true,
     filter_categories: nil,
     filter_plugin: nil,
     filter_names: nil,
@@ -553,11 +554,14 @@ module SiteSettingExtension
             value.to_s
           end
 
+        is_secret = secret_settings.include?(s)
+        redact_secrets = is_secret && !include_secret_values
+
         opts_data = {
-          default:,
-          value: serialized_value,
+          default: redact_secrets ? nil : default,
+          value: redact_secrets ? nil : serialized_value,
           preview: previews[s],
-          secret: secret_settings.include?(s),
+          secret: is_secret,
           placeholder: placeholder(s),
           mandatory_values: mandatory_values[s],
           disallowed_groups: disallowed_groups[s],
@@ -594,21 +598,15 @@ module SiteSettingExtension
         DiscoursePluginRegistry.apply_modifier(:site_setting_result, opts)
       end
       .select do |setting|
-        if only_overridden
-          setting[:value] != setting[:default]
-        else
-          true
-        end
-      end
-      .select do |setting|
         if filter_names
           filter_names.include?(setting[:setting].to_s)
         else
           true
         end
       end
-      .unshift(include_locale_setting && !only_overridden ? locale_setting_hash : nil)
+      .unshift(include_locale_setting ? locale_setting_hash : nil)
       .compact
+      .select { |setting| !only_overridden || setting[:value] != setting[:default] }
   end
 
   def self.theme_site_settings_cache_key(theme_id)

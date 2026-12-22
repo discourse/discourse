@@ -619,6 +619,28 @@ RSpec.describe TagsController do
       )
     end
 
+    it "does not add a topic_tags relation per requested tag for anonymous intersections" do
+      many_tags = 20.times.map { |i| Fabricate(:tag, name: "many-#{i}") }
+      matching_topic = Fabricate(:topic, tags: many_tags)
+      Fabricate(:topic, tags: many_tags[0...-1])
+
+      queries =
+        track_sql_queries { get "/tags/intersection/#{many_tags.map(&:name).join("/")}.json" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].map { |t| t["id"] }).to contain_exactly(
+        matching_topic.id,
+      )
+
+      tag_relations =
+        queries
+          .select { |sql| sql.include?('FROM "topic_tags"') }
+          .map { |sql| sql.scan('FROM "topic_tags"').size }
+
+      expect(tag_relations).to be_present
+      expect(tag_relations.max).to be <= 5
+    end
+
     it "doesn't use the description of a tag restricted to a category the user can't see" do
       restricted = Fabricate(:tag, name: "restricted", description: "secret description")
       Fabricate(:private_category, group: Fabricate(:group)).update!(tags: [restricted])
@@ -684,6 +706,32 @@ RSpec.describe TagsController do
 
       get "/tag/#{tag.slug}/#{tag.id}"
       expect(response.status).to eq(200)
+    end
+
+    it "returns 404 without leaking hidden or inaccessible category targets via synonyms" do
+      staff_tag = Fabricate(:tag, name: "secret-staff-target")
+      staff_syn = Fabricate(:tag, name: "public-staff-alias", target_tag: staff_tag)
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [staff_tag])
+
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      cat_tag = Fabricate(:tag, name: "secret-cat-target")
+      cat_syn = Fabricate(:tag, name: "public-cat-alias", target_tag: cat_tag)
+      CategoryTag.create!(category: private_category, tag: cat_tag)
+
+      tagged_topic = Fabricate(:topic, tags: [staff_tag, cat_tag])
+
+      [staff_syn, cat_syn].each do |syn|
+        get "/tag/#{syn.name}"
+        expect(response.status).to eq(404)
+        expect(response.headers["Location"]).to be_nil
+
+        get "/latest.json", params: { tags: [syn.name] }
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(staff_tag.name, cat_tag.name)
+        expect(response.parsed_body.dig("topic_list", "topics").map { |t| t["id"] }).not_to include(
+          tagged_topic.id,
+        )
+      end
     end
 
     it "can handle additional tags in query params" do

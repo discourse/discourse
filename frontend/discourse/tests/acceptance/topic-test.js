@@ -172,6 +172,9 @@ acceptance(`Topic`, function (needs) {
         "Internationalization / localization",
         "routes to the right topic"
       );
+    assert
+      .dom("#main-outlet > .ember-view.regular")
+      .exists("keeps the classic class on the topic wrapper");
   });
 
   test("Updating the topic title with emojis", async function (assert) {

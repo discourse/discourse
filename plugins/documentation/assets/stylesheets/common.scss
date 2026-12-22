@@ -1,10 +1,6 @@
 @use "lib/container";
 @use "lib/viewport";
 
-.category-type-cards__card.--category-type-documentation {
-  --category-type-accent: light-dark(#7040b8, #c6a5f3);
-}
-
 .doc-composer-placement {
   flex: 1 1 50%;
   min-width: min(10.5em, 47%);
@@ -92,6 +88,54 @@
   }
 }
 
+// The bar's secondary row, where the index sits ahead of the category's views
+.mobile-tab-bar__views .doc-index-button.btn {
+  --d-button-default-bg-color: var(--header_background);
+  --d-button-default-bg-color--hover: var(--header_primary-low);
+  --d-button-default-text-color: var(--header_primary-very-high);
+  --d-button-default-text-color--hover: var(--header_primary);
+  --d-button-default-icon-color: var(--header_primary-very-high);
+  --d-button-default-icon-color--hover: var(--header_primary);
+  --d-button-default-border: 0;
+  --d-button-default-border--hover: 0;
+  position: relative;
+  flex: none;
+  max-width: 40%;
+  height: var(--mobile-tab-bar-views-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--mobile-tab-bar-inner-radius);
+  font-size: var(--font-down-1);
+
+  // Set off from the views that follow it. A pseudo-element, so no button
+  // border rule can reset it, and shorter than the row so it reads as a
+  // divider rather than the edge of a cell.
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: var(--space-2);
+    inset-inline-end: 0;
+    border-inline-end: 1px solid var(--content-border-color);
+    pointer-events: none;
+  }
+
+  .d-button-label {
+    @include ellipsis;
+  }
+
+  @container mobile-tab-bar-views (width < 16rem) {
+    width: var(--mobile-tab-bar-views-height);
+    padding: 0;
+
+    .d-icon {
+      margin: 0;
+    }
+
+    .d-button-label {
+      display: none;
+    }
+  }
+}
+
 .discourse-docs-sidebar-panel {
   .sidebar-section-wrapper {
     border-block-end: 0;
@@ -161,51 +205,35 @@ body.doc-simple-mode {
     display: none;
   }
 
+  .topic-area {
+    --topic-avatar-width: 24px;
+
+    .topic-avatar .avatar-flair {
+      --avatar-flair-size: 12px;
+      inset-inline-end: 0;
+    }
+
+    .deleted-user-avatar {
+      font-size: var(--font-0);
+    }
+
+    @include viewport.from(sm) {
+      @media (width <= 790px) {
+        .topic-avatar {
+          width: var(--topic-avatar-width);
+        }
+
+        .topic-body {
+          width: calc(100% - var(--topic-avatar-width) - 2px);
+        }
+      }
+    }
+  }
+
   .topic-post[data-post-number="1"] {
     .post-menu-area .like,
     .post-menu-area .reply {
       display: none;
-    }
-
-    .topic-avatar {
-      display: none;
-    }
-
-    .topic-body {
-      padding-top: 0;
-    }
-
-    .topic-meta-data .names {
-      display: none;
-    }
-
-    .topic-meta-data {
-      padding-block: 0;
-      font-size: var(--font-down-1);
-      justify-content: end;
-
-      .post-infos {
-        justify-content: end;
-      }
-    }
-
-    .boxed .contents {
-      padding-top: 0;
-    }
-
-    .cooked {
-      padding-top: 0;
-    }
-
-    .topic-body {
-      position: relative;
-      width: 100%;
-      margin-left: 0;
-    }
-
-    .cooked,
-    .post-menu-area {
-      padding-left: 0;
     }
   }
 }
@@ -239,6 +267,10 @@ body.doc-simple-mode {
     display: inline-flex;
     align-items: center;
     gap: 0.35em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
   }
 
   &__mode-option {
@@ -361,12 +393,10 @@ body.doc-simple-mode {
   }
 
   &__missing-topics-text {
+    // Keep the sections below stable as the loading message changes to a count.
     flex: 1 1 12em;
-
-    @include container.until(sm, doc-index-notice) {
-      min-block-size: 2lh;
-      align-content: center;
-    }
+    min-block-size: 2lh;
+    align-content: center;
   }
 
   &__missing-topics-actions {
@@ -375,8 +405,17 @@ body.doc-simple-mode {
     gap: var(--space-2);
     max-inline-size: 100%;
 
+    // Reviewing the last topic can replace two actions with a single shorter one.
+    @include container.until(sm, doc-index-notice) {
+      flex-basis: 100%;
+    }
+
     .btn-link {
       white-space: normal;
+
+      @include container.until(xs, doc-index-notice) {
+        min-block-size: 2lh;
+      }
     }
   }
 

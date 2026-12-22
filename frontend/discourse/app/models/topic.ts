@@ -82,6 +82,23 @@ export interface TopicPendingPost {
   raw?: string;
 }
 
+/** A group permitted to reply while slow mode is active. */
+export interface TopicSlowModeGroup {
+  id: number;
+  name: string;
+}
+
+/** Response returned by `PUT /t/:topic_id/slow_mode`. */
+export interface TopicSlowModeResponse {
+  slow_mode_seconds: number;
+  slow_mode_enabled_until: string | null;
+  slow_mode_allowed_groups: TopicSlowModeGroup[];
+  slow_mode_notice: string | null;
+  slow_mode_notice_raw: string | null;
+  slow_mode_restricted: boolean;
+  can_create_post: boolean;
+}
+
 /** Publication settings for a topic; id identifies the topic. */
 export interface TopicPublishedPage {
   id: number;
@@ -200,7 +217,11 @@ export interface TopicFields {
   reply_count?: number;
   requested_group_name?: string | null;
   show_read_indicator?: boolean;
+  slow_mode_allowed_groups?: TopicSlowModeGroup[];
   slow_mode_enabled_until?: string | null;
+  slow_mode_notice?: string | null;
+  slow_mode_notice_raw?: string | null;
+  slow_mode_restricted?: boolean;
   slow_mode_seconds?: number;
   slug?: string;
   suggested_group_name?: string | null;
@@ -716,14 +737,31 @@ export default class Topic extends RestModel {
   static setSlowMode(
     topicId: number,
     seconds: number,
-    enabledUntil?: string | null
-  ): globalThis.Promise<unknown> {
-    const data: { seconds: number; enabled_until?: string | null } = {
+    enabledUntil?: string | null,
+    opts?: { allowedGroupIds?: number[]; notice?: string | null }
+  ): globalThis.Promise<TopicSlowModeResponse> {
+    const data: {
+      seconds: number;
+      enabled_until?: string | null;
+      allowed_group_ids?: number[];
+      notice?: string | null;
+    } = {
       seconds,
     };
     data.enabled_until = enabledUntil;
 
-    return ajax(`/t/${topicId}/slow_mode`, { type: "PUT", data });
+    if (opts?.allowedGroupIds !== undefined) {
+      data.allowed_group_ids = opts.allowedGroupIds;
+    }
+
+    if (opts?.notice !== undefined) {
+      data.notice = opts.notice;
+    }
+
+    return ajax<TopicSlowModeResponse>(`/t/${topicId}/slow_mode`, {
+      type: "PUT",
+      data,
+    });
   }
 
   static async applyTransformations(topics: Topic[]): globalThis.Promise<void> {
@@ -1388,7 +1426,13 @@ export default class Topic extends RestModel {
       () => {
         const keys = Object.keys(json);
         if (!json.view_hidden) {
-          this.details.updateFromJson(json.details);
+          // The serializer omits `can_create_post` when false; without this a
+          // live reload keeps a stale `true` and reply buttons stay visible.
+          this.details.updateFromJson(
+            json.details
+              ? { can_create_post: false, ...json.details }
+              : json.details
+          );
 
           removeValuesFromArray(keys, ["details", "post_stream"]);
 
@@ -1403,6 +1447,29 @@ export default class Topic extends RestModel {
           }
         }
         keys.forEach((key) => this.set(key, json[key]));
+
+        // TopicViewSerializer omits slow mode detail keys when slow mode is off,
+        // so clear stale fields left over from an earlier enabled state.
+        if (json.slow_mode_seconds === 0) {
+          if (!("slow_mode_enabled_until" in json)) {
+            this.set("slow_mode_enabled_until", null);
+          }
+          if (!("slow_mode_allowed_groups" in json)) {
+            this.set("slow_mode_allowed_groups", []);
+          }
+          if (!("slow_mode_notice" in json)) {
+            this.set("slow_mode_notice", null);
+          }
+          if (!("slow_mode_notice_raw" in json)) {
+            this.set("slow_mode_notice_raw", null);
+          }
+          if (!("slow_mode_restricted" in json)) {
+            this.set("slow_mode_restricted", false);
+          }
+          if (!("user_last_posted_at" in json)) {
+            this.set("user_last_posted_at", null);
+          }
+        }
 
         if (this.bookmarks.length) {
           this.set(

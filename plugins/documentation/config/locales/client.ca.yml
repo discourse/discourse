@@ -5,8 +5,17 @@
 # https://translate.discourse.org/
 
 ca:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categoria"
   js:
     documentation:
+      move_selection:
+        position: "Posició"
       simple_mode:
         updated: "Actualitzat"
       category_settings:
@@ -14,9 +23,14 @@ ca:
           stay: "Roman"
           mode_none: "Desactivat"
           mode_direct: "Editor"
+          add_menu:
+            topic: "Tema"
           save: "Desa"
+          batch_select_all: "selecciona-ho tot"
+          batch_delete: "suprimeix seleccionats"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "Cerca"
-            undo: "Desfés"
+            shown: "%{shown} de %{total}"
+            clear: "Neteja"
             dismiss: "Descarta-ho"

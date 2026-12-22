@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -18,9 +19,9 @@ export default class MobileTabBarMenuButton extends Component {
 
   <template>
     <DButton
-      aria-expanded={{if this.mobileTabBar.isMenuOpen "true" "false"}}
       class="btn-default mobile-tab-bar__menu"
       @action={{this.mobileTabBar.toggleMenu}}
+      @ariaExpanded={{eq this.mobileTabBar.openMenuPanelKey MAIN_PANEL}}
       @title="mobile_tab_bar.menu"
       @translatedAriaLabel={{this.ariaLabel}}
     >

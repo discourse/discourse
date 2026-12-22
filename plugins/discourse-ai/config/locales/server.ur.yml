@@ -11,6 +11,10 @@ ur:
     emotion_neutral:
       title: "😐 نیوٹرل"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "نئے موضوع کی منظوری"
+        invite_only: "فقط دعوت"
     tools:
       catalog_names:
         create_category: "زمرہ بنائیں"
@@ -150,3 +154,8 @@ ur:
     ai_staff_action_logger:
       updated: "اپ ڈیٹ"
       removed: "ہٹا دیا"
+    concepts:
+      activity_report:
+        metrics:
+          views: "مشاهدات"
+          posts: "دھاگے"

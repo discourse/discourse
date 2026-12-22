@@ -52,6 +52,18 @@ RSpec.describe Blog::ArticleMetadata do
       )
     end
 
+    it "describes a group author as an organization" do
+      team = Fabricate(:group, name: "team", full_name: "Discourse Team")
+      revision = Blog::Revision.new(data: article.data.merge("author_group_id" => team.id))
+      metadata = described_class.new(publication, revision:, description: nil)
+
+      expect(JSON.parse(metadata.schema)["author"]).to eq(
+        "@type" => "Organization",
+        "name" => "Discourse Team",
+        "url" => "https://blog.example.com/author/team",
+      )
+    end
+
     it "describes a standalone page as a web page with no author" do
       revision = Blog::Revision.new(data: article.data.merge("page" => true))
       schema = JSON.parse(described_class.new(publication, revision:, description: nil).schema)

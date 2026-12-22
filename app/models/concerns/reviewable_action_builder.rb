@@ -7,6 +7,7 @@ module ReviewableActionBuilder
     def penalty_args(params)
       {
         reason: params[:reason],
+        reason_key: params[:reason_key],
         message: params[:message],
         suspend_until: params[:suspend_until],
         silenced_till: params[:silenced_till],
@@ -170,6 +171,27 @@ module ReviewableActionBuilder
   end
 
   private
+
+  def notify_content_removal(performed_by:, args:, user:, message_type:, content_type:)
+    return unless performed_by.human? && performed_by.staff?
+    return if args[:take_action] || args[:decision_automation] == :full || user.blank?
+
+    message_options = yield
+    return unless message_options
+
+    ModerationNotice.enqueue(
+      user:,
+      message_type:,
+      content_type:,
+      post_action_type_id: reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
+      message_options: {
+        **message_options,
+        **Dsa::AppealInstructions.message_options,
+        community_rule: Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]),
+        from_system: true,
+      },
+    )
+  end
 
   def moderation_action(performed_by:, args:)
     ReviewableModerationActions.new(

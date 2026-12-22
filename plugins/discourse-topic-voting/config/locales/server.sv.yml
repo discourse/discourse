@@ -9,9 +9,7 @@ sv:
     ideas:
       name: "Idéer"
       title: "idéer"
-      description: "Här kan medlemmar lämna in idéer och rösta på de idéer de helst vill se."
   site_settings:
-    enable_ideas_category_type_setup: "Aktiverar kategoritypen Idéer i guiden för att skapa en kategori."
     topic_voting_enabled: 'Vill du tillåta användaromröstning på ämnen?'
     topic_voting_enable_vote_limits: 'Begränsa antalet röster per användare efter förtroendenivå'
     topic_voting_tl0_vote_limit: 'Hur många röster är tillgängliga för FN0-användare?'

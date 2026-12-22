@@ -12,6 +12,7 @@ import {
   nextTopicUrl,
   previousTopicUrl,
 } from "discourse/lib/topic-list-tracker";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 import Composer from "discourse/models/composer";
 import { capabilities } from "discourse/services/capabilities";
@@ -112,6 +113,16 @@ const DEFAULT_BINDINGS = {
   "command+right": { handler: "webviewKeyboardForward", anonymous: true },
   "command+]": { handler: "webviewKeyboardForward", anonymous: true },
   "mod+p": { handler: "printTopic", anonymous: true },
+  [`${PLATFORM_KEY_MODIFIER}+k`]: {
+    handler: "openCommandCenter",
+    global: true,
+    anonymous: true,
+  },
+  [`${PLATFORM_KEY_MODIFIER}+alt+k`]: {
+    handler: "openCommandCenter",
+    global: true,
+    anonymous: true,
+  },
   d: { postAction: "deletePostWithConfirmation" },
   e: { handler: "editPost" },
   end: { handler: "goToLastPost", anonymous: true },
@@ -190,6 +201,7 @@ function preventKeyboardEvent(event) {
 
 export default class KeyboardShortcutLib extends Service {
   @service appEvents;
+  @service commandCenter;
   @service composer;
   @service currentUser;
   @service router;
@@ -633,6 +645,36 @@ export default class KeyboardShortcutLib extends Service {
   showHelpModal(event) {
     event.preventDefault();
     this.modal.show(KeyboardShortcutsHelp);
+  }
+
+  openCommandCenter(event) {
+    if (
+      !this.siteSettings.enable_command_center ||
+      (!this.currentUser && this.siteSettings.login_required)
+    ) {
+      return;
+    }
+
+    const target = event?.target;
+    const isEditable =
+      ["input", "textarea", "select"].includes(
+        target?.tagName?.toLowerCase()
+      ) || !!target?.closest?.('[contenteditable="true"]');
+
+    if (
+      !event?.altKey &&
+      !this.commandCenter.isOpen &&
+      isEditable &&
+      !applyValueTransformer("command-center-allow-in-editable", false, {
+        event,
+        target,
+      })
+    ) {
+      return;
+    }
+
+    preventKeyboardEvent(event);
+    this.commandCenter.toggle();
   }
 
   setTrackingToMuted() {

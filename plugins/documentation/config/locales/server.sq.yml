@@ -5,3 +5,10 @@
 # https://translate.discourse.org/
 
 sq:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Topic"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Arsye"

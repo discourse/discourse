@@ -5,7 +5,8 @@ RSpec.describe Chat::MessageHashtagStore do
 
   before do
     SiteSetting.chat_enabled = true
-    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    SiteSetting.chat_allowed_groups =
+      "#{Group::AUTO_GROUPS[:anonymous_users]}|#{Group::AUTO_GROUPS[:everyone]}"
   end
 
   def remap_channel(old_ref)
@@ -26,6 +27,12 @@ RSpec.describe Chat::MessageHashtagStore do
       channel.trash!
 
       expect(Chat::ChannelHashtagDataSource.ref_for(channel.id)).to be_nil
+    end
+
+    it "returns nothing for a direct message channel" do
+      direct_message_channel = Fabricate(:direct_message_channel, slug: "private-dm")
+
+      expect(Chat::ChannelHashtagDataSource.ref_for(direct_message_channel.id)).to be_nil
     end
   end
 

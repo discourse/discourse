@@ -5,14 +5,26 @@ RSpec.describe ReviewableQueuedPost, type: :model do
   fab!(:moderator) { Fabricate(:moderator, refresh_auto_groups: true) }
   fab!(:admin)
 
+  describe "#cooked" do
+    it "renders raw content when present" do
+      reviewable = ReviewableQueuedPost.new(payload: { "raw" => "**Hello**" })
+
+      expect(reviewable.cooked).to eq("<p><strong>Hello</strong></p>")
+
+      reviewable.payload = {}
+      expect(reviewable.cooked).to be_nil
+      reviewable.payload = nil
+      expect(reviewable.cooked).to be_nil
+    end
+  end
+
   describe "#actions_for" do
-    it "requires classification for rejecting queued content or restricting its author" do
+    it "requires classification for actions that restrict the author's account" do
       reviewable = Fabricate(:reviewable_queued_post_topic)
 
       actions = reviewable.actions_for(admin.guardian).to_a
 
       expect(actions.select(&:dsa_classification_required).map(&:server_action)).to contain_exactly(
-        "reject_post",
         "reject_and_suspend",
         "reject_and_silence",
         "delete_user",
@@ -287,6 +299,20 @@ RSpec.describe ReviewableQueuedPost, type: :model do
           expect(result.success?).to eq(true)
           expect(result.created_post).to be_nil
           expect(Post.public_posts.count).to eq(post_count)
+        end
+
+        it "rejects revise fields longer than the limit without sending a message" do
+          too_long = "a" * (ReviewableQueuedPost::MAX_REVISE_FIELD_LENGTH + 1)
+
+          %i[revise_reason revise_feedback revise_custom_reason].each do |key|
+            expect {
+              reviewable.perform(moderator, :revise_and_reject_post, key => too_long)
+            }.to raise_error(Discourse::InvalidParameters).and not_change {
+                    Topic.private_messages.count
+                  }
+          end
+
+          expect(reviewable.reload).to be_pending
         end
 
         context "when the dsa_reporting_enabled site setting is enabled" do
@@ -849,60 +875,30 @@ RSpec.describe ReviewableQueuedPost, type: :model do
         }.not_to change(DsaStatementOfRecord, :count)
       end
 
-      it "records automatic detection when a moderator rejects a queued post caught by a watched word" do
+      it "rejects a queued post caught by a watched word without creating a DSA statement" do
         reviewable.add_score(
           Discourse.system_user,
           ReviewableScore.types[:needs_approval],
           reason: "watched_word",
         )
 
-        expect { reviewable.perform(admin, :reject_post) }.to change(
+        expect { expect(reviewable.perform(admin, :reject_post)).to be_success }.not_to change(
           DsaStatementOfRecord,
           :count,
-        ).by(1)
-
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The post was held for approval and rejected before publication.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "Yes",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => reviewable.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_DISABLED"],
         )
       end
 
-      it "records a statement when revise_and_reject_post handles the queued post reviewable" do
+      it "requests revision without creating a DSA statement" do
         expect {
-          reviewable.perform(
-            admin,
-            :revise_and_reject_post,
-            revise_reason: "Please clarify the topic",
-            revise_feedback: "Add more detail.",
-          )
-        }.to change(DsaStatementOfRecord, :count).by(1)
-
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The post was held for approval and rejected before publication.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => reviewable.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_DISABLED"],
-        )
+          expect(
+            reviewable.perform(
+              admin,
+              :revise_and_reject_post,
+              revise_reason: "Please clarify the topic",
+              revise_feedback: "Add more detail.",
+            ),
+          ).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when the author withdraws their queued post reviewable" do
@@ -979,19 +975,15 @@ RSpec.describe ReviewableQueuedPost, type: :model do
         )
       end
 
-      it "records account and queued post statements when delete_user handles the queued post reviewable" do
+      it "records only the account deletion statement when delete_user handles the queued post reviewable" do
         content_date = reviewable.target_created_by.created_at.to_date.iso8601
 
         expect { reviewable.perform(admin, :delete_user) }.to change(
           DsaStatementOfRecord,
           :count,
-        ).by(2)
+        ).by(1)
 
-        statement =
-          DsaStatementOfRecord.where(reviewable_id: reviewable.id).find_by!(
-            "payload ->> 'decision_account' = ?",
-            "DECISION_ACCOUNT_TERMINATED",
-          )
+        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
 
         expect(statement).to be_pending
         expect(statement.payload).to eq(
@@ -1007,41 +999,17 @@ RSpec.describe ReviewableQueuedPost, type: :model do
           "content_type_other" => "User account",
           "decision_account" => "DECISION_ACCOUNT_TERMINATED",
         )
-
-        post_statement =
-          DsaStatementOfRecord.where(reviewable_id: reviewable.id).find_by!(
-            "payload -> 'decision_visibility' @> ?",
-            '["DECISION_VISIBILITY_CONTENT_DISABLED"]',
-          )
-
-        expect(post_statement).to be_pending
-        expect(post_statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The post was held for approval and rejected before publication.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => reviewable.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_DISABLED"],
-        )
       end
 
-      it "records account and queued post statements when delete_user_block handles the queued post reviewable" do
+      it "records only the account deletion statement when delete_user_block handles the queued post reviewable" do
         content_date = reviewable.target_created_by.created_at.to_date.iso8601
 
         expect { reviewable.perform(admin, :delete_user_block) }.to change(
           DsaStatementOfRecord,
           :count,
-        ).by(2)
+        ).by(1)
 
-        statement =
-          DsaStatementOfRecord.where(reviewable_id: reviewable.id).find_by!(
-            "payload ->> 'decision_account' = ?",
-            "DECISION_ACCOUNT_TERMINATED",
-          )
+        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
 
         expect(statement).to be_pending
         expect(statement.payload).to eq(
@@ -1057,27 +1025,50 @@ RSpec.describe ReviewableQueuedPost, type: :model do
           "content_type_other" => "User account",
           "decision_account" => "DECISION_ACCOUNT_TERMINATED",
         )
-
-        post_statement =
-          DsaStatementOfRecord.where(reviewable_id: reviewable.id).find_by!(
-            "payload -> 'decision_visibility' @> ?",
-            '["DECISION_VISIBILITY_CONTENT_DISABLED"]',
-          )
-
-        expect(post_statement).to be_pending
-        expect(post_statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The post was held for approval and rejected before publication.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => reviewable.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_DISABLED"],
-        )
       end
+    end
+  end
+
+  describe "#update_fields" do
+    fab!(:category)
+    fab!(:mod_group, :group)
+    fab!(:author) { Fabricate(:user, trust_level: TrustLevel[2]) }
+    fab!(:cat_mod) { Fabricate(:user, trust_level: TrustLevel[2]) }
+    fab!(:public_tag) { Fabricate(:tag, name: "queue-public") }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.enable_category_group_moderation = true
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+      SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:staff]
+
+      mod_group.add(cat_mod)
+      Fabricate(:category_moderation_group, category:, group: mod_group)
+    end
+
+    it "drops unknown tags when a category moderator cannot create tags while keeping proposed author tags" do
+      queued =
+        Fabricate(
+          :reviewable_queued_post_topic,
+          category:,
+          target_created_by: author,
+          payload: {
+            "raw" => "Queued post body.",
+            "title" => "Queued topic title",
+            "tags" => ["author-proposed-tag"],
+          },
+        )
+
+      expect(
+        queued.update_fields(
+          { payload: { "tags" => ["author-proposed-tag", public_tag.name, "brand-new-tag"] } },
+          cat_mod,
+        ),
+      ).to eq(true)
+      expect(queued.reload.payload["tags"]).to contain_exactly(
+        "author-proposed-tag",
+        public_tag.name,
+      )
     end
   end
 end

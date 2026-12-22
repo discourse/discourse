@@ -5,8 +5,18 @@
 # https://translate.discourse.org/
 
 hy:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Կատեգորիա"
   js:
     documentation:
+      move_selection:
+        destination: "Նպատակներ "
+        position: "Դիրքը"
       simple_mode:
         updated: "Թարմացված"
       category_settings:
@@ -14,12 +24,18 @@ hy:
           stay: "Մնալ"
           mode_none: "Անջատված"
           mode_direct: "Խմբագրիչ"
+          add_menu:
+            label: "Ավելացնել…"
+            topic: "Թեմա"
           save: "Պահպանել"
+          batch_select_all: "ընտրել բոլորը"
+          batch_delete: "ջնջել ընտրվածը"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "Որոնում"
+            shown: "%{shown} %{total}-ից"
             selected:
               one: "%{count} ընտրված"
               other: "%{count} ընտրված"
-            undo: "Ետարկել"
+            clear: "Ջնջել"
             dismiss: "Չեղարկել"

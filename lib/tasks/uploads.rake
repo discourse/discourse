@@ -52,7 +52,7 @@ def gather_uploads
       old_db = from[%r{\A/uploads/([^/]+)/}, 1]
       raise if !old_db || FileHelper.path_has_dot_segments?(from)
 
-      to = from.sub("/uploads/#{old_db}/", "/uploads/#{current_db}/")
+      to = from.sub("/uploads/#{old_db}/") { "/uploads/#{current_db}/" }
       source =
         FileHelper.contained_path_without_symlinks("#{public_directory}#{from}", uploads_directory)
       destination =
@@ -376,6 +376,7 @@ def regenerate_missing_optimized
                   max_file_size: SiteSetting.max_image_size_kb.kilobytes,
                   tmp_file_name: "discourse-missing",
                   follow_redirect: true,
+                  total_timeout: 1.minute,
                 )
               rescue StandardError
                 nil
@@ -944,7 +945,7 @@ def inline_uploads(post)
         result = $1
 
         if upload&.id
-          result.sub!($2, upload.short_url)
+          result.sub!($2) { upload.short_url }
           replaced = true
         else
           puts "Upload not found #{$2} in Post #{post.id} - #{post.url}"
@@ -1166,6 +1167,7 @@ def fix_missing_s3
           upload.url,
           max_file_size: 30.megabytes,
           tmp_file_name: "#{SecureRandom.hex}.#{upload.extension}",
+          total_timeout: 3.minutes,
         )
       downloaded_from = upload.url
     rescue => e
@@ -1176,6 +1178,7 @@ def fix_missing_s3
               upload.origin,
               max_file_size: 30.megabytes,
               tmp_file_name: "#{SecureRandom.hex}.#{upload.extension}",
+              total_timeout: 3.minutes,
             )
           downloaded_from = upload.origin
         rescue => e
