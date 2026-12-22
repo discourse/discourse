@@ -108,6 +108,26 @@ RSpec.describe "Admin feature pages at three viewports" do
     end
   end
 
+  it "fits long names and URLs at all three sizes" do
+    word = "Telecommunicationsinfrastructuremaintenance"
+    Fabricate(:category, name: "A category for everything that fits nowhere else")
+    Fabricate(:tag_group, name: "Tags for everything that fits in no other group of tags")
+    Fabricate(:user_field, name: word * 2)
+    Fabricate(:badge, name: "The badge for people who answer the most questions every single week")
+    SiteSetting.set_and_log(:site_description, "https://example.com/#{word * 3}", admin)
+    lists = {
+      "/admin/features/categories/categories" => ".admin-list__row",
+      "/admin/features/tags/tags" => ".admin-feature-tag-groups__group",
+      "/admin/features/user-fields/user-fields" => ".d-table__row",
+      "/admin/features/badges/badges" => ".admin-badge-groupings__badge",
+      "/admin/recent-changes" => ".admin-recent-changes__values",
+    }
+
+    [[1280, 832], [390, 844], [744, 1133]].each do |width, height|
+      expect(overflowing_pages(width, height, paths: lists)).to eq([])
+    end
+  end
+
   it "has at most one primary button on each page" do
     sign_in(admin)
 
