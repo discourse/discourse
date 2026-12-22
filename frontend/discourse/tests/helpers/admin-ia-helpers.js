@@ -85,7 +85,7 @@ function store(data) {
 // Features like the ones bundled plugins declare in config/admin_features.yml
 // (preloaded as `adminFeatures`), for tests that need a plugin's feature.
 export const chatFeature = () => ({
-  section: "spaces",
+  section: "community",
   after: "tags",
   item: {
     id: "chat",
@@ -106,7 +106,7 @@ export const translationShortcut = () => ({
     icon: "language",
     shortcut: true,
     canonicalItem: "localization",
-    canonicalSection: "site",
+    canonicalSection: "members",
     canonicalTab: "languages",
   },
   tabs: [],

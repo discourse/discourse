@@ -14,7 +14,7 @@ RSpec.describe Admin::FeaturePagesController do
         features: [
           {
             section: "community",
-            after: "tags",
+            after: "categories",
             item: {
               id: "sample",
               toggle_setting: "chat_enabled",
@@ -33,7 +33,7 @@ RSpec.describe Admin::FeaturePagesController do
 
       features = response.parsed_body.dig("adminIa", "features")
       ids = features.select { _1["section"] == "community" }.map { _1["item"]["id"] }
-      expect(ids[ids.index("tags") + 1]).to eq("sample")
+      expect(ids[ids.index("categories") + 1]).to eq("sample")
       expect(features.find { _1["item"]["id"] == "sample" }).to eq(
         "section" => "community",
         "item" => {
@@ -72,7 +72,7 @@ RSpec.describe Admin::FeaturePagesController do
       expect(features.keys).to include("review", "problem-checks")
       expect(features.keys).not_to include("backups", "themes")
       expect(features["review"]["tabs"].map { _1["id"] }).to eq(%w[queue])
-      expect(features["problem-checks"]["tabs"].map { _1["id"] }).to eq(%w[overview problems])
+      expect(features["problem-checks"]["tabs"].map { _1["id"] }).to eq(%w[problems overview])
       expect(features.keys).not_to include("sample")
     end
 

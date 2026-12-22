@@ -48,13 +48,13 @@ module("Unit | Lib | admin IA search index", function (hooks) {
 
   test("finds a tab, and its feature, by main's admin search keywords", function (assert) {
     assert.deepEqual(found("smtp"), [
-      "Site details › Email settings",
-      "Site details › Email settings › Server",
+      "Advanced › Email settings",
+      "Advanced › Email settings › Server",
     ]);
     assert.deepEqual(found("sendgrid"), found("smtp"));
     assert.deepEqual(found("changelog"), [
-      "Site details › Updates",
-      "Site details › Updates › What's new",
+      "Site › Updates",
+      "Site › Updates › What's new",
     ]);
   });
 

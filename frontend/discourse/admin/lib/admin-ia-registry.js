@@ -127,13 +127,12 @@ function withoutUnloadedTabs(item) {
     : item;
 }
 
-// An Overview comes first and the Advanced list last, wherever a plugin
-// places them (post 116, post 104).
+// The Advanced list comes last, wherever a plugin places it (post 104).
 function inTabOrder(item) {
   if (!item.tabs) {
     return item;
   }
-  const rank = (tab) => (tab.overview ? 0 : tab.advanced ? 2 : 1);
+  const rank = (tab) => (tab.advanced ? 1 : 0);
   return { ...item, tabs: item.tabs.toSorted((a, b) => rank(a) - rank(b)) };
 }
 

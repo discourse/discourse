@@ -26,7 +26,7 @@ describe "Admin search" do
     expect(command_center).to have_item("admin:report:dau_by_mau")
 
     command_center.fill_query("permalinks")
-    expect(command_center).to have_item("admin:feature:site/tracking-and-seo/permalinks")
+    expect(command_center).to have_item("admin:feature:advanced/tracking-and-seo/permalinks")
 
     command_center.fill_query("invincible")
     expect(command_center).to have_item("admin:theme:#{theme.id}")

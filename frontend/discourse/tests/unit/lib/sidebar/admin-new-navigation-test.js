@@ -49,7 +49,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
           route("adminEmail.serverSettings")
         )
       ),
-      "site",
+      "advanced",
       "a child of a covered page"
     );
     assert.strictEqual(
@@ -141,9 +141,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       const sections = newNavigationSections({ router: {}, moderator });
       assert.deepEqual(
         sections.map((s) => s.name),
-        moderator
-          ? ["root", "features"]
-          : ["root", "customize", "manage", "admin"],
+        moderator ? ["root", "features"] : ["root", "customize", "manage"],
         moderator ? "for moderators" : "for admins"
       );
       assert.false(
@@ -187,7 +185,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         "/admin/features/groups/all-groups",
         "/admin/features/reports/reports",
         "/admin/features/insights/overview",
-        "/admin/features/problem-checks/overview",
+        "/admin/features/problem-checks/problems",
       ],
       "shortcuts open the feature's first tab; pinned ones aren't repeated"
     );
@@ -285,17 +283,21 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       sections.slice(1).map((s) => [s.name, s.text, s.collapsedByDefault]),
       [
         ["customize", "Customize", false],
-        ["manage", "Management", false],
-        ["admin", "Admin", false],
+        ["manage", "Manage", false],
       ],
       "expanded until the admin collapses them"
     );
     assert.deepEqual(
       sections.slice(1).map((s) => s.links.map((l) => l.routeModels[0])),
       [
-        ["appearance", "login-and-authentication", "members", "community"],
-        ["analytics", "moderation"],
-        ["site", "developers", "advanced"],
+        [
+          "site",
+          "appearance",
+          "login-and-authentication",
+          "members",
+          "community",
+        ],
+        ["analytics", "moderation", "developers", "advanced"],
       ],
       "pages of cards and features; without plugins: no AI, Workflows, Monetization or Integrations"
     );

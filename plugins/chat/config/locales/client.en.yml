@@ -2,7 +2,7 @@ en:
   admin_js:
     admin:
       new_navigation:
-        chat_rooms:
+        chat_channels:
           description: "Managing chat channels from the admin is coming. For now, browse and edit them in chat."
           open: "Browse chat channels"
         settings_form:
@@ -14,14 +14,10 @@ en:
             chat:
               name: Chat
               description: Real-time channels and direct messages that sit right alongside your topics.
-            chat_rooms:
-              name: Chat rooms
-              description: The channels members chat in.
           tabs:
-            chat_rooms:
-              rooms:
-                name: Rooms
             chat:
+              channels:
+                name: Channels
               settings:
                 name: Settings
               incoming_webhooks:

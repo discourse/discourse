@@ -8,6 +8,9 @@ en:
               name: Blog
               description: Publish posts and announcements with discussion built in underneath.
           tabs:
+            themes:
+              blog_themes:
+                name: Blog themes
             blog:
               blogs:
                 name: Blogs

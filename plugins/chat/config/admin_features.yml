@@ -3,27 +3,21 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: chat/settings
 features:
-# Community › Manage: Chat rooms, a stub until chat channels can be managed
-# from the admin (PM 420271 post 226).
 - section: community
-  after: live-rooms
-  item:
-    id: chat-rooms
-    icon: comments
-    plugin: chat
-  tabs:
-  - id: rooms
-    link_card:
-      href: /chat/browse
-      description: admin.new_navigation.chat_rooms.description
-      label: admin.new_navigation.chat_rooms.open
-- section: spaces
+  after: categories
   item:
     id: chat
     icon: comment
     plugin: chat
     toggle_setting: chat_enabled
   tabs:
+  # A stub until chat channels can be managed from the admin (PM 420271 post
+  # 226).
+  - id: channels
+    link_card:
+      href: /chat/browse
+      description: admin.new_navigation.chat_channels.description
+      label: admin.new_navigation.chat_channels.open
   - id: settings
     groups:
     - id: who_can_chat
@@ -42,3 +36,8 @@ features:
     route_models:
     - chat
     plugin: chat
+redirects:
+- from: /admin/features/chat-rooms
+  to: /admin/features/chat/channels
+- from: /admin/features/chat-rooms/:tab
+  to: /admin/features/chat/channels

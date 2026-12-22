@@ -117,13 +117,13 @@
       "entries": [
         {
           "section": "members",
-          "heading": "manage"
-        },
-        {
-          "section": "writing"
+          "heading": "users"
         },
         {
           "section": "engagement"
+        },
+        {
+          "section": "writing"
         }
       ]
     },
@@ -132,10 +132,11 @@
       "entries": [
         {
           "section": "community",
-          "heading": "manage"
+          "heading": "channels"
         },
         {
-          "section": "spaces"
+          "section": "spaces",
+          "heading": "features"
         }
       ]
     },
@@ -209,6 +210,9 @@
       "id": "customize",
       "links": [
         {
+          "group": "site"
+        },
+        {
           "group": "appearance"
         },
         {
@@ -242,14 +246,6 @@
         },
         {
           "group": "integrations"
-        }
-      ]
-    },
-    {
-      "id": "admin",
-      "links": [
-        {
-          "group": "site"
         },
         {
           "group": "developers"
@@ -1043,7 +1039,7 @@
       ]
     },
     {
-      "section": "community",
+      "section": "spaces",
       "item": {
         "id": "tags",
         "icon": "tag"
@@ -1128,6 +1124,17 @@
       },
       "tabs": [
         {
+          "id": "form-templates",
+          "route": "adminCustomizeFormTemplates",
+          "requiresSetting": "enable_form_templates",
+          "details": [
+            "adminFormTemplateEdit",
+            "adminFormTemplateNew",
+            "adminFormTemplateTranslations"
+          ],
+          "hasSettings": false
+        },
+        {
           "id": "formatting",
           "groups": [
             {
@@ -1148,17 +1155,6 @@
                 "lazy_videos_enabled"
               ]
             }
-          ],
-          "hasSettings": false
-        },
-        {
-          "id": "form-templates",
-          "route": "adminCustomizeFormTemplates",
-          "requiresSetting": "enable_form_templates",
-          "details": [
-            "adminFormTemplateEdit",
-            "adminFormTemplateNew",
-            "adminFormTemplateTranslations"
           ],
           "hasSettings": false
         }
@@ -1499,6 +1495,58 @@
       ]
     },
     {
+      "section": "members",
+      "item": {
+        "id": "localization",
+        "icon": "globe"
+      },
+      "tabs": [
+        {
+          "id": "site-texts",
+          "route": "adminSiteText",
+          "details": [
+            "adminSiteTextEdit"
+          ],
+          "hasSettings": false
+        },
+        {
+          "id": "languages",
+          "keywords": [
+            "admin.config.localization.keywords"
+          ],
+          "covers": [
+            "adminConfig.localization.settings"
+          ],
+          "groups": [
+            {
+              "id": "member_languages",
+              "settings": [
+                "default_locale",
+                "allowed_user_locales",
+                "set_locale_from_accept_language_header",
+                "support_mixed_text_direction"
+              ]
+            },
+            {
+              "id": "translated_content",
+              "settings": [
+                "content_localization_enabled",
+                "content_localization_supported_locales",
+                "content_localization_language_switcher"
+              ]
+            },
+            {
+              "id": "usernames",
+              "settings": [
+                "unicode_usernames"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
       "section": "engagement",
       "item": {
         "id": "search",
@@ -1749,209 +1797,6 @@
     {
       "section": "site",
       "item": {
-        "id": "tracking-and-seo",
-        "icon": "chart-pie"
-      },
-      "tabs": [
-        {
-          "id": "analytics",
-          "keywords": [
-            "admin.config.analytics.keywords"
-          ],
-          "covers": [
-            "adminAnalytics"
-          ],
-          "groups": [
-            {
-              "id": "google_analytics",
-              "settings": [
-                "ga_version",
-                "ga_universal_tracking_code",
-                "gtm_container_id"
-              ]
-            }
-          ],
-          "hasSettings": true
-        },
-        {
-          "id": "search-engines",
-          "groups": [
-            {
-              "id": "indexing",
-              "settings": [
-                "allow_index_in_robots_txt",
-                "enable_sitemap",
-                "google_site_verification_token",
-                "exclude_rel_nofollow_domains"
-              ]
-            }
-          ],
-          "hasSettings": true
-        },
-        {
-          "id": "crawlers",
-          "hasSettings": true
-        },
-        {
-          "id": "permalinks",
-          "route": "adminPermalinks",
-          "covers": [
-            "adminPermalinks.settings"
-          ],
-          "details": [
-            "adminPermalink",
-            "adminPermalinkNew"
-          ],
-          "hasSettings": true
-        },
-        {
-          "id": "robots-txt",
-          "route": "adminCustomizeRobotsTxt",
-          "hasSettings": false
-        }
-      ]
-    },
-    {
-      "section": "site",
-      "item": {
-        "id": "localization",
-        "icon": "globe"
-      },
-      "tabs": [
-        {
-          "id": "languages",
-          "keywords": [
-            "admin.config.localization.keywords"
-          ],
-          "covers": [
-            "adminConfig.localization.settings"
-          ],
-          "groups": [
-            {
-              "id": "member_languages",
-              "settings": [
-                "default_locale",
-                "allowed_user_locales",
-                "set_locale_from_accept_language_header",
-                "support_mixed_text_direction"
-              ]
-            },
-            {
-              "id": "translated_content",
-              "settings": [
-                "content_localization_enabled",
-                "content_localization_supported_locales",
-                "content_localization_language_switcher"
-              ]
-            },
-            {
-              "id": "usernames",
-              "settings": [
-                "unicode_usernames"
-              ]
-            }
-          ],
-          "hasSettings": true
-        },
-        {
-          "id": "site-texts",
-          "route": "adminSiteText",
-          "details": [
-            "adminSiteTextEdit"
-          ],
-          "hasSettings": false
-        }
-      ]
-    },
-    {
-      "section": "site",
-      "item": {
-        "id": "email-settings",
-        "icon": "gear"
-      },
-      "tabs": [
-        {
-          "id": "settings",
-          "covers": [
-            "adminEmail"
-          ],
-          "groups": [
-            {
-              "id": "sender",
-              "settings": [
-                "notification_email",
-                "email_site_title",
-                "email_prefix"
-              ]
-            },
-            {
-              "id": "sending",
-              "settings": [
-                "disable_emails",
-                "max_emails_per_day_per_user",
-                "unsubscribe_via_email"
-              ]
-            },
-            {
-              "id": "digests",
-              "settings": [
-                "disable_digest_emails",
-                "digest_topics"
-              ]
-            },
-            {
-              "id": "colors",
-              "settings": [
-                "email_accent_bg_color",
-                "email_link_color"
-              ]
-            }
-          ],
-          "hasSettings": true
-        },
-        {
-          "id": "server",
-          "keywords": [
-            "admin.config.email.keywords"
-          ],
-          "route": "adminEmail.serverSettings",
-          "hasSettings": false
-        },
-        {
-          "id": "incoming",
-          "hasSettings": true
-        },
-        {
-          "id": "appearance",
-          "route": "adminCustomizeEmailStyle",
-          "covers": [
-            "adminCustomizeEmailStyle.edit"
-          ],
-          "hasSettings": false
-        },
-        {
-          "id": "templates",
-          "route": "adminEmailTemplates",
-          "details": [
-            "adminEmailTemplateEdit"
-          ],
-          "hasSettings": false
-        },
-        {
-          "id": "preview",
-          "route": "adminEmail.previewDigest",
-          "hasSettings": false
-        },
-        {
-          "id": "advanced-test",
-          "route": "adminEmail.advancedTest",
-          "hasSettings": false
-        }
-      ]
-    },
-    {
-      "section": "site",
-      "item": {
         "id": "updates",
         "icon": "arrows-rotate",
         "moderator": true
@@ -2151,14 +1996,14 @@
       },
       "tabs": [
         {
-          "id": "overview",
-          "route": "adminConfig.mcp.index",
-          "overview": true,
+          "id": "capabilities",
+          "route": "adminConfig.mcp.capabilities",
           "hasSettings": false
         },
         {
-          "id": "capabilities",
-          "route": "adminConfig.mcp.capabilities",
+          "id": "overview",
+          "route": "adminConfig.mcp.index",
+          "overview": true,
           "hasSettings": false
         },
         {
@@ -2390,13 +2235,13 @@
       },
       "tabs": [
         {
-          "id": "overview",
-          "overview": true,
+          "id": "backups",
+          "route": "admin.backups",
           "hasSettings": false
         },
         {
-          "id": "backups",
-          "route": "admin.backups",
+          "id": "overview",
+          "overview": true,
           "hasSettings": false
         },
         {
@@ -2435,6 +2280,92 @@
             }
           ],
           "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
+        "id": "email-settings",
+        "icon": "gear"
+      },
+      "tabs": [
+        {
+          "id": "templates",
+          "route": "adminEmailTemplates",
+          "details": [
+            "adminEmailTemplateEdit"
+          ],
+          "hasSettings": false
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminEmail"
+          ],
+          "groups": [
+            {
+              "id": "sender",
+              "settings": [
+                "notification_email",
+                "email_site_title",
+                "email_prefix"
+              ]
+            },
+            {
+              "id": "sending",
+              "settings": [
+                "disable_emails",
+                "max_emails_per_day_per_user",
+                "unsubscribe_via_email"
+              ]
+            },
+            {
+              "id": "digests",
+              "settings": [
+                "disable_digest_emails",
+                "digest_topics"
+              ]
+            },
+            {
+              "id": "colors",
+              "settings": [
+                "email_accent_bg_color",
+                "email_link_color"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "server",
+          "keywords": [
+            "admin.config.email.keywords"
+          ],
+          "route": "adminEmail.serverSettings",
+          "hasSettings": false
+        },
+        {
+          "id": "incoming",
+          "hasSettings": true
+        },
+        {
+          "id": "appearance",
+          "route": "adminCustomizeEmailStyle",
+          "covers": [
+            "adminCustomizeEmailStyle.edit"
+          ],
+          "hasSettings": false
+        },
+        {
+          "id": "preview",
+          "route": "adminEmail.previewDigest",
+          "hasSettings": false
+        },
+        {
+          "id": "advanced-test",
+          "route": "adminEmail.advancedTest",
+          "hasSettings": false
         }
       ]
     },
@@ -2481,20 +2412,85 @@
     {
       "section": "advanced",
       "item": {
+        "id": "tracking-and-seo",
+        "icon": "chart-pie"
+      },
+      "tabs": [
+        {
+          "id": "permalinks",
+          "route": "adminPermalinks",
+          "covers": [
+            "adminPermalinks.settings"
+          ],
+          "details": [
+            "adminPermalink",
+            "adminPermalinkNew"
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "analytics",
+          "keywords": [
+            "admin.config.analytics.keywords"
+          ],
+          "covers": [
+            "adminAnalytics"
+          ],
+          "groups": [
+            {
+              "id": "google_analytics",
+              "settings": [
+                "ga_version",
+                "ga_universal_tracking_code",
+                "gtm_container_id"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "search-engines",
+          "groups": [
+            {
+              "id": "indexing",
+              "settings": [
+                "allow_index_in_robots_txt",
+                "enable_sitemap",
+                "google_site_verification_token",
+                "exclude_rel_nofollow_domains"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "crawlers",
+          "hasSettings": true
+        },
+        {
+          "id": "robots-txt",
+          "route": "adminCustomizeRobotsTxt",
+          "hasSettings": false
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
         "id": "problem-checks",
         "icon": "heart-pulse",
         "moderator": true
       },
       "tabs": [
         {
-          "id": "overview",
-          "overview": true,
-          "hasSettings": false
-        },
-        {
           "id": "problems",
           "href": "/admin/problem-checks",
           "moderator": true,
+          "hasSettings": false
+        },
+        {
+          "id": "overview",
+          "overview": true,
           "hasSettings": false
         },
         {

@@ -165,7 +165,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     });
 
     const item = findAdminIaItem("writing", "composer");
-    const tab = item.tabs[1];
+    const tab =
+      item.tabs[item.tabs.findIndex(({ id }) => id === "formatting") + 1];
     assert.strictEqual(tab.id, "spoilers");
     assert.deepEqual(tabSettings(item, tab), { common: ["spoiler_enabled"] });
     assert.deepEqual(tabSettings(item, item.tabs.at(-1)).common, ["x"]);
@@ -179,7 +180,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
-  test("an Overview comes first and Advanced last, wherever a plugin puts them", function (assert) {
+  test("Advanced comes last, wherever a plugin puts it; an Overview stays where it is placed", function (assert) {
     addAdminFeature({
       ...polls(),
       tabs: [
@@ -196,7 +197,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
     assert.deepEqual(
       findAdminIaItem("spaces", "polls").tabs.map((tab) => tab.id),
-      ["overview", "settings", "reports", "advanced"]
+      ["settings", "overview", "reports", "advanced"]
     );
   });
 
@@ -225,7 +226,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     PreloadStore.store("adminTabSettings", {
       "a/settings": { advanced: ["x"] },
     });
-    addAdminFeature(feature("a", "tags"));
+    addAdminFeature(feature("a", "categories"));
     addAdminFeature(feature("b", "a"));
     addAdminFeatureTab({
       section: "social-logins",
@@ -234,11 +235,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     });
 
     const ids = findAdminIaSection("community").items.map((i) => i.id);
-    assert.deepEqual(
-      ids.slice(0, 4),
-      ["categories", "tags", "a", "b"],
-      "in order"
-    );
+    assert.deepEqual(ids.slice(0, 3), ["categories", "a", "b"], "in order");
     const a = findAdminIaItem("community", "a");
     assert.true(a.tabs[0].hasSettings, "placed in its settings.yml");
     assert.deepEqual(tabSettings(a, a.tabs.at(-1)), { common: ["x"] });
@@ -267,7 +264,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(findAdminIaItem("nowhere", "polls"), undefined);
     assert.deepEqual(
       newNavigationSections({ router: {} }).map((s) => s.name),
-      ["root", "customize", "manage", "admin"]
+      ["root", "customize", "manage"]
     );
   });
 
@@ -296,15 +293,12 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   });
 
   test("moderators see an Overview when the server says so", function (assert) {
-    const overview = () =>
-      findAdminIaItem("advanced", "problem-checks", { moderator: true })
-        ?.tabs[0].id;
+    const tabs = () =>
+      findAdminIaItem("advanced", "problem-checks", {
+        moderator: true,
+      }).tabs.map((tab) => tab.id);
 
-    assert.strictEqual(
-      overview(),
-      "problems",
-      "not without a summary for them"
-    );
+    assert.deepEqual(tabs(), ["problems"], "not without a summary for them");
 
     PreloadStore.store("adminFeatures", {
       features: [],
@@ -313,7 +307,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     });
     resetAdminFeatures();
 
-    assert.strictEqual(overview(), "overview");
+    assert.deepEqual(tabs(), ["problems", "overview"]);
     PreloadStore.remove("adminFeatures");
   });
 

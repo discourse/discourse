@@ -69,6 +69,7 @@ describe "Admin | Sidebar Navigation" do
     )
     expect(link_names("customize")).to eq(
       %w[
+        admin_ia_section_site
         admin_ia_section_appearance
         admin_ia_section_login-and-authentication
         admin_ia_section_members
@@ -78,14 +79,11 @@ describe "Admin | Sidebar Navigation" do
     expect(link_names("manage")).to include(
       "admin_ia_section_analytics",
       "admin_ia_section_moderation",
+      "admin_ia_section_developers",
+      "admin_ia_section_advanced",
     )
     expect(page).to have_no_css(
       ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-link-prefix",
-    )
-    expect(link_names("admin")).to include(
-      "admin_ia_section_site",
-      "admin_ia_section_developers",
-      "admin_ia_section_advanced",
     )
     expect(sidebar).to have_section_expanded("admin-customize")
 

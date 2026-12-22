@@ -21,3 +21,12 @@ features:
     - blog
     plugin: blog
   - id: settings
+tabs:
+# The themes list again, beside the site's own themes (PM 420271 post 264).
+- section: appearance
+  item: themes
+  after: themes
+  tab:
+    id: blog-themes
+    requires_setting: blog_enabled
+    plugin: blog

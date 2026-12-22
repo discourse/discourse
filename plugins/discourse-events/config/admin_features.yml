@@ -4,13 +4,17 @@
 settings_tab: events/settings
 features:
 - section: spaces
-  after: live
   item:
     id: events
     icon: calendar-days
     plugin: discourse-events
     toggle_setting: discourse_events_enabled
   tabs:
+  - id: holidays
+    route: adminPlugins.show.discourse-events-holidays
+    route_models:
+    - discourse-events
+    plugin: discourse-events
   - id: settings
     groups:
     - id: events
@@ -24,8 +28,3 @@ features:
       - holiday_calendar_topic_id
       - calendar_first_day_of_week
       - sidebar_show_upcoming_events
-  - id: holidays
-    route: adminPlugins.show.discourse-events-holidays
-    route_models:
-    - discourse-events
-    plugin: discourse-events

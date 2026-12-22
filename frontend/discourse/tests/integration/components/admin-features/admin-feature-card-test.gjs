@@ -102,7 +102,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
   });
 
   test("has no arrow when the first tab shows that page in the admin", async function (assert) {
-    const item = findAdminIaItem("community", "tags");
+    const item = findAdminIaItem("spaces", "tags");
 
     await render(
       <template>

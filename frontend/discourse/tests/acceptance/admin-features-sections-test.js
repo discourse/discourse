@@ -21,8 +21,7 @@ acceptance("Admin - features: sections and cards", function (needs) {
 
     for (const [name, text] of [
       ["customize", "Customize"],
-      ["manage", "Management"],
-      ["admin", "Admin"],
+      ["manage", "Manage"],
     ]) {
       assert
         .dom(
@@ -45,8 +44,8 @@ acceptance("Admin - features: sections and cards", function (needs) {
       [...document.querySelectorAll(".admin-feature-list__section-title")].map(
         (title) => title.textContent.trim()
       ),
-      ["Manage", "Writing", "Engagement"],
-      "Member experience shows Manage, Writing, then Engagement"
+      ["Users", "Engagement", "Writing"],
+      "Member experience shows Users, Engagement, then Writing"
     );
     assert
       .dom(
@@ -161,7 +160,7 @@ acceptance("Admin - features: sections and cards", function (needs) {
     assert.dom(".admin-feature-item[data-feature-id='ads']").exists();
   });
 
-  test("Community has Categories and Tags under Manage", async function (assert) {
+  test("Community has Discussions under Channels and Tags under Features", async function (assert) {
     await visit(adminFeatureUrl("community"));
 
     assert.dom(".d-page-header__title").hasText("Community");
@@ -170,7 +169,17 @@ acceptance("Admin - features: sections and cards", function (needs) {
         "[data-feature-group='community'] .admin-feature-card[data-feature-id='categories']"
       )
       .exists();
-    assert.dom(".admin-feature-card[data-feature-id='tags']").exists();
+    assert
+      .dom(
+        "[data-feature-group='spaces'] .admin-feature-card[data-feature-id='tags']"
+      )
+      .exists();
+    assert.deepEqual(
+      [...document.querySelectorAll(".admin-feature-list__section-title")].map(
+        (title) => title.textContent.trim()
+      ),
+      ["Channels", "Features"]
+    );
   });
 
   test("a group with no features says so", async function (assert) {

@@ -38,8 +38,6 @@ features:
     icon: microchip
     plugin: discourse-ai
   tabs:
-  - id: overview
-    overview: true
   - id: models
     route: adminPlugins.show.discourse-ai-models
     route_models:
@@ -50,6 +48,8 @@ features:
     - adminPlugins.show.discourse-ai-decision-models
     settings_page: true
     plugin: discourse-ai
+  - id: overview
+    overview: true
   - id: credentials
     route: adminPlugins.show.discourse-ai-secrets
     route_models:
@@ -250,7 +250,7 @@ features:
     icon: language
     shortcut: true
     canonical_item: localization
-    canonical_section: site
+    canonical_section: members
     canonical_tab: ai-translation
   tabs: []
 - section: ai
@@ -315,16 +315,16 @@ tabs:
     route_models:
     - discourse-ai
     plugin: discourse-ai
-- section: site
+- section: members
   item: localization
   before: languages
   tab:
     id: overview
     overview: true
     requires_setting: discourse_ai_enabled
-- section: site
+- section: members
   item: localization
-  after: site-texts
+  after: languages
   tab:
     id: ai-translation
     ai: true

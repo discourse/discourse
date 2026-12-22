@@ -48,11 +48,7 @@ export function settingAllows(tab) {
 // The tab a link to a feature opens, of those the site has.
 export function openingTabId(item) {
   const tabs = (item.tabs ?? []).filter(settingAllows);
-  return (
-    tabs.find((tab) => tab.overview) ??
-    tabs.find((tab) => !tab.advanced) ??
-    tabs[0]
-  )?.id;
+  return (tabs.find((tab) => !tab.advanced) ?? tabs[0])?.id;
 }
 
 // What the sidebar needs of a feature: core's are highlighted on the routes

@@ -9,7 +9,7 @@ describe "Admin new navigation" do
 
   before { sign_in(admin) }
 
-  it "finds a feature through Site details and changes one of its settings" do
+  it "finds a feature through Site and changes one of its settings" do
     visit "/admin"
     find(section_link("site")).click
     find(card_link("about-your-site")).click
@@ -56,13 +56,14 @@ describe "Admin new navigation" do
     expect(page).to have_current_path("/admin/features/about-your-site/community")
   end
 
-  it "opens a feature with runtime state on its Overview" do
+  it "opens Problem checks on its list, with its state on Overview" do
     Fabricate(:admin_notice, identifier: "host_names", priority: "high")
 
     visit "/admin/features/advanced"
     find(card_link("problem-checks")).click
 
-    expect(page).to have_css(".admin-feature-item__tab[data-tab-id='overview'] a.active")
+    expect(page).to have_css(".admin-feature-item__tab[data-tab-id='problems'] a.active")
+    find(".admin-feature-item__tab[data-tab-id='overview'] a").click
     expect(page).to have_css(".admin-feature-overview__status .d-pill.--danger")
     find(".admin-feature-overview__numbers a.d-stat-tile__value", match: :first).click
     expect(page).to have_current_path("/admin/features/problem-checks/problems")
@@ -104,7 +105,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_css(".edit-site-text__key")
     expect(page).to have_current_path(%r{\A/admin/features/localization/site-texts/.+})
-    expect(page).to have_css("#{section_link("site")}.active")
+    expect(page).to have_css("#{section_link("members")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/localization']")
   end
 

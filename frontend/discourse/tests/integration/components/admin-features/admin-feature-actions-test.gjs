@@ -69,7 +69,7 @@ module("Integration | Component | admin feature actions", function (hooks) {
       return find("[data-command-id]").dataset.commandId;
     };
 
-    assert.strictEqual(await first("chat"), "admin:feature:spaces/chat");
+    assert.strictEqual(await first("chat"), "admin:feature:community/chat");
     assert.true(
       (await first("cha")).startsWith("admin:"),
       "a page or a change, not the switch"
@@ -84,7 +84,7 @@ module("Integration | Component | admin feature actions", function (hooks) {
     await render(<template><CommandCenter @initialQuery="smtp" /></template>);
 
     assert
-      .dom("[data-command-id='admin:feature:site/email-settings']")
+      .dom("[data-command-id='admin:feature:advanced/email-settings']")
       .exists("found by main's keywords without typing again");
   });
 
@@ -93,7 +93,7 @@ module("Integration | Component | admin feature actions", function (hooks) {
     await fillIn(".command-center__input", "chat");
 
     assert
-      .dom("[data-command-id='admin:feature:spaces/chat']")
+      .dom("[data-command-id='admin:feature:community/chat']")
       .includesText("Community › Chat");
 
     await fillIn(".command-center__input", "badges");

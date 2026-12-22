@@ -25,10 +25,6 @@ module("Unit | Lib | admin IA coherence", function () {
     assert.deepEqual(adminIaRuleBreaks(coreItems()).jumpsOut, []);
   });
 
-  test("an Overview, when there is one, is the first tab", function (assert) {
-    assert.deepEqual(adminIaRuleBreaks(coreItems()).overviewFirst, []);
-  });
-
   test("a feature never opens on a dense list", function (assert) {
     assert.deepEqual(adminIaRuleBreaks(coreItems()).noDenseListFirst, []);
   });

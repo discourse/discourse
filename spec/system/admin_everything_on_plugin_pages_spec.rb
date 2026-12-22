@@ -162,7 +162,6 @@ RSpec.describe "Plugin admin pages with everything on" do
 
     # Plugins' own pages open in their feature (checked above).
     expect(breaks.except("opensElsewhere")).to eq(
-      "overviewFirst" => [],
       "noDenseListFirst" => [],
       "advancedLastForAdmins" => [],
       "noLinkTabs" => [],

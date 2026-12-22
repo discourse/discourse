@@ -8073,8 +8073,7 @@ en:
           all_features: "All features"
           headings:
             customize: "Customize"
-            manage: "Management"
-            admin: "Admin"
+            manage: "Manage"
         features:
           title: "All features"
           filter_placeholder: "Filter features or tabs"
@@ -8218,7 +8217,7 @@ en:
           support: "Support"
           support_hosted: "Get help from the Discourse team"
           support_community: "Ask the Discourse community on Meta"
-          management: "Management"
+          management: "Manage"
           discourse: "Discourse"
           recent_activity: "View recent activity"
           whats_new:
@@ -8325,9 +8324,11 @@ en:
           empty: "Nothing needs your attention right now."
         registry:
           headings:
-            manage: "Manage"
+            channels: "Channels"
+            features: "Features"
             site_access: "Site access"
             themes: "Themes"
+            users: "Users"
           sections:
             appearance:
               name: "Appearance"
@@ -8352,10 +8353,10 @@ en:
               description: "Log members in through your own identity provider."
             community:
               name: "Community"
-              description: "Categories, tags and rooms, and the spaces where members talk, meet and publish."
+              description: "The channels where members talk, and the features they use there."
             spaces:
-              name: "Spaces"
-              description: "The places where members talk, meet and publish."
+              name: "Community features"
+              description: "What members can do beyond talking: tags, events, blogs, solutions and votes."
             writing:
               name: "Writing"
               description: "How members write posts: the composer, emoji and reactions, uploads and link previews."
@@ -8367,10 +8368,10 @@ en:
               description: "What keeps members coming back: search, notifications, presence, badges and anniversaries."
             members:
               name: "Member experience"
-              description: "Who your members are, how they join and how they write."
+              description: "Who your members are, how they join and write, and the languages they read."
             site:
-              name: "Site details"
-              description: "Your site's identity, defaults, search, security, email and monetization."
+              name: "Site"
+              description: "Your site's name, contact details, policies and domain."
             monetization:
               name: "Monetization"
               description: "Earn from your community with ads, affiliate links and paid memberships."
@@ -8388,7 +8389,7 @@ en:
               description: "Build on Discourse: API keys, webhooks, the MCP server, embedding, developer tools and rate limits."
             advanced:
               name: "Advanced"
-              description: "Every setting, plugins, backups, logs and site health."
+              description: "Every setting, plugins, security, backups, email, tracking, SEO and site health."
           items:
             themes:
               name: "Themes"
@@ -8472,8 +8473,8 @@ en:
               name: "Posting"
               description: "Posting rules and limits, mentions, edits and sharing."
             categories:
-              name: "Categories"
-              description: "Create, arrange and secure categories."
+              name: "Discussions"
+              description: "Create, arrange and secure the categories members post in."
             tags:
               name: "Tags"
               description: "Tag topics, set up tag groups and decide who can tag."

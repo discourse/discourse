@@ -29,7 +29,7 @@ export function adminIaGroupCards(group, sections) {
   );
 }
 
-// A page with more than one entry (Member experience: Manage and Writing)
+// A page with more than one entry (Member experience: Users and Writing)
 // shows each under a heading: the entry's `heading`, else its section's name.
 export function adminIaGroupParts(group, sections) {
   return group.entries

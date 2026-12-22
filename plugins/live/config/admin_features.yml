@@ -3,17 +3,7 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: live/settings
 features:
-# Community › Manage: a card for Live's rooms tab (PM 420271 post 226).
 - section: community
-  item:
-    id: live-rooms
-    icon: video
-    shortcut: true
-    canonical_item: live
-    canonical_section: spaces
-    canonical_tab: live-rooms
-  tabs: []
-- section: spaces
   after: chat
   item:
     id: live
@@ -22,13 +12,13 @@ features:
     plugin: live
     toggle_setting: live_enabled
   tabs:
-  - id: overview
-    overview: true
   - id: live-rooms
     route: adminPlugins.show.live-rooms
     route_models:
     - live
     plugin: live
+  - id: overview
+    overview: true
   - id: recordings
     route: adminPlugins.show.live-recordings
     route_models:
@@ -54,3 +44,6 @@ features:
       - live_livekit_recording_enabled
       - live_subtitles_enabled
       - live_chat_enabled
+redirects:
+- from: /admin/features/live-rooms
+  to: /admin/features/live/live-rooms

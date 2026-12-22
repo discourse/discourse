@@ -10,7 +10,7 @@ import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
-// Spike: Spaces › Discussion › Tags edits tag groups in the tab, as today's
+// Spike: Community › Tags edits tag groups in the tab, as today's
 // /tag_groups page does: the list (or what tag groups are for, before the
 // first one), and the picked group's form; New group is the page's action.
 export default class AdminFeatureTagGroups extends Component {

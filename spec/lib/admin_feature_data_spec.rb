@@ -22,7 +22,7 @@ RSpec.describe AdminFeatureData do
       features_with(
         features: [
           plugin_feature("b", after: "a"),
-          plugin_feature("a", after: "tags"),
+          plugin_feature("a", after: "categories"),
           plugin_feature("first", before: "categories"),
           plugin_feature("last"),
           plugin_feature("lost", after: "nowhere"),
@@ -31,7 +31,7 @@ RSpec.describe AdminFeatureData do
       )
 
     community = ids(features, "community")
-    expect(community.first(5)).to eq(%w[first categories tags a b])
+    expect(community.first(4)).to eq(%w[first categories a b])
     expect(community.last(2)).to eq(%w[last lost])
     expect(features.map { _1["item"]["id"] }).not_to include("unlisted")
   end
@@ -92,7 +92,8 @@ RSpec.describe AdminFeatureData do
       )
     by_id = features.index_by { _1["item"]["id"] }
 
-    expect(by_id["composer"]["tabs"].map { _1["id"] }[1]).to eq("spoilers")
+    composer_tabs = by_id["composer"]["tabs"].map { _1["id"] }
+    expect(composer_tabs[composer_tabs.index("formatting") + 1]).to eq("spoilers")
     expect(by_id["polls"]["tabs"].map { _1["id"] }).to eq(%w[settings quizzes])
     expect(by_id["polls"]["item"]["moderator"]).to eq(true)
   end

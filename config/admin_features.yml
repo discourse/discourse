@@ -72,14 +72,15 @@ groups:
   - id: members
     entries:
       - section: members
-        heading: manage
-      - section: writing
+        heading: users
       - section: engagement
+      - section: writing
   - id: community
     entries:
       - section: community
-        heading: manage
+        heading: channels
       - section: spaces
+        heading: features
   - id: moderation
     entries:
       - section: moderation
@@ -110,6 +111,7 @@ groups:
 sidebar:
   - id: customize
     links:
+      - group: site
       - group: appearance
       - group: login-and-authentication
       - group: members
@@ -122,9 +124,6 @@ sidebar:
       - item: workflows
       - group: monetization
       - group: integrations
-  - id: admin
-    links:
-      - group: site
       - group: developers
       - group: advanced
 hidden:
@@ -587,7 +586,7 @@ features:
         covers:
           - adminConfig.content.categoriesAndTags
           - adminConfig.categoryManagement.settings
-  - section: community
+  - section: spaces
     item:
       id: tags
       icon: tag
@@ -601,6 +600,13 @@ features:
       id: composer
       icon: pen-to-square
     tabs:
+      - id: form-templates
+        route: adminCustomizeFormTemplates
+        requires_setting: enable_form_templates
+        details:
+          - adminFormTemplateEdit
+          - adminFormTemplateNew
+          - adminFormTemplateTranslations
       - id: formatting
         groups:
           - id: text_formatting
@@ -615,13 +621,6 @@ features:
               - discourse_graphviz_enabled
               - discourse_local_dates_enabled
               - lazy_videos_enabled
-      - id: form-templates
-        route: adminCustomizeFormTemplates
-        requires_setting: enable_form_templates
-        details:
-          - adminFormTemplateEdit
-          - adminFormTemplateNew
-          - adminFormTemplateTranslations
   - section: writing
     item:
       id: emoji-and-reactions
@@ -871,39 +870,6 @@ features:
     tabs:
       - id: domain
         stub: true
-  - section: site
-    item:
-      id: tracking-and-seo
-      icon: chart-pie
-    tabs:
-      - id: analytics
-        keywords: [admin.config.analytics.keywords]
-        covers:
-          - adminAnalytics
-        groups:
-          - id: google_analytics
-            settings:
-              - ga_version
-              - ga_universal_tracking_code
-              - gtm_container_id
-      - id: search-engines
-        groups:
-          - id: indexing
-            settings:
-              - allow_index_in_robots_txt
-              - enable_sitemap
-              - google_site_verification_token
-              - exclude_rel_nofollow_domains
-      - id: crawlers
-      - id: permalinks
-        route: adminPermalinks
-        covers:
-          - adminPermalinks.settings
-        details:
-          - adminPermalink
-          - adminPermalinkNew
-      - id: robots-txt
-        route: adminCustomizeRobotsTxt
   - section: members
     item:
       id: user-defaults
@@ -986,11 +952,15 @@ features:
       - id: settings
         covers:
           - adminBadges.settings
-  - section: site
+  - section: members
     item:
       id: localization
       icon: globe
     tabs:
+      - id: site-texts
+        route: adminSiteText
+        details:
+          - adminSiteTextEdit
       - id: languages
         keywords: [admin.config.localization.keywords]
         covers:
@@ -1010,10 +980,6 @@ features:
           - id: usernames
             settings:
               - unicode_usernames
-      - id: site-texts
-        route: adminSiteText
-        details:
-          - adminSiteTextEdit
   - section: advanced
     item:
       id: security
@@ -1035,49 +1001,6 @@ features:
               - moderators_manage_categories
               - moderators_view_emails
               - moderators_change_trust_levels
-  - section: site
-    item:
-      id: email-settings
-      icon: gear
-    tabs:
-      - id: settings
-        covers:
-          - adminEmail
-        groups:
-          - id: sender
-            settings:
-              - notification_email
-              - email_site_title
-              - email_prefix
-          - id: sending
-            settings:
-              - disable_emails
-              - max_emails_per_day_per_user
-              - unsubscribe_via_email
-          - id: digests
-            settings:
-              - disable_digest_emails
-              - digest_topics
-          - id: colors
-            settings:
-              - email_accent_bg_color
-              - email_link_color
-      - id: server
-        keywords: [admin.config.email.keywords]
-        route: adminEmail.serverSettings
-      - id: incoming
-      - id: appearance
-        route: adminCustomizeEmailStyle
-        covers:
-          - adminCustomizeEmailStyle.edit
-      - id: templates
-        route: adminEmailTemplates
-        details:
-          - adminEmailTemplateEdit
-      - id: preview
-        route: adminEmail.previewDigest
-      - id: advanced-test
-        route: adminEmail.advancedTest
   - section: site
     item:
       id: updates
@@ -1192,11 +1115,11 @@ features:
       toggle_setting: mcp_server_enabled
       icon: plug
     tabs:
+      - id: capabilities
+        route: adminConfig.mcp.capabilities
       - id: overview
         route: adminConfig.mcp.index
         overview: true
-      - id: capabilities
-        route: adminConfig.mcp.capabilities
       - id: access
         route: adminConfig.mcp.access
         details:
@@ -1299,10 +1222,10 @@ features:
       id: backups
       icon: box-archive
     tabs:
-      - id: overview
-        overview: true
       - id: backups
         route: admin.backups
+      - id: overview
+        overview: true
       - id: logs
         route: admin.backups.logs
       - id: settings
@@ -1325,6 +1248,49 @@ features:
               - allow_restore
   - section: advanced
     item:
+      id: email-settings
+      icon: gear
+    tabs:
+      - id: templates
+        route: adminEmailTemplates
+        details:
+          - adminEmailTemplateEdit
+      - id: settings
+        covers:
+          - adminEmail
+        groups:
+          - id: sender
+            settings:
+              - notification_email
+              - email_site_title
+              - email_prefix
+          - id: sending
+            settings:
+              - disable_emails
+              - max_emails_per_day_per_user
+              - unsubscribe_via_email
+          - id: digests
+            settings:
+              - disable_digest_emails
+              - digest_topics
+          - id: colors
+            settings:
+              - email_accent_bg_color
+              - email_link_color
+      - id: server
+        keywords: [admin.config.email.keywords]
+        route: adminEmail.serverSettings
+      - id: incoming
+      - id: appearance
+        route: adminCustomizeEmailStyle
+        covers:
+          - adminCustomizeEmailStyle.edit
+      - id: preview
+        route: adminEmail.previewDigest
+      - id: advanced-test
+        route: adminEmail.advancedTest
+  - section: advanced
+    item:
       id: email-logs
       icon: square-envelope
     tabs:
@@ -1343,14 +1309,47 @@ features:
         route: adminEmailLogs.rejected
   - section: advanced
     item:
+      id: tracking-and-seo
+      icon: chart-pie
+    tabs:
+      - id: permalinks
+        route: adminPermalinks
+        covers:
+          - adminPermalinks.settings
+        details:
+          - adminPermalink
+          - adminPermalinkNew
+      - id: analytics
+        keywords: [admin.config.analytics.keywords]
+        covers:
+          - adminAnalytics
+        groups:
+          - id: google_analytics
+            settings:
+              - ga_version
+              - ga_universal_tracking_code
+              - gtm_container_id
+      - id: search-engines
+        groups:
+          - id: indexing
+            settings:
+              - allow_index_in_robots_txt
+              - enable_sitemap
+              - google_site_verification_token
+              - exclude_rel_nofollow_domains
+      - id: crawlers
+      - id: robots-txt
+        route: adminCustomizeRobotsTxt
+  - section: advanced
+    item:
       id: problem-checks
       icon: heart-pulse
       moderator: true
     tabs:
-      - id: overview
-        overview: true
       - id: problems
         href: /admin/problem-checks
         moderator: true
+      - id: overview
+        overview: true
       - id: checks
         route: adminProblemChecks

@@ -20,7 +20,7 @@ import { i18n } from "discourse-i18n";
 // Spike: the admin sidebar (registry-driven).
 
 // Home sits above Favorites (seeded with Dashboard and Review); then the
-// headings (Community, Management…) link to pages of cards and features.
+// headings (Customize, Manage) link to pages of cards and features.
 // Account (Manage account: plan, subscription and billing) sits right under
 // Home (PM 420271 posts 230 and 232); Updates and Support are on Home only.
 const PINNED = [
@@ -174,7 +174,7 @@ function directFeatureLink(router, sections, itemId) {
   };
 }
 
-// The headings below Favorites (Community, Management, Site, Admin), from
+// The headings below Favorites (Customize, Manage), from
 // the `sidebar` of config/admin_features.yml. Empty headings are dropped.
 function headingSections(router) {
   const sections = adminIaNavSections();

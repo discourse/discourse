@@ -41,8 +41,8 @@ module("Integration | Component | Dashboard | System", function (hooks) {
       .dom(".db-system__block.--storage .db-system__link")
       .hasAttribute(
         "href",
-        "/admin/features/backups/overview",
-        "Backups' Overview has the details"
+        "/admin/features/backups/backups",
+        "the list of backups"
       );
   });
 
