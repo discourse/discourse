@@ -4,34 +4,36 @@
 // strings, which win.
 import I18n from "discourse-i18n";
 
+// A string the site's language lacks falls back like any other (to English).
 const scope = "admin.new_navigation.registry";
-const lookup = (path) => I18n.lookup(`${scope}.${path}`);
+const lookup = (path) =>
+  I18n.findTranslationWithFallback(`${scope}.${path}`, {}) ?? undefined;
 const key = (id) => id.replaceAll("-", "_");
 
 export function localizeAdminIaSection(section) {
-  const strings = lookup(`sections.${key(section.id)}`);
+  const path = `sections.${key(section.id)}`;
   return {
-    name: strings?.name ?? section.id,
-    description: strings?.description ?? "",
+    name: lookup(`${path}.name`) ?? section.id,
+    description: lookup(`${path}.description`) ?? "",
     ...section,
   };
 }
 
 export function localizeAdminIaItem(item, sectionName) {
-  const strings = lookup(`items.${key(item.id)}`);
+  const path = `items.${key(item.id)}`;
   return {
-    name: strings?.name ?? item.id,
-    description: strings?.description ?? "",
+    name: lookup(`${path}.name`) ?? item.id,
+    description: lookup(`${path}.description`) ?? "",
     ...item,
     ...(item.shortcut &&
       sectionName && {
         canonicalSectionName: sectionName(item.canonicalSection),
       }),
     tabs: item.tabs?.map((tab) => {
-      const tabStrings = lookup(`tabs.${key(item.id)}.${key(tab.id)}`);
+      const tabPath = `tabs.${key(item.id)}.${key(tab.id)}`;
       return {
-        name: tabStrings?.name ?? tab.id,
-        description: tabStrings?.description,
+        name: lookup(`${tabPath}.name`) ?? tab.id,
+        description: lookup(`${tabPath}.description`),
         ...tab,
       };
     }),
