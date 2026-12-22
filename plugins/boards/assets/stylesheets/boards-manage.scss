@@ -161,7 +161,7 @@
       grid-template-columns: 24px 36px minmax(0, 1fr) 36px;
       grid-template-areas:
         "handle color tag remove"
-        ". text text .";
+        ". . text .";
       row-gap: var(--space-1);
     }
   }
