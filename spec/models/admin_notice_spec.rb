@@ -27,5 +27,44 @@ RSpec.describe AdminNotice do
         "Configure #{SiteSettings::LabelFormatter.linkify(:title)} to fix this",
       )
     end
+
+    it "escapes HTML in group_email_credentials group_full_name without double-escaping ampersands" do
+      full_name =
+        %(</a><a href="https://evil.example/fix?x=1&y=2" class="btn btn-primary">R&D & <Support></a><a>)
+      notice =
+        Fabricate(
+          :admin_notice,
+          identifier: "group_email_credentials",
+          details: {
+            group_name: "support",
+            group_full_name: full_name,
+            error: "bad credentials",
+          },
+        )
+
+      fragment = Nokogiri::HTML5.fragment(notice.message)
+
+      expect(fragment.css("a").map { |link| link["href"] }).to eq(["/g/support/manage/email"])
+      expect(fragment.css("a").sole.text).to eq(full_name)
+    end
+
+    it "renders setting markers literally in group_email_credentials group_full_name" do
+      full_name = "{{settings:enable_smtp|Sign in & fix}} {{setting:title}}"
+      notice =
+        Fabricate(
+          :admin_notice,
+          identifier: "group_email_credentials",
+          details: {
+            group_name: "support",
+            group_full_name: full_name,
+            error: "bad credentials",
+          },
+        )
+
+      fragment = Nokogiri::HTML5.fragment(notice.message)
+
+      expect(fragment.css("a").map { |link| link["href"] }).to eq(["/g/support/manage/email"])
+      expect(fragment.css("a").sole.text).to eq(full_name)
+    end
   end
 end

@@ -56,4 +56,32 @@ RSpec.describe ProblemCheck::GroupEmailCredentials do
       end
     end
   end
+
+  describe ".cleanup_trackers" do
+    it "deletes trackers and admin notices when no group has SMTP configured" do
+      tracker =
+        ProblemCheckTracker.create!(identifier: "group_email_credentials", target: smtp_group.name)
+      tracker.problem!(
+        details: {
+          group_name: smtp_group.name,
+          group_full_name: smtp_group.full_name,
+          error: "bad credentials",
+        },
+      )
+      Fabricate(
+        :admin_notice,
+        identifier: "group_email_credentials",
+        details: {
+          target: "deleted_group",
+        },
+      )
+      smtp_group.update!(smtp_enabled: false)
+
+      expect { described_class.cleanup_trackers }.to change {
+        ProblemCheckTracker.where(identifier: "group_email_credentials").count
+      }.from(1).to(0).and change {
+              AdminNotice.problem.where(identifier: "group_email_credentials").count
+            }.from(2).to(0)
+    end
+  end
 end

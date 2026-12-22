@@ -11,6 +11,13 @@ class ProblemCheck::GroupEmailCredentials < ProblemCheck
   self.perform_every = 30.minutes
   self.targets = -> { Group.with_smtp_configured.pluck(:name) }
 
+  def self.cleanup_trackers
+    return super if targets.call.present?
+
+    ProblemCheckTracker.where(identifier:).destroy_all
+    AdminNotice.problem.where(identifier:).delete_all
+  end
+
   def call
     if group = Group.with_smtp_configured.find_by(name: target)
       return no_problem if !SiteSetting.enable_smtp
