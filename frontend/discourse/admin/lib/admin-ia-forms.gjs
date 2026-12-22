@@ -74,6 +74,18 @@ import { adminFeatureTabComponent } from "discourse/lib/admin-feature-tab-compon
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 
+const EMAIL_LOG_FILTERS = [
+  "address",
+  "email_type",
+  "error",
+  "from",
+  "reply_key",
+  "subject",
+  "to",
+  "type",
+  "user",
+];
+
 const watchedWords = (actionKey) => <template>
   <AdminFeatureWatchedWords
     @actionKey={{actionKey}}
@@ -158,8 +170,9 @@ const LinkCard = <template>
   </AdminConfigAreaCard>
 </template>;
 
-// `startsClean`: opening the feature again by a link shows the whole list, as
-// on today's page. The other lists come back filtered as they were left.
+// `clears`: the query params a link to the tab opens without, as on today's
+// page; the others come back as they were left. `shares`: those that follow to
+// the feature's other tabs that share them.
 const ADMIN_IA_FORMS = {
   "debug/debug": {
     component: AdminFeatureDebug,
@@ -167,10 +180,23 @@ const ADMIN_IA_FORMS = {
     isForm: true,
     ownsSettings: true,
   },
-  "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
+  "api-keys/api-keys": {
+    component: AdminFeatureApiKeys,
+    embedsPage: true,
+    clears: [
+      "created_by_id",
+      "created_from",
+      "created_through",
+      "uses_default",
+    ],
+  },
   "backups/backups": { component: backups("backups"), embedsPage: true },
   "backups/logs": { component: backups("logs"), embedsPage: true },
-  "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
+  "badges/badges": {
+    component: AdminFeatureBadges,
+    embedsPage: true,
+    clears: ["filter"],
+  },
   "logo/logo": logo("logo"),
   "logo/mobile": logo("mobile"),
   "logo/email-and-social": logo("email-and-social"),
@@ -183,6 +209,7 @@ const ADMIN_IA_FORMS = {
   "color-palettes/color-palettes": {
     component: AdminFeatureColorPalettes,
     embedsPage: true,
+    clears: ["filter", "type"],
   },
   "composer/form-templates": {
     component: AdminFeatureFormTemplates,
@@ -213,27 +240,27 @@ const ADMIN_IA_FORMS = {
   "email-logs/sent": {
     component: EmailLogsSent,
     embedsPage: true,
-    startsClean: true,
+    clears: EMAIL_LOG_FILTERS,
   },
   "email-logs/skipped": {
     component: EmailLogsSkipped,
     embedsPage: true,
-    startsClean: true,
+    clears: EMAIL_LOG_FILTERS,
   },
   "email-logs/bounced": {
     component: EmailLogsBounced,
     embedsPage: true,
-    startsClean: true,
+    clears: EMAIL_LOG_FILTERS,
   },
   "email-logs/received": {
     component: EmailLogsReceived,
     embedsPage: true,
-    startsClean: true,
+    clears: EMAIL_LOG_FILTERS,
   },
   "email-logs/rejected": {
     component: EmailLogsRejected,
     embedsPage: true,
-    startsClean: true,
+    clears: EMAIL_LOG_FILTERS,
   },
   "email-settings/advanced-test": {
     component: AdminEmailAdvancedTest,
@@ -254,7 +281,7 @@ const ADMIN_IA_FORMS = {
   "email-settings/templates": {
     component: AdminFeatureEmailTemplates,
     embedsPage: true,
-    startsClean: true,
+    clears: ["filter", "overridden"],
   },
   "email-settings/server": {
     component: AdminEmailServerSettings,
@@ -327,6 +354,7 @@ const ADMIN_IA_FORMS = {
   "components/components": {
     component: Components,
     embedsPage: true,
+    clears: ["filter", "status"],
   },
   "themes/themes": {
     component: AdminFeatureThemes,
@@ -346,7 +374,15 @@ const ADMIN_IA_FORMS = {
   "users/all-users": {
     component: AdminFeatureUsers,
     embedsPage: true,
-    startsClean: true,
+    clears: [
+      "account_type",
+      "activation",
+      "asc",
+      "filter",
+      "list",
+      "order",
+      "username",
+    ],
   },
   "user-fields/user-fields": {
     component: AdminFeatureUserFields,
@@ -355,17 +391,18 @@ const ADMIN_IA_FORMS = {
   "updates/upcoming-changes": {
     component: AdminFeatureUpcomingChanges,
     embedsPage: true,
+    clears: ["enabled", "impactRole", "sort", "status", "type"],
   },
   "updates/what-s-new": { component: AdminFeatureWhatsNew, embedsPage: true },
   "plugins/settings": {
     component: AdminFeaturePlugins,
     embedsPage: true,
-    startsClean: true,
+    clears: ["filter"],
   },
   "reports/reports": {
     component: AdminReports,
     embedsPage: true,
-    startsClean: true,
+    clears: ["filter", "group"],
   },
   "problem-checks/problems": {
     component: AdminFeatureProblems,
@@ -392,7 +429,11 @@ const ADMIN_IA_FORMS = {
   ...Object.fromEntries(
     WATCHED_WORD_ACTIONS.map((actionKey) => [
       `watched-words/${actionKey.replace("_", "-")}`,
-      { component: watchedWords(actionKey), embedsPage: true },
+      {
+        component: watchedWords(actionKey),
+        embedsPage: true,
+        shares: ["filter"],
+      },
     ])
   ),
 };
@@ -461,8 +502,26 @@ const linkCard = (heading, { href, description, label }) => ({
   simpleForm: true,
 });
 
-export function clearedParams(names) {
+// The query params a link to the tab opens it without, for the link's query.
+export function clearedParams(item, tab) {
+  const names = adminIaForm(item, tab)?.clears ?? [];
   return Object.fromEntries(names.map((name) => [name, null]));
+}
+
+// The query params a link gives another of the feature's tabs: the ones it
+// opens without, and those both tabs share, as they are now.
+export function tabLinkParams(item, tab, currentTabId, queryParams) {
+  const query = clearedParams(item, tab);
+  const current = item.tabs.find(({ id }) => id === currentTabId);
+  if (current && current !== tab) {
+    const shared = adminIaForm(item, current)?.shares ?? [];
+    for (const name of adminIaForm(item, tab)?.shares ?? []) {
+      if (shared.includes(name)) {
+        query[name] = queryParams?.[name] ?? null;
+      }
+    }
+  }
+  return query;
 }
 
 // The tab renders or replaces today's page, so it has no Manage button and

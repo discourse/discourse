@@ -1,3 +1,5 @@
+import Helper from "@ember/component/helper";
+import { service } from "@ember/service";
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
@@ -5,11 +7,21 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { tabLinkParams } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
+
+class tabQuery extends Helper {
+  @service router;
+
+  compute([item, tab]) {
+    const { params, queryParams } = this.router.currentRoute ?? {};
+    return tabLinkParams(item, tab, params?.tab_id, queryParams);
+  }
+}
 
 // A feature that is one page has no tabs to pick from.
 function singlePage(tabs) {
@@ -91,6 +103,7 @@ const AdminFeatureItemHeader = <template>
             class="admin-feature-item__tab"
             data-tab-id={{tab.id}}
             @i18nLabel={{tab.name}}
+            @query={{tabQuery @item tab}}
             @route="adminFeatures.item.tab"
             @routeParam={{tab.id}}
           />
