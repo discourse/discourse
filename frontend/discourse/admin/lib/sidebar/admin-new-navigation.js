@@ -11,6 +11,7 @@ import {
   loadAdminFeatureData,
   unplacedFeatureLinks,
 } from "discourse/admin/lib/admin-ia-plugin-features";
+import { tabEnabled } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaHiddenItems } from "discourse/admin/lib/admin-ia-sections";
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
@@ -190,28 +191,32 @@ export function moderatorFeatureLinks(router) {
   const moderation = sections.find((s) => s.id === MODERATION_SECTION);
   const skipped = new Set([...MODERATOR_ROOT_ITEMS, ...adminIaHiddenItems()]);
 
-  return [
-    ...(moderation?.items ?? [])
-      .filter((item) => item.moderator)
-      .map((item) => ({ section: moderation, item })),
-    ...moderatorShortcuts(sections),
-  ]
-    .map(({ section, item }) => ({
-      section,
-      item,
-      id: item.canonicalItem ?? item.id,
-    }))
-    .filter(({ id }) => !skipped.has(id))
-    .map(({ section, item, id }) => ({
-      name: `admin_ia_feature_${item.id}`,
-      route: "adminFeatures.item",
-      routeModels: item.shortcut
-        ? featureRouteModels(item.canonicalItem, item.canonicalSection)
-        : featureRouteModels(item.id, section.id),
-      text: localizeAdminIaItem(item).name,
-      icon: item.icon,
-      currentWhen: () => activeItemId(router.currentRoute) === id,
-    }));
+  return (
+    [
+      ...(moderation?.items ?? [])
+        .filter((item) => item.moderator)
+        .map((item) => ({ section: moderation, item })),
+      ...moderatorShortcuts(sections),
+    ]
+      .map(({ section, item }) => ({
+        section,
+        item,
+        id: item.canonicalItem ?? item.id,
+      }))
+      .filter(({ id }) => !skipped.has(id))
+      // Its page isn't there while none of its tabs are
+      .filter(({ item }) => !item.tabs?.length || item.tabs.some(tabEnabled))
+      .map(({ section, item, id }) => ({
+        name: `admin_ia_feature_${item.id}`,
+        route: "adminFeatures.item",
+        routeModels: item.shortcut
+          ? featureRouteModels(item.canonicalItem, item.canonicalSection)
+          : featureRouteModels(item.id, section.id),
+        text: localizeAdminIaItem(item).name,
+        icon: item.icon,
+        currentWhen: () => activeItemId(router.currentRoute) === id,
+      }))
+  );
 }
 
 /**

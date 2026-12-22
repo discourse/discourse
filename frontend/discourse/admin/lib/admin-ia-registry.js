@@ -71,7 +71,7 @@ function withModeratorShortcuts(sections) {
 // Tabs that exist only while a setting is on (`requiresSetting`), like
 // today's sidebar links, or for what the current user is offered
 // (`requiresUser`), like today's buttons.
-function tabEnabled(tab) {
+export function tabEnabled(tab) {
   const owner = getOwnerWithFallback();
   return (
     (!tab.requiresSetting ||

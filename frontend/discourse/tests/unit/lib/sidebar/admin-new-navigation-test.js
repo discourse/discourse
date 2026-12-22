@@ -1,3 +1,5 @@
+import { getOwner } from "@ember/owner";
+import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
   activeItemId,
@@ -32,7 +34,9 @@ function todaysRoot({ moderator = false } = {}) {
 
 const linkNames = (section) => section.links.map((link) => link.name);
 
-module("Unit | Lib | Sidebar | admin new navigation", function () {
+module("Unit | Lib | Sidebar | admin new navigation", function (hooks) {
+  setupTest(hooks);
+
   test("activeSectionId", function (assert) {
     const item = route("adminFeatures.item", {
       section_id: "appearance",
@@ -199,6 +203,30 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       ],
       "shortcuts open the feature's home; the root's Dashboard, Review and Users aren't repeated"
     );
+  });
+
+  test("moderators get no link to a feature whose tabs are all switched off", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "sentiment", name: "Sentiment", icon: "face-smile" },
+      tabs: [
+        {
+          id: "report",
+          route: "adminReports.show",
+          moderator: true,
+          requiresSetting: "enable_form_templates",
+        },
+      ],
+    });
+    const siteSettings = getOwner(this).lookup("service:site-settings");
+    const names = () =>
+      linkNames(featuresSection({ router: {}, moderator: true }));
+
+    siteSettings.enable_form_templates = true;
+    assert.true(names().includes("admin_ia_feature_sentiment"));
+
+    siteSettings.enable_form_templates = false;
+    assert.false(names().includes("admin_ia_feature_sentiment"));
   });
 
   test("a moderator's feature link is lit on its feature's pages", function (assert) {
