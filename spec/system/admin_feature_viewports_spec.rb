@@ -117,6 +117,31 @@ RSpec.describe "Admin feature pages at three viewports" do
     end
   end
 
+  it "keeps a long translated title beside its card's badge, and shortens Home's search" do
+    translate = ->(key, value) do
+      TranslationOverride.upsert!(:en, "admin_js.admin.new_navigation.#{key}", value)
+    end
+    translate.call("registry.items.reports.name", "Telecommunicationsinfrastructuremaintenance")
+    translate.call("home.search", "Search the admin or run an action " * 3)
+    sign_in(admin)
+
+    resize_window(width: 390, height: 844) do
+      {
+        "/admin/features/analytics" => %w[.admin-feature-card__title Telecommunications],
+        "/admin" => [".admin-home__search", "Search the admin"],
+      }.each do |path, (selector, text)|
+        visit(path)
+        expect(page).to have_css(selector, text:)
+
+        content, window =
+          page.evaluate_script(
+            "[document.documentElement.scrollWidth, document.documentElement.clientWidth]",
+          )
+        expect(content).to eq(window)
+      end
+    end
+  end
+
   it "fits long names and URLs at all three sizes" do
     word = "Telecommunicationsinfrastructuremaintenance"
     category = Fabricate(:category, name: "A category for everything that fits nowhere else")
