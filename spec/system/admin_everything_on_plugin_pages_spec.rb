@@ -10,22 +10,28 @@ RSpec.describe "Plugin admin pages with everything on" do
     sign_in(admin)
   end
 
-  # parity: everything-on.plugin-pages.render
-  # AN1: plugin pages that redirect to where their settings live now.
-  REDIRECTED = {
-    "discourse-cakeday" => "/admin/features/anniversaries/cake-day",
-    "discourse-narrative-bot" => "/admin/all-settings?filter=plugin%3Adiscourse-narrative-bot",
-  }
+  # Plugins whose page redirects to the feature or settings that replaced it.
+  let(:moved_plugins) do
+    locations = Discourse.visible_plugins.filter_map { _1.full_admin_route&.dig(:location) }
+    locations.select { AdminRedirects.target_for("/admin/plugins/#{_1}") }
+  end
+
   # Left out of the navigation on purpose (PM post 213): reached only from
   # Advanced › Plugins, so its pages keep their own trail.
   UNFRAMED = %w[automation]
 
-  it "opens every plugin page on its first tab, inside a feature" do
-    REDIRECTED.each do |location, target|
-      visit("/admin/plugins/#{location}")
-      expect(page).to have_current_path(target)
-    end
+  it "opens what replaced a plugin's page" do
+    expect(moved_plugins).to include("discourse-cakeday", "discourse-apple-auth")
 
+    moved_plugins.each do |location|
+      visit("/admin/plugins/#{location}")
+      expect(page).to have_css(".d-page-header__title")
+      expect(page).to have_current_path(AdminRedirects.target_for("/admin/plugins/#{location}"))
+    end
+  end
+
+  # parity: everything-on.plugin-pages.render
+  it "opens every plugin page on its first tab, inside a feature" do
     unframed = []
     # One primary action per view: the tab's, not also the header's.
     two_primaries = []
@@ -33,7 +39,7 @@ RSpec.describe "Plugin admin pages with everything on" do
       Discourse
         .visible_plugins
         .filter_map { |plugin| plugin.full_admin_route&.dig(:location) }
-        .excluding(REDIRECTED.keys)
+        .excluding(moved_plugins)
         .to_h do |location|
           visit("/admin/plugins/#{location}")
           expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
