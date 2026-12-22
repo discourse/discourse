@@ -98,7 +98,8 @@ export function featureRouteModels(itemId, sectionId) {
 
 // A plugin's own settings page (/admin/plugins/<id>/settings) no tab opens
 // belongs to the plugin's feature: its Settings tab, or its first. A plugin
-// with several features gets the first in the section holding most of them.
+// with several features gets the one with a Settings tab, then the first in
+// the section holding most of them.
 function pluginSettingsTab(route, sections) {
   const plugin = route.parent?.params?.plugin_id;
   if (route.name !== "adminPlugins.show.settings" || !plugin) {
@@ -113,9 +114,11 @@ function pluginSettingsTab(route, sections) {
       return tab ? [{ section, item, tab, route }] : [];
     })
   );
+  const settingsTabs = candidates.filter((c) => c.tab.id === "settings");
+  const best = settingsTabs.length ? settingsTabs : candidates;
   const count = (section) =>
     candidates.filter((c) => c.section === section).length;
-  return candidates.toSorted((a, b) => count(b.section) - count(a.section))[0];
+  return best.toSorted((a, b) => count(b.section) - count(a.section))[0];
 }
 
 // The feature tab whose page (or one of its parents) is the given route. A
