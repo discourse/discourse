@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import ScreenedIpAddressForm from "discourse/admin/components/screened-ip-address-form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 module("Integration | Component | ScreenedIpAddressForm", function (hooks) {
   setupRenderingTest(hooks);
@@ -34,5 +35,21 @@ module("Integration | Component | ScreenedIpAddressForm", function (hooks) {
     );
     assert.dom(".ip-address-input").hasValue("", "clears the input");
     assert.dom(".ip-address-input").isFocused("focuses the input again");
+  });
+
+  // parity: logs.screened-ips.allow-admin-option
+  test("offers allowing admins only while their IP allowlist is on", async function (assert) {
+    const actions = async () => {
+      const select = selectKit(".screened-ip-address-form .combo-box");
+      await select.expand();
+      return select.displayedContent().map((action) => action.id);
+    };
+
+    await render(<template><ScreenedIpAddressForm /></template>);
+    assert.deepEqual(await actions(), ["block", "do_nothing"]);
+
+    this.siteSettings.use_admin_ip_allowlist = true;
+    await render(<template><ScreenedIpAddressForm /></template>);
+    assert.deepEqual(await actions(), ["block", "do_nothing", "allow_admin"]);
   });
 });
