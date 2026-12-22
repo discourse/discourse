@@ -67,7 +67,7 @@
   }
 
   .category-input,
-  :where(#reply-control) .user-selector {
+  .user-selector {
     border-right: 1px solid var(--primary-low);
 
     @include viewport.until(sm) {
@@ -82,7 +82,9 @@
 
     @include viewport.until(sm) {
       flex-grow: 0 !important;
+    }
 
+    @include viewport.until(sm) {
       .select-kit {
         .formatted-selection {
           display: none !important;
@@ -129,7 +131,7 @@
 
   .category-input,
   .tags-input,
-  :where(#reply-control) .user-selector {
+  .user-selector {
     margin: 0 !important;
     max-width: unset !important;
     width: 50% !important;
