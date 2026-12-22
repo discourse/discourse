@@ -6,6 +6,7 @@ import {
   settled,
   triggerEvent,
   visit,
+  waitFor,
   waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
@@ -166,6 +167,8 @@ acceptance("List Queries", function (needs) {
   // parity: plugin-data-explorer.browse-queries.import
   test("importing a query opens it", async function (assert) {
     await importFile('{"query":{"id":5,"name":"Imported","sql":"SELECT 1"}}');
+    await waitUntil(() => imported);
+    await settled();
 
     assert.strictEqual(imported.get("query[sql]"), "SELECT 1");
     assert.strictEqual(
@@ -177,12 +180,14 @@ acceptance("List Queries", function (needs) {
   // parity: plugin-data-explorer.browse-queries.import.refused
   test("says what is wrong with a file it can't import", async function (assert) {
     await importFile("not json");
+    await waitFor(".dialog-body");
     assert
       .dom(".dialog-body")
       .hasText(i18n("explorer.import.unparseable_json"));
     await click(".dialog-footer .btn-primary");
 
     await importFile('{"name":"no query"}');
+    await waitFor(".dialog-body");
     assert.dom(".dialog-body").hasText(i18n("explorer.import.wrong_json"));
     assert.strictEqual(imported, null);
   });
