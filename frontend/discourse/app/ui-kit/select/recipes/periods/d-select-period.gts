@@ -117,7 +117,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
 
   /** The picker's texts; the engine's own wording covers the rest. */
   kindTexts: SelectTexts = {
-    ariaLabel: i18n("period_chooser.aria_label"),
+    ariaLabel: i18n("period_chooser.recipe_aria_label"),
     customRangeTitle: i18n("period_chooser.custom_range_title"),
     customRangeApply: i18n("period_chooser.custom_range_apply"),
   };
