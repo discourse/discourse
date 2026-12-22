@@ -172,13 +172,17 @@ class UserAvatarsController < ApplicationController
     unless File.exist? path
       FileUtils.mkdir_p PROXY_PATH
       tmp =
-        FileHelper.download(
-          url,
-          max_file_size: max_file_size,
-          read_timeout: 10,
-          tmp_file_name: filename,
-          follow_redirect: true,
-        )
+        begin
+          FileHelper.download(
+            url,
+            max_file_size: max_file_size,
+            read_timeout: 10,
+            tmp_file_name: filename,
+            follow_redirect: true,
+          )
+        rescue FinalDestination::RequestError
+          nil
+        end
 
       return render_blank if tmp.nil?
 
