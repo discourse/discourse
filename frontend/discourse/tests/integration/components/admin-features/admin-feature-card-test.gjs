@@ -100,6 +100,33 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       .exists("its arrow says it leaves the admin");
   });
 
+  test("has no arrow when the first tab shows a card for that page in the admin", async function (assert) {
+    const item = {
+      id: "example-feature",
+      name: "Example",
+      icon: "gear",
+      tabs: [
+        {
+          id: "example",
+          name: "Example",
+          href: "/example",
+          linkCard: { href: "/example", label: "admin.example" },
+        },
+      ],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureCard @item={{item}} @sectionId="appearance" />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-card__link")
+      .hasAttribute("href", "/admin/features/appearance/example-feature");
+    assert.dom(".admin-feature-card__shortcut").doesNotExist();
+  });
+
   test("the AI badge marks AI features outside the AI page", async function (assert) {
     const item = {
       id: "posts-triage",

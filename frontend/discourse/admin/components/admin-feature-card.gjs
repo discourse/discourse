@@ -83,7 +83,11 @@ export default class AdminFeatureCard extends Component {
 
   get leavesAdmin() {
     const { item } = this.args;
-    return !item.shortcut && !item.sectionCard && leavesAdmin(firstTab(item));
+    if (item.shortcut || item.sectionCard) {
+      return false;
+    }
+    const tab = firstTab(item);
+    return opensElsewhere(item, tab) && leavesAdmin(tab);
   }
 
   get tabs() {

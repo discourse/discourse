@@ -287,6 +287,13 @@
   align-items: center;
   gap: 0.5em;
 
+  // The header spaces its buttons with this margin until it stacks them
+  .d-page-header__actions & {
+    @media (width > 700px) {
+      margin-left: var(--space-2);
+    }
+  }
+
   &__state,
   &__setup {
     font-size: var(--font-down-1);
