@@ -3278,6 +3278,8 @@ en:
       confirm_title: Continue to %{site_name}
       logging_in_as: Logging in as %{email}
       confirm_button: Finish Login
+      password_removal_explanation: "An earlier signup for your email address included a password but was never activated. To protect your account, continuing will remove that password so nobody else can use it. You can keep signing in by email."
+      confirm_password_removal: "Continue without this password"
 
     code_login:
       login_title: "Log in with a code"

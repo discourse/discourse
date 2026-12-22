@@ -185,8 +185,8 @@ module Discourse
     config.middleware.use Middleware::CrawlerHooks
 
     require "content_security_policy/middleware"
-    config.middleware.swap ActionDispatch::ContentSecurityPolicy::Middleware,
-                           ContentSecurityPolicy::Middleware
+    config.middleware.delete ActionDispatch::ContentSecurityPolicy::Middleware
+    config.middleware.insert_after Rack::Head, ContentSecurityPolicy::Middleware
 
     require "middleware/csp_script_nonce_injector"
     config.middleware.insert_after(ActionDispatch::Flash, Middleware::CspScriptNonceInjector)
