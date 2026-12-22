@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "AI Composer helper" do
+  with_select_controls(false)
+
   fab!(:user) { Fabricate(:admin, refresh_auto_groups: true) }
   fab!(:fake_model)
   fab!(:non_member_group, :group)
@@ -385,6 +387,7 @@ RSpec.describe "AI Composer helper" do
 
       tag_chooser.expand
       tag_chooser.select_row_by_value("ai-tag-suggest")
+      expect(page).to have_css(".mini-tag-chooser .select-kit-row[data-value='ai-tag-exit']")
       tag_chooser.select_row_by_name(cloud.name)
 
       expect(page).to have_css(".mini-tag-chooser .formatted-selection", text: cloud.name)

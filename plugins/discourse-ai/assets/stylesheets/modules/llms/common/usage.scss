@@ -40,6 +40,19 @@
     margin-bottom: 2em;
   }
 
+  // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
+  // The legacy select sits inline at the width of its value; the new one needs the row laid out.
+  &__filters-row:has(.d-select) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    .d-select {
+      flex: 1 1 8em;
+      max-width: 16em;
+    }
+  }
+
   &__filters-period {
     display: flex;
     align-items: center;
