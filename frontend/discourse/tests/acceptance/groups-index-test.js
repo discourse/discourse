@@ -47,7 +47,7 @@ acceptance("Groups with the new select controls", function (needs) {
     });
   });
 
-  test("the group type filter is a static select named by its purpose", async function (assert) {
+  test("the group type filter is a static select named by its purpose that filters the list, and clearing it removes the filter", async function (assert) {
     await visit("/g");
 
     assert.dom(TYPE).doesNotHaveClass("--typeahead");
@@ -61,11 +61,8 @@ acceptance("Groups with the new select controls", function (needs) {
       type.option("public").label,
       i18n("groups.index.public_groups")
     );
-  });
 
-  test("picking a type filters the list, and clearing it removes the filter", async function (assert) {
-    await visit("/g");
-    await dSelect(TYPE).select("public");
+    await type.select("public");
 
     assert.true(currentURL().includes("type=public"), "filters by the type");
 

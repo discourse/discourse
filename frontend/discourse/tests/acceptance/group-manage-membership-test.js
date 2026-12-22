@@ -483,7 +483,7 @@ acceptance(
 
     needs.hooks.beforeEach(() => (savedGroup = null));
 
-    test("adds typed email domains, named by their label", async function (assert) {
+    test("adds typed email domains, named by their label, keeps removed ones listed and refuses the separator", async function (assert) {
       await visit("/g/alternative-group/manage/membership");
 
       const domains = dSelect(".group-form-automatic-membership-automatic");
@@ -497,6 +497,24 @@ acceptance(
       await domains.select("foo.com");
       await domains.search("@harness.io");
       await domains.select("@harness.io");
+      await domains.search("bar.com");
+      await domains.select("bar.com");
+      await domains.remove("bar.com");
+      await domains.open();
+      assert.false(
+        domains.option("bar.com").selected,
+        "a removed domain stays listed, to pick again"
+      );
+
+      await domains.search("a.com|b.com");
+      assert
+        .dSelect(domains)
+        .hasOptions([], "a domain holding the separator can't be added")
+        .hasMessage(
+          "empty",
+          i18n("admin.groups.manage.membership.email_domains.not_allowed")
+        );
+      await domains.close();
       await click(".group-manage-save");
 
       assert
@@ -506,58 +524,6 @@ acceptance(
         savedGroup.automatic_membership_email_domains,
         "foo.com|@harness.io"
       );
-    });
-
-    test("keeps a removed email domain listed, to pick again", async function (assert) {
-      await visit("/g/alternative-group/manage/membership");
-
-      const domains = dSelect(".group-form-automatic-membership-automatic");
-      await domains.search("foo.com");
-      await domains.select("foo.com");
-      await domains.remove("foo.com");
-      await domains.open();
-
-      assert.false(domains.option("foo.com").selected);
-    });
-
-    test("refuses an email domain holding the separator", async function (assert) {
-      await visit("/g/alternative-group/manage/membership");
-
-      const domains = dSelect(".group-form-automatic-membership-automatic");
-      await domains.search("a.com|b.com");
-
-      assert
-        .dSelect(domains)
-        .hasOptions([], "nothing to add")
-        .hasMessage(
-          "empty",
-          i18n("admin.groups.manage.membership.email_domains.not_allowed")
-        );
-    });
-
-    test("the visibility and trust levels are static selects named by their labels", async function (assert) {
-      await visit("/g/alternative-group/manage/membership");
-
-      for (const [selector, key] of [
-        [
-          ".groups-form-visibility-level",
-          "admin.groups.manage.interaction.visibility_levels.title",
-        ],
-        [
-          ".groups-form-members-visibility-level",
-          "admin.groups.manage.interaction.members_visibility_levels.title",
-        ],
-        [
-          ".groups-form-grant-trust-level",
-          "admin.groups.manage.membership.trust_levels_title",
-        ],
-      ]) {
-        assert.dom(selector).doesNotHaveClass("--typeahead");
-        const labelId = document
-          .querySelector(selector)
-          .getAttribute("aria-labelledby");
-        assert.dom(`#${labelId}`).hasText(i18n(key));
-      }
     });
 
     test("the join method constrains the group's visibility options", async function (assert) {
@@ -581,8 +547,29 @@ acceptance(
         .hasOption(2, "members-only visibility returns for invite-only groups");
     });
 
-    test("picked visibility and trust levels are saved and can't be emptied", async function (assert) {
+    test("the visibility and trust levels are static selects named by their labels, save the picked levels and can't be emptied", async function (assert) {
       await visit("/g/alternative-group/manage/membership");
+      for (const [selector, key] of [
+        [
+          ".groups-form-visibility-level",
+          "admin.groups.manage.interaction.visibility_levels.title",
+        ],
+        [
+          ".groups-form-members-visibility-level",
+          "admin.groups.manage.interaction.members_visibility_levels.title",
+        ],
+        [
+          ".groups-form-grant-trust-level",
+          "admin.groups.manage.membership.trust_levels_title",
+        ],
+      ]) {
+        assert.dom(selector).doesNotHaveClass("--typeahead");
+        const labelId = document
+          .querySelector(selector)
+          .getAttribute("aria-labelledby");
+        assert.dom(`#${labelId}`).hasText(i18n(key));
+      }
+
       await click(".group-form-invite-only");
 
       await dSelect(".groups-form-visibility-level").select(2);
