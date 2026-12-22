@@ -35,9 +35,7 @@ const OTHER_LISTS = [
 
 // One list, from the tab's query params when it opens.
 class UsersListInTab extends Component {
-  usersList = new UsersList(getOwner(this), {
-    onChangeQueryParams: this.args.onChangeQueryParams,
-  });
+  usersList = new UsersList(getOwner(this));
 
   constructor() {
     super(...arguments);
@@ -136,11 +134,7 @@ export default class AdminFeatureUsers extends Component {
         </div>
       </div>
       {{#each (array this.list) key="@identity" as |list|}}
-        <UsersListInTab
-          @list={{list}}
-          @onChangeQueryParams={{@onChangeQueryParams}}
-          @queryParams={{@queryParams}}
-        />
+        <UsersListInTab @list={{list}} @queryParams={{@queryParams}} />
       {{/each}}
     </div>
   </template>

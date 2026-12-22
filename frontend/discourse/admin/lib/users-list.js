@@ -61,20 +61,14 @@ export default class UsersList {
 
   #results = trackedArray();
   #canLoadMore = true;
-  #onChangeQueryParams;
 
   @tracked _showEmails = false;
 
   /**
    * @param {object} owner
-   * @param {object} [options]
-   * @param {(params: object) => void} [options.onChangeQueryParams] - Writes
-   *   the sort order and filters to the URL's query params; without it they
-   *   are replaced in today's page URL.
    */
-  constructor(owner, { onChangeQueryParams } = {}) {
+  constructor(owner) {
     setOwner(this, owner);
-    this.#onChangeQueryParams = onChangeQueryParams;
   }
 
   get users() {
@@ -385,14 +379,10 @@ export default class UsersList {
     });
   }
 
+  // Replaced in the URL, as DFilterControls does with the search and dropdown:
+  // a transition would leave out what only the URL has.
   #changeQueryParams(params) {
-    if (this.#onChangeQueryParams) {
-      this.#onChangeQueryParams(params);
-    } else {
-      DiscourseURL.replaceState(
-        applyQueryParams(this.router.currentURL, params)
-      );
-    }
+    DiscourseURL.replaceState(applyQueryParams(this.router.currentURL, params));
   }
 
   #openBulkActionConfirmation({ canBeActioned, emptyMessageKey, modal }) {

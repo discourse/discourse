@@ -1,4 +1,4 @@
-import { click, currentURL, select, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -117,6 +117,37 @@ acceptance("Admin - All users tab, new navigation on", function (needs) {
     );
     assert.true(currentURL().includes("list=new"), "the list stays");
     assert.true(currentURL().includes("order=username"), "the order is kept");
+  });
+
+  test("sorting keeps the typed search", async function (assert) {
+    await visit(TAB_URL);
+    await fillIn(".d-filter-controls__input", "sam,bob");
+    await click(
+      ".users-list .directory-table__column-header--username.sortable"
+    );
+
+    assert.strictEqual(requests.at(-1).filter, "sam,bob");
+    assert.dom(".d-filter-controls__input").hasValue("sam,bob");
+    assert.true(currentURL().includes("filter=sam"), "in the URL");
+    assert.true(currentURL().includes("order=username"), "next to the order");
+
+    await select(".admin-feature-users__list", "staff");
+    assert.strictEqual(
+      currentURL(),
+      `${TAB_URL}?list=staff`,
+      "another list starts unfiltered"
+    );
+    assert.dom(".d-filter-controls__input").hasNoValue();
+  });
+
+  test("resetting the filters clears a search from an old link", async function (assert) {
+    await visit(
+      "/admin/users/list/new?username=sam&activation=not_activated&order=username"
+    );
+    await click(".d-filter-controls__reset");
+
+    assert.strictEqual(currentURL(), `${TAB_URL}?list=new&order=username`);
+    assert.dom(".d-filter-controls__input").hasNoValue();
   });
 
   test("today's list URLs open the tab with their list and search", async function (assert) {
