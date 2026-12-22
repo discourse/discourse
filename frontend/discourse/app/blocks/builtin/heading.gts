@@ -62,7 +62,6 @@ interface HeadingSignature {
           ])
         ),
         label: i18n("blocks.builtin.heading.level"),
-        helpText: i18n("blocks.builtin.heading.level_help"),
       },
     },
     align: {

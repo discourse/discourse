@@ -153,7 +153,7 @@ describe "Edit wireframe images" do
     image_editor.show_placement_fields
     screenshot_marker(label: "wireframe-inspector-feedback-placement", only: :desktop)
     image_editor.select_heading
-    expect(image_editor).to have_inspector_field("Size")
+    expect(image_editor).to have_inspector_field("Level")
     screenshot_marker(label: "wireframe-inspector-feedback-heading", only: :desktop)
     image_editor.select_paragraph
     expect(image_editor).to have_inspector_field("Text")

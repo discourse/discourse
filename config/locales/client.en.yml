@@ -142,9 +142,8 @@ en:
         heading:
           text: "Text"
           icon: "Icon"
-          level: "Size"
+          level: "Level"
           level_option: "H%{level}"
-          level_help: "Sets the heading level from H1 (largest) to H6 (smallest)."
           align: "Alignment"
         paragraph:
           text: "Text"
