@@ -50,8 +50,6 @@ module DiscourseChatIntegration
       end
     end
 
-<<<<<<< refs/backport/target
-=======
     def self.display_tag_names(topic)
       return "" if !topic.is_a?(Topic) || !Manager.guardian.can_see_tags?(topic)
 
@@ -81,7 +79,6 @@ module DiscourseChatIntegration
       changes.transform_values { |list| list.filter_map { |name| visible[name.downcase] } }
     end
 
->>>>>>> refs/backport/source
     def self.setup(provider_klass, current_user, provider_site_settings)
       if provider_klass.respond_to?(:setup)
         provider_klass.setup(current_user, provider_site_settings)

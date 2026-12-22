@@ -581,8 +581,6 @@ RSpec.describe ReviewablesController do
     end
 
     describe "#show" do
-<<<<<<< refs/backport/target
-=======
       context "with category moderator tag visibility" do
         fab!(:category)
         fab!(:mod_group, :group)
@@ -656,60 +654,6 @@ RSpec.describe ReviewablesController do
         end
       end
 
-      context "when dsa_reporting_enabled is enabled" do
-        fab!(:reviewable, :reviewable_flagged_post)
-        fab!(:statement) { Fabricate(:dsa_statement_of_record, reviewable_id: reviewable.id) }
-
-        before do
-          sign_in(Fabricate(:moderator))
-          enable_dsa_reporting(
-            community_rules: [
-              { ground: "Terms, section 3", explanation: "Personal attacks are prohibited." },
-            ],
-          )
-        end
-
-        it "includes pending statement IDs and shared classification options for a flagged post" do
-          get "/review/#{reviewable.id}.json"
-
-          expect(response.parsed_body["reviewable"]["dsa_classification"]).to eq(
-            "statement_ids" => [statement.id],
-          )
-
-          options = response.parsed_body["extras"]["dsa_classification"]
-          expect(options["community_rules"]).to eq(
-            [
-              {
-                "id" => DsaStatementOfRecord.community_rules.first["id"],
-                "ground" => "Terms, section 3",
-                "explanation" => "Personal attacks are prohibited.",
-              },
-            ],
-          )
-          expect(options["categories"]).to include(
-            "id" => "STATEMENT_CATEGORY_ILLEGAL_OR_HARMFUL_SPEECH",
-            "name" => "Illegal or harmful speech",
-          )
-        end
-
-        it "omits classification for an existing site without community rules" do
-          SiteSetting.stubs(:dsa_community_rules).returns("[]")
-
-          get "/review/#{reviewable.id}.json"
-
-          expect(response.parsed_body["reviewable"]).not_to have_key("dsa_classification")
-        end
-
-        it "omits classification when dsa_reporting_enabled is disabled" do
-          SiteSetting.dsa_reporting_enabled = false
-
-          get "/review/#{reviewable.id}.json"
-
-          expect(response.parsed_body["reviewable"]).not_to have_key("dsa_classification")
-        end
-      end
-
->>>>>>> refs/backport/source
       context "with basics" do
         fab!(:reviewable)
         before { sign_in(Fabricate(:moderator)) }
