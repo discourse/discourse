@@ -14,6 +14,10 @@ describe "Admin feature lists with long names" do
       "/admin/features/members/badges/badges" => ".admin-badge-list-item",
       "/admin/features/appearance/branding/color-palettes" => ".color-palette__details",
       "/admin/recent-changes" => ".admin-recent-changes__values",
+      "/admin/history" => ".admin-history__clear",
+      # Its settings' descriptions have long URLs.
+      "/admin/features/login-and-authentication/social-login/google" =>
+        ".admin-settings-form .form-kit__container-description",
     }
   end
 

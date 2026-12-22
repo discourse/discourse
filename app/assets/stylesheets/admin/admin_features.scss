@@ -594,8 +594,10 @@
     align-items: center;
   }
 
+  // Shrinks, so the button beside it stays on a phone's screen
   &__filter {
     margin: 0;
+    min-width: 0;
     max-width: 24em;
   }
 
@@ -798,6 +800,11 @@
     align-self: flex-start;
     color: var(--primary-medium);
     font-size: var(--font-down-1);
+  }
+
+  // Descriptions with a URL
+  .form-kit__container-description {
+    overflow-wrap: anywhere;
   }
 
   .form-kit__field.--not-in-effect {
