@@ -71,4 +71,22 @@ module("Integration | Component | IpLookup", function (hooks) {
     await confirm.firstCall.args[0].didConfirm();
     assert.verifySteps(["all but 3"]);
   });
+
+  // parity: users.show.ip-lookup.copy
+  test("copies what it found", async function (assert) {
+    const copy = sinon.stub(navigator.clipboard, "writeText").resolves();
+
+    await render(
+      <template><IpLookup @ip="192.0.2.7" @userId={{3}} /></template>
+    );
+    await click(".btn");
+    await click(".location-box__controls .btn");
+
+    assert.deepEqual(copy.firstCall.args[0].split("\n"), [
+      "IP: 192.0.2.7",
+      `${i18n("ip_lookup.hostname")}: host-192.0.2.7`,
+      `${i18n("ip_lookup.location")}: Lyon, France`,
+      `${i18n("ip_lookup.organisation")}: Example Telecom`,
+    ]);
+  });
 });

@@ -65,4 +65,25 @@ acceptance("Admin - Login and authentication - Discourse ID", function (needs) {
 
     assert.dom(".discourse-id-footer .btn").isDisabled();
   });
+
+  // parity: login.discourse-id.refused
+  test("a refused change says why and flips the toggle back", async function (assert) {
+    stubShow();
+    const refuse = () => response(422, { errors: ["Not on this site"] });
+    pretender.put(`${PATH}/settings`, refuse);
+    pretender.post(`${PATH}/regenerate`, refuse);
+    const toggle = ".discourse-id-header .d-toggle-switch__checkbox";
+
+    await visit(PATH);
+    await click(toggle);
+    assert.dom(".dialog-body").includesText("Not on this site");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(toggle).hasAria("checked", "false");
+
+    await click(".discourse-id-footer .btn");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".dialog-body").includesText("Not on this site");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".discourse-id-footer .btn").isEnabled();
+  });
 });
