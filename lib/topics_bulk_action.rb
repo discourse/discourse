@@ -407,7 +407,13 @@ class TopicsBulkAction
           tag_names,
           restricted_to: restricted_category_ids_for(tag_names),
         )
-      if topic.category && not_allowed.present?
+      visible_not_allowed =
+        if not_allowed.present?
+          DiscourseTagging.visible_tags(guardian).where(name: not_allowed).pluck(:name)
+        else
+          []
+        end
+      if topic.category && not_allowed.present? && visible_not_allowed.size == not_allowed.size
         @restricted_tag_errors[[topic.category_id, not_allowed.sort]] += 1
       else
         topic.errors.full_messages.each { |msg| @errors[msg] += 1 }

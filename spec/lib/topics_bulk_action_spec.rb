@@ -1017,6 +1017,35 @@ RSpec.describe TopicsBulkAction do
         expect(topic_ids).to eq([])
         expect(topic.reload.tags).to contain_exactly(tag1, tag2)
       end
+
+      it "preserves existing hidden tags on append and blocks inaccessible tag synonyms" do
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        secret_cat_tag = Fabricate(:tag, name: "bulk-secret-cat")
+        secret_cat_syn = Fabricate(:tag, name: "bulk-secret-cat-alias", target_tag: secret_cat_tag)
+        CategoryTag.create!(category: private_category, tag: secret_cat_tag)
+        topic.tags = [tag1, restricted_tag]
+
+        action =
+          TopicsBulkAction.new(
+            topic.user,
+            [topic.id],
+            type: "append_tags",
+            tag_ids: [secret_cat_syn.id],
+          )
+        expect(action.perform!).to eq([])
+        expect(action.tag_category_errors).to be_empty
+        expect(action.errors.keys.join).not_to include(secret_cat_tag.name, secret_cat_syn.name)
+
+        expect(
+          TopicsBulkAction.new(
+            topic.user,
+            [topic.id],
+            type: "append_tags",
+            tag_ids: [tag3.id],
+          ).perform!,
+        ).to eq([topic.id])
+        expect(topic.reload.tags).to contain_exactly(tag1, restricted_tag, tag3)
+      end
     end
 
     context "when the user can't edit the topic" do
