@@ -6,6 +6,7 @@ import {
   render,
   select,
   settled,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
@@ -175,6 +176,33 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     await settled();
 
     assert.dom(".admin-load-error").doesNotExist();
+    assert.dom("[data-name='allow_restore']").exists();
+  });
+
+  test("loads another tab's settings when it moves before a tab's are there", async function (assert) {
+    const withSetting = (name) =>
+      response({
+        site_settings: SETTINGS.filter(({ setting }) => setting === name),
+      });
+    let answer;
+    pretender.get(
+      "/admin/config/site_settings.json",
+      () => new Promise((resolve) => (answer = resolve))
+    );
+    const names = tracked(["max_likes_per_day"]);
+    const rendered = render(
+      <template><AdminSettingsForm @names={{names.value}} /></template>
+    );
+    await waitUntil(() => answer);
+
+    pretender.get("/admin/config/site_settings.json", () =>
+      withSetting("allow_restore")
+    );
+    names.value = ["allow_restore"];
+    answer(withSetting("max_likes_per_day"));
+    await rendered;
+    await settled();
+
     assert.dom("[data-name='allow_restore']").exists();
   });
 
