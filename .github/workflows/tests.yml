@@ -319,7 +319,13 @@ jobs:
 
       - name: Pull compatible versions of plugins
         if: (matrix.target == 'official-plugins' || matrix.target == 'plugins') && (github.ref_name != 'main' && github.base_ref != 'main')
-        run: LOAD_PLUGINS=0 bin/rake plugin:pull_compatible_all
+        run: |
+          LOAD_PLUGINS=0 bin/rake plugin:pull_compatible_all
+          # Later Category Experts commits depend on a newer core search API.
+          plugin=plugins/discourse-category-experts
+          revision=0467de6bcd70a3346cb4975293792fc28d2136df
+          git -C "$plugin" fetch --depth=1 origin "$revision"
+          git -C "$plugin" checkout --detach "$revision"
 
       # Plugins with a Gemfile get their gems installed into vendor/plugin-gems
       # at the first boot. Unlike vendor/bundle, the image doesn't have them.
