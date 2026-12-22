@@ -592,7 +592,12 @@
 .admin-feature-page-stats {
   // Holds the row's place, so the cards don't jump when it arrives.
   &.--loading {
-    min-height: 7rem;
+    min-height: 7.875rem;
+
+    // The tiles take two rows here
+    @include viewport.until(sm) {
+      min-height: 14.375rem;
+    }
   }
 
   .d-stat-tiles {
