@@ -633,15 +633,12 @@ module PrettyText
     uri = UrlHelper.relaxed_parse(iframe["src"].to_s)
     return nil if uri.nil? || uri.host&.downcase != VIMEO_PLAYER_HOST
 
-    video_id = VIMEO_PLAYER_PATH.match(uri.path.to_s)&.[](:id)
+    video_id = uri.path.to_s[VIMEO_PLAYER_PATH, :id]
     return nil if video_id.nil?
 
-    unlisted_hash = vimeo_unlisted_hash(uri.query)
-    if unlisted_hash
-      "https://vimeo.com/#{video_id}/#{unlisted_hash}"
-    else
-      "https://vimeo.com/#{video_id}"
-    end
+    ["https://vimeo.com", video_id, vimeo_unlisted_hash(uri.query)].compact.join("/")
+  rescue ArgumentError, URI::Error, Addressable::URI::InvalidURIError
+    nil
   end
 
   def self.vimeo_unlisted_hash(query)
