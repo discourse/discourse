@@ -909,6 +909,14 @@ module DiscourseTagging
     visible_tags(guardian).where(id: ids).pluck(:id).to_set
   end
 
+  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
+    filter_visible(Tag, guardian)
+      .where_name(tag_names)
+      .pluck(:id, :target_tag_id)
+      .map { |id, target_tag_id| target_tag_id || id }
+      .uniq
+  end
+
   def self.filter_visible_in_accessible_categories(query, guardian = nil, category_ids: nil)
     guardian ||= Guardian.new
     return query if guardian.is_admin?
