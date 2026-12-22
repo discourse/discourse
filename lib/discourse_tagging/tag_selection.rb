@@ -48,8 +48,8 @@ module DiscourseTagging
           kept_proposed = input_names.select { |name| current_names.include?(name) } - names
           names += kept_proposed if kept_proposed.present?
           synonyms =
-            Tag
-              .where_name(names)
+            DiscourseTagging
+              .filter_visible(Tag.where_name(names), guardian)
               .where.not(target_tag_id: nil)
               .includes(:target_tag)
               .index_by(&:name)
@@ -177,9 +177,18 @@ module DiscourseTagging
       )
     end
 
+    def invisible_current_names
+      return [] if current_names.empty? || guardian.is_admin?
+
+      @invisible_current_names ||=
+        Tag
+          .where(name: current_names)
+          .where.not(id: DiscourseTagging.visible_tags(guardian).select(:id))
+          .pluck(:name)
+    end
+
     def selected_names
-      @selected_names ||=
-        submitted_tag_names | (@append ? current_names : current_names & hidden_names)
+      @selected_names ||= submitted_tag_names | (@append ? current_names : invisible_current_names)
     end
 
     def existing_tags
