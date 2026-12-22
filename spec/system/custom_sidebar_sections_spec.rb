@@ -1092,29 +1092,6 @@ describe "Custom sidebar sections" do
       expect(section_modal).to have_translation_row("en", "ガイド v2")
       expect(section_modal).to have_no_translation_row("en", "Guide")
     end
-
-    it "does not allow duplicate section title translation locales" do
-      SiteSetting.content_localization_enabled = true
-      SiteSetting.default_locale = "en"
-      SiteSetting.content_localization_supported_locales = "en|zh_CN|ja"
-      sidebar_section =
-        Fabricate(:sidebar_section, title: "Public section", public: true, locale: "en")
-      sidebar_url = Fabricate(:sidebar_url, name: "Sidebar Tags", value: "/tags", locale: "en")
-      Fabricate(:sidebar_section_link, sidebar_section:, linkable: sidebar_url)
-
-      sign_in admin
-      visit("/latest")
-
-      sidebar.edit_custom_section("Public section")
-      section_modal.open_translations
-      section_modal.add_language("zh_CN")
-      section_modal.add_language("ja")
-
-      expect(section_modal).to have_translation_languages(2)
-      expect(section_modal).to have_disabled_translation_locale("zh_CN", "ja")
-      expect(section_modal).to have_disabled_translation_locale("ja", "zh_CN")
-      expect(section_modal).to have_no_add_language
-    end
   end
 
   it "displays warning when public section is marked as private" do

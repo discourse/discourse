@@ -904,7 +904,7 @@ acceptance(
       );
     }
 
-    test("filters the list by the tags that are selected or not", async function (assert) {
+    test("filters the list by the tags that are selected or not, and keeps the filter on Backspace", async function (assert) {
       await openTagsModal();
 
       assert
@@ -923,6 +923,10 @@ acceptance(
 
       assert.strictEqual(tagRequests.at(-1).only_tags, "tag1,tag2");
 
+      await focus(dSelect(FILTER).root());
+      await triggerKeyEvent(dSelect(FILTER).root(), "keydown", "Backspace");
+      assert.dSelect(FILTER).hasValue("selected", "Backspace keeps the filter");
+
       await dSelect(FILTER).select("unselected");
 
       assert.strictEqual(tagRequests.at(-1).exclude_tags, "tag1,tag2");
@@ -930,15 +934,6 @@ acceptance(
       await dSelect(FILTER).select("all");
 
       assert.deepEqual(tagRequests.at(-1), {}, "every tag is listed again");
-    });
-
-    test("keeps the filter when Backspace is pressed on it", async function (assert) {
-      await openTagsModal();
-      await dSelect(FILTER).select("selected");
-      await focus(dSelect(FILTER).root());
-      await triggerKeyEvent(dSelect(FILTER).root(), "keydown", "Backspace");
-
-      assert.dSelect(FILTER).hasValue("selected");
     });
   }
 );

@@ -366,6 +366,9 @@ module(
 
       await dSelect(french).open();
       assert.dSelect(french).hasDisabledOption("ja").hasNoOption("en");
+      assert
+        .dom(".sidebar-section-translations__add-language")
+        .doesNotExist("every language is used");
     });
   }
 );
