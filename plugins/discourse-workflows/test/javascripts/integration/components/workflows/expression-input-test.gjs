@@ -163,6 +163,24 @@ module(
       assert.dom(`${PICKER} .d-select.--list`).doesNotExist();
     });
 
+    test("leaves focus in the editor when a reference has no properties, without new select controls", async function (assert) {
+      const session = postSession();
+      const field = { value: "={{ $json.missing.deep }}", set() {} };
+      await render(
+        <template>
+          <ExpressionInput @field={{field}} @session={{session}} />
+          <DMenus />
+        </template>
+      );
+      await waitFor(".cm-wf-reference-pill");
+      await click(".cm-wf-reference-pill");
+      await triggerKeyEvent(".cm-content", "keydown", "Enter");
+      await waitFor(`${PICKER}__unavailable`);
+      await settled();
+
+      assert.dom(".cm-content").isFocused();
+    });
+
     test("is named by its field's label, and says Enter opens a reference's properties", async function (assert) {
       await renderField(this);
 
@@ -183,23 +201,6 @@ module(
       assert.dom(PICKER).doesNotExist();
       assert.dom(".cm-content").isFocused();
       assert.dom(".cm-wf-reference-pill").hasClass("--selected");
-    });
-
-    test("leaves focus in the editor when a reference has no properties, without new select controls", async function (assert) {
-      const session = postSession();
-      const field = { value: "={{ $json.post.raw.size }}", set() {} };
-      await render(
-        <template>
-          <ExpressionInput @field={{field}} @session={{session}} />
-          <DMenus />
-        </template>
-      );
-      await waitFor(".cm-wf-reference-pill");
-      await click(".cm-wf-reference-pill");
-      await triggerKeyEvent(".cm-content", "keydown", "Enter");
-      await waitFor(`${PICKER}__unavailable`);
-
-      assert.dom(".cm-content").isFocused();
     });
 
     module("with new select controls", function (flagHooks) {
