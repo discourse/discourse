@@ -285,15 +285,7 @@ class PostRevisor
       categories = Category.all
       unless group_id == Group::AUTO_GROUPS[:admins] &&
                !SiteSetting.suppress_secured_categories_from_admin
-        categories =
-          Category.where(read_restricted: false).or(
-            Category.where(
-              id:
-                CategoryGroup.where(
-                  group_id: group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
-                ).select(:category_id),
-            ),
-          )
+        categories = Category.readable_by_groups(group_ids)
       end
       { group_ids:, category_ids: categories.select(:id) }
     end

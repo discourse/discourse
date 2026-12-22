@@ -19,6 +19,109 @@ describe Chat::MessageSerializer do
     end
   end
 
+<<<<<<< refs/backport/target
+=======
+  describe "#blocks" do
+    it "serializes confirmation cards and scopes hashtags to the destination channel audience" do
+      private_category = Fabricate(:private_category, group: Group[:staff])
+      staff_channel = Fabricate(:category_channel, chatable: private_category)
+      staff_message =
+        Fabricate(
+          :chat_message,
+          chat_channel: staff_channel,
+          user: Fabricate(:admin),
+          blocks: [
+            {
+              type: "confirmation",
+              title: "Editing category: ##{private_category.slug_ref}::category",
+              description_label: "Duration:",
+              question: "Change ##{private_category.slug_ref}::category?",
+              parameters: [{ label: "name", value: "<new name>" }],
+              elements: [{ type: "button", text: { type: "plain_text", text: "Yes" } }],
+            },
+          ],
+        )
+
+      card = described_class.new(staff_message, scope: guardian, root: nil).as_json[:blocks].first
+
+      title = Nokogiri::HTML5.fragment(card[:cooked_title])
+      expect(title.at_css("a.hashtag-cooked")["data-id"]).to eq(private_category.id.to_s)
+      expect(card[:description_label]).to eq("Duration:")
+      expect(card[:parameters]).to eq([{ "label" => "name", "value" => "<new name>" }])
+      question = Nokogiri::HTML5.fragment(card[:cooked_question])
+      expect(question.at_css("a.hashtag-cooked")["data-id"]).to eq(private_category.id.to_s)
+
+      staff_message.blocks.first["status"] = "Approved by @#{staff_message.user.username}."
+      staff_message.blocks.first["elements"] = []
+      staff_message.save!
+      resolved =
+        Chat::MessageSerializer.new(staff_message, scope: guardian, root: false).as_json[
+          :blocks
+        ].first
+
+      expect(resolved[:elements]).to be_empty
+      status = Nokogiri::HTML5.fragment(resolved[:cooked_status])
+      expect(status.at_css("a.mention").text).to eq("@#{staff_message.user.username}")
+
+      message_1.update!(
+        user: staff_message.user,
+        blocks: [
+          {
+            type: "confirmation",
+            title: "Editing category: ##{private_category.slug_ref}::category",
+            question: "Change ##{private_category.slug_ref}::category?",
+            parameters: [],
+            elements: [],
+          },
+        ],
+      )
+      public_card = serializer.as_json[:blocks].first
+
+      expect(
+        Nokogiri::HTML5.fragment(public_card[:cooked_title]).at_css("a.hashtag-cooked"),
+      ).to be_nil
+      expect(
+        Nokogiri::HTML5.fragment(public_card[:cooked_question]).at_css("a.hashtag-cooked"),
+      ).to be_nil
+    end
+
+    it "serializes button presentation without its private value" do
+      message_1.update!(
+        blocks: [
+          {
+            type: "actions",
+            elements: [
+              {
+                type: "button",
+                text: {
+                  type: "plain_text",
+                  text: "Continue",
+                },
+                style: "success",
+                icon: "check",
+                value: "private-value",
+              },
+            ],
+          },
+        ],
+      )
+
+      serialized_button = serializer.as_json.dig(:blocks, 0, :elements, 0)
+
+      expect(serialized_button).to eq(
+        action_id: message_1.blocks.dig(0, "elements", 0, "action_id"),
+        type: "button",
+        text: {
+          text: "Continue",
+          type: "plain_text",
+        },
+        style: "success",
+        icon: "check",
+      )
+    end
+  end
+
+>>>>>>> refs/backport/source
   describe "#reactions" do
     fab!(:custom_emoji) { CustomEmoji.create!(name: "trout", upload: Fabricate(:upload)) }
     fab!(:reaction_1) do
