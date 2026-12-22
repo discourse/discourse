@@ -300,8 +300,6 @@ class ReviewableQueuedPost < Reviewable
 
   private
 
-<<<<<<< refs/backport/target
-=======
   def current_payload_tag_names
     raw = payload["tags"]
     return [] if !raw.is_a?(Array)
@@ -322,26 +320,6 @@ class ReviewableQueuedPost < Reviewable
       .uniq
   end
 
-  def build_approve_action(actions, consistent_answers:)
-    return if approved?
-
-    if consistent_answers
-      label =
-        if pending? && !topic_id
-          "reviewables.actions.approve_topic.title"
-        else
-          "reviewables.actions.approve_post.action_title"
-        end
-    end
-
-    if topic&.closed?
-      build_action(actions, :approve_post_closed, icon: "check", label:, confirm: true)
-    elsif target_created_by.present?
-      build_action(actions, :approve_post, icon: "check", label:)
-    end
-  end
-
->>>>>>> refs/backport/source
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id
     when :reject_post, :revise_and_reject_post, :discard_post

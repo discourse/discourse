@@ -76,10 +76,14 @@ module DiscourseTagging
       disallowed_tags += new_tag_names & hidden_tags
 
       if disallowed_tags.present?
-        topic.errors.add(
-          :base,
-          I18n.t("tags.restricted_tag_disallowed", tag: disallowed_tags.join(" ")),
-        )
+        visible_disallowed = disallowed_tags - hidden_tags
+        msg =
+          if visible_disallowed.size == disallowed_tags.size
+            I18n.t("tags.restricted_tag_disallowed", tag: disallowed_tags.join(" "))
+          else
+            I18n.t("tags.forbidden.invalid", count: disallowed_tags.size)
+          end
+        topic.errors.add(:base, msg)
         return false
       end
 
