@@ -671,7 +671,7 @@ acceptance("Admin - User Index - new select controls", function (needs) {
     });
   });
 
-  test("picks a trust level", async function (assert) {
+  test("picks a trust level, and picks and removes the primary group", async function (assert) {
     const select = ".change-trust-level-dropdown.d-select";
     await visit("/admin/users/20/night_rider");
 
@@ -705,6 +705,29 @@ acceptance("Admin - User Index - new select controls", function (needs) {
 
     await click(".admin-user__trust-level ~ div .cancel");
     assert.dom(`${select} .trust-level-option`).hasText("Basic user Level 1");
+
+    const groupSelect = ".admin-user__primary-group .d-select";
+
+    assert.dSelect(groupSelect).hasValue(42);
+    assert
+      .dom(dSelect(groupSelect).combobox())
+      .hasAria("labelledby", "admin-user-primary-group-label");
+
+    await dSelect(groupSelect).open();
+    assert
+      .dSelect(groupSelect)
+      .hasNoOption(10, "automatic groups can't be primary");
+    await dSelect(groupSelect).select(43);
+    await click(".admin-user__primary-group .ok");
+    assert.strictEqual(savedPrimaryGroup, "43");
+    assert
+      .dom(".admin-user__primary-group .ok")
+      .doesNotExist("nothing left to save");
+
+    await dSelect(groupSelect).clear();
+    assert.dSelect(groupSelect).hasPlaceholder(i18n("admin.groups.no_primary"));
+    await click(".admin-user__primary-group .ok");
+    assert.strictEqual(savedPrimaryGroup, "", "no primary group is saved");
   });
 
   test("shows a trust level that can't be changed", async function (assert) {
@@ -713,30 +736,6 @@ acceptance("Admin - User Index - new select controls", function (needs) {
 
     assert.dom(`${select} .trust-level-option`).hasText("New user Level 0");
     assert.dSelect(select).isDisabled();
-  });
-
-  test("picks and removes the primary group", async function (assert) {
-    const select = ".admin-user__primary-group .d-select";
-    await visit("/admin/users/20/night_rider");
-
-    assert.dSelect(select).hasValue(42);
-    assert
-      .dom(dSelect(select).combobox())
-      .hasAria("labelledby", "admin-user-primary-group-label");
-
-    await dSelect(select).open();
-    assert.dSelect(select).hasNoOption(10, "automatic groups can't be primary");
-    await dSelect(select).select(43);
-    await click(".admin-user__primary-group .ok");
-    assert.strictEqual(savedPrimaryGroup, "43");
-    assert
-      .dom(".admin-user__primary-group .ok")
-      .doesNotExist("nothing left to save");
-
-    await dSelect(select).clear();
-    assert.dSelect(select).hasPlaceholder(i18n("admin.groups.no_primary"));
-    await click(".admin-user__primary-group .ok");
-    assert.strictEqual(savedPrimaryGroup, "", "no primary group is saved");
   });
 });
 

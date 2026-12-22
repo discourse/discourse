@@ -30,7 +30,7 @@ acceptance(
       });
     });
 
-    test("the action filter is a typeahead named by its purpose, offering all actions", async function (assert) {
+    test("the action filter is a typeahead named by its purpose, offers all actions and filters the logs", async function (assert) {
       await visit("/admin/logs/staff_action_logs");
 
       assert.dom(ACTION).hasClass("--typeahead");
@@ -50,11 +50,8 @@ acceptance(
         action.option("change_site_setting").label,
         i18n("admin.logs.staff_actions.actions.change_site_setting")
       );
-    });
 
-    test("picking an action filters the logs by it", async function (assert) {
-      await visit("/admin/logs/staff_action_logs");
-      await dSelect(ACTION).select("change_site_setting");
+      await action.select("change_site_setting");
 
       assert.deepEqual(requestedFilters.at(-1), {
         action_name: "change_site_setting",

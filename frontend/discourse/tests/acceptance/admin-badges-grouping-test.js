@@ -58,42 +58,30 @@ acceptance("Admin - Badges - Grouping | new select controls", function (needs) {
     });
   });
 
-  test("names the grouping field and shows the badge's grouping", async function (assert) {
+  test("names the grouping field, lists the groupings, keeps the grouping on Backspace and saves the pick", async function (assert) {
     await visit("/admin/badges/10");
+    const select = dSelect(FIELD);
 
     assert.dSelect(FIELD).hasValue(2);
     assert
       .dSelect(FIELD)
       .hasAccessibleName(i18n("admin.badges.badge_grouping"));
     assert.dSelect(FIELD).hasLabel("Community");
-  });
 
-  test("lists the groupings and checks the badge's one", async function (assert) {
-    await visit("/admin/badges/10");
-    const select = dSelect(FIELD);
+    await select.focus();
+    await select.press("Backspace");
+    assert.dSelect(FIELD).hasValue(2);
+
     await select.open();
-
     assert.dSelect(select).hasOptions([1, 2, 5]);
     assert
       .dSelect(select)
       .hasOptionNames(["Getting Started", "Community", "Other"]);
-  });
 
-  test("saves the picked grouping with the badge", async function (assert) {
-    await visit("/admin/badges/10");
-    await dSelect(FIELD).select(5);
+    await select.select(5);
     await formKit().submit();
 
     assert.strictEqual(savedBodies.length, 1);
     assert.strictEqual(savedGrouping(savedBodies[0]), "5");
-  });
-
-  test("keeps the grouping when Backspace is pressed on it", async function (assert) {
-    await visit("/admin/badges/10");
-    const select = dSelect(FIELD);
-    await select.focus();
-    await select.press("Backspace");
-
-    assert.dSelect(FIELD).hasValue(2);
   });
 });
