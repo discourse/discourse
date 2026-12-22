@@ -17,6 +17,7 @@ describe "Admin feature lists with long names" do
       "/admin/history" => ".admin-history__clear",
       "/admin/features/developers/embed-on-your-site/hosts" => ".d-table__row",
       "/admin/features/community/uploads-and-previews/files" => ".file-size-picker",
+      "/admin/features/developers/mcp-server/access" => ".admin-mcp__access-row",
       # Its settings' descriptions have long URLs.
       "/admin/features/login-and-authentication/social-login/google" =>
         ".admin-settings-form .form-kit__container-description",
@@ -36,6 +37,7 @@ describe "Admin feature lists with long names" do
 
   it "fits them at desktop, phone and tablet sizes" do
     SiteSetting.tagging_enabled = true
+    McpGroupScope.ensure_admins!
     category = Fabricate(:category, name: "A category for everything that fits nowhere else")
     Fabricate(:embeddable_host, host: "discuss.example.com", category:)
     Fabricate(:tag_group, name: "Tags for everything that fits in no other group of tags")
@@ -59,22 +61,30 @@ describe "Admin feature lists with long names" do
     expect(overflowing).to eq([])
   end
 
-  it "keeps badge names' words whole on phones" do
+  it "keeps short names' words whole on phones" do
+    McpGroupScope.ensure_admins!
+    names = {
+      "/admin/features/members/badges/badges" => "[data-badge-name='Regular'] .badge-display-name",
+      "/admin/features/developers/mcp-server/access" =>
+        ".admin-mcp__access-row .d-table__overview-name",
+    }
+
     resize_window(width: 390, height: 844) do
-      visit("/admin/features/members/badges/badges")
-      expect(page).to have_css(".admin-badge-list-item", text: "Regular")
+      lines =
+        names.transform_values do |selector|
+          visit(names.key(selector))
+          expect(page).to have_css(selector)
 
-      lines = page.evaluate_script(<<~JS)
-        (() => {
-          const range = document.createRange();
-          range.selectNodeContents(
-            document.querySelector("[data-badge-name='Regular'] .badge-display-name")
-          );
-          return range.getClientRects().length;
-        })()
-      JS
+          page.evaluate_script(<<~JS)
+            (() => {
+              const range = document.createRange();
+              range.selectNodeContents(document.querySelector("#{selector}"));
+              return range.getClientRects().length;
+            })()
+          JS
+        end
 
-      expect(lines).to eq(1)
+      expect(lines.values).to eq([1, 1])
     end
   end
 

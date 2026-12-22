@@ -367,6 +367,20 @@
     }
   }
 
+  // On phones Edit and Delete sit at the foot of the row's card, clear of the
+  // name, instead of on top of each other past the page's edge.
+  .admin-mcp__access-table {
+    @include viewport.until(md) {
+      --d-table-controls-width: 0;
+
+      .--controls {
+        position: static;
+        display: inline-block;
+        width: auto;
+      }
+    }
+  }
+
   .admin-badge-list .user-badge {
     max-width: 100%;
     white-space: normal;
