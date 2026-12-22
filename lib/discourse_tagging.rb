@@ -791,32 +791,6 @@ module DiscourseTagging
     where_row_and_target_in(Tag, :visible_tag_ids, permitted)
   end
 
-<<<<<<< refs/backport/target
-  def self.with_target_in(query, targets)
-    query.where(
-      "tags.target_tag_id IS NULL OR tags.target_tag_id IN (#{targets.select(:id).to_sql})",
-    )
-  end
-  private_class_method :with_target_in
-
-  def self.visible_tag_ids(tags, guardian = nil)
-    ids = tags.map(&:id).uniq
-    return ids.to_set if ids.empty? || guardian&.is_admin?
-    visible_tags(guardian).where(id: ids).pluck(:id).to_set
-  end
-=======
-<<<<<<< refs/backport/target
->>>>>>> refs/backport/source
-  def self.filter_visible(query, guardian = nil)
-    guardian&.is_admin? ? query : query.where(id: visible_tags(guardian).select(:id))
-  end
-
-  def self.filter_visible_in_accessible_categories(query, guardian = nil, category_ids: nil)
-    guardian ||= Guardian.new
-    return query if guardian.is_admin?
-
-    query.where(<<~SQL, ids: category_ids || guardian.allowed_category_ids)
-=======
   def self.permitted_tags_for_groups(group_ids)
     Tag
       .where.not(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
@@ -834,7 +808,6 @@ module DiscourseTagging
 
   def self.tags_in_accessible_categories(category_ids)
     Tag.where(<<~SQL, ids: category_ids)
->>>>>>> refs/backport/source
       tags.id NOT IN (
         SELECT tag_id FROM category_tags
         UNION
@@ -867,14 +840,6 @@ module DiscourseTagging
     query.where(id: ids)
   end
   private_class_method :where_row_and_target_in
-
-  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
-    filter_visible(Tag, guardian)
-      .where_name(tag_names)
-      .pluck(:id, :target_tag_id)
-      .map { |id, target_tag_id| target_tag_id || id }
-      .uniq
-  end
 
   def self.filter_visible(query, guardian = nil)
     guardian&.is_admin? ? query : query.where(id: visible_tags(guardian).select(:id))
