@@ -123,6 +123,32 @@ module("Integration | Component | AdminReport", function (hooks) {
     assert.dom(".pagination .is-current").hasText("2");
   });
 
+  const SIGNUPS = {
+    ...reportsBulkFixtures["/admin/reports/bulk"].reports[0],
+    prev_data: null,
+  };
+  const SERIES = [{ label: "New", color: "#aabbcc", data: SIGNUPS.data }];
+
+  for (const [mode, data] of [
+    ["radar", SERIES],
+    ["stacked_line_chart", SERIES],
+    ["counters", SIGNUPS.data],
+    ["inline_table", [{ key: "admins", x: "Admins", y: 3, url: "/u" }]],
+  ]) {
+    // parity: reports.show.other-modes
+    test(`shows a plugin's report in ${mode} mode`, async function (assert) {
+      pretender.get("/admin/reports/bulk", () =>
+        response({ reports: [{ ...SIGNUPS, modes: [mode], data }] })
+      );
+
+      await render(
+        <template><AdminReport @dataSourceName="signups" /></template>
+      );
+
+      assert.dom(`.admin-report-${mode.replaceAll("_", "-")}`).exists();
+    });
+  }
+
   // parity: reports.show.mode-chart-table
   test("switch modes", async function (assert) {
     let requestParams;
