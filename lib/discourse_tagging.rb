@@ -139,13 +139,9 @@ module DiscourseTagging
         # mandatory parent tags because later we want to test if the mandatory parent tags introduce any conflicts
         # and be able to pinpoint the tag that is introducing it
         # guardian like above is nil to prevent stripping tags that already passed validation
-        return false unless validate_one_tag_from_group_per_topic(
-          nil,
-          topic,
-          category,
-          tags,
-          viewer: guardian,
-        )
+        unless validate_one_tag_from_group_per_topic(nil, topic, category, tags, viewer: guardian)
+          return false
+        end
 
         # add missing mandatory parent tags
         tag_ids = tags.map(&:id)
@@ -280,7 +276,10 @@ module DiscourseTagging
                 tag_name = tag.name
                 parent_child_names_map[tag_name].presence || tag_name
               end
-            topic.errors.add(:base, limited_to_one_tag_from_group_error(conflicting_names, guardian))
+            topic.errors.add(
+              :base,
+              limited_to_one_tag_from_group_error(conflicting_names, guardian),
+            )
           end
 
           return false
