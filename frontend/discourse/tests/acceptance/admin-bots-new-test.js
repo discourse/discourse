@@ -948,6 +948,24 @@ acceptance("Admin - New bot, new navigation on", function (needs) {
     );
   });
 
+  test("back from a new bot's API key opens the newest bots", async function (assert) {
+    pretender.post("/admin/users/bots.json", () =>
+      response(201, {
+        user: { id: -200, username: "release_helper" },
+        key: { id: 1, key: "generated-secret-key", scope_mode: "global" },
+      })
+    );
+
+    await visit(BOT_NEW_URL);
+    const form = formKit(FORM);
+    await form.field("username").fillIn("release_helper");
+    await form.field("generate_api_key").toggle();
+    await form.submit();
+    await click(".generated-api-key-container .admin-bot-form__back");
+
+    assert.strictEqual(currentURL(), `${BOTS_TAB_URL}&order=created`);
+  });
+
   test("today's URL opens the page under the Users tab", async function (assert) {
     await visit("/admin/users/bots/new");
 

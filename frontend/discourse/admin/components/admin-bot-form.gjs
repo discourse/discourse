@@ -143,16 +143,28 @@ export default class AdminBotForm extends Component {
 
   @action
   async showBots() {
+    const queryParams = {
+      filter: null,
+      username: null,
+      order: "created",
+      asc: null,
+      account_type: null,
+      activation: null,
+    };
+    if (this.siteSettings.admin_new_navigation) {
+      // Today's URL would redirect to the tab, which aborts the transition
+      await this.router.transitionTo(
+        "adminFeatures.item.tab",
+        "members",
+        "users",
+        "all-users",
+        { queryParams: { ...queryParams, list: "bots" } }
+      );
+      return;
+    }
     const botsUrl = applyQueryParams(
       this.router.urlFor("adminUsersList.show", "bots"),
-      {
-        filter: null,
-        username: null,
-        order: "created",
-        asc: null,
-        account_type: null,
-        activation: null,
-      }
+      queryParams
     );
     await this.router.transitionTo(withoutPrefix(botsUrl));
     // The list manages sorting outside Ember's query-param registry.
