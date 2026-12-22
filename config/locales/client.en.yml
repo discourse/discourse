@@ -647,7 +647,9 @@ en:
       other: "max of %{count}"
     period_chooser:
       aria_label: "Filter by period"
-      recipe_aria_label: "Filter by period"
+
+    select_period:
+      aria_label: "Filter by period"
       custom_range: "Custom…"
       custom_range_title: "Custom date range"
       custom_range_apply: "Apply"
@@ -7104,8 +7106,10 @@ en:
 
     form_template_chooser:
       select_template: "Select form templates"
+    select_form_template:
       label: "Form template"
       label_multiple: "Form templates"
+      placeholder: "Select form templates"
       none_yet: "No form templates yet"
     form_templates:
       upload_field:
