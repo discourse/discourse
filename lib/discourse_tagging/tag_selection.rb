@@ -103,11 +103,12 @@ module DiscourseTagging
 
     def input_names
       return [] if @input.blank?
-      return @input if @input.all?(String)
+      items = Array(@input)
+      return items if items.all?(String)
 
       ids = []
       names = []
-      @input.each do |tag|
+      items.each do |tag|
         if tag.is_a?(String)
           names << tag if tag.present?
         elsif tag.is_a?(Hash) || tag.is_a?(ActionController::Parameters)
@@ -212,7 +213,37 @@ module DiscourseTagging
     end
 
     def parents_by_child
-      @parents_by_child ||= DiscourseTagging.missing_tag_parents(existing_tags.map(&:id), category:)
+      @parents_by_child ||=
+        begin
+          tag_ids = existing_tags.map(&:id)
+          if tag_ids.empty?
+            {}
+          else
+            groups =
+              TagGroup
+                .joins(:tag_group_memberships)
+                .where(tag_group_memberships: { tag_id: tag_ids })
+                .where.not(parent_tag_id: nil)
+
+            if category
+              global_groups = groups.where.not(id: CategoryTagGroup.select(:tag_group_id))
+              groups =
+                if category.has_restricted_tags?
+                  category_groups =
+                    groups.where(id: category.category_tag_groups.select(:tag_group_id))
+                  category.allow_global_tags ? global_groups.or(category_groups) : category_groups
+                else
+                  global_groups
+                end
+            end
+
+            groups
+              .pluck("tag_group_memberships.tag_id", :parent_tag_id)
+              .group_by(&:first)
+              .transform_values { |memberships| memberships.map(&:last) }
+              .reject { |_, parent_ids| tag_ids.intersect?(parent_ids) }
+          end
+        end
     end
 
     def allowed_parent_ids

@@ -258,8 +258,6 @@ class ReviewableQueuedPost < Reviewable
 
   private
 
-<<<<<<< refs/backport/target
-=======
   def current_payload_tag_names
     raw = payload["tags"]
     return [] if !raw.is_a?(Array)
@@ -280,72 +278,6 @@ class ReviewableQueuedPost < Reviewable
       .uniq
   end
 
-  def build_approve_action(actions, consistent_answers:)
-    return if approved?
-
-    if consistent_answers
-      label =
-        if pending? && !topic_id
-          "reviewables.actions.approve_topic.title"
-        else
-          "reviewables.actions.approve_post.action_title"
-        end
-    end
-
-    if topic&.closed?
-      build_action(actions, :approve_post_closed, icon: "check", label:, confirm: true)
-    elsif target_created_by.present?
-      build_action(actions, :approve_post, icon: "check", label:)
-    end
-  end
-
-  def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
-    case action_id
-    when :reject_and_suspend
-      user = target_created_by.reload
-
-      {
-        decision_facts: "The author of a post held for approval was suspended.",
-        decision_account: "DECISION_ACCOUNT_SUSPENDED",
-        content_type: ["CONTENT_TYPE_OTHER"],
-        content_type_other: "User account",
-        content_date: user.created_at.to_date.iso8601,
-        end_date_account_restriction:
-          (user.suspended_till.to_date.iso8601 unless user.suspended_forever?),
-        automated_detection:,
-        automated_decision:,
-      }.compact
-    when :reject_and_silence
-      user = target_created_by.reload
-
-      {
-        decision_facts:
-          "The author of a post held for approval had their ability to participate restricted.",
-        decision_provision: "DECISION_PROVISION_PARTIAL_SUSPENSION",
-        content_type: ["CONTENT_TYPE_OTHER"],
-        content_type_other: "User account",
-        content_date: user.created_at.to_date.iso8601,
-        end_date_service_restriction:
-          (user.silenced_till.to_date.iso8601 unless user.silenced_forever?),
-        automated_detection:,
-        automated_decision:,
-      }.compact
-    when :delete_user, :delete_and_block_user, :delete_user_block
-      user = result.deleted_user
-
-      {
-        decision_facts: "The author of a post held for approval had their account deleted.",
-        decision_account: "DECISION_ACCOUNT_TERMINATED",
-        content_type: ["CONTENT_TYPE_OTHER"],
-        content_type_other: "User account",
-        content_date: user.created_at.to_date.iso8601,
-        automated_detection:,
-        automated_decision:,
-      }
-    end
-  end
-
->>>>>>> refs/backport/source
   def delete_opts
     {
       context: I18n.t("reviewables.actions.delete_user.reason"),
