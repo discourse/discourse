@@ -338,7 +338,7 @@ end
 #  category_ids         :integer          default([]), not null, is an Array
 #  description_cooked   :text
 #  description_raw      :text
-#  labels               :jsonb            default([]), not null
+#  labels               :jsonb            not null
 #  name                 :string           not null
 #  original_slug        :string
 #  require_confirmation :boolean          default(TRUE), not null

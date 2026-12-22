@@ -5250,7 +5250,8 @@ CREATE TABLE public.discourse_kanban_boards (
     archived_by_id bigint,
     original_slug character varying,
     description_raw text,
-    description_cooked text
+    description_cooked text,
+    labels jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -27591,6 +27592,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261216232540'),
 ('20261216232537'),
 ('20261216225114'),
+('20261216203000'),
 ('20261216155718'),
 ('20261216114454'),
 ('20261215211536'),
