@@ -806,18 +806,22 @@ module DiscourseTagging
           ),
         )
 
-    filter_visible_in_accessible_categories(permitted, category_ids:)
+    filter_visible_in_accessible_categories(with_target_in(permitted, permitted), category_ids:)
   end
 
-  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
-    tag_ids =
-      filter_visible(Tag, guardian)
-        .where_name(tag_names)
-        .pluck(:id, :target_tag_id)
-        .map { |id, target_tag_id| target_tag_id || id }
-        .uniq
+  def self.with_target_in(query, targets)
+    query.where(
+      "tags.target_tag_id IS NULL OR tags.target_tag_id IN (#{targets.select(:id).to_sql})",
+    )
+  end
+  private_class_method :with_target_in
 
-    filter_visible(Tag.where(id: tag_ids), guardian).pluck(:id)
+  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
+    filter_visible(Tag, guardian)
+      .where_name(tag_names)
+      .pluck(:id, :target_tag_id)
+      .map { |id, target_tag_id| target_tag_id || id }
+      .uniq
   end
 
   def self.filter_visible(query, guardian = nil)
@@ -834,7 +838,7 @@ module DiscourseTagging
     guardian ||= Guardian.new
     return query if guardian.is_admin?
 
-    query.where(<<~SQL, ids: category_ids || guardian.allowed_category_ids)
+    accessible = Tag.where(<<~SQL, ids: category_ids || guardian.allowed_category_ids)
       tags.id NOT IN (
         SELECT tag_id FROM category_tags
         UNION
@@ -851,6 +855,8 @@ module DiscourseTagging
           ON ctg.tag_group_id = tgm.tag_group_id AND ctg.category_id IN (:ids)
       )
     SQL
+
+    with_target_in(query.merge(accessible), accessible)
   end
 
   def self.without_pm_only_tags(tags, guardian)
@@ -874,6 +880,7 @@ module DiscourseTagging
               .where(group_id: permitted_group_ids_query(guardian))
               .select("tag_group_memberships.tag_id"),
         )
+        .or(Tag.where.not(target_tag_id: nil).where.not(id: visible_tags(guardian).select(:id)))
     end
   end
 
