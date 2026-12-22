@@ -29,13 +29,20 @@ class TopicCreator
     if category.present? && guardian.can_tag?(topic)
       tags =
         if @opts[:tags].present?
-          input = @opts[:tags]
-          if input.first.is_a?(String)
+          input = Array(@opts[:tags])
+          if input.all?(String)
             input
           else
-            ids = input.filter_map { |t| t[:id]&.to_i }
-            names = input.filter_map { |t| t[:id].blank? && t[:name].presence }
-            Tag.where(id: ids).pluck(:name) + names
+            ids = input.filter_map { |t| t[:id]&.to_i if t.is_a?(Hash) }
+            names =
+              input.filter_map do |t|
+                if t.is_a?(String)
+                  t.presence
+                elsif t.is_a?(Hash) && t[:id].blank?
+                  t[:name].presence
+                end
+              end
+            Tag.visible(guardian).where(id: ids).pluck(:name) + names
           end
         else
           []
