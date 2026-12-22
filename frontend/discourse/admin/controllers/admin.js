@@ -1,7 +1,7 @@
 import Controller from "@ember/controller";
 import { computed } from "@ember/object";
 import { service } from "@ember/service";
-import { dasherize } from "@ember/string";
+import { currentPageClassNames } from "discourse/admin/lib/admin-page-class-names";
 
 export default class AdminController extends Controller {
   @service router;
@@ -17,20 +17,9 @@ export default class AdminController extends Controller {
     return this.currentUser.get("admin") && this.siteSettings?.enable_badges;
   }
 
-  @computed("router._router.currentPath")
+  @computed("router._router.currentPath", "router.currentRoute")
   get adminContentsClassName() {
-    let cssClasses = this.router?._router?.currentPath
-      ?.split(".")
-      ?.filter((segment) => {
-        return (
-          segment !== "index" &&
-          segment !== "loading" &&
-          segment !== "show" &&
-          segment !== "admin"
-        );
-      })
-      ?.map(dasherize)
-      ?.join(" ");
+    let cssClasses = currentPageClassNames(this.router).join(" ");
 
     // this is done to avoid breaking css customizations
     if (cssClasses.includes("dashboard")) {

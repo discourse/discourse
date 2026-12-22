@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { service } from "@ember/service";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
@@ -7,11 +8,13 @@ import {
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
+import { pageClassNames } from "discourse/admin/lib/admin-page-class-names";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 // One tab of a feature page: what the tab renders of its own (an Overview) or
@@ -20,6 +23,8 @@ import { i18n } from "discourse-i18n";
 // today's list of the common ones under a purpose-built form). Tabs don't link
 // to All settings: it's in the sidebar and the command center.
 export default class AdminFeatureTab extends Component {
+  @service router;
+
   get form() {
     return adminIaForm(this.args.item, this.args.tab);
   }
@@ -30,6 +35,12 @@ export default class AdminFeatureTab extends Component {
 
   get embeddedPage() {
     return this.form?.embedsPage ? this.form.component : null;
+  }
+
+  // The page's own styles (and themes') are scoped to these classes.
+  get pageClasses() {
+    const { route, routeModels } = this.args.tab;
+    return pageClassNames(this.router, route, routeModels);
   }
 
   get toggleSetting() {
@@ -115,7 +126,12 @@ export default class AdminFeatureTab extends Component {
           @title={{i18n "admin.new_navigation.tab.coming_soon"}}
         />
       {{else if this.embeddedPage}}
-        <div class="admin-feature-tab__page-embed">
+        <div
+          class={{dConcatClass
+            "admin-feature-tab__page-embed"
+            this.pageClasses
+          }}
+        >
           {{! A link to the open tab with other filters opens it again }}
           {{#each (array @openings) key="@identity"}}
             <this.embeddedPage

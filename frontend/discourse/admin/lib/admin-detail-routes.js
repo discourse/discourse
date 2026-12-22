@@ -124,7 +124,24 @@ const FEATURE_ROUTES = {
   "adminConfig.mcp.clients.new": { route: "adminMcpClientNew" },
   "adminConfig.mcp.clients.show": { route: "adminMcpClient" },
   "adminConfig.mcp.clients.edit": { route: "adminMcpClientEdit" },
+  "adminReports.show": { route: "adminReport" },
 };
+
+const TODAYS_ROUTES = Object.fromEntries(
+  Object.entries(FEATURE_ROUTES)
+    .filter(([, { models }]) => !models)
+    .map(([today, { route }]) => [route, today])
+);
+
+/**
+ * Today's route for the page a detail page under a feature tab stands for.
+ *
+ * @param {string} [detailRoute] - A detail page's route name.
+ * @returns {string|undefined}
+ */
+export function todaysRoute(detailRoute) {
+  return TODAYS_ROUTES[detailRoute];
+}
 
 /**
  * The route to link to for one of today's admin pages: its page under a

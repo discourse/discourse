@@ -1,6 +1,7 @@
 import { module, test } from "qunit";
 import {
   adminPageRoute,
+  todaysRoute,
   transitionToAdminPage,
 } from "discourse/admin/lib/admin-detail-routes";
 
@@ -285,5 +286,11 @@ module("Unit | Lib | admin-detail-routes", function () {
       ["adminCustomizeFormTemplates.edit", 3],
       ["adminFormTemplateEdit", 3],
     ]);
+  });
+
+  test("knows today's route for a detail page", function (assert) {
+    assert.strictEqual(todaysRoute("adminBadge"), "adminBadges.show");
+    assert.strictEqual(todaysRoute("adminReport"), "adminReports.show");
+    assert.strictEqual(todaysRoute("adminFeatures.item.tab"), undefined);
   });
 });

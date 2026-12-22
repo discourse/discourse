@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import badgeFixtures from "discourse/tests/fixtures/badges-fixture";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 function badges(needs) {
   needs.pretender((server, helper) => {
@@ -89,6 +90,12 @@ acceptance(
       await visit("/admin/features/members/badges/badges");
 
       assert.dom(".admin-feature-tab .admin-badge-list-item").exists();
+      assert
+        .dom(".admin-feature-tab .current-badge h2")
+        .hasText(i18n("admin.badges.badge_intro.title"));
+      assert
+        .dom(".admin-feature-tab__page-embed")
+        .hasClass("admin-badges", "the list keeps its styles' scope");
       assert.dom(".admin-feature-tab__page").doesNotExist();
     });
 
@@ -100,6 +107,9 @@ acceptance(
         currentURL(),
         "/admin/features/members/badges/badges/2"
       );
+      assert
+        .dom(".admin-contents")
+        .hasClass("admin-badges", "the page keeps its styles' scope");
       assert.dom(".current-badge").exists();
       assert.deepEqual(
         crumbs(),

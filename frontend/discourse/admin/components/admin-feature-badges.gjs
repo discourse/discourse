@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import AdminBadgesList from "discourse/admin/components/admin-badges-list";
+import AdminBadgesIndex from "discourse/admin/components/admin-badges-index";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
@@ -44,7 +44,10 @@ export default class AdminFeatureBadges extends Component {
     </DPageSubheader>
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       <div class="badges">
-        <AdminBadgesList @badges={{this.adminBadges.badges}} />
+        {{! Today's page floats the list and what it opens in here }}
+        <div class="admin-container">
+          <AdminBadgesIndex />
+        </div>
       </div>
     </DConditionalLoadingSpinner>
   </template>
