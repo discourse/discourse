@@ -444,6 +444,13 @@ module("Integration | Component | SiteSetting", function (hooks) {
       .hasNoNoneOption("no category isn't a choice, just an empty setting");
 
     await dSelect(select).clear();
+    assert
+      .dSelect(select)
+      .hasPlaceholder(
+        i18n("admin.site_settings.no_category"),
+        "the empty field says no category"
+      )
+      .hasNoClear("there is nothing left to clear");
     await click(".setting-controls__ok");
 
     assert.strictEqual(
@@ -451,25 +458,6 @@ module("Integration | Component | SiteSetting", function (hooks) {
       "",
       "clearing saves an empty value"
     );
-  });
-
-  test("an unset category setting shows no category with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-
-    await renderSetting({
-      setting: "shared_drafts_category",
-      value: "",
-      default: "",
-      type: "category",
-    });
-
-    assert
-      .dSelect(".form-kit__field .d-select")
-      .hasPlaceholder(
-        i18n("admin.site_settings.no_category"),
-        "the empty field says no category"
-      )
-      .hasNoClear("there is nothing to clear");
   });
 
   test("a disabled tag list setting cannot be edited", async function (assert) {

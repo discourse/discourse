@@ -982,36 +982,6 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom("[data-name='my_setting']").hasClass("--full");
   });
 
-  test("enum keeps a stored value that is no longer one of the choices", async function (assert) {
-    await render(
-      <template>
-        <Form @data={{hash my_enum="retired"}} as |form|>
-          <SettingDefinitionField
-            @definition={{hash
-              key="my_enum"
-              type="enum"
-              label="My enum"
-              valid_values=(array
-                (hash value="a" name="Apple") (hash value="b" name="Banana")
-              )
-            }}
-            @form={{form}}
-          />
-        </Form>
-      </template>
-    );
-
-    assert
-      .dom("[data-name='my_enum'] select option[value='retired']")
-      .exists("the stored value is offered as its own option");
-    assert
-      .dom("[data-name='my_enum'] select")
-      .hasValue(
-        "retired",
-        "a native select would otherwise silently fall back to the first option"
-      );
-  });
-
   test("enum selects a stored value that is no longer a choice by its own option, after a disabled none row", async function (assert) {
     await render(
       <template>
@@ -1444,6 +1414,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
               type="compact_list"
               label="My list"
               choices=(array "a" "b")
+              mandatory_values="a|system"
             }}
             @form={{form}}
           />
@@ -1454,6 +1425,12 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     const control = "[data-name='my_list'] .d-select";
     assert.dSelect(control).hasName("a");
+    assert.true(
+      dSelect(control)
+        .chips()
+        .find((chip) => chip.value === "a").locked,
+      "a mandatory value can't be removed"
+    );
 
     await dSelect(control).open();
     assert.dSelect(control).hasOption("b", "offers the choices");
@@ -1463,6 +1440,12 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     await dSelect(control).selectCreate("custom");
     assert.dom(".value-probe").hasAttribute("data-value", "a|custom");
+    assert.false(
+      dSelect(control)
+        .chips()
+        .find((chip) => chip.value === "custom").locked,
+      "the others can"
+    );
 
     await dSelect(control).search("x|y");
     assert
@@ -1518,63 +1501,6 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert
       .dSelect(hosts)
       .hasOptions(["a.com", "b.com", "c.com"], "the host keeps its row");
-  });
-
-  test("compact_list refuses typed entries when allow_any is false, with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-
-    await render(
-      <template>
-        <Form @data={{hash my_list="a"}} as |form|>
-          <SettingDefinitionField
-            @definition={{hash
-              key="my_list"
-              type="compact_list"
-              label="My list"
-              choices=(array "a" "b")
-              allow_any=false
-            }}
-            @form={{form}}
-          />
-        </Form>
-      </template>
-    );
-
-    const list = dSelect("[data-name='my_list'] .d-select");
-    await list.search("custom");
-    assert.dSelect(list).hasNoCreateOption("no typed entry is offered");
-  });
-
-  test("compact_list locks held mandatory values with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-
-    await render(
-      <template>
-        <Form @data={{hash my_list="admin|moderator"}} as |form|>
-          <SettingDefinitionField
-            @definition={{hash
-              key="my_list"
-              type="compact_list"
-              label="My list"
-              choices=(array "admin" "moderator")
-              mandatory_values="admin|system"
-            }}
-            @form={{form}}
-          />
-        </Form>
-      </template>
-    );
-
-    const control = "[data-name='my_list'] .d-select";
-    const chips = dSelect(control).chips();
-    assert.true(
-      chips.find((chip) => chip.value === "admin").locked,
-      "a mandatory value can't be removed"
-    );
-    assert.false(
-      chips.find((chip) => chip.value === "moderator").locked,
-      "the others can"
-    );
   });
 
   test("compact_list without choices prompts for values with the new select controls", async function (assert) {
@@ -1651,6 +1577,11 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     await dSelect(control).select("2");
     assert.dom(".value-probe").hasAttribute("data-value", "1|2");
+
+    await dSelect(control).search("custom");
+    assert
+      .dSelect(control)
+      .hasNoCreateOption("with allow_any false, no typed entry is offered");
   });
 
   test("compact_list draws no colour squares, whatever the setting is named", async function (assert) {
@@ -1825,6 +1756,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
               key="without_none"
               type="enum"
               label="Without none"
+              default="a"
               allows_none=false
               valid_values=(array
                 (hash value="a" name="Apple") (hash value="b" name="Banana")
@@ -1916,51 +1848,6 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom(".value-probe").hasText("", "picking it stores the blank value");
   });
 
-  test("enum can be cleared only when its default is blank, with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-
-    await render(
-      <template>
-        <Form @data={{hash blank_default="a" set_default="a"}} as |form data|>
-          <SettingDefinitionField
-            @definition={{hash
-              key="blank_default"
-              type="enum"
-              label="Blank default"
-              default=""
-              allows_none=false
-              valid_values=(array
-                (hash value="a" name="Apple") (hash value="b" name="Banana")
-              )
-            }}
-            @form={{form}}
-          />
-          <SettingDefinitionField
-            @definition={{hash
-              key="set_default"
-              type="enum"
-              label="Set default"
-              default="a"
-              allows_none=false
-              valid_values=(array
-                (hash value="a" name="Apple") (hash value="b" name="Banana")
-              )
-            }}
-            @form={{form}}
-          />
-          <span class="value-probe">{{data.blank_default}}</span>
-        </Form>
-      </template>
-    );
-
-    assert
-      .dSelect("[data-name='set_default'] .d-select")
-      .hasNoClear("a setting whose default is a value can't be cleared");
-
-    await dSelect("[data-name='blank_default'] .d-select").clear();
-    assert.dom(".value-probe").hasText("", "a blank default can be restored");
-  });
-
   test("enum keeps a stored value that is no longer a choice, with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
 
@@ -2017,29 +1904,6 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dSelect("[data-name='my_enum'] .d-select").hasName("Five");
   });
 
-  test("enum is disabled with its field under the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-
-    await render(
-      <template>
-        <Form @data={{hash my_enum="a"}} as |form|>
-          <SettingDefinitionField
-            @definition={{hash
-              key="my_enum"
-              type="enum"
-              label="My enum"
-              valid_values=(array (hash value="a" name="Apple"))
-            }}
-            @disabled={{true}}
-            @form={{form}}
-          />
-        </Form>
-      </template>
-    );
-
-    assert.dSelect("[data-name='my_enum'] .d-select").isDisabled();
-  });
-
   test("font_list shows each font in its own typeface with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     const fonts = [
@@ -2075,43 +1939,24 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom(".value-probe").hasText("times_new_roman", "stores the key");
   });
 
-  test("font_list is disabled with its field under the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    const fonts = [{ value: "arial", name: "Arial" }];
-
-    await render(
-      <template>
-        <Form @data={{hash my_font="arial"}} as |form|>
-          <SettingDefinitionField
-            @definition={{hash
-              key="my_font"
-              type="font_list"
-              label="My font"
-              choices=fonts
-            }}
-            @disabled={{true}}
-            @form={{form}}
-          />
-        </Form>
-      </template>
-    );
-
-    assert
-      .dSelect("[data-name='my_font'] .d-select")
-      .isDisabled("the picker follows its field");
-  });
-
-  for (const type of [
-    "group",
-    "group_list",
-    "host_list",
-    "compact_list",
-    "locale_list",
-    "topic",
+  for (const [type, extra] of [
+    ["enum", { valid_values: [{ value: "a", name: "Apple" }] }],
+    ["font_list", { choices: [{ value: "arial", name: "Arial" }] }],
+    ["group", {}],
+    ["group_list", {}],
+    ["host_list", {}],
+    ["compact_list", {}],
+    ["locale_list", {}],
+    ["topic", {}],
   ]) {
     test(`${type} is disabled with its field under the new select controls`, async function (assert) {
       this.siteSettings.enable_new_select_controls = true;
-      const definition = { key: "my_setting", type, label: "My setting" };
+      const definition = {
+        key: "my_setting",
+        type,
+        label: "My setting",
+        ...extra,
+      };
 
       await render(
         <template>

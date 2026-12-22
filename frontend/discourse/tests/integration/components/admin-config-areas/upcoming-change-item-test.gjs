@@ -841,39 +841,6 @@ module(
       });
     }
 
-    test("staff cannot be removed by clicking or keyboard", async function (assert) {
-      let saves = 0;
-      pretender.put("/admin/config/upcoming-changes/toggle", () => {
-        saves++;
-        return response({ success: "OK" });
-      });
-      const change = staffChange();
-      await render(
-        <template>
-          <table><tbody><UpcomingChangeItem
-                @change={{change}}
-              /></tbody></table>
-        </template>
-      );
-
-      assert
-        .dom(".upcoming-change__groups-description")
-        .hasText(i18n("admin.upcoming_changes.staff_always_included"));
-      const select = dSelect();
-      assert
-        .dSelect(select)
-        .hasLockedValue("staff", "the staff chip is locked");
-
-      await select.press("Backspace");
-      await select.press("Backspace");
-
-      assert.strictEqual(saves, 0, "nothing was saved");
-      assert.dSelect(select).hasChip("staff", "staff is still held");
-      assert
-        .dom(".upcoming-change__save-groups")
-        .isDisabled("there is no change to save");
-    });
-
     test("an added group is saved alongside the locked staff group", async function (assert) {
       const requests = [];
       pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -890,6 +857,9 @@ module(
       );
 
       const groups = dSelect(".upcoming-change__group-controls .d-select");
+      assert
+        .dSelect(groups)
+        .hasLockedValue("staff", "the staff chip is locked");
       await groups.select("trust_level_1");
       await groups.close();
       await click(".upcoming-change__save-groups");

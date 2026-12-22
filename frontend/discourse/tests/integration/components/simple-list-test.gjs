@@ -105,6 +105,21 @@ module("Integration | Component | SimpleList", function (hooks) {
 
     await dSelect(picker).open();
     assert.dSelect(picker).hasOptionLabels(["kris"]);
+
+    await dSelect(picker).search("hot");
+    assert
+      .dSelect(picker)
+      .hasMessage(
+        "empty",
+        "No choice matches “hot”. This setting only takes its listed choices.",
+        "says when a typed value isn't a choice"
+      );
+
+    await dSelect(picker).search("");
+    await dSelect(picker).select("kris");
+    assert
+      .dom(picker)
+      .doesNotExist("hides the picker once every choice is held");
   });
 
   test("adds a named choice by its id, with the new select controls", async function (assert) {
@@ -138,52 +153,6 @@ module("Integration | Component | SimpleList", function (hooks) {
 
     await dSelect(picker).select("search");
     assert.deepEqual(changes, [["home", "search"]], "adds the choice's id");
-  });
-
-  test("says when a typed value isn't a choice, with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    const choices = ["latest", "new"];
-    const noop = () => {};
-
-    await render(
-      <template>
-        <SimpleList
-          @allowAny={{false}}
-          @choices={{choices}}
-          @onChange={{noop}}
-          @values=""
-        />
-      </template>
-    );
-
-    await dSelect(".simple-list-input .d-select").search("hot");
-    assert
-      .dSelect(".simple-list-input .d-select")
-      .hasMessage(
-        "empty",
-        "No choice matches “hot”. This setting only takes its listed choices."
-      );
-  });
-
-  test("hides the picker once every choice is held, with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    const choices = ["latest", "new"];
-    const values = "latest\nnew";
-    const noop = () => {};
-
-    await render(
-      <template>
-        <SimpleList
-          @allowAny={{false}}
-          @choices={{choices}}
-          @onChange={{noop}}
-          @values={{values}}
-        />
-      </template>
-    );
-
-    assert.dom(".simple-list-input .d-select").doesNotExist();
-    assert.dom(".simple-list-input .select-kit").doesNotExist();
   });
 
   test("changing a value", async function (assert) {
