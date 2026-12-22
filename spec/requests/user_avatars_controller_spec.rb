@@ -37,6 +37,9 @@ RSpec.describe UserAvatarsController do
   end
 
   describe "#show_proxy_letter" do
+    before { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
+    after { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
+
     it "returns not found if external avatar is set somewhere else" do
       SiteSetting.external_system_avatars_url = "https://somewhere.else.com/avatar.png"
       get "/letter_avatar_proxy/v2/letter/a/aaaaaa/20.png"
@@ -61,7 +64,8 @@ RSpec.describe UserAvatarsController do
       get "/letter_avatar_proxy/v3/letter/a/aaaaaa/360.png"
 
       expect(response.status).to eq(200)
-      expect(response.headers["Last-Modified"]).to eq(Time.new(1990, 01, 01).httpdate)
+      expect(response.body).to eq(File.binread(Rails.public_path.join("images/avatar.png")))
+      expect(response.headers["Cache-Control"]).to include("max-age=600")
     end
   end
 
