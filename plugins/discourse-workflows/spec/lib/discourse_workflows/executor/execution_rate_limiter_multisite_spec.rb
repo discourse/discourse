@@ -5,7 +5,7 @@ RSpec.describe DiscourseWorkflows::Executor::ExecutionRateLimiter, type: :multis
 
   after { RateLimiter.disable }
 
-  describe "#exceeded_limit_message" do
+  describe "#within_limits?" do
     it "isolates the global execution limit between sites" do
       SiteSetting.discourse_workflows_max_executions_per_minute = 2
       SiteSetting.discourse_workflows_max_executions_per_minute_per_workflow = 10
@@ -13,24 +13,18 @@ RSpec.describe DiscourseWorkflows::Executor::ExecutionRateLimiter, type: :multis
       default_workflow = Fabricate(:discourse_workflows_workflow, published: true)
       default_limiter = described_class.new(default_workflow)
 
-      2.times { expect(default_limiter.exceeded_limit_message).to be_nil }
-      expect(default_limiter.exceeded_limit_message).to eq(
-        I18n.t("discourse_workflows.errors.rate_limited.global", count: 2),
-      )
+      2.times { expect(default_limiter.within_limits?).to be(true) }
+      expect(default_limiter.within_limits?).to be(false)
 
       test_multisite_connection("second") do
         second_workflow = Fabricate(:discourse_workflows_workflow, published: true)
         second_limiter = described_class.new(second_workflow)
 
-        2.times { expect(second_limiter.exceeded_limit_message).to be_nil }
-        expect(second_limiter.exceeded_limit_message).to eq(
-          I18n.t("discourse_workflows.errors.rate_limited.global", count: 2),
-        )
+        2.times { expect(second_limiter.within_limits?).to be(true) }
+        expect(second_limiter.within_limits?).to be(false)
       end
 
-      expect(default_limiter.exceeded_limit_message).to eq(
-        I18n.t("discourse_workflows.errors.rate_limited.global", count: 2),
-      )
+      expect(default_limiter.within_limits?).to be(false)
     end
 
     it "isolates the per-workflow execution limit when sites share a workflow id" do
@@ -40,20 +34,16 @@ RSpec.describe DiscourseWorkflows::Executor::ExecutionRateLimiter, type: :multis
       default_workflow = Fabricate(:discourse_workflows_workflow, published: true)
       default_limiter = described_class.new(default_workflow)
 
-      expect(default_limiter.exceeded_limit_message).to be_nil
-      expect(default_limiter.exceeded_limit_message).to eq(
-        I18n.t("discourse_workflows.errors.rate_limited.per_workflow", count: 1),
-      )
+      expect(default_limiter.within_limits?).to be(true)
+      expect(default_limiter.within_limits?).to be(false)
 
       test_multisite_connection("second") do
         second_workflow =
           Fabricate(:discourse_workflows_workflow, id: default_workflow.id, published: true)
         second_limiter = described_class.new(second_workflow)
 
-        expect(second_limiter.exceeded_limit_message).to be_nil
-        expect(second_limiter.exceeded_limit_message).to eq(
-          I18n.t("discourse_workflows.errors.rate_limited.per_workflow", count: 1),
-        )
+        expect(second_limiter.within_limits?).to be(true)
+        expect(second_limiter.within_limits?).to be(false)
       end
     end
   end

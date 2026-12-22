@@ -15,17 +15,12 @@ module DiscourseWorkflows
       private
 
       def global_limiter
-<<<<<<< refs/backport/target
         RateLimiter.new(
           nil,
           "discourse_workflows_executions",
           SiteSetting.discourse_workflows_max_executions_per_minute,
           1.minute,
-          global: true,
         )
-=======
-        RateLimiter.new(nil, "discourse_workflows_executions", global_max, 1.minute)
->>>>>>> refs/backport/source
       end
 
       def per_workflow_limiter
