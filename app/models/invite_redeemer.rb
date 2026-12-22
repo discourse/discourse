@@ -122,7 +122,7 @@ class InviteRedeemer
 
     if email.blank? && @invite.is_email_invite?
       @email = @invite.email
-    elsif @redeeming_user.present?
+    elsif @redeeming_user.present? && !email_verified
       @email = @redeeming_user.email
     else
       @email = email
@@ -142,7 +142,8 @@ class InviteRedeemer
     user_custom_fields: nil,
     ip_address: nil,
     session: nil,
-    email_token: nil
+    email_token: nil,
+    email_verified: false
   )
     if user_custom_fields.present?
       user_custom_fields = user_custom_fields.dup
@@ -270,7 +271,7 @@ class InviteRedeemer
     # prefill the email and do not let the user modify it.
     #
     # Note that an invite link can also have a domain scope which must be checked.
-    email_to_check = redeeming_user&.email || email
+    email_to_check = email_verified ? email : (redeeming_user&.email || email)
 
     if invite.email.present? && !invite.email_matches?(email_to_check)
       raise ActiveRecord::RecordNotSaved.new(I18n.t("invite.not_matching_email"))
@@ -319,6 +320,7 @@ class InviteRedeemer
         ip_address: ip_address,
         session: session,
         email_token: email_token,
+        email_verified: email_verified,
       )
     invited_user.send_welcome_message = false
     @invited_user = invited_user
@@ -327,6 +329,7 @@ class InviteRedeemer
 
   def process_invitation
     add_to_private_topics_if_invited
+    delete_duplicate_invites
     add_user_to_groups
     send_welcome_message
     notify_invitee
@@ -365,7 +368,6 @@ class InviteRedeemer
         Invite.increment_counter(:redemption_count, invite.id)
         invite.save!
       end
-      delete_duplicate_invites
     end
 
     @invited_user_record.present?
@@ -510,6 +512,7 @@ class InviteRedeemer
 
     # Should not happen because of ensure_email_is_present!, but better to cover bases.
     return if email.blank? || invite.is_invite_link?
+    return if !email_verified && !invited_user.active?
 
     Invite
       .where("invites.max_redemptions_allowed = 1")
