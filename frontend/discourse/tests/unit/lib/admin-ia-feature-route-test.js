@@ -160,12 +160,18 @@ module("Unit | Lib | admin IA feature route", function () {
         items: [
           { id: "models", plugin: "ai", tabs: [{ id: "list" }] },
           { id: "bot", plugin: "ai", tabs: [{ id: "a" }, { id: "settings" }] },
+          { id: "tools", plugin: "flows", tabs: [{ id: "list" }] },
+          { id: "keys", plugin: "flows", tabs: [{ id: "list" }] },
+          { id: "logs", plugin: "logs", tabs: [{ id: "list" }] },
         ],
       },
       {
         id: "writing",
         items: [
           { id: "spam", plugin: "ai", tabs: [{ id: "settings" }] },
+          { id: "flow", plugin: "flows", tabs: [{ id: "settings" }] },
+          { id: "log-a", plugin: "logs", tabs: [{ id: "list" }] },
+          { id: "log-b", plugin: "logs", tabs: [{ id: "list" }] },
           {
             id: "composer",
             tabs: [
@@ -181,7 +187,21 @@ module("Unit | Lib | admin IA feature route", function () {
       return `${item.id}/${tab.id}`;
     };
 
-    assert.strictEqual(found("ai"), "models/list", "most features' section");
+    assert.strictEqual(
+      found("flows"),
+      "flow/settings",
+      "the feature with a Settings tab"
+    );
+    assert.strictEqual(
+      found("ai"),
+      "bot/settings",
+      "of several, the one in the section with most features"
+    );
+    assert.strictEqual(
+      found("logs"),
+      "log-a/list",
+      "without one, the first in the section with most features"
+    );
     assert.strictEqual(found("poll"), "composer/polls", "a tab it adds");
     assert.strictEqual(
       found("footnote"),
