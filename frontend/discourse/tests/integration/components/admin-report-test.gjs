@@ -105,6 +105,24 @@ module("Integration | Component | AdminReport", function (hooks) {
     assert.dom(".totals-sample-table").doesNotExist("hides totals");
   });
 
+  // parity: reports.show.table-pages
+  test("shows the rows of the page picked", async function (assert) {
+    const options = { table: { perPage: 4 } };
+    const firstDay =
+      ".admin-report-table tbody tr:nth-child(1) td:nth-child(1)";
+
+    await render(
+      <template>
+        <AdminReport @dataSourceName="signups" @reportOptions={{options}} />
+      </template>
+    );
+    assert.dom(firstDay).hasText("June 16, 2018");
+
+    await click(".pagination button:nth-child(2)");
+    assert.dom(firstDay).hasText("June 20, 2018");
+    assert.dom(".pagination .is-current").hasText("2");
+  });
+
   // parity: reports.show.mode-chart-table
   test("switch modes", async function (assert) {
     let requestParams;

@@ -3,11 +3,12 @@ import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin | Problem checks", function (needs) {
-  let trackers, requests;
+  let trackers, requests, refused;
 
   needs.user({ admin: true });
   needs.hooks.beforeEach(() => {
     requests = [];
+    refused = false;
     trackers = [
       { id: 1, identifier: "rails_env", status: "passing", ignored: false },
       { id: 2, identifier: "s3_backup", status: "failing", ignored: true },
@@ -17,6 +18,9 @@ acceptance("Admin | Problem checks", function (needs) {
     server.get("/admin/problem_checks.json", () => helper.response(trackers));
     server.put("/admin/problem_checks/:id/:action", (request) => {
       requests.push(request.url);
+      if (refused) {
+        return helper.response(422, { errors: ["Not this check"] });
+      }
       const tracker = trackers.find((t) => t.id === +request.params.id);
       tracker.ignored = request.params.action === "ignore.json";
       return helper.response({ success: "OK" });
@@ -48,5 +52,15 @@ acceptance("Admin | Problem checks", function (needs) {
     ]);
     assert.dom("tr.--passing .btn").hasText("Watch");
     assert.dom("tr.--failing .btn").hasText("Ignore");
+  });
+
+  // parity: problem-checks.refused
+  test("a refused change says why and changes nothing", async function (assert) {
+    refused = true;
+    await visit("/admin/problem-checks");
+
+    await click("tr.--passing .btn");
+    assert.dom(".dialog-body").includesText("Not this check");
+    assert.dom("tr.--passing .btn").hasText("Ignore");
   });
 });
