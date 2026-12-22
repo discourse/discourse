@@ -14,6 +14,15 @@
 # model) have different rules to invites that are considered an "invite link",
 # (email IS NULL) on the Invite model.
 class InviteRedeemer
+  class CurrentRedemption < ActiveSupport::CurrentAttributes
+    attribute :email
+  end
+  private_constant :CurrentRedemption
+
+  def self.redemption_in_progress_for?(email)
+    CurrentRedemption.email == email.to_s.strip.downcase
+  end
+
   attr_reader :invite,
               :email,
               :username,
@@ -53,11 +62,50 @@ class InviteRedeemer
     ensure_email_is_present!(email)
   end
 
-  def redeem
-    Invite.transaction do
-      if can_redeem_invite? && mark_invite_redeemed
-        process_invitation
-        invited_user
+  def redeem(delete_duplicates: true)
+    @delete_duplicates = delete_duplicates
+    CurrentRedemption.set(email: email.strip.downcase) do
+      Invite.transaction do
+        if can_redeem_invite? && mark_invite_redeemed
+          process_invitation
+          invited_user
+        end
+      end
+    end
+  end
+
+  def consume_private_topic_grant(topic_invite_id)
+    invite.with_lock("FOR UPDATE NOWAIT") do
+      return if !invite.is_email_invite? || !invite.email_matches?(email) || !invite.redeemable?
+      return if !email_ownership_verified?
+
+      consume_private_topic_grants(invite.topic_invites.where(id: topic_invite_id), notify: false)
+    end
+  end
+
+  def complete_private_topic_grants
+    return if !redeeming_user&.active?
+
+    invite.with_lock do
+      return if !invite.is_email_invite? || !invite.email_matches?(redeeming_user.email)
+      return if invite.expired? || invite.deleted_at?
+      return if !email_ownership_verified?
+
+      if !invite.redeemed?
+        deferred_topics = invite.topic_invites.where(deferred_recipient_id: redeeming_user.id)
+        consume_private_topic_grants(deferred_topics, notify: true)
+        return
+      end
+
+      record = InvitedUser.find_by(invite_id: invite.id, user_id: redeeming_user.id)
+      return if record.blank?
+
+      record.with_lock do
+        return if !record.private_topic_grants_pending
+
+        # Keep completion and its marker atomic so retries cannot recreate removed grants.
+        add_to_private_topics_if_invited(invite.topic_invites, notify: true)
+        record.update!(private_topic_grants_pending: false)
       end
     end
   end
@@ -98,6 +146,9 @@ class InviteRedeemer
     email_verified: false
   )
     raise Discourse::SiteArchived if SiteSetting.site_archived
+
+    email_token =
+      (invite.email_token if email == invite.email && invite.email_token_matches?(email_token))
 
     if email_verified && username.present?
       available_username = username
@@ -308,16 +359,22 @@ class InviteRedeemer
     @invited_user_record.present?
   end
 
-  def add_to_private_topics_if_invited
+  def add_to_private_topics_if_invited(topic_invites = TopicInvite.all, notify: false)
     # Should not happen because of ensure_email_is_present!, but better to cover bases.
     return if email.blank?
 
-    TopicInvite
+    # User-supplied signup addresses must not grant access before confirmation.
+    unless email_ownership_verified?
+      record_deferred_private_topic_grants
+      return
+    end
+
+    topic_invites
       .includes(:topic, invite: :invited_by)
       .joins(:invite)
       .joins(:topic)
       .where("topics.archetype = ?", Archetype.private_message)
-      .where("invites.email = ?", email)
+      .where("invites.email = ?", Email.downcase(email))
       .find_each do |topic_invite|
         next if topic_invite.invite_id != invite.id && !topic_invite.invite.redeemable?
 
@@ -325,10 +382,86 @@ class InviteRedeemer
         inviter = topic_invite.invite.invited_by
         next if inviter.blank? || !inviter.guardian.can_invite_to?(topic)
 
+        if topic_invite.invite_id != invite.id
+          InviteRedeemer.new(
+            invite: topic_invite.invite,
+            email:,
+            redeeming_user: invited_user,
+            email_verified: true,
+          ).consume_private_topic_grant(topic_invite.id)
+          next
+        end
+
         if !TopicAllowedUser.exists?(user_id: invited_user.id, topic_id: topic.id)
           TopicAllowedUser.create!(user_id: invited_user.id, topic_id: topic.id)
+          notify_private_topic_invitee(topic, inviter) if notify
         end
       end
+  end
+
+  def consume_private_topic_grants(topic_invites, notify:)
+    return if !topic_invites.exists?
+
+    add_to_private_topics_if_invited(topic_invites, notify:)
+    topic_invites.delete_all
+
+    # Any remaining permissions must be accepted through the source invite itself.
+    if invite.admin? || invite.moderator? || invite.groups.exists? || invite.topic_invites.exists?
+      return
+    end
+
+    invite.invited_users.create!(user: invited_user, redeemed_at: Time.zone.now)
+    invite.increment!(:redemption_count)
+  end
+
+  def notify_private_topic_invitee(topic, inviter)
+    return if !invited_user.guardian.can_see?(topic)
+
+    topic.create_invite_notification!(invited_user, Notification.types[:invited_to_topic], inviter)
+  rescue Topic::NotAllowed
+    # A muted or ignored inviter should not prevent the recipient from confirming their email.
+    nil
+  end
+
+  def record_deferred_private_topic_grants
+    record_other_private_topic_grants
+    return if invite.is_invite_link? || !private_topic_invites.where(invite_id: invite.id).exists?
+
+    record =
+      @invited_user_record || InvitedUser.find_by(invite_id: invite.id, user_id: invited_user.id)
+    record&.update!(private_topic_grants_pending: true)
+  end
+
+  def record_other_private_topic_grants
+    Invite
+      .where(id: private_topic_invites.select(:invite_id))
+      .where.not(id: invite.id)
+      .find_each do |pm_invite|
+        pm_invite.with_lock("FOR UPDATE NOWAIT") do
+          next unless pm_invite.redeemable?
+
+          private_topic_invites.where(
+            invite_id: pm_invite.id,
+            deferred_recipient_id: nil,
+          ).update_all(deferred_recipient_id: invited_user.id)
+        end
+      end
+  end
+
+  def private_topic_invites
+    TopicInvite
+      .joins(:topic, :invite)
+      .where("topics.archetype = ?", Archetype.private_message)
+      .where("invites.email = ?", Email.downcase(email))
+  end
+
+  def email_ownership_verified?
+    return true if email_verified || invite.email_token_matches?(email_token)
+    return false if !invited_user.active? || !invited_user.email.casecmp?(email)
+    return true if invited_user.single_sign_on_record.nil?
+
+    # Provider activation can leave a different, unverified local address in place.
+    invited_user.email_tokens.where(email: email, confirmed: true).exists?
   end
 
   def add_user_to_groups
@@ -358,13 +491,15 @@ class InviteRedeemer
   end
 
   def delete_duplicate_invites
+    return if !@delete_duplicates || (invite.is_email_invite? && !email_ownership_verified?)
+
     # Should not happen because of ensure_email_is_present!, but better to cover bases.
     return if email.blank? || invite.is_invite_link?
 
     Invite
       .where("invites.max_redemptions_allowed = 1")
       .joins("LEFT JOIN invited_users ON invites.id = invited_users.invite_id")
-      .where("invited_users.user_id IS NULL")
+      .where("invited_users.id IS NULL")
       .where("invites.email = ? AND invites.id != ?", email, invite.id)
       .delete_all
   end

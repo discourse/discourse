@@ -2,6 +2,7 @@
 
 class EmailLoginCode::Redeem
   include Service::Base
+  include EmailLoginCode::DeferredPrivateTopicGrants
 
   params base_class: EmailLoginCode::Verify::Contract do
     attribute :user_fields
@@ -51,6 +52,7 @@ class EmailLoginCode::Redeem
   lock(:email) do
     transaction do
       step :consume_code
+      only_if(:verified_primary_email_for_active_user?) { step :complete_private_topic_grants }
       model :user, :ensure_user
     end
   end
@@ -141,6 +143,10 @@ class EmailLoginCode::Redeem
     # consume! is atomic; if it lost a race with a concurrent redemption the
     # code is already spent, so this redemption must not log anyone in.
     fail!("code already redeemed") unless login_code.consume!
+  end
+
+  def complete_private_topic_grants(existing_user:, params:)
+    complete_private_topic_grants_for_verified_email(existing_user:, params:)
   end
 
   def ensure_user(existing_user:, login_code:, params:, ip_address:, options:)
