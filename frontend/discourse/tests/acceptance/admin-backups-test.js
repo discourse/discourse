@@ -1,5 +1,6 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   publishToMessageBus,
@@ -95,5 +96,30 @@ acceptance("Admin - Backups", function (needs) {
         i18n("admin.backups.operations.failed", { operation: "restore" })
       );
     assert.dom(".admin-backups__start").exists();
+  });
+
+  // parity: backups.archive-site
+  test("archiving the site asks first, undoing it doesn't", async function (assert) {
+    const button = ".admin-backups__toggle-site-archived";
+    pretender.put("/admin/site_settings/site_archived", ({ requestBody }) => {
+      assert.step(requestBody);
+      return response({});
+    });
+
+    await visit("/admin/backups");
+    await click(button);
+    assert
+      .dom(".dialog-body")
+      .hasText(i18n("admin.backups.site_archived.enable.confirm"));
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["site_archived=true"]);
+    assert
+      .dom(button)
+      .hasText(i18n("admin.backups.site_archived.disable.label"));
+
+    await click(button);
+    assert.verifySteps(["site_archived=false"]);
   });
 });
