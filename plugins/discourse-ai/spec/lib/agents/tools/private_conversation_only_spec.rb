@@ -88,4 +88,33 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
 
     expect(visible.map(&:to_s)).to contain_exactly(*allowed)
   end
+
+  it "hides the agent-only review queue and admin setting reads from an admin in a public topic" do
+    public_context =
+      DiscourseAi::Agents::BotContext.new(
+        user: admin,
+        topic: Fabricate(:topic, user: admin),
+        messages: [],
+      )
+    tools = [
+      DiscourseAi::Agents::Tools::ListReviewables,
+      DiscourseAi::Agents::Tools::ReadSiteSetting,
+      DiscourseAi::Agents::Tools::ListUpcomingChanges,
+    ]
+
+    expect(tools.map { |tool| tool.available_for_context?(public_context) }).to eq(
+      [false, false, false],
+    )
+    read_setting =
+      DiscourseAi::Agents::Tools::ReadSiteSetting.new(
+        { setting_name: "title" },
+        bot_user: Discourse.system_user,
+        llm: nil,
+        context: public_context,
+      )
+    expect(read_setting.invoke).to eq(
+      status: "error",
+      error: I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"),
+    )
+  end
 end

@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListReviewables < Tool
+        prepend PrivateConversationOnly
+
         MAX_RESULTS = 20
 
         def self.signature

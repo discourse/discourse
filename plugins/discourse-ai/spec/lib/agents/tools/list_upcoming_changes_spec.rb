@@ -4,7 +4,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ListUpcomingChanges do
   fab!(:admin)
   fab!(:user)
 
-  let(:context) { DiscourseAi::Agents::BotContext.new(user: admin, messages: []) }
+  let(:context) { private_conversation_context(admin) }
   let(:tool) do
     described_class.new({}, bot_user: Discourse.system_user, llm: nil, context: context)
   end
