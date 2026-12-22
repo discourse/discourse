@@ -16,6 +16,35 @@ describe PostSerializer do
     expect(json[:post][:calendar_details].size).to eq(1)
   end
 
+  it "only includes calendar events from posts the viewer can see, excluding whispers" do
+    whisperer = Fabricate(:user)
+    SiteSetting.whispers_allowed_groups = Fabricate(:group, users: [whisperer]).id.to_s
+    calendar_post = create_post(raw: "[calendar]\n[/calendar]")
+    public_post = create_post(topic: calendar_post.topic, raw: 'Lunch [date="2018-06-05"]')
+    hidden_post = create_post(topic: calendar_post.topic, raw: 'Dinner [date="2018-06-06"]')
+    hidden_post.update_columns(hidden: true)
+    whisper =
+      create_post(
+        topic: calendar_post.topic,
+        user: whisperer,
+        raw: "Secret staff note",
+        post_type: Post.types[:whisper],
+      )
+    Fabricate(
+      :calendar_event,
+      topic: whisper.topic,
+      post: whisper,
+      post_number: whisper.post_number,
+      user: whisperer,
+    )
+
+    json = PostSerializer.new(calendar_post.reload, scope: whisperer.guardian).as_json
+
+    expect(json[:post][:calendar_details].map { |event| event[:post_number] }).to contain_exactly(
+      public_post.post_number,
+    )
+  end
+
   it "includes group timezones" do
     admin = Fabricate(:admin, refresh_auto_groups: true)
 

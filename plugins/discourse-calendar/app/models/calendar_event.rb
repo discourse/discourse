@@ -32,6 +32,7 @@ class CalendarEvent < ActiveRecord::Base
 
   def self.update(post)
     CalendarEvent.where(post_id: post.id).destroy_all
+    return if post.whisper?
 
     dates = post.local_dates
     return if !dates || dates.size < 1 || dates.size > 2
