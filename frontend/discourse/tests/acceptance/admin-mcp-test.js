@@ -21,6 +21,7 @@ import { i18n } from "discourse-i18n";
 
 const refreshedClientName = "Updated client";
 const invalidRedirectUri = "https://";
+const refused = () => response(422, { errors: ["Not allowed"] });
 
 acceptance("Admin - MCP", function (needs) {
   let savedAccessRule;
@@ -1582,6 +1583,97 @@ acceptance("Admin - MCP", function (needs) {
     assert
       .dom(".admin-mcp__authorizations-table tbody tr:first-child")
       .includesText(
+        i18n("admin.config.mcp.values.authorization_status.revoked")
+      );
+  });
+
+  // parity: mcp.access.save.refused
+  test("a refused access rule stays on its form", async function (assert) {
+    pretender.put("/admin/mcp/access/42.json", () => refused());
+
+    await visit("/admin/features/mcp-server/access/42/edit");
+    await click(".admin-mcp__access-form .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/mcp-server/access/42/edit"
+    );
+  });
+
+  // parity: mcp.access.delete.refused
+  test("a group keeps the access that couldn't be removed", async function (assert) {
+    pretender.delete("/admin/mcp/access/42.json", () => refused());
+
+    await visit("/admin/features/mcp-server/access");
+    await click(".admin-mcp__delete-access-rule");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.dom(".admin-mcp__access-table").includesText("writers");
+  });
+
+  // parity: mcp.capabilities.save.refused
+  test("refused primitive changes stay unsaved", async function (assert) {
+    pretender.put("/admin/mcp/capabilities.json", () => refused());
+    const actions = ".admin-mcp__primitive-selection-form .form-kit__actions";
+
+    await visit("/admin/features/mcp-server/capabilities");
+    await click('[name="primitive_create_topic"]');
+    await click(`${actions} .btn-primary`);
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.dom('[name="primitive_create_topic"]').isChecked();
+    assert.dom(`${actions}.is-floating`).exists();
+  });
+
+  // parity: mcp.clients.create.refused
+  test("a refused client stays on its form", async function (assert) {
+    pretender.post("/admin/mcp/clients.json", () => refused());
+
+    await visit("/admin/features/mcp-server/oauth-clients/new");
+    await click('[data-client-preset-id="custom"] button');
+    const clientForm = form(".admin-mcp__client-form form");
+    await clientForm.field("name").fillIn("My client");
+    await clientForm.field("client_id").fillIn("my-client");
+    await clientForm
+      .field("redirect_uris")
+      .fillIn(editableClient.redirect_uris[0]);
+    await clientForm.submit();
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/mcp-server/oauth-clients/new"
+    );
+    assert.dom('[name="name"]').hasValue("My client");
+  });
+
+  // parity: mcp.clients.refresh.refused
+  test("a client keeps its metadata when refreshing fails", async function (assert) {
+    pretender.post("/admin/mcp/clients/7/refresh.json", () => refused());
+    const name = ".admin-mcp__table tbody .d-table__overview-name";
+
+    await visit("/admin/features/mcp-server/oauth-clients");
+    const before = find(name).textContent.trim();
+    await click(".admin-mcp__refresh-client");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.dom(name).hasText(before);
+  });
+
+  // parity: mcp.authorizations.revoke.refused
+  test("an authorization that couldn't be revoked keeps its status", async function (assert) {
+    pretender.delete("/admin/mcp/authorizations/:id", () => refused());
+
+    await visit("/admin/features/mcp-server/authorizations");
+    await click(".admin-mcp__authorizations-table .btn-danger");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert
+      .dom(".admin-mcp__authorizations-table tbody tr:first-child")
+      .doesNotIncludeText(
         i18n("admin.config.mcp.values.authorization_status.revoked")
       );
   });

@@ -1067,6 +1067,46 @@ acceptance("Blog themes", function (needs) {
       .exists("the menu belongs to the card it was opened from");
   });
 
+  // parity: plugin-blog.themes.list.delete
+  test("deletes a design from its card once confirmed", async function (assert) {
+    let themes = [active, draft];
+    pretender.get("/admin/plugins/blog/themes.json", () =>
+      response({ themes, active })
+    );
+    pretender.delete("/admin/plugins/blog/themes/candidate.json", (request) => {
+      const values = new URLSearchParams(request.requestBody);
+      assert.step(`delete revision ${values.get("revision")}`);
+      themes = [active];
+      return response({});
+    });
+
+    await visit("/admin/plugins/blog/themes");
+    await click('[data-theme-id="candidate"] .theme-card__footer-menu');
+    await click(".blog-theme-card__button.--danger");
+    assert.dom(".dialog-body").includesText("Candidate");
+    assert.verifySteps([], "waits for the answer");
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["delete revision 1"]);
+    assert.dom('[data-theme-id="candidate"]').doesNotExist();
+    assert.dom('[data-theme-id="live"]').exists();
+  });
+
+  // parity: plugin-blog.themes.list.delete-refused
+  test("keeps a design the server refused to delete", async function (assert) {
+    pretender.delete("/admin/plugins/blog/themes/candidate.json", () =>
+      response(422, { errors: ["Another blog uses this theme"] })
+    );
+
+    await visit("/admin/plugins/blog/themes");
+    await click('[data-theme-id="candidate"] .theme-card__footer-menu');
+    await click(".blog-theme-card__button.--danger");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Another blog uses this theme");
+    assert.dom('[data-theme-id="candidate"]').exists();
+  });
+
   test("locks making and changing themes when the site may not use custom themes", async function (assert) {
     this.siteSettings.blog_custom_themes_enabled = false;
     const preset = { ...draft, id: "default", name: "Default", preset: true };

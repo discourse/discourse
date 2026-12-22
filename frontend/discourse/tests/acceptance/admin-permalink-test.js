@@ -135,6 +135,23 @@ acceptance("Admin - Permalinks", function (needs) {
     assert.form().field("url").hasValue("c/feature/announcements");
   });
 
+  // parity: permalinks.edit.refused
+  test("a refused edit says why and keeps the form", async function (assert) {
+    pretender.put("/admin/permalinks/1", () =>
+      response(422, { errors: ["Url has already been taken"] })
+    );
+    await visit("/admin/features/tracking-and-seo/permalinks/1");
+    await fillIn("[name=url]", "c/feature/announcements");
+    await formKit().submit();
+
+    assert.dom(".dialog-body").includesText("Url has already been taken");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/tracking-and-seo/permalinks/1"
+    );
+    assert.form().field("url").hasValue("c/feature/announcements");
+  });
+
   // parity: permalinks.delete.failed
   test("a permalink that can't be deleted stays in the list", async function (assert) {
     pretender.delete("/admin/permalinks/38", () => response(500, {}));

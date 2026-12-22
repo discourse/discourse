@@ -1,8 +1,9 @@
 import { getOwner } from "@ember/owner";
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import FlagsReorderable from "discourse/admin/components/admin-config-areas/flags-reorderable";
 import { SYSTEM_FLAG_IDS } from "discourse/admin/lib/constants";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -73,6 +74,7 @@ module(
       );
     });
 
+    // parity: flags.reorder.refused
     test("a move the server refuses is undone", async function (assert) {
       this.serverRefuses = true;
       await render(<template><DMenus /><FlagsReorderable /></template>);
@@ -87,6 +89,49 @@ module(
       assert
         .dom(".admin-flag-item.illegal")
         .hasClass("saved", "the row is no longer pending");
+    });
+
+    // parity: flags.toggle.refused
+    test("a flag the server refuses to turn off stays on", async function (assert) {
+      pretender.put(`/admin/config/flags/${SYSTEM_FLAG_IDS.spam}/toggle`, () =>
+        response(422, { errors: ["refused"] })
+      );
+      await render(<template><DialogHolder /><FlagsReorderable /></template>);
+
+      await click(".admin-flag-item__toggle.spam");
+
+      assert.dom(".dialog-body").includesText("refused");
+      assert.dom(".admin-flag-item__toggle.spam").hasAria("checked", "true");
+    });
+
+    // parity: flags.delete.refused
+    test("a flag the server refuses to delete stays in the list", async function (assert) {
+      const site = getOwner(this).lookup("service:site");
+      site.set("post_action_types", [
+        {
+          id: 1001,
+          name: "Unkind",
+          name_key: "custom_unkind",
+          description: "",
+          enabled: true,
+          is_flag: true,
+          is_used: false,
+          system: false,
+        },
+      ]);
+      pretender.delete("/admin/config/flags/1001", () =>
+        response(422, { errors: ["refused"] })
+      );
+      await render(
+        <template><DMenus /><DialogHolder /><FlagsReorderable /></template>
+      );
+
+      await click(".flag-menu-trigger");
+      await click(".admin-flag-item__delete");
+      await click(".dialog-footer .btn-primary");
+
+      assert.dom(".dialog-body").includesText("refused");
+      assert.deepEqual(displayedOrder(), ["Unkind"]);
     });
   }
 );

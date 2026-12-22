@@ -91,6 +91,37 @@ module(
         .hasText(i18n("discourse_subscriptions.campaign.refresh_page"));
     });
 
+    // parity: plugin-subscriptions.pbc.campaign-header-action.refused
+    test("shows why Stripe refused, and offers the action again", async function (assert) {
+      pretender.post("/s/admin/create-campaign", () =>
+        response(422, { errors: ["No such product"] })
+      );
+      pretender.post("/s/admin/refresh", () =>
+        response(422, { errors: ["Invalid API key"] })
+      );
+      const renderActions = () =>
+        render(
+          <template>
+            <DPageHeader
+              @headerActionComponent={{SubscriptionsAdminPluginActions}}
+            />
+            <DialogHolder />
+          </template>
+        );
+
+      await renderActions();
+      await click(".d-page-action-button");
+      await click(".dialog-footer .btn-primary");
+      assert.dom(".dialog-body").includesText("No such product");
+      assert.dom(".d-page-action-button").isNotDisabled();
+      await click(".dialog-footer .btn-primary");
+
+      this.siteSettings.discourse_subscriptions_campaign_enabled = true;
+      await renderActions();
+      await click(".d-page-action-button");
+      assert.dom(".dialog-body").includesText("Invalid API key");
+    });
+
     // parity: plugin-subscriptions.pbc.campaign-header-action.hidden-unconfigured
     test("renders no action when Stripe is not configured", async function (assert) {
       this.site.discourse_subscriptions_stripe_configured = false;
