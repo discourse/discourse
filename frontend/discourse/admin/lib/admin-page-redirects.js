@@ -55,6 +55,16 @@ export function adminPageRedirectTarget(url, user, router) {
   return [...added].every((name) => read.includes(name)) ? target : null;
 }
 
+// Whether a URL is a page under a feature tab the user doesn't have (a new
+// API key, for a moderator).
+export function isUnderHiddenTab(url, user) {
+  const [, itemId, tabId, detail] = url.split("?")[0].match(TAB_PATH) ?? [];
+  return (
+    Boolean(detail) &&
+    !findAdminIaFeature(itemId, user)?.tabs.some((tab) => tab.id === tabId)
+  );
+}
+
 // A plugin's settings page whose settings another of its pages edits (its
 // `settings_page` tab, like Automation's list) opens that tab, which opens
 // the page: a page other than the old one, so nothing bounces back.

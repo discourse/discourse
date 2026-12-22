@@ -446,6 +446,12 @@ acceptance("Admin - features, new navigation on, moderator", function (needs) {
     assert.strictEqual(currentURL(), "/admin/features");
   });
 
+  test("pages under admin-only tabs send moderators back too", async function (assert) {
+    await visit("/admin/features/site/tracking-and-seo/permalinks/new");
+
+    assert.strictEqual(currentURL(), "/admin/features");
+  });
+
   test("an Overview the server doesn't open to moderators isn't loaded", async function (assert) {
     let requested = false;
     pretender.get("/admin/feature-summaries/:id", () => {

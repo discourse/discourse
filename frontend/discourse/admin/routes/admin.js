@@ -9,6 +9,7 @@ import { loadAdminFeatureData } from "discourse/admin/lib/admin-ia-plugin-featur
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminPageRedirectTarget,
+  isUnderHiddenTab,
   transitionUrl,
 } from "discourse/admin/lib/admin-page-redirects";
 import { loadAdminNewNavigation } from "discourse/lib/sidebar/admin-sidebar";
@@ -32,10 +33,11 @@ export default class AdminRoute extends DiscourseRoute {
 
   // An old admin URL whose page now lives on a feature tab opens the tab, for
   // admins: moderators may not be served every old page the map lists.
+  // Theirs go back to the features they have from a page under a tab they
+  // don't, as the tab itself does.
   #followRedirect = (transition) => {
     const name = transition.to?.name;
     if (
-      !this.currentUser?.admin ||
       transition.isAborted ||
       !name?.startsWith("admin") ||
       name.startsWith("adminFeatures")
@@ -43,8 +45,7 @@ export default class AdminRoute extends DiscourseRoute {
       return;
     }
     const url = transitionUrl(this.router, transition);
-    const target =
-      url && adminPageRedirectTarget(url, this.currentUser, this.router);
+    const target = url && this.#redirectFor(url);
     if (target) {
       // After the old route's own query param changes, which may refresh it
       // and would take the tab's query params from the old URL.
@@ -132,6 +133,13 @@ export default class AdminRoute extends DiscourseRoute {
     event.preventDefault();
     event.stopPropagation();
     this.modal.show(AdminSearchModal);
+  }
+
+  #redirectFor(url) {
+    if (this.currentUser?.admin) {
+      return adminPageRedirectTarget(url, this.currentUser, this.router);
+    }
+    return isUnderHiddenTab(url, this.currentUser) ? "/admin/features" : null;
   }
 
   // A page under a feature's tab (a webhook, a permalink) that has no title of
