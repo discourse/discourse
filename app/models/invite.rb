@@ -256,6 +256,7 @@ class Invite < ActiveRecord::Base
     session: nil,
     email_token: nil,
     email_verified: false,
+    invalidate_unverified_password: false,
     redeeming_user: nil
   )
     return if !redeemable?
@@ -271,6 +272,7 @@ class Invite < ActiveRecord::Base
       session: session,
       email_token: email_token,
       email_verified: email_verified,
+      invalidate_unverified_password: invalidate_unverified_password,
       redeeming_user: redeeming_user,
     ).redeem
   end
