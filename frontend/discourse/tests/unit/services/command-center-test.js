@@ -545,6 +545,20 @@ module("Unit | Service | command-center", function (hooks) {
     );
   });
 
+  test("a part's heading finds its page of cards before the features under it", async function (assert) {
+    updateCurrentUser({ admin: true, staff: true });
+    const context = buildContext(this.owner);
+    await preloadAdminFeatureIndex(context);
+    const first = (query) =>
+      getSyncItems({ query, scope: "admin", context })[0].id;
+
+    assert.strictEqual(
+      first("Social logins"),
+      "admin:feature:page/login-and-authentication"
+    );
+    assert.strictEqual(first("Writing"), "admin:feature:page/members");
+  });
+
   test("orders groups by default, admin-route, and prioritized rules", function (assert) {
     const standardItems = [
       makeItem("action:a", "Action A", "actions", { url: "/a" }),

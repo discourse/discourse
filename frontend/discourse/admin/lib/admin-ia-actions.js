@@ -100,7 +100,10 @@ export function actionItems(filter, toggles) {
   );
 }
 
-function featurePage(id, { label, description, icon, url, keywords, primary }) {
+function featurePage(
+  id,
+  { label, description, icon, url, keywords, primary, prioritized }
+) {
   return {
     id: `admin:feature:${id}`,
     label,
@@ -110,6 +113,7 @@ function featurePage(id, { label, description, icon, url, keywords, primary }) {
     group: "admin",
     modes: ["default", "admin"],
     primaryNav: primary,
+    prioritized,
     keywords: [...keywords, "admin"].filter(Boolean),
   };
 }
@@ -209,8 +213,10 @@ export function featureSearchIndex(user, router) {
       description: page.description,
       icon: page.icon,
       url: getURL(`/admin/features/${page.id}`),
-      keywords: [page.name, page.id, ...(page.parts ?? []).map((p) => p.title)],
+      keywords: [...(page.parts ?? []).map((p) => p.title), page.name, page.id],
       primary: true,
+      // A part's heading finds its page before the features under it.
+      prioritized: true,
     })
   );
 
