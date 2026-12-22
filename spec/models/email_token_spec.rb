@@ -135,6 +135,97 @@ RSpec.describe EmailToken do
       expect(EmailToken.confirm("random token")).to be_blank
     end
 
+    it "preserves unrelated group and moderator invites on password reset and email login" do
+      email = "recipient@example.com"
+      inviter = Fabricate(:admin)
+      group = Fabricate(:group)
+      group_invite = Fabricate(:invite, email: email, invited_by: inviter)
+      group_invite.groups << group
+      moderator_invite = Fabricate(:invite, email: email, invited_by: inviter, moderator: true)
+      invitee = Fabricate(:user, email: email)
+      Fabricate(:invited_user, user: invitee, invite: Fabricate(:invite, email: nil))
+
+      %i[password_reset email_login].each do |scope|
+        token = Fabricate(:email_token, user: invitee, scope: EmailToken.scopes[scope])
+
+        expect(EmailToken.confirm(token.token, scope: EmailToken.scopes[scope])).to eq(invitee)
+
+        expect(group.users.exists?(invitee.id)).to eq(false)
+        expect(invitee.reload).not_to be_moderator
+        expect(group_invite.reload).to be_redeemable
+        expect(moderator_invite.reload).to be_redeemable
+      end
+    end
+
+    it "grants all pending PM invites after a general-link recipient confirms their email" do
+      recipient_email = "recipient@example.com"
+      Fabricate(:invite, email: recipient_email, expires_at: 1.day.ago)
+      pm_invites =
+        2.times.map do
+          inviter = Fabricate(:user, trust_level: TrustLevel[2])
+          invite = Fabricate(:invite, email: recipient_email, invited_by: inviter)
+          invite.topic_invites.create!(topic: Fabricate(:private_message_topic, user: inviter))
+          invite
+        end
+      topics = pm_invites.flat_map(&:topics)
+      general_invite = Fabricate(:invite, email: nil)
+      invitee = general_invite.redeem(email: recipient_email.upcase, password: "verysecurepassword")
+
+      expect(invitee).not_to be_active
+      expect(TopicAllowedUser.where(user: invitee, topic: topics)).to be_empty
+      expect(pm_invites.map { |invite| invite.reload.redeemable? }).to eq([true, true])
+
+      token = invitee.email_tokens.create!(email: invitee.email, scope: EmailToken.scopes[:signup])
+      expect(EmailToken.confirm(token.token, scope: EmailToken.scopes[:signup])).to eq(invitee)
+
+      expect(TopicAllowedUser.where(user: invitee).pluck(:topic_id)).to contain_exactly(
+        *topics.map(&:id),
+      )
+      expect(pm_invites.map { |invite| invite.reload.redemption_count }).to eq([1, 1])
+
+      TopicAllowedUser.where(user: invitee, topic: topics).destroy_all
+      %i[signup password_reset email_login].each do |scope|
+        token = invitee.email_tokens.create!(email: invitee.email, scope: EmailToken.scopes[scope])
+        expect(EmailToken.confirm(token.token, scope: EmailToken.scopes[scope])).to eq(invitee)
+        expect(TopicAllowedUser.where(user: invitee, topic: topics)).to be_empty
+      end
+    end
+
+    it "grants the deferred PM to the corrected invite address after verification" do
+      inviter = Fabricate(:admin)
+      pm_invite = Fabricate(:invite, email: "original@example.com", invited_by: inviter)
+      topic = Fabricate(:private_message_topic, user: inviter)
+      pm_invite.topics << topic
+      general_invite = Fabricate(:invite, email: nil, max_redemptions_allowed: 2)
+
+      original_recipient = general_invite.redeem(email: pm_invite.email)
+      pm_invite.update!(email: "corrected@example.com")
+      corrected_recipient = general_invite.redeem(email: pm_invite.email)
+
+      original_recipient.activate
+      corrected_recipient.activate
+
+      expect(TopicAllowedUser.exists?(topic: topic, user: original_recipient)).to eq(false)
+      expect(TopicAllowedUser.exists?(topic: topic, user: corrected_recipient)).to eq(true)
+    end
+
+    it "completes a general-link PM grant after the separate email invite's login link is invalidated" do
+      inviter = Fabricate(:admin)
+      pm_invite = Fabricate(:invite, email: "recipient@example.com", invited_by: inviter)
+      topic = Fabricate(:private_message_topic, user: inviter)
+      pm_invite.topics << topic
+      general_invite = Fabricate(:invite, email: nil)
+      invitee = general_invite.redeem(email: pm_invite.email)
+
+      Invite.invalidate_for_email(invitee.email)
+      expect(pm_invite.reload).not_to be_link_valid
+      expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(false)
+
+      invitee.activate
+
+      expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(true)
+    end
+
     it "returns nil when a token is expired" do
       email_token.update_column(:expired, true)
       expect(EmailToken.confirm(email_token.token)).to be_blank

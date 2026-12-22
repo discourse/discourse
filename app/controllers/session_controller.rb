@@ -270,13 +270,15 @@ class SessionController < ApplicationController
           return
         end
 
-        # An unverified email must not redeem an invite and sign in while activation is pending.
+        email = Email.downcase(sso.email)
+        email_verified = !sso.require_activation && email.present? && user.email == email
+
         can_redeem_invite =
           invite.present? && (user.active? || !sso.require_activation) &&
-            !invite.redeemed_by_user?(user)
+            (user.invited_user.blank? || (email_verified && invite.can_be_redeemed_by?(user)))
 
         if SiteSetting.must_approve_users? && !user.approved?
-          redeem_invitation(invite, sso, user) if can_redeem_invite
+          redeem_invitation(invite, sso, user, email:, email_verified:) if can_redeem_invite
 
           if SiteSetting.discourse_connect_not_approved_url.present?
             redirect_to SiteSetting.discourse_connect_not_approved_url, allow_other_host: true
@@ -286,17 +288,13 @@ class SessionController < ApplicationController
 
           return
         elsif can_redeem_invite
-          redeem_invitation(invite, sso, user)
-
-          # we directly call user.activate here instead of going
-          # through the UserActivator path because we assume the account
-          # is valid from the SSO provider's POV and do not need to
-          # send an activation email to the user
-          user.activate
-          login_sso_user(sso, user)
+          redeem_invitation(invite, sso, user, email:, email_verified:)
+          user.activate if email_verified
 
           return_path = invite_login_code_redirect(invite, user)
-        elsif !user.active?
+        end
+
+        if !user.active?
           activation = UserActivator.new(user, request, server_session, cookies)
           activation.finish
           server_session["user_created_message"] = activation.message
@@ -408,10 +406,6 @@ class SessionController < ApplicationController
         return
       end
 
-      # User signed on with username and password, so let's prevent the invite link
-      # from being used to log in (if one exists).
-      Invite.invalidate_for_email(user.email)
-
       # User's password has expired so they need to reset it
       if user.password_expired?(password)
         render json: { error: "expired", reason: "expired" }
@@ -432,6 +426,8 @@ class SessionController < ApplicationController
     return render(json: @second_factor_failure_payload) if !second_factor_auth_result.ok
 
     if user.active && user.email_confirmed?
+      # Prevent further logins through the invite link after password authentication succeeds.
+      Invite.invalidate_for_email(user.email)
       login(user, second_factor_auth_result: second_factor_auth_result)
     else
       not_activated(user)
@@ -1657,14 +1653,15 @@ class SessionController < ApplicationController
     invite
   end
 
-  def redeem_invitation(invite, sso, redeeming_user)
+  def redeem_invitation(invite, sso, redeeming_user, email:, email_verified:)
     InviteRedeemer.new(
       invite:,
       username: sso.username,
       name: sso.name,
       ip_address: request.remote_ip,
       session: server_session,
-      email: sso.email,
+      email:,
+      email_verified:,
       redeeming_user:,
     ).redeem
 
