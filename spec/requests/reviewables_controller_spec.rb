@@ -1793,6 +1793,90 @@ RSpec.describe ReviewablesController do
         expect(response.code).to eq("403")
         expect(reviewable_topic.reload.category_id).to eq(original_category_id)
       end
+
+      context "with category moderator tag permissions" do
+        fab!(:category)
+        fab!(:author_group, :group)
+        fab!(:mod_group, :group)
+        fab!(:author) { Fabricate(:user, trust_level: TrustLevel[2]) }
+        fab!(:cat_mod) { Fabricate(:user, trust_level: TrustLevel[2]) }
+        fab!(:public_tag) { Fabricate(:tag, name: "req-queue-public") }
+        fab!(:author_only_tag) { Fabricate(:tag, name: "req-queue-author-only") }
+
+        before do
+          SiteSetting.tagging_enabled = true
+          SiteSetting.enable_category_group_moderation = true
+          SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+          author_group.add(author)
+          mod_group.add(cat_mod)
+          Fabricate(:category_moderation_group, category:, group: mod_group)
+          Fabricate(
+            :tag_group,
+            permissions: {
+              author_group.id => TagGroupPermission.permission_types[:full],
+            },
+            tags: [author_only_tag],
+          )
+          sign_in(cat_mod)
+        end
+
+        it "returns 422 without leaking the tag name when a category moderator adds a hidden tag by id" do
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              target_created_by: author,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [],
+              },
+            )
+
+          put "/review/#{queued.id}.json?version=#{queued.version}",
+              params: {
+                reviewable: {
+                  payload: {
+                    tags: [{ id: author_only_tag.id }],
+                  },
+                },
+              }
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.body).not_to include(author_only_tag.name)
+          expect(queued.reload.payload["tags"]).to eq([])
+        end
+
+        it "preserves hidden author tags without returning them in the response" do
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              target_created_by: author,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [author_only_tag.name],
+              },
+            )
+
+          put "/review/#{queued.id}.json?version=#{queued.version}",
+              params: {
+                reviewable: {
+                  payload: {
+                    tags: [public_tag.name],
+                  },
+                },
+              }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body.dig("payload", "tags")).to eq([public_tag.name])
+          expect(queued.reload.payload["tags"]).to contain_exactly(
+            author_only_tag.name,
+            public_tag.name,
+          )
+        end
+      end
     end
 
     describe "#destroy" do
