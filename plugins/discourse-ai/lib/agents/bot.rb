@@ -859,6 +859,8 @@ module DiscourseAi
         end
 
         result
+      ensure
+        tool.dispose
       end
 
       def messages_to_raw_context(messages)
