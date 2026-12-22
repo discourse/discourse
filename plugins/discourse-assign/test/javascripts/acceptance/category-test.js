@@ -116,7 +116,7 @@ acceptance("Category assign settings - new select controls", function (needs) {
     enableRaiseOnDeprecation();
   });
 
-  test("the additional assign groups picker reports no legacy render", async function (assert) {
+  test("the additional assign groups picker is a new select control and locks the global groups", async function (assert) {
     await visit("/c/bug/edit/settings");
 
     assert.dom(".d-select-group").exists();
@@ -129,10 +129,6 @@ acceptance("Category assign settings - new select controls", function (needs) {
       0,
       "the picker is a new select control"
     );
-  });
-
-  test("the globally allowed groups can't be removed", async function (assert) {
-    await visit("/c/bug/edit/settings");
 
     const chip = dSelect(".d-select-group")
       .chips()
