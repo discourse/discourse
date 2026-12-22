@@ -108,10 +108,9 @@ module PrettyText
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").sub(
-              /\.js(\.es6)?\z/,
-              "",
-            )
+            f
+              .sub(%r{\A.+assets/javascripts/}) { "discourse/plugins/#{plugin.name}/" }
+              .sub(/\.js(\.es6)?\z/, "")
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end
     end
