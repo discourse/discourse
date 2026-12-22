@@ -228,11 +228,10 @@ RSpec.describe Jobs::ZendeskJob do
       let(:staff) { Fabricate(:moderator) }
       let(:whisper_post) do
         Fabricate(
-          :post,
+          :whisper,
           topic: topic,
           user: staff,
           post_number: 2,
-          post_type: Post.types[:whisper],
           raw: "Internal staff whisper note",
         )
       end
