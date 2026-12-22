@@ -122,4 +122,54 @@ acceptance("Admin - Backups", function (needs) {
     await click(button);
     assert.verifySteps(["site_archived=false"]);
   });
+
+  // parity: backups.read-only.refused
+  test("a refused read-only or archive switch says why and stays off", async function (assert) {
+    const refuse = () => response(422, { errors: ["Not now"] });
+    pretender.put("/admin/backups/readonly", refuse);
+    pretender.put("/admin/site_settings/site_archived", refuse);
+    await visit("/admin/backups");
+
+    for (const [name, key] of [
+      ["read-only", "read_only"],
+      ["site-archived", "site_archived"],
+    ]) {
+      const button = `.admin-backups__toggle-${name}`;
+      await click(button);
+      await click(".dialog-footer .btn-primary");
+      assert.dom(".dialog-body").includesText("Not now");
+      await click(".dialog-footer .btn-primary");
+      assert.dom(button).hasText(i18n(`admin.backups.${key}.enable.label`));
+    }
+  });
+
+  // parity: backups.download.email
+  test("downloading sends a link by email, or says why it can't", async function (assert) {
+    pretender.put("/admin/backups/backup.tar.gz", () => response({}));
+    await visit("/admin/backups");
+    await click(".backup-item-row__download");
+
+    assert
+      .dom(".dialog-body")
+      .hasText(i18n("admin.backups.operations.download.alert"));
+    await click(".dialog-footer .btn-primary");
+
+    pretender.put("/admin/backups/backup.tar.gz", () =>
+      response(422, { errors: ["The backup is gone"] })
+    );
+    await click(".backup-item-row__download");
+    assert.dom(".dialog-body").includesText("The backup is gone");
+  });
+
+  // parity: backups.row.delete-while-running
+  test("a backup can't be deleted while an operation runs", async function (assert) {
+    status.is_operation_running = true;
+    await visit("/admin/backups");
+    await click(".backup-item-menu-trigger");
+
+    assert
+      .dom(".backup-item-row__delete")
+      .isDisabled()
+      .hasAttribute("title", i18n("admin.backups.operations.is_running"));
+  });
 });

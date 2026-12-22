@@ -2,6 +2,7 @@ import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const EMAIL = `
 From: "somebody" <somebody@example.com>
@@ -66,5 +67,27 @@ acceptance("Admin - Emails", function (needs) {
       .dom("#dialog-holder .dialog-body b")
       .exists("Error message can contain html");
     await click(".dialog-overlay");
+  });
+
+  // parity: email.server-settings.send-test.result
+  test("says what became of the test email", async function (assert) {
+    pretender.get("/admin/email/server-settings.json", () => response({}));
+    pretender.post("/admin/email/test", () =>
+      response({ sent_test_email_message: "Emails are turned off" })
+    );
+
+    await visit("/admin/email/server-settings");
+    await fillIn(
+      ".admin-email-server-settings__test input",
+      "test@example.com"
+    );
+    await click(".admin-email-server-settings__test .btn-primary");
+    assert
+      .dom(".admin-email-server-settings__result")
+      .hasText("Emails are turned off");
+
+    pretender.post("/admin/email/test", () => response(500, {}));
+    await click(".admin-email-server-settings__test .btn-primary");
+    assert.dom(".dialog-body").hasText(i18n("admin.email.test_error"));
   });
 });

@@ -1,5 +1,6 @@
 import { click, currentURL, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
@@ -310,5 +311,30 @@ acceptance("Admin - email-preview", function (needs) {
     const params = new URLSearchParams(currentURL().split("?")[1]);
     assert.strictEqual(params.get("email_type"), "password_reset");
     assert.strictEqual(params.get("username"), "eviltrout");
+  });
+
+  // parity: email.preview.other-user
+  // parity: email.preview.send.refused
+  test("previews for another person, and says why it can't be sent", async function (assert) {
+    pretender.get("/u/search/users", () =>
+      response({ users: [{ username: "charlie", name: "Charlie" }] })
+    );
+    pretender.post("/admin/email/send-preview.json", () =>
+      response({ errors: "Emails are turned off" })
+    );
+    await visit("/admin/email/preview");
+    const user = selectKit(".email-group-user-chooser");
+    await user.expand();
+    await user.fillInFilter("charlie");
+    await user.selectRowByValue("charlie");
+    await click(".digest-refresh-button");
+    assert.strictEqual(lastPreview.username, "charlie");
+
+    await fillIn(
+      ".email-preview-digest .controls input[type='text']",
+      "preview@example.com"
+    );
+    await click(".email-preview-digest .controls .btn-default");
+    assert.dom(".dialog-body").hasText("Emails are turned off");
   });
 });

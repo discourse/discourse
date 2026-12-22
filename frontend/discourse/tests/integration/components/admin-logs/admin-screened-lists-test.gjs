@@ -128,6 +128,48 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     assert.verifySteps(["10.0.0.2", "deleted"]);
   });
 
+  // parity: logs.screened-ips.allow-block
+  // parity: logs.screened-ips.edit.refused
+  test("AdminScreenedIpAddresses allows, blocks and refuses in the row", async function (assert) {
+    pretender.get("/admin/logs/screened_ip_addresses.json", () =>
+      response([
+        { ...row, id: 1, ip_address: "10.0.0.1", action_name: "block" },
+      ])
+    );
+    pretender.put("/admin/logs/screened_ip_addresses/1.json", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      assert.step(`${params.get("action_name")} ${params.get("ip_address")}`);
+      return params.get("ip_address") === "nonsense"
+        ? response(422, { errors: ["Not an address"] })
+        : response({ success: "OK" });
+    });
+    await render(
+      <template>
+        <AdminScreenedIpAddresses />
+        <DialogHolder />
+      </template>
+    );
+
+    await click(".screened-ip-addresses .btn .d-icon-check");
+    assert.dom(".screened-ip-addresses td.action .d-icon-check").exists();
+    await click(".screened-ip-addresses .btn .d-icon-ban");
+    assert.dom(".screened-ip-addresses td.action .d-icon-ban").exists();
+
+    await click(".screened-ip-menu");
+    await click(".screened-ip-edit");
+    await fillIn(".screened-ip-addresses td.ip_address input", "nonsense");
+    await click(".screened-ip-save");
+    assert.dom(".dialog-body").includesText("Not an address");
+    assert
+      .dom(".screened-ip-addresses td.ip_address input")
+      .hasValue("nonsense");
+    assert.verifySteps([
+      "do_nothing 10.0.0.1",
+      "block 10.0.0.1",
+      "block nonsense",
+    ]);
+  });
+
   // parity: logs.screened-emails.export
   // parity: logs.screened-ips.export
   // parity: logs.screened-urls.export

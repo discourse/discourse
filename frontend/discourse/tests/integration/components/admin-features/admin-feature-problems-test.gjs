@@ -57,6 +57,7 @@ module("Integration | Component | AdminFeatureProblems", function (hooks) {
     assert.dom("[data-test-site-advice-problem='1']").exists();
   });
 
+  // parity: dashboard.advice.dismiss.refused
   test("a failed dismiss keeps the problem and says why next to it", async function (assert) {
     pretender.delete("/admin/admin_notices/2", () =>
       response(422, { errors: ["Notice is gone"] })
@@ -73,5 +74,19 @@ module("Integration | Component | AdminFeatureProblems", function (hooks) {
     assert
       .dom("[data-test-site-advice-problem='1'] .db-site-advice__error")
       .doesNotExist();
+  });
+
+  // parity: dashboard.advice.refresh.failed
+  test("the problems stay when they can't be checked again", async function (assert) {
+    await render(<template><AdminFeatureProblems /></template>);
+    pretender.post("/admin/dashboard/problems.json", () =>
+      response(422, { errors: ["Checks are busy"] })
+    );
+    await click("[data-test-site-advice-refresh]");
+
+    assert
+      .dom(".admin-feature-problems__error")
+      .includesText("Checks are busy");
+    assert.dom("[data-test-site-advice-problem]").exists({ count: 2 });
   });
 });

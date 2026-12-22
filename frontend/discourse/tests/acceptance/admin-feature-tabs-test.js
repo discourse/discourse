@@ -153,6 +153,25 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
   });
 
+  // parity: category-management.type.by-url
+  test("today's URL for a category type opens the list for that type", async function (assert) {
+    this.owner.lookup("service:site").category_types = [
+      { id: "ideas", name: "Ideas", available: true, visible: true },
+    ];
+    pretender.get("/admin/config/category-management/categories", (request) => {
+      assert.step(request.queryParams.type);
+      return response({ categories: [], has_more: false });
+    });
+
+    await visit("/admin/config/category-management/ideas");
+
+    assert.verifySteps(["ideas"]);
+    assert.strictEqual(
+      currentURL(),
+      `${adminFeatureUrl("categories", "categories")}?type=ideas`
+    );
+  });
+
   // parity: category-management.create-category
   test("Categories' Add category starts the new category flow", async function (assert) {
     updateCurrentUser({ can_create_category: true });

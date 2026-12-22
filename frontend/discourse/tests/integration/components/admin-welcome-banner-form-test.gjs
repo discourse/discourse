@@ -2,6 +2,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
   parsePostData,
@@ -54,6 +55,7 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
     });
   });
 
+  // parity: welcome-banner.settings
   test("saves the changed settings in one request and leaves unchanged themes alone", async function (assert) {
     await render(<template><AdminWelcomeBannerForm /></template>);
 
@@ -120,5 +122,19 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
       .dom(".admin-welcome-banner-form .admin-config-area-card")
       .exists({ count: 2 }, "a display card and a text card");
     assert.dom(".form-kit__container-optional").doesNotExist();
+  });
+
+  // parity: welcome-banner.save.refused
+  test("says why a change was refused", async function (assert) {
+    pretender.put("/admin/site_settings/bulk_update.json", () =>
+      response(422, { errors: ["Not there"] })
+    );
+    await render(
+      <template><AdminWelcomeBannerForm /><DialogHolder /></template>
+    );
+    await formKit().field("welcomeBannerLocation").select("below_site_header");
+    await formKit().submit();
+
+    assert.dom(".dialog-body").includesText("Not there");
   });
 });

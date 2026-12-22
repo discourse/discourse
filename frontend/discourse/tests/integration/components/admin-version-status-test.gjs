@@ -57,6 +57,24 @@ module("Integration | Component | AdminVersionStatus", function (hooks) {
     );
   });
 
+  // parity: dashboard.system.version.check-pending
+  test("says when the update check hasn't run yet", async function (assert) {
+    const version = {
+      installed_version: "3.6.0",
+      updated_at: "2026-12-18T10:00:00Z",
+      stale_data: true,
+      version_check_pending: true,
+    };
+
+    await render(
+      <template><AdminVersionStatus @version={{version}} /></template>
+    );
+
+    assert
+      .dom(".db-system__footer.--ok")
+      .hasText(i18n("admin.dashboard.version_check_pending"));
+  });
+
   // parity: dashboard.system.version.check-failed
   test("flags a failed update check", async function (assert) {
     const version = { installed_version: "3.6.0", updated_at: null };

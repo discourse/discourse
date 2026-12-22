@@ -1,6 +1,9 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import { parsePostData } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
@@ -129,6 +132,33 @@ acceptance("Admin | Form templates | pages", function (needs) {
     await click(".footer-buttons .btn-default");
     assert.dom(".dialog-body").doesNotExist();
     assert.strictEqual(currentURL(), LIST);
+  });
+
+  // parity: form-templates.edit.discard
+  test("unsaved changes can be discarded", async function (assert) {
+    await visit(EDIT);
+    await fillIn(".form-templates__form-name-input", "Crash report");
+    await click(".form-templates__tab-translations a");
+    await click(".dialog-footer .btn-primary");
+
+    assert.strictEqual(currentURL(), TRANSLATIONS);
+  });
+
+  // parity: form-templates.edit.insert-field
+  // parity: form-templates.edit.save.refused
+  test("a new field goes below the others, and a refused template says why", async function (assert) {
+    pretender.put(`${API}/1.json`, ({ requestBody }) => {
+      const { template } = parsePostData(requestBody);
+      assert.step(template.split("\n").slice(0, 2).join(" | "));
+      return response(422, { errors: ["Ids must differ"] });
+    });
+    await visit(EDIT);
+    await click(".quick-insert-checkbox");
+    await click(".footer-buttons .btn-primary");
+
+    assert.verifySteps(["- type: input | - type: checkbox"]);
+    assert.dom(".dialog-body").includesText("Ids must differ");
+    assert.strictEqual(currentURL(), EDIT);
   });
 
   // parity: form-templates.translations.delete

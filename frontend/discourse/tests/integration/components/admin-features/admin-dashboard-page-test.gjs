@@ -2,6 +2,7 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminDashboardPage from "discourse/admin/components/admin-dashboard-page";
 import AdminFeatureDashboard from "discourse/admin/components/admin-feature-dashboard";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -64,6 +65,7 @@ module("Integration | Component | AdminDashboardPage", function (hooks) {
     assert.strictEqual(requests, 2);
   });
 
+  // parity: dashboard.load.failed
   test("shows an error when the dashboard fails to load", async function (assert) {
     pretender.get("/admin/dashboard.json", () => response(500, {}));
     const noop = () => {};
@@ -106,5 +108,34 @@ module("Integration | Component | AdminFeatureDashboard", function (hooks) {
       [{ range: null, start_date: null, end_date: null }],
       "the default range stays out of the URL"
     );
+  });
+
+  // parity: dashboard.configure.refused
+  test("a section is switched back when the change is refused", async function (assert) {
+    this.currentUser.admin = true;
+    pretender.get("/admin/dashboard.json", () =>
+      response({
+        sections: [],
+        configuration: { sections: [{ id: "search", visible: false }] },
+      })
+    );
+    pretender.put("/admin/dashboard/configuration.json", () =>
+      response(422, { errors: ["Not now"] })
+    );
+    const noop = () => {};
+
+    await render(
+      <template>
+        <AdminDashboardPage @onChangeQueryParams={{noop}} />
+        <DialogHolder />
+      </template>
+    );
+    await click(".db-configure-trigger");
+    await click(".db-configure .d-toggle-switch__checkbox");
+
+    assert.dom(".dialog-body").includesText("Not now");
+    assert
+      .dom(".db-configure .d-toggle-switch__checkbox")
+      .hasAria("checked", "false");
   });
 });

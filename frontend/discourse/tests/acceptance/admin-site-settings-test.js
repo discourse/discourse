@@ -125,6 +125,35 @@ acceptance("Admin - All settings", function (needs) {
     assert.dom(".row.setting").exists({ count: 2 });
   });
 
+  // parity: all-settings.depends-on-url
+  test("shows the settings that depend on the one in the URL", async function (assert) {
+    const setting = (name, extra = {}) => ({
+      setting: name,
+      description: name,
+      default: "",
+      value: "",
+      category: "required",
+      type: "string",
+      ...extra,
+    });
+    pretender.get("/admin/site_settings.json", () => [
+      200,
+      { "Content-Type": "application/json" },
+      JSON.stringify({
+        site_settings: [
+          setting("parent_setting"),
+          setting("child_setting", { depends_on: ["parent_setting"] }),
+          setting("other_setting"),
+        ],
+      }),
+    ]);
+
+    await visit("/admin/site_settings?dependsOn=parent_setting");
+
+    assert.dom(".row.setting").exists({ count: 1 });
+    assert.dom(".row.setting").hasAttribute("data-setting", "child_setting");
+  });
+
   test("filter settings by plugin name", async function (assert) {
     await visit("/admin/all-settings");
 
