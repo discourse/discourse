@@ -117,6 +117,10 @@ import {
   addLogSearchLinkClickedCallbacks,
   addSearchResultsCallback,
 } from "discourse/lib/search";
+import {
+  deprecateModifySelectKit,
+  deprecateSelectKitModifyClass,
+} from "discourse/lib/select-kit-modify-class-deprecation";
 import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
@@ -370,6 +374,8 @@ class _PluginApi {
           Object.getOwnPropertyDescriptors(changes)
         );
       }
+
+      this.#deprecateSelectKitModifyClass(klass, resolverName, "modifyClass");
     }
 
     deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
@@ -406,6 +412,12 @@ class _PluginApi {
       withPrependsRolledBack(klass.class, () => {
         klass.class.reopenClass(changes);
       });
+
+      this.#deprecateSelectKitModifyClass(
+        klass,
+        resolverName,
+        "modifyClassStatic"
+      );
     }
 
     deprecateRetiredSelectKitModifyClass(
@@ -1745,15 +1757,28 @@ class _PluginApi {
    *
    * Access SelectKit plugin api
    *
+   * The callbacks apply to the legacy select-kit components only. While
+   * `enable_new_select_controls` is on, registering for a component that core replaced with the
+   * new select controls reports a deprecation. Customize the new controls with the
+   * `d-select-extensions` value transformer instead.
+   *
    * Example:
    *
    * api.modifySelectKit("topic-footer-mobile-dropdown").appendContent(() => [{
    *   name: "discourse",
    *   id: 1
    * }])
+   *
+   * @param {string} pluginApiKey - The select-kit identifier to customize.
    */
   modifySelectKit(pluginApiKey) {
-    return modifySelectKit(pluginApiKey);
+    const chain = modifySelectKit(pluginApiKey);
+    deprecateModifySelectKit(
+      pluginApiKey,
+      this.source,
+      this._lookupContainer("service:site-settings")
+    );
+    return chain;
   }
 
   /**
@@ -3963,6 +3988,16 @@ class _PluginApi {
         id: "discourse.modify-class-model",
         since: "2026.8",
       }
+    );
+  }
+
+  #deprecateSelectKitModifyClass(klass, resolverName, apiName) {
+    deprecateSelectKitModifyClass(
+      klass,
+      resolverName,
+      apiName,
+      this.source,
+      (path) => this._lookupContainer(path)
     );
   }
 

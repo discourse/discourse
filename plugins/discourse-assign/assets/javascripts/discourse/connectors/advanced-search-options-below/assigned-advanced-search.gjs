@@ -1,19 +1,33 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import {
+  replaceSearchTermFilter,
+  searchTermFilters,
+} from "discourse/lib/search";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import { i18n } from "discourse-i18n";
+
+const ASSIGNED_FILTER = /^assigned:/i;
 
 export default class AssignedAdvancedSearch extends Component {
   static shouldRender(args, { currentUser }) {
     return currentUser?.can_assign_globally;
   }
 
+  get assigned() {
+    const [block] = searchTermFilters(this.args.searchTerm, ASSIGNED_FILTER);
+    return block?.replace(ASSIGNED_FILTER, "").toLowerCase() || null;
+  }
+
   @action
   onChangeAssigned(value) {
-    this.args.onChangeSearchedTermField(
-      "assigned",
-      "updateSearchTermForAssignedUsername",
-      value
+    const [assignee] = value;
+    this.args.onChangeSearchTerm(
+      replaceSearchTermFilter(
+        this.args.searchTerm,
+        ASSIGNED_FILTER,
+        assignee && `assigned:${assignee}`
+      )
     );
   }
 
@@ -33,7 +47,7 @@ export default class AssignedAdvancedSearch extends Component {
               includeGroups=true
               customSearchOptions=(hash assignableGroups=true)
             }}
-            @value={{@searchedTerms.assigned}}
+            @value={{this.assigned}}
           />
         </div>
       </div>

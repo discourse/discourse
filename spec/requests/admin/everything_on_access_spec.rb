@@ -44,9 +44,9 @@ RSpec.describe "Admin access with everything on" do
   it "turns on every plugin and every non-conceptual upcoming change" do
     expect(enable_everything).to eq([])
     expect(Discourse.plugins.select { |plugin| !plugin.enabled? }.map(&:name)).to eq([])
-    expect(
-      SiteSetting.upcoming_change_site_settings.reject { |name| SiteSetting.public_send(name) },
-    ).to eq([:user_profile_redesign])
+
+    off = SiteSetting.upcoming_change_site_settings.reject { |name| SiteSetting.public_send(name) }
+    expect(off.map { |name| UpcomingChanges.change_status(name) }.uniq).to eq([:conceptual])
   end
 
   # parity: everything-on.sidebar.plugin-links

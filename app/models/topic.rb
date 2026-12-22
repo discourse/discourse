@@ -2192,6 +2192,18 @@ class Topic < ActiveRecord::Base
       .count
   end
 
+  def self.preload_category_topic_status(topics)
+    return if topics.empty?
+    category_topic_ids = Category.where(topic_id: topics.map(&:id)).pluck(:topic_id).to_set
+    topics.each do |topic|
+      topic.preload_category_topic_status(category_topic_ids.include?(topic.id))
+    end
+  end
+
+  def preload_category_topic_status(is_category_topic)
+    @is_category_topic = is_category_topic
+  end
+
   def is_category_topic?
     return false if new_record?
     return @is_category_topic unless @is_category_topic.nil?
