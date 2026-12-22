@@ -1,9 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import AdminUsersList from "discourse/admin/components/admin-users-list";
-import UsersList from "discourse/admin/lib/users-list";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import DButton from "discourse/ui-kit/d-button";
@@ -35,14 +33,14 @@ const OTHER_LISTS = [
 
 // One list, from the tab's query params when it opens.
 class UsersListInTab extends Component {
-  usersList = new UsersList(getOwner(this));
+  @service adminUsersList;
 
   constructor() {
     super(...arguments);
-    this.usersList.setup(this.args.list, this.args.queryParams);
+    this.adminUsersList.list.setup(this.args.list, this.args.queryParams);
   }
 
-  <template><AdminUsersList @state={{this.usersList}} /></template>
+  <template><AdminUsersList @state={{this.adminUsersList.list}} /></template>
 }
 
 /**

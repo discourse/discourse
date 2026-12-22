@@ -20,7 +20,7 @@ const USERS_PER_PAGE = 100;
 
 // The admin users list's state: the users of one list (`query`), its filters,
 // sort order and bulk selection, and their actions. Today's users list page
-// and the All users feature tab each hold their own.
+// and the All users feature tab each keep one.
 export default class UsersList {
   @service currentUser;
   @service modal;

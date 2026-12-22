@@ -140,6 +140,21 @@ acceptance("Admin - All users tab, new navigation on", function (needs) {
     assert.dom(".d-filter-controls__input").hasNoValue();
   });
 
+  test("shown emails stay shown on another list and after leaving the tab", async function (assert) {
+    await visit(TAB_URL);
+    await click(".admin-users__subheader-show-emails");
+    await select(".admin-feature-users__list", "staff");
+
+    assert.dom(".admin-users__subheader-hide-emails").exists();
+    assert.strictEqual(requests.at(-1).list, "staff");
+    assert.strictEqual(requests.at(-1).show_emails, "true");
+
+    await visit("/latest");
+    await visit(TAB_URL);
+
+    assert.dom(".admin-users__subheader-hide-emails").exists();
+  });
+
   test("resetting the filters clears a search from an old link", async function (assert) {
     await visit(
       "/admin/users/list/new?username=sam&activation=not_activated&order=username"
