@@ -9,7 +9,8 @@ RSpec.describe "Chat integrations in the new admin navigation" do
       "chat_integration_slack_enabled",
       "chat_integration_telegram_access_token",
     )
-    expect(settings.values.flatten).to contain_exactly(
+    # The feature's switch edits the first one, so the tab lists the others.
+    expect(settings["common"]).to contain_exactly(
       "chat_integration_enabled",
       "chat_integration_discourse_username",
       "chat_integration_delay_seconds",

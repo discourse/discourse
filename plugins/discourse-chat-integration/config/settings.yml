@@ -6,11 +6,9 @@ chat_integration:
     default: system
     type: username
     admin_tab: chat-integrations/settings
-    admin_level: advanced
   chat_integration_delay_seconds:
     default: 20
     admin_tab: chat-integrations/settings
-    admin_level: advanced
 
 #######################################
 ########## SLACK SETTINGS #############
