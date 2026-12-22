@@ -67,10 +67,13 @@ const AdminFeatureItemHeader = <template>
       {{/if}}
       <AdminFeatureModeratorBadge @item={{@item}} />
       <AdminFeatureFavorite @actions={{actions}} />
-      <AdminFeatureToggle
-        @name={{@item.name}}
-        @setting={{toggleSettingFor @item.id}}
-      />
+      {{! Rendered per setting: the header stays from one feature to the next,
+        and the switch loads its state once. }}
+      {{#let (toggleSettingFor @item.id) as |setting|}}
+        {{#if setting}}
+          <AdminFeatureToggle @name={{@item.name}} @setting={{setting}} />
+        {{/if}}
+      {{/let}}
     </:actions>
     <:tabs>
       {{#each @item.tabs as |tab|}}
