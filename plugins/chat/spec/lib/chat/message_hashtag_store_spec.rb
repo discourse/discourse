@@ -10,12 +10,7 @@ RSpec.describe Chat::MessageHashtagStore do
   end
 
   def remap_channel(old_ref)
-    HashtagRemapper.new(
-      type: "channel",
-      record_id: channel.id,
-      old_ref:,
-      new_ref: channel.reload.slug,
-    ).remap!
+    HashtagRemapper.remap!([{ type: "channel", id: channel.id, old_ref: }])
   end
 
   describe "Chat::ChannelHashtagDataSource.ref_for" do
@@ -48,6 +43,14 @@ RSpec.describe Chat::MessageHashtagStore do
 
     it "does not enqueue a remap for unrelated changes" do
       expect_not_enqueued_with(job: :remap_hashtag) { channel.update!(description: "hello") }
+    end
+
+    it "does not enqueue a remap for a direct message channel" do
+      direct_message_channel = Fabricate(:direct_message_channel, slug: "private-dm")
+
+      expect_not_enqueued_with(job: :remap_hashtag) do
+        direct_message_channel.update!(slug: "renamed-dm")
+      end
     end
 
     it "does not rewrite anything to the tombstone slug when a channel is trashed" do
