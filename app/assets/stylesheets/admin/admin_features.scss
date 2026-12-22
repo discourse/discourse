@@ -478,11 +478,12 @@
   }
 }
 
+// Laid out like the cards: icon and title on one line, text below.
 .admin-feature-tile {
   display: flex;
-  align-items: center;
-  gap: 0.75em;
-  padding: 0.75em 1em;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 1em;
   border: 1px solid var(--primary-low);
   border-radius: var(--d-border-radius-large);
   background: var(--secondary);
@@ -494,14 +495,15 @@
     color: var(--primary);
   }
 
-  &__text {
+  &__header {
     display: flex;
-    flex-direction: column;
-    gap: 0.25em;
-    min-width: 0;
+    align-items: center;
+    gap: 0.5em;
   }
 
   &__title {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-weight: bold;
     color: var(--primary);
   }
