@@ -350,6 +350,7 @@ class InviteRedeemer
 
   def process_invitation
     add_to_private_topics_if_invited
+    delete_duplicate_invites
     add_user_to_groups
     send_welcome_message
     notify_invitee
@@ -389,8 +390,6 @@ class InviteRedeemer
       invite.save!
     end
 
-    delete_duplicate_invites if @invited_user_record.present?
-
     @invited_user_record.present?
   end
 
@@ -411,7 +410,10 @@ class InviteRedeemer
       .where("topics.archetype = ?", Archetype.private_message)
       .where("invites.email = ?", Email.downcase(email))
       .find_each do |topic_invite|
-        next if topic_invite.invite_id != invite.id && !topic_invite.invite.redeemable?
+        if topic_invite.invite_id != invite.id
+          next if !email_verified && !invited_user.active?
+          next if !topic_invite.invite.redeemable?
+        end
 
         topic = topic_invite.topic
         inviter = topic_invite.invite.invited_by
@@ -530,6 +532,7 @@ class InviteRedeemer
 
     # Should not happen because of ensure_email_is_present!, but better to cover bases.
     return if email.blank? || invite.is_invite_link?
+    return if !email_verified && !invited_user.active?
 
     Invite
       .where("invites.max_redemptions_allowed = 1")

@@ -645,6 +645,108 @@ RSpec.describe InviteRedeemer do
       expect(invite.reload).to be_redeemed
     end
 
+    context "with private topic invitations for the supplied email" do
+      fab!(:email_invite) { Fabricate(:invite, email: "recipient@example.com", invited_by: admin) }
+      fab!(:topic) { Fabricate(:private_message_topic, user: admin) }
+      fab!(:invite_link) { Fabricate(:invite, email: nil) }
+
+      before { TopicInvite.create!(invite: email_invite, topic: topic) }
+
+      it "keeps private topic access pending for an unverified address" do
+        user = described_class.new(invite: invite_link, email: email_invite.email).redeem
+
+        expect(user).not_to be_active
+        expect(topic.reload.allowed_users).not_to include(user)
+        expect(email_invite.reload).to be_redeemable
+      end
+
+      it "preserves other email invitations until the address is confirmed" do
+        another_invite = Fabricate(:invite, email: email_invite.email, invited_by: admin)
+        another_topic = Fabricate(:private_message_topic, user: admin)
+        TopicInvite.create!(invite: another_invite, topic: another_topic)
+
+        user = described_class.new(invite: email_invite, email: email_invite.email).redeem
+
+        expect(user).not_to be_active
+        expect(another_topic.reload.allowed_users).not_to include(user)
+        expect(Invite.exists?(another_invite.id)).to eq(true)
+
+        user.activate
+
+        expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          topic.id,
+          another_topic.id,
+        )
+        expect(another_invite.reload.invited_users.pluck(:user_id)).to contain_exactly(user.id)
+      end
+
+      it "grants private topic access from every inviter when the address is confirmed" do
+        another_inviter = Fabricate(:admin)
+        another_invite = Fabricate(:invite, email: email_invite.email, invited_by: another_inviter)
+        another_topic = Fabricate(:private_message_topic, user: another_inviter)
+        TopicInvite.create!(invite: another_invite, topic: another_topic)
+        user = described_class.new(invite: invite_link, email: email_invite.email).redeem
+
+        user.activate
+
+        expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          topic.id,
+          another_topic.id,
+        )
+      end
+
+      it "grants valid pending private topic access when an earlier invitation has expired" do
+        email_invite.update!(expires_at: 1.day.ago)
+        another_inviter = Fabricate(:admin)
+        another_invite = Fabricate(:invite, email: email_invite.email, invited_by: another_inviter)
+        another_topic = Fabricate(:private_message_topic, user: another_inviter)
+        TopicInvite.create!(invite: another_invite, topic: another_topic)
+        user = described_class.new(invite: invite_link, email: email_invite.email).redeem
+
+        user.activate
+
+        expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          another_topic.id,
+        )
+      end
+
+      it "completes both redemptions when email verification redeems another pending invitation" do
+        email_invite.update!(emailed_status: Invite.emailed_status_types[:sent])
+        another_inviter = Fabricate(:admin)
+        another_invite = Fabricate(:invite, email: email_invite.email, invited_by: another_inviter)
+        another_topic = Fabricate(:private_message_topic, user: another_inviter)
+        TopicInvite.create!(invite: another_invite, topic: another_topic)
+
+        user =
+          described_class.new(
+            invite: email_invite,
+            email: email_invite.email,
+            email_token: email_invite.email_token,
+          ).redeem
+
+        expect(email_invite.reload.invited_users.pluck(:user_id)).to contain_exactly(user.id)
+        expect(another_invite.reload.invited_users.pluck(:user_id)).to contain_exactly(user.id)
+        expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          topic.id,
+          another_topic.id,
+        )
+      end
+
+      it "grants pending private topic access for a verified secondary address" do
+        user = Fabricate(:user, active: false)
+        Fabricate(:secondary_email, user: user, email: email_invite.email)
+
+        described_class.new(
+          invite: invite_link,
+          email: email_invite.email,
+          email_verified: true,
+          redeeming_user: user,
+        ).redeem
+
+        expect(topic.reload.allowed_users).to include(user)
+      end
+    end
+
     context "with email" do
       fab!(:invite) { Fabricate(:invite, email: "foobar@example.com") }
       context "when must_approve_users setting is enabled" do
