@@ -202,6 +202,13 @@ module(
         <template><DSelectColorPalette @palettes={{palettes}} /></template>
       );
       const select = dSelect();
+      assert
+        .dom(select.combobox())
+        .hasAria(
+          "label",
+          "Color palette",
+          "the field is named for what it picks"
+        );
       await select.open();
       await select.search("clo");
 
@@ -233,16 +240,6 @@ module(
       await select.selectByName("Light (default)");
 
       assert.deepEqual(changes, [2, null]);
-    });
-
-    test("color palettes: the field is named for what it picks", async function (assert) {
-      const palettes = [SOLARIZED_LIGHT];
-
-      await render(
-        <template><DSelectColorPalette @palettes={{palettes}} /></template>
-      );
-
-      assert.dom(dSelect().combobox()).hasAria("label", "Color palette");
     });
 
     test("color palettes: a held palette leaves the field as tall as an empty one, in any font or size", async function (assert) {

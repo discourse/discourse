@@ -88,6 +88,9 @@ module(
           "a plain badge record from the server draws its image too"
         );
       assert.dSelect(select).hasNoOptionIcon(4, "and not its icon as well");
+
+      await select.search("light");
+      assert.dSelect(select).hasOptions(["4"], "a search finds badges by name");
     });
 
     test("shows the held badge's icon or image in the trigger", async function (assert) {
@@ -166,16 +169,6 @@ module(
       await select.selectNone();
 
       assert.deepEqual(emitted, [2, null]);
-    });
-
-    test("searches badges by name", async function (assert) {
-      const options = badges();
-
-      await render(<template><DSelectBadge @options={{options}} /></template>);
-      const select = dSelect();
-      await select.search("light");
-
-      assert.dSelect(select).hasOptions(["4"]);
     });
 
     test("@descriptions shows each badge's description as plain text, and nothing without it", async function (assert) {

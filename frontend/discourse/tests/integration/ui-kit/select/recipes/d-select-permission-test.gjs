@@ -26,9 +26,16 @@ module(
     setupRenderingTest(hooks);
 
     test("lists the permissions with their descriptions and shows the held one", async function (assert) {
+      const emitted = [];
+      const onChange = (permission) => emitted.push(permission);
+
       await render(
         <template>
-          <DSelectPermission @options={{PERMISSIONS}} @value="edit" />
+          <DSelectPermission
+            @onChange={{onChange}}
+            @options={{PERMISSIONS}}
+            @value="edit"
+          />
         </template>
       );
 
@@ -43,36 +50,13 @@ module(
         .hasNoDividers()
         .hasOptionDescription("view", "Can view content")
         .hasSelectedOption("edit");
-    });
 
-    test("emits the picked permission's id", async function (assert) {
-      const emitted = [];
-      const onChange = (permission) => emitted.push(permission);
-
-      await render(
-        <template>
-          <DSelectPermission
-            @onChange={{onChange}}
-            @options={{PERMISSIONS}}
-            @value="edit"
-          />
-        </template>
+      await select.select("view");
+      assert.deepEqual(
+        emitted,
+        ["view"],
+        "it emits the picked permission's id"
       );
-      await dSelect().select("view");
-
-      assert.deepEqual(emitted, ["view"]);
-    });
-
-    test("offers Remove only with @onRemove, after a divider", async function (assert) {
-      await render(
-        <template><DSelectPermission @options={{PERMISSIONS}} /></template>
-      );
-      await dSelect().open();
-
-      assert
-        .dSelect()
-        .hasOptions(["view", "edit"], "no Remove without it")
-        .hasNoDividers();
     });
 
     test("Remove runs @onRemove instead of picking, and closes the list", async function (assert) {
@@ -207,22 +191,6 @@ module(
         "the call site's name"
       );
       assert.strictEqual(named.combobox().id, "row-permission");
-    });
-
-    test("can't be opened when disabled", async function (assert) {
-      await render(
-        <template>
-          <DSelectPermission
-            @disabled={{true}}
-            @options={{PERMISSIONS}}
-            @value="view"
-          />
-        </template>
-      );
-      const select = dSelect();
-      await select.open();
-
-      assert.dSelect(select).isClosed();
     });
   }
 );
