@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import AutomationList from "discourse/plugins/automation/admin/components/automation-list";
 import Automation from "discourse/plugins/automation/admin/models/discourse-automation-automation";
@@ -174,6 +175,25 @@ module("Integration | Component | AutomationList", function (hooks) {
 
     assert.true(item.enabled);
     assert.true(save.calledOnceWith({ enabled: true }));
+  });
+
+  // parity: plugin-automation.list.toggle.refused
+  test("a refused change flips the switch back", async function (assert) {
+    const item = automation({ enabled: false });
+    sinon.stub(item, "save").rejects({
+      jqXHR: { responseJSON: { errors: ["Not today"] } },
+    });
+    const model = { content: [item] };
+
+    await render(
+      <template><AutomationList @model={{model}} /><DialogHolder /></template>
+    );
+    await click(".automations__enabled .d-toggle-switch__checkbox");
+
+    assert.dom(".dialog-body").includesText("Not today");
+    assert
+      .dom(".automations__enabled .d-toggle-switch__checkbox")
+      .hasAria("checked", "false");
   });
 
   // parity: plugin-automation.list.toggle.needs-required-fields

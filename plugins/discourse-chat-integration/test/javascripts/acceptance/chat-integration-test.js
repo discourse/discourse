@@ -1,6 +1,7 @@
-import { click, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
 const response = (object) => {
@@ -13,6 +14,19 @@ const jsonResponse = (object) => {
 
 acceptance("Chat Integration", function (needs) {
   needs.user();
+
+  const discord = {
+    name: "discord",
+    id: "discord",
+    channel_parameters: [],
+    site_settings: ["chat_integration_discord_enabled"],
+  };
+  let savedRule, setupResult;
+
+  needs.hooks.beforeEach(() => {
+    savedRule = null;
+    setupResult = {};
+  });
 
   needs.pretender((server) => {
     server.get("/admin/plugins/discourse-chat-integration.json", () => {
@@ -47,7 +61,9 @@ acceptance("Chat Integration", function (needs) {
                 "chat_integration_slack_username",
               ],
             },
+            ...(setupResult.done ? [discord] : []),
           ],
+          disabled_providers: setupResult.done ? [] : [discord],
         });
       }
     );
@@ -70,6 +86,22 @@ acceptance("Chat Integration", function (needs) {
                 filter: "watch",
                 error_key: null,
               },
+              {
+                id: 99,
+                channel_id: 97,
+                type: "group_mention",
+                group_name: "designers",
+                tags: [],
+                filter: "watch",
+              },
+              {
+                id: 100,
+                channel_id: 97,
+                type: "group_message",
+                group_name: "support",
+                tags: ["urgent"],
+                filter: "follow",
+              },
             ],
           },
         ],
@@ -91,9 +123,24 @@ acceptance("Chat Integration", function (needs) {
       }
     );
 
-    server.post("/admin/plugins/discourse-chat-integration/rules", () => {
-      return response({});
-    });
+    server.post(
+      "/admin/plugins/discourse-chat-integration/rules",
+      ({ requestBody }) => {
+        savedRule = new URLSearchParams(requestBody);
+        return response({});
+      }
+    );
+
+    server.post(
+      "/admin/plugins/discourse-chat-integration/setup-provider",
+      () => {
+        if (setupResult.refuse) {
+          return [422, {}, JSON.stringify({ errors: ["Not today"] })];
+        }
+        setupResult.done = true;
+        return jsonResponse({});
+      }
+    );
 
     server.put("/admin/plugins/discourse-chat-integration/rules/:id", () => {
       return response({});
@@ -108,7 +155,7 @@ acceptance("Chat Integration", function (needs) {
     });
 
     server.get("/groups/search.json", () => {
-      return jsonResponse([]);
+      return jsonResponse([{ id: 41, name: "designers" }]);
     });
 
     server.get("/admin/config/site_settings.json", ({ queryParams }) => {
@@ -292,5 +339,74 @@ acceptance("Chat Integration", function (needs) {
     assert
       .dom("#chat-integration-test-modal .alert-success")
       .exists("success message displayed");
+  });
+
+  // parity: plugin-chat-integration.rules.group-rules
+  test("says which group's mentions or messages a rule is for", async function (assert) {
+    await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
+
+    assert.dom("tr:nth-child(1) .rule-category").includesText("All categories");
+    assert.dom("tr:nth-child(2) .rule-category").includesText("@designers");
+    assert.dom("tr:nth-child(3) .rule-category").includesText("support");
+    assert.dom("tr:nth-child(3)").includesText("urgent");
+  });
+
+  // parity: plugin-chat-integration.rules.new.group-mention
+  test("a mention rule asks for a group instead of a category", async function (assert) {
+    await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
+    await click(".channel-footer button");
+    const modal = "#chat-integration-edit-rule-modal";
+    assert.dom(`${modal} .category-chooser`).exists();
+
+    const [type, filter] = [0, 1].map((n) =>
+      selectKit(`${modal} .form-kit__field:nth-child(${n + 3}) .combo-box`)
+    );
+    await type.expand();
+    await type.selectRowByValue("group_mention");
+    await filter.expand();
+    await filter.selectRowByValue("follow");
+    assert.dom(`${modal} .category-chooser`).doesNotExist();
+
+    const group = selectKit(
+      `${modal} .form-kit__field:nth-child(5) .combo-box`
+    );
+    await group.expand();
+    await group.selectRowByValue(41);
+    await click("#save-rule");
+
+    assert.strictEqual(savedRule.get("rule[type]"), "group_mention");
+    assert.strictEqual(savedRule.get("rule[filter]"), "follow");
+    assert.strictEqual(savedRule.get("rule[group_id]"), "41");
+    assert.false(Boolean(savedRule.get("rule[category_id]")));
+  });
+
+  // parity: plugin-chat-integration.channels.cancel
+  test("cancelling a new or edited channel closes its form", async function (assert) {
+    await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
+
+    await click("#create-channel");
+    await click(".inline-channel-form .btn-default");
+    assert.dom(".inline-channel-form").doesNotExist();
+
+    await click(".channel-header .fk-d-menu__trigger");
+    await click(".edit-channel");
+    await fillIn(".inline-channel-form input", "#random");
+    await click(".inline-channel-form .btn-default");
+    assert.dom(".inline-channel-form").doesNotExist();
+  });
+
+  // parity: plugin-chat-integration.add-provider.refused
+  test("says why a provider can't be added", async function (assert) {
+    setupResult.refuse = true;
+    await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
+
+    await click(".chat-integration-add-provider-trigger");
+    await click(".chat-integration-add-provider-button.--discord");
+
+    assert.dom(".dialog-body").includesText("Not today");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-chat-integration/providers/dummy"
+    );
   });
 });

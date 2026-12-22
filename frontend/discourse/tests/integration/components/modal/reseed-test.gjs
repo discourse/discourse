@@ -4,6 +4,7 @@ import Reseed from "discourse/admin/components/modal/reseed";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | Modal | Reseed", function (hooks) {
   setupRenderingTest(hooks);
@@ -47,5 +48,25 @@ module("Integration | Component | Modal | Reseed", function (hooks) {
       "sends the ticked topics"
     );
     assert.dom(".reseed-modal").doesNotExist("closes after replacing");
+  });
+
+  // parity: site-texts.pbc.reseed-modal.refused
+  test("stays open with an error when replacing fails", async function (assert) {
+    pretender.get("/admin/customize/reseed", () =>
+      response({
+        categories: [{ id: "general_category_id", name: "General" }],
+        topics: [],
+      })
+    );
+    pretender.post("/admin/customize/reseed", () => response(500, {}));
+
+    await render(<template><ModalContainer /></template>);
+    this.owner.lookup("service:modal").show(Reseed);
+    await settled();
+    await click(".reseed-modal label input");
+    await click(".reseed-modal .btn-danger");
+
+    assert.dom(".reseed-modal .alert").hasText(i18n("generic_error"));
+    assert.dom(".reseed-modal label input").isChecked();
   });
 });

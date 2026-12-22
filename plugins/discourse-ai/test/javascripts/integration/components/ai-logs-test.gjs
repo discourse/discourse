@@ -1,10 +1,23 @@
 import Service from "@ember/service";
-import { clearRender, click, render, settled } from "@ember/test-helpers";
+import {
+  clearRender,
+  click,
+  fillIn,
+  findAll,
+  render,
+  settled,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import {
+  disableLoadMoreObserver,
+  enableLoadMoreObserver,
+} from "discourse/ui-kit/d-load-more";
+import { i18n } from "discourse-i18n";
 import AiLogs from "discourse/plugins/discourse-ai/discourse/components/ai-logs";
 import {
   NEW_LOGS_POLL_BACKOFF_STEP_MS,
@@ -342,6 +355,95 @@ module("Integration | Component | AiLogs", function (hooks) {
     assert
       .dom('.d-filter-controls__dropdown--outcome option[value="truncated"]')
       .hasText("Truncated", "truncated completions can be filtered");
+  });
+
+  module("narrowing down", function (filterHooks) {
+    filterHooks.afterEach(disableLoadMoreObserver);
+
+    filterHooks.beforeEach(function () {
+      enableLoadMoreObserver();
+      this.requests = [];
+      this.answerWith = (answer) =>
+        pretender.get("/admin/plugins/discourse-ai/ai-logs.json", (request) => {
+          this.requests.push(request.queryParams);
+          return response(answer);
+        });
+      pretender.get("/admin/plugins/discourse-ai/ai-logs/new.json", () =>
+        response({ new_logs_count: 0 })
+      );
+      this.answerWith({ logs: [], meta: { has_more: false } });
+      this.observations = stubIntersectionObserver();
+
+      const model = {
+        logs: [LOG],
+        meta: { has_more: true, next_cursor: "after-1" },
+        models: [],
+        features: [],
+      };
+      this.renderLogs = (queryParams) =>
+        render(
+          <template>
+            <AiLogs @model={{model}} @queryParams={{queryParams}} />
+          </template>
+        );
+    });
+
+    // parity: plugin-ai.logs.load-more
+    test("loads older logs below the listed ones", async function (assert) {
+      await this.renderLogs({ feature: "summarize" });
+      this.answerWith({
+        logs: [{ ...LOG, id: 2, username: "user2" }],
+        meta: { has_more: false },
+      });
+
+      await this.observations.at(-1).trigger();
+
+      assert.deepEqual(this.requests, [
+        { feature: "summarize", cursor: "after-1" },
+      ]);
+      assert.dom(".ai-logs__row").exists({ count: 2 });
+    });
+
+    // parity: plugin-ai.logs.filter.toggles
+    test("lists only retried or unattributed requests when asked to", async function (assert) {
+      await this.renderLogs({});
+      const [retried, unattributed] = findAll(".ai-logs__toggles button");
+      const { transitions } = this.owner.lookup("service:router");
+
+      await click(retried);
+      assert.strictEqual(this.requests[0].has_retries, "true");
+      assert.strictEqual(transitions.at(-1).has_retries, "true");
+      assert
+        .dom(".ai-logs__empty")
+        .hasText(i18n("discourse_ai.logs.no_results"));
+
+      await click(unattributed);
+      assert.strictEqual(this.requests[1].unattributed, "true");
+      assert.strictEqual(transitions.at(-1).unattributed, "true");
+    });
+
+    // parity: plugin-ai.logs.filter.custom-dates
+    test("lists the requests of custom dates once they're applied", async function (assert) {
+      await this.renderLogs({
+        period: "custom",
+        start_date: "2026-01-01",
+        end_date: "2026-01-31",
+      });
+
+      await fillIn(".ai-logs__date-range .to .date-picker", "2026-01-20");
+      await fillIn(".ai-logs__date-range .from .date-picker", "2026-01-05");
+      this.requests.length = 0;
+      await click(".ai-logs__date-range > .btn");
+
+      assert.strictEqual(this.requests.length, 1);
+      assert.strictEqual(this.requests[0].start_date, "2026-01-05");
+      assert.strictEqual(this.requests[0].end_date, "2026-01-20");
+      assert.strictEqual(this.requests[0].timezone, "Australia/Brisbane");
+      assert.strictEqual(
+        this.owner.lookup("service:router").transitions.at(-1).start_date,
+        "2026-01-05"
+      );
+    });
   });
 });
 

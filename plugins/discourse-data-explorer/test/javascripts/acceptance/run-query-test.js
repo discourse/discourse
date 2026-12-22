@@ -610,6 +610,40 @@ acceptance("Run Query", function (needs) {
     );
   });
 
+  // parity: plugin-data-explorer.query.undelete
+  test("a deleted query can be brought back", async function (assert) {
+    await visit("/admin/plugins/discourse-data-explorer/queries/2");
+    await click(".query-action-bar__right .btn-danger");
+    await click(".dialog-footer .btn-danger");
+    assert.dom(".query-edit__details").doesNotExist();
+
+    await click(".query-action-bar__right .btn:has(.d-icon-arrow-rotate-left)");
+
+    assert.strictEqual(updateParams.get("query[name]"), "What about 0?");
+    assert.dom(".query-action-bar__right .btn-danger").exists();
+    assert.dom(".query-edit__details").exists();
+  });
+
+  // parity: plugin-data-explorer.query.discard
+  // parity: plugin-data-explorer.query.groups
+  test("group access is an unsaved change that can be discarded", async function (assert) {
+    await visit("/admin/plugins/discourse-data-explorer/queries/2");
+    const groups = selectKit(".query-edit__details .group-chooser");
+    assert.dom(".btn-discard-query").isDisabled();
+
+    await groups.expand();
+    await groups.selectRowByValue(3);
+    assert
+      .dom(".query-run-split__primary span")
+      .hasText(i18n("explorer.saverun"));
+
+    await click(".btn-discard-query");
+
+    assert.strictEqual(groups.header().value(), null);
+    assert.dom(".btn-discard-query").isDisabled();
+    assert.strictEqual(updateParams, null, "nothing is saved");
+  });
+
   // parity: plugin-data-explorer.query.help-modal
   test("the help button explains parameters and entity resolution", async function (assert) {
     await visit("/admin/plugins/discourse-data-explorer/queries/2");

@@ -1,6 +1,7 @@
 import { click, fillIn, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ModalContainer from "discourse/components/modal-container";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
@@ -384,5 +385,54 @@ module("Integration | Component | AskAiReports", function (hooks) {
     assert
       .dom(".ask-ai-reports__generate")
       .isDisabled("does not request an empty period");
+  });
+
+  // parity: plugin-ai.ask-ai-reports.generate-refused
+  test("shows why a report wasn't requested and keeps the dialog open", async function (assert) {
+    pretender.post(endpoint, () =>
+      response(422, { errors: ["Pick a shorter period"] })
+    );
+    await render(
+      <template>
+        <ModalContainer />
+        <DialogHolder />
+        <AskAiReports
+          @endDate="2026-09-09"
+          @questions={{12}}
+          @startDate="2026-09-01"
+        />
+      </template>
+    );
+    await waitFor(".ask-ai-reports__generate:not([disabled])");
+
+    await click(".ask-ai-reports__generate");
+    await click(".d-modal .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Pick a shorter period");
+    assert
+      .dom(".d-modal .btn-primary", document)
+      .isNotDisabled("the request can be sent again");
+    assert.dom(".ask-ai-reports__report").doesNotExist();
+  });
+
+  // parity: plugin-ai.ask-ai-reports.retries-history-failure
+  test("offers to reload when the reports can't be loaded", async function (assert) {
+    pretender.get(endpoint, () => response(500, {}));
+    await render(
+      <template>
+        <AskAiReports @endDate="2026-09-09" @startDate="2026-09-01" />
+      </template>
+    );
+    assert
+      .dom(".ask-ai-reports [role=alert]")
+      .hasText(i18n("admin.dashboard.ask_ai.reports.load_failed"));
+
+    pretender.get(endpoint, () => response({ reports: [] }));
+    await click(".ask-ai-reports [role=alert] + .btn");
+
+    assert.dom(".ask-ai-reports [role=alert]").doesNotExist();
+    assert
+      .dom(".ask-ai-reports")
+      .includesText(i18n("admin.dashboard.ask_ai.reports.empty"));
   });
 });

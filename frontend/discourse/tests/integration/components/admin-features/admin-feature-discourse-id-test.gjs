@@ -1,6 +1,7 @@
-import { render, waitFor } from "@ember/test-helpers";
+import { click, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -21,5 +22,31 @@ module("Integration | Component | AdminFeatureDiscourseId", function (hooks) {
 
     assert.dom(".d-stat-tile__value").exists({ count: 3 }).hasText("42");
     assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
+  });
+
+  // parity: login.discourse-id.refused
+  test("a refused change says why and flips the toggle back", async function (assert) {
+    const PATH = "/admin/config/login-and-authentication/discourse-id";
+    const refuse = () => response(422, { errors: ["Not on this site"] });
+    pretender.get(PATH, () =>
+      response({ enabled: false, configured: true, stats: {} })
+    );
+    pretender.put(`${PATH}/settings`, refuse);
+    pretender.post(`${PATH}/regenerate`, refuse);
+
+    await render(
+      <template><AdminFeatureDiscourseId /><DialogHolder /></template>
+    );
+    await waitFor(".discourse-id-admin");
+    await click(".d-toggle-switch__checkbox");
+    assert.dom(".dialog-body").includesText("Not on this site");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "false");
+
+    await click(".discourse-id-admin__regenerate");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".dialog-body").includesText("Not on this site");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".discourse-id-admin__regenerate").isEnabled();
   });
 });
