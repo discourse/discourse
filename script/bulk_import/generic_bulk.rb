@@ -2477,15 +2477,17 @@ class BulkImport::Generic < BulkImport::Base
          ORDER BY p.id, po.position, po.id
       SQL
 
-      poll_details.each do |poll|
-        if (placeholder = poll_mapping.delete(poll["id"]))
-          bbcode = poll_bbcode(poll)
-          raise TypeError, "no implicit conversion of nil into String" if bbcode.nil?
-          raw.gsub!(placeholder) { bbcode }
+      begin
+        poll_details.each do |poll|
+          if (placeholder = poll_mapping.delete(poll["id"]))
+            bbcode = poll_bbcode(poll)
+            raise TypeError, "no implicit conversion of nil into String" if bbcode.nil?
+            raw.gsub!(placeholder) { bbcode }
+          end
         end
+      ensure
+        poll_details.close
       end
-
-      poll_details.close
 
       # Remove placeholders for polls without options
       poll_mapping.each_value { |placeholder| raw.gsub!(placeholder, "") }
