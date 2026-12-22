@@ -10,8 +10,9 @@ import { HEADLESS_ACTIONS } from "discourse/ui-kit/d-page-header";
 /**
  * Spike: today's page a feature tab opens (a plugin page, a report) renders
  * inside that feature's header and tabs. Yields whether it does, so the page
- * can drop its own header. A tab whose page is an edit page (headless today)
- * still shows the header; detail pages under a tab stay headless.
+ * can drop its own header, and whether the tab's layout spaces it. A tab whose
+ * page is an edit page (headless today) still shows the header; detail pages
+ * under a tab stay headless.
  */
 export default class AdminFeatureShell extends Component {
   @service currentUser;
@@ -78,7 +79,7 @@ export default class AdminFeatureShell extends Component {
               URLs, Learn more), which the feature's description doesn't }}
           <div class="admin-feature-tab">
             <div class="admin-feature-tab__page-embed --own-page">
-              {{yield true}}
+              {{yield true true}}
             </div>
           </div>
         {{else}}

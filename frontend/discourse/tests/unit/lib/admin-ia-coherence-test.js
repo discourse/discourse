@@ -1,10 +1,14 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { adminIaRuleBreaks } from "discourse/admin/lib/admin-ia-rules";
+import { pageClassNames } from "discourse/admin/lib/admin-page-class-names";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 
 // All settings is its own page by design: every setting, filtered by tab.
 const OWN_PAGE = ["all-settings/settings"];
+
+// Detail pages that never had a list's classes.
+const OWN_CLASSES = ["adminBotsNew"];
 
 // Features of the IA handoff that have no page yet.
 const COMING_SOON = ["invites", "domain"];
@@ -35,6 +39,18 @@ module("Unit | Lib | admin IA coherence", function () {
 
   test("no tab is only a link to today's page", function (assert) {
     assert.deepEqual(adminIaRuleBreaks(coreItems()).noLinkTabs, []);
+  });
+
+  test("a page under a tab keeps the classes its list's styles are scoped to", function (assert) {
+    const pages = coreItems()
+      .flatMap((item) => item.tabs ?? [])
+      .flatMap((tab) => (tab.plugin ? [] : (tab.details ?? [])));
+
+    assert.true(pages.length > 20);
+    assert.deepEqual(
+      pages.filter((page) => pageClassNames([page]).length < 2),
+      OWN_CLASSES
+    );
   });
 
   test("only the listed features are still coming soon", function (assert) {

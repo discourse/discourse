@@ -30,4 +30,11 @@ module("Unit | Controller | admin", function (hooks) {
       "admin-plugins live-dashboard"
     );
   });
+
+  test("a page under a feature's tab keeps the classes of its list", function (assert) {
+    assert.strictEqual(
+      classNameAt(getOwner(this), "admin.adminCustomizeThemes.edit"),
+      "admin-customize admin-customize-themes edit"
+    );
+  });
 });

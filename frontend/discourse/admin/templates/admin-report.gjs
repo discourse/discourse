@@ -6,7 +6,7 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 export default <template>
   <div class="admin-container admin-config-page__main-area">
-    <AdminFeatureShell as |inFeature|>
+    <AdminFeatureShell as |inFeature inTabLayout|>
       {{#let
         (or (not inFeature) @controller.returnsToDashboard)
         as |showBackButton|
@@ -19,12 +19,12 @@ export default <template>
             @route={{@controller.backLink.route}}
           />
         {{/if}}
-        {{! Spaced from the back button; in a feature tab without one, the
-          tab's layout owns the space above the report. }}
+        {{! Spaced from the back button or the tabs above it, unless it is a
+          tab's own page: the tab's layout does that. }}
         <div
           class={{dConcatClass
             "admin-config-page__main-area"
-            (if showBackButton "admin-container")
+            (if (or showBackButton (not inTabLayout)) "admin-container")
           }}
         >
           <div class="admin-config-area">

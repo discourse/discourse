@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { service } from "@ember/service";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
@@ -7,6 +8,7 @@ import {
   adminIaForm,
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
+import { pageClassNamesFor } from "discourse/admin/lib/admin-page-class-names";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
@@ -26,6 +28,8 @@ import { i18n } from "discourse-i18n";
 // embedded above the settings, or a button that opens it.
 
 export default class AdminFeatureTab extends Component {
+  @service router;
+
   get form() {
     return adminIaForm(this.args.item, this.args.tab);
   }
@@ -46,6 +50,12 @@ export default class AdminFeatureTab extends Component {
 
   get embeddedPage() {
     return this.form?.embedsPage ? this.form.component : null;
+  }
+
+  // The page's own styles (and themes') are scoped to these classes.
+  get pageClasses() {
+    const { route, routeModels } = this.args.tab;
+    return pageClassNamesFor(this.router, route, routeModels);
   }
 
   // A purpose-built form that isn't a page leads the tab's settings list.
@@ -137,6 +147,7 @@ export default class AdminFeatureTab extends Component {
           class={{dConcatClass
             "admin-feature-tab__page-embed"
             (if this.form.isForm "--form")
+            this.pageClasses
           }}
         >
           {{! A link to the open tab with other filters opens it again }}

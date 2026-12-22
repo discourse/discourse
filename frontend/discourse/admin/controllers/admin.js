@@ -1,7 +1,7 @@
 import Controller from "@ember/controller";
 import { computed } from "@ember/object";
 import { service } from "@ember/service";
-import { dasherize } from "@ember/string";
+import { pageClassNames } from "discourse/admin/lib/admin-page-class-names";
 
 export default class AdminController extends Controller {
   @service router;
@@ -19,17 +19,9 @@ export default class AdminController extends Controller {
 
   @computed("router._router.currentPath")
   get adminContentsClassName() {
-    const segments = this.router?._router?.currentPath
-      ?.split(".")
-      ?.filter((segment) => {
-        return (
-          segment !== "index" &&
-          segment !== "loading" &&
-          segment !== "show" &&
-          segment !== "admin"
-        );
-      })
-      ?.map(dasherize);
+    const segments = pageClassNames(
+      this.router?._router?.currentPath?.split(".")
+    );
     let cssClasses = segments?.join(" ");
 
     // this is done to avoid breaking css customizations; a whole segment, so

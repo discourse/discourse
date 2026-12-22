@@ -250,6 +250,9 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
 
     assert.strictEqual(currentURL(), `${tabUrl}?list=staff`);
     assert.verifySteps(["new sam", "staff undefined"]);
+    assert
+      .dom(".admin-feature-tab__page-embed")
+      .hasClass("admin-users-list", "the page keeps its styles' scope");
   });
 
   test("email log filters in the tab URL are applied", async function (assert) {

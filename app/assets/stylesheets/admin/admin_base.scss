@@ -829,15 +829,6 @@ $mobile-breakpoint: 700px;
     width: auto;
   }
 
-  .search-logs-filter {
-    margin-left: auto;
-
-    @media screen and (width <= 700px) {
-      flex: 1 1 100%;
-      margin-left: 0;
-    }
-  }
-
   .header-search-results {
     clear: both;
     padding: 4px;
@@ -849,6 +840,15 @@ $mobile-breakpoint: 700px;
 
   .users-list-container {
     overflow-x: auto;
+  }
+}
+
+.search-logs-filter {
+  margin-left: auto;
+
+  @media screen and (width <= 700px) {
+    flex: 1 1 100%;
+    margin-left: 0;
   }
 }
 
