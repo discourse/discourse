@@ -708,6 +708,32 @@ RSpec.describe TagsController do
       expect(response.status).to eq(200)
     end
 
+    it "returns 404 without leaking hidden or inaccessible category targets via synonyms" do
+      staff_tag = Fabricate(:tag, name: "secret-staff-target")
+      staff_syn = Fabricate(:tag, name: "public-staff-alias", target_tag: staff_tag)
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [staff_tag])
+
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      cat_tag = Fabricate(:tag, name: "secret-cat-target")
+      cat_syn = Fabricate(:tag, name: "public-cat-alias", target_tag: cat_tag)
+      CategoryTag.create!(category: private_category, tag: cat_tag)
+
+      tagged_topic = Fabricate(:topic, tags: [staff_tag, cat_tag])
+
+      [staff_syn, cat_syn].each do |syn|
+        get "/tag/#{syn.name}"
+        expect(response.status).to eq(404)
+        expect(response.headers["Location"]).to be_nil
+
+        get "/latest.json", params: { tags: [syn.name] }
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(staff_tag.name, cat_tag.name)
+        expect(response.parsed_body.dig("topic_list", "topics").map { |t| t["id"] }).not_to include(
+          tagged_topic.id,
+        )
+      end
+    end
+
     it "can handle additional tags in query params" do
       tag2 = Fabricate(:tag)
       topic_with_two_tags = Fabricate(:topic, tags: [tag, tag2])

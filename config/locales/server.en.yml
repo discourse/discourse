@@ -3355,6 +3355,7 @@ en:
     enable_auto_grid_images: "Automatically wraps images in [grid] tags when 3 or more images are uploaded in the composer."
     enable_composer_redesign: "Enable the redesigned composer."
     enable_new_reordering_controls: "Use the shared reordering controls on list settings, admin lists, the user directory columns and sidebar links, giving each one the same drag handle, move menu and keyboard support."
+    enable_new_select_controls: "Replace dropdowns with the new select controls as each kind of dropdown is converted."
     enable_main_outlet_grid_layout_change: "Place the composer inside the main layout grid so themes can position it in a grid column, and use a narrower sidebar."
     flaggable_user_profiles: "Let members flag profiles for moderator review and visitors report illegal content on public profiles when anonymous reporting is enabled."
     review_queue_consistent_answers: 'Use “Approve” and “Deny” for signups, queued posts, and reviews of published posts. Flags and review history show whether a problem was found.'
@@ -6359,7 +6360,11 @@ en:
     required_tags_from_group:
       one: "You must include at least %{count} %{tag_group_name} tag. The tags in this group are: %{tags}."
       other: "You must include at least %{count} %{tag_group_name} tags. The tags in this group are: %{tags}."
+    required_tags_from_group_without_names:
+      one: "You must include at least %{count} %{tag_group_name} tag."
+      other: "You must include at least %{count} %{tag_group_name} tags."
     limited_to_one_tag_from_group: "The tags %{tags} cannot be used simultaneously. Please include only one of them."
+    limited_to_one_tag_from_group_without_names: "Some of the tags on this topic cannot be used simultaneously."
     invalid_target_tag: "cannot be a synonym of a synonym"
     synonyms_exist: "is not allowed while synonyms exist"
     user_not_permitted: "You're not allowed to tag topics"

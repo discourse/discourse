@@ -8,6 +8,7 @@ import {
   buildParams,
   defaultReminderFor,
   eventDateInTimezone,
+  hasEventEnded,
   isLivestreamUrl,
   parseEventAttrs,
   parseEventBlock,
@@ -66,6 +67,19 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
       date.format("YYYY-MM-DD HH:mm Z"),
       "2026-09-30 20:15 +02:00",
       "an offset-bearing event date is converted to the event timezone"
+    );
+  });
+
+  test("hasEventEnded reads an offset-less recurrence end in the event timezone", function (assert) {
+    const timezone = "Pacific/Kiritimati";
+    const anHourAgo = moment().tz(timezone).subtract(1, "hour");
+
+    assert.true(
+      hasEventEnded({
+        recurrence: "every_day",
+        recurrenceUntil: anHourAgo.format("YYYY-MM-DD HH:mm"),
+        timezone,
+      })
     );
   });
 

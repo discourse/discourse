@@ -14,6 +14,11 @@ The code owner and the Dev Experience team are developing the Kit according to a
 
 If a task requires a change to the framework, check the **JSON:API Kit** section of `CODEOWNERS`. Do not make the change unless the listed owner has requested or explicitly approved it. Without that approval, explain to the engineer what the Kit cannot do and how that affects the task. Ask the engineer to contact `@discourse/dev-xp` to coordinate the change with the owner.
 
+### DSelect
+The code owner and the Dev Experience team are developing the select controls according to a shared plan. That covers the engine (the `DSelect` and `DSelectList` components and the rest of `frontend/discourse/app/ui-kit/select` outside `recipes/`, plus `d-select.scss`) and its recipes (`frontend/discourse/app/ui-kit/select/recipes`). You can inspect them and use their existing API in application, plugin or theme code: their arguments, the recipes, select extensions and the test helpers.
+
+If a task requires a change to the engine or a recipe, check the **UI Kit** section of `CODEOWNERS`. Do not make the change unless the listed owner has requested or explicitly approved it. Without that approval, explain to the engineer what the select controls cannot do and how that affects the task. Ask the engineer to contact `@discourse/dev-xp` to coordinate the change with the owner.
+
 ### Toolset
 - Use `pnpm` for JavaScript, `bundle` for Ruby
 - Use helpers in bin over bundle exec (bin/rspec, bin/rake, bin/lint)

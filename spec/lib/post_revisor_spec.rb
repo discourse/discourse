@@ -186,8 +186,7 @@ describe PostRevisor do
       parent = Fabricate(:tag)
       child = Fabricate(:tag, name: "child")
       Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
-      required_group =
-        Fabricate(:tag_group, tags: [parent], permissions: { "everyone" => :readonly })
+      required_group = Fabricate(:tag_group, tags: [parent])
       category =
         Fabricate(
           :category,

@@ -1507,6 +1507,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: post.last_editor_id,
             hashtag_user_ids: [post.user_id, post.last_editor_id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -1522,6 +1523,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: user_editor.id,
             hashtag_user_ids: [post.user_id, user_editor.id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -1545,6 +1547,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: rendering_user.id,
             hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -2952,12 +2955,12 @@ RSpec.describe Post do
     let(:user2) { topic.allowed_users.last }
 
     it "sends the post and topic stats to all private message participants" do
-      freeze_time
+      freeze_time(Time.utc(2026, 1, 2, 3, 4, 5, 123_000))
       participants = [user1.id, user2.id, user3.id]
       message = {
         id: post.id,
         post_number: post.post_number,
-        updated_at: Time.now,
+        updated_at: "2026-01-02T03:04:05.123Z",
         user_id: post.user_id,
         username: post.user.username,
         last_editor_id: post.last_editor_id,

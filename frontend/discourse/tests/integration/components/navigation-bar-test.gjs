@@ -1,5 +1,5 @@
 import EmberObject from "@ember/object";
-import { click, render } from "@ember/test-helpers";
+import { click, find, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import NavigationBar from "discourse/components/navigation-bar";
 import { forceMobile } from "discourse/lib/mobile";
@@ -32,6 +32,29 @@ module("Integration | Component | NavigationBar", function (hooks) {
 
     assert.dom(".nav .nav-item_new").includesText("New");
     assert.dom(".nav .nav-item_unread").includesText("Unread");
+  });
+
+  test("scrolls the pills to keep the controls on the same row", async function (assert) {
+    await render(
+      <template>
+        <section class="navigation-container" style="width: 18em">
+          <NavigationBar @navItems={{navItems}} />
+          <div class="navigation-controls" style="width: 7em">New topic</div>
+        </section>
+      </template>
+    );
+
+    await waitFor(".horizontal-overflow-nav__scroll-right");
+    const list = find("#navigation-bar");
+    assert.true(
+      list.scrollWidth > list.clientWidth,
+      "the pills overflow horizontally"
+    );
+    assert.strictEqual(
+      list.getBoundingClientRect().top,
+      find(".navigation-controls").getBoundingClientRect().top,
+      "the controls stay beside the pills"
+    );
   });
 
   test("display currect url", async function (assert) {
@@ -70,6 +93,9 @@ module("Integration | Component | NavigationBar", function (hooks) {
 
     await render(<template><NavigationBar @navItems={{navItems}} /></template>);
 
+    assert
+      .dom(".horizontal-overflow-nav")
+      .doesNotExist("the dropdown uses a plain list");
     assert.dom(".nav .nav-item_new").doesNotExist();
     assert.dom(".nav .nav-item_unread").doesNotExist();
 
@@ -77,5 +103,22 @@ module("Integration | Component | NavigationBar", function (hooks) {
 
     assert.dom(".nav .nav-item_new").includesText("New");
     assert.dom(".nav .nav-item_unread").includesText("Unread");
+  });
+
+  test("leaves scrolling to the mobile tab bar", async function (assert) {
+    forceMobile();
+    this.siteSettings.mobile_footer_navigation = true;
+
+    await render(
+      <template>
+        <div class="mobile-tab-bar__views">
+          <NavigationBar @navItems={{navItems}} />
+        </div>
+      </template>
+    );
+
+    assert
+      .dom(".mobile-tab-bar__views > #navigation-bar .nav-item_unread")
+      .exists("the pills sit directly in the tab bar");
   });
 });

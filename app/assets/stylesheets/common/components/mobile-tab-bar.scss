@@ -5,21 +5,22 @@ html.mobile-tab-bar-visible {
   );
   --mobile-tab-bar-item-size: 2.25rem;
   --mobile-tab-bar-views-gap: var(--space-2);
-  --mobile-tab-bar-fade-offset: var(--space-6);
   --mobile-tab-bar-views-height: calc(
     var(--mobile-tab-bar-item-size) + var(--space-1)
   );
+
+  // The bar is docked, so its background covers the safe area, and what sits
+  // below its contents is only breathing room. The system's inset is capped
+  // rather than fully honoured: past this the row floats away from the edge,
+  // at the cost of the home indicator drawing over the bar's surface.
   --mobile-tab-bar-bottom-inset: max(
-    var(--space-2),
-    env(safe-area-inset-bottom)
+    var(--space-1),
+    min(var(--space-5), env(safe-area-inset-bottom))
   );
-  --mobile-tab-bar-side-inset: var(--space-3);
-  --mobile-tab-bar-corner-radius: var(--space-4);
 
-  // Set here rather than on the bar, so the page's own bubbles over it match
+  // Only for what floats above the bar, which has no border to set it off,
+  // so it stays close to the surface
   --mobile-tab-bar-radius: var(--space-4);
-
-  // Kept close, as the controls have no border to set them off
   --mobile-tab-bar-shadow:
     0 1px 2px rgb(0, 0, 0, 0.12), 0 2px 6px rgb(0, 0, 0, 0.08);
 
@@ -46,28 +47,6 @@ html.mobile-tab-bar-visible {
       var(--mobile-tab-bar-control-size) + var(--space-1)
     );
     --mobile-tab-bar-views-gap: var(--space-1);
-    --mobile-tab-bar-fade-offset: var(--space-4);
-    --mobile-tab-bar-bottom-inset: max(
-      var(--space-1),
-      env(safe-area-inset-bottom)
-    );
-  }
-
-  @media (display-mode: standalone) {
-    --mobile-tab-bar-side-inset: var(--space-5);
-
-    // Other platforms may reserve this inset for system navigation controls.
-    --mobile-tab-bar-bottom-inset: max(
-      var(--space-5),
-      env(safe-area-inset-bottom)
-    );
-
-    &.ios-device {
-      --mobile-tab-bar-bottom-inset: max(
-        var(--space-5),
-        min(env(safe-area-inset-bottom), var(--space-6))
-      );
-    }
   }
 
   &:has(#reply-control.draft, #reply-control.saving) {
@@ -79,7 +58,7 @@ html.mobile-tab-bar-visible {
   &:has(.mobile-tab-bar:not(.--no-tabs) > .mobile-tab-bar__views > *) {
     --footer-nav-height: calc(
       var(--mobile-tab-bar-controls-height) +
-        var(--mobile-tab-bar-views-height) + var(--mobile-tab-bar-views-gap) +
+        var(--mobile-tab-bar-views-height) + 1px +
         var(--mobile-tab-bar-bottom-inset) - env(safe-area-inset-bottom)
     );
   }
@@ -118,6 +97,14 @@ html.mobile-tab-bar-visible {
   --mobile-tab-bar-badge-size: 1rem;
   --mobile-tab-bar-badge-background: var(--header_background);
   --mobile-tab-bar-inner-radius: 0;
+
+  // The end controls share a box wider than a bare icon, so their icons have
+  // room beside the dividers that separate them, and clear of the curved edge
+  // of the screen, which crowds anything flush to it. The tap area grows with
+  // the box, so nothing gets harder to hit.
+  --mobile-tab-bar-control-width: calc(
+    var(--mobile-tab-bar-controls-height) + var(--space-5)
+  );
   position: fixed;
   bottom: 0;
   left: 0;
@@ -125,14 +112,22 @@ html.mobile-tab-bar-visible {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: var(--mobile-tab-bar-views-gap);
   width: 100%;
   height: calc(var(--footer-nav-height) + env(safe-area-inset-bottom));
-  padding: 0 var(--mobile-tab-bar-side-inset) var(--mobile-tab-bar-bottom-inset);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-bottom: var(--mobile-tab-bar-bottom-inset);
   box-sizing: border-box;
-  pointer-events: none;
+  background: var(--header_background);
+
+  // Sets the bar off from the content it docks against, as the header's does
+  box-shadow: 0 -1px 0 var(--content-border-color);
+  pointer-events: auto;
 
   @include unselectable;
+
+  // The row's own fade and slide smooth the tuck; the bar's box changes with
+  // it at once, so a page gaining its secondary nav doesn't show the text
+  // ahead of the surface growing under it
   transition:
     transform 200ms ease,
     opacity 200ms ease;
@@ -141,27 +136,10 @@ html.mobile-tab-bar-visible {
     transition: none;
   }
 
-  &:not(.--no-tabs)::before {
-    --fade-offset: var(--mobile-tab-bar-fade-offset);
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: calc(-1 * var(--fade-offset)) 0 0;
-    background: linear-gradient(
-      to bottom,
-      rgb(var(--secondary-rgb), 0),
-      rgb(var(--secondary-rgb), 0.65) var(--fade-offset),
-      var(--secondary)
-        calc(var(--fade-offset) + var(--mobile-tab-bar-views-height))
-    );
-    transition: inherit;
-  }
-
   &.--with-hub:not(.--no-tabs) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: end;
-    column-gap: var(--mobile-tab-bar-controls-gap);
 
     .mobile-tab-bar__views {
       grid-column: 1 / -1;
@@ -175,20 +153,9 @@ html.mobile-tab-bar-visible {
     justify-content: space-between;
     gap: var(--mobile-tab-bar-controls-gap);
 
-    .mobile-tab-bar__menu {
-      flex: none;
-      width: var(--mobile-tab-bar-controls-height);
-
-      @include mobile-tab-bar-floating($fill: false);
-    }
-
     .mobile-tab-bar__views {
       flex: 1;
       min-width: 0;
-    }
-
-    .mobile-tab-bar__create::after {
-      @include mobile-tab-bar-floating($fill: false);
     }
 
     &.--with-hub > .mobile-tab-bar__create {
@@ -275,6 +242,7 @@ html.mobile-tab-bar-visible {
   &.--tucked:not(:has(:focus-visible)) {
     opacity: 0;
     transform: translateY(100%);
+    pointer-events: none;
 
     .mobile-tab-bar__views,
     .mobile-tab-bar__controls,
@@ -283,14 +251,12 @@ html.mobile-tab-bar-visible {
     }
   }
 
+  // What's left of the bar once the views row is gone, so its background
+  // goes with it
   &.--views-tucked:not(:has(.mobile-tab-bar__views :focus-visible)) {
-    &:has(> .mobile-tab-bar__views > *)::before {
-      transform: translateY(
-        calc(
-          var(--mobile-tab-bar-views-height) + var(--mobile-tab-bar-views-gap)
-        )
-      );
-    }
+    height: calc(
+      var(--mobile-tab-bar-controls-height) + var(--mobile-tab-bar-bottom-inset)
+    );
 
     .mobile-tab-bar__views {
       opacity: 0;
@@ -300,7 +266,6 @@ html.mobile-tab-bar-visible {
   }
 
   &__views {
-    --mobile-tab-bar-radius: calc(var(--mobile-tab-bar-views-height) / 2);
     position: relative;
     display: flex;
     flex: none;
@@ -311,6 +276,12 @@ html.mobile-tab-bar-visible {
       transform 200ms ease,
       opacity 200ms ease,
       visibility 200ms;
+
+    // The hairline between the rows, counted in `--footer-nav-height`. Only
+    // stacked, as `--no-tabs` keeps the views beside the controls
+    .mobile-tab-bar:not(.--no-tabs) > & {
+      border-block-end: 1px solid var(--content-border-color);
+    }
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
@@ -336,8 +307,6 @@ html.mobile-tab-bar-visible {
   &__views:where(:not(:has(> .mobile-tab-bar__view-group))),
   &__view-group {
     overflow: clip;
-
-    @include mobile-tab-bar-floating;
 
     > * {
       flex: 0 1 auto;
@@ -383,7 +352,6 @@ html.mobile-tab-bar-visible {
       }
 
       &.active {
-        background: var(--d-selected);
         color: var(--d-nav-color--active);
         font-weight: bold;
       }
@@ -417,18 +385,22 @@ html.mobile-tab-bar-visible {
     }
   }
 
-  // Outweighs the topic lists' own layout for their nav, which wraps
-  &__views #navigation-bar {
-    flex-wrap: nowrap;
-    margin-right: 0;
-  }
-
   &__views .navigation-options__trigger {
+    position: relative;
     flex: none;
     width: var(--mobile-tab-bar-views-height);
     height: var(--mobile-tab-bar-views-height);
     padding: 0;
     border-radius: var(--mobile-tab-bar-inner-radius);
+
+    // Set off from the views it stands in for
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: var(--space-2);
+      inset-inline-start: 0;
+      border-inline-start: 1px solid var(--content-border-color);
+    }
 
     .d-icon {
       margin: 0;
@@ -447,13 +419,8 @@ html.mobile-tab-bar-visible {
     box-sizing: border-box;
     pointer-events: auto;
 
-    // A pill, so the ends have no straight edge; the end buttons inherit it
-    --mobile-tab-bar-radius: calc(var(--mobile-tab-bar-controls-height) / 2);
-    --mobile-tab-bar-corner-radius: var(--mobile-tab-bar-radius);
-
-    @include mobile-tab-bar-floating;
-    border-bottom-left-radius: var(--mobile-tab-bar-corner-radius);
-    border-bottom-right-radius: var(--mobile-tab-bar-corner-radius);
+    // Paints over anything sliding away from the rows above it
+    background: var(--header_background);
   }
 
   &__menu,
@@ -479,30 +446,59 @@ html.mobile-tab-bar-visible {
 
   &__menu,
   &__hub,
+  &__create,
   &__views .progress-back {
+    // Header tones throughout: the bar is filled with `--header_background`,
+    // and each scheme builds this scale from its own header pair, so the
+    // tints land on-surface whatever the page palette is
     --d-button-default-bg-color: var(--header_background);
-    --d-button-default-bg-color--hover: var(--d-hover);
-    --d-button-default-icon-color: var(--header_primary);
+    --d-button-default-bg-color--hover: var(--header_primary-low);
+
+    // The weight the bar's own tabs land at, so nothing here reads as
+    // highlighted when it isn't
+    --d-button-default-icon-color: var(--header_primary-very-high);
     --d-button-default-icon-color--hover: var(--header_primary);
+    --d-button-default-text-color: var(--header_primary-very-high);
+    --d-button-default-text-color--hover: var(--header_primary);
     --d-button-default-border: 0;
     --d-button-default-border--hover: 0;
   }
 
   &__hub {
-    width: var(--mobile-tab-bar-controls-height);
+    position: relative;
+    width: var(--mobile-tab-bar-control-width);
     padding: 0;
 
-    @include mobile-tab-bar-floating($fill: false);
+    // Eject sits outside the bar's own row, so this keeps it from reading as
+    // part of Create
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: var(--space-2);
+      inset-inline-start: 0;
+      border-inline-start: 1px solid var(--content-border-color);
+    }
   }
 
   &__menu {
     --mobile-tab-bar-badge-background: var(--d-button-default-bg-color);
     position: relative;
-    flex: 1 1 0;
-    min-width: var(--mobile-tab-bar-control-size);
+
+    // Matches the other end controls, so no icon's inset depends on how many
+    // tabs happen to fit between them
+    flex: none;
+    width: var(--mobile-tab-bar-control-width);
     padding: 0;
-    border-start-start-radius: var(--mobile-tab-bar-radius);
-    border-end-start-radius: var(--mobile-tab-bar-corner-radius);
+
+    // The tabs scroll between the two fixed controls, so the menu is set off
+    // from them the same way Create is
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--space-2);
+      inset-inline-end: 0;
+      border-inline-end: 1px solid var(--content-border-color);
+    }
 
     &:focus-visible {
       --mobile-tab-bar-badge-background: var(
@@ -517,11 +513,11 @@ html.mobile-tab-bar-visible {
     }
 
     &[aria-expanded="true"].btn-default {
-      --mobile-tab-bar-badge-background: var(--d-selected);
-      background: var(--d-selected);
+      --mobile-tab-bar-badge-background: var(--header_primary-low);
+      background: var(--header_primary-low);
 
       @include hover {
-        background: var(--d-selected);
+        background: var(--header_primary-low);
       }
 
       .d-icon {
@@ -530,11 +526,15 @@ html.mobile-tab-bar-visible {
     }
   }
 
-  &__login.btn-primary {
+  &__login.btn-default {
     gap: var(--space-2);
     width: auto;
     min-width: var(--mobile-tab-bar-controls-height);
-    padding-inline: var(--space-3);
+
+    // The label makes this the one control with text in it, so it needs less
+    // room at its ends than the icon buttons beside it, but still clear of the
+    // screen's curved edge
+    padding-inline: var(--space-5);
 
     .d-button-label {
       max-width: 8em;
@@ -561,110 +561,58 @@ html.mobile-tab-bar-visible {
   }
 
   &__create {
-    --mobile-tab-bar-create-background: var(--d-button-primary-bg-color);
     position: relative;
-    isolation: isolate;
-    width: var(--mobile-tab-bar-controls-height);
 
-    &.btn-primary {
-      border: 0;
-      border-radius: 0;
-      background: transparent;
+    // Wider than a bare icon box, so the icon isn't crowded by the divider on
+    // one side or the screen edge on the other
+    width: var(--mobile-tab-bar-control-width);
 
-      &:focus-visible {
-        background: transparent;
-      }
-
-      @include hover {
-        border: 0;
-        background: transparent;
-      }
-    }
-
-    // Round only the painted surface so the entire square remains tappable.
-    &::after {
+    // Set off from the tabs. A pseudo-element, so no button border rule can
+    // reset it, and shorter than the row so it reads as a divider rather than
+    // the edge of a cell.
+    &::before {
       content: "";
       position: absolute;
-      z-index: -1;
-      inset: 0;
-      border-start-end-radius: var(--mobile-tab-bar-radius);
-      border-end-end-radius: var(--mobile-tab-bar-corner-radius);
-      background: var(--mobile-tab-bar-create-background);
-      box-shadow: 0 3px 3px -1px rgb(0, 0, 0, 0.12);
-      pointer-events: none;
-    }
-
-    &:focus-visible {
-      --mobile-tab-bar-create-background: var(
-        --d-button-primary-bg-color--hover
-      );
-    }
-
-    @include hover {
-      --mobile-tab-bar-create-background: var(
-        --d-button-primary-bg-color--hover
-      );
+      inset-block: var(--space-2);
+      inset-inline-start: 0;
+      border-inline-start: 1px solid var(--content-border-color);
     }
   }
 
   &__tabs {
+    // The bar rescales this to half a tab, so the fade and the peek of the next
+    // section stay the same shape at any row width
+    --mobile-tab-bar-fade-width: 1.5rem;
+    --fade-width: var(--mobile-tab-bar-fade-width);
     display: flex;
-    flex: var(--mobile-tab-bar-tab-count, 1) 1 0;
+
+    // The only growing control in the row, so it takes what the ends leave
+    flex: 1 1 0;
     min-width: 0;
     box-sizing: border-box;
-    overflow: hidden;
 
-    &:last-child {
-      border-start-end-radius: var(--mobile-tab-bar-radius);
-      border-end-end-radius: var(--mobile-tab-bar-corner-radius);
-    }
+    @include horizontal-scroll-strip;
   }
 
   &__track {
-    position: relative;
     display: flex;
     flex: 1 1 auto;
     align-items: stretch;
     min-width: 0;
   }
 
-  &__highlight {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: var(--mobile-tab-bar-highlight-width, 0);
-    border-radius: var(--mobile-tab-bar-inner-radius);
-    background: var(--d-selected);
-    transform: translateX(var(--mobile-tab-bar-highlight-x, 0));
-    pointer-events: none;
-
-    .--no-section & {
-      opacity: 0;
-    }
-
-    [data-sliding] > & {
-      transition:
-        transform 250ms ease,
-        width 250ms ease,
-        opacity 250ms ease;
-
-      @media (prefers-reduced-motion: reduce) {
-        transition: none;
-      }
-    }
-  }
-
   &__tab {
     position: relative;
-    flex: 1 1 0;
-    min-width: 0;
+
+    // One slot each, sized to the row by the bar, so four are in sight and the
+    // rest scroll in; they still share any slack when there are fewer
+    flex: 1 0 var(--mobile-tab-bar-tab-slot, var(--mobile-tab-bar-control-size));
+    min-width: var(--mobile-tab-bar-control-size);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--mobile-tab-bar-inner-radius);
     color: var(--header_primary-medium);
 
-    // The highlight behind it is its pill; outweighs the transparent button
-    // style it's built on
+    // Outweighs the transparent button style it's built on
     &.--active.btn-transparent {
       color: var(--d-nav-color--active);
 
@@ -711,11 +659,6 @@ html.mobile-tab-bar-visible {
     padding-inline-end: calc(var(--space-3) + var(--mobile-tab-bar-badge-size));
   }
 
-  &__tab.--active,
-  &__views a.active {
-    --mobile-tab-bar-badge-background: var(--d-selected);
-  }
-
   &__count,
   &__views .navigation-item__count {
     min-width: var(--mobile-tab-bar-badge-size);
@@ -730,70 +673,30 @@ html.mobile-tab-bar-visible {
     line-height: var(--mobile-tab-bar-badge-size);
     text-align: center;
   }
-
-  @media (display-mode: standalone) {
-    padding-inline: max(
-        var(--mobile-tab-bar-side-inset),
-        env(safe-area-inset-left)
-      )
-      max(var(--mobile-tab-bar-side-inset), env(safe-area-inset-right));
-
-    &__create .d-icon-pencil {
-      transform: translate(-1px, -1px);
-    }
-  }
 }
 
 html.keyboard-visible .mobile-tab-bar {
   display: none;
 }
 
-.mobile-tab-bar__more-item {
-  .d-button-label {
-    flex: 1 1 auto;
-    text-align: start;
-  }
-
-  &.--active {
-    background: var(--d-selected);
-    color: var(--d-nav-color--active);
-
-    .d-icon {
-      color: inherit;
-    }
-  }
-}
-
-.mobile-tab-bar__more-badge {
-  display: flex;
-  margin-left: auto;
-}
-
 // A collapsed composer sits on the bar rather than under it
 html.mobile-tab-bar-visible #reply-control {
   &.draft,
   &.saving {
-    // Above the bar's fade, which would otherwise wash over it
+    // Above the bar, which would otherwise paint over it
     z-index: z("footer-nav") + 1;
     bottom: calc(
       var(--mobile-tab-bar-current-height) + var(--mobile-tab-bar-views-gap)
     );
-    left: var(--mobile-tab-bar-side-inset);
-    right: var(--mobile-tab-bar-side-inset);
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
     max-width: none;
     margin-top: 0;
     padding-bottom: 0;
-    border-radius: var(--mobile-tab-bar-radius);
-    box-shadow: var(--mobile-tab-bar-shadow);
     transition:
       height 0.2s,
       min-height 0.2s,
       bottom 200ms ease;
-
-    @media (display-mode: standalone) {
-      left: max(var(--mobile-tab-bar-side-inset), env(safe-area-inset-left));
-      right: max(var(--mobile-tab-bar-side-inset), env(safe-area-inset-right));
-    }
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;

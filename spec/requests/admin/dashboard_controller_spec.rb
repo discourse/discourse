@@ -1341,6 +1341,20 @@ RSpec.describe Admin::DashboardController do
         expect(items.map { |i| [i["identifier"], i["data"]["id"]] }).to eq([%w[a a], %w[b b]])
       end
 
+      it "is allowed in readonly mode" do
+        Discourse.enable_readonly_mode
+        DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
+
+        post "/admin/dashboard/reports/bulk.json",
+             params: {
+               items: [{ source: "fake_source", identifier: "a" }],
+             }
+
+        expect(response.status).to eq(200)
+      ensure
+        Discourse.disable_readonly_mode
+      end
+
       it "returns data: nil, error: false for items whose source has no registered provider" do
         post "/admin/dashboard/reports/bulk.json",
              params: {

@@ -1370,6 +1370,12 @@ RSpec.describe UsersController do
       expect(response.status).to eq(403)
     end
 
+    it "returns 400 when username is not a string" do
+      expect { post_user(username: ["a" * 500]) }.not_to change { User.count }
+
+      expect(response.status).to eq(400)
+    end
+
     it "rejects signup from an admin browser session" do
       sign_in(admin)
 
@@ -3049,6 +3055,13 @@ RSpec.describe UsersController do
         expect(user.reload.username).to eq(old_username)
       end
 
+      it "returns 400 when new_username is not a string" do
+        put "/u/#{user.username}/preferences/username.json", params: { new_username: ["a" * 500] }
+
+        expect(response.status).to eq(400)
+        expect(user.reload.username).to eq(old_username)
+      end
+
       it 'raises an error when you don\'t have permission to change the username' do
         Guardian.any_instance.expects(:can_edit_username?).with(user).returns(false)
 
@@ -3246,6 +3259,24 @@ RSpec.describe UsersController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["available"]).to eq(true)
+    end
+
+    it "returns a length error when username exceeds MAX_RAW_CHARS" do
+      SiteSetting.unicode_usernames = true
+      oversized = "a#{"\u0301" * UsernameValidator::MAX_RAW_CHARS}"
+
+      get "/u/check_username.json", params: { username: oversized }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t(:"user.username.long", count: User.username_length.end)],
+      )
+    end
+
+    it "returns 400 when username is not a string" do
+      get "/u/check_username.json", params: { username: ["alice"] }
+
+      expect(response.status).to eq(400)
     end
 
     it "ignores an ordinary user's target-user parameter" do
@@ -4242,6 +4273,16 @@ RSpec.describe UsersController do
         put "/u/guest.json"
         expect(response.status).to eq(403)
       end
+    end
+
+    it "returns 400 when a preference list exceeds the allowed size" do
+      sign_in(user)
+      usernames = Array.new(UserUpdater::MAX_LIST_SIZE + 1) { |index| "muted#{index}" }.join(",")
+
+      put "/u/#{user.username}.json", params: { muted_usernames: usernames }, as: :json
+
+      expect(response.status).to eq(400)
+      expect(MutedUser.where(user_id: user.id)).to be_empty
     end
 
     it "does not allow name to be updated if auth auth_overrides_name is enabled" do

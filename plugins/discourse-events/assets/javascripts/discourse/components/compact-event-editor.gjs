@@ -248,6 +248,7 @@ export default class CompactEventEditor extends Component {
       endsAt: this.endsAt,
       recurrence: this.recurrence,
       recurrenceUntil: this.recurrenceUntil,
+      timezone: this.timezone,
     });
   }
 

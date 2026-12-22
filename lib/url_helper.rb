@@ -178,7 +178,7 @@ class UrlHelper
     if url.start_with?("/#{Discourse.store.upload_path}/")
       "#{Discourse.asset_host}#{url}"
     else
-      url.sub(Discourse.base_url_no_prefix, Discourse.asset_host)
+      url.sub(Discourse.base_url_no_prefix) { Discourse.asset_host }
     end
   end
 
@@ -187,9 +187,15 @@ class UrlHelper
   def self.normalize_with_addressable(url)
     u = Addressable::URI.normalized_encode(url, Addressable::URI)
 
-    u.host = ::Addressable::IDNA.to_ascii(u.host) if u.host && !u.host.ascii_only?
+    u.host = to_ascii_host(u.host) if u.host && !u.host.ascii_only?
 
     u.to_s
+  end
+
+  def self.to_ascii_host(host)
+    ::Addressable::IDNA.to_ascii(host)
+  rescue StandardError
+    raise ::Addressable::URI::InvalidURIError.new("Invalid host: #{host}")
   end
 
   def self.normalize_with_ruby_uri(url)

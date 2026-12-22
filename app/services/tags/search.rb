@@ -21,7 +21,7 @@ class Tags::Search
     attribute :limit, :integer
     attribute :categoryId, :integer
     attribute :selected_tag_ids, :array
-    attribute :selected_tags, :array
+    attribute :selected_tags, :array, element_type: ActiveModel::Type.lookup(:string)
     attribute :filterForInput, :boolean
     attribute :excludeSynonyms, :boolean
     attribute :excludeHasSynonyms, :boolean
