@@ -9844,6 +9844,9 @@ en:
           select_base:
             title: "Select base color palette"
             description: "Base palette:"
+            new_title: "New color palette"
+            copy_of: "Your new palette starts as a copy of this one."
+            other_palettes: "Other palettes"
           non_default_theme_warning: "Your <a href='%{link}'>personal preferences</a> for theme are different than the default. Changes you make here may not apply to you, but will apply to everyone using the default (%{themeName})."
           custom_schemes_warning: "Your <a href='%{link}'>personal preferences</a> for %{colorModes} color palette are different than the default. Changes to the %{colorModes} palette may not apply to you, but will apply to everyone using the default."
           light: "light"
@@ -10359,6 +10362,7 @@ en:
           html_label: "HTML"
           html_description: "Outputs HTML in the replacement"
           words_or_phrases: "words or phrases"
+          too_long: "Words can't be longer than %{max} characters"
         test:
           button_label: "Test"
           modal_title: "%{action}: Test Watched Words"
@@ -10455,6 +10459,10 @@ en:
           locale_needs_review:
             one: "%{language} (%{count} translation needs review)"
             other: "%{language} (%{count} translations need review)"
+          progress: "%{translated} of %{total} translated"
+          needs_review:
+            one: "%{count} translation needs review"
+            other: "%{count} translations need review"
           hint: "Leave a translation blank to show the original text."
           name_section: "Form name"
           kinds:
@@ -11077,6 +11085,7 @@ en:
         theme: "Theme or component"
         all_themes: "All site texts"
         theme_disabled: "Disabled"
+        theme_id: "ID %{id}"
         usable_keys: "Translation keys"
         manage_translations: "Manage translations"
         filters: "Filters"
@@ -11457,6 +11466,7 @@ en:
         uploading: "Uploading…"
         name: "Name"
         group: "Group"
+        group_search_placeholder: "Search or create a group"
         all_groups: "All groups"
         filter_placeholder: "Search emojis by name"
         no_results: "No emojis found."
