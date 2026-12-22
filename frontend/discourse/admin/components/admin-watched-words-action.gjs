@@ -17,14 +17,18 @@ import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import { i18n } from "discourse-i18n";
 
 // The words of one watched word action (`@actionKey`): download, upload, test,
-// clear, add and remove. `@state` is a WatchedWordsState.
+// clear, add and remove. `@state` is a WatchedWordsState; `@downloadUrl`
+// replaces today's download link, which misses a subfolder.
 export default class AdminWatchedWordsAction extends Component {
   @service dialog;
   @service modal;
   @service siteSettings;
 
   get downloadLink() {
-    return `/admin/customize/watched_words/action/${this.args.actionKey}/download`;
+    return (
+      this.args.downloadUrl ??
+      `/admin/customize/watched_words/action/${this.args.actionKey}/download`
+    );
   }
 
   get showWordsList() {

@@ -9,6 +9,7 @@ import {
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
@@ -125,7 +126,7 @@ export default class AdminFeatureTab extends Component {
       {{else if this.hasPage}}
         <DButton
           class="btn-default admin-feature-tab__page"
-          @href={{@tab.href}}
+          @href={{if @tab.href (getURL @tab.href)}}
           @icon="arrow-right"
           @route={{@tab.route}}
           @routeModels={{@tab.routeModels}}

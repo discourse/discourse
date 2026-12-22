@@ -59,6 +59,7 @@ import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 import { adminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 
 const Overview = <template>
@@ -466,7 +467,7 @@ const upcomingChange = (setting) => ({
 const linkCard = ({ href, description, label }) => ({
   component: <template>
     <LinkCard @description={{description}} @heading={{@tab.name}}>
-      <DButton class="btn-default" @href={{href}} @label={{label}} />
+      <DButton class="btn-default" @href={{getURL href}} @label={{label}} />
     </LinkCard>
   </template>,
   embedsPage: true,

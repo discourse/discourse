@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
 import WatchedWord from "discourse/admin/models/watched-word";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import getURL from "discourse/lib/get-url";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import { i18n } from "discourse-i18n";
@@ -31,6 +32,12 @@ export default class AdminFeatureWatchedWords extends Component {
 
   get actionKey() {
     return this.args.tab.id.replaceAll("-", "_");
+  }
+
+  get downloadUrl() {
+    return getURL(
+      `/admin/customize/watched_words/action/${this.actionKey}/download`
+    );
   }
 
   async load() {
@@ -82,6 +89,7 @@ export default class AdminFeatureWatchedWords extends Component {
       <div class="watched-words-detail">
         <AdminWatchedWordsAction
           @actionKey={{this.actionKey}}
+          @downloadUrl={{this.downloadUrl}}
           @state={{this.state}}
         />
       </div>

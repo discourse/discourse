@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureDebug from "discourse/admin/components/admin-feature-debug";
+import { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -9,17 +10,18 @@ module("Integration | Component | AdminFeatureDebug", function (hooks) {
 
   // parity: logs.error-logs.link
   test("links each debugging tool", async function (assert) {
+    setPrefix("/forum");
     await render(<template><AdminFeatureDebug /></template>);
 
     assert
       .dom(".admin-feature-debug__safe-mode a")
-      .hasAttribute("href", "/safe-mode");
+      .hasAttribute("href", "/forum/safe-mode");
     assert
       .dom(".admin-feature-debug__background-jobs a")
-      .hasAttribute("href", "/sidekiq");
+      .hasAttribute("href", "/forum/sidekiq");
     assert
       .dom(".admin-feature-debug__error-logs a")
-      .hasAttribute("href", "/logs");
+      .hasAttribute("href", "/forum/logs");
   });
 
   test("switches enable_safe_mode", async function (assert) {

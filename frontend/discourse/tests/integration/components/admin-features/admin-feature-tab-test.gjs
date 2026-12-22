@@ -5,6 +5,7 @@ import {
   findAdminIaItem,
   tabSettings,
 } from "discourse/admin/lib/admin-ia-registry";
+import { setPrefix } from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import PreloadStore from "discourse/lib/preload-store";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -463,6 +464,23 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .exists("its settings as a simple form");
   });
 
+  test("a tab whose page is elsewhere, opened directly, links to it", async function (assert) {
+    setPrefix("/forum");
+    const item = { id: "example-feature" };
+    const tab = { id: "reports", name: "Reports", href: "/admin/reports" };
+    const settings = {};
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-tab__page")
+      .hasAttribute("href", "/forum/admin/reports");
+  });
+
   test("a link_card tab opens its page from a card, its settings following", async function (assert) {
     const item = { id: "example-feature" };
     const tab = {
@@ -542,6 +560,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("Setup wizard's tabs open the wizards from cards", async function (assert) {
+    setPrefix("/forum");
     this.owner
       .lookup("service:current-user")
       .set("can_run_design_wizard", true);
@@ -576,7 +595,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert
       .dom("[data-tab-id='setup-wizard'] .admin-feature-link-card a")
-      .hasAttribute("href", "/wizard");
+      .hasAttribute("href", "/forum/wizard");
     assert.dom(".admin-feature-tab__page").doesNotExist();
     assert
       .dom(
