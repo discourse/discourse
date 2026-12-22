@@ -336,11 +336,9 @@ after_initialize do
       load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
     end
   end
-  on(:discourse_post_event_recurring_topic_mode_changed_by_user) do |
-    previous_value,
-    new_value,
-    _user
-  |
+  on(
+    :discourse_post_event_recurring_topic_mode_changed_by_user,
+  ) do |previous_value, new_value, _user|
     Jobs.enqueue(
       :discourse_post_event_notify_recurring_topic_mode_changed,
       previous_value: previous_value,

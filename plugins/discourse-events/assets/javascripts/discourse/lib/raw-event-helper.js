@@ -418,6 +418,10 @@ export function buildEventBlock(params, description) {
         key !== "description" && value != null && String(value).trim() !== ""
     )
   );
+  if (attrs.recurringTopicModeNotifyOnSiteDefaultChange === false) {
+    attrs.recurringTopicModeNotifyOnSiteDefaultChange = "false";
+  }
+
   const desc = description ? `${description}\n` : "";
   return `[event ${buildBBCodeAttrs(attrs)}]\n${desc}[/event]`;
 }

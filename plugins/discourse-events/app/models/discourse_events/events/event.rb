@@ -1032,40 +1032,45 @@ end
 #
 # Table name: discourse_post_event_events
 #
-#  id                         :bigint           not null, primary key
-#  all_day                    :boolean          default(FALSE), not null
-#  allow_anonymous_livestream :boolean          default(FALSE), not null
-#  chat_enabled               :boolean          default(FALSE), not null
-#  closed                     :boolean          default(FALSE), not null
-#  custom_fields              :jsonb            not null
-#  deleted_at                 :datetime
-#  description                :string(1000)
-#  livestream                 :boolean          default(FALSE), not null
-#  livestream_onebox          :text
-#  livestream_onebox_policy   :text
-#  livestream_onebox_url      :text
-#  location                   :string(1000)
-#  max_attendees              :integer
-#  minimal                    :boolean
-#  name                       :string
-#  original_ends_at           :datetime
-#  original_starts_at         :datetime         not null
-#  raw_invitees               :string           is an Array
-#  recording_onebox           :text
-#  recording_onebox_policy    :text
-#  recording_onebox_url       :text
-#  recording_url              :string(1000)
-#  recurrence                 :string
-#  recurrence_until           :datetime
-#  reminders                  :string
-#  show_local_time            :boolean          default(FALSE), not null
-#  status                     :integer          default(0), not null
-#  timezone                   :string
-#  url                        :string(1000)
-#  chat_channel_id            :bigint
-#  image_upload_id            :bigint
+#  id                                                 :bigint           not null, primary key
+#  all_day                                            :boolean          default(FALSE), not null
+#  allow_anonymous_livestream                         :boolean          default(FALSE), not null
+#  chat_enabled                                       :boolean          default(FALSE), not null
+#  closed                                             :boolean          default(FALSE), not null
+#  custom_fields                                      :jsonb            not null
+#  deleted_at                                         :datetime
+#  description                                        :string(1000)
+#  livestream                                         :boolean          default(FALSE), not null
+#  livestream_onebox                                  :text
+#  livestream_onebox_policy                           :text
+#  livestream_onebox_url                              :text
+#  location                                           :string(1000)
+#  max_attendees                                      :integer
+#  minimal                                            :boolean
+#  name                                               :string
+#  original_ends_at                                   :datetime
+#  original_starts_at                                 :datetime         not null
+#  raw_invitees                                       :string           is an Array
+#  recording_onebox                                   :text
+#  recording_onebox_policy                            :text
+#  recording_onebox_url                               :text
+#  recording_url                                      :string(1000)
+#  recurrence                                         :string
+#  recurrence_until                                   :datetime
+#  recurring_topic_mode                               :string
+#  recurring_topic_mode_notify_on_site_default_change :boolean          default(TRUE), not null
+#  recurring_topic_mode_reset_on_successor            :boolean          default(FALSE), not null
+#  reminders                                          :string
+#  show_local_time                                    :boolean          default(FALSE), not null
+#  status                                             :integer          default(0), not null
+#  timezone                                           :string
+#  url                                                :string(1000)
+#  chat_channel_id                                    :bigint
+#  image_upload_id                                    :bigint
+#  recurring_topic_mode_overridden_by_id              :bigint
 #
 # Indexes
 #
-#  index_discourse_post_event_events_on_image_upload_id  (image_upload_id)
+#  idx_on_recurring_topic_mode_overridden_by_id_11cd9451e5  (recurring_topic_mode_overridden_by_id)
+#  index_discourse_post_event_events_on_image_upload_id     (image_upload_id)
 #

@@ -45,7 +45,10 @@ RSpec.describe DiscourseEvents::SiteSettingExtension do
   it "enqueues a notification job when the recurring topic default changes" do
     expect_enqueued_with(
       job: :discourse_post_event_notify_recurring_topic_mode_changed,
-      args: { previous_value: "reuse_topic", new_value: "create_next_topic" },
+      args: {
+        previous_value: "reuse_topic",
+        new_value: "create_next_topic",
+      },
     ) do
       SiteSetting.set_and_log(
         :discourse_post_event_recurring_topic_mode,

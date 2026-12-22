@@ -26,10 +26,7 @@ describe Jobs::DiscoursePostEventNotifyRecurringTopicModeChanged do
   def execute_job(previous_value: "reuse_topic", new_value: "create_next_topic")
     SiteSetting.discourse_post_event_recurring_topic_mode = new_value
 
-    described_class.new.execute(
-      previous_value: previous_value,
-      new_value: new_value,
-    )
+    described_class.new.execute(previous_value: previous_value, new_value: new_value)
   end
 
   describe "#execute" do
@@ -41,36 +38,36 @@ describe Jobs::DiscoursePostEventNotifyRecurringTopicModeChanged do
 
       SystemMessage.expects(:create_from_system_user).never
 
-      described_class.new.execute(
-        previous_value: previous_value,
-        new_value: new_value,
-      )
+      described_class.new.execute(previous_value: previous_value, new_value: new_value)
     end
 
     it "notifies the original author even when they are the admin changing the default and the override owner has opted out" do
       admin_author = Fabricate(:user, admin: true, refresh_auto_groups: true)
       override_owner = Fabricate(:user)
 
-      event = Fabricate(
-        :event,
-        user: admin_author,
-        recurrence: "every_week",
-        recurring_topic_mode: previous_value,
-        recurring_topic_mode_overridden_by: override_owner,
-        recurring_topic_mode_notify_on_site_default_change: false,
-      )
+      event =
+        Fabricate(
+          :event,
+          user: admin_author,
+          recurrence: "every_week",
+          recurring_topic_mode: previous_value,
+          recurring_topic_mode_overridden_by: override_owner,
+          recurring_topic_mode_notify_on_site_default_change: false,
+        )
 
-      SystemMessage.expects(:create_from_system_user).with(
-        admin_author,
-        :discourse_post_event_recurring_topic_mode_changed,
-        events: "- #{event.post.full_url}",
-      ).once
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(
+          admin_author,
+          :discourse_post_event_recurring_topic_mode_changed,
+          events: "- #{event.post.full_url}",
+        )
+        .once
 
-      SystemMessage.expects(:create_from_system_user).with(
-        override_owner,
-        :discourse_post_event_recurring_topic_mode_changed,
-        events: anything,
-      ).never
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(override_owner, :discourse_post_event_recurring_topic_mode_changed, events: anything)
+        .never
 
       execute_job
     end
@@ -79,14 +76,15 @@ describe Jobs::DiscoursePostEventNotifyRecurringTopicModeChanged do
       admin_author = Fabricate(:user, admin: true, refresh_auto_groups: true)
       override_owner = Fabricate(:user)
 
-      event = Fabricate(
-        :event,
-        user: admin_author,
-        recurrence: "every_week",
-        recurring_topic_mode: previous_value,
-        recurring_topic_mode_overridden_by: override_owner,
-        recurring_topic_mode_notify_on_site_default_change: false,
-      )
+      event =
+        Fabricate(
+          :event,
+          user: admin_author,
+          recurrence: "every_week",
+          recurring_topic_mode: previous_value,
+          recurring_topic_mode_overridden_by: override_owner,
+          recurring_topic_mode_notify_on_site_default_change: false,
+        )
 
       expect { execute_job }.to change { Topic.private_messages.count }.by(1)
 
@@ -124,65 +122,73 @@ describe Jobs::DiscoursePostEventNotifyRecurringTopicModeChanged do
     end
 
     it "sends only one message when the original author is also the override owner" do
-      event = Fabricate(
-        :event,
-        user: author,
-        recurrence: "every_week",
-        recurring_topic_mode: previous_value,
-        recurring_topic_mode_overridden_by: author,
-        recurring_topic_mode_notify_on_site_default_change: true,
-      )
+      event =
+        Fabricate(
+          :event,
+          user: author,
+          recurrence: "every_week",
+          recurring_topic_mode: previous_value,
+          recurring_topic_mode_overridden_by: author,
+          recurring_topic_mode_notify_on_site_default_change: true,
+        )
 
-      SystemMessage.expects(:create_from_system_user).with(
-        author,
-        :discourse_post_event_recurring_topic_mode_changed,
-        events: "- #{event.post.full_url}",
-      ).once
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(
+          author,
+          :discourse_post_event_recurring_topic_mode_changed,
+          events: "- #{event.post.full_url}",
+        )
+        .once
 
       execute_job
     end
 
     it "notifies both the original author and override owner when notifications are enabled" do
-      SystemMessage.expects(:create_from_system_user).with(
-        author,
-        :discourse_post_event_recurring_topic_mode_changed,
-        events: "- #{event.post.full_url}",
-      ).once
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(
+          author,
+          :discourse_post_event_recurring_topic_mode_changed,
+          events: "- #{event.post.full_url}",
+        )
+        .once
 
-      SystemMessage.expects(:create_from_system_user).with(
-        override_owner,
-        :discourse_post_event_recurring_topic_mode_changed,
-        events: "- #{event.post.full_url}",
-      ).once
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(
+          override_owner,
+          :discourse_post_event_recurring_topic_mode_changed,
+          events: "- #{event.post.full_url}",
+        )
+        .once
 
       execute_job
     end
 
     it "consolidates multiple affected events into one message per recipient" do
-      second_event = Fabricate(
-        :event,
-        user: author,
-        recurrence: "every_week",
-        recurring_topic_mode: previous_value,
-        recurring_topic_mode_overridden_by: override_owner,
-        recurring_topic_mode_notify_on_site_default_change: true,
-      )
+      second_event =
+        Fabricate(
+          :event,
+          user: author,
+          recurrence: "every_week",
+          recurring_topic_mode: previous_value,
+          recurring_topic_mode_overridden_by: override_owner,
+          recurring_topic_mode_notify_on_site_default_change: true,
+        )
 
-      links = [event, second_event].sort_by(&:id).map do |item|
-        "- #{item.post.full_url}"
-      end.join("\n")
+      links =
+        [event, second_event].sort_by(&:id).map { |item| "- #{item.post.full_url}" }.join("\n")
 
-      SystemMessage.expects(:create_from_system_user).with(
-        author,
-        :discourse_post_event_recurring_topic_mode_changed,
-        events: links,
-      ).once
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(author, :discourse_post_event_recurring_topic_mode_changed, events: links)
+        .once
 
-      SystemMessage.expects(:create_from_system_user).with(
-        override_owner,
-        :discourse_post_event_recurring_topic_mode_changed,
-        events: links,
-      ).once
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(override_owner, :discourse_post_event_recurring_topic_mode_changed, events: links)
+        .once
 
       execute_job
     end

@@ -32,17 +32,12 @@ module Jobs
         add_recipient(recipients, post.user, event)
 
         if event.recurring_topic_mode_notify_on_site_default_change != false
-          add_recipient(
-            recipients,
-            event.recurring_topic_mode_overridden_by,
-            event,
-          )
+          add_recipient(recipients, event.recurring_topic_mode_overridden_by, event)
         end
       end
 
       recipients.each_value do |recipient|
-        event_links =
-          recipient[:events].map { |event| "- #{event.post.full_url}" }.join("\n")
+        event_links = recipient[:events].map { |event| "- #{event.post.full_url}" }.join("\n")
 
         SystemMessage.create_from_system_user(
           recipient[:user],
