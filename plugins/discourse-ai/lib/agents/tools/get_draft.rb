@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetDraft < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_draft"
 
         def self.signature
@@ -15,20 +17,7 @@ module DiscourseAi
           }
         end
 
-        # drafts are personal, so other readers of the conversation must not see them
-        def self.available_for_context?(context)
-          McpAppSetup.private_conversation?(context)
-        end
-
         def invoke
-          if !self.class.available_for_context?(context)
-            return(
-              error_response(
-                I18n.t("discourse_ai.ai_bot.get_draft.errors.private_conversation_required"),
-              )
-            )
-          end
-
           arguments = mcp_arguments
           draft_key = arguments.fetch("draft_key")
           # with no draft there is nothing to refuse, so a topic key can't reveal whether it is a PM

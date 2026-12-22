@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ReadSource < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_read_source"
         MODES = %w[committed working_tree].freeze
 

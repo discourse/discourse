@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetWebhook < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_webhook"
 
         def self.signature

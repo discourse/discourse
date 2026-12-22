@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListWebhookDeliveries < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_webhook_events"
         # delivery bodies can hold private messages, so the agent gets metadata only
         CONTENT_FIELDS = %i[include_content confirm_sensitive_content content_limit].freeze

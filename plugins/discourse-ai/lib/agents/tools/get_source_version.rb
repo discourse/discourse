@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetSourceVersion < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_source_version"
 
         def self.signature

@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class SearchSource < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_search_source"
 
         def self.signature
