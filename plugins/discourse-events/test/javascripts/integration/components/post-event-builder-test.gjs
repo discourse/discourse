@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import PostEventBuilder from "discourse/plugins/discourse-events/discourse/components/modal/post-event-builder";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
@@ -230,6 +231,20 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     );
   });
 
+  test("inherited recurring topic behavior displays the site default as the selected option", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode = "reuse_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+
+    await renderAdvanced(eventWith({ recurrence: "every_week" }));
+
+    assert
+      .dom('[data-name="recurringTopicMode"] select option:checked')
+      .hasText("Use site default (Reuse this topic)");
+  });
+
   test("authorized users can override recurring topic behavior and return to the site default", async function (assert) {
     this.siteSettings.discourse_post_event_recurring_topic_mode =
       "create_next_topic";
@@ -263,7 +278,7 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       "an explicit override is stored on the Event"
     );
 
-    await formKit().field("recurringTopicMode").select("");
+    await formKit().field("recurringTopicMode").select(NO_VALUE_OPTION);
 
     assert.strictEqual(
       event.recurringTopicMode,

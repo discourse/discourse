@@ -1419,10 +1419,10 @@ export default class PostEventBuilder extends Component {
                       @type="select"
                       as |field|
                     >
-                      <field.Control as |select|>
-                        <select.Option @value="">
-                          {{this.siteDefaultRecurringTopicModeLabel}}
-                        </select.Option>
+                      <field.Control
+                        @nonePlaceholder={{this.siteDefaultRecurringTopicModeLabel}}
+                        as |select|
+                      >
                         <select.Option @value="reuse_topic">
                           {{i18n
                             "discourse_post_event.builder_modal.recurring_topic_mode.reuse_topic"
