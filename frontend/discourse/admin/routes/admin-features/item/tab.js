@@ -1,12 +1,20 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { adminIaForm, clearedParams } from "discourse/admin/lib/admin-ia-forms";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import {
   adminRedirectTarget,
   movedFeatureTarget,
 } from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
+
+const AUDIT_FILTERS = [
+  "created_by_id",
+  "created_from",
+  "created_through",
+  "uses_default",
+];
 
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   @service currentUser;
@@ -94,15 +102,17 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     return item?.tabs.length > 1 ? tab.name : null;
   }
 
-  // API key audit filters come from links elsewhere; they don't stick.
+  // Lists that open unfiltered, and API key audit filters (from links
+  // elsewhere), don't stick. From one feature to the next, the feature's
+  // index route clears them.
   resetController(controller, isExiting) {
     if (isExiting) {
-      controller.setProperties({
-        created_by_id: null,
-        created_from: null,
-        created_through: null,
-        uses_default: null,
-      });
+      const { item, tab } = this.currentModel ?? {};
+      controller.setProperties(
+        tab && adminIaForm(item, tab)?.startsClean
+          ? clearedParams(controller.queryParams)
+          : clearedParams(AUDIT_FILTERS)
+      );
     }
   }
 

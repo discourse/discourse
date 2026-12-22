@@ -158,6 +158,8 @@ const LinkCard = <template>
   </AdminConfigAreaCard>
 </template>;
 
+// `startsClean`: opening the feature again by a link shows the whole list, as
+// on today's page. The other lists come back filtered as they were left.
 const ADMIN_IA_FORMS = {
   "debug/debug": {
     component: AdminFeatureDebug,
@@ -208,11 +210,31 @@ const ADMIN_IA_FORMS = {
   },
   // The heat thresholds' presets, above the list that holds them.
   "posting/advanced": { component: AdminHeatPresets },
-  "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
-  "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
-  "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },
-  "email-logs/received": { component: EmailLogsReceived, embedsPage: true },
-  "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
+  "email-logs/sent": {
+    component: EmailLogsSent,
+    embedsPage: true,
+    startsClean: true,
+  },
+  "email-logs/skipped": {
+    component: EmailLogsSkipped,
+    embedsPage: true,
+    startsClean: true,
+  },
+  "email-logs/bounced": {
+    component: EmailLogsBounced,
+    embedsPage: true,
+    startsClean: true,
+  },
+  "email-logs/received": {
+    component: EmailLogsReceived,
+    embedsPage: true,
+    startsClean: true,
+  },
+  "email-logs/rejected": {
+    component: EmailLogsRejected,
+    embedsPage: true,
+    startsClean: true,
+  },
   "email-settings/advanced-test": {
     component: AdminEmailAdvancedTest,
     embedsPage: true,
@@ -232,6 +254,7 @@ const ADMIN_IA_FORMS = {
   "email-settings/templates": {
     component: AdminFeatureEmailTemplates,
     embedsPage: true,
+    startsClean: true,
   },
   "email-settings/server": {
     component: AdminEmailServerSettings,
@@ -320,7 +343,11 @@ const ADMIN_IA_FORMS = {
   },
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
-  "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
+  "users/all-users": {
+    component: AdminFeatureUsers,
+    embedsPage: true,
+    startsClean: true,
+  },
   "user-fields/user-fields": {
     component: AdminFeatureUserFields,
     embedsPage: true,
@@ -333,8 +360,13 @@ const ADMIN_IA_FORMS = {
   "plugins/settings": {
     component: AdminFeaturePlugins,
     embedsPage: true,
+    startsClean: true,
   },
-  "reports/reports": { component: AdminReports, embedsPage: true },
+  "reports/reports": {
+    component: AdminReports,
+    embedsPage: true,
+    startsClean: true,
+  },
   "problem-checks/problems": {
     component: AdminFeatureProblems,
     embedsPage: true,
@@ -428,6 +460,10 @@ const linkCard = (heading, { href, description, label }) => ({
   isForm: true,
   simpleForm: true,
 });
+
+export function clearedParams(names) {
+  return Object.fromEntries(names.map((name) => [name, null]));
+}
 
 // The tab renders or replaces today's page, so it has no Manage button and
 // today's URL opens it.

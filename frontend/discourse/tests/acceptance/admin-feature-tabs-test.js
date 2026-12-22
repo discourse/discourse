@@ -1,4 +1,4 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { cloneJSON } from "discourse/lib/object";
@@ -227,6 +227,42 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     );
 
     assert.verifySteps(["sam@example.com"]);
+  });
+
+  // parity: users.list.opens-clean
+  test("opening a list by a link again: some start clean, others keep their filter", async function (assert) {
+    pretender.get("/admin/email-logs/sent.json", () => response([]));
+    pretender.get("/admin/groups.json", () => response({ groups: [] }));
+    pretender.get("/groups.json", () => response({ groups: [] }));
+    const router = this.owner.lookup("service:router");
+    const visitAgain = async (item, tab, params, elsewhere) => {
+      const url = adminFeatureUrl(item, tab);
+      await visit(`${url}?${params}`);
+      await visit(elsewhere);
+      router.transitionTo("adminFeatures.item", item);
+      await settled();
+      return currentURL().replace(url, "");
+    };
+
+    for (const elsewhere of ["/about", adminFeatureUrl("logo", "logo")]) {
+      assert.strictEqual(
+        await visitAgain(
+          "users",
+          "all-users",
+          "filter=sam&order=created",
+          elsewhere
+        ),
+        ""
+      );
+      assert.strictEqual(
+        await visitAgain("email-logs", "sent", "user=sam", elsewhere),
+        ""
+      );
+      assert.strictEqual(
+        await visitAgain("groups", "all-groups", "filter=team", elsewhere),
+        "?filter=team"
+      );
+    }
   });
 
   // parity: logs.staff-actions.url-date-range
