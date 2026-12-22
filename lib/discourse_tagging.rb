@@ -794,27 +794,60 @@ module DiscourseTagging
 
   def self.visible_tags_for_groups(group_ids:, category_ids:)
     permitted =
+      permitted_tags_for_groups(group_ids).merge(tags_in_accessible_categories(category_ids))
+
+    where_row_and_target_in(Tag, :visible_tag_ids, permitted)
+  end
+
+  def self.permitted_tags_for_groups(group_ids)
+    Tag
+      .where.not(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
+      .or(
+        Tag.where(
+          id:
+            TagGroupPermission
+              .joins(tag_group: :tag_group_memberships)
+              .where(group_id: group_ids)
+              .select("tag_group_memberships.tag_id"),
+        ),
+      )
+  end
+  private_class_method :permitted_tags_for_groups
+
+  def self.tags_in_accessible_categories(category_ids)
+    Tag.where(<<~SQL, ids: category_ids)
+      tags.id NOT IN (
+        SELECT tag_id FROM category_tags
+        UNION
+        SELECT tgm.tag_id
+        FROM tag_group_memberships tgm
+        INNER JOIN category_tag_groups ctg ON ctg.tag_group_id = tgm.tag_group_id
+      )
+      OR tags.id IN (
+        SELECT tag_id FROM category_tags WHERE category_id IN (:ids)
+        UNION
+        SELECT tgm.tag_id
+        FROM tag_group_memberships tgm
+        INNER JOIN category_tag_groups ctg
+          ON ctg.tag_group_id = tgm.tag_group_id AND ctg.category_id IN (:ids)
+      )
+    SQL
+  end
+  private_class_method :tags_in_accessible_categories
+
+  def self.where_row_and_target_in(query, cte_name, allowed_tags)
+    ids =
       Tag
-        .where.not(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
-        .or(
-          Tag.where(
-            id:
-              TagGroupPermission
-                .joins(tag_group: :tag_group_memberships)
-                .where(group_id: group_ids)
-                .select("tag_group_memberships.tag_id"),
-          ),
+        .with(cte_name => allowed_tags.select(:id))
+        .where(
+          "tags.id IN (SELECT id FROM #{cte_name}) AND " \
+            "(tags.target_tag_id IS NULL OR tags.target_tag_id IN (SELECT id FROM #{cte_name}))",
         )
+        .select(:id)
 
-    filter_visible_in_accessible_categories(with_target_in(permitted, permitted), category_ids:)
+    query.where(id: ids)
   end
-
-  def self.with_target_in(query, targets)
-    query.where(
-      "tags.target_tag_id IS NULL OR tags.target_tag_id IN (#{targets.select(:id).to_sql})",
-    )
-  end
-  private_class_method :with_target_in
+  private_class_method :where_row_and_target_in
 
   def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
     filter_visible(Tag, guardian)
@@ -838,25 +871,11 @@ module DiscourseTagging
     guardian ||= Guardian.new
     return query if guardian.is_admin?
 
-    accessible = Tag.where(<<~SQL, ids: category_ids || guardian.allowed_category_ids)
-      tags.id NOT IN (
-        SELECT tag_id FROM category_tags
-        UNION
-        SELECT tgm.tag_id
-        FROM tag_group_memberships tgm
-        INNER JOIN category_tag_groups ctg ON ctg.tag_group_id = tgm.tag_group_id
-      )
-      OR tags.id IN (
-        SELECT tag_id FROM category_tags WHERE category_id IN (:ids)
-        UNION
-        SELECT tgm.tag_id
-        FROM tag_group_memberships tgm
-        INNER JOIN category_tag_groups ctg
-          ON ctg.tag_group_id = tgm.tag_group_id AND ctg.category_id IN (:ids)
-      )
-    SQL
-
-    with_target_in(query.merge(accessible), accessible)
+    where_row_and_target_in(
+      query,
+      :accessible_tag_ids,
+      tags_in_accessible_categories(category_ids || guardian.allowed_category_ids),
+    )
   end
 
   def self.without_pm_only_tags(tags, guardian)
@@ -871,16 +890,31 @@ module DiscourseTagging
       Tag.none
     else
       # Hidden tags have at least one TagGroupPermission but must not have any for permitted groups
-      Tag
-        .where(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
-        .where.not(
-          id:
-            TagGroupPermission
-              .joins(tag_group: :tag_group_memberships)
-              .where(group_id: permitted_group_ids_query(guardian))
-              .select("tag_group_memberships.tag_id"),
-        )
-        .or(Tag.where.not(target_tag_id: nil).where.not(id: visible_tags(guardian).select(:id)))
+      group_permitted = permitted_tags_for_groups(permitted_group_ids_query(guardian))
+      category_ids = (guardian || Guardian.new).allowed_category_ids
+      hidden_ids =
+        Tag
+          .with(
+            group_permitted_tag_ids: group_permitted.select(:id),
+            visible_tag_ids:
+              Tag
+                .where("tags.id IN (SELECT id FROM group_permitted_tag_ids)")
+                .merge(tags_in_accessible_categories(category_ids))
+                .select(:id),
+          )
+          .where(<<~SQL)
+            tags.id NOT IN (SELECT id FROM group_permitted_tag_ids)
+            OR (
+              tags.target_tag_id IS NOT NULL
+              AND (
+                tags.id NOT IN (SELECT id FROM visible_tag_ids)
+                OR tags.target_tag_id NOT IN (SELECT id FROM visible_tag_ids)
+              )
+            )
+          SQL
+          .select(:id)
+
+      Tag.where(id: hidden_ids)
     end
   end
 
