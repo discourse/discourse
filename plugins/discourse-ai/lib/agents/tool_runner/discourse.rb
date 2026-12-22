@@ -564,7 +564,8 @@ module DiscourseAi
                     category_id: topic.category_id,
                     category_name: topic.category&.name,
                     category_slug: topic.category&.slug,
-                    tags: topic.tags.pluck(:name),
+                    tags:
+                      guardian.can_see_tags?(topic) ? topic.visible_tags(guardian).map(&:name) : [],
                     visible: topic.visible,
                     visibility_reason_id: topic.visibility_reason_id,
                   },
@@ -648,7 +649,7 @@ module DiscourseAi
         def serialize_topic_for_tool(topic, scope:)
           data = recursive_as_json(ListableTopicSerializer.new(topic, scope: scope, root: false))
           data["url"] = topic.relative_url
-          data["tags"] = topic.tags.map(&:name)
+          data["tags"] = scope.can_see_tags?(topic) ? topic.visible_tags(scope).map(&:name) : []
           data["first_post_id"] = topic.first_post&.id
           data["category_id"] = topic.category_id
           data["category_name"] = topic.category&.name
