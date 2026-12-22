@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
+import { later } from "@ember/runloop";
 import {
   click,
   fillIn,
@@ -1127,12 +1128,13 @@ module(
     test("a filter change waits for the debounce, but clearing the search does not", async function (assert) {
       const one = [{ id: 1, name: "One" }];
       const top = [{ id: 9, name: "Top" }];
-      const later = (rows) =>
+      const resolveLater = (rows) =>
         new Promise((resolve) => setTimeout(() => resolve(rows), 50));
       const cases = [
         {
           name: "an async loader",
-          result: (filter) => (filter ? Promise.resolve(one) : later(top)),
+          result: (filter) =>
+            filter ? Promise.resolve(one) : resolveLater(top),
           debounce: undefined,
           sentAtOnce: false,
           message:
@@ -1310,7 +1312,7 @@ module(
       const items = buildItems(5);
       const load = (filter) =>
         new Promise((resolve) =>
-          setTimeout(
+          later(
             () =>
               resolve({
                 options: items.filter((item) => item.name.includes(filter)),
