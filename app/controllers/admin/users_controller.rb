@@ -148,7 +148,7 @@ class Admin::UsersController < Admin::StaffController
       {
         users:
           ActiveModel::ArraySerializer.new(
-            @user.similar_users.limit(User::MAX_SIMILAR_USERS),
+            @user.similar_users.includes(:security_keys, :totps).limit(User::MAX_SIMILAR_USERS),
             each_serializer: SimilarAdminUserSerializer,
             scope: guardian,
             root: false,
