@@ -449,10 +449,14 @@ export default class TranscriptionCoordinator {
       this.captions = [];
     }
 
-    this.#showError(
-      captionsWereEnabled
-        ? "live.caption_settings.failed"
-        : "live.transcript.failed"
-    );
+    let errorKey;
+    if (captionsWereEnabled && wasRecording) {
+      errorKey = "live.caption_settings.failed_with_transcript";
+    } else if (captionsWereEnabled) {
+      errorKey = "live.caption_settings.failed";
+    } else {
+      errorKey = "live.transcript.failed";
+    }
+    this.#showError(errorKey);
   }
 }
