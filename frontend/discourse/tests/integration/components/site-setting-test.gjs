@@ -20,6 +20,7 @@ import ThemeTranslation from "discourse/admin/components/theme-translation";
 import SiteSetting from "discourse/admin/models/site-setting";
 import ThemeSettings from "discourse/admin/models/theme-settings";
 import ThemeSiteSettings from "discourse/admin/models/theme-site-settings";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -27,6 +28,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
+import emojiPicker from "discourse/tests/helpers/emoji-picker-helper";
 import {
   logIn,
   publishToMessageBus,
@@ -489,6 +491,29 @@ module("Integration | Component | SiteSetting", function (hooks) {
     await click(".setting-controls__ok");
 
     assert.strictEqual(body.test_emojis, "heart");
+  });
+
+  // parity: settings.emoji-list.replace
+  test("clicking an emoji in a list setting swaps it for another", async function (assert) {
+    const body = captureSave("test_emojis");
+    const setting = SiteSetting.create({
+      setting: "test_emojis",
+      value: "smile|heart",
+      type: "list",
+      list_type: "emoji",
+    });
+
+    await render(
+      <template>
+        <SiteSettingComponent @setting={{setting}} />
+        <DMenus />
+      </template>
+    );
+    await click(".emoji-value-list .value[data-index='1'] .emoji-details");
+    await emojiPicker().select("grinning");
+    await click(".setting-controls__ok");
+
+    assert.strictEqual(body.test_emojis, "smile|grinning");
   });
 
   test("a secret list setting saves key and secret pairs", async function (assert) {
