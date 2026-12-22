@@ -44,6 +44,16 @@ RSpec.describe "Admin AI agent configuration" do
     agent_editor_page.open_tools
     expect(agent_editor_page).to have_catalog_tool("GetSourceVersion")
     expect(agent_editor_page).to have_unavailable_tool_reason
+    agent_editor_page.show_selected_tools
+    expect(agent_editor_page).to have_no_force_option("GetSourceVersion")
+  end
+
+  it "shows a saved tool that is missing from the catalog as unavailable" do
+    disabled_tool = Fabricate(:ai_tool, enabled: false)
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["custom-#{disabled_tool.id}"]))
+
+    expect(agent_editor_page).to have_unavailable_tool_count(1)
   end
 
   it "lets admins require uploaded document search on every reply" do

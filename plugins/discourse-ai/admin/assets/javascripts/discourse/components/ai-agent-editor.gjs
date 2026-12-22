@@ -408,13 +408,15 @@ export default class AgentEditor extends Component {
   selectedToolsWithTokens(tools) {
     return (tools || []).map((toolId) => {
       const tool = this.allTools.find((t) => t.id === toolId);
+      // the agent also skips saved tools that are missing from the catalog
+      const unavailable = !tool || tool.unavailable === true;
       return {
         id: toolId,
         name: tool?.name || toolId,
-        help: tool?.unavailable
+        help: unavailable
           ? i18n("discourse_ai.ai_agent.tools_modal.tool_unavailable")
           : undefined,
-        unavailable: tool?.unavailable,
+        unavailable,
         native: tool?.native,
         deferable: tool?.deferable === true,
         tokenCount: tool?.token_count || 0,
@@ -454,7 +456,7 @@ export default class AgentEditor extends Component {
         ],
         selectionDisabled: data.system,
         llms: this.args.agents.resultSetMeta.llms,
-        forceableTools: this.allTools,
+        forceableTools: available,
         forcedToolStrategies: this.forcedToolStrategies,
         data: {
           forcedTools: data.forcedTools,

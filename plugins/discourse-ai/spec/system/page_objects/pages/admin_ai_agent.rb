@@ -127,6 +127,15 @@ module PageObjects
         page.has_no_css?(".ai-agent-tools-modal input[data-tool-id='#{tool_id}']")
       end
 
+      def show_selected_tools
+        page.find(".ai-agent-tools-modal [data-tools-view='selected']").click
+        self
+      end
+
+      def has_no_force_option?(tool_id)
+        page.has_no_css?(".ai-agent-tools-modal input[data-force-tool='#{tool_id}']")
+      end
+
       def has_unavailable_tool_reason?
         page.has_css?(
           ".ai-agent-tools-modal",
