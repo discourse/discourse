@@ -118,6 +118,22 @@ RSpec.describe Onebox::Engine::StandardEmbed do
 
       expect(instance.raw).to eq({ title: "do not override me" })
     end
+
+    it "drops engine-owned layout_class and link keys from page metadata" do
+      html_doc = Nokogiri.HTML(<<~HTML)
+        <html><head>
+          <meta property="og:title" content="Example Title">
+          <meta name="twitter:layout_class" content="injected-class">
+        </head></html>
+      HTML
+      Onebox::Helpers.stubs(fetch_html_doc: html_doc)
+      Onebox::Oembed
+        .any_instance
+        .stubs(:data)
+        .returns({ description: "Example description", link: "https://spoofed.example.com/oembed" })
+
+      expect(instance.raw).to eq({ title: "Example Title", description: "Example description" })
+    end
   end
 
   describe "anchor enhancement" do

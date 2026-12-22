@@ -52,6 +52,7 @@ module Onebox
         set_description_on_raw
         enhance_title_with_anchor
         enhance_description_with_anchor
+        @raw.except!(:layout_class, :link)
 
         @raw
       end
