@@ -26,6 +26,7 @@ acceptance(
   "Admin - Search Logs with the new select controls",
   function (needs) {
     const TYPE = ".search-logs-filter";
+    const PERIOD = ".admin-title .d-select-period";
 
     needs.user();
     needs.settings({
@@ -41,7 +42,7 @@ acceptance(
         ["click_through_only"],
       ],
     ]) {
-      test(`on the ${page} page, the search type is a static select that filters the logs`, async function (assert) {
+      test(`on the ${page} page, the search type and the period are selects that filter the logs`, async function (assert) {
         await visit(url);
 
         assert.dom(TYPE).doesNotHaveClass("--typeahead");
@@ -71,11 +72,6 @@ acceptance(
         await triggerKeyEvent(TYPE, "keydown", "Backspace");
         await triggerKeyEvent(TYPE, "keydown", "Delete");
         assert.dSelect(TYPE).hasValue("header", "keys keep it");
-      });
-
-      test(`on the ${page} page, the period is picked with the period select`, async function (assert) {
-        const PERIOD = ".admin-title .d-select-period";
-        await visit(url);
 
         assert.dSelect(PERIOD).hasValue("yearly");
 
