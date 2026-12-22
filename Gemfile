@@ -105,6 +105,8 @@ gem "mini_scheduler"
 
 gem "mini_racer"
 
+gem "quick_racer", "~> 0.1.0"
+
 gem "highline", require: false
 
 # TODO: upgrade to Rack 3 now that Unicorn has been removed

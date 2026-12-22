@@ -21,6 +21,8 @@ module DiscourseAi
 
         runner = tool.runner({}, llm: llm, bot_user: Discourse.system_user, context: context)
         runner.invoke
+      ensure
+        runner&.dispose
       end
     end
   end

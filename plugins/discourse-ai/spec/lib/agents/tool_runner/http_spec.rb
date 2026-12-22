@@ -52,7 +52,8 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         }
       JS
       expect { tool.runner({}, llm: nil, bot_user: nil).invoke }.to raise_error(
-        FinalDestination::ResponseTooLarge,
+        QuickRacer::ScriptError,
+        "HTTP request failed: response is too large",
       )
       tool.update_column(:is_image_generation_tool, true)
       expect(tool.runner({}, llm: nil, bot_user: nil).invoke).to eq(
@@ -62,6 +63,73 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
       responder&.kill&.join
       server&.close
       WebMock.enable!
+    end
+
+    describe "failed requests" do
+      def request_error(url)
+        tool = create_tool(script: <<~JS)
+          function invoke() {
+            try { http.get(#{url.to_json}); } catch (e) { return e.message; }
+          }
+        JS
+        tool.runner({}, llm: nil, bot_user: nil).invoke
+      end
+
+      it "shows the script a generic message for each kind of failure" do
+        stub_request(:get, "https://example.com/slow").to_timeout
+        stub_request(:get, "https://example.com/refused").to_raise(
+          Errno::ECONNREFUSED.new("connect(2) for 10.0.0.1:443"),
+        )
+        stub_request(:get, "https://example.com/tls").to_raise(
+          OpenSSL::SSL::SSLError.new("certificate verify failed for internal.example"),
+        )
+
+        expect(request_error("https://example.com/slow")).to eq("HTTP request failed: timed out")
+        expect(request_error("https://example.com/refused")).to eq(
+          "HTTP request failed: could not connect",
+        )
+        expect(request_error("https://example.com/tls")).to eq("HTTP request failed: TLS error")
+        expect(request_error("ftp://example.com/file")).to eq(
+          "HTTP request failed: URL is invalid or blocked",
+        )
+        expect(request_error("https://10.0.0.1/")).to eq(
+          "HTTP request failed: URL is invalid or blocked",
+        )
+      end
+
+      it "hides blocked addresses that a hostname resolves to" do
+        WebMock.enable!(except: [:final_destination])
+        FinalDestination::SSRFDetector.stubs(:lookup_ips).returns(["10.0.0.1"])
+
+        expect(request_error("https://internal.example.com/")).to eq(
+          "HTTP request failed: URL is invalid or blocked",
+        )
+      ensure
+        WebMock.enable!
+      end
+
+      it "raises the error when the script doesn't catch it" do
+        stub_request(:get, "https://example.com/slow").to_timeout
+        tool = create_tool(script: <<~JS)
+          function invoke() { return http.get("https://example.com/slow"); }
+        JS
+
+        expect { tool.runner({}, llm: nil, bot_user: nil).invoke }.to raise_error(
+          QuickRacer::ScriptError,
+          "HTTP request failed: timed out",
+        )
+      end
+    end
+
+    it "replaces invalid UTF-8 in text responses" do
+      tool = create_tool(script: <<~JS)
+        function invoke(params) {
+          return http.get("https://example.com/latin1").body;
+        }
+      JS
+      stub_request(:get, "https://example.com/latin1").to_return(status: 200, body: "caf\xE9".b)
+
+      expect(tool.runner({}, llm: nil, bot_user: nil).invoke).to eq("caf\uFFFD")
     end
 
     it "can base64 encode binary HTTP responses" do
