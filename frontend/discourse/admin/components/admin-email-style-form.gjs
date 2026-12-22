@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { action } from "@ember/object";
+import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import EmailStylesEditor from "discourse/admin/components/email-styles-editor";
 import DButton from "discourse/ui-kit/d-button";
@@ -17,7 +17,8 @@ export default class AdminEmailStyleForm extends Component {
   }
 
   get saveDisabled() {
-    return !this.args.styles.changed || this.args.styles.isSaving;
+    // `changed` is a plain property, so read it with `get` to track it.
+    return !get(this.args.styles, "changed") || this.args.styles.isSaving;
   }
 
   @action
