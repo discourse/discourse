@@ -405,7 +405,7 @@ module DiscourseTagging
       end
 
       builder.where(name_match_sql)
-      sql.gsub!("/*and_name_like*/", "AND #{name_match_sql}")
+      sql.gsub!("/*and_name_like*/") { "AND #{name_match_sql}" }
     else
       sql.gsub!("/*and_name_like*/", "")
     end

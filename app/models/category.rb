@@ -1186,7 +1186,7 @@ class Category < ActiveRecord::Base
 
   def full_slug(separator = "-")
     start_idx = "#{Discourse.base_path}/c/".size
-    url[start_idx..-1].gsub("/", separator)
+    url[start_idx..-1].gsub("/") { separator }
   end
 
   @@url_cache = DistributedCache.new("category_url")

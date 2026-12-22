@@ -147,16 +147,15 @@ module Email
         subject = I18n.t("#{@opts[:template]}.subject_template", augmented_template_args)
       elsif @opts[:use_site_subject]
         subject = String.new(SiteSetting.email_subject)
-        subject.gsub!("%{site_name}", @template_args[:email_prefix])
-        subject.gsub!(
-          "%{optional_re}",
-          @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : "",
-        )
-        subject.gsub!("%{optional_pm}", @opts[:private_reply] ? @template_args[:subject_pm] : "")
-        subject.gsub!("%{optional_cat}", format_category)
-        subject.gsub!("%{optional_tags}", format_tags)
+        subject.gsub!("%{site_name}") { @template_args[:email_prefix] }
+        subject.gsub!("%{optional_re}") do
+          @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : ""
+        end
+        subject.gsub!("%{optional_pm}") { @opts[:private_reply] ? @template_args[:subject_pm] : "" }
+        subject.gsub!("%{optional_cat}") { format_category }
+        subject.gsub!("%{optional_tags}") { format_tags }
         if @template_args[:topic_title]
-          subject.gsub!("%{topic_title}", @template_args[:topic_title])
+          subject.gsub!("%{topic_title}") { @template_args[:topic_title] }
         end
       elsif @opts[:use_topic_title_subject]
         subject = @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : ""
