@@ -37,31 +37,63 @@ class RandomAssignUtils
   end
 
   def recently_assigned_users_ids(from)
-    usernames =
+    post_ids =
+      Post
+        .where(topic: topic, action_code: %w[assigned reassigned assigned_to_post])
+        .where("created_at > ?", from)
+        .order(created_at: :desc, id: :desc)
+        .pluck(:id)
+    return [] if post_ids.empty?
+
+    fields_by_post_id =
       PostCustomField
-        .joins(:post)
-        .where(
-          name: "action_code_who",
-          posts: {
-            topic: topic,
-            action_code: %w[assigned reassigned assigned_to_post],
-          },
-        )
-        .where("posts.created_at > ?", from)
-        .order("posts.created_at DESC")
-        .pluck(:value)
-        .uniq
-    User
-      .where(username: usernames)
-      .joins(
-        "JOIN unnest('{#{usernames.join(",")}}'::text[]) WITH ORDINALITY t(username, ord) USING(username)",
-      )
-      .limit(100)
-      .order("ord")
-      .pluck(:id)
+        .where(post_id: post_ids, name: %w[action_code_who_id action_code_who])
+        .pluck(:post_id, :name, :value)
+        .each_with_object(Hash.new { |hash, key| hash[key] = {} }) do |(post_id, name, value), map|
+          map[post_id][name] = value
+        end
+
+    resolve_recent_assignee_ids(post_ids:, fields_by_post_id:).uniq.first(100)
   end
 
   private
+
+  def resolve_recent_assignee_ids(post_ids:, fields_by_post_id:)
+    id_values = []
+    fallback_usernames = []
+
+    entries =
+      post_ids.filter_map do |post_id|
+        fields = fields_by_post_id[post_id]
+        who_id = Integer(fields["action_code_who_id"].to_s, 10, exception: false)
+        if who_id&.positive?
+          id_values << who_id
+          [:id, who_id]
+        elsif (who = fields["action_code_who"].presence)
+          fallback_usernames << who
+          [:username, who]
+        end
+      end
+
+    return [] if entries.empty?
+
+    existing_user_ids =
+      id_values.empty? ? Set.new : User.where(id: id_values.uniq).pluck(:id).to_set
+    user_ids_by_username =
+      if fallback_usernames.empty?
+        {}
+      else
+        User.where(username: fallback_usernames.uniq).pluck(:username, :id).to_h
+      end
+
+    entries.filter_map do |kind, value|
+      if kind == :id
+        value if existing_user_ids.include?(value)
+      else
+        user_ids_by_username[value]
+      end
+    end
+  end
 
   def assigned_user
     @assigned_user ||=
