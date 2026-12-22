@@ -84,21 +84,7 @@ module Jobs
     end
 
     def resolves_for_post?(post, category_id, new_ref)
-      options = {
-        cook_method: post.cook_method,
-        user_id: post.last_editor_id,
-        hashtag_user_ids: [
-          post.user_id,
-          post.last_editor_id,
-          *post.post_revisions.pluck(:user_id),
-          *post.system_message_recipient_ids,
-        ].compact,
-        topic_id: post.topic_id,
-        post_id: post.id,
-      }
-
-      cooked = PrettyText.cook("##{new_ref}", options)
-      anchor = Nokogiri::HTML5.fragment(cooked).at_css("a.hashtag-cooked")
+      anchor = Nokogiri::HTML5.fragment(post.cook("##{new_ref}")).at_css("a.hashtag-cooked")
       anchor.present? && anchor["data-type"] == "category" &&
         anchor["data-id"].to_s == category_id.to_s
     end
