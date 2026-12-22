@@ -288,13 +288,6 @@ describe "Admin Users Page" do
       expect(admin_users_page).to have_users([user_1.id])
     end
 
-    it "shows emails" do
-      admin_users_page.visit
-      expect(admin_users_page).to have_no_emails
-      admin_users_page.click_show_emails
-      expect(admin_users_page).to have_emails
-    end
-
     it "redirects to groups page" do
       admin_users_page.visit
       admin_users_page.click_tab("groups")

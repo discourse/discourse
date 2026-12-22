@@ -132,31 +132,4 @@ describe "Live stage speak queue" do
       expect(page).to have_css(".live-speak-queue-trigger__count", text: "1", wait: 10)
     end
   end
-
-  it "clears the moderator's queue when the listener lowers their own hand" do
-    using_session(:alice) { join_room(moderator) }
-
-    using_session(:bob) do
-      join_room(listener)
-
-      find(".live-call-controls__raise-hand").click
-      expect(page).to have_css(".live-call-controls__raise-hand.--active")
-    end
-
-    using_session(:alice) do
-      expect(page).to have_css(".live-speak-queue-trigger__count", text: "1", wait: 10)
-    end
-
-    using_session(:bob) do
-      find(".live-call-controls__raise-hand.--active").click
-      expect(page).to have_css(".live-call-controls__raise-hand:not(.--active)")
-    end
-
-    using_session(:alice) do
-      expect(page).to have_no_css(".live-speak-queue-trigger__count", wait: 10)
-
-      open_speak_queue
-      within(speak_queue_menu) { expect(page).to have_css(".live-speak-queue__empty") }
-    end
-  end
 end

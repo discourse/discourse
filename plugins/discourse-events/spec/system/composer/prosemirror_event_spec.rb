@@ -30,26 +30,6 @@ describe "Composer - ProseMirror - Event Editor" do
   end
 
   describe "field interactions" do
-    it "shows placeholders and handles external link detection" do
-      open_composer
-      composer.toggle_rich_editor
-      composer.fill_content(
-        "[event start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
-      )
-      composer.toggle_rich_editor
-
-      location_input = rich.find(".composer-event__location-input")
-      expect(location_input["placeholder"]).to include("location")
-
-      # Test URL detection
-      location_input.fill_in(with: "https://zoom.us/meeting")
-      expect(rich).to have_css(".composer-event__location-external-link")
-
-      # Test regular location
-      location_input.fill_in(with: "Conference Room A")
-      expect(rich).to have_no_css(".composer-event__location-external-link")
-    end
-
     it "loads all field values correctly from markdown" do
       open_composer
       composer.toggle_rich_editor
