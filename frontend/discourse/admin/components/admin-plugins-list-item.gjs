@@ -196,7 +196,7 @@ export default class AdminPluginsListItem extends Component {
               data-plugin-setting-button={{@plugin.name}}
               title={{this.settingsButtonTitle}}
               @disabled={{this.disablePluginSettingsButton}}
-              @model={{@plugin}}
+              @model={{@plugin.id}}
               @route="adminPlugins.show.settings"
             >
               {{i18n "admin.plugins.change_settings_short"}}

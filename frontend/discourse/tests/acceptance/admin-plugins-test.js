@@ -126,14 +126,22 @@ acceptance("Admin - Plugins - new navigation (spike)", function (needs) {
   setupPluginFeatures(needs.hooks);
 
   needs.pretender((server, helper) => {
-    server.get("/admin/plugins/chat.json", () =>
-      helper.response({
-        id: "chat",
-        name: "chat",
-        humanized_name: "Chat",
-        has_settings: true,
-      })
-    );
+    const chat = {
+      id: "chat",
+      name: "chat",
+      humanized_name: "Chat",
+      authors: "Discourse",
+      enabled: true,
+      has_settings: true,
+      admin_route: {
+        location: "chat",
+        label: "chat.admin.title",
+        full_location: "adminPlugins.show",
+        use_new_show_route: true,
+      },
+    };
+    server.get("/admin/plugins/chat.json", () => helper.response(chat));
+    server.get("/admin/plugins", () => helper.response({ plugins: [chat] }));
     server.get("/admin/config/site_settings.json", () =>
       helper.response({
         site_settings: [
@@ -155,6 +163,14 @@ acceptance("Admin - Plugins - new navigation (spike)", function (needs) {
 
     assert.dom(".admin-feature-item[data-feature-id='chat']").exists();
     assert.dom('[data-setting="chat_enabled"]').exists();
+    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+  });
+
+  test("a plugin's Settings button on the Plugins list opens its feature tab", async function (assert) {
+    await visit("/admin/plugins");
+    await click("[data-plugin-setting-button='chat']");
+
+    assert.dom(".admin-feature-item[data-feature-id='chat']").exists();
     assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
   });
 });

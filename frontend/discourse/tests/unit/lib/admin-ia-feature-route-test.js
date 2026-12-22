@@ -163,6 +163,11 @@ module("Unit | Lib | admin IA feature route", function () {
           { id: "tools", plugin: "flows", tabs: [{ id: "list" }] },
           { id: "keys", plugin: "flows", tabs: [{ id: "list" }] },
           { id: "logs", plugin: "logs", tabs: [{ id: "list" }] },
+          {
+            id: "runs",
+            plugin: "runs",
+            tabs: [{ id: "list" }, { id: "advanced", hasSettings: true }],
+          },
         ],
       },
       {
@@ -201,6 +206,11 @@ module("Unit | Lib | admin IA feature route", function () {
       found("logs"),
       "log-a/list",
       "without one, the first in the section with most features"
+    );
+    assert.strictEqual(
+      found("runs"),
+      "runs/advanced",
+      "without one, the feature's first tab with settings"
     );
     assert.strictEqual(found("poll"), "composer/polls", "a tab it adds");
     assert.strictEqual(

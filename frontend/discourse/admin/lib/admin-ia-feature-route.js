@@ -61,9 +61,9 @@ export function featureTabUrl({ item, tab }) {
 }
 
 // A plugin's own settings page (/admin/plugins/<id>/settings) no tab opens
-// belongs to the plugin's feature: its Settings tab, or its first. A plugin
-// with several features gets the one with a Settings tab, then the first in
-// the section holding most of them.
+// belongs to the plugin's feature: its Settings tab, its first tab with
+// settings, or its first. A plugin with several features gets the one with a
+// Settings tab, then the first in the section holding most of them.
 // A plugin without a feature belongs to the tab holding its settings
 // (`plugins`, e.g. Footnote on Composer › Formatting), as a page under that
 // tab: the tab's own page is its list of settings.
@@ -77,7 +77,10 @@ function pluginSettingsTab(route, sections) {
       const all = item.tabs ?? [];
       const tabs =
         item.plugin === plugin ? all : all.filter((t) => t.plugin === plugin);
-      const tab = tabs.find((t) => t.id === "settings") ?? tabs[0];
+      const tab =
+        tabs.find((t) => t.id === "settings") ??
+        tabs.find((t) => t.hasSettings) ??
+        tabs[0];
       return tab ? [{ section, item, tab, route, detail: false }] : [];
     })
   );
