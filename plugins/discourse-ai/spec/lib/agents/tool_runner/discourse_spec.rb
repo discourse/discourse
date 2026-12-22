@@ -191,6 +191,29 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         )
       end
 
+      it "omits restricted tags from filterTopics by default" do
+        SiteSetting.tagging_enabled = true
+        restricted_tag = Fabricate(:tag, name: "tool-private-cat-tag")
+        CategoryTagGroup.create!(
+          category: Fabricate(:private_category, group: Fabricate(:group)),
+          tag_group: Fabricate(:tag_group, tags: [restricted_tag]),
+        )
+        topic = Fabricate(:topic, category: category, tags: [tag1, restricted_tag])
+        Fabricate(:post, topic: topic)
+
+        script = <<~JS
+          function invoke(params) {
+            return discourse.filterTopics({ q: "category:" + params.category });
+          }
+        JS
+
+        tool = create_tool(script: script)
+        result = tool.runner({ "category" => category.slug }, llm: nil, bot_user: nil).invoke
+
+        serialized_topic = result["topics"].find { |topic_data| topic_data["id"] == topic.id }
+        expect(serialized_topic["tags"]).to contain_exactly(tag1.name)
+      end
+
       it "respects the limit parameter" do
         3.times do |i|
           Fabricate(:topic, category: category, title: "Legal knowledge topic number #{i}")
@@ -942,6 +965,43 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         expect(topic_with_category.reload.tags.pluck(:name)).to contain_exactly(
           "old_tag",
           "new_tag",
+        )
+      end
+
+      it "omits restricted tags from editTopic responses for non-admin users" do
+        editor = Fabricate(:user, trust_level: TrustLevel[4])
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+        restricted_tag = Fabricate(:tag, name: "edit-tool-staff-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [restricted_tag],
+        )
+        public_tag = Fabricate(:tag, name: "edit-tool-public-tag")
+        topic_with_category.tags = [restricted_tag]
+
+        tool.update!(
+          script:
+            "function invoke(params) { return discourse.editTopic(params.topic_id, { tags: ['edit-tool-public-tag'] }, { append: true, username: params.username }); }",
+        )
+        runner =
+          described_class.new(
+            parameters: {
+              topic_id: topic_with_category.id,
+              username: editor.username,
+            },
+            llm: llm,
+            bot_user: bot_user,
+            tool: tool,
+          )
+        result = runner.invoke
+        expect(result["success"]).to eq(true)
+        expect(result["topic"]["tags"]).to eq([public_tag.name])
+        expect(topic_with_category.reload.tags.pluck(:name)).to contain_exactly(
+          restricted_tag.name,
+          public_tag.name,
         )
       end
 

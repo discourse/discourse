@@ -170,5 +170,37 @@ RSpec.describe DiscourseAi::Agents::Tools::ListReviewables do
       result = tool(has_notes: true).invoke
       expect(result[:reviewables].size).to eq(1)
     end
+
+    it "omits restricted tags from queued_tags for non-admin category moderators" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.enable_category_group_moderation = true
+      category = Fabricate(:category)
+      mod_group = Fabricate(:group)
+      cat_mod = Fabricate(:user, trust_level: TrustLevel[2])
+      mod_group.add(cat_mod)
+      Fabricate(:category_moderation_group, category:, group: mod_group)
+
+      public_tag = Fabricate(:tag, name: "ai-review-public")
+      private_cat_tag = Fabricate(:tag, name: "ai-review-private-cat")
+      CategoryTagGroup.create!(
+        category: Fabricate(:private_category, group: Fabricate(:group)),
+        tag_group: Fabricate(:tag_group, tags: [private_cat_tag]),
+      )
+
+      queued =
+        Fabricate(
+          :reviewable_queued_post_topic,
+          category:,
+          payload: {
+            "raw" => "Queued post body.",
+            "title" => "Queued topic",
+            "tags" => [public_tag.name, private_cat_tag.name, "proposed-new"],
+          },
+        )
+
+      result = tool({ type: "ReviewableQueuedPost" }, user: cat_mod).invoke
+      item = result[:reviewables].find { |entry| entry[:id] == queued.id }
+      expect(item[:queued_tags]).to contain_exactly(public_tag.name, "proposed-new")
+    end
   end
 end
