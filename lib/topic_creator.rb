@@ -45,12 +45,29 @@ class TopicCreator
       DiscourseTagging.validate_category_tags(guardian, topic, category, tags)
     end
 
+    if SiteSetting.tagging_enabled && !@opts[:skip_validations] && topic.errors.empty? &&
+         @opts[:tags].present?
+      @tag_selection =
+        DiscourseTagging::TagSelection.new(
+          topic:,
+          guardian:,
+          category:,
+          tags: @opts[:tags],
+          current_tag_names: [],
+        )
+      @tag_selection.valid?
+    end
+
     DiscourseEvent.trigger(:after_validate_topic, topic, self)
     valid &&= topic.errors.empty?
 
     add_errors_from(topic) unless valid
 
     valid
+  end
+
+  def resolved_tag_names
+    @tag_selection&.resolved_tags&.map(&:name)
   end
 
   def create
