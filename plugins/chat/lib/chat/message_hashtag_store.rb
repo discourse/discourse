@@ -12,6 +12,7 @@ module Chat
       Chat::Message.markdown_options(
         user_id: message.last_editor_id,
         hashtag_user_ids: message.hashtag_user_ids,
+        chat_channel: message.chat_channel,
       )
     end
 

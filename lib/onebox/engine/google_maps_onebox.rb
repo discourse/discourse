@@ -166,7 +166,7 @@ module Onebox
 
       def rewrite_custom_url(url, target)
         uri = URI(url)
-        uri.path = uri.path.sub(%r{(?<=^/maps/d/)\w+$}, target)
+        uri.path = uri.path.sub(%r{(?<=^/maps/d/)\w+$}) { target }
         uri.to_s
       end
 

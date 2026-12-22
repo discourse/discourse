@@ -2,6 +2,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
   isInvalidRange,
+  replaceSearchTermFilter,
   validateSearchRangeFilters,
 } from "discourse/lib/search";
 
@@ -32,6 +33,25 @@ module("Unit | Lib | search", function (hooks) {
     assert.false(isInvalidRange("", "100"), "allows empty min string");
     assert.false(isInvalidRange("500", ""), "allows empty max string");
     assert.false(isInvalidRange("abc", "100"), "ignores non-numeric values");
+  });
+
+  test("replaceSearchTermFilter replaces, removes, or appends a filter", function (assert) {
+    assert.strictEqual(
+      replaceSearchTermFilter("a status:open b", /^status:/, "status:closed"),
+      "a status:closed b"
+    );
+    assert.strictEqual(
+      replaceSearchTermFilter("a status:open b", /^status:/, null),
+      "a b"
+    );
+    assert.strictEqual(
+      replaceSearchTermFilter("status:open b", /^status:/, null),
+      "b"
+    );
+    assert.strictEqual(
+      replaceSearchTermFilter("a", /^status:/, "status:closed"),
+      "a status:closed"
+    );
   });
 
   test("validateSearchRangeFilters checks posts and views filters", function (assert) {

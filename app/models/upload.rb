@@ -609,8 +609,8 @@ class Upload < ActiveRecord::Base
               .all
 
           remap_scope.each do |post|
-            post.raw.gsub!(previous_url, upload.url)
-            post.cooked.gsub!(previous_url, upload.url)
+            post.raw.gsub!(previous_url) { upload.url }
+            post.cooked.gsub!(previous_url) { upload.url }
             if post.changed?
               Post.with_deleted.where(id: post.id).update_all(raw: post.raw, cooked: post.cooked)
             end
