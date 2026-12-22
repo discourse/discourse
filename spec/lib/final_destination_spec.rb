@@ -742,9 +742,10 @@ RSpec.describe FinalDestination do
   end
 
   describe "https cache" do
-    it "caches HTTPS lookups" do
-      FinalDestination.clear_https_cache!("wikipedia.com")
+    before { FinalDestination.clear_https_cache!("wikipedia.com") }
+    after { FinalDestination.clear_https_cache!("wikipedia.com") }
 
+    it "caches HTTPS lookups" do
       fd_stub_request(:head, "http://wikipedia.com/image.png").to_return(
         status: 302,
         body: "",
@@ -760,6 +761,28 @@ RSpec.describe FinalDestination do
       fd_stub_request(:head, "https://wikipedia.com/image2.png")
 
       fd("http://wikipedia.com/image2.png").resolve
+    end
+
+    it "does not cache HTTPS lookups across different hosts in #get" do
+      fd_stub_request(:get, "http://eviltrout.com/image.png").to_return(
+        status: 302,
+        body: "",
+        headers: {
+          location: "https://wikipedia.com/image.png",
+        },
+      )
+      fd_stub_request(:get, "https://wikipedia.com/image.png").to_return(status: 200, body: "ok")
+      http_request =
+        fd_stub_request(:get, "http://wikipedia.com/image2.png").to_return(
+          status: 200,
+          body: "http",
+        )
+
+      fd("http://eviltrout.com/image.png").get {}
+
+      expect(FinalDestination.is_https_domain?("wikipedia.com")).to eq(false)
+      expect(fd("http://wikipedia.com/image2.png").get {}).to eq("http://wikipedia.com/image2.png")
+      expect(http_request).to have_been_requested
     end
   end
 
