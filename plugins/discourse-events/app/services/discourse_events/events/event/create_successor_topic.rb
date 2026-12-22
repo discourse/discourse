@@ -299,6 +299,8 @@ module DiscourseEvents
             "recurringTopicMode" => nil,
             "recurring-topic-mode-reset-on-successor" => nil,
             "recurringTopicModeResetOnSuccessor" => nil,
+            "recurring-topic-mode-notify-on-site-default-change" => nil,
+            "recurringTopicModeNotifyOnSiteDefaultChange" => nil,
           )
         end
 

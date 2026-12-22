@@ -540,6 +540,56 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
         expect(second_event_date.reload.finished_at).to be_present
       end
 
+      it "clears temporary notification opt-outs when the successor inherits the default" do
+        SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+        SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+          Group::AUTO_GROUPS[:trust_level_0].to_s
+
+        post, _starts_at, ends_at = create_overridden_recurring_event(mode: "create_next_topic")
+        original_topic = post.topic
+
+        reset_raw =
+          post.raw.sub(
+            'recurringTopicMode="create_next_topic"',
+            'recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true" recurringTopicModeNotifyOnSiteDefaultChange="false"',
+          )
+
+        PostRevisor.new(post).revise!(post.user, { raw: reset_raw })
+
+        event = post.reload.event
+
+        expect(event).to have_attributes(
+          recurring_topic_mode: "create_next_topic",
+          recurring_topic_mode_reset_on_successor: true,
+          recurring_topic_mode_notify_on_site_default_change: false,
+        )
+
+        event_date = event.event_dates.pending.sole
+        freeze_time(ends_at + 1.hour)
+
+        expect { job.finish(event_date) }.to change(Topic, :count).by(1)
+
+        successor =
+          Topic
+            .where(title: "Per-Event recurring topic mode create_next_topic")
+            .where.not(id: original_topic.id)
+            .sole
+
+        expect(successor.first_post.reload.event).to have_attributes(
+          recurrence: "every_week",
+          recurring_topic_mode: nil,
+          recurring_topic_mode_reset_on_successor: false,
+          recurring_topic_mode_notify_on_site_default_change: true,
+        )
+
+        expect(successor.first_post.raw).not_to match(
+          /\srecurring(?:TopicModeNotifyOnSiteDefaultChange|-topic-mode-notify-on-site-default-change)=/,
+        )
+
+        expect(post.reload.event.recurring_topic_mode_notify_on_site_default_change).to eq(false)
+        expect(event_date.reload.finished_at).to be_present
+      end
+
       it "returns the successor to the site default when requested" do
         SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
         SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
