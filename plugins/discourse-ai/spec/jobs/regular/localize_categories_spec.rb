@@ -110,6 +110,26 @@ describe Jobs::LocalizeCategories do
     job.execute({ limit: 5 })
   end
 
+  it "reaches categories beyond the limit when earlier ones are already localized" do
+    Fabricate(:category)
+    Category.update_all(locale: "en")
+    localize_all_categories("pt_BR", "zh_CN")
+    new_category = Fabricate(:category, locale: "en")
+
+    DiscourseAi::Translation::CategoryLocalizer.expects(:localize).with(
+      new_category,
+      "pt_BR",
+      anything,
+    )
+    DiscourseAi::Translation::CategoryLocalizer.expects(:localize).with(
+      new_category,
+      "zh_CN",
+      anything,
+    )
+
+    job.execute({ limit: 1 })
+  end
+
   it "skips categories that already have localizations" do
     localize_all_categories("pt", "zh_CN")
 

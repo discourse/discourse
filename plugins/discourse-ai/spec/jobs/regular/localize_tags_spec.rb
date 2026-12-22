@@ -92,6 +92,18 @@ describe Jobs::LocalizeTags do
     job.execute({ limit: 5 })
   end
 
+  it "reaches tags beyond the limit when earlier ones are already localized" do
+    Fabricate(:tag)
+    Tag.update_all(locale: "en")
+    localize_all_tags("pt_BR", "zh_CN")
+    new_tag = Fabricate(:tag, locale: "en")
+
+    DiscourseAi::Translation::TagLocalizer.expects(:localize).with(new_tag, "pt_BR", anything)
+    DiscourseAi::Translation::TagLocalizer.expects(:localize).with(new_tag, "zh_CN", anything)
+
+    job.execute({ limit: 1 })
+  end
+
   it "skips tags that already have localizations" do
     tag = Fabricate(:tag, locale: "en")
     localize_all_tags("pt_BR", "zh_CN")
