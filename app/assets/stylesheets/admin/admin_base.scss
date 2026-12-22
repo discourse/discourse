@@ -829,6 +829,36 @@ $mobile-breakpoint: 700px;
     width: auto;
   }
 
+  .d-select__trigger {
+    width: var(--form-kit-large-input);
+    max-width: 100%;
+  }
+
+  @include viewport.until(sm) {
+    .form-kit .d-select__trigger {
+      width: 100%;
+    }
+  }
+
+  .d-select__trigger.--multiple {
+    width: 100%;
+    max-width: var(--form-kit-max-input);
+  }
+
+  // Like the select-kit dropdown boxes above, the period select sizes to its label.
+  .d-select__trigger.d-select-period {
+    width: auto;
+  }
+
+  .search-logs-title {
+    row-gap: var(--space-2);
+
+    // The period select is shorter than the search type beside it.
+    .d-select-period {
+      align-self: center;
+    }
+  }
+
   .search-logs-filter {
     margin-left: auto;
 
