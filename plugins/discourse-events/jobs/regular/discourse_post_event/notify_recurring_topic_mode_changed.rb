@@ -9,6 +9,10 @@ module Jobs
       new_value = args[:new_value]
 
       return if previous_value.blank? || new_value.blank? || previous_value == new_value
+
+      # Jobs may run before MessageBus refreshes the process-local site settings.
+      SiteSetting.refresh!(refresh_theme_site_settings: false, clear_caches: false)
+
       return unless SiteSetting.discourse_events_enabled
       return unless SiteSetting.discourse_post_event_enabled
       return unless SiteSetting.discourse_post_event_recurring_topic_mode == new_value

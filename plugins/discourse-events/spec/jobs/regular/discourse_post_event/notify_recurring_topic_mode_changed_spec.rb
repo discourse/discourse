@@ -29,7 +29,54 @@ describe Jobs::DiscoursePostEventNotifyRecurringTopicModeChanged do
     described_class.new.execute(previous_value: previous_value, new_value: new_value)
   end
 
+  def change_default_without_refresh(value)
+    name = :discourse_post_event_recurring_topic_mode
+    db_value, data_type = SiteSetting.type_supervisor.to_db_value(name, value)
+    SiteSetting.provider.save(name, db_value, data_type)
+  end
+
   describe "#execute" do
+    it "notifies recipients when the cached default has not yet refreshed" do
+      event
+
+      change_default_without_refresh(new_value)
+
+      expect(SiteSetting.discourse_post_event_recurring_topic_mode).to eq(previous_value)
+
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(
+          author,
+          :discourse_post_event_recurring_topic_mode_changed,
+          events: "- #{event.post.full_url}",
+        )
+        .once
+
+      SystemMessage
+        .expects(:create_from_system_user)
+        .with(
+          override_owner,
+          :discourse_post_event_recurring_topic_mode_changed,
+          events: "- #{event.post.full_url}",
+        )
+        .once
+
+      described_class.new.execute(previous_value: previous_value, new_value: new_value)
+    end
+
+    it "skips a stale job even when the cached default still matches its new value" do
+      event
+
+      SiteSetting.discourse_post_event_recurring_topic_mode = new_value
+      change_default_without_refresh(previous_value)
+
+      expect(SiteSetting.discourse_post_event_recurring_topic_mode).to eq(new_value)
+
+      SystemMessage.expects(:create_from_system_user).never
+
+      described_class.new.execute(previous_value: previous_value, new_value: new_value)
+    end
+
     it "does not notify when the site default changes again before the job runs" do
       event
 
