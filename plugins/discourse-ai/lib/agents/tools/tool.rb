@@ -104,6 +104,9 @@ module DiscourseAi
           I18n.t("discourse_ai.ai_bot.tool_description.#{name}", description_args)
         end
 
+        def dispose
+        end
+
         def help
           I18n.t("discourse_ai.ai_bot.tool_help.#{name}")
         end

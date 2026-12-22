@@ -7,6 +7,7 @@ module DiscourseWorkflows
         $trigger
         __resume_token
         __sandbox_elapsed_ms
+        __sandbox_fuel_used
         __node_contexts
         __node_runs
         __execution
