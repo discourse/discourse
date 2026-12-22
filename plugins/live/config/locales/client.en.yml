@@ -273,9 +273,8 @@ en:
           parakeet: "Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, Ukrainian"
           cohere: "Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish, Vietnamese"
         failed: "Captions couldn't be started, so they were turned off."
-      subtitles:
-        loading: "Preparing subtitles…"
-        downloading: "Downloading subtitles model… %{percent}%"
+        loading: "Preparing captions…"
+        downloading: "Downloading captions model… %{percent}%"
       local_recording:
         start: "Record to this device"
         stop: "Stop recording and save"
@@ -303,6 +302,7 @@ en:
         reaction_count: "%{emoji} ×%{count}"
         source_label: "Call transcript"
         unknown_speaker: "unknown speaker"
+        failed: "Transcript recording couldn't be started, so it was stopped."
       stage:
         promoted_to_speaker: "You've been made a speaker."
         demoted_to_listener: "You've been moved to listeners."
