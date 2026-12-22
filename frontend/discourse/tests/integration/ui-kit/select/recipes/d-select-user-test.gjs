@@ -246,6 +246,19 @@ module(
       assert.dSelect().hasAccessibleName(i18n("select_user.user_or_email"));
     });
 
+    test("a call site's texts replace its name and placeholder", async function (assert) {
+      await render(
+        <template>
+          <DSelectUser
+            @texts={{hash ariaLabel="Reviewer" placeholder="Pick a reviewer"}}
+          />
+        </template>
+      );
+
+      assert.dSelect().hasAccessibleName("Reviewer");
+      assert.dSelect().hasPlaceholder("Pick a reviewer");
+    });
+
     test("resolves held names in one request and keeps their spelling", async function (assert) {
       const requests = stubUserSearch();
       const onChange = sinon.spy();
