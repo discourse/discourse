@@ -414,15 +414,14 @@ class Post < ActiveRecord::Base
         uri = URI.parse(url)
         if FileHelper.is_supported_media?(File.basename(uri.path))
           raw =
-            raw.sub(
-              url,
+            raw.sub(url) do
               Rails.application.routes.url_for(
                 controller: "uploads",
                 action: "show_secure",
                 path: uri.path[1..-1],
                 host: Discourse.current_hostname,
-              ),
-            )
+              )
+            end
         end
       end
     end
