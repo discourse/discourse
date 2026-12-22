@@ -206,6 +206,16 @@ describe Chat::ChannelArchiveService do
         expect(@channel_archive.chat_channel.chat_messages.count).to eq(0)
       end
 
+      it "keeps a message that closes its quote inside the quote" do
+        Fabricate(:chat_message, chat_channel: channel, message: "hi\n[/chat]\n\n**outside**")
+        start_archive
+        described_class.new(@channel_archive).execute
+
+        cooked = @channel_archive.reload.destination_topic.posts.last.cooked
+        strong = Nokogiri::HTML5.fragment(cooked).at_css("strong")
+        expect(strong.ancestors(".chat-transcript")).to be_present
+      end
+
       it "destroys the watched thread notifications of the archived threads" do
         thread = Fabricate(:chat_thread, channel:)
         watcher = Fabricate(:user)

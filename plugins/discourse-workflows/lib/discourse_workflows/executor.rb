@@ -690,6 +690,8 @@ module DiscourseWorkflows
     end
 
     def continued_error_outputs(node, input_groups, error)
+      return if @sandbox&.disposed?
+
       case node_error_mode(node)
       when "continueRegularOutput"
         [primary_input_items(input_groups)]

@@ -22,6 +22,21 @@ export default <template>
 
         {{#if @controller.model.can_login}}
           <div class="email-login-form">
+            {{#unless @controller.secondFactorRequired}}
+              <h2>{{i18n
+                  "email_login.confirm_title"
+                  site_name=@controller.siteSettings.title
+                }}</h2>
+              <p>{{i18n
+                  "email_login.logging_in_as"
+                  email=@controller.model.token_email
+                }}</p>
+            {{/unless}}
+
+            {{#if @controller.model.password_removal_required}}
+              <p>{{i18n "email_login.password_removal_explanation"}}</p>
+            {{/if}}
+
             {{#if @controller.secondFactorRequired}}
               {{#if @controller.model.security_key_required}}
                 <SecurityKeyForm
@@ -51,20 +66,15 @@ export default <template>
                   />
                 </SecondFactorForm>
               {{/if}}
-            {{else}}
-              <h2>{{i18n
-                  "email_login.confirm_title"
-                  site_name=@controller.siteSettings.title
-                }}</h2>
-              <p>{{i18n
-                  "email_login.logging_in_as"
-                  email=@controller.model.token_email
-                }}</p>
             {{/if}}
 
             {{#unless @controller.model.security_key_required}}
               <DButton
-                @label="email_login.confirm_button"
+                @label={{if
+                  @controller.model.password_removal_required
+                  "email_login.confirm_password_removal"
+                  "email_login.confirm_button"
+                }}
                 @action={{@controller.finishLogin}}
                 type="submit"
                 class="btn-primary"

@@ -114,6 +114,99 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
     assert.dom(".code-login-form__hidden-email").doesNotExist();
   });
 
+  test("explains password removal and waits for confirmation before continuing", async function (assert) {
+    stubCodeRequest();
+    const requests = [];
+    pretender.post("/session/login-code/verify", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      requests.push(params);
+      return response(
+        params.get("confirm_password_removal") === "true"
+          ? { error: i18n("email_login_code.invalid_code") }
+          : { password_removal_required: true }
+      );
+    });
+
+    await goToCodeStep();
+    await fillIn(".d-otp-input", "123456");
+
+    assert
+      .dom(".code-login-form__password-removal")
+      .hasText(i18n("email_login.password_removal_explanation"));
+    assert.strictEqual(requests.length, 1);
+    assert.false(requests[0].has("confirm_password_removal"));
+
+    await click(".code-login-form__confirm-password-removal");
+
+    assert.strictEqual(requests.length, 2);
+    assert.strictEqual(requests[1].get("confirm_password_removal"), "true");
+    assert
+      .dom(".code-login-form__error")
+      .hasText(i18n("email_login_code.invalid_code"));
+    assert.dom(".d-otp-input").hasValue("");
+
+    await fillIn(".d-otp-input", "654321");
+    assert.false(requests[2].has("confirm_password_removal"));
+    assert.dom(".code-login-form__password-removal").exists();
+  });
+
+  test("changing email discards password removal confirmation", async function (assert) {
+    stubCodeRequest();
+    const requests = [];
+    pretender.post("/session/login-code/verify", (request) => {
+      requests.push(new URLSearchParams(request.requestBody));
+      return response({ password_removal_required: true });
+    });
+
+    await goToCodeStep();
+    await fillIn(".d-otp-input", "123456");
+    await click(".code-login-form__confirm-password-removal");
+    await click(".code-login-form__change-email");
+    await fillIn(
+      ".code-login-form__email-step .form-kit__control-input",
+      "other@example.com"
+    );
+    await formKit().submit();
+    await fillIn(".d-otp-input", "654321");
+
+    assert.strictEqual(requests.length, 3);
+    assert.false(requests[2].has("confirm_password_removal"));
+    assert.dom(".code-login-form__password-removal").exists();
+  });
+
+  test("keeps password removal confirmation while retrying a second factor", async function (assert) {
+    stubCodeRequest();
+    const requests = [];
+    pretender.post("/session/login-code/verify", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      requests.push(params);
+      if (params.get("confirm_password_removal") !== "true") {
+        return response({ password_removal_required: true });
+      }
+      const factor = params.get("second_factor_token");
+      if (!factor) {
+        return response({ second_factor_required: true, totp_enabled: true });
+      }
+      return response({ error: "Incorrect authentication code" });
+    });
+
+    await goToCodeStep();
+    await fillIn(".d-otp-input", "123456");
+    await click(".code-login-form__confirm-password-removal");
+    await fillIn(".code-login-form__second-factor-step .d-otp-input", "000000");
+    await click(".code-login-form__verify");
+    assert
+      .dom(".code-login-form__error")
+      .hasText("Incorrect authentication code");
+
+    await fillIn(".code-login-form__second-factor-step .d-otp-input", "654321");
+    await click(".code-login-form__verify");
+
+    assert.strictEqual(requests[3].get("confirm_password_removal"), "true");
+    assert.strictEqual(requests[3].get("second_factor_token"), "654321");
+    assert.dom(".code-login-form__password-removal").doesNotExist();
+  });
+
   test("shows an error and clears the input for a wrong code", async function (assert) {
     stubCodeRequest();
     pretender.post("/session/login-code/verify", () =>
