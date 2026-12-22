@@ -127,37 +127,11 @@ module DiscourseAi
         if posts.blank?
           { args: search_args, rows: [], instruction: "nothing was found, expand your search" }
         else
-<<<<<<< refs/backport/target
-          hidden_tags = DiscourseTagging.hidden_tag_names if SiteSetting.tagging_enabled
-=======
           if SiteSetting.tagging_enabled
-            if metadata_guardian
-              pm_tag_ids = {}
-              tags =
-                posts.flat_map do |post|
-                  topic = post.topic
-                  next [] unless metadata_guardian.can_see_tags?(topic)
-
-                  candidates = topic.tags.to_a
-                  pm_tag_ids[topic.id] = candidates.map(&:id) if topic.private_message?
-                  candidates
-                end
-              visible_ids = DiscourseTagging.visible_tag_ids(tags, metadata_guardian)
-              if block_given?
-                pm_topic_ids =
-                  pm_tag_ids.filter_map do |topic_id, ids|
-                    topic_id if ids.any? { |id| visible_ids.include?(id) }
-                  end
-                yield visible_ids, pm_topic_ids
-              end
-              hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
-            else
-              tags = posts.flat_map { |post| post.topic.tags.to_a }
-              visible_ids = DiscourseTagging.visible_tag_ids(tags, Guardian.new)
-              hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
-            end
+            tags = posts.flat_map { |post| post.topic.tags.to_a }
+            visible_ids = DiscourseTagging.visible_tag_ids(tags, Guardian.new)
+            hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
           end
->>>>>>> refs/backport/source
           format_results(posts, args: search_args, result_style: result_style) do |post|
             format_row(
               topic: post.topic,
@@ -188,19 +162,13 @@ module DiscourseAi
           topic_replies: topic.posts_count - 1,
         }
 
-<<<<<<< refs/backport/target
         if SiteSetting.tagging_enabled
-          hidden_tags ||= DiscourseTagging.hidden_tag_names
-          tag_names = visible_tag_names(topic.tags, hidden_tags)
-=======
-        if SiteSetting.tagging_enabled && (!guardian || guardian.can_see_tags?(topic))
           tag_names =
             if hidden_tags
               visible_tag_names(topic.tags, hidden_tags)
             else
-              topic.visible_tags(guardian || Guardian.new).map(&:name).presence&.join(", ")
+              topic.visible_tags(Guardian.new).map(&:name).presence&.join(", ")
             end
->>>>>>> refs/backport/source
           row[:tags] = tag_names if tag_names
         end
 
