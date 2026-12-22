@@ -452,7 +452,8 @@ are getters, delete the hook.
 `schedule("afterRender", ...)` inside a hook: keep it inside the modifier when it needs the
 DOM settled, or use `@afterRender` on a method (it already guards `isDestroying`). Replace
 `!this.element || this.isDestroying || this.isDestroyed` guards in async callbacks with
-`this.isDestroying || this.isDestroyed`.
+`this.isDestroying`, which stays true once destroyed. `isDestroying(this)` from
+`@ember/destroyable` is for objects without that getter, such as modifiers and plain classes.
 
 Other things hooks commonly contain:
 
