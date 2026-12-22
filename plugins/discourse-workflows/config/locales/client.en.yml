@@ -9,8 +9,6 @@ en:
               description: Automate your community with visual, event-driven workflows.
           tabs:
             workflows:
-              overview:
-                name: Overview
               workflows:
                 name: Workflows
               executions:

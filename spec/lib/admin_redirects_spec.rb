@@ -110,7 +110,7 @@ RSpec.describe AdminRedirects do
           "from" => "/admin/old-forms",
           "to" => "/admin/features/community/composer/form-templates",
         },
-        { "from" => "/admin/old-flows", "to" => "/admin/features/community/workflows/overview" },
+        { "from" => "/admin/old-live", "to" => "/admin/features/spaces/live/overview" },
         {
           "from" => "/admin/old-flows-list",
           "to" => "/admin/features/community/workflows/workflows",
@@ -177,10 +177,10 @@ RSpec.describe AdminRedirects do
     end
 
     it "has targets for a plugin's Overview tab" do
-      allow(described_class).to receive(:plugin_page_tabs).and_return(["workflows/overview"])
+      allow(described_class).to receive(:plugin_page_tabs).and_return(["live/overview"])
 
-      expect(described_class.page_target_for("/admin/old-flows")).to eq(
-        "/admin/features/community/workflows/overview",
+      expect(described_class.page_target_for("/admin/old-live")).to eq(
+        "/admin/features/spaces/live/overview",
       )
       expect(described_class.page_target_for("/admin/old-flows-list")).to be_nil
     end
@@ -267,12 +267,10 @@ RSpec.describe AdminRedirects do
     end
 
     it "lists the plugin tabs that show their feature's Overview" do
-      allow(Discourse).to receive(:plugins_sorted_by_name).and_return(
-        [plugin_named("discourse-workflows")],
-      )
+      allow(Discourse).to receive(:plugins_sorted_by_name).and_return([plugin_named("live")])
 
-      expect(described_class.plugin_page_tabs).to eq(["workflows/overview"])
-      expect(described_class.settings_page_tabs).not_to include("workflows/overview")
+      expect(described_class.plugin_page_tabs).to eq(["live/overview"])
+      expect(described_class.settings_page_tabs).not_to include("live/overview")
     end
 
     it "lists the plugin tabs that switch their upcoming change on a card" do
