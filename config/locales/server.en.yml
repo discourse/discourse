@@ -439,7 +439,7 @@ en:
         out_of_sequence: "Migration '%{name}' is out of sequence. The last migration for this theme had version number %{current} which is higher than the new migration"
         syntax_error: "Failed to run migration '%{name}' because it has a syntax error: %{error}"
         exceeded_memory_limit: "Migration '%{name}' failed because it exceeded the memory limit"
-        timed_out: "Migration '%{name}' timed out"
+        out_of_fuel: "Migration '%{name}' consumed all its fuel"
         no_exported_function: "Migration '%{name}' doesn't export a function to perform the migration"
         default_export_not_a_function: "Migration '%{name}' has a default export that's not a function. The default export must be the function that performs the migration"
         no_returned_value: "Migration '%{name}' didn't return any value (or returned null or undefined). It must return a Map object"
