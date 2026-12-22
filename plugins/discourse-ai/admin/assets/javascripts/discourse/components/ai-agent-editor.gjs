@@ -365,6 +365,9 @@ export default class AgentEditor extends Component {
       data?.default_llm_id
     );
     return this.allTools.filter((tool) => {
+      if (tool.unavailable) {
+        return false;
+      }
       if (!tool.native) {
         return true;
       }
@@ -408,6 +411,10 @@ export default class AgentEditor extends Component {
       return {
         id: toolId,
         name: tool?.name || toolId,
+        help: tool?.unavailable
+          ? i18n("discourse_ai.ai_agent.tools_modal.tool_unavailable")
+          : undefined,
+        unavailable: tool?.unavailable,
         native: tool?.native,
         deferable: tool?.deferable === true,
         tokenCount: tool?.token_count || 0,

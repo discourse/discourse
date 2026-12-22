@@ -31,6 +31,21 @@ RSpec.describe "Admin AI agent configuration" do
     expect(form).to have_no_field_with_name("tools")
   end
 
+  it "hides tools that are turned off on the site, but keeps them on agents that use them" do
+    allow(DiscourseMcp::Tools::SourceSupport).to receive(:available?).and_return(false)
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: []))
+    agent_editor_page.open_tools
+    expect(agent_editor_page).to have_catalog_tool("ListReports")
+    expect(agent_editor_page).to have_no_catalog_tool("GetSourceVersion")
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["GetSourceVersion"]))
+    expect(agent_editor_page).to have_unavailable_tool_count(1)
+    agent_editor_page.open_tools
+    expect(agent_editor_page).to have_catalog_tool("GetSourceVersion")
+    expect(agent_editor_page).to have_unavailable_tool_reason
+  end
+
   it "lets admins require uploaded document search on every reply" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)

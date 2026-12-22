@@ -119,6 +119,28 @@ module PageObjects
         self
       end
 
+      def has_catalog_tool?(tool_id)
+        page.has_css?(".ai-agent-tools-modal input[data-tool-id='#{tool_id}']")
+      end
+
+      def has_no_catalog_tool?(tool_id)
+        page.has_no_css?(".ai-agent-tools-modal input[data-tool-id='#{tool_id}']")
+      end
+
+      def has_unavailable_tool_reason?
+        page.has_css?(
+          ".ai-agent-tools-modal",
+          text: I18n.t("js.discourse_ai.ai_agent.tools_modal.tool_unavailable"),
+        )
+      end
+
+      def has_unavailable_tool_count?(count)
+        page.has_css?(
+          ".ai-agent-tool-summary__groups",
+          text: I18n.t("js.discourse_ai.ai_agent.tool_summary.unavailable", count:),
+        )
+      end
+
       def has_selected_tool?(name)
         page.has_css?(".ai-agent-tool-summary__groups", text: name)
       end
