@@ -423,4 +423,32 @@ RSpec.describe "Discourse Workflows" do
       expect(editor_page).to have_no_node_configurator
     end
   end
+
+  it "keeps a template's plugin labels clear of its button on phones, in the new admin" do
+    SiteSetting.admin_new_navigation = true
+
+    resize_window(width: 390, height: 844) do
+      visit("/admin/plugins/discourse-workflows/templates")
+      expect(page).to have_css(".admin-feature-item .workflows-templates .d-table-badge")
+
+      overlapping = page.evaluate_script(<<~JS)
+        [...document.querySelectorAll(".workflows-templates .d-table__row")].flatMap((row) => {
+          const button = row.querySelector(".--controls .btn").getBoundingClientRect();
+          return [...row.querySelectorAll(".d-table-badge")]
+            .filter((badge) => {
+              const b = badge.getBoundingClientRect();
+              return (
+                b.right > button.left &&
+                b.left < button.right &&
+                b.bottom > button.top &&
+                b.top < button.bottom
+              );
+            })
+            .map((badge) => badge.textContent.trim());
+        })
+      JS
+
+      expect(overlapping).to eq([])
+    end
+  end
 end

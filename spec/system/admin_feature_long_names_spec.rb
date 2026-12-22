@@ -15,6 +15,8 @@ describe "Admin feature lists with long names" do
       "/admin/features/appearance/branding/color-palettes" => ".color-palette__details",
       "/admin/recent-changes" => ".admin-recent-changes__values",
       "/admin/history" => ".admin-history__clear",
+      "/admin/features/developers/embed-on-your-site/hosts" => ".d-table__row",
+      "/admin/features/community/uploads-and-previews/files" => ".file-size-picker",
       # Its settings' descriptions have long URLs.
       "/admin/features/login-and-authentication/social-login/google" =>
         ".admin-settings-form .form-kit__container-description",
@@ -34,7 +36,8 @@ describe "Admin feature lists with long names" do
 
   it "fits them at desktop, phone and tablet sizes" do
     SiteSetting.tagging_enabled = true
-    Fabricate(:category, name: "A category for everything that fits nowhere else")
+    category = Fabricate(:category, name: "A category for everything that fits nowhere else")
+    Fabricate(:embeddable_host, host: "discuss.example.com", category:)
     Fabricate(:tag_group, name: "Tags for everything that fits in no other group of tags")
     Fabricate(:user_field, name: word * 2)
     Fabricate(:badge, name: word * 2)

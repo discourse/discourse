@@ -326,6 +326,10 @@
     @include viewport.until(md) {
       column-gap: var(--space-2);
       overflow-wrap: anywhere;
+
+      .badge-category__wrapper {
+        white-space: normal;
+      }
     }
   }
 
@@ -336,13 +340,14 @@
   }
 
   // On phones the row's buttons sit on top of the overview cell: its text
-  // wraps around a float of their size (one button, or two).
+  // wraps around a float of their size (one button, or two; a list whose one
+  // button has a longer label sets its width).
   .d-table__row:has(> .d-table__cell.--controls .btn) {
     @include viewport.until(md) {
       > .d-table__cell.--overview::before {
         content: "";
         float: right;
-        width: 4.5em;
+        width: var(--d-table-controls-width, 4.5em);
         height: 1.6em;
       }
 
@@ -809,6 +814,11 @@
   // Descriptions with a URL
   .form-kit__container-description {
     overflow-wrap: anywhere;
+  }
+
+  // An input's default width leaves no room for the unit on phones
+  .file-size-picker .file-size-input {
+    min-width: 0;
   }
 
   .form-kit__field.--not-in-effect {
