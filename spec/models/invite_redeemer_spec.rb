@@ -203,6 +203,110 @@ RSpec.describe InviteRedeemer do
       expect(user.active).to eq(true)
     end
 
+    it "removes an unverified OAuth account when accepting an emailed invite" do
+      staged_user = Fabricate(:staged, email: "invited@example.com", active: false)
+      association = Fabricate(:user_associated_account, user: staged_user, provider_name: "github")
+      invite =
+        Fabricate(
+          :invite,
+          invited_by: Fabricate(:admin),
+          email: staged_user.email,
+          emailed_status: Invite.emailed_status_types[:sent],
+        )
+
+      user =
+        InviteRedeemer.create_user_from_invite(
+          invite:,
+          email: invite.email,
+          password: "verified-owner-password",
+          email_token: invite.email_token,
+        )
+
+      expect(user).to be_active
+      expect(user.confirm_password?("verified-owner-password")).to eq(true)
+      expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+    end
+
+    it "does not claim a staged account changed before the row lock" do
+      staged_user = Fabricate(:staged, email: "invited@example.com", active: false)
+      invite = Fabricate(:invite, email: staged_user.email)
+      allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+        staged_user.update!(staged: false)
+        lock.call(*args)
+      end
+
+      expect do
+        InviteRedeemer.create_user_from_invite(invite:, email: invite.email)
+      end.to raise_error(ActiveRecord::RecordNotSaved)
+      expect(staged_user.reload).to be_staged
+      expect(staged_user).not_to be_active
+    end
+
+    it "removes an unverified OAuth account when accepting an invite with verified OAuth" do
+      staged_user = Fabricate(:staged, email: "invited@example.com", active: false)
+      association =
+        Fabricate(:user_associated_account, user: staged_user, provider_name: "facebook")
+      verified_association =
+        Fabricate(
+          :user_associated_account,
+          user: staged_user,
+          provider_name: "github",
+          provider_uid: "verified-owner",
+          info: {
+            "name" => "Verified owner",
+          },
+        )
+      invite = Fabricate(:invite, email: staged_user.email)
+      session = {
+        authentication: {
+          email: staged_user.email,
+          email_valid: true,
+          authenticator_name: "github",
+          extra_data: {
+            provider: "github",
+            uid: "verified-owner",
+          },
+        },
+      }
+      authenticator = instance_spy(Auth::Authenticator)
+      allow(Users::OmniauthCallbacksController).to receive(:find_authenticator).with(
+        "github",
+      ).and_return(authenticator)
+
+      user = InviteRedeemer.create_user_from_invite(invite:, email: invite.email, session:)
+
+      expect(user).to be_active
+      expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+      expect(verified_association.reload.info).to eq("name" => "Verified owner")
+    end
+
+    it "removes old OAuth accounts when the verified address is secondary" do
+      staged_user = Fabricate(:staged, email: "primary@example.com", active: false)
+      secondary_email = Fabricate(:secondary_email, user: staged_user)
+      association =
+        Fabricate(:user_associated_account, user: staged_user, provider_name: "facebook")
+      invite = Fabricate(:invite, email: secondary_email.email)
+      session = {
+        authentication: {
+          email: secondary_email.email,
+          email_valid: true,
+          authenticator_name: "github",
+          extra_data: {
+            provider: "github",
+            uid: "verified-owner",
+          },
+        },
+      }
+      allow(Users::OmniauthCallbacksController).to receive(:find_authenticator).with(
+        "github",
+      ).and_return(instance_spy(Auth::Authenticator))
+
+      user = InviteRedeemer.create_user_from_invite(invite:, email: invite.email, session:)
+
+      expect(user).to be_active
+      expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+    end
+
     it "does not activate user invited via email with a wrong token" do
       invite =
         Fabricate(
