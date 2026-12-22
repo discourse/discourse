@@ -29,6 +29,7 @@ import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import DTimeShortcutPicker from "discourse/ui-kit/d-time-shortcut-picker";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const BOOKMARK_BINDINGS = {
@@ -42,6 +43,7 @@ export default class BookmarkModal extends Component {
   @service capabilities;
   @service bookmarkApi;
   @service site;
+  @service siteSettings;
   @service keyboardShortcuts;
 
   /** @type {string | null | undefined} */
@@ -408,14 +410,29 @@ export default class BookmarkModal extends Component {
           <label
             class="control-label"
             for="bookmark_auto_delete_preference"
+            id="bookmark-auto-delete-preference-label"
           >{{i18n "bookmarks.auto_delete_preference.label"}}</label>
-          <ComboBox
-            class="bookmark-option-selector"
-            @content={{this.autoDeletePreferences}}
-            @id="bookmark-auto-delete-preference"
-            @onChange={{fn (mut this.bookmark.autoDeletePreference)}}
-            @value={{this.bookmark.autoDeletePreference}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="bookmark-option-selector"
+              @ariaLabelledBy="bookmark-auto-delete-preference-label"
+              @clearMode="never"
+              @id="bookmark-auto-delete-preference"
+              @onChange={{fn (mut this.bookmark.autoDeletePreference)}}
+              @options={{this.autoDeletePreferences}}
+              @value={{this.bookmark.autoDeletePreference}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="bookmark-option-selector"
+              @content={{this.autoDeletePreferences}}
+              @id="bookmark-auto-delete-preference"
+              @onChange={{fn (mut this.bookmark.autoDeletePreference)}}
+              @value={{this.bookmark.autoDeletePreference}}
+            />
+          {{/if}}
         </div>
 
         {{#if this.showExistingReminderAt}}
