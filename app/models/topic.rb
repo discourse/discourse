@@ -1054,13 +1054,17 @@ class Topic < ActiveRecord::Base
 
     return highest + 1 if post_type == Post.types[:small_action]
 
+    live_topic_sql = opts[:require_live_topic] ? "AND deleted_at IS NULL" : ""
+
     if post_type == Post.types[:whisper]
       result = DB.query_single(<<~SQL, highest, topic_id)
         UPDATE topics
         SET highest_staff_post_number = ? + 1
-        WHERE id = ?
+        WHERE id = ? #{live_topic_sql}
         RETURNING highest_staff_post_number
       SQL
+      return if opts[:require_live_topic] && result.empty?
+
       return result.first.to_i
     else
       reply_sql = opts[:reply] ? ", reply_count = reply_count + 1" : ""
@@ -1072,10 +1076,12 @@ class Topic < ActiveRecord::Base
             highest_post_number = :highest + 1
             #{reply_sql}
             #{posts_sql}
-        WHERE id = :topic_id
+        WHERE id = :topic_id #{live_topic_sql}
         RETURNING highest_post_number, posts_count
       SQL
     end
+
+    return if opts[:require_live_topic] && result.empty?
 
     if opts[:post]
       highest_post_number, posts_count = result

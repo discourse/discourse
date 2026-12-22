@@ -1032,6 +1032,86 @@ RSpec.describe PostDestroyer do
       expect(reply.reload).not_to be_trashed
     end
 
+    it "rejects a reply when immediate topic withdrawal wins after reply validation" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      creator =
+        PostCreator.new(
+          ordinary_author,
+          topic_id: topic.id,
+          raw: "This reply was submitted while the topic was being withdrawn.",
+        )
+
+      allow(creator).to receive(:valid?).and_wrap_original do |original|
+        valid = original.call
+        expect(valid).to eq(true)
+
+        PostDestroyer.new(trusted_author, first_post).destroy
+
+        expect(topic.reload).to be_trashed
+        expect(first_post.reload).to be_trashed
+
+        valid
+      end
+
+      creator.create
+
+      expect(Post.with_deleted.where(topic_id: topic.id, user_id: ordinary_author.id)).not_to exist
+
+      expect(creator.errors.full_messages).to include(I18n.t(:topic_not_found))
+    end
+
+    it "preserves the slow mode cooldown after immediate author withdrawal" do
+      freeze_time
+
+      topic = post.topic
+      reply = create_post(topic: topic, user: trusted_author)
+
+      topic.update!(slow_mode_seconds: 1.hour.to_i)
+
+      expect(Guardian.new(trusted_author).affected_by_slow_mode?(topic)).to eq(true)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to eq("t")
+
+      creator =
+        PostCreator.new(
+          trusted_author,
+          topic_id: topic.id,
+          raw: "This replacement reply must respect the slow mode cooldown.",
+        )
+
+      expect(creator.create).to be_blank
+      expect(creator.errors.full_messages).to include(
+        I18n.t(:slow_mode_enabled, time: RateLimiter.time_left(3600)),
+      )
+    end
+
+    it "does not count moderator-deleted replies toward the slow mode cooldown" do
+      freeze_time
+
+      topic = post.topic
+      reply = create_post(topic: topic, user: trusted_author)
+      topic.update!(slow_mode_seconds: 1.hour.to_i)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+
+      creator =
+        PostCreator.new(
+          trusted_author,
+          topic_id: topic.id,
+          raw: "A reply after ordinary moderator deletion.",
+        )
+
+      expect(creator.create).to be_persisted
+    end
+
     it "preserves restrictions on deleting topics containing other users' replies" do
       first_post = create_post(user: trusted_author)
       create_post(topic: first_post.topic, user: ordinary_author)
