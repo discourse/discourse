@@ -209,10 +209,7 @@ class HashtagAutocompleteService
     raise Discourse::InvalidParameters.new(:slugs) if !slugs.is_a?(Array)
     raise Discourse::InvalidParameters.new(:order) if !types_in_priority_order.is_a?(Array)
 
-    types_in_priority_order =
-      types_in_priority_order.select do |type|
-        HashtagAutocompleteService.data_source_types.include?(type)
-      end
+    types_in_priority_order = types_in_priority_order & HashtagAutocompleteService.data_source_types
     lookup_results = Hash[types_in_priority_order.collect { |type| [type.to_sym, []] }]
     limited_slugs = slugs[0..HashtagAutocompleteService::HASHTAGS_PER_REQUEST]
 
@@ -289,10 +286,7 @@ class HashtagAutocompleteService
   def search(term, types_in_priority_order, limit: 20)
     raise Discourse::InvalidParameters.new(:order) if !types_in_priority_order.is_a?(Array)
     limit = [limit, SEARCH_MAX_LIMIT].min
-    types_in_priority_order =
-      types_in_priority_order.select do |type|
-        HashtagAutocompleteService.data_source_types.include?(type)
-      end
+    types_in_priority_order = types_in_priority_order & HashtagAutocompleteService.data_source_types
 
     return search_without_term(types_in_priority_order, limit) if term.blank?
 
