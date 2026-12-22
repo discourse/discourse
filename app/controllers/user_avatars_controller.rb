@@ -141,7 +141,6 @@ class UserAvatarsController < ApplicationController
       immutable_for 1.year
 
       if optimized.is_a?(Upload) && !FileHelper.is_inline_safe?(optimized.original_filename)
-        response.headers["Content-Security-Policy"] = "sandbox;"
         send_file image, disposition: "attachment"
       else
         send_file image, disposition: nil
@@ -195,7 +194,6 @@ class UserAvatarsController < ApplicationController
     immutable_for(1.year)
 
     if !FileHelper.is_inline_safe?(filename)
-      response.headers["Content-Security-Policy"] = "sandbox;"
       send_file path, disposition: "attachment"
     else
       send_file path, disposition: nil

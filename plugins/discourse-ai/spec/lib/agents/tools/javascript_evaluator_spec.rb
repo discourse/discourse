@@ -16,24 +16,23 @@ RSpec.describe DiscourseAi::Agents::Tools::JavascriptEvaluator do
       expect(result[:result]).to eq(4)
     end
 
-    it "handles JavaScript execution timeout" do
+    it "handles JavaScript running out of fuel" do
       evaluator = described_class.new({ script: "while(true){}" }, bot_user: bot_user, llm: llm)
 
-      evaluator.timeout = 5
-
-      result = evaluator.invoke(&progress_blk)
-      expect(result[:error]).to include("JavaScript execution timed out")
+      stub_const(described_class, :FUEL, 100_000_000) do
+        expect(evaluator.invoke(&progress_blk)[:error]).to eq("all fuel consumed by JavaScript")
+      end
     end
 
     it "handles JavaScript memory limit exceeded" do
       evaluator =
         described_class.new(
-          { script: "var a = new Array(10000); while(true) { a = a.concat(new Array(10000)) }" },
+          { script: "const a = []; while (true) { a.push(new Array(10000).fill(0)) }" },
           bot_user: bot_user,
           llm: llm,
         )
 
-      evaluator.max_memory = 10_000
+      evaluator.max_memory = 2.megabytes
       result = evaluator.invoke(&progress_blk)
       expect(result[:error]).to include("JavaScript execution exceeded memory limit")
     end

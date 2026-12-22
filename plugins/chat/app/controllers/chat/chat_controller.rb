@@ -107,6 +107,9 @@ module Chat
           @chat_channel,
           current_user,
           messages_or_ids: message_ids,
+          opts: {
+            nested_transcripts: true,
+          },
         ).generate_markdown
       render json: success_json.merge(markdown: markdown)
     end
