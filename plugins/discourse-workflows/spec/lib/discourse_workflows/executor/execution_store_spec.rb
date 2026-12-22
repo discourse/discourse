@@ -243,6 +243,50 @@ RSpec.describe DiscourseWorkflows::Executor::ExecutionStore do
     end
   end
 
+  describe "sandbox budget" do
+    let(:node) { OpenStruct.new(id: "1", name: "Node A", type: "action:code", typeVersion: "1.0") }
+    let(:budget_state) do
+      {
+        DiscourseWorkflows::SandboxBudget::FUEL_KEY => 123,
+        DiscourseWorkflows::SandboxBudget::ELAPSED_KEY => 4.5,
+      }
+    end
+    let(:body) { [{ "json" => { "body" => "x" * 1000 } }] }
+
+    before do
+      store.start!
+      execution_context.context.merge!(budget_state)
+    end
+
+    def stored_context(limit, steps: [])
+      stub_const(described_class, :MAX_EXECUTION_DATA_SIZE, limit) do
+        store.pause_waiting_execution!(node:, steps:)
+      end
+      store.execution.execution_data.context_data
+    end
+
+    it "is kept when only the context is truncated" do
+      execution_context.context["Big node"] = body
+
+      expect(stored_context(1.kilobyte)).to eq({ "__truncated" => true, **budget_state })
+    end
+
+    it "is kept in the minimal record" do
+      steps = [
+        DiscourseWorkflows::Executor::Step.build(
+          node:,
+          position: 0,
+          input: body,
+          output: body,
+          status: DiscourseWorkflows::Executor::Step::SUCCESS,
+        ),
+      ]
+
+      expect(stored_context(200, steps:)).to eq({ "__truncated" => true, **budget_state })
+      expect(store.execution.execution_data.data["entries"]).to eq({})
+    end
+  end
+
   describe "#pause_waiting_execution!" do
     let(:node) do
       OpenStruct.new(id: "wait-1", name: "Wait", type: "action:test", typeVersion: "1.0")

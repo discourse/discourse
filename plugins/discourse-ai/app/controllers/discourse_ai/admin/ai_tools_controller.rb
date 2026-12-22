@@ -139,6 +139,8 @@ module DiscourseAi
         render_json_error e.message, status: 400
       rescue => e
         render_json_error "Error executing the tool: #{e.message}", status: 400
+      ensure
+        runner&.dispose
       end
 
       private

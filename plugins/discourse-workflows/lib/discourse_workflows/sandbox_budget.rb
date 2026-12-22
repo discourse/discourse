@@ -2,41 +2,39 @@
 
 module DiscourseWorkflows
   class SandboxBudget
-    TOTAL_BUDGET_MS = 1_000
-    CONTEXT_KEY = "__sandbox_elapsed_ms"
+    # About one second of JavaScript, or ten evaluations that each use all of `JsSandbox::FUEL`.
+    TOTAL_FUEL = 25_000_000_000
+    FUEL_KEY = "__sandbox_fuel_used"
+    ELAPSED_KEY = "__sandbox_elapsed_ms"
+    CONTEXT_KEYS = [FUEL_KEY, ELAPSED_KEY].freeze
 
-    def initialize(context = nil, budget_ms: TOTAL_BUDGET_MS)
-      @context = context
-      @budget_ms = budget_ms
-      @elapsed_ms = 0
+    def initialize(context = nil, fuel: TOTAL_FUEL)
+      @context = context || {}
+      @fuel = fuel
     end
 
-    def charge!(elapsed_ms)
-      total = elapsed_ms + current_elapsed_ms
-      persist_elapsed_ms(total)
+    def charge!(fuel:, elapsed_ms:)
+      @context[ELAPSED_KEY] = (current_elapsed_ms + elapsed_ms).round(3)
+      total = fuel_used + fuel
+      @context[FUEL_KEY] = total
 
-      return if total <= @budget_ms
+      return if total <= @fuel
 
-      raise JsSandbox::BudgetExceededError,
-            "Sandbox execution time exceeded #{@budget_ms}ms for this workflow"
+      raise JsSandbox::BudgetExceededError, exceeded_message
+    end
+
+    def exceeded_message
+      "The JavaScript in this workflow run did more work than allowed " \
+        "(#{@fuel.to_formatted_s(:delimited)} fuel, about one second of computing). " \
+        "Simplify the Code nodes and expressions, or process fewer items per run."
+    end
+
+    def fuel_used
+      @context.fetch(FUEL_KEY, 0).to_i
     end
 
     def current_elapsed_ms
-      if @context
-        @context.fetch(CONTEXT_KEY, 0).to_f
-      else
-        @elapsed_ms
-      end
-    end
-
-    private
-
-    def persist_elapsed_ms(total)
-      if @context
-        @context[CONTEXT_KEY] = total.round(3)
-      else
-        @elapsed_ms = total
-      end
+      @context.fetch(ELAPSED_KEY, 0).to_f
     end
   end
 end
