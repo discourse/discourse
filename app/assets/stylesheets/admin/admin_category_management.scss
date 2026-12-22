@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .admin-category-management-list {
   &__visibility {
     display: inline-flex;
@@ -51,14 +53,47 @@
   }
 }
 
-.admin-feature-categories__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
+// The Categories tab's list (AdminFeatureCategoryList), an AdminList.
+.admin-feature-category-list {
+  // The name reads like the other lists' names
+  .admin-list__name {
+    .badge-category__wrapper {
+      font-size: inherit;
+    }
 
-.admin-feature-categories__new {
-  margin-left: auto;
+    :is(.badge-category__wrapper, .badge-category, .badge-category__name) {
+      color: inherit;
+    }
+  }
+
+  // Two dropdowns don't fit beside the search on phones
+  .d-filter-controls {
+    @include viewport.until(sm) {
+      flex-wrap: wrap;
+    }
+
+    &__inputs {
+      @include viewport.until(sm) {
+        flex-basis: 100%;
+      }
+    }
+
+    &__dropdowns {
+      @include viewport.until(sm) {
+        flex: 1;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  }
+
+  &__parents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+
+  &__visibility .d-icon {
+    font-size: var(--font-down-2);
+    color: var(--primary-high);
+  }
 }

@@ -120,6 +120,13 @@ RSpec.describe "Old admin URLs" do
         expect_redirect_to("/admin/features/spaces/discussion/categories?type=support")
       end
 
+      it "redirects the category settings pages to the Category settings tab" do
+        %w[/admin/config/content /admin/config/category-management/settings].each do |path|
+          get path
+          expect_redirect_to("/admin/features/spaces/discussion/category-settings")
+        end
+      end
+
       it "redirects today's lists to the tabs that show them in place" do
         {
           "/admin/reports" => "/admin/features/analytics/reports/reports",
@@ -354,6 +361,8 @@ RSpec.describe "Old admin URLs" do
       expect(response.status).to eq(200)
 
       %w[
+        /admin/config/category-management/settings
+        /admin/config/content
         /admin/reports
         /admin/badges
         /admin/badges/5

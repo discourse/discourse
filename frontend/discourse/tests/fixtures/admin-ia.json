@@ -839,8 +839,13 @@
             "all"
           ],
           "covers": [
+            "adminConfig.categoryManagement"
+          ]
+        },
+        {
+          "id": "category-settings",
+          "covers": [
             "adminConfig.content.categoriesAndTags",
-            "adminConfig.categoryManagement",
             "adminConfig.categoryManagement.settings"
           ],
           "hasSettings": true
@@ -2313,7 +2318,7 @@
     },
     {
       "from": "/admin/config/category-management/settings",
-      "to": "/admin/features/spaces/discussion/categories"
+      "to": "/admin/features/spaces/discussion/category-settings"
     },
     {
       "from": "/admin/config/category-management/:category_type_id",
@@ -2330,7 +2335,7 @@
     },
     {
       "from": "/admin/config/content",
-      "to": "/admin/features/spaces/discussion/categories"
+      "to": "/admin/features/spaces/discussion/category-settings"
     },
     {
       "from": "/admin/config/content/posts-and-topics",

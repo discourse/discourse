@@ -131,6 +131,14 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "/admin/features/spaces/discussion/categories?type=support"
     );
     assert.strictEqual(
+      adminPageRedirectTarget(
+        "/admin/config/category-management/settings",
+        admin
+      ),
+      "/admin/features/spaces/discussion/category-settings",
+      "the settings page, not a type"
+    );
+    assert.strictEqual(
       adminPageRedirectTarget("/admin/users/list/bots?username=sam", admin),
       "/admin/features/members/users/all-users?list=bots&username=sam"
     );

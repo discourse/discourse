@@ -15,7 +15,13 @@ const OverviewCell = <template>
       @model={{@model}}
       @route={{@route}}
     >
-      <div class="d-table__overview-name admin-list__name">{{@name}}</div>
+      <div class="d-table__overview-name admin-list__name">
+        {{~#if (has-block "name")~}}
+          {{yield to="name"}}
+        {{~else~}}
+          {{@name}}
+        {{~/if~}}
+      </div>
       {{yield}}
       {{#if @about}}
         <div class="d-table__overview-about admin-list__about">{{@about}}</div>
@@ -60,8 +66,8 @@ const canLoadMore = (loadMore, can) => Boolean(loadMore && can);
 
 /**
  * An admin list table in the shape of Data Explorer's and Workflows' lists:
- * an overview cell (linked name, about line, badges), detail cells with their
- * phone labels, and a controls cell.
+ * an overview cell (linked `@name` or `:name` block, about line, badges),
+ * detail cells with their phone labels, and a controls cell.
  *
  * @component AdminList
  * @param {Array} items

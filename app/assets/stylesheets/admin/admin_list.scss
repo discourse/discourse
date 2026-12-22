@@ -18,3 +18,8 @@
     }
   }
 }
+
+// A row without badges (a category without types) has no badges line.
+.admin-list__badges:not(:has(*)) {
+  display: none;
+}

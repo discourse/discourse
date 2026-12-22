@@ -43,6 +43,7 @@ acceptance("Admin - category types, new navigation off", function (needs) {
       "/admin/config/category-management/support"
     );
     assert.dom(".admin-category-management-list").exists();
+    assert.dom(".d-page-subheader").includesText("Support");
     assert.dom(".admin-feature-categories").doesNotExist();
     assert.deepEqual(requestedTypes, ["support"]);
   });
@@ -68,16 +69,16 @@ acceptance("Admin - category types, new navigation on", function (needs) {
       )
       .exists();
     assert.dom(".admin-feature-tab__page").doesNotExist();
-    assert.dom(".admin-feature-categories__type").hasValue("support");
+    assert.dom(".admin-feature-category-list__type-filter").hasValue("support");
     assert.deepEqual(requestedTypes, ["support"]);
   });
 
   test("picking a type keeps it in the tab's URL", async function (assert) {
     await visit("/admin/features/spaces/discussion/categories");
 
-    assert.dom(".admin-feature-categories__type").hasValue("all");
+    assert.dom(".admin-feature-category-list__type-filter").hasValue("all");
 
-    await fillIn(".admin-feature-categories__type", "support");
+    await fillIn(".admin-feature-category-list__type-filter", "support");
 
     assert.strictEqual(
       currentURL(),
@@ -85,7 +86,7 @@ acceptance("Admin - category types, new navigation on", function (needs) {
     );
     assert.deepEqual(requestedTypes, ["all", "support"]);
 
-    await fillIn(".admin-feature-categories__type", "all");
+    await fillIn(".admin-feature-category-list__type-filter", "all");
 
     assert.strictEqual(
       currentURL(),

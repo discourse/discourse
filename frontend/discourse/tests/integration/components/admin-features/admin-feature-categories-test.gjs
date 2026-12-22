@@ -31,10 +31,9 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
 
     await render(<template><AdminFeatureCategories /></template>);
 
-    assert.dom(".admin-feature-categories__type").doesNotExist();
-    assert
-      .dom(".d-page-subheader__title")
-      .hasText(i18n("admin.config.category_management.types.all.title"));
+    assert.dom(".admin-feature-category-list__type-filter").doesNotExist();
+    assert.dom(".d-page-subheader__title").doesNotExist();
+    assert.dom(".admin-feature-categories__new").exists();
     assert.deepEqual(this.requestedTypes, ["all"]);
   });
 
@@ -53,18 +52,17 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
       </template>
     );
 
-    assert.dom(".d-page-subheader__title").hasText("Support");
     assert.deepEqual(this.requestedTypes, ["support"]);
     assert
-      .dom(".admin-feature-categories__type")
+      .dom(".admin-feature-category-list__type-filter")
       .hasValue("support")
       .hasAria("label", i18n("admin.config.category_management.type_filter"));
 
-    await fillIn(".admin-feature-categories__type", "all");
+    await fillIn(".admin-feature-category-list__type-filter", "all");
 
     assert.deepEqual(changes, [{ type: null }], "All is no filter");
 
-    await fillIn(".admin-feature-categories__type", "support");
+    await fillIn(".admin-feature-category-list__type-filter", "support");
 
     assert.deepEqual(changes[1], { type: "support" });
   });
@@ -79,7 +77,7 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-feature-categories__type").hasValue("all");
+    assert.dom(".admin-feature-category-list__type-filter").hasValue("all");
     assert.deepEqual(this.requestedTypes, ["all"]);
   });
 });

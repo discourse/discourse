@@ -463,8 +463,10 @@ features:
     route_models:
     - all
     covers:
-    - adminConfig.content.categoriesAndTags
     - adminConfig.categoryManagement
+  - id: category-settings
+    covers:
+    - adminConfig.content.categoriesAndTags
     - adminConfig.categoryManagement.settings
   - id: tags
     href: "/tag_groups"
