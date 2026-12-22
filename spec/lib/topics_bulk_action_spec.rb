@@ -1036,6 +1036,17 @@ RSpec.describe TopicsBulkAction do
         expect(action.tag_category_errors).to be_empty
         expect(action.errors.keys.join).not_to include(secret_cat_tag.name, secret_cat_syn.name)
 
+        expect do
+          expect(
+            TopicsBulkAction.new(
+              topic.user,
+              [topic.id],
+              type: "append_tags",
+              tag_ids: [tag1.id],
+            ).perform!,
+          ).to eq([])
+        end.not_to change { topic.first_post.revisions.count }
+
         expect(
           TopicsBulkAction.new(
             topic.user,
