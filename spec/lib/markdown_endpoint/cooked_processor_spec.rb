@@ -177,6 +177,75 @@ RSpec.describe MarkdownEndpoint::CookedProcessor do
       expect(markdown).to include("![alt text](#{Discourse.base_url}/uploads/original.png)")
     end
 
+    it "converts deeply nested quotes and details without stalling" do
+      depth = 15
+      quotes =
+        depth
+          .times
+          .reduce("<p>Innermost quote</p>") do |html, level|
+            %(<aside class="quote" data-username="user#{level}"><blockquote>#{html}</blockquote></aside>)
+          end
+      details =
+        depth
+          .times
+          .reduce("<p>Innermost details</p>") do |html, level|
+            "<details><summary>Summary #{level}</summary>#{html}</details>"
+          end
+      prefix = "> " * depth
+
+      markdown = nil
+      elapsed = Benchmark.realtime { markdown = described_class.to_markdown(quotes + details) }
+
+      expect(elapsed).to be < 1
+      expect(markdown).to start_with("> [@user#{depth - 1}](#):\n")
+      expect(markdown).to include(
+        "\n#{prefix}[@user0](#):\n#{prefix.rstrip}\n#{prefix}Innermost quote\n",
+      )
+      expect(markdown).to include("\n> **Summary #{depth - 1}**\n")
+      expect(markdown).to end_with(
+        "\n#{prefix}**Summary 0**\n#{prefix.rstrip}\n#{prefix}Innermost details",
+      )
+    end
+
+    it "leaves the outer levels unformatted once nesting exceeds the conversion budget" do
+      depth = 60
+      code_lines = 1_000
+      code = "<pre><code>#{(["code line"] * code_lines).join("\n")}</code></pre>"
+      html =
+        depth
+          .times
+          .reduce(code) do |inner, level|
+            "<details><summary>Summary #{level}</summary>#{inner}</details>"
+          end
+      outermost_summary = "Summary #{depth - 1}"
+
+      markdown = described_class.to_markdown(html)
+
+      expect(markdown).to include("> **Summary 0**", outermost_summary)
+      expect(markdown).not_to include("**#{outermost_summary}**")
+      expect(markdown.scan(/^[> ]*code line$/).length).to eq(code_lines)
+    end
+
+    it "keeps the content of quotes, details and events that exceed the conversion budget" do
+      html = <<~HTML
+        <details><summary>Details summary</summary>
+          <aside class="quote" data-username="alice"><blockquote><p>Quoted body</p></blockquote></aside>
+          <div class="discourse-post-event" data-name="Meetup"><p>Event body</p></div>
+        </details>
+      HTML
+      formatting = ["> **Details summary**", "[@alice](#):", "**Meetup**"]
+
+      expect(described_class.to_markdown(html)).to include(*formatting)
+
+      markdown =
+        stub_const(described_class, :MAX_NESTED_CONVERSION_BYTES, 0) do
+          described_class.to_markdown(html)
+        end
+
+      expect(markdown).to include("Details summary", "Quoted body", "Event body")
+      formatting.each { |text| expect(markdown).not_to include(text) }
+    end
+
     it "escapes every line of plain onebox excerpts" do
       html = <<~HTML
         <aside class="onebox">
