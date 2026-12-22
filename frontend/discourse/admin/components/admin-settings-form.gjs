@@ -8,6 +8,7 @@ import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import "discourse/admin/lib/setting-field-types";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminSettingsFormField, {
   fieldName,
   isDisabled,
@@ -19,8 +20,6 @@ import SiteSetting, {
 } from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Group choosers hold numeric ids; a group setting stores one id.
 const groupId = (value) => (/^\d+$/.test(value) ? Number(value) : value);
@@ -81,14 +80,10 @@ export default class AdminSettingsForm extends Component {
   @service siteSettingChangeTracker;
 
   @tracked settings = null;
+  @tracked shownKey = null;
   formApi = null;
 
   #loading = null;
-
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
 
   @cached
   get byField() {
@@ -103,6 +98,10 @@ export default class AdminSettingsForm extends Component {
   // names load new settings.
   get namesKey() {
     return this.loadedNames.join(",");
+  }
+
+  get isLoaded() {
+    return this.shownKey === this.namesKey;
   }
 
   get loadedNames() {
@@ -162,27 +161,20 @@ export default class AdminSettingsForm extends Component {
     return this.settings.map((s) => s.buffered.get("value"));
   }
 
+  @action
   async load() {
+    const { namesKey } = this;
     const request = (this.#loading = ajax("/admin/config/site_settings.json", {
       data: { filter_names: this.loadedNames },
     }));
-    try {
-      const result = await request;
-      if (request !== this.#loading || this.isDestroying) {
-        return;
-      }
-      const settings = result.site_settings.map((s) => SiteSetting.create(s));
-      this.adminSiteSettingStore.register(settings);
-      this.settings = settings;
-    } catch (error) {
-      popupAjaxError(error);
+    const result = await request;
+    if (request !== this.#loading || this.isDestroying) {
+      return;
     }
-  }
-
-  @action
-  reload() {
-    this.settings = null;
-    this.load();
+    const settings = result.site_settings.map((s) => SiteSetting.create(s));
+    this.adminSiteSettingStore.register(settings);
+    this.settings = settings;
+    this.shownKey = namesKey;
   }
 
   @action
@@ -229,54 +221,58 @@ export default class AdminSettingsForm extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.settings false true}}>
-      <Form
-        class="admin-settings-form"
-        @data={{this.formData}}
-        @onRegisterApi={{this.registerApi}}
-        @onSet={{this.onSet}}
-        @validateOn="change"
-        {{didUpdate this.syncDrafts this.pendingValues}}
-        {{didUpdate this.reload this.namesKey}}
-        as |form data|
-      >
-        {{#each this.cards as |card|}}
-          <AdminConfigAreaCard
-            class="admin-settings-form__card"
-            data-group={{card.id}}
-            @description={{card.description}}
-            @heading={{card.heading}}
-          >
-            <:content>
-              {{#if card.component}}
-                <card.component
-                  @data={{data}}
-                  @field={{component
-                    AdminSettingsFormField
-                    form=form
-                    withoutValidation=true
-                  }}
-                  @form={{form}}
-                  @settings={{card.settings}}
-                />
-                {{#each card.settings as |setting|}}
-                  {{#if setting.validationMessage}}
-                    <SettingValidationMessage
-                      @message={{setting.validationMessage}}
+    {{#each (array this.namesKey) key="@identity"}}
+      <AdminLoadedContent @load={{this.load}} @loaded={{this.isLoaded}}>
+        <Form
+          class="admin-settings-form"
+          @data={{this.formData}}
+          @onRegisterApi={{this.registerApi}}
+          @onSet={{this.onSet}}
+          @validateOn="change"
+          {{didUpdate this.syncDrafts this.pendingValues}}
+          as |form data|
+        >
+          {{#each this.cards as |card|}}
+            <AdminConfigAreaCard
+              class="admin-settings-form__card"
+              data-group={{card.id}}
+              @description={{card.description}}
+              @heading={{card.heading}}
+            >
+              <:content>
+                {{#if card.component}}
+                  <card.component
+                    @data={{data}}
+                    @field={{component
+                      AdminSettingsFormField
+                      form=form
+                      withoutValidation=true
+                    }}
+                    @form={{form}}
+                    @settings={{card.settings}}
+                  />
+                  {{#each card.settings as |setting|}}
+                    {{#if setting.validationMessage}}
+                      <SettingValidationMessage
+                        @message={{setting.validationMessage}}
+                      />
+                    {{/if}}
+                  {{/each}}
+                {{else}}
+                  {{#each card.settings as |setting|}}
+                    <AdminSettingsFormField
+                      @form={{form}}
+                      @setting={{setting}}
                     />
-                  {{/if}}
-                {{/each}}
-              {{else}}
-                {{#each card.settings as |setting|}}
-                  <AdminSettingsFormField @form={{form}} @setting={{setting}} />
-                {{/each}}
-              {{/if}}
-            </:content>
-          </AdminConfigAreaCard>
-        {{/each}}
-        {{yield}}
-      </Form>
-    </DConditionalLoadingSpinner>
+                  {{/each}}
+                {{/if}}
+              </:content>
+            </AdminConfigAreaCard>
+          {{/each}}
+          {{yield}}
+        </Form>
+      </AdminLoadedContent>
+    {{/each}}
     <AdminSiteSettingsChangesBanner />
   </template>
 }

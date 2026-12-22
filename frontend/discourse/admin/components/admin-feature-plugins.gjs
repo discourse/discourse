@@ -1,11 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreasPlugins from "discourse/admin/components/admin-config-areas/plugins";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminPlugin from "discourse/admin/models/admin-plugin";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -16,15 +16,6 @@ export default class AdminFeaturePlugins extends Component {
   @service store;
 
   @tracked plugins = null;
-
-  constructor() {
-    super(...arguments);
-    this.#load();
-  }
-
-  get loading() {
-    return this.plugins === null;
-  }
 
   get brokenAdminRoutes() {
     return (this.plugins ?? [])
@@ -38,15 +29,10 @@ export default class AdminFeaturePlugins extends Component {
       .filter((route) => !adminRouteValid(this.router, route));
   }
 
-  async #load() {
-    try {
-      const plugins = await this.store.findAll("plugin");
-      this.plugins = plugins.content.map((plugin) =>
-        AdminPlugin.create(plugin)
-      );
-    } catch (error) {
-      popupAjaxError(error);
-    }
+  @action
+  async load() {
+    const plugins = await this.store.findAll("plugin");
+    this.plugins = plugins.content.map((plugin) => AdminPlugin.create(plugin));
   }
 
   <template>
@@ -60,8 +46,8 @@ export default class AdminFeaturePlugins extends Component {
         {{i18n "admin.plugins.howto"}}
       </a>
     </p>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.plugins}}>
       <AdminConfigAreasPlugins @plugins={{this.plugins}} />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

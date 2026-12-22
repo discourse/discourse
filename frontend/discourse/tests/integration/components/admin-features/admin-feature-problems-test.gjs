@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -27,15 +28,14 @@ module("Integration | Component | AdminFeatureProblems", function (hooks) {
   });
 
   test("the problems stay when they can't be checked again", async function (assert) {
+    const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
     await render(<template><AdminFeatureProblems /></template>);
     pretender.post("/admin/dashboard/problems.json", () =>
       response(422, { errors: ["Checks are busy"] })
     );
     await click("[data-test-site-advice-refresh]");
 
-    assert
-      .dom(".admin-feature-problems__error")
-      .includesText("Checks are busy");
+    assert.true(alert.calledOnce);
     assert.dom("[data-test-site-advice-problem]").exists({ count: 2 });
   });
 
@@ -45,17 +45,15 @@ module("Integration | Component | AdminFeatureProblems", function (hooks) {
     );
     await render(<template><AdminFeatureProblems /></template>);
 
-    assert
-      .dom(".admin-feature-problems__error")
-      .includesText("Checks are busy");
+    assert.dom(".admin-load-error").includesText("Checks are busy");
     assert.dom(".admin-config-area-empty-list").doesNotExist();
 
     pretender.post("/admin/dashboard/problems.json", () =>
       response({ problems: this.problems })
     );
-    await click(".admin-feature-problems__retry");
+    await click(".admin-load-error .btn-primary");
 
-    assert.dom(".admin-feature-problems__error").doesNotExist();
+    assert.dom(".admin-load-error").doesNotExist();
     assert.dom("[data-test-site-advice-problem]").exists({ count: 2 });
   });
 });

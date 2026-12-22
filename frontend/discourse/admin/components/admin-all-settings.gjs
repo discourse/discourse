@@ -1,8 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import AdminSiteSettingsFilterControls from "discourse/admin/components/admin-site-settings-filter-controls";
 import SiteSettingComponent from "discourse/admin/components/site-setting";
@@ -13,11 +15,9 @@ import {
 import SiteSettingFilter from "discourse/admin/lib/site-setting-filter";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -31,8 +31,7 @@ const FILTER_DEBOUNCE_MS = 250;
 export default class AdminAllSettings extends Component {
   @service adminSiteSettingStore;
 
-  @tracked settings = [];
-  @tracked loading = true;
+  @tracked settings = null;
   @tracked filter = "";
   @tracked onlyOverridden = false;
 
@@ -71,11 +70,6 @@ export default class AdminAllSettings extends Component {
     (this.collapsed = new Set(this.groups.map((group) => group.nameKey)));
 
   #debounce;
-
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -128,16 +122,12 @@ export default class AdminAllSettings extends Component {
       .filter((group) => group.siteSettings.length > 0);
   }
 
+  @action
   async load() {
-    try {
-      const result = await ajax("/admin/site_settings.json");
-      this.settings = result.site_settings.map((s) => SiteSetting.create(s));
-      this.adminSiteSettingStore.register(this.settings);
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.loading = false;
-    }
+    const result = await ajax("/admin/site_settings.json");
+    const settings = result.site_settings.map((s) => SiteSetting.create(s));
+    this.adminSiteSettingStore.register(settings);
+    this.settings = settings;
   }
 
   <template>
@@ -166,7 +156,7 @@ export default class AdminAllSettings extends Component {
         @onChangeFilter={{this.changeFilter}}
       />
 
-      <DConditionalLoadingSpinner @condition={{this.loading}}>
+      <AdminLoadedContent @load={{this.load}} @loaded={{this.settings}}>
         {{#if (and this.isFiltering this.groups.length)}}
           <div class="admin-all-settings__bulk">
             <DButton
@@ -218,11 +208,9 @@ export default class AdminAllSettings extends Component {
               {{/if}}
             </div>
           {{else}}
-            {{#unless this.loading}}
-              <p class="admin-all-settings__empty">
-                {{i18n "admin.site_settings.no_results"}}
-              </p>
-            {{/unless}}
+            <p class="admin-all-settings__empty">
+              {{i18n "admin.site_settings.no_results"}}
+            </p>
           {{/each}}
 
           {{#if (and this.grouped.hiddenLegacy (not this.isFiltering))}}
@@ -234,7 +222,7 @@ export default class AdminAllSettings extends Component {
             </p>
           {{/if}}
         </section>
-      </DConditionalLoadingSpinner>
+      </AdminLoadedContent>
       <AdminSiteSettingsChangesBanner />
     </div>
   </template>

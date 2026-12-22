@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminPermalinksList from "discourse/admin/components/admin-permalinks-list";
 import Permalink from "discourse/admin/models/permalink";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
@@ -14,21 +14,9 @@ import { i18n } from "discourse-i18n";
 export default class AdminFeaturePermalinks extends Component {
   @tracked permalinks = null;
 
-  constructor() {
-    super(...arguments);
-    this.#load();
-  }
-
-  get loading() {
-    return this.permalinks === null;
-  }
-
-  async #load() {
-    try {
-      this.permalinks = await Permalink.findAll();
-    } catch (error) {
-      popupAjaxError(error);
-    }
+  @action
+  async load() {
+    this.permalinks = await Permalink.findAll();
   }
 
   <template>
@@ -45,8 +33,8 @@ export default class AdminFeaturePermalinks extends Component {
         />
       </:actions>
     </DPageSubheader>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.permalinks}}>
       <AdminPermalinksList @permalinks={{this.permalinks}} />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

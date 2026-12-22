@@ -160,6 +160,24 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert.dom("[data-name='max_likes_per_day']").doesNotExist();
   });
 
+  test("another tab's settings load after a tab's couldn't", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () => response(500, {}));
+    const names = tracked(["max_likes_per_day"]);
+    await render(
+      <template><AdminSettingsForm @names={{names.value}} /></template>
+    );
+    assert.dom(".admin-load-error").exists();
+
+    stubSiteSettings(
+      SETTINGS.filter(({ setting }) => setting === "allow_restore")
+    );
+    names.value = ["allow_restore"];
+    await settled();
+
+    assert.dom(".admin-load-error").doesNotExist();
+    assert.dom("[data-name='allow_restore']").exists();
+  });
+
   test("a setting edited in its own editor keeps its row and Edit button", async function (assert) {
     stubSiteSettings([
       {

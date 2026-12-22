@@ -1,11 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import EmbeddingCrawlers from "discourse/admin/components/admin-config-areas/embedding-crawlers";
 import EmbeddingHosts from "discourse/admin/components/admin-config-areas/embedding-hosts";
 import EmbeddingPostsAndTopics from "discourse/admin/components/admin-config-areas/embedding-posts-and-topics";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
 const PAGES = {
@@ -25,25 +25,13 @@ export default class AdminFeatureEmbedding extends Component {
 
   page = PAGES[this.args.tab.id];
 
-  constructor() {
-    super(...arguments);
-    this.#load();
-  }
-
   get isHosts() {
     return this.args.tab.id === "hosts";
   }
 
-  get loading() {
-    return this.embedding === null;
-  }
-
-  async #load() {
-    try {
-      this.embedding = await this.store.find("embedding");
-    } catch (error) {
-      popupAjaxError(error);
-    }
+  @action
+  async load() {
+    this.embedding = await this.store.find("embedding");
   }
 
   <template>
@@ -58,10 +46,10 @@ export default class AdminFeatureEmbedding extends Component {
         </:actions>
       </DPageSubheader>
     {{/if}}
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.embedding}}>
       <div class="admin-embedding">
         <this.page @embedding={{this.embedding}} />
       </div>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

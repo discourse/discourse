@@ -1,11 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import ColorPalettes from "discourse/admin/components/admin-config-areas/color-palettes";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import ColorPalettesList from "discourse/admin/lib/color-palettes-list";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 /**
  * Today's color palettes list (/admin/config/colors) in the Color palettes
@@ -16,28 +16,20 @@ export default class AdminFeatureColorPalettes extends Component {
 
   palettes = new ColorPalettesList(getOwner(this));
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      const data = await ajax("/admin/config/colors");
-      if (!this.isDestroying) {
-        this.palettes.setPalettes(data);
-        this.loaded = true;
-      }
-    } catch (error) {
-      popupAjaxError(error);
+    const data = await ajax("/admin/config/colors");
+    if (!this.isDestroying) {
+      this.palettes.setPalettes(data);
+      this.loaded = true;
     }
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       <div class="admin-config color-palettes">
         <ColorPalettes @palettes={{this.palettes}} />
       </div>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

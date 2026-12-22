@@ -1,10 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminBackupsFiles from "discourse/admin/components/admin-backups-files";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 const TAB_URL = "/admin/features/advanced/backups";
 
@@ -23,7 +23,6 @@ export default class AdminFeatureBackupsFiles extends Component {
     this.adminBackups.subscribe(() =>
       this.router.transitionTo(`${TAB_URL}/logs`)
     );
-    this.#load();
   }
 
   willDestroy() {
@@ -31,19 +30,15 @@ export default class AdminFeatureBackupsFiles extends Component {
     this.adminBackups.unsubscribe();
   }
 
-  async #load() {
-    try {
-      await this.adminBackups.loadStatus();
-    } catch (error) {
-      popupAjaxError(error);
-      return;
-    }
+  @action
+  async load() {
+    await this.adminBackups.loadStatus();
     await this.adminBackups.refreshBackups();
     this.loaded = true;
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       {{! Today's page scopes the list's styles to this class }}
       <div class="admin-backups">
         <PluginOutlet
@@ -58,6 +53,6 @@ export default class AdminFeatureBackupsFiles extends Component {
           @restoreSettingsUrl="/admin/features/advanced/backups/settings"
         />
       </div>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

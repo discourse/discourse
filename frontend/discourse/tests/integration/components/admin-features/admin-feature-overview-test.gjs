@@ -5,7 +5,6 @@ import { setPrefix } from "discourse/lib/get-url";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { i18n } from "discourse-i18n";
 
 const URL = "/admin/feature-summaries/backups.json";
 
@@ -187,14 +186,12 @@ module("Integration | Component | AdminFeatureOverview", function (hooks) {
       <template><AdminFeatureOverview @feature="backups" /></template>
     );
 
-    assert
-      .dom(".admin-feature-overview__error")
-      .includesText(i18n("admin.new_navigation.overview.load_error"));
+    assert.dom(".admin-load-error").exists();
 
     fail = false;
-    await click(".admin-feature-overview__retry");
+    await click(".admin-load-error .btn-primary");
 
-    assert.dom(".admin-feature-overview__error").doesNotExist();
+    assert.dom(".admin-load-error").doesNotExist();
     assert.dom(".admin-feature-overview__status").exists();
   });
 });

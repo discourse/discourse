@@ -2,11 +2,10 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import TagGroupsForm from "discourse/components/tag-groups-form";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
@@ -23,21 +22,13 @@ export default class AdminFeatureTagGroups extends Component {
   @tracked tagGroups = null;
   @tracked selected = null;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
   get isNew() {
     return this.selected?.isNew;
   }
 
+  @action
   async load() {
-    try {
-      this.tagGroups = (await this.store.findAll("tagGroup")).content;
-    } catch (error) {
-      popupAjaxError(error);
-    }
+    this.tagGroups = (await this.store.findAll("tagGroup")).content;
   }
 
   @action
@@ -82,7 +73,7 @@ export default class AdminFeatureTagGroups extends Component {
     {{/if}}
     <div class="admin-feature-tag-groups">
       {{#if this.siteSettings.tagging_enabled}}
-        <DConditionalLoadingSpinner @condition={{eq this.tagGroups null}}>
+        <AdminLoadedContent @load={{this.load}} @loaded={{this.tagGroups}}>
           <div class="tag-groups-container">
             {{#if this.tagGroups.length}}
               <div class="tag-groups-sidebar content-list">
@@ -128,7 +119,7 @@ export default class AdminFeatureTagGroups extends Component {
               </div>
             {{/if}}
           </div>
-        </DConditionalLoadingSpinner>
+        </AdminLoadedContent>
       {{else}}
         <div class="alert info">{{i18n "tagging.groups.disabled"}}</div>
       {{/if}}

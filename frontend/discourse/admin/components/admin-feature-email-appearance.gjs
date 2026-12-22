@@ -3,10 +3,9 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminEmailStyleForm from "discourse/admin/components/admin-email-style-form";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { confirmLeavingUnsavedEmailStyle } from "discourse/admin/lib/email-style-unsaved-changes";
 import DSegmentedControl from "discourse/components/d-segmented-control";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import { i18n } from "discourse-i18n";
 
 const FIELDS = ["html", "css"];
@@ -38,7 +37,6 @@ export default class AdminFeatureEmailAppearance extends Component {
   constructor() {
     super(...arguments);
     this.router.on("routeWillChange", this, this.#guardUnsavedChanges);
-    this.#load();
   }
 
   willDestroy() {
@@ -63,14 +61,11 @@ export default class AdminFeatureEmailAppearance extends Component {
     this.args.onChangeQueryParams?.({ field: field === "html" ? null : field });
   }
 
-  async #load() {
-    try {
-      const styles = await this.store.find("email-style");
-      if (!this.isDestroying) {
-        this.styles = styles;
-      }
-    } catch (error) {
-      popupAjaxError(error);
+  @action
+  async load() {
+    const styles = await this.store.find("email-style");
+    if (!this.isDestroying) {
+      this.styles = styles;
     }
   }
 
@@ -89,7 +84,7 @@ export default class AdminFeatureEmailAppearance extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.styles}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.styles}}>
       <DSegmentedControl
         class="admin-email-appearance__fields"
         @items={{this.fields}}
@@ -101,6 +96,6 @@ export default class AdminFeatureEmailAppearance extends Component {
         @fieldName={{this.fieldName}}
         @styles={{this.styles}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

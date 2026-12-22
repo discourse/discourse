@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import ApiKeysList from "discourse/admin/components/admin-config-areas/api-keys-list";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import {
   activeApiKeyOrder,
   apiKeyListParams,
@@ -11,7 +12,6 @@ import {
 } from "discourse/admin/lib/api-keys-list";
 import normalizeApiKeyFilters from "discourse/admin/lib/normalize-api-key-filters";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
@@ -43,11 +43,6 @@ export default class AdminFeatureApiKeys extends Component {
     this.order = queryParams.order ?? null;
     this.asc = queryParams.asc ?? null;
     this.filters = normalizeApiKeyFilters(queryParams);
-    this.load();
-  }
-
-  get loading() {
-    return this.apiKeys === null;
   }
 
   get activeOrder() {
@@ -65,14 +60,19 @@ export default class AdminFeatureApiKeys extends Component {
   @action
   async load() {
     const sequence = ++this.#sequence;
+    const apiKeys = await this.store.findAll(
+      "api-key",
+      apiKeyListParams({ order: this.order, asc: this.asc, ...this.filters })
+    );
+    if (sequence === this.#sequence) {
+      this.apiKeys = apiKeys;
+    }
+  }
+
+  @action
+  async refresh() {
     try {
-      const apiKeys = await this.store.findAll(
-        "api-key",
-        apiKeyListParams({ order: this.order, asc: this.asc, ...this.filters })
-      );
-      if (sequence === this.#sequence) {
-        this.apiKeys = apiKeys;
-      }
+      await this.load();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -93,14 +93,14 @@ export default class AdminFeatureApiKeys extends Component {
     this.order = order;
     this.asc = asc;
     this.args.onChangeQueryParams?.({ order, asc });
-    this.load();
+    this.refresh();
   }
 
   @action
   showAll() {
     this.filters = normalizeApiKeyFilters({});
     this.args.onChangeQueryParams?.(CLEARED_FILTERS);
-    this.load();
+    this.refresh();
   }
 
   <template>
@@ -117,18 +117,18 @@ export default class AdminFeatureApiKeys extends Component {
         />
       </:actions>
     </DPageSubheader>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.apiKeys}}>
       <ApiKeysList
         @apiKeys={{this.apiKeys}}
         @asc={{this.isAscending}}
         @filters={{this.filters}}
         @loadMore={{this.loadMore}}
         @newKeyRoute="adminApiKeyNew"
-        @onRevoked={{this.load}}
+        @onRevoked={{this.refresh}}
         @onShowAll={{this.showAll}}
         @onSort={{this.updateSort}}
         @order={{this.activeOrder}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

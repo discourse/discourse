@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminMcp from "discourse/admin/components/admin-mcp";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Each tab loads what today's route loads and renders today's MCP section.
 const PAGES = {
@@ -26,28 +26,16 @@ export default class AdminFeatureMcp extends Component {
 
   page = PAGES[this.args.tab.id];
 
-  constructor() {
-    super(...arguments);
-    this.#load();
-  }
-
-  get loading() {
-    return this.model === null;
-  }
-
-  async #load() {
-    try {
-      this.model = await ajax(this.page.url);
-    } catch (error) {
-      popupAjaxError(error);
-    }
+  @action
+  async load() {
+    this.model = await ajax(this.page.url);
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.model}}>
       <div class="admin-mcp">
         <AdminMcp @model={{this.model}} @section={{this.page.section}} />
       </div>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

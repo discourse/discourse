@@ -1,10 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminBackupsActions from "discourse/admin/components/admin-backups-actions";
 import AdminBackupsLogs from "discourse/admin/components/admin-backups-logs";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
 const LOGS_TAB = "/admin/features/advanced/backups/logs";
@@ -23,7 +23,6 @@ export default class AdminFeatureBackupsLogs extends Component {
   constructor() {
     super(...arguments);
     this.adminBackups.subscribe(() => this.router.transitionTo(LOGS_TAB));
-    this.#load();
   }
 
   willDestroy() {
@@ -31,19 +30,15 @@ export default class AdminFeatureBackupsLogs extends Component {
     this.adminBackups.unsubscribe();
   }
 
-  async #load() {
-    try {
-      await this.adminBackups.loadStatus();
-    } catch (error) {
-      popupAjaxError(error);
-      return;
-    }
+  @action
+  async load() {
+    await this.adminBackups.loadStatus();
     await this.adminBackups.preloadLogs();
     this.loaded = true;
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       {{#if this.siteSettings.enable_backups}}
         <DPageSubheader>
           <:actions as |actions|>
@@ -58,6 +53,6 @@ export default class AdminFeatureBackupsLogs extends Component {
         @logs={{this.adminBackups.logs}}
         @status={{this.adminBackups.status}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

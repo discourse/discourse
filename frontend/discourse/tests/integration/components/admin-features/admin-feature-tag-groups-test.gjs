@@ -34,6 +34,13 @@ module("Integration | Component | AdminFeatureTagGroups", function (hooks) {
       .hasText(i18n("tagging.groups.new_title"));
   });
 
+  test("says so when tag groups can't load", async function (assert) {
+    pretender.get("/tag_groups", () => response(500, {}));
+    await render(<template><AdminFeatureTagGroups /></template>);
+
+    assert.dom(".admin-load-error").exists();
+  });
+
   test("without tag groups, says what they are for", async function (assert) {
     pretender.get("/tag_groups", () => response({ tag_groups: [] }));
     await render(<template><AdminFeatureTagGroups /></template>);

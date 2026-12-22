@@ -8253,9 +8253,10 @@ en:
           support: "Support"
           support_hosted: "Get help from the Discourse team"
           support_community: "Ask the Discourse community on Meta"
-        overview:
-          load_error: "This overview couldn't load."
+        load_error:
+          title: "This page couldn't load"
           retry: "Try again"
+        overview:
           copy: "Copy"
           setup: "Setup checklist"
           activity: "Recent activity"

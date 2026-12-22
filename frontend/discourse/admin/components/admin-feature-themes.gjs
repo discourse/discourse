@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import Themes from "discourse/admin/components/admin-config-areas/themes";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { loadConfigThemes } from "discourse/admin/lib/config-themes";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 /**
  * Themes & components › Themes in its feature tab: today's themes page. A
@@ -13,29 +13,21 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 export default class AdminFeatureThemes extends Component {
   @tracked themes = null;
 
-  constructor() {
-    super(...arguments);
-    this.#load();
-  }
-
-  async #load() {
-    try {
-      const themes = await loadConfigThemes();
-      if (!this.isDestroying) {
-        this.themes = themes;
-      }
-    } catch (error) {
-      popupAjaxError(error);
+  @action
+  async load() {
+    const themes = await loadConfigThemes();
+    if (!this.isDestroying) {
+      this.themes = themes;
     }
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.themes}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.themes}}>
       <Themes
         @repoName={{@queryParams.repoName}}
         @repoUrl={{@queryParams.repoUrl}}
         @themes={{this.themes}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

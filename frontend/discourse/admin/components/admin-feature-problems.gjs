@@ -2,12 +2,11 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DashboardSiteAdvice from "discourse/admin/components/dashboard/site-advice";
 import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import { ajax } from "discourse/lib/ajax";
-import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
-import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 
 /**
  * Problem checks › Problems in its feature tab: what needs attention now,
@@ -15,23 +14,11 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
  */
 export default class AdminFeatureProblems extends Component {
   @tracked problems = null;
-  @tracked loadError = null;
-
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
 
   @action
   async load() {
-    try {
-      const { problems } = await AdminDashboard.fetchProblems();
-      this.problems = problems ?? [];
-      this.loadError = null;
-    } catch (error) {
-      this.problems ??= [];
-      this.loadError = extractError(error);
-    }
+    const { problems } = await AdminDashboard.fetchProblems();
+    this.problems = problems ?? [];
   }
 
   @action
@@ -47,34 +34,24 @@ export default class AdminFeatureProblems extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{eq this.problems null}}>
-      {{#if this.loadError}}
-        <div
-          class="alert alert-error admin-feature-problems__error"
-          role="alert"
-        >
-          {{this.loadError}}
-        </div>
-      {{/if}}
+    <AdminLoadedContent
+      @load={{this.load}}
+      @loaded={{this.problems}}
+      as |reload|
+    >
       {{#if this.problems.length}}
         <DashboardSiteAdvice
           @onIgnore={{this.ignore}}
-          @onRefresh={{this.load}}
+          @onRefresh={{reload}}
           @problems={{this.problems}}
-        />
-      {{else if this.loadError}}
-        <DButton
-          class="btn-default btn-small admin-feature-problems__retry"
-          @action={{this.load}}
-          @label="admin.dashboard.refresh_problems"
         />
       {{else}}
         <AdminConfigAreaEmptyList
-          @ctaAction={{this.load}}
+          @ctaAction={{reload}}
           @ctaLabel="admin.dashboard.refresh_problems"
           @emptyLabel="admin.new_navigation.problems.empty"
         />
       {{/if}}
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

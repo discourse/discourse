@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import DiscourseIdAdmin from "discourse/admin/components/admin-config-areas/discourse-id";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 /**
  * Login & authentication › Discourse ID in its feature tab: loads what today's
@@ -11,30 +11,17 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
  */
 export default class AdminFeatureDiscourseId extends Component {
   @tracked config = null;
-  @tracked loading = true;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
+  @action
   async load() {
-    try {
-      this.config = await ajax(
-        "/admin/config/login-and-authentication/discourse-id"
-      );
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.loading = false;
-    }
+    this.config = await ajax(
+      "/admin/config/login-and-authentication/discourse-id"
+    );
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
-      {{#if this.config}}
-        <DiscourseIdAdmin @model={{this.config}} />
-      {{/if}}
-    </DConditionalLoadingSpinner>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.config}}>
+      <DiscourseIdAdmin @model={{this.config}} />
+    </AdminLoadedContent>
   </template>
 }

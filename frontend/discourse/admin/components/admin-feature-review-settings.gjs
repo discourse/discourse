@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 
 /**
  * Today's review priorities form (/review/settings) in the Moderation ›
@@ -19,26 +19,14 @@ export default class AdminFeatureReviewSettings extends Component {
     "component:reviewable/settings"
   );
 
-  constructor() {
-    super(...arguments);
-    this.#load();
-  }
-
-  get loading() {
-    return this.settings === null;
-  }
-
-  async #load() {
-    try {
-      this.settings = await this.store.find("reviewable-settings");
-    } catch (error) {
-      popupAjaxError(error);
-    }
+  @action
+  async load() {
+    this.settings = await this.store.find("reviewable-settings");
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.settings}}>
       <this.ReviewableSettings @settings={{this.settings}} />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

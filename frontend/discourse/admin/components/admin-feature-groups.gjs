@@ -4,12 +4,12 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import AdminList from "discourse/admin/components/admin-list";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { applyQueryParams } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTableHeaderToggle from "discourse/ui-kit/d-table-header-toggle";
@@ -79,11 +79,6 @@ export default class AdminFeatureGroups extends Component {
 
   #sequence = 0;
 
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
-
   get typeOptions() {
     return [
       { value: ALL_TYPES, label: i18n("groups.index.all") },
@@ -103,6 +98,7 @@ export default class AdminFeatureGroups extends Component {
     return this.asc === true || this.asc === "true";
   }
 
+  @action
   async load() {
     const sequence = ++this.#sequence;
     const { username } = this.args.queryParams ?? {};
@@ -118,12 +114,18 @@ export default class AdminFeatureGroups extends Component {
       if (sequence === this.#sequence) {
         this.groups = groups;
       }
-    } catch (error) {
-      popupAjaxError(error);
     } finally {
       if (sequence === this.#sequence) {
         this.loading = false;
       }
+    }
+  }
+
+  async refresh() {
+    try {
+      await this.load();
+    } catch (error) {
+      popupAjaxError(error);
     }
   }
 
@@ -167,7 +169,7 @@ export default class AdminFeatureGroups extends Component {
     this.filter = "";
     this.type = null;
     this.args.onChangeQueryParams?.({ filter: null, type: null });
-    this.load();
+    this.refresh();
   }
 
   @action
@@ -182,19 +184,19 @@ export default class AdminFeatureGroups extends Component {
     this.order = field;
     this.asc = asc ? "true" : null;
     this.args.onChangeQueryParams?.({ order: this.order, asc: this.asc });
-    this.load();
+    this.refresh();
   }
 
   #changeFilter(filter) {
     this.filter = filter;
     this.args.onChangeQueryParams?.({ filter: filter || null });
-    this.load();
+    this.refresh();
   }
 
   #setType(type) {
     this.type = type;
     this.args.onChangeQueryParams?.({ type });
-    this.load();
+    this.refresh();
   }
 
   <template>
@@ -210,7 +212,7 @@ export default class AdminFeatureGroups extends Component {
         </:actions>
       </DPageSubheader>
     {{/if}}
-    <DConditionalLoadingSpinner @condition={{eq this.groups null}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.groups}}>
       <DFilterControls
         @array={{this.groups.content}}
         @dropdownOptions={{this.typeOptions}}
@@ -313,6 +315,6 @@ export default class AdminFeatureGroups extends Component {
           {{i18n "groups.index.empty"}}
         </p>
       {{/if}}
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

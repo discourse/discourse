@@ -3,9 +3,8 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminEmailTemplatesList from "discourse/admin/components/admin-email-templates-list";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 /**
  * Today's email templates list (/admin/email/templates) in the Templates
@@ -23,11 +22,6 @@ export default class AdminFeatureEmailTemplates extends Component {
     super(...arguments);
     this.showOverriddenOnly =
       this.router.currentRoute?.queryParams?.overridden === "true";
-    this.#load();
-  }
-
-  get loading() {
-    return this.templates === null;
   }
 
   @action
@@ -40,21 +34,18 @@ export default class AdminFeatureEmailTemplates extends Component {
     );
   }
 
-  async #load() {
-    try {
-      this.templates = await this.store.findAll("email-template");
-    } catch (error) {
-      popupAjaxError(error);
-    }
+  @action
+  async load() {
+    this.templates = await this.store.findAll("email-template");
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{this.loading}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.templates}}>
       <AdminEmailTemplatesList
         @onToggleOverridden={{this.toggleOverridden}}
         @showOverriddenOnly={{this.showOverriddenOnly}}
         @templates={{this.templates}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

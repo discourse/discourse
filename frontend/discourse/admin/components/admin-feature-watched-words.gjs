@@ -2,11 +2,10 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
 import WatchedWord from "discourse/admin/models/watched-word";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import { i18n } from "discourse-i18n";
 
@@ -23,7 +22,6 @@ export default class AdminFeatureWatchedWords extends Component {
   constructor() {
     super(...arguments);
     this.adminWatchedWords.subscribe();
-    this.load();
   }
 
   get state() {
@@ -40,18 +38,15 @@ export default class AdminFeatureWatchedWords extends Component {
     );
   }
 
+  @action
   async load() {
-    try {
-      const words = await WatchedWord.findAll();
-      if (!this.isDestroying) {
-        // The tabs share the state, so it changes once loaded rather than
-        // while the previous tab still renders it.
-        this.state.filter = this.args.queryParams?.filter ?? "";
-        this.state.setWords(words);
-        this.loaded = true;
-      }
-    } catch (error) {
-      popupAjaxError(error);
+    const words = await WatchedWord.findAll();
+    if (!this.isDestroying) {
+      // The tabs share the state, so it changes once loaded rather than
+      // while the previous tab still renders it.
+      this.state.filter = this.args.queryParams?.filter ?? "";
+      this.state.setWords(words);
+      this.loaded = true;
     }
   }
 
@@ -72,7 +67,7 @@ export default class AdminFeatureWatchedWords extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       <div class="admin-controls">
         <div class="controls">
           <DFilterInput
@@ -93,6 +88,6 @@ export default class AdminFeatureWatchedWords extends Component {
           @state={{this.state}}
         />
       </div>
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }
