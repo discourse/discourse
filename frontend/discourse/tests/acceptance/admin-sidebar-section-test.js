@@ -151,6 +151,23 @@ acceptance("Admin Sidebar - Sections", function (needs) {
       .exists("the admin plugin route is added to the plugins section");
   });
 
+  // parity: sidebar.plugins.disabled
+  test("a plugin that is off has no link", async function (assert) {
+    PreloadStore.get("visiblePlugins").find(
+      (plugin) => plugin.name === "monkey_plugin"
+    ).enabled = false;
+
+    await visit("/admin");
+    await click(".sidebar-toggle-all-sections");
+
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_plugin_apple']")
+      .exists();
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_plugin_monkey']")
+      .doesNotExist();
+  });
+
   // parity: sidebar.plugins.links-sorted
   test("plugin links are listed in alphabetical order with Discourse prefix stripped", async function (assert) {
     await visit("/admin");
