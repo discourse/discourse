@@ -1228,6 +1228,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: post.last_editor_id,
             hashtag_user_ids: [post.user_id, post.last_editor_id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -1243,6 +1244,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: user_editor.id,
             hashtag_user_ids: [post.user_id, user_editor.id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )

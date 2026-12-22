@@ -52,6 +52,27 @@ class HashtagAutocompleteService
     data_sources.find { |ds| ds.type == type }.try(:ref_for, record_id).presence
   end
 
+  def self.visible_ids_for_audience(ids_by_type:, audience:)
+    return {} if ids_by_type.blank?
+
+    if audience.anonymous?
+      found = new(Guardian.new).find_by_ids(ids_by_type)
+      return found.transform_values { |items| items.map { |item| item[:id] }.to_set }
+    end
+
+    data_source_types.each_with_object({}) do |type, hash|
+      ids = ids_by_type[type]
+      next if ids.blank?
+
+      data_source = data_source_from_type(type)
+      next if !data_source.respond_to?(:visible_ids_for_group_sets)
+
+      visible_ids =
+        data_source.visible_ids_for_group_sets(ids:, group_id_sets: audience.group_id_sets)
+      hash[type] = visible_ids.to_set if visible_ids.present?
+    end
+  end
+
   def self.find_priorities_for_context(context)
     contextual_type_priorities.select { |ctp| ctp[:context] == context }
   end
