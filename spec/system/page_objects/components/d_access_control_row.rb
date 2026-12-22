@@ -36,7 +36,11 @@ module PageObjects
       end
 
       def select_permission(permission)
-        open_permission_menu.option(permission_option_selector(permission)).click
+        menu = open_permission_menu
+        menu.option(permission_option_selector(permission)).click
+        # The menu hands focus back to its trigger only when it is removed, a frame after the
+        # click. Keys typed elsewhere before then would land on the trigger.
+        menu.wait_until_closed
       end
 
       private
