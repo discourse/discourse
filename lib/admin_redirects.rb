@@ -103,7 +103,7 @@ module AdminRedirects
   end
 
   def self.substitute(value, params)
-    params.reduce(value) { |result, (name, actual)| result.gsub(":#{name}", actual) }
+    params.reduce(value) { |result, (name, actual)| result.gsub(":#{name}") { actual } }
   end
 
   ALL_SETTINGS = "/admin/all-settings"

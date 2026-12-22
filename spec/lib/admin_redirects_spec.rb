@@ -44,6 +44,12 @@ RSpec.describe AdminRedirects do
     )
   end
 
+  it "keeps backslashes in the old path's segments as they are" do
+    expect(described_class.target_for('/admin/site_settings/category/a\\0b')).to eq(
+      "/admin/all-settings?#{Rack::Utils.build_query(filter: 'category:a\\0b')}",
+    )
+  end
+
   it "prefers an exact entry and lets the visited query win over the target's" do
     expect(described_class.target_for("/admin/site_settings/category/all_results")).to eq(
       "/admin/all-settings",
