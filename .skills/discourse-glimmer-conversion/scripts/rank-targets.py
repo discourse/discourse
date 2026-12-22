@@ -25,7 +25,6 @@ ROOTS = ["frontend/discourse", "plugins"]
 BLOCKED = {
     "frontend/discourse/app/components/discourse-root.js": "root element owning event dispatch; glimmerified once and reverted (27408c7e14b)",
     "frontend/discourse/app/components/avatar-uploader.gjs": "writes uploadedAvatarId/uploadedAvatarTemplate back into callers, three external plugins included; needs @done(upload) and coordinated external updates",
-    "frontend/discourse/app/components/second-factor-form.gjs": "secondFactorMethod/Token flow back through four callers, one via LoginModal -> LocalLoginForm; needs callbacks threaded through",
     "plugins/styleguide/assets/javascripts/discourse/components/styleguide-markdown.js": "cooks its own rendered block via innerHTML; needs a markdown arg instead",
     "plugins/chat/assets/javascripts/discourse/components/chat-to-topic-selector.gjs": "topicTitle/categoryId/tags/selection flow back to the archive-channel modal by two-way binding; needs callbacks there",
     "frontend/discourse/app/components/user-fields/base.js": "the subclasses bind `<Input @value={{this.value}}>` to the caller's value; the hierarchy needs a callback redesign across signup and preferences",

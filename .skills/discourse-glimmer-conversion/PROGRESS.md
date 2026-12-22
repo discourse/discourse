@@ -257,6 +257,8 @@
 - [#48267](https://github.com/discourse/discourse/pull/48267)
   - anonymous-topic-footer-buttons
   - topic-footer-buttons
+- [#48312](https://github.com/discourse/discourse/pull/48312)
+  - second-factor-form
 
 ## Plugins, themes and tools outside core
 
@@ -318,11 +320,11 @@
   - search-advanced-options
 - [discourse/discourse-group-tracker#121](https://github.com/discourse/discourse-group-tracker/pull/121) ☑️
   - composer-body
-- [discourse/discourse-needs-love#62](https://github.com/discourse/discourse-needs-love/pull/62)
+- [discourse/discourse-needs-love#62](https://github.com/discourse/discourse-needs-love/pull/62) ☑️
   - topic-footer-buttons
-- [discourse/discourse-code-review#281](https://github.com/discourse/discourse-code-review/pull/281)
+- [discourse/discourse-code-review#281](https://github.com/discourse/discourse-code-review/pull/281) ☑️
   - topic-footer-buttons
-- [discourse/discourse-topic-group-button-component#50](https://github.com/discourse/discourse-topic-group-button-component/pull/50)
+- [discourse/discourse-topic-group-button-component#50](https://github.com/discourse/discourse-topic-group-button-component/pull/50) ☑️
   - topic-footer-buttons
 
 ## Third-party repos
@@ -345,7 +347,7 @@
   - composer-title
 - [paviliondev/discourse-custom-wizard#347](https://github.com/paviliondev/discourse-custom-wizard/pull/347) ☑️
   - ui-kit/d-date-input
-- [merefield/discourse-locations#194](https://github.com/merefield/discourse-locations/pull/194)
+- [merefield/discourse-locations#194](https://github.com/merefield/discourse-locations/pull/194) ☑️
   - composer-body
 - [paviliondev/discourse-ratings#87](https://github.com/paviliondev/discourse-ratings/pull/87) ☑️
   - composer-body
