@@ -5744,7 +5744,6 @@ mcp:
     default: true
     area: "mcp"
     admin_tab: mcp-server/settings
-    admin_level: common
     depends_on:
       - mcp_oauth_client_id_metadata_policy
     depends_on_values:

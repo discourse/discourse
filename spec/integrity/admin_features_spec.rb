@@ -246,6 +246,32 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(problems + twice).to eq([])
   end
 
+  # An `inline` dependent shows only under the setting it depends on, so it has
+  # to be on that setting's tab, at its level.
+  it "keeps inline dependent settings with the setting they show under" do
+    dependents = {}
+    places = {}
+    settings_files.each do |file, settings_tab|
+      YAML
+        .safe_load_file(file, aliases: true)
+        .values
+        .flat_map { _1.is_a?(Hash) ? _1.to_a : [] }
+        .each do |name, opts|
+          opts = {} if !opts.is_a?(Hash)
+          level = opts["admin_level"] || (settings_tab ? "common" : "advanced")
+          places[name] = [opts["admin_tab"] || settings_tab, level]
+          dependents[name] = opts["depends_on"] if opts["dependent_setting_display"] == "inline"
+        end
+    end
+
+    apart =
+      dependents.filter_map do |name, parents|
+        name if places.values_at(*parents).exclude?(places[name])
+      end
+
+    expect(apart).to eq([])
+  end
+
   def config_area_hidden_settings
     Admin::Config::SiteSettingsController::ADMIN_CONFIG_AREA_ALLOWLISTED_HIDDEN_SETTINGS.map(&:to_s)
   end

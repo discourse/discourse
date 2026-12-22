@@ -59,7 +59,8 @@ function toWire(setting, value) {
  * A simple form for site settings: the settings in titled cards. Edits go
  * through the same change tracker as every settings list, so the "Save N
  * changes" bar, confirmations and backfill prompts apply. A `hidden`
- * dependent setting shows once its parents' unsaved values allow it.
+ * dependent setting shows once its parents' unsaved values allow it, and an
+ * `inline` one follows the setting it depends on, as in the settings list.
  *
  * A group can render its own fields (`component`, given `@form`, the form's
  * `@data`, its `@settings` and `@field`), named after their settings; it
@@ -121,10 +122,21 @@ export default class AdminSettingsForm extends Component {
     const byName = new Map(this.settings.map((s) => [s.setting, s]));
     const pick = (names) =>
       names.filter((name) => byName.has(name)).map((name) => byName.get(name));
-    const grouped = this.groups.map((group) => ({
-      ...group,
-      settings: pick(group.settings),
-    }));
+    const inlineDependents = ({ setting: parent }) =>
+      this.settings.filter(
+        (s) =>
+          s.dependent_setting_display === "inline" &&
+          s.depends_on?.includes(parent)
+      );
+    const grouped = this.groups.map((group) => {
+      const settings = pick(group.settings);
+      return {
+        ...group,
+        settings: group.component
+          ? settings
+          : [...new Set(settings.flatMap((s) => [s, ...inlineDependents(s)]))],
+      };
+    });
     const placed = new Set(grouped.flatMap((g) => g.settings));
     const rest = pick(this.args.names).filter((s) => !placed.has(s));
     return [...grouped, { settings: rest }].filter((g) => g.settings.length);

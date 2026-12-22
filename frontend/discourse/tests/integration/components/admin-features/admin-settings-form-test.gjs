@@ -377,6 +377,58 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert.dom("[data-name='content_localization_supported_locales']").exists();
   });
 
+  test("an inline dependent follows its parent, in the parent's card", async function (assert) {
+    stubSiteSettings([
+      {
+        setting: "default_homepage",
+        type: "enum",
+        value: "latest",
+        valid_values: [
+          { name: "Latest", value: "latest" },
+          { name: "Chat", value: "chat" },
+        ],
+      },
+      { setting: "short_title", type: "string", value: "" },
+      {
+        setting: "homepage_channel",
+        type: "string",
+        value: "",
+        depends_on: ["default_homepage"],
+        depends_on_values: { default_homepage: ["chat"] },
+        depends_behavior: "hidden",
+        dependent_setting_display: "inline",
+      },
+    ]);
+    this.names = ["default_homepage", "short_title", "homepage_channel"];
+    this.groups = [
+      {
+        id: "general",
+        heading: "admin.config_areas.about.general_settings",
+        settings: ["default_homepage", "short_title"],
+      },
+    ];
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+    const fields = () =>
+      [...document.querySelectorAll("[data-group='general'] [data-name]")].map(
+        (field) => field.dataset.name
+      );
+
+    assert.dom(".admin-settings-form__card").exists({ count: 1 });
+    assert.deepEqual(fields(), ["default_homepage", "short_title"]);
+
+    await select("[data-name='default_homepage'] select", "chat");
+
+    assert.deepEqual(fields(), [
+      "default_homepage",
+      "homepage_channel",
+      "short_title",
+    ]);
+  });
+
   test("a changed setting links to its history", async function (assert) {
     stubSiteSettings([{ ...SETTINGS[0], has_history: true }, SETTINGS[1]]);
 
