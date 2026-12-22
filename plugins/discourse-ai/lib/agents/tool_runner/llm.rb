@@ -4,15 +4,24 @@ module DiscourseAi
   module Agents
     class ToolRunner
       module Llm
-        def attach_truncate(mini_racer_context)
-          mini_racer_context.attach(
+        # About 250k tokens, which takes the slowest tokenizer about a second.
+        MAX_TRUNCATE_INPUT_CHARS = 1_000_000
+
+        def attach_truncate(host_functions)
+          host_functions.attach(
             "_llm_truncate",
             ->(text, length) do
+              text = text.to_s
+              if text.length > MAX_TRUNCATE_INPUT_CHARS
+                raise QuickRacer::ScriptError,
+                      "llm.truncate accepts at most #{MAX_TRUNCATE_INPUT_CHARS} characters"
+              end
               @llm.tokenizer.truncate(text, length, strict: SiteSetting.ai_strict_token_counting)
             end,
+            max_calls: 500,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_llm_generate",
             ->(prompt, options) do
               in_attached_function do
@@ -22,7 +31,7 @@ module DiscourseAi
                 response_format = { "type" => "json_object" } if options["json"]
 
                 if response_format && !response_format.is_a?(Hash)
-                  raise ::Discourse::InvalidParameters.new("response_format must be a hash")
+                  raise QuickRacer::ScriptError.new("response_format must be a hash")
                 end
                 response =
                   @llm.generate(
@@ -53,13 +62,13 @@ module DiscourseAi
           elsif prompt.is_a?(Hash)
             messages = prompt["messages"]
             if messages.blank? || !messages.is_a?(Array)
-              raise ::Discourse::InvalidParameters.new("Prompt must have messages")
+              raise QuickRacer::ScriptError.new("Prompt must have messages")
             end
             messages.each(&:symbolize_keys!)
             messages.each { |message| message[:type] = message[:type].to_sym }
             DiscourseAi::Completions::Prompt.new(messages: prompt["messages"])
           else
-            raise ::Discourse::InvalidParameters.new("Prompt must be a string or a hash")
+            raise QuickRacer::ScriptError.new("Prompt must be a string or a hash")
           end
         end
 
