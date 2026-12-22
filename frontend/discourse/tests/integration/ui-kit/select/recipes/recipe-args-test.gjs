@@ -21,6 +21,8 @@ import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group"
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
+import DSelectTopic from "discourse/ui-kit/select/recipes/topics/d-select-topic";
+import DSelectTopicList from "discourse/ui-kit/select/recipes/topics/d-select-topic-list";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 
 const IDENTIFIER = "recipe-args";
@@ -96,6 +98,18 @@ const RECIPES = [
     name: "DSelectTagGroup",
     component: DSelectTagGroup,
     values: () => ["Languages", "Frameworks"],
+  },
+  {
+    name: "DSelectTopic",
+    component: DSelectTopic,
+    values: () => [11, 12],
+  },
+  {
+    name: "DSelectTopicList",
+    component: DSelectTopicList,
+    field: false,
+    list: true,
+    values: () => [11, 12],
   },
   {
     name: "DSelectUser",
@@ -321,6 +335,13 @@ module(
       pretender.get("/tag_groups/filter/search", () =>
         response({ results: [{ id: 8, name: "Editors" }] })
       );
+      pretender.get("/search/query", () =>
+        response({
+          topics: [{ id: 13, title: "Evening rides" }],
+          posts: [{ id: 130, topic_id: 13 }],
+        })
+      );
+      pretender.get("/topics/lookup.json", () => response({ topics: [] }));
     });
 
     test("every form field argument has a probe", function (assert) {
