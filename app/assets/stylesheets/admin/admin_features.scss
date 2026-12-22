@@ -533,7 +533,14 @@
   }
 
   &__badge-toggle {
+    min-width: 0;
     padding: var(--space-1);
+
+    .user-badge {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 
   &__results {
