@@ -483,13 +483,7 @@ class TopicsController < ApplicationController
           )
         end
 
-<<<<<<< refs/backport/target
-        changes.delete(:tags) if PostRevisor.tag_change_noop?(topic, incoming)
-=======
-        if !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, incoming, guardian:)
-          changes.delete(:tags)
-        end
->>>>>>> refs/backport/source
+        changes.delete(:tags) if PostRevisor.tag_change_noop?(topic, incoming, guardian:)
 
         # resolve to name strings before passing to PostRevisor
         changes[:tags] = resolve_tag_names(topic) if changes.has_key?(:tags)
