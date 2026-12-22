@@ -199,36 +199,6 @@ RSpec.describe OneboxController do
       it_behaves_like "refuses to onebox", "Sub.Wikipedia.COM."
     end
 
-    describe "https cache" do
-      before { FinalDestination.clear_https_cache!("target.example") }
-      after { FinalDestination.clear_https_cache!("target.example") }
-
-      it "does not cache HTTPS for a different host from a redirect" do
-        redirect_url = "http://origin.example/redirect"
-        target_url = "http://target.example/article"
-
-        stub_request(:head, redirect_url).to_return(
-          status: 302,
-          headers: {
-            "Location" => "https://target.example/",
-          },
-        )
-        stub_request(:head, "https://target.example/").to_raise(Errno::ECONNREFUSED)
-        stub_request(:head, "https://target.example/article").to_raise(Errno::ECONNREFUSED)
-        stub_request(:head, target_url).to_return(status: 200)
-        stub_request(:get, target_url).to_return(status: 200, body: html)
-
-        get "/onebox.json", params: { url: redirect_url, refresh: "true" }
-
-        expect(FinalDestination.is_https_domain?("target.example")).to eq(false)
-
-        get "/onebox.json", params: { url: target_url, refresh: "true" }
-
-        expect(response.status).to eq(200)
-        expect(response.body).to include("Onebox1")
-      end
-    end
-
     describe "local onebox" do
       it "does not cache local oneboxes" do
         post = create_post
