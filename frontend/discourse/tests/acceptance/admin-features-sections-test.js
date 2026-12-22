@@ -188,7 +188,7 @@ acceptance("Admin - features: sections and cards", function (needs) {
       .dom(
         ".admin-feature-card.--shortcut[data-feature-id='translation'] .admin-feature-card__link"
       )
-      .hasAttribute("href", adminFeatureUrl("localization", "ai-translation"));
+      .hasAttribute("href", adminFeatureUrl("localization", "languages"));
   });
 
   test("a shortcut's own URL goes where its tile does", async function (assert) {

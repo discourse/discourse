@@ -71,6 +71,27 @@ function withModeratorShortcuts(sections) {
   );
 }
 
+// A plugin that is off has no pages, so a shortcut to one of its features or
+// tabs has nothing to open.
+function withoutDeadShortcuts(sections) {
+  const features = new Map(
+    sections
+      .flatMap((section) => section.items)
+      .filter((item) => !item.shortcut)
+      .map((item) => [item.id, item])
+  );
+  const opens = ({ canonicalItem, canonicalTab }) => {
+    const feature = features.get(canonicalItem);
+    return canonicalTab
+      ? feature?.tabs.some((tab) => tab.id === canonicalTab)
+      : Boolean(feature);
+  };
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.shortcut || opens(item)),
+  }));
+}
+
 // Tabs that exist only while a setting is on (`requires_setting`), like
 // today's sidebar links, or for what the current user is offered
 // (`requires_user`), like today's buttons.
@@ -151,7 +172,7 @@ export function adminIaSections() {
       items: items.map((item) => localizeAdminIaItem(item, sectionName)),
     };
   });
-  return withModeratorShortcuts(sections);
+  return withModeratorShortcuts(withoutDeadShortcuts(sections));
 }
 
 // What a staff member can use: admins see everything; moderators see only the

@@ -520,6 +520,30 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       ["settings"]
     );
   });
+
+  test("shortcuts to a feature or tab that isn't there are left out", function (assert) {
+    const shortcut = (id, target) =>
+      addAdminFeature({
+        section: "ai",
+        item: {
+          id,
+          icon: "link",
+          shortcut: true,
+          canonicalSection: "spaces",
+          ...target,
+        },
+      });
+    addAdminFeature(polls());
+    shortcut("to-feature", { canonicalItem: "polls" });
+    shortcut("to-tab", { canonicalItem: "polls", canonicalTab: "reports" });
+    shortcut("to-missing-feature", { canonicalItem: "discord" });
+    shortcut("to-missing-tab", { canonicalItem: "polls", canonicalTab: "ai" });
+
+    assert.deepEqual(
+      findAdminIaSection("ai").items.map((item) => item.id),
+      ["to-feature", "to-tab"]
+    );
+  });
 });
 
 module(

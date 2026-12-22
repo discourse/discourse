@@ -107,7 +107,7 @@ export const translationShortcut = () => ({
     shortcut: true,
     canonicalItem: "localization",
     canonicalSection: "site",
-    canonicalTab: "ai-translation",
+    canonicalTab: "languages",
   },
   tabs: [],
 });
