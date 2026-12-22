@@ -123,6 +123,17 @@ acceptance("Admin - email-preview", function (needs) {
       .doesNotExist("reselecting the linked theme keeps the preview current");
   });
 
+  // parity: email.preview.digest-link
+  test("previews the summary for the user and date in the URL", async function (assert) {
+    await visit(
+      "/admin/email/preview?username=eviltrout&last_seen_at=2026-01-05"
+    );
+
+    assert.strictEqual(lastPreview.username, "eviltrout");
+    assert.strictEqual(lastPreview.last_seen_at, "2026-01-05");
+    assert.dom("#last-seen").exists();
+  });
+
   test("renders previews, guards stale sends, and sends refreshed selections", async function (assert) {
     previewMissingTranslations = ["header_cta", "footer_note"];
     await visit("/admin/features/email-settings/preview");

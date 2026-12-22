@@ -1,6 +1,7 @@
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminSiteTexts from "discourse/admin/components/admin-site-texts";
+import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -92,5 +93,25 @@ module("Integration | Component | AdminSiteTexts", function (hooks) {
     await click(".d-filter-controls__toggle-filters");
     await click("#toggle-untranslated");
     assert.deepEqual(changes, [{ untranslated: true }]);
+  });
+
+  // parity: site-texts.filter.only-selected-locale
+  test("can show only texts translated in the selected language", async function (assert) {
+    const params = new TabQueryParams({ locale: "fr" });
+
+    await render(
+      <template>
+        <AdminSiteTexts
+          @embedded={{true}}
+          @onChangeQueryParams={{params.change}}
+          @queryParams={{params.values}}
+        />
+      </template>
+    );
+    await click(".d-filter-controls__toggle-filters");
+    await click("#toggle-only-locale");
+
+    assert.true(params.values.onlySelectedLocale);
+    assert.strictEqual(this.requests.at(-1).only_selected_locale, "true");
   });
 });
