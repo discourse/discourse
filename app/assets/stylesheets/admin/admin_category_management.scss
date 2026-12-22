@@ -3,12 +3,22 @@
 .admin-category-management-list {
   // The name reads like the other lists' names
   .admin-list__name {
+    // Beside the Edit button: a badge can't wrap around it
+    &.d-table__overview-name {
+      @include viewport.until(md) {
+        max-width: calc(100% - 4.5em);
+      }
+    }
+
     .badge-category__wrapper {
       font-size: inherit;
+      max-width: 100%;
     }
 
     :is(.badge-category__wrapper, .badge-category, .badge-category__name) {
       color: inherit;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   }
 

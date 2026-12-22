@@ -127,6 +127,9 @@
 }
 
 .d-table__cell.--overview {
+  // A long name or URL without spaces wraps instead of widening the table
+  overflow-wrap: anywhere;
+
   @include viewport.until(md) {
     width: auto;
     border-top: 0;
@@ -190,10 +193,29 @@
   }
 }
 
+// On phones the row's buttons sit on top of this cell: its text wraps around
+// a float of their size (one button, or two).
+.d-table__row:has(> .d-table__cell.--controls .btn) {
+  @include viewport.until(md) {
+    > .d-table__cell.--overview::before {
+      content: "";
+      float: right;
+      width: 4.5em;
+      height: 1.6em;
+    }
+
+    &:has(.btn ~ .btn) > .d-table__cell.--overview::before {
+      width: 7.25em;
+    }
+  }
+}
+
 .d-table__cell.--detail {
   @include viewport.until(md) {
     display: flex;
     justify-content: space-between;
+    gap: 0 var(--space-2);
+    overflow-wrap: anywhere;
   }
 }
 
@@ -202,6 +224,7 @@
 
   @include viewport.until(md) {
     display: inline-flex;
+    overflow-wrap: normal;
     color: var(--primary-high);
   }
 }

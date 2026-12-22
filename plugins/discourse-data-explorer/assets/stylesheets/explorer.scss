@@ -806,15 +806,11 @@ table.group-reports {
     .admin-list__name {
       color: var(--primary);
       max-width: 100%;
-
-      // Room for both of the row's buttons
-      @include viewport.until(md) {
-        max-width: calc(100% - 8em);
-      }
     }
 
     .query-desc {
       @include line-clamp(2);
+      overflow-wrap: anywhere;
     }
 
     .query-created-by {
