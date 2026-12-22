@@ -1,4 +1,5 @@
 import { cached, tracked } from "@glimmer/tracking";
+import { waitForPromise } from "@ember/test-waiters";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
@@ -20,8 +21,9 @@ const SECTION_HEADER_ACTIONS = {
     available: ({ currentUser }) => currentUser?.staff,
     // the IA registry is admin-only, so it stays out of the main bundle
     action: async ({ adminFeaturesFavorites, router }) => {
-      const { currentAdminPage } =
-        await import("discourse/admin/lib/admin-ia-page");
+      const { currentAdminPage } = await waitForPromise(
+        import("discourse/admin/lib/admin-ia-page")
+      );
       return adminFeaturesFavorites.add(await currentAdminPage(router));
     },
   },
