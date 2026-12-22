@@ -1,0 +1,176 @@
+# Select recipes
+
+Notes for writing and changing the recipes in this folder. A recipe is a `DSelect` specialized for one kind of value, such as categories or tags. The engine is described in [the select README](../README.md) and the [selects guide](../../../../../../docs/developer-guides/docs/03-code-internals/34-select.md).
+
+## What a recipe does
+
+A recipe is a specialized `DSelect` for one kind of value, such as categories or tags. Recipes are
+meant to live in `ui-kit/select/recipes/`. Recipes in this directory are the domain-specific
+exception to the kit's domain-free primitives. A recipe:
+
+- sets `@kind`, and passes `@kindContext` with its raw state;
+- forwards the call site's `@contentClass`, `@identifier`, `@instanceContext`, `@selectedIcon` and
+  `@onChange`, and its `:option`, `:selection` and `:footer` blocks. A list recipe has no popup, so
+  it leaves out `@contentClass`. A recipe that can hold several values also forwards
+  `@lockedValues`, in the keys its select holds (tag recipes take names). Its signature
+  extends `SelectRecipeArgs` or `MultiSelectRecipeArgs` from `recipes/-internals/recipe-args.ts`;
+- roots in its own `d-select-<recipe>` block;
+- forwards the form field arguments listed in `FORM_FIELD_ARGS`, so a field can name, describe
+  and validate it: the id, the label and description ids, the required, invalid and disabled
+  states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none leaves out
+  the last two;
+- owns its source, because its rules (exclusion, caps, held lookups) apply to every option it
+  lists. A call site with its own data passes it under DSelect's name for that kind of source,
+  `@options` for a local list or `@load` for a server, as the recipe's domain type (groups,
+  tags), wrapped with `selectOption` where an entry needs settings, and only the kind the recipe
+  uses. The recipe runs its rules on those records, lists them as they are wherever it can so
+  `option.record` is what the caller passed, and documents which rules it leaves to the source.
+  A recipe that must build its own record from a caller's carries the caller's settings over
+  with `option.settings`. An extension changes the options through `spec.load` or `spec.content`;
+- passes `@suppressFooter={{not (has-block "footer")}}` with a forwarded `:footer`. A forwarded
+  block always counts as passed, so without it every recipe panel ends in an empty footer;
+- never sets its own `@identifier`, which would take the call-site tier away from its callers.
+
+Each recipe's root carries its own block class, named after the recipe (`d-select-<recipe>`). Style a recipe through that
+block, and a single place through a class the call site adds. The old select-kit names
+(`.category-chooser`, `.mini-tag-chooser`, `.tag-drop`) are never on the new controls.
+
+## What the engine already does
+
+A recipe states its domain's rules and renders its options. Before writing anything else, check this
+list; if a need is missing from it and from the domain's model, ask before adding code.
+
+Sources (`-internals/engine/select-sources.ts`):
+
+- `@options` is a client source, which the engine answers itself; `@load` is a server source
+  (`PagedSource`), even when it answers synchronously.
+- A `@load` that returns a plain array has returned the complete set. Return
+  `{ options, total, hasMore, cursor }` only to page: the engine keeps the offset, the page number and
+  the cursor, hands them back as `opts.offset`/`opts.page`/`opts.cursor`, and asks again on a
+  reveal. A recipe never counts pages itself.
+- `hasMore: false` always ends paging. `hasMore: true` asks for another page until the loaded
+  options reach a declared `total`. Without `hasMore`, a `total` above the loaded count asks for
+  another page. `total` also sizes the list for `aria-setsize`. Return only the
+  counted records: an option that belongs after a record, such as an action on its family, is a
+  group footer the engine adds (see Grouping below), never an option in the page, and an action
+  that belongs after everything is an `@extraOptions` entry with `position: "end"`.
+- Options are de-duplicated by key across pages, and a response for a superseded query or reveal is
+  dropped, so a loader never checks its `signal` or compares results.
+- Rendering is windowed, so a long array costs only the rows on screen.
+- A filter change waits the input delay only for a loader that answered with a promise
+  (`-internals/coordinators/select-presenter-base.ts`). A recipe never sets `@debounce`.
+- `@loadContext` is the loader's inputs: a changed entry reloads the list. Arrays compare by their
+  elements, so an equal array derived afresh after a pick never does.
+
+Grouping (`-internals/engine/list-composer.ts`):
+
+- `@groupBy` groups the options. A client source merges every option of a key; a `@load` source
+  groups consecutive options, so pages only append. Options with no key form their own
+  `undefined` group, and
+  the builders return nothing for it. `@groupDividers={{false}}` drops the splitters between
+  groups.
+- `@groupHeader` and `@groupFooter` build each group's boundaries from its key and options: text,
+  an action option (`selectOption(record, { onSelect })`), or nothing. The engine keys, positions
+  and describes them, and holds a paged source's last footer back until no more options can load.
+
+Selection (`d-select.gts`, `-internals/engine/list-composer.ts`):
+
+- `@multiple` defaults to `false`. A recipe forwards it; it never flips the default.
+- `@valueRecords` gives records for held ids already in hand; `@resolveValues` resolves the rest,
+  synchronously or not. The engine normalizes `@value`'s shape and the emitted ids' types.
+- Two ids are the same option when their string forms match, so `5` and `"5"` match but `"sam"`
+  and `"Sam"` don't. A domain whose ids match loosely passes `@normalizeKey`, such as a
+  lowercasing one for usernames. It applies to selection, de-duplication and held-value
+  resolution; emitted values keep their own spelling. Most domains need exact keys, so it has
+  no default.
+- `@extraOptions` adds recipe-owned options ahead of the source's (or at the end, with
+  `position: "end"`), from a snapshot of the filter and value. No query filters them and no
+  content step sees them. A source option with an extra option's value is dropped, so the
+  extra option keeps it; the same record object in both asserts in development.
+- `@noneOption` adds the single-select "none" option, worded by the `noneLabel` text. Choosing none
+  and choosing nothing are the same value, so while nothing is chosen the field shows that label as
+  its value instead of the `placeholder` text. A search finds it by that label, ignoring case;
+  a matcher given in `@filterBy` reads records only, so it never decides. `@maximum` and
+  `@minimum` cap the selection and announce the limit.
+- Offer a none option only when it names a real choice, such as "All themes", "Site default" or
+  "Does not repeat". When it would only say that nothing is chosen ("None", "No group"), leave it
+  out, give that text as the `placeholder`, and use `@clearMode="button"`.
+- `@clearMode` says how the value can be emptied. `"keyboard"`, the default, lets Backspace and
+  Delete empty a single selection from an empty query, and Backspace remove the last chip.
+  `"button"` adds a clear control. `"never"` is for a single value the field must always hold,
+  such as a sort or a choice with no empty state: neither the keyboard nor `clear()` and
+  `deselect()` from code empty it, and combining it with `@noneOption` asserts in development. Multi-selects remove chips in every mode.
+- `@ariaRequired` says the field is required, for a real form field. It only announces, so a form
+  can still let the value be emptied, then validate it. `@clearMode="never"` never implies it.
+- Held options stay listed and marked as selected, which keeps the selection reachable for
+  assistive technology. `@hideSelected` exists, but keep held options listed unless a design
+  needs otherwise.
+- An option with an `onSelect` setting is an action: `control.update(async (scope) => …)` runs its work, and
+  `scope.selectMany` is a no-op once a later change supersedes it (`SelectUpdateScope` in
+  `-internals/engine/types.ts`).
+
+Presentation:
+
+- `@caretIcon={{hash open closed}}` sets the caret, and extensions override it as the core
+  `caretIcon` config key (`-internals/coordinators/d-select/presenter.ts`,
+  `-internals/engine/extensions.ts`). A recipe never tracks open state to draw its own.
+- `@texts` (`ariaLabel`, `placeholder`), `@ariaLabelledBy`, `@id` and `@describedBy` name and
+  describe the control. A recipe sets its own defaults through `@kindTexts` and forwards `@texts`
+  untouched (see [Texts](../../../../../../docs/developer-guides/docs/03-code-internals/34-select.md#texts)).
+- `@kindConfig` declares only rules the engine has no argument for.
+
+Shared helpers outside the engine: `makeArray` (`lib/helpers.ts`) normalizes one-or-many values,
+`removeAccents` (`lib/utilities.ts`) folds accents, and the `ui-kit/helpers/` badges
+(`dCategoryBadge`, `dDiscourseTag`) render domain records. A domain model's statics, such as
+`Category.findByIds`, `asyncFindByIds` and `search`, answer lookups and searches; a recipe calls them instead of wrapping them in a `lib/*-source`
+module.
+
+## Recipe config
+
+A variant that only changes configuration, such as a chooser used by advanced search, is the same
+kind with its own `@identifier`, not a new kind.
+
+A recipe declares the values extensions may override with `@kindConfig`, a hash of its keys and
+their base values:
+
+```gjs
+<DSelect
+  @identifier={{@identifier}}
+  @kind="select-example"
+  @kindConfig={{hash shownRows=15}}
+  @load={{this.load}}
+  @onChange={{this.onChange}}
+/>
+```
+
+- Declare a key only for a rule the engine has no argument for. The caret, for one, is the core
+  `caretIcon` (`@caretIcon={{hash open="angle-down" closed="angle-right"}}`), which extensions
+  already override.
+- `@kindConfig` requires `@kind`, and a key named like a core key asserts. A `null` value counts
+  as absent, but the key stays declared.
+- The keys are fixed when the select is created; their values stay live.
+- Extensions override them with the same `spec.config` as core keys, through `forKind` (or
+  `forIdentifier` for one call site). `current` starts from the recipe's base value.
+
+The resolved config, core and recipe keys together, reaches the recipe as a new last argument,
+so existing arguments keep their positions:
+
+- `@options` as a function is called as `options(config)`. A zero-argument function still works.
+- `@load`, `@resolveValue` and `@resolveValues` get `config` on their second argument.
+- `@onChange`, `@onSelect` and `@onDeselect` get `config` on their third argument, `{ reason, config }`.
+- `allowCreate`, `createOption`, `createUnresolvedRecord`, `extraOptions` (after its snapshot),
+  `valueRecords` as a function, `filterBy`, `groupBy`, `groupHeader` and `groupFooter` get it
+  as their last argument.
+- The `:selection`, `:unresolved`, `:listHeader` and `:footer` blocks yield it as their last
+  parameter, and `:option`, `:groupHeader` and `:groupFooter` as their second, before the
+  option or the group.
+
+Code outside `DSelect`, such as markup around it, cannot read the resolved config.
+
+Use `@multiple={{false}}` for single fields. A call site that stores an array adapts between
+the recipe's single value and its array boundary.
+
+## Recipe texts
+
+A recipe declares the same keys on every select, whatever `@multiple` is, and sets defaults for
+engine keys through `@kindTexts`.
