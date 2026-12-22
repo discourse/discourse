@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
+import { tabNameInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
@@ -114,7 +115,7 @@ export default class AdminRoute extends DiscourseRoute {
   _collectTitleTokens(tokens) {
     const { item, tab } = (!tokens.length && currentFeatureTrail(this)) || {};
     if (tab) {
-      tokens.push(...(item.tabs.length > 1 ? [tab.name] : []), item.name);
+      tokens.push(...[tabNameInFeature(item, tab), item.name].filter(Boolean));
     }
     return super._collectTitleTokens(tokens);
   }

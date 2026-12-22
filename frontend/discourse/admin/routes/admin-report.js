@@ -2,7 +2,6 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
 
 // The dashboard a report was opened from, if any: /admin/dashboard or the
 // feature tab showing it.
@@ -42,10 +41,6 @@ export default class AdminReportRoute extends DiscourseRoute {
     chart_grouping: { refreshModel: true },
     mode: { refreshModel: true },
   };
-
-  titleToken() {
-    return i18n("admin.config.reports.title");
-  }
 
   beforeModel(transition) {
     if (transition.from?.name === this.routeName) {

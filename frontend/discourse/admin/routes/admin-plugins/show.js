@@ -1,5 +1,6 @@
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
+import { tabNameInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import AdminPlugin from "discourse/admin/models/admin-plugin";
 import { ajax } from "discourse/lib/ajax";
 import { sanitize } from "discourse/lib/text";
@@ -32,7 +33,8 @@ export default class AdminPluginsShowRoute extends DiscourseRoute {
       router: this.router,
     });
     if (trail) {
-      return trail.item.tabs.length > 1 ? trail.tab.name : trail.item.name;
+      const { item, tab } = trail;
+      return tabNameInFeature(item, tab) ?? item.name;
     }
     return this.adminPluginNavManager.currentPlugin.nameTitleized;
   }

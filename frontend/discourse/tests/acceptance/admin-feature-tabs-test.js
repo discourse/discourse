@@ -124,6 +124,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     await visit(adminFeatureUrl("badges", "badges"));
 
     assert.dom(".d-breadcrumbs").hasText("Admin Engagement Badges");
+    assert.true(document.title.startsWith("Badges - Admin - "));
 
     pretender.get("/admin/api/keys/scopes.json", () =>
       response({ scopes: {} })
@@ -415,6 +416,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       .exists();
     assert.dom(".d-page-header__title").hasText("Signups");
     assert.dom(".back-button").doesNotExist("the breadcrumbs lead back");
+    assert.true(document.title.startsWith("Report - Signups - Admin - "));
   });
 
   test("today's dashboard opens in the Dashboard tab", async function (assert) {

@@ -1,6 +1,9 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
+import {
+  featureBreadcrumbs,
+  tabNameInFeature,
+} from "discourse/admin/lib/admin-ia-breadcrumbs";
 import { tabUrl } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
@@ -11,12 +14,10 @@ const OWN_TRAIL =
   /^(adminFeatures|adminHistory|adminAllSettings|adminRecentChanges)\b/;
 
 // A page under a tab names that tab after its feature, whose own crumb opens
-// the tabs as cards. A feature with one tab has no such page, and a tab named
-// like its feature isn't repeated.
+// the tabs as cards.
 function tabCrumbs({ item, tab }, router) {
-  return item.tabs.length > 1 && tab.name !== item.name
-    ? [{ label: tab.name, path: tabUrl(item, tab, router) }]
-    : [];
+  const label = tabNameInFeature(item, tab);
+  return label ? [{ label, path: tabUrl(item, tab, router) }] : [];
 }
 
 /**
