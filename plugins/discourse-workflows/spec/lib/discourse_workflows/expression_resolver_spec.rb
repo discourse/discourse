@@ -160,9 +160,9 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       }
       node_resolver = build_resolver(node_context)
 
-      expect(node_resolver.resolve("={{ $('Split').item.json.label }}")).to be_nil
-      expect(node_resolver.expression_errors.last[:error]).to include(
-        "Info for expression missing from previous node",
+      expect { node_resolver.resolve("={{ $('Split').item.json.label }}") }.to raise_error(
+        DiscourseWorkflows::ExpressionError,
+        /Info for expression missing from previous node/,
       )
     end
 
@@ -336,8 +336,11 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
         "={{ JSON.stringify({ a: { b: 1 } }) }}" => '{"a":{"b":1}}',
         "={{ 1 }} x {{ 2 }}" => "1 x 2",
         "={{ $trigger.topic_id" => "{{ $trigger.topic_id",
-        "={{  }}" => nil,
       }.each { |value, expected| expect(resolver.resolve(value)).to eq(expected), value }
+    end
+
+    it "raises for an empty expression" do
+      expect { resolver.resolve("={{  }}") }.to raise_error(DiscourseWorkflows::ExpressionError)
     end
 
     it "formats arrays when interpolating into a larger string" do
@@ -427,8 +430,10 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       expect(r.resolve("={{ parseFloat($json.val) }}")).to eq(42.5)
     end
 
-    it "returns nil for JS errors" do
-      expect(resolver.resolve("={{ $json.nonexistent.join(', ') }}")).to be_nil
+    it "raises for JS errors" do
+      expect { resolver.resolve("={{ $json.nonexistent.join(', ') }}") }.to raise_error(
+        DiscourseWorkflows::ExpressionError,
+      )
     end
 
     it "works in template interpolation" do
@@ -536,19 +541,34 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
     end
   end
 
-  describe "#expression_errors" do
-    it "captures JS expression errors" do
+  describe "failed expressions" do
+    it "raises an error naming the expression and the reason" do
       resolver = build_resolver({ "$json" => {} })
-      resolver.resolve("={{ $json.nonexistent.toUpperCase() }}")
-      expect(resolver.expression_errors.size).to eq(1)
-      expect(resolver.expression_errors.first[:expression]).to eq("$json.nonexistent.toUpperCase()")
-      expect(resolver.expression_errors.first[:error]).to be_present
+
+      expect { resolver.resolve("={{ $json.nonexistent.toUpperCase() }}") }.to raise_error(
+        DiscourseWorkflows::ExpressionError,
+      ) do |error|
+        expect(error.expression).to eq("$json.nonexistent.toUpperCase()")
+        expect(error.reason).to include("Cannot read properties of undefined")
+        expect(error.message).to eq("#{error.expression}: #{error.reason}")
+      end
     end
 
-    it "is empty when no errors occur" do
-      resolver = build_resolver({ "$json" => { "name" => "test" } })
-      resolver.resolve("={{ $json.name }}")
-      expect(resolver.expression_errors).to be_empty
+    it "stops a template at its first failed expression" do
+      resolver = build_resolver({ "$json" => {} })
+
+      expect {
+        resolver.resolve("=Hi {{ $json.user.name }}, {{ $json.team.name }}")
+      }.to raise_error(DiscourseWorkflows::ExpressionError, /\A\$json\.user\.name: /)
+    end
+
+    it "resolves them to nothing when lenient" do
+      resolver = build_resolver({ "$json" => { "id" => 7 } }, lenient: true)
+
+      expect(resolver.resolve("={{ $json.nonexistent.toUpperCase() }}")).to be_nil
+      expect(resolver.resolve("=Topic {{ $json.id }} by {{ $json.user.name }}")).to eq(
+        "Topic 7 by ",
+      )
     end
   end
 
@@ -673,6 +693,10 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
 
     it "returns non-expression values as-is" do
       expect(described_class.resolve("hello", context: {})).to eq("hello")
+    end
+
+    it "returns nil for a failed expression" do
+      expect(described_class.resolve("={{ $json.missing.token }}", context: {})).to be_nil
     end
 
     it "passes user to the resolver" do

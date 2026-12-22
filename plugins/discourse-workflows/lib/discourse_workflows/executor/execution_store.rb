@@ -220,7 +220,7 @@ module DiscourseWorkflows
         return if seeded.blank?
 
         @existing_run_data = seeded_runs_matching_snapshot(seeded)
-        restore_node_runs_from_run_data
+        @execution_context.restore_node_runs(@existing_run_data)
       end
 
       def seeded_runs_matching_snapshot(seeded)
@@ -250,7 +250,7 @@ module DiscourseWorkflows
           node_contexts: execution_data&.node_contexts || {},
         )
         @existing_run_data = execution_data&.run_data || {}
-        restore_node_runs_from_run_data
+        @execution_context.restore_node_runs(@existing_run_data)
       end
 
       def save!(steps)
@@ -431,30 +431,6 @@ module DiscourseWorkflows
             serialize_node_run(node_name, run, node_steps[index], existing_run_count + index)
           end
         end
-      end
-
-      def restore_node_runs_from_run_data
-        return if @existing_run_data.blank?
-
-        @execution_context.context["__node_runs"] = @existing_run_data.each_with_object(
-          {},
-        ) do |(node_name, runs), node_runs|
-          node_runs[node_name] = Array(runs).map do |run|
-            {
-              "inputs" => ports_to_item_groups(run["inputs"]),
-              "outputs" => ports_to_item_groups(run["outputs"]),
-              "input_sources" => input_sources(run["inputs"]),
-            }.tap { |restored| restored["metadata"] = run["metadata"] if run["metadata"].present? }
-          end
-        end
-      end
-
-      def ports_to_item_groups(ports)
-        Array(ports).map { |port| Array(port["items"]) }
-      end
-
-      def input_sources(input_ports)
-        Array(input_ports).map { |port| port["source"] || {} }
       end
 
       def merge_run_data(existing_run_data, current_run_data)

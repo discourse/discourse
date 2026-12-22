@@ -384,12 +384,9 @@ RSpec.describe DiscourseWorkflows::Executor::NodeExecutionContext do
           },
         )
 
-      ctx.guard_item(ctx.input_items.first, 0) do
-        ctx.get_node_parameter("recipient", 0)
-        raise error
-      end
+      failed = ctx.guard_item(ctx.input_items.first, 0) { ctx.get_node_parameter("recipient", 0) }
 
-      expect(resolver.expression_errors).to be_empty
+      expect(failed.dig("error", "message")).to include("$json.missing.name")
       expect(ctx.log.errors?).to eq(false)
       expect(ctx.log.entries.sole).to include(
         "level" => "warn",
@@ -547,6 +544,28 @@ RSpec.describe DiscourseWorkflows::Executor::NodeExecutionContext do
       resolved = ctx.get_credentials("auth", 0)
 
       expect(resolved).to eq("user" => "item-user", "password" => "static-password")
+    ensure
+      resolver&.dispose
+      sandbox&.dispose
+    end
+
+    it "names the field of a failed credential expression without exposing it" do
+      credential.update!(data: { "user" => "api_user", "password" => "={{ $json.auth.secret }}" })
+      ctx, resolver, sandbox = build_credential_context
+
+      expect { ctx.get_credentials("auth") }.to raise_error(
+        DiscourseWorkflows::NodeError,
+      ) do |error|
+        expect(error.message).to eq(
+          I18n.t(
+            "discourse_workflows.errors.credential.expression_failed",
+            field: "password",
+            credential: credential.name,
+          ),
+        )
+        expect(error.message).not_to include("secret")
+        expect(error.cause).to be_nil
+      end
     ensure
       resolver&.dispose
       sandbox&.dispose
