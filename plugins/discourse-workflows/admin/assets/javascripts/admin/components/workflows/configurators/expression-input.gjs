@@ -109,7 +109,9 @@ export default class ExpressionInput extends Component {
       identifier: REFERENCE_PICKER_IDENTIFIER,
       component: ReferencePropertyPicker,
       placement: "bottom-start",
-      autofocus: true,
+      // Only the new select needs the menu to focus it. The older picker focuses its own filter,
+      // and with no properties to filter it leaves focus in the editor.
+      autofocus: this.siteSettings.enable_new_select_controls,
       // The pill can't take focus, so closing returns to the editor, which keeps it selected.
       focusTarget: () => this.#editorView?.contentDOM ?? null,
       data: {
