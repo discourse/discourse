@@ -29,6 +29,29 @@
               "null"
             ]
           },
+          "recurring_topic_mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "reuse_topic",
+              "create_next_topic",
+              null
+            ]
+          },
+          "recurring_topic_mode_reset_on_successor": {
+            "type": "boolean"
+          },
+          "recurring_topic_mode_notify_on_site_default_change": {
+            "type": "boolean"
+          },
+          "recurring_topic_mode_overridden_by_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "recurrence_until": {
             "type": [
               "string",
@@ -400,6 +423,10 @@
         "required": [
           "id",
           "category_id",
+          "recurring_topic_mode",
+          "recurring_topic_mode_reset_on_successor",
+          "recurring_topic_mode_notify_on_site_default_change",
+          "recurring_topic_mode_overridden_by_id",
           "starts_at",
           "ends_at",
           "show_local_time",
