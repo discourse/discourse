@@ -355,7 +355,8 @@ class TopicsBulkAction
     return if tags.blank?
 
     topics_with_tags.each do |t|
-      merged = t.tags.map(&:name) | tags
+      visible_ids = DiscourseTagging.visible_tag_ids(t.tags, guardian)
+      merged = t.tags.filter_map { |tag| tag.name if visible_ids.include?(tag.id) } | tags
       apply_tag_revision(t, merged)
     end
   end

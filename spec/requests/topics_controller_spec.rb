@@ -2567,13 +2567,19 @@ RSpec.describe TopicsController do
 
         topic.tags = [public_tag, secret_cat_tag]
 
+        public_tag2 = Fabricate(:tag, name: "vis-public-2")
         put "/t/#{topic.slug}/#{topic.id}.json",
             params: {
               title: "Updated title without conflict",
               original_tags: [{ id: public_tag.id, name: public_tag.name }],
+              tags: [
+                { id: public_tag.id, name: public_tag.name },
+                { id: public_tag2.id, name: public_tag2.name },
+              ],
             },
             as: :json
         expect(response.status).to eq(200)
+        expect(topic.reload.tags).to contain_exactly(public_tag, public_tag2, secret_cat_tag)
 
         put "/t/#{topic.slug}/#{topic.id}.json", params: { tags: [secret_cat_syn.name] }
         expect(response.status).to eq(422)
