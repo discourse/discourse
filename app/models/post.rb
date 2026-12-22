@@ -324,6 +324,46 @@ class Post < ActiveRecord::Base
     !add_nofollow?
   end
 
+<<<<<<< refs/backport/target
+=======
+  def rendering_user_id
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD]
+  end
+
+  def rendering_user_id=(user_id)
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD] = user_id.nil? ? nil : user_id.to_i
+  end
+
+  def system_generated_post_length_overhead_for_validation
+    return 0 unless system_generated_post_length_overhead_actor&.is_system_user?
+
+    system_generated_post_length_overhead.to_i
+  end
+
+  def markdown_options(opts = {})
+    options = opts.dup
+    options[:cook_method] = cook_method
+
+    # A rule in our Markdown pipeline may have Guardian checks that require a
+    # user to be present. By default, use the last editing user because they
+    # are more generally up to date than the creating user. Automated copies
+    # may provide a rendering user whose permissions bound the copied raw
+    # without changing its displayed authorship or edit attribution.
+    options[:user_id] = rendering_user_id || last_editor_id
+    options[:hashtag_user_ids] = [
+      user_id,
+      last_editor_id,
+      rendering_user_id,
+      *post_revisions.pluck(:user_id),
+      *system_message_recipient_ids,
+    ].compact
+    options[:omit_nofollow] = true if omit_nofollow?
+    options[:topic_id] ||= topic_id if topic_id.present?
+    options[:post_id] = id
+    options
+  end
+
+>>>>>>> refs/backport/source
   def cook(raw, opts = {})
     # For some posts, for example those imported via RSS, we support raw HTML. In that
     # case we can skip the rendering pipeline.

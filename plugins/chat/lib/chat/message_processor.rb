@@ -15,6 +15,11 @@ module Chat
       cook_opts = {
         user_id: chat_message.last_editor_id,
         hashtag_user_ids: chat_message.hashtag_user_ids,
+<<<<<<< refs/backport/target
+=======
+        chat_channel: chat_message.chat_channel,
+        author_username: chat_message.user&.username,
+>>>>>>> refs/backport/source
       }
       cook_opts[:invalidate_oneboxes] = true if opts[:invalidate_oneboxes] == true
       cooked = Chat::Message.cook(chat_message.message, **cook_opts)
