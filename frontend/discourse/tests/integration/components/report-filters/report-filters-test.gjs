@@ -1,7 +1,9 @@
 import { tracked } from "@glimmer/tracking";
 import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import Bool from "discourse/admin/components/report-filters/bool";
+import ReportCategory from "discourse/admin/components/report-filters/category";
 import Group from "discourse/admin/components/report-filters/group";
 import List from "discourse/admin/components/report-filters/list";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -200,6 +202,49 @@ module("Integration | Component | ReportFilters", function (hooks) {
         ["group", 89],
         ["group", null],
       ]);
+    });
+
+    test("a category filter uses a placeholder and applies ids, and nothing when cleared", async function (assert) {
+      const applyFilter = sinon.spy();
+      const filter = { id: "category", default: 1 };
+      await render(
+        <template>
+          <ReportCategory @applyFilter={{applyFilter}} @filter={{filter}} />
+        </template>
+      );
+      const picker = dSelect();
+      await picker.clear();
+      assert.true(
+        applyFilter.calledOnceWithExactly("category", undefined),
+        "clearing removes the report filter"
+      );
+      await picker.open();
+      assert
+        .dSelect(picker)
+        .hasNoOption(
+          "category-none",
+          "the all-categories text is a placeholder"
+        );
+      await picker.select(2);
+      assert.true(
+        applyFilter.calledWithExactly("category", 2),
+        "the filter receives an id"
+      );
+    });
+
+    test("a disabled category filter cannot open", async function (assert) {
+      const filter = { id: "category", disabled: true };
+      await render(<template><ReportCategory @filter={{filter}} /></template>);
+      const picker = dSelect();
+      assert.dSelect(picker).isDisabled("the argument locks the control");
+      assert
+        .dSelect(picker)
+        .hasPlaceholder(
+          i18n("category.all"),
+          "the translated empty label is preserved"
+        );
+      await picker.open();
+      assert.dSelect(picker).isClosed("the disabled control stays closed");
     });
   });
 });

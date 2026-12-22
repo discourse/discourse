@@ -220,6 +220,32 @@ describe "Composer tags with the new select controls" do
     expect(tag_chooser).to have_no_option_name(tag_a.name)
   end
 
+  it "saves the original tags in a draft" do
+    tag_one = Fabricate(:tag, name: "tag-one")
+    tag_two = Fabricate(:tag, name: "tag-two")
+    topic = Fabricate(:topic, user: admin, tags: [tag_one, tag_two])
+    Fabricate(:post, topic: topic, user: admin)
+
+    sign_in(admin)
+    visit topic.url
+
+    find("#post_1 .post-controls .edit").click
+    expect(composer).to be_opened
+
+    expect(tag_chooser).to have_chip_name("tag-one")
+
+    composer.fill_content("Updated content for draft test")
+
+    draft = nil
+    try_until_success(reason: "saving a draft") do
+      draft = Draft.find_by(user: admin)
+      expect(draft).to be_present
+    end
+
+    original_tag_ids = JSON.parse(draft.data)["original_tags"].map { |t| t["id"] }
+    expect(original_tag_ids).to contain_exactly(tag_one.id, tag_two.id)
+  end
+
   it "adds a tag from the title editor, and disables a one-per-topic sibling when editing" do
     other_tag = Fabricate(:tag, name: "other-tag")
     todo_tag = Fabricate(:tag, name: "todo")
