@@ -1,5 +1,6 @@
 import { service } from "@ember/service";
 import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
+import { firstTab } from "discourse/admin/lib/admin-ia-destination";
 import {
   findAdminIaFeature,
   findAdminIaPage,
@@ -9,7 +10,8 @@ import {
 import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
 
-// A feature, or a section's or group's page of cards.
+// A feature's tabs, or a page of cards: a section's or group's features, or
+// (without a tab in the URL) a feature's tabs.
 export default class AdminFeaturesItemRoute extends DiscourseRoute {
   @service currentUser;
   @service router;
@@ -37,7 +39,9 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
     // moved, follows the redirect map.
     const shortcut = findAdminIaShortcut(params.item_id, this.currentUser);
     const url = transition.intent?.url ?? `/admin/features/${params.item_id}`;
-    const target = shortcut ? shortcutPath(shortcut) : adminRedirectTarget(url);
+    const target = shortcut
+      ? shortcutPath(shortcut, this.currentUser)
+      : adminRedirectTarget(url);
     if (target) {
       this.router.replaceWith(target);
     }
@@ -57,7 +61,11 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
     }
     const [card, ...others] = model.page?.items ?? [];
     if (card && !others.length && !card.shortcut) {
-      this.router.replaceWith("adminFeatures.item", card.id);
+      this.router.replaceWith(
+        "adminFeatures.item.tab",
+        card.id,
+        firstTab(card).id
+      );
     }
   }
 

@@ -36,7 +36,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert.dom(".admin-feature-card__tab.--more").hasText("+2");
     assert
       .dom(".admin-feature-card__link")
-      .hasAttribute("href", "/admin/features/watched-words");
+      .hasAttribute("href", "/admin/features/watched-words/a");
     assert
       .dom(".admin-feature-card__tab:first-child a")
       .hasAttribute("href", "/admin/features/watched-words/a");
@@ -112,7 +112,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
 
     assert
       .dom(".admin-feature-card__link")
-      .hasAttribute("href", "/admin/features/tags");
+      .hasAttribute("href", "/admin/features/tags/tags");
     assert.dom(".admin-feature-card__shortcut").doesNotExist();
   });
 

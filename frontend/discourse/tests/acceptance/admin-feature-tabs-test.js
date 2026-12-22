@@ -1,4 +1,4 @@
-import { click, currentURL, fillIn, settled, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { cloneJSON } from "discourse/lib/object";
@@ -266,17 +266,41 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
   });
 
   // parity: users.list.opens-clean
-  test("opening a list by a link again: some start clean, others keep their filter", async function (assert) {
+  test("a feature's breadcrumb leads to its tabs as cards", async function (assert) {
+    await visit(adminFeatureUrl("users", "all-users"));
+    await click(`.d-breadcrumbs__item a[href='${adminFeatureUrl("users")}']`);
+
+    assert.strictEqual(currentURL(), adminFeatureUrl("users"));
+    assert.dom(".d-page-header__title").includesText("Users");
+    assert.dom(".admin-feature-item__tab").doesNotExist();
+    assert.deepEqual(
+      [...document.querySelectorAll(".admin-feature-card")].map(
+        (card) => card.dataset.tabId
+      ),
+      ["all-users", "settings"]
+    );
+
+    await click("[data-tab-id='settings'] .admin-feature-card__link");
+    assert.strictEqual(currentURL(), adminFeatureUrl("users", "settings"));
+  });
+
+  test("a feature with one tab opens it, and a tab that's gone shows the others", async function (assert) {
+    await visit(adminFeatureUrl("tags"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("tags", "tags"));
+
+    await visit(adminFeatureUrl("users", "gone"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("users"));
+  });
+
+  test("opening a list by a link again starts clean", async function (assert) {
     pretender.get("/admin/email-logs/sent.json", () => response([]));
     pretender.get("/admin/groups.json", () => response({ groups: [] }));
     pretender.get("/groups.json", () => response({ groups: [] }));
-    const router = this.owner.lookup("service:router");
     const visitAgain = async (item, tab, params, elsewhere) => {
       const url = adminFeatureUrl(item, tab);
       await visit(`${url}?${params}`);
       await visit(elsewhere);
-      router.transitionTo("adminFeatures.item", item);
-      await settled();
+      await visit(url);
       return currentURL().replace(url, "");
     };
 
@@ -296,7 +320,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       );
       assert.strictEqual(
         await visitAgain("groups", "all-groups", "filter=team", elsewhere),
-        "?filter=team"
+        ""
       );
     }
   });

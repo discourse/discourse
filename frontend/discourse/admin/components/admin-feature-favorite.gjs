@@ -1,31 +1,21 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import {
-  currentAdminPage,
-  favoriteUrls,
-} from "discourse/admin/lib/admin-ia-page";
+import { currentAdminPage } from "discourse/admin/lib/admin-ia-page";
 
-// Spike: star the current admin page (a feature or one of its tabs).
+// Spike: star the current admin page (a page of cards or a tab).
 export default class AdminFeatureFavorite extends Component {
   @service adminFeaturesFavorites;
   @service router;
 
   toggle = async () => {
-    if (this.savedUrl) {
-      return this.adminFeaturesFavorites.remove(this.savedUrl);
+    if (this.isFavorite) {
+      return this.adminFeaturesFavorites.remove(this.router.currentURL);
     }
     return this.adminFeaturesFavorites.add(await currentAdminPage(this.router));
   };
 
-  // The URL this page is starred under, if it is.
-  get savedUrl() {
-    return favoriteUrls(this.router).find((url) =>
-      this.adminFeaturesFavorites.has(url)
-    );
-  }
-
   get isFavorite() {
-    return Boolean(this.savedUrl);
+    return this.adminFeaturesFavorites.has(this.router.currentURL);
   }
 
   <template>

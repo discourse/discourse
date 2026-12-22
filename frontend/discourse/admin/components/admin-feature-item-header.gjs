@@ -41,7 +41,7 @@ function secondaryActions(actions) {
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
-    @hideTabs={{singlePage @item.tabs}}
+    @hideTabs={{or @hideTabs (singlePage @item.tabs)}}
     @shouldDisplay={{@shouldDisplay}}
   >
     <:breadcrumbs>

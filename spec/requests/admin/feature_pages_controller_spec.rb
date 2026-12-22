@@ -164,7 +164,7 @@ RSpec.describe Admin::FeaturePagesController do
     end
 
     it "starts admins with Dashboard and Review, once" do
-      seeds = %w[/admin/features/dashboard /admin/features/review]
+      seeds = %w[/admin/features/dashboard/highlights /admin/features/review/queue]
       get "/admin/features/favorites.json"
       expect(urls).to eq(seeds)
       expect(response.parsed_body["pages"].first["title"]).to eq("Dashboard")
@@ -176,12 +176,18 @@ RSpec.describe Admin::FeaturePagesController do
 
     it "moves admins seeded before onto the new seeds once, keeping their own favorites" do
       admin.upsert_custom_fields(AdminFavoritePage::SEEDED_CUSTOM_FIELD => true)
-      %w[/admin/features/review /admin/features/users /admin/backups].each_with_index do |url, i|
+      %w[
+        /admin/features/review/queue
+        /admin/features/users
+        /admin/backups
+      ].each_with_index do |url, i|
         AdminFavoritePage.create!(user: admin, url:, title: url, position: i + 1)
       end
 
       get "/admin/features/favorites.json"
-      expect(urls).to eq(%w[/admin/features/review /admin/backups /admin/features/dashboard])
+      expect(urls).to eq(
+        %w[/admin/features/review/queue /admin/backups /admin/features/dashboard/highlights],
+      )
 
       add("/admin/features/users")
       get "/admin/features/favorites.json"

@@ -1,3 +1,4 @@
+import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import { i18n } from "discourse-i18n";
@@ -5,9 +6,8 @@ import { i18n } from "discourse-i18n";
 function featureForSetting(setting) {
   for (const section of adminIaSections()) {
     for (const item of section.items.filter((i) => !i.shortcut)) {
-      const url = `/admin/features/${item.id}`;
       if (toggleSettingFor(item.id) === setting) {
-        return { name: item.name, icon: item.icon, url };
+        return { name: item.name, icon: item.icon, url: featureUrl(item) };
       }
       const tab = item.tabs?.find(
         (t) => toggleSettingFor(item.id, t.id) === setting
@@ -16,7 +16,7 @@ function featureForSetting(setting) {
         return {
           name: `${item.name} › ${tab.name}`,
           icon: item.icon,
-          url: `${url}/${tab.id}`,
+          url: `/admin/features/${item.id}/${tab.id}`,
         };
       }
     }

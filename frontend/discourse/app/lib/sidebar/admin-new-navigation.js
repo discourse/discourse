@@ -10,6 +10,7 @@ import {
   adminIaHiddenItems,
   adminIaNavSidebar,
   findFeatureIn,
+  openingTabId,
   settingAllows,
 } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
@@ -23,79 +24,75 @@ import { i18n } from "discourse-i18n";
 // Account (Manage account: plan, subscription and billing) sits right under
 // Home (PM 420271 posts 230 and 232); Updates and Support are on Home only.
 const PINNED = [
-  ["admin_ia_home", "admin.dashboard", "home", "house"],
-  ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
+  { name: "admin_ia_home", key: "home", icon: "house" },
+  {
+    name: "admin_ia_account",
+    key: "account",
+    icon: "id-card",
+    item: "manage-account",
+  },
 ];
 
 // Moderators get Home and the Dashboard too, then the
 // pages today's moderator sidebar pins; `item` is the feature each one opens.
 const MODERATOR_PINNED = [
-  {
-    name: "admin_ia_home",
-    route: "admin.dashboard",
-    key: "home",
-    icon: "house",
-  },
+  PINNED[0],
   {
     name: "admin_ia_dashboard",
-    route: "adminFeatures.item",
-    routeModels: ["dashboard"],
     key: "dashboard",
     icon: "gauge-high",
     item: "dashboard",
   },
   {
     name: "admin_review",
-    route: "adminFeatures.item",
-    routeModels: ["review"],
     key: "review",
     icon: "flag",
     item: "review",
   },
   {
     name: "admin_ia_users",
-    route: "adminFeatures.item",
-    routeModels: ["users"],
     key: "users",
     icon: "users",
     item: "users",
   },
 ];
 
-// The fixed links at the top of the sidebar, outside any section.
-export function pinnedLinks({ moderator = false } = {}) {
-  if (moderator) {
-    return MODERATOR_PINNED.map(({ name, route, routeModels, key, icon }) => ({
-      name,
-      route,
-      routeModels,
-      text: i18n(`admin.new_navigation.sidebar.${key}`),
-      icon,
-    }));
-  }
-  return PINNED.map(([name, route, key, icon, routeModels]) => ({
-    name,
-    route,
-    routeModels: name === "admin_ia_account" ? accountModels() : routeModels,
-    text: i18n(`admin.new_navigation.sidebar.${key}`),
-    icon,
-  })).filter((link) => link.routeModels !== null);
+// A link to a feature's first tab, lit on every page of the feature: the
+// feature's own URL is its page of cards. By URL, so the tab opens without
+// the filters it was left with.
+const opensFeature = (item, router) => ({
+  href: ["/admin/features", item.id, item.openingTab ?? openingTabId(item)]
+    .filter(Boolean)
+    .join("/"),
+  currentWhen: () => activeItemId(router.currentRoute) === item.id,
+});
+
+// The fixed links at the top of the sidebar, outside any section. Manage
+// account has no core pages; Account shows only once a (hosting) plugin gives
+// the feature tabs.
+export function pinnedLinks({ router, moderator = false } = {}) {
+  return (moderator ? MODERATOR_PINNED : PINNED).flatMap(
+    ({ name, key, icon, item: itemId }) => {
+      const link = {
+        name,
+        text: i18n(`admin.new_navigation.sidebar.${key}`),
+        icon,
+      };
+      if (!itemId) {
+        return [{ ...link, route: "admin.dashboard" }];
+      }
+      const item =
+        findFeatureIn(adminIaNavSections(), itemId)?.item ??
+        (moderator && { id: itemId });
+      return item ? [{ ...link, ...opensFeature(item, router) }] : [];
+    }
+  );
 }
 
-// Manage account has no core pages; Account shows only once a (hosting)
-// plugin gives the feature tabs.
-function accountModels() {
-  return findFeatureIn(adminIaNavSections(), "manage-account")
-    ? ["manage-account"]
-    : null;
-}
-
-// A link straight to a feature (a shortcut opens the feature's home).
+// A feature's link in the sidebar, without where it goes.
 function featureLink(item) {
   return {
     name: `admin_ia_feature_${item.id}`,
-    route: "adminFeatures.item",
-    routeModels: [item.shortcut ? item.canonicalItem : item.id],
     text: localizeAdminIaItem(item).name,
     icon: item.icon,
   };
@@ -125,8 +122,10 @@ export function moderatorFeatureLinks(router) {
       .filter(({ item }) => !item.tabs?.length || item.tabs.some(settingAllows))
       .map(({ item }) => ({
         ...featureLink(item),
-        currentWhen: () =>
-          activeItemId(router.currentRoute) === (item.canonicalItem ?? item.id),
+        ...opensFeature(
+          findFeatureIn(sections, item.canonicalItem ?? item.id)?.item ?? item,
+          router
+        ),
       }))
   );
 }
@@ -160,7 +159,8 @@ const directItemIds = () =>
     heading.links.map((link) => link.item).filter(Boolean)
   );
 
-// A link straight to a feature this admin can use (installed and visible).
+// A link to a feature's page of cards, for one this admin can use (installed
+// and visible).
 function directFeatureLink(router, sections, itemId) {
   const feature = findFeatureIn(sections, itemId);
   if (!feature) {
@@ -168,6 +168,8 @@ function directFeatureLink(router, sections, itemId) {
   }
   return {
     ...featureLink(feature.item),
+    route: "adminFeatures.item",
+    routeModels: [itemId],
     currentWhen: () => activeItemId(router.currentRoute) === itemId,
   };
 }
@@ -369,8 +371,8 @@ function droppedAdminPage(link) {
   }
 }
 
-const REVIEW_URL = "/admin/features/review";
-const withoutQuery = (url) => url.split(/[?#]/)[0].replace(/\/queue$/, "");
+const REVIEW_URL = "/admin/features/review/queue";
+const withoutQuery = (url) => url.split(/[?#]/)[0];
 
 function favoritesSection(favorites) {
   return {
@@ -441,7 +443,7 @@ function sidebarSections({ router, moderator, favorites }) {
     {
       name: "root",
       hideSectionHeader: true,
-      links: pinnedLinks({ moderator }),
+      links: pinnedLinks({ router, moderator }),
     },
     ...(favorites ? [favoritesSection(favorites)] : []),
     ...(moderator

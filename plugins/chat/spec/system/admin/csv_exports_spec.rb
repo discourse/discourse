@@ -32,7 +32,7 @@ RSpec.describe "Admin Chat CSV exports" do
     channel_1.update_last_message_id!
     channel_2.update_last_message_id!
 
-    visit "/admin/features/chat"
+    visit "/admin/features/chat/settings"
     click_button I18n.t("js.chat.admin.export_messages.create_export")
     dialog.click_yes
 

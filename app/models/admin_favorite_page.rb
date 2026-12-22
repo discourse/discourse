@@ -10,8 +10,8 @@ class AdminFavoritePage < ActiveRecord::Base
   # them; once seeded, removed ones don't come back.
   SEEDED_CUSTOM_FIELD = "admin_favorites_seeded"
   SEEDS = [
-    { url: "/admin/features/dashboard", item: "dashboard", icon: "gauge-high" },
-    { url: "/admin/features/review", item: "review", icon: "flag" },
+    { url: "/admin/features/dashboard/highlights", item: "dashboard", icon: "gauge-high" },
+    { url: "/admin/features/review/queue", item: "review", icon: "flag" },
   ]
   # Seeds that were dropped (PM 420271 post 223); admins who were given them
   # lose them once, unless they've added them back since.
@@ -64,7 +64,7 @@ class AdminFavoritePage < ActiveRecord::Base
     if value.include?("/")
       value.split(",")
     else
-      %w[/admin/features/review /admin/features/users /admin/features/groups]
+      %w[/admin/features/review/queue /admin/features/users /admin/features/groups]
     end
   end
 

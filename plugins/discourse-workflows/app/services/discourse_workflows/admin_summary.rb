@@ -4,7 +4,7 @@ module DiscourseWorkflows
   # The stats above the Workflows page's cards: the last 7 days of executions
   # of all workflows, the same numbers as each workflow's own stats.
   class AdminSummary < ::AdminFeatureSummaries::Base
-    EXECUTIONS_URL = "/admin/features/workflow-executions/executions"
+    EXECUTIONS_URL = "/admin/features/workflows/executions"
 
     def as_json(*)
       return { numbers: [] } if !SiteSetting.enable_discourse_workflows

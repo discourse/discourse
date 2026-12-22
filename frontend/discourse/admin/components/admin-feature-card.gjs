@@ -33,7 +33,12 @@ function showTabs(tabs) {
   return tabs?.length > 1;
 }
 
+/**
+ * A card on a page of cards: a feature (`@item`), which opens its first tab
+ * and lists the others, or with `@tab` one of the feature's tabs.
+ */
 export default class AdminFeatureCard extends Component {
+  @service currentUser;
   @service router;
 
   tabHref = (tab) => {
@@ -46,27 +51,33 @@ export default class AdminFeatureCard extends Component {
     return getURL(`/admin/features/${item.id}/${tab.id}`);
   };
 
-  // Shortcuts go to their canonical item. An item whose first tab is a page
-  // elsewhere (a list or an editor) goes straight to that page.
+  // What the card is named after.
+  get subject() {
+    return this.args.tab ?? this.args.item;
+  }
+
+  get opens() {
+    return this.args.tab ?? firstTab(this.args.item);
+  }
+
+  // Shortcuts go to their canonical item. A tab that is a page elsewhere (a
+  // list or an editor) goes straight to that page.
   get href() {
     const { item } = this.args;
-    if (item.shortcut) {
-      return getURL(shortcutPath(item));
-    }
+    return item.shortcut
+      ? getURL(shortcutPath(item, this.currentUser))
+      : this.tabHref(this.opens);
+  }
 
-    const tab = firstTab(item);
-    if (opensElsewhere(item, tab)) {
-      return tab.href
-        ? getURL(tab.href)
-        : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));
-    }
-    return getURL(`/admin/features/${item.id}`);
+  get toggleSetting() {
+    return toggleSettingFor(this.args.item.id, this.args.tab?.id);
   }
 
   // Invites and Domain are placeholders until they're built.
   get comingSoon() {
-    const tabs = this.args.item.tabs ?? [];
-    return tabs.length > 0 && tabs.every((tab) => tab.stub);
+    const { item, tab } = this.args;
+    const tabs = tab ? [tab] : (item.tabs ?? []);
+    return tabs.length > 0 && tabs.every(({ stub }) => stub);
   }
 
   get leavesAdmin() {
@@ -74,22 +85,24 @@ export default class AdminFeatureCard extends Component {
     if (item.shortcut) {
       return false;
     }
-    const tab = firstTab(item);
-    return opensElsewhere(item, tab) && leavesAdmin(tab);
+    return opensElsewhere(item, this.opens) && leavesAdmin(this.opens);
   }
 
   <template>
     <div
       class="admin-feature-card {{if @item.shortcut '--shortcut'}}"
       data-feature-id={{@item.id}}
+      data-tab-id={{@tab.id}}
     >
       <div class="admin-feature-card__header">
-        <span class="admin-feature-card__icon">{{dIcon @item.icon}}</span>
+        <span class="admin-feature-card__icon">{{dIcon
+            (or @tab.icon @item.icon)
+          }}</span>
         <h3 class="admin-feature-card__title">
           <a
             class="admin-feature-card__link"
             href={{this.href}}
-          >{{@item.name}}</a>
+          >{{this.subject.name}}</a>
         </h3>
         {{#if this.comingSoon}}
           <DPill
@@ -98,14 +111,14 @@ export default class AdminFeatureCard extends Component {
             @type="neutral"
           />
         {{/if}}
-        {{#if @item.isNew}}
+        {{#if this.subject.isNew}}
           <DPill
             class="admin-feature-card__badge"
             @label={{i18n "admin.new_navigation.card.new"}}
             @type="success"
           />
         {{/if}}
-        {{#if (aiBadge @item @sectionId)}}
+        {{#if (aiBadge this.subject @sectionId)}}
           <DPill
             class="admin-feature-card__badge --ai"
             @label={{i18n "admin.new_navigation.card.ai"}}
@@ -113,7 +126,7 @@ export default class AdminFeatureCard extends Component {
           />
         {{/if}}
         {{#unless @hideModeratorBadge}}
-          <AdminFeatureModeratorBadge @item={{@item}} />
+          <AdminFeatureModeratorBadge @item={{this.subject}} />
         {{/unless}}
         {{#if (or @item.shortcut this.leavesAdmin)}}
           <span class="admin-feature-card__shortcut">{{dIcon
@@ -121,8 +134,10 @@ export default class AdminFeatureCard extends Component {
             }}</span>
         {{/if}}
       </div>
-      {{#if @item.description}}
-        <p class="admin-feature-card__description">{{@item.description}}</p>
+      {{#if this.subject.description}}
+        <p
+          class="admin-feature-card__description"
+        >{{this.subject.description}}</p>
       {{/if}}
       {{#if @item.shortcut}}
         {{#if @item.canonicalSectionName}}
@@ -131,24 +146,24 @@ export default class AdminFeatureCard extends Component {
               section=@item.canonicalSectionName
             }}</p>
         {{/if}}
-      {{else if (showTabs @item.tabs)}}
+      {{else if (showTabs this.subject.tabs)}}
         <ul class="admin-feature-card__tabs">
-          {{#each (visibleTabs @item.tabs) as |tab|}}
+          {{#each (visibleTabs this.subject.tabs) as |tab|}}
             <li class="admin-feature-card__tab">
               <a href={{this.tabHref tab}}>{{tab.name}}</a>
             </li>
           {{/each}}
-          {{#if (hiddenTabCount @item.tabs)}}
+          {{#if (hiddenTabCount this.subject.tabs)}}
             <li class="admin-feature-card__tab --more">+{{hiddenTabCount
-                @item.tabs
+                this.subject.tabs
               }}</li>
           {{/if}}
         </ul>
       {{/if}}
       {{#unless @item.shortcut}}
         <AdminFeatureToggle
-          @name={{@item.name}}
-          @setting={{toggleSettingFor @item.id}}
+          @name={{this.subject.name}}
+          @setting={{this.toggleSetting}}
         />
       {{/unless}}
     </div>

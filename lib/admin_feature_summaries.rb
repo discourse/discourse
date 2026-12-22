@@ -12,8 +12,8 @@
 #   activity:  { items: [{ label:, at:, url: }], url: }
 #   links:     [{ label:, url: }]
 #
-# A page of cards with `stats: true` (config/admin_features.yml) shows the
-# `numbers` of the summary registered under its id above its cards.
+# A feature with `stats: true` (admin_features.yml) shows the `numbers` of its
+# summary above the cards of its page (/admin/features/:feature).
 #
 # Moderators see a summary only where they can see the feature (`moderator`).
 module AdminFeatureSummaries

@@ -63,9 +63,15 @@ export function adminTabKind(item, tab) {
   return showsSimpleForm(item, tab) ? "simple_form" : "dense_list";
 }
 
-// A feature opens on its first tab, even when that tab is a page elsewhere.
+// The tab a feature's links open, even when that tab is a page elsewhere.
 export function firstTab(item) {
   return item.tabs[0];
+}
+
+// A link that opens a feature names its first tab: /admin/features/:feature on
+// its own is the page of its tabs as cards.
+export function featureUrl(item) {
+  return `/admin/features/${item.id}/${firstTab(item).id}`;
 }
 
 // A tab whose page is outside the admin (/logs, /sidekiq, /wizard): its link

@@ -33,26 +33,16 @@ acceptance("Admin - Home and Favorites", function (needs) {
       .includesText("Logo › Mobile");
   });
 
-  test("a starred feature reads as starred on the tab it opens on", async function (assert) {
-    const logo = adminFeatureUrl("logo");
+  test("a feature's page of cards and its first tab are starred apart", async function (assert) {
     pretender.get("/admin/features/favorites.json", () =>
-      response({ pages: [{ url: logo, title: "Logo" }] })
+      response({ pages: [{ url: adminFeatureUrl("logo"), title: "Logo" }] })
     );
-    pretender.delete("/admin/features/favorites.json", (request) => {
-      assert.step(new URLSearchParams(request.requestBody).get("url"));
-      return response({ pages: [] });
-    });
 
-    await visit(logo);
-    assert.strictEqual(currentURL(), adminFeatureUrl("logo", "logo"));
+    await visit(adminFeatureUrl("logo"));
     assert.dom(".admin-feature-favorite").hasClass("--active");
 
-    await visit(adminFeatureUrl("logo", "mobile"));
-    assert.dom(".admin-feature-favorite").doesNotHaveClass("--active");
-
     await visit(adminFeatureUrl("logo", "logo"));
-    await click(".admin-feature-favorite");
-    assert.verifySteps([logo], "unstars the feature");
+    assert.dom(".admin-feature-favorite").doesNotHaveClass("--active");
   });
 
   test("a group's page of cards can be starred too", async function (assert) {

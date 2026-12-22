@@ -1,5 +1,7 @@
+import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
 import {
   adminIaSections,
+  featurePath,
   tabSettings,
 } from "discourse/admin/lib/admin-ia-registry";
 import { findFeatureIn } from "discourse/lib/admin-ia-sections";
@@ -59,11 +61,11 @@ export function tabFilter(key) {
   const [itemId, tabId] = (key ?? "").split("/");
   const { section, item } = findFeatureIn(adminIaSections(), itemId) ?? {};
   if (item && tabId === undefined && item.tabs?.length) {
-    const name = [section.name, item.name].join(" › ");
+    const name = featurePath(section.name, item);
     const names = new Set(
       item.tabs.flatMap((t) => Object.values(tabSettings(item, t)).flat())
     );
-    const url = `/admin/features/${item.id}`;
+    const url = featureUrl(item);
     // "Back" returns to the feature's first tab.
     const tab = item.tabs[0];
     return { name, names, section, item, tab, url };

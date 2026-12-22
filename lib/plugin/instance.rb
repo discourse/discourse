@@ -776,6 +776,9 @@ class Plugin::Instance
   #   - section: spaces            # an admin IA section id
   #     after: tags                # or `before:`; last if neither
   #     item: { id: polls, icon: chart-bar, plugin: poll, toggle_setting: poll_enabled }
+  #                                # `stats: true` shows its summary's numbers above its
+  #                                # page of cards; `tiles: [{ heading:, tabs: [] }]`
+  #                                # groups the cards (`registry.headings`)
   #     tabs:
   #     - id: overview             # first, when register_admin_feature_summary is used
   #       overview: true

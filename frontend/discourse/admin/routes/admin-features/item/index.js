@@ -9,10 +9,14 @@ import DiscourseRoute from "discourse/routes/discourse";
 export default class AdminFeaturesItemIndexRoute extends DiscourseRoute {
   @service router;
 
+  model() {
+    return this.modelFor("adminFeatures.item");
+  }
+
   beforeModel() {
-    // A page of cards has no tabs.
+    // One tab is the feature's page: there is nothing to pick from.
     const { item } = this.modelFor("adminFeatures.item") ?? {};
-    if (!item) {
+    if (item?.tabs.length !== 1) {
       return;
     }
 

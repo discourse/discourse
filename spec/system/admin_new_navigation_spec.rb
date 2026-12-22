@@ -59,7 +59,8 @@ describe "Admin new navigation" do
   it "opens a feature with runtime state on its Overview" do
     Fabricate(:admin_notice, identifier: "host_names", priority: "high")
 
-    visit "/admin/features/problem-checks"
+    visit "/admin/features/advanced"
+    find(card_link("problem-checks")).click
 
     expect(page).to have_css(".admin-feature-item__tab[data-tab-id='overview'] a.active")
     expect(page).to have_css(".admin-feature-overview__status .d-pill.--danger")
@@ -249,7 +250,9 @@ describe "Admin new navigation" do
   it "reviews flagged posts without leaving the admin" do
     Fabricate(:reviewable_flagged_post)
     visit "/admin"
-    find(".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/features/review']").click
+    find(
+      ".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/features/review/queue']",
+    ).click
 
     expect(page).to have_current_path("/admin/features/review/queue")
     expect(page).to have_css(".admin-feature-tab__page-embed .review-item")

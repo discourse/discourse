@@ -66,7 +66,7 @@ acceptance("Admin - features for moderators", function (needs) {
       .dom(
         ".admin-feature-card[data-feature-id='users'] .admin-feature-card__link"
       )
-      .hasAttribute("href", adminFeatureUrl("users"));
+      .hasAttribute("href", adminFeatureUrl("users", "all-users"));
   });
 
   test("a feature that lives elsewhere leads back through Moderation", async function (assert) {
@@ -105,15 +105,16 @@ acceptance("Admin - features for moderators", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      adminFeatureUrl("logs-and-screening", "staff-actions"),
-      "its URL opens the feature"
+      adminFeatureUrl("logs-and-screening"),
+      "its URL shows the feature's other tabs"
     );
+    await visit(adminFeatureUrl("logs-and-screening", "staff-actions"));
     assert.dom(tab("screened-emails")).exists();
     assert.dom(tab("screened-ips")).doesNotExist();
 
     updateCurrentUser({ can_see_emails: false, can_see_ip: true });
     await visit("/admin");
-    await visit(adminFeatureUrl("logs-and-screening"));
+    await visit(adminFeatureUrl("logs-and-screening", "staff-actions"));
 
     assert.dom(tab("screened-emails")).doesNotExist();
     assert.dom(tab("screened-ips")).exists();

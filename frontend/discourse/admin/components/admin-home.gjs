@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
@@ -30,7 +31,7 @@ function featureCard(user, itemId) {
   const item = findAdminIaFeature(itemId, user)?.item;
   return (
     item && {
-      url: `/admin/features/${itemId}`,
+      url: featureUrl(item),
       title: item.name,
       icon: item.icon,
       description: item.description,

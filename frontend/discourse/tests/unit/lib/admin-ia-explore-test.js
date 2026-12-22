@@ -16,7 +16,7 @@ module("Unit | Lib | admin IA explore", function () {
       [
         "/wizard",
         "/admin/logs/search_logs",
-        "/admin/features/badges",
+        "/admin/features/badges/badges",
         "/admin/features/emoji-and-reactions/gifs",
       ]
     );

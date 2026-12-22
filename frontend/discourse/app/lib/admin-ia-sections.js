@@ -45,6 +45,16 @@ export function settingAllows(tab) {
   );
 }
 
+// The tab a link to a feature opens, of those the site has.
+export function openingTabId(item) {
+  const tabs = (item.tabs ?? []).filter(settingAllows);
+  return (
+    tabs.find((tab) => tab.overview) ??
+    tabs.find((tab) => !tab.advanced) ??
+    tabs[0]
+  )?.id;
+}
+
 // What the sidebar needs of a feature: core's are highlighted on the routes
 // of their own tabs, plugins' features keep their tabs and plugin.
 function navItem(item) {
@@ -52,7 +62,11 @@ function navItem(item) {
     return item;
   }
   const own = item.tabs.filter((tab) => !tab.plugin);
-  const nav = { id: item.id, icon: item.icon };
+  const nav = {
+    id: item.id,
+    icon: item.icon,
+    openingTab: openingTabId(item),
+  };
   if (!item.tabs.some(settingAllows)) {
     nav.empty = true;
   }

@@ -1,7 +1,11 @@
 import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
-import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import {
+  featureUrl,
+  opensElsewhere,
+} from "discourse/admin/lib/admin-ia-destination";
 import {
   adminIaSections,
+  featurePath,
   findAdminIaPage,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
@@ -226,7 +230,7 @@ export function featureSearchIndex(user, router) {
 
   for (const section of visibleAdminIaSections(user)) {
     for (const item of section.items.filter((i) => !i.shortcut)) {
-      const label = `${pageName(section)} › ${item.name}`;
+      const label = featurePath(pageName(section), item);
       const tabNames = item.tabs.map((tab) => tab.name);
       pages.push(
         featurePage(`${section.id}/${item.id}`, {
@@ -234,7 +238,7 @@ export function featureSearchIndex(user, router) {
           name: item.name,
           description: item.description,
           icon: item.icon,
-          url: getURL(`/admin/features/${item.id}`),
+          url: getURL(featureUrl(item)),
           keywords: [
             pageName(section),
             section.name,

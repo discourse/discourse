@@ -62,7 +62,10 @@ describe "Admin | Sidebar Navigation" do
 
     expect(link_names("root")).to eq(%w[admin_ia_home])
     expect(link_names("favorites")).to eq(
-      %w[admin_ia_favorite_/admin/features/dashboard admin_ia_favorite_/admin/features/review],
+      %w[
+        admin_ia_favorite_/admin/features/dashboard/highlights
+        admin_ia_favorite_/admin/features/review/queue
+      ],
     )
     expect(link_names("customize")).to eq(
       %w[

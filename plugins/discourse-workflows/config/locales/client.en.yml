@@ -11,56 +11,33 @@ en:
             workflows:
               name: Workflows
               description: Automate your community with visual, event-driven workflows.
-            workflow_monitoring:
-              name: Workflow monitoring
-              description: See how your workflows ran.
-            workflow_configuration:
-              name: Workflow configuration
-              description: What your workflows use, and how they run.
           items:
-            workflow_list:
+            workflows:
               name: Workflows
-              description: Build, edit and turn on the workflows that run on your community.
-            workflow_templates:
-              name: Templates
-              description: Start a new workflow from a ready-made template.
-            workflow_executions:
-              name: Executions
-              description: Every run of your workflows, with what each step did and why one failed.
-            workflow_variables:
-              name: Variables
-              description: Values your workflows share and read by name.
-            workflow_credentials:
-              name: Credentials
-              description: Keys and secrets workflows use to call other services.
-            workflow_data_tables:
-              name: Data tables
-              description: Tables workflows store and look up data in.
-            workflow_settings:
-              name: Settings
-              description: How workflows run on your site.
+              description: Automate your community with visual, event-driven workflows.
           tabs:
-            workflow_list:
+            workflows:
               workflows:
                 name: Workflows
-            workflow_templates:
-              templates:
-                name: Templates
-            workflow_executions:
-              executions:
-                name: Executions
-            workflow_variables:
+                description: Build, edit and turn on the workflows that run on your community.
               variables:
                 name: Variables
-            workflow_credentials:
-              credentials:
-                name: Credentials
-            workflow_data_tables:
+                description: Values your workflows share and read by name.
               data_tables:
                 name: Data tables
-            workflow_settings:
-              settings:
-                name: Settings
+                description: Tables workflows store and look up data in.
+              credentials:
+                name: Credentials
+                description: Keys and secrets workflows use to call other services.
+              templates:
+                name: Templates
+                description: Start a new workflow from a ready-made template.
+              executions:
+                name: Executions
+                description: Every run of your workflows, with what each step did and why one failed.
+              advanced:
+                name: Advanced
+                description: How workflows run on your site.
       logs:
         staff_actions:
           actions:

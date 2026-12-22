@@ -37,27 +37,14 @@ module("Unit | Lib | admin-ia-breadcrumbs", function (hooks) {
     ]);
   });
 
-  test("a feature in a plugin's own section sits under its group's page", function (assert) {
+  test("a feature that is its own place in the sidebar stands alone", function (assert) {
     addAdminSection({ id: "workflows", icon: "code-branch" });
-    addAdminSection({ id: "workflow-monitoring", icon: "chart-line" });
     addAdminFeature({
       section: "workflows",
-      item: { id: "workflow-list", icon: "code-branch" },
-      tabs: [{ id: "workflows", route: "adminReports" }],
-    });
-    addAdminFeature({
-      section: "workflow-monitoring",
-      item: { id: "workflow-executions", icon: "clock-rotate-left" },
+      item: { id: "workflows", icon: "code-branch" },
       tabs: [{ id: "executions", route: "adminReports" }],
     });
 
-    assert.deepEqual(paths("workflow-executions"), [
-      "/admin/features/workflows",
-      "/admin/features/workflow-executions",
-    ]);
-    assert.deepEqual(paths("workflow-list"), [
-      "/admin/features/workflows",
-      "/admin/features/workflow-list",
-    ]);
+    assert.deepEqual(paths("workflows"), ["/admin/features/workflows"]);
   });
 });

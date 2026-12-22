@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { trustHTML } from "@ember/template";
 import DashboardSection from "discourse/admin/components/dashboard/section";
+import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { findFeatureIn } from "discourse/lib/admin-ia-sections";
 import getUrl from "discourse/lib/get-url";
@@ -11,20 +12,20 @@ import I18n, { i18n } from "discourse-i18n";
 
 const PREFIX = "admin.dashboard.sections.system";
 
-function featureUrl(itemId, fallback) {
+function urlFor(itemId, fallback) {
   const feature = findFeatureIn(adminIaSections(), itemId);
-  return getUrl(feature ? `/admin/features/${itemId}` : fallback);
+  return getUrl(feature ? featureUrl(feature.item) : fallback);
 }
 
 export default class DashboardSystem extends Component {
   // Updates owns the version and What's new.
   get updatesUrl() {
-    return featureUrl("updates", "/admin/whats-new");
+    return urlFor("updates", "/admin/whats-new");
   }
 
   // Backups' Overview owns the details of the backup store (OV-2).
   get backupsUrl() {
-    return featureUrl("backups", "/admin/backups");
+    return urlFor("backups", "/admin/backups");
   }
 
   get backups() {

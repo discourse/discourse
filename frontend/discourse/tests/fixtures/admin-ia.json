@@ -156,24 +156,6 @@
       ]
     },
     {
-      "id": "workflows",
-      "stats": true,
-      "entries": [
-        {
-          "section": "workflows",
-          "heading": "build"
-        },
-        {
-          "section": "workflow-monitoring",
-          "heading": "monitor"
-        },
-        {
-          "section": "workflow-configuration",
-          "heading": "configure"
-        }
-      ]
-    },
-    {
       "id": "monetization",
       "entries": [
         {
@@ -253,7 +235,7 @@
           "group": "moderation"
         },
         {
-          "group": "workflows"
+          "item": "workflows"
         },
         {
           "group": "monetization"

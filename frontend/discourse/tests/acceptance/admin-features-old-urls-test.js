@@ -63,7 +63,7 @@ acceptance("Admin - features: today's and older URLs", function (needs) {
 
   test("feature URLs with their section, from before it was dropped, still open", async function (assert) {
     await visit("/admin/features/members/badges");
-    assert.strictEqual(currentURL(), adminFeatureUrl("badges", "badges"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("badges"));
 
     await visit("/admin/features/members/badges/settings?filter=x");
     assert.strictEqual(

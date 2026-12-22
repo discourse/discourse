@@ -20,7 +20,7 @@ module PageObjects
 
       def click_tab(tab)
         feature, tab_id = TABS.fetch(tab)
-        page.visit("#{FEATURES}/#{feature}") if !page.current_path.include?("/#{feature}")
+        visit(tab) if !page.current_path.include?("/#{feature}")
         # A feature that is one page has no tabs: it opens on that page.
         find(".d-page-header")
         tab_link = ".admin-feature-item__tab[data-tab-id='#{tab_id}'] a"

@@ -53,11 +53,11 @@ module("Integration | Component | AdminHome", function (hooks) {
     await render(<template><AdminHome /></template>);
 
     assert.deepEqual(hrefs("management"), [
-      "/admin/features/review",
-      "/admin/features/users",
-      "/admin/features/groups",
-      "/admin/features/categories",
-      "/admin/features/tags",
+      "/admin/features/review/queue",
+      "/admin/features/users/all-users",
+      "/admin/features/groups/all-groups",
+      "/admin/features/categories/categories",
+      "/admin/features/tags/tags",
     ]);
   });
 
@@ -100,10 +100,10 @@ module("Integration | Component | AdminHome", function (hooks) {
     await render(<template><AdminHome /></template>);
 
     assert.false(
-      hrefs("management").includes("/admin/features/tags"),
+      hrefs("management").includes("/admin/features/tags/tags"),
       "Tags are admins' only"
     );
-    assert.true(hrefs("management").includes("/admin/features/review"));
+    assert.true(hrefs("management").includes("/admin/features/review/queue"));
     assert.true(hrefs("discourse").includes("/admin/explore"));
     assert.verifySteps([], "no version check for moderators");
   });

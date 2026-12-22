@@ -74,7 +74,8 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   };
 
   model(params) {
-    const { section, item } = this.modelFor("adminFeatures.item") ?? {};
+    const { section, item, breadcrumbs } =
+      this.modelFor("adminFeatures.item") ?? {};
     const tab = item?.tabs.find((t) => t.id === params.tab_id);
     if (!tab) {
       return null;
@@ -85,6 +86,7 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
       section,
       item,
       tab,
+      breadcrumbs,
       settings: tabSettings(item, tab),
     };
   }
@@ -120,7 +122,8 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   }
 
   // A tab whose page is elsewhere (a link to its URL, a favorite) opens it.
-  // A tab that's gone follows the redirect map, or opens the feature.
+  // A tab that's gone follows the redirect map, or shows the
+  // feature's tabs.
   afterModel(model, transition) {
     const { page } = this.modelFor("adminFeatures.item") ?? {};
     if (!model && page) {

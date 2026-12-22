@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { ajax } from "discourse/lib/ajax";
@@ -15,7 +16,7 @@ export function exploreSuggestions(user, visitedUrls, limit = 3) {
       section.items
         .filter((item) => item.isNew && !item.shortcut)
         .map((item) => ({
-          url: `/admin/features/${item.id}`,
+          url: featureUrl(item),
           title: item.name,
           icon: item.icon,
           description: item.description,

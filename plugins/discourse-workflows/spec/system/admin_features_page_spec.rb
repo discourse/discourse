@@ -9,10 +9,12 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
     sign_in(admin)
   end
 
-  it "shows the workflow tools as cards in Build, Monitor and Configure" do
+  let(:sidebar_link) { ".sidebar-section-link[data-link-name='admin_ia_feature_workflows']" }
+
+  it "shows the workflow tools as cards and as the tabs of one page" do
     visit("/admin/features/workflows")
 
-    expect(page).to have_css(".d-page-header__title", exact_text: "Workflows")
+    expect(page).to have_css(".d-page-header__title", text: "Workflows")
     expect(page).to have_css(".admin-feature-page-stats", text: "Last 7 days")
     parts =
       page
@@ -20,35 +22,33 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
         .map do |part|
           [
             part.find(".admin-feature-list__section-title").text,
-            part.all(".admin-feature-card").map { _1["data-feature-id"] },
+            part.all(".admin-feature-card").map { _1["data-tab-id"] },
           ]
         end
     expect(parts).to eq(
       [
-        ["Build", %w[workflow-list workflow-templates]],
-        ["Monitor", %w[workflow-executions]],
-        [
-          "Configure",
-          %w[workflow-variables workflow-credentials workflow-data-tables workflow-settings],
-        ],
+        ["Build", %w[workflows templates]],
+        ["Monitor", %w[executions]],
+        ["Configure", %w[variables data-tables credentials advanced]],
       ],
     )
-    expect(page).to have_css(
-      ".sidebar-section-link[data-link-name='admin_ia_section_workflows'].active",
-    )
+    expect(page).to have_css("#{sidebar_link}.active")
 
-    find(
-      ".admin-feature-card[data-feature-id='workflow-executions'] .admin-feature-card__link",
-    ).click
+    find(".admin-feature-card[data-tab-id='executions'] .admin-feature-card__link").click
 
-    expect(page).to have_current_path(
-      %r{\A/admin/(features/workflow-executions|plugins/discourse-workflows/executions)},
+    expect(page).to have_css(".admin-feature-item__tab[data-tab-id='executions'] a.active")
+    expect(page.all(".admin-feature-item__tab").map { _1["data-tab-id"] }).to eq(
+      %w[workflows variables data-tables credentials templates executions advanced],
     )
-    expect(page).to have_css(".d-breadcrumbs__item:nth-child(2)", exact_text: "Workflows")
-    expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: "Executions")
-    expect(page).to have_css(
-      ".sidebar-section-link[data-link-name='admin_ia_section_workflows'].active",
-    )
+    expect(page).to have_css("#{sidebar_link}.active")
+
+    find(".d-breadcrumbs__item a", exact_text: "Workflows").click
+    expect(page).to have_current_path("/admin/features/workflows")
+  end
+
+  it "opens the tab a feature of its own became" do
+    visit("/admin/features/workflow-settings/settings")
+    expect(page).to have_current_path("/admin/features/workflows/advanced")
   end
 
   it "opens on the switch to turn Workflows on while it is off" do

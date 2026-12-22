@@ -86,18 +86,6 @@ groups:
   - id: site
     entries:
       - section: site
-  # A page of a plugin's own sections (its `sections:`), hidden without it.
-  # `stats`: the numbers of the summary registered under the page's id
-  # (AdminFeatureSummaries) show above its cards.
-  - id: workflows
-    stats: true
-    entries:
-      - section: workflows
-        heading: build
-      - section: workflow-monitoring
-        heading: monitor
-      - section: workflow-configuration
-        heading: configure
   - id: monetization
     entries:
       - section: monetization
@@ -117,7 +105,7 @@ groups:
     entries:
       - section: advanced
 # The admin sidebar below Home and Favorites: collapsible headings, each
-# linking to a group's page of cards (`group`) or straight to a feature
+# linking to a group's page of cards (`group`) or a feature's, its tabs
 # (`item`). Moderators get their own trimmed list (admin-new-navigation.js).
 sidebar:
   - id: customize
@@ -131,7 +119,7 @@ sidebar:
       - group: analytics
       - group: ai
       - group: moderation
-      - group: workflows
+      - item: workflows
       - group: monetization
       - group: integrations
   - id: admin

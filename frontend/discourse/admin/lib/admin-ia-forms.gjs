@@ -465,10 +465,13 @@ function declaredForm(key, tab) {
   const name = `admin.new_navigation.registry.tabs.${key.replaceAll("-", "_").replace("/", ".")}.name`;
   const form = {
     ...(groups && { simpleForm: true, groups: groups.map(group) }),
-    // A tab named "Settings" doesn't say what its card switches, so the card
-    // goes by the change's own name.
+    // "Settings" or "Advanced" doesn't say what the tab's card switches, so
+    // the card goes by the change's own name.
     ...(setting &&
-      upcomingChange(setting, tab.id === "settings" ? undefined : name)),
+      upcomingChange(
+        setting,
+        tab.id === "settings" || tab.advanced ? undefined : name
+      )),
     ...(card && linkCard(name, card)),
     ...(tab.replacesPage && {
       replacesPage: true,

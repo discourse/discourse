@@ -171,25 +171,25 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     });
 
     assert.deepEqual(
-      pinned.links.map((l) => [l.name, l.route]),
+      pinned.links.map((l) => [l.name, l.href ?? l.route]),
       [
         ["admin_ia_home", "admin.dashboard"],
-        ["admin_ia_dashboard", "adminFeatures.item"],
-        ["admin_review", "adminFeatures.item"],
-        ["admin_ia_users", "adminFeatures.item"],
+        ["admin_ia_dashboard", "/admin/features/dashboard/highlights"],
+        ["admin_review", "/admin/features/review/queue"],
+        ["admin_ia_users", "/admin/features/users/all-users"],
       ]
     );
     assert.deepEqual(
-      features.links.map((l) => l.routeModels),
+      features.links.map((l) => l.href),
       [
-        ["logs-and-screening"],
-        ["watched-words"],
-        ["groups"],
-        ["reports"],
-        ["insights"],
-        ["problem-checks"],
+        "/admin/features/logs-and-screening/staff-actions",
+        "/admin/features/watched-words/block",
+        "/admin/features/groups/all-groups",
+        "/admin/features/reports/reports",
+        "/admin/features/insights/overview",
+        "/admin/features/problem-checks/overview",
       ],
-      "shortcuts open the feature's home; pinned ones aren't repeated"
+      "shortcuts open the feature's first tab; pinned ones aren't repeated"
     );
   });
 
@@ -204,7 +204,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     const siteSettings = getOwnerWithFallback().lookup("service:site-settings");
     const linked = () =>
       newNavigationSections({ router: {}, moderator: true })[1].links.some(
-        (link) => link.routeModels[0] === "sentiment"
+        (link) => link.name === "admin_ia_feature_sentiment"
       );
 
     siteSettings.sentiment_on = true;
@@ -232,7 +232,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     };
     const link = (item) =>
       newNavigationSections({ router, moderator: true })[1].links.find(
-        (l) => l.routeModels[0] === item
+        (l) => l.name === `admin_ia_feature_${item}`
       );
 
     assert.true(link("sentiment").currentWhen(), "its tab's report");
@@ -255,7 +255,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(rootNames(), ["admin_ia_home", "admin_ia_account"]);
     const account = newNavigationSections({ router: {} })[0].links[1];
     assert.strictEqual(account.text, "Account");
-    assert.deepEqual(account.routeModels, ["manage-account"]);
+    assert.strictEqual(account.href, "/admin/features/manage-account/billing");
   });
 
   test("a sandbox acting as hosted gets Account and its placeholder pages", function (assert) {
@@ -315,26 +315,24 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
-  test("a group's link shows up once a plugin adds its sections", function (assert) {
-    const manageLinks = () =>
-      newNavigationSections({ router: {} })
-        .find((s) => s.name === "manage")
-        .links.map((l) => l.routeModels[0]);
-    assert.deepEqual(manageLinks(), ["analytics", "moderation"]);
+  test("a feature in the sidebar links to its page of cards, once a plugin adds it", function (assert) {
+    const router = { currentRoute: route("adminFeatures.item.tab", {}) };
+    const link = () =>
+      newNavigationSections({ router })
+        .flatMap((s) => s.links)
+        .find((l) => l.routeModels?.[0] === "workflows");
+    assert.strictEqual(link(), undefined);
 
     addAdminSection({ id: "workflows", icon: "code-branch" });
-    addAdminSection({ id: "workflow-monitoring", icon: "chart-line" });
     addAdminFeature({
-      section: "workflow-monitoring",
-      item: { id: "workflow-executions", icon: "clock-rotate-left" },
-      tabs: [{ id: "executions", route: "adminReports" }],
+      section: "workflows",
+      item: { id: "workflows", icon: "code-branch" },
+      tabs: [{ id: "executions", route: "workflowExecutions" }],
     });
+    assert.strictEqual(link().route, "adminFeatures.item");
 
-    assert.deepEqual(
-      manageLinks(),
-      ["analytics", "moderation", "workflows"],
-      "a part of the group's page is enough for its link"
-    );
+    router.currentRoute = route("workflowExecutions");
+    assert.true(link().currentWhen(), "lit on its tabs too");
   });
 
   test("a group's link highlights on its sections' pages", function (assert) {

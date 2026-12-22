@@ -236,15 +236,32 @@ export function findAdminIaPage(id, user = { admin: true }) {
       adminIaCoreSections().find((s) => s.id === id)
     );
     const parts = adminIaGroupParts(group, sections);
-    return {
-      ...own,
-      items,
-      parts: group.entries.length > 1 ? parts : [],
-      stats: group.stats,
-    };
+    return { ...own, items, parts: group.entries.length > 1 ? parts : [] };
   }
   // A group without cards (no plugin adds any) is its section's empty page.
   return sections.find((section) => section.id === id);
+}
+
+/**
+ * A feature's tabs for its page of cards, under the headings of its `tiles`
+ * in admin_features.yml. Tabs no heading names come first, without one.
+ *
+ * @param {Object} item
+ * @returns {Array<{id: string, title: string|undefined, tabs: Array<Object>}>}
+ */
+export function featureTabParts(item) {
+  const tiles = item.tiles ?? [];
+  const named = new Set(tiles.flatMap((part) => part.tabs));
+  return [
+    { id: item.id, tabs: item.tabs.filter((tab) => !named.has(tab.id)) },
+    ...tiles.map(({ heading, tabs }) => ({
+      id: heading,
+      title: i18n(`admin.new_navigation.registry.headings.${heading}`),
+      tabs: tabs
+        .map((id) => item.tabs.find((tab) => tab.id === id))
+        .filter(Boolean),
+    })),
+  ].filter((part) => part.tabs.length);
 }
 
 // A feature by its id (ids are unique), with the section it sits in.
@@ -262,10 +279,18 @@ export function findAdminIaShortcut(itemId, user = { admin: true }) {
   }
 }
 
-// Where a shortcut goes: its feature, or the feature's tab.
-export function shortcutPath(item) {
-  const tab = item.canonicalTab ? `/${item.canonicalTab}` : "";
-  return `/admin/features/${item.canonicalItem}${tab}`;
+// Where a shortcut goes: the tab it names, or its feature's first.
+export function shortcutPath(item, user = { admin: true }) {
+  const tab =
+    item.canonicalTab ??
+    findAdminIaFeature(item.canonicalItem, user)?.item.tabs[0].id;
+  return ["/admin/features", item.canonicalItem, tab].filter(Boolean).join("/");
+}
+
+// A feature by the page it is on (Site › Search). One that is its own place in
+// the sidebar (Workflows) goes by its name alone.
+export function featurePath(pageName, item) {
+  return pageName === item.name ? item.name : `${pageName} › ${item.name}`;
 }
 
 export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {
