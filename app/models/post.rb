@@ -381,6 +381,7 @@ class Post < ActiveRecord::Base
       *system_message_recipient_ids,
     ].compact
     options[:omit_nofollow] = true if omit_nofollow?
+    options[:topic_id] ||= topic_id if topic_id.present?
     options[:post_id] = id
     options
   end

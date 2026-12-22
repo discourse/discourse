@@ -5,7 +5,8 @@ RSpec.describe Chat::MessageHashtagStore do
 
   before do
     SiteSetting.chat_enabled = true
-    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    SiteSetting.chat_allowed_groups =
+      "#{Group::AUTO_GROUPS[:anonymous_users]}|#{Group::AUTO_GROUPS[:everyone]}"
   end
 
   def remap_channel(old_ref)
