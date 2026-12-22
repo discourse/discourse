@@ -1,5 +1,6 @@
 import {
   click,
+  currentURL,
   fillIn,
   findAll,
   triggerKeyEvent,
@@ -7,12 +8,16 @@ import {
   waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import pretender, {
   fixturesByUrl,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  publishToMessageBus,
+} from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Watched Words", function (needs) {
@@ -188,6 +193,25 @@ acceptance("Admin - Watched Words", function (needs) {
         "href",
         "/admin/customize/watched_words/action/block/download"
       );
+  });
+
+  // parity: watched-words.upload.result
+  test("an uploaded file adds its words and says when something went wrong", async function (assert) {
+    await visit("/admin/customize/watched_words/action/flag");
+    assert.dom(".admin-nav .flag .count").hasText("(2)");
+
+    const words = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    words.words.push({ id: 99, word: "uploaded", action: "flag" });
+    pretender.get("/admin/customize/watched_words.json", () => response(words));
+    await publishToMessageBus("/watched_words/upload", {
+      words_updated: 1,
+      errors: ["Line 2 is too long"],
+    });
+
+    assert.dom(".admin-nav .flag .count").hasText("(3)");
+    assert.dom(".dialog-body").exists();
   });
 
   // parity: watched-words.clear-all
@@ -571,5 +595,27 @@ acceptance("Admin - Watched Words - Regular expressions", function (needs) {
         ".admin-watched-words a[href='/admin/site_settings/category/all_results?filter=watched%20words%20regular%20expressions%20']"
       )
       .exists("links to the regular expressions setting");
+  });
+});
+
+acceptance("Admin - Watched Words - Mobile", function (needs) {
+  needs.user({ admin: true });
+
+  // parity: watched-words.mobile-menu
+  test("the actions are in a menu", async function (assert) {
+    sinon
+      .stub(this.owner.lookup("service:capabilities"), "viewport")
+      .value({ sm: false });
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".menu-toggle");
+    await click("[data-identifier='admin-watched-words-action-nav'] .flag a");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/watched_words/action/flag"
+    );
+    assert
+      .dom("[data-identifier='admin-watched-words-action-nav']")
+      .doesNotExist();
   });
 });

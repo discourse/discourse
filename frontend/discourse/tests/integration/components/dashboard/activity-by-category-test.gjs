@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ActivityByCategory from "discourse/admin/components/dashboard/engagement/activity-by-category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -187,6 +187,32 @@ module(
       );
 
       assert.dom(".multiple-categories-selector").exists();
+    });
+
+    // parity: dashboard.engagement.activity-by-category.sort
+    test("sorts by a column, highest first, then lowest first", async function (assert) {
+      await render(
+        <template>
+          <ActivityByCategory
+            @activity={{activity}}
+            @endDate={{end}}
+            @startDate={{start}}
+          />
+        </template>
+      );
+      const header = ".db-activity-table th:last-child";
+      const changes = () =>
+        findAll(".db-activity-table tbody tr").map((row) =>
+          row.lastElementChild.textContent.trim()
+        );
+
+      await click(`${header} button`);
+      assert.deepEqual(changes(), ["+12%", "+5%", "-8%"]);
+      assert.dom(header).hasAria("sort", "descending");
+
+      await click(`${header} button`);
+      assert.deepEqual(changes(), ["-8%", "+5%", "+12%"]);
+      assert.dom(header).hasAria("sort", "ascending");
     });
 
     test("prefills the selector with the categories shown by default", async function (assert) {

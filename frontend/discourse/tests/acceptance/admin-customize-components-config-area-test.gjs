@@ -1,6 +1,8 @@
 import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - Config areas - Components", function (needs) {
@@ -255,5 +257,23 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert
       .dom(".admin-config-area-empty-list")
       .doesNotExist("the no-components-installed empty state is not shown");
+  });
+
+  // parity: themes.components.delete.refused
+  test("a component that can't be deleted stays in the list", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+    pretender.delete("/admin/themes/1", () =>
+      response(422, { errors: ["Still in use"] })
+    );
+
+    await visit("/admin/config/customize/components");
+    await click(".admin-config-components__more-actions");
+    await click(".admin-config-components__delete");
+    await click(".dialog-footer .btn-danger");
+
+    assert.true(errorToast.calledOnce);
+    assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
 });

@@ -1,5 +1,6 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -70,5 +71,13 @@ acceptance("Admin - Color palettes", function (needs) {
     assert
       .dom(".color-palette__warning a")
       .hasAttribute("href", "/my/preferences/interface");
+  });
+
+  // parity: color-palettes.show.missing
+  test("a palette that doesn't exist opens the list", async function (assert) {
+    pretender.get("/admin/config/colors/99", () => response(404, {}));
+    await visit("/admin/config/colors/99");
+
+    assert.strictEqual(currentURL(), "/admin/config/colors");
   });
 });

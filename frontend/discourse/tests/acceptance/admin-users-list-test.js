@@ -1110,12 +1110,13 @@ acceptance("Admin - Users List - bulk selection", function (needs) {
     server.get("/admin/users/list/active.json", () => helper.response(users));
   });
 
-  async function openWithUsers(count) {
+  async function openWithUsers(count, attrs = () => {}) {
     users = Array.from({ length: count }, (_, index) => ({
       id: index + 1,
       username: `user${index + 1}`,
       can_be_deleted: true,
       can_be_suspended: true,
+      ...attrs(index),
     }));
     await visit("/admin/users/list/active");
     await click(".btn.bulk-select");
@@ -1151,5 +1152,33 @@ acceptance("Admin - Users List - bulk selection", function (needs) {
 
     await click(findAll(CHECKBOXES).at(-1));
     assert.dom(`${CHECKBOXES}:checked`).exists({ count: 100 });
+  });
+
+  // parity: users.bulk.nobody-eligible
+  test("says so when nobody selected can be deleted or suspended", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+
+    await openWithUsers(2, (index) => ({
+      can_be_deleted: index === 1,
+      can_be_suspended: index === 0,
+    }));
+
+    for (const [index, button, permission] of [
+      [0, "delete", "can_be_deleted"],
+      [1, "suspend", "can_be_suspended"],
+    ]) {
+      await click(findAll(CHECKBOXES)[index]);
+      await click(".bulk-select-admin-users-dropdown-trigger");
+      await click(`.bulk-${button}`);
+
+      assert.strictEqual(
+        errorToast.lastCall.args[0].data.message,
+        i18n(`admin.users.bulk_actions.no_users_${permission}`)
+      );
+      await click(findAll(CHECKBOXES)[index]);
+    }
+    assert.dom(".d-modal").doesNotExist();
   });
 });

@@ -2,6 +2,7 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -89,5 +90,39 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
       )
     );
     assert.true(refreshPage.calledOnce, "reloads to show the new texts");
+  });
+
+  // parity: welcome-banner.settings
+  test("saves the look and place of the banner as site settings", async function (assert) {
+    await render(<template><AdminWelcomeBannerForm /></template>);
+    await formKit().field("welcomeBannerTextColor").fillIn("ff0000");
+    await formKit().field("welcomeBannerPageVisibility").select("all_pages");
+    await formKit().field("welcomeBannerLocation").select("below_site_header");
+    await formKit().submit();
+
+    assert.deepEqual(
+      this.requests
+        .filter(({ url }) => url.startsWith("/admin/site_settings/"))
+        .map(({ body }) => decodeURIComponent(body)),
+      [
+        "welcome_banner_text_color=#ff0000",
+        "welcome_banner_location=below_site_header",
+        "welcome_banner_page_visibility=all_pages",
+      ]
+    );
+  });
+
+  // parity: welcome-banner.save.refused
+  test("says why a change was refused", async function (assert) {
+    pretender.put("/admin/site_settings/welcome_banner_location", () =>
+      response(422, { errors: ["Not there"] })
+    );
+    await render(
+      <template><AdminWelcomeBannerForm /><DialogHolder /></template>
+    );
+    await formKit().field("welcomeBannerLocation").select("below_site_header");
+    await formKit().submit();
+
+    assert.dom(".dialog-body").includesText("Not there");
   });
 });
