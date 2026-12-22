@@ -1,6 +1,8 @@
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
+import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
@@ -104,5 +106,16 @@ export default class AdminRoute extends DiscourseRoute {
     event.preventDefault();
     event.stopPropagation();
     this.commandCenter.open({ scope: "admin" });
+  }
+
+  // A page under a feature's tab (a webhook, a permalink) that has no title of
+  // its own is named by the tab.
+  @action
+  _collectTitleTokens(tokens) {
+    const { item, tab } = (!tokens.length && currentFeatureTrail(this)) || {};
+    if (tab) {
+      tokens.push(...(item.tabs.length > 1 ? [tab.name] : []), item.name);
+    }
+    return super._collectTitleTokens(tokens);
   }
 }

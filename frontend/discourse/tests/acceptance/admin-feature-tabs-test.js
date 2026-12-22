@@ -18,6 +18,7 @@ import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - features: feature pages and tabs", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
@@ -84,6 +85,22 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       .dom(".d-breadcrumbs__item:nth-child(2) a")
       .hasAttribute("href", adminFeatureUrl("branding"));
     assert.true(document.title.startsWith("Mobile - Logo - "));
+  });
+
+  test("a page under a tab is titled by the tab, unless it has its own title", async function (assert) {
+    await visit("/admin/features/tracking-and-seo/permalinks/new");
+    assert.true(
+      document.title.startsWith("Permalinks - Tracking & SEO - Admin - "),
+      document.title
+    );
+
+    await visit("/admin/features/user-fields/user-fields/new");
+    assert.true(
+      document.title.startsWith(
+        `${i18n("admin.user_fields.new_header")} - Admin - `
+      ),
+      document.title
+    );
   });
 
   test("a single-tab feature ends the trail with the feature", async function (assert) {
