@@ -24,19 +24,29 @@ module DiscourseTagging
   # tags. We can check `selection.valid?` before moving the topic, then call
   # `selection.apply` on the same selection afterwards.
   class TagSelection
-    def initialize(topic:, guardian:, tags:, category: topic.category, append: false)
+    def initialize(
+      topic:,
+      guardian:,
+      tags:,
+      category: topic.category,
+      append: false,
+      current_tag_names: nil
+    )
       @topic = topic
       @guardian = guardian
       @category = category
       @input = tags
       @append = append
       @moving = category&.id != topic.category_id
+      @current_names = current_tag_names
     end
 
     def submitted_tag_names
       @submitted_tag_names ||=
         begin
           names = DiscourseTagging.tags_for_saving(input_names, guardian) || []
+          kept_proposed = input_names.select { |name| current_names.include?(name) } - names
+          names += kept_proposed if kept_proposed.present?
           synonyms =
             Tag
               .where_name(names)
@@ -92,12 +102,26 @@ module DiscourseTagging
     attr_reader :topic, :guardian, :category
 
     def input_names
-      return @input if @input.blank? || @input.first.is_a?(String)
+      return [] if @input.blank?
+      items = Array(@input)
+      return items if items.all?(String)
 
-      ids = @input.filter_map { |tag| tag[:id]&.to_i }
-      names = @input.filter_map { |tag| tag[:id].blank? && tag[:name].presence }
+      ids = []
+      names = []
+      items.each do |tag|
+        if tag.is_a?(String)
+          names << tag if tag.present?
+        elsif tag.is_a?(Hash) || tag.is_a?(ActionController::Parameters)
+          id = tag[:id].presence || tag["id"].presence
+          if id.is_a?(Integer) || (id.is_a?(String) && id.match?(/\A\d+\z/))
+            ids << id.to_i
+          elsif id.nil? && (name = tag[:name].presence || tag["name"].presence).is_a?(String)
+            names << name
+          end
+        end
+      end
       scope = @moving ? Tag.visible(guardian) : Tag
-      names + scope.where(id: ids).pluck(:name)
+      names + (ids.present? ? scope.where(id: ids).pluck(:name) : [])
     end
 
     def current_names
@@ -118,7 +142,14 @@ module DiscourseTagging
       readonly -= DiscourseTagging.permitted_tag_names(guardian) if readonly.present?
       disallowed = (submitted_tag_names - current_names) & (readonly | hidden_names)
       if disallowed.present?
-        topic.errors.add(:base, I18n.t("tags.restricted_tag_disallowed", tag: disallowed.join(" ")))
+        visible_disallowed = disallowed - hidden_names
+        msg =
+          if visible_disallowed.size == disallowed.size
+            I18n.t("tags.restricted_tag_disallowed", tag: disallowed.join(" "))
+          else
+            I18n.t("tags.forbidden.invalid", count: disallowed.size)
+          end
+        topic.errors.add(:base, msg)
         return false
       end
 
