@@ -141,6 +141,10 @@ class DiscourseConnect < DiscourseConnectBase
       user.set_automatic_groups
     end
 
+    if !require_activation && user.active? && email.present? && user.email == Email.downcase(email)
+      Invite.complete_private_topic_grants_for(user, email_verified: true)
+    end
+
     custom_fields.each { |k, v| user.custom_fields[k] = v }
 
     user.ip_address = ip_address

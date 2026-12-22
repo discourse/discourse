@@ -349,6 +349,56 @@ RSpec.describe Invite::RedeemWithEmailCode do
       end
     end
 
+    context "when an active recipient already has a deferred PM grant" do
+      fab!(:inviter, :admin)
+      fab!(:invite) do
+        Fabricate(:invite, email: "invited@example.com", invited_by: Fabricate(:admin))
+      end
+      fab!(:pm_invite) { Fabricate(:invite, email: "invited@example.com", invited_by: inviter) }
+      fab!(:topic) { Fabricate(:private_message_topic, user: inviter) }
+      fab!(:invitee) { Fabricate(:active_user, email: pm_invite.email) }
+
+      before do
+        Fabricate(:single_sign_on_record, user: invitee, external_email: "other@example.com")
+        Fabricate(
+          :invited_user,
+          invite: pm_invite,
+          user: invitee,
+          private_topic_grants_pending: true,
+        )
+        pm_invite.topics << topic
+      end
+
+      it "completes the pending PM grant when accepting another invite with primary email proof" do
+        expect(result).to run_successfully
+        expect(result[:user]).to eq(invitee)
+        expect(invite.reload.redeemed_by_user?(invitee)).to eq(true)
+        expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(true)
+      end
+
+      it "redeems the explicitly selected invite when it also has a deferred PM grant" do
+        invited_topic = Fabricate(:private_message_topic, user: invite.invited_by)
+        invite.topic_invites.create!(topic: invited_topic, deferred_recipient_id: invitee.id)
+
+        expect(result).to run_successfully
+        expect(invite.reload.redeemed_by_user?(invitee)).to eq(true)
+        expect(TopicAllowedUser.exists?(topic: invited_topic, user: invitee)).to eq(true)
+      end
+
+      context "with a code verifying a secondary address" do
+        fab!(:invite) { Fabricate(:invite, email: nil) }
+
+        let(:email) { Fabricate(:secondary_email, user: invitee).email }
+
+        it "redeems the new invite and leaves the primary address grant pending" do
+          expect(result).to run_successfully
+          expect(result[:user]).to eq(invitee)
+          expect(invite.reload.redeemed_by_user?(invitee)).to eq(true)
+          expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(false)
+        end
+      end
+    end
+
     context "when an invite grants group membership" do
       fab!(:group)
 
