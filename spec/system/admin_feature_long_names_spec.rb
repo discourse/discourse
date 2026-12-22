@@ -61,6 +61,22 @@ describe "Admin feature lists with long names" do
     expect(overflowing).to eq([])
   end
 
+  it "keeps a long translated title beside its card's badge, and shortens Home's search" do
+    translate = ->(key, value) { TranslationOverride.upsert!(:en, "admin_js.#{key}", value) }
+    translate.call("admin.new_navigation.registry.items.groups.name", word)
+    translate.call("admin.new_navigation.home.search", "Search the admin or run an action " * 3)
+
+    resize_window(width: 390, height: 844) do
+      { "/admin/features/members" => word, "/admin" => "Search the admin" }.each do |path, text|
+        visit(path)
+        expect(page).to have_css(".admin-feature-card__title, .admin-home__search", text:)
+
+        content, window = widths
+        expect(content).to eq(window)
+      end
+    end
+  end
+
   it "fits Discourse ID's numbers on phones in Arabic" do
     SiteSetting.discourse_id_client_id = "id"
     SiteSetting.discourse_id_client_secret = "secret"

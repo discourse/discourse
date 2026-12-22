@@ -100,6 +100,8 @@
     font-size: var(--font-0);
     margin: 0;
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   &__badge {
@@ -539,6 +541,10 @@
     border: 1px solid var(--primary-low-mid);
     border-radius: var(--d-input-border-radius);
     color: var(--primary-medium);
+
+    .d-button-label {
+      @include ellipsis;
+    }
   }
 
   &__group-header {
