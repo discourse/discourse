@@ -37,9 +37,21 @@ module Jobs
       locales = DiscourseAi::Translation.locales
       force = args[:force] || false
       categories.each do |category|
-        existing_locales = CategoryLocalization.where(category_id: category.id).pluck(:locale)
-        target_locales = force ? locales : locales - existing_locales
-        target_locales.each do |locale|
+        existing_descriptions =
+          CategoryLocalization.where(category_id: category.id).pluck(:locale, :description).to_h
+
+        fields_by_locale =
+          if force
+            locales.index_with(args[:fields])
+          else
+            missing_locales = locales - existing_descriptions.keys
+            stale_locales = blank_description_locales(category, existing_descriptions, locales)
+            missing_locales.index_with(args[:fields]).merge(
+              stale_locales.index_with(%w[description]),
+            )
+          end
+
+        fields_by_locale.each do |locale, fields|
           next if LocaleNormalizer.is_same?(locale, category.locale)
 
           begin
@@ -48,7 +60,7 @@ module Jobs
               locale,
               short_text_llm_model:,
               post_raw_llm_model:,
-              fields: args[:fields],
+              fields:,
             )
           rescue FinalDestination::SSRFDetector::LookupFailedError
             # do nothing, there are too many sporadic lookup failures
@@ -59,13 +71,24 @@ module Jobs
           end
         end
 
-        if existing_locales.include?(category.locale)
+        if existing_descriptions.key?(category.locale)
           CategoryLocalization.find_by(category_id: category.id, locale: category.locale).destroy
         end
       end
     end
 
     private
+
+    def blank_description_locales(category, existing_descriptions, locales)
+      blank_locales =
+        existing_descriptions.filter_map do |locale, description|
+          locale if description.blank? && locales.include?(locale)
+        end
+      return [] if blank_locales.empty?
+      return [] if DiscourseAi::Translation::CategoryLocalizer.description_source(category).blank?
+
+      blank_locales
+    end
 
     def find_llm_model_for_agent(agent_id)
       return nil if agent_id.blank?

@@ -165,6 +165,46 @@ describe Jobs::LocalizeCategories do
     ).to contain_exactly(["Old name", "New description"], ["Old name", "New description"])
   end
 
+  it "translates blank descriptions of existing localizations" do
+    category = Fabricate(:category, locale: "en", description: "Source description")
+    Fabricate(:category_localization, category:, locale: "pt_BR", name: "Nome", description: "")
+    Fabricate(
+      :category_localization,
+      category:,
+      locale: "zh_CN",
+      name: "Mingzi",
+      description: "Translated description",
+    )
+
+    post_raw_translator = instance_double(DiscourseAi::Translation::PostRawTranslator)
+    allow(DiscourseAi::Translation::PostRawTranslator).to receive(:new).and_return(
+      post_raw_translator,
+    )
+    allow(post_raw_translator).to receive(:translate).and_return("New description")
+
+    job.execute({ limit: 10 })
+
+    expect(CategoryLocalization.where(category:).pluck(:locale, :name, :description)).to(
+      contain_exactly(
+        ["pt_BR", "Nome", "New description"],
+        ["zh_CN", "Mingzi", "Translated description"],
+      ),
+    )
+  end
+
+  it "skips blank localized descriptions when the category has no description" do
+    category = Fabricate(:category, locale: "en", description: nil)
+    Fabricate(:category_localization, category:, locale: "pt_BR", description: "")
+    Fabricate(:category_localization, category:, locale: "zh_CN", description: "")
+
+    DiscourseAi::Translation::CategoryLocalizer
+      .expects(:localize)
+      .with(category, any_parameters)
+      .never
+
+    job.execute({ limit: 10 })
+  end
+
   it "handles translation errors gracefully" do
     localize_all_categories("pt", "zh_CN")
 
