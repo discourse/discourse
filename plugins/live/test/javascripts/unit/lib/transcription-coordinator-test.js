@@ -130,7 +130,32 @@ module("Live | Unit | Lib | transcription-coordinator", function (hooks) {
     );
   });
 
-  test("error while captions and transcript recording are both active turns off captions, stops recording cleanly, and reports caption failure", async function (assert) {
+  test("error while only captions are enabled turns off captions and reports caption failure", async function (assert) {
+    this.coordinator.toggle();
+    this.subtitlesCallbacks.onCaption(1, 1, {
+      id: "utt-1",
+      text: "Hello everyone",
+      final: true,
+    });
+
+    this.subtitlesCallbacks.onError();
+    await settled();
+
+    assert.false(this.coordinator.enabled, "turns off captions");
+    assert.deepEqual(this.coordinator.captions, [], "clears captions");
+    assert.false(this.preferenceCalls.at(-1), "clears the caption preference");
+    assert.false(
+      this.enabledCalls.at(-1),
+      "disables the speech-to-text engine"
+    );
+    assert.deepEqual(
+      this.errors,
+      ["live.caption_settings.failed"],
+      "reports caption failure when only captions were enabled"
+    );
+  });
+
+  test("error while captions and transcript recording are both active turns off captions, stops recording cleanly, and reports both failed", async function (assert) {
     this.coordinator.toggle();
     this.coordinator.toggleRecording(1);
     this.subtitlesCallbacks.onCaption(1, 1, {
@@ -172,8 +197,8 @@ module("Live | Unit | Lib | transcription-coordinator", function (hooks) {
     );
     assert.deepEqual(
       this.errors,
-      ["live.caption_settings.failed"],
-      "reports caption failure when captions were enabled"
+      ["live.caption_settings.failed_with_transcript"],
+      "reports both captions and transcript failure when both were active"
     );
   });
 });

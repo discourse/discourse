@@ -74,6 +74,10 @@ export function sttModelLabel(model) {
   return i18n(`live.caption_settings.models.${model}`);
 }
 
+export function sttModelDescription(model) {
+  return i18n(`live.caption_settings.model_descriptions.${model}`);
+}
+
 export function sttModelLanguages(model) {
   return i18n(`live.caption_settings.model_languages.${sttModelEngine(model)}`);
 }
