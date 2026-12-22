@@ -351,6 +351,10 @@ acceptance("History Modal - new select controls", function (needs) {
 
     await visibility.open();
 
+    assert.strictEqual(
+      visibility.options().at(-1).label,
+      i18n("post.revisions.controls.destroy")
+    );
     assert.true(
       visibility
         .option("hidden")
@@ -363,6 +367,12 @@ acceptance("History Modal - new select controls", function (needs) {
     await visibility.select("unlisted");
 
     assert.dom(".history-modal .revision-details__unlisted").exists();
+
+    await visibility.open();
+    await visibility.select("delete");
+
+    assert.dom(".history-modal").doesNotExist();
+    assert.dom(".permanently-delete-confirm-modal__message").exists();
   });
 
   test("offers only the visibilities when revisions can't be deleted", async function (assert) {
@@ -373,23 +383,6 @@ acceptance("History Modal - new select controls", function (needs) {
     await dSelect(VISIBILITY).open();
 
     assert.dSelect(VISIBILITY).hasOptions(["listed", "unlisted", "hidden"]);
-  });
-
-  test("ends with deleting the revisions", async function (assert) {
-    await visit("/t/internationalization-localization/280");
-    await click("article[data-post-id='419'] .edits button");
-    const visibility = dSelect(VISIBILITY);
-    await visibility.open();
-
-    assert.strictEqual(
-      visibility.options().at(-1).label,
-      i18n("post.revisions.controls.destroy")
-    );
-
-    await visibility.select("delete");
-
-    assert.dom(".history-modal").doesNotExist();
-    assert.dom(".permanently-delete-confirm-modal__message").exists();
   });
 });
 
