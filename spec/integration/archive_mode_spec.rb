@@ -76,6 +76,11 @@ RSpec.describe "Site archived" do
       post "/admin/backups.json"
       expect(response.status).not_to eq(503)
     end
+
+    it "allows actions that are only declared with allow_in_readonly_mode" do
+      post "/admin/dashboard/reports/bulk.json", params: { items: [] }
+      expect(response.status).to eq(200)
+    end
   end
 
   describe "non-controller write paths" do

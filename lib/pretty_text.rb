@@ -108,9 +108,9 @@ module PrettyText
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").delete_suffix(
-              ".js",
-            )
+            f
+              .sub(%r{\A.+assets/javascripts/}) { "discourse/plugins/#{plugin.name}/" }
+              .delete_suffix(".js")
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end
     end
@@ -630,6 +630,8 @@ module PrettyText
     return nil if video_id.nil?
 
     ["https://vimeo.com", video_id, vimeo_unlisted_hash(uri.query)].compact.join("/")
+  rescue ArgumentError, URI::Error, Addressable::URI::InvalidURIError
+    nil
   end
 
   def self.vimeo_unlisted_hash(query)
@@ -768,6 +770,7 @@ module PrettyText
     strip_hidden_unicode_bidirectional_characters(doc)
     sanitize_hotlinked_media(doc)
     add_video_placeholder_image(doc)
+    filter_hashtags_for_audience(doc, opts)
 
     add_mentions(doc, user_id: opts[:user_id]) if SiteSetting.enable_mentions
 
@@ -781,6 +784,34 @@ module PrettyText
   USER_TYPE = "user"
   GROUP_TYPE = "group"
   GROUP_MENTIONABLE_TYPE = "group-mentionable"
+
+  def self.filter_hashtags_for_audience(doc, opts)
+    anchors = doc.css("a.hashtag-cooked[data-type][data-id]")
+    return if anchors.empty?
+
+    audience = HashtagAudience.for_cook_options(opts)
+    return if audience.nil? || audience.unrestricted?
+
+    ids_by_type = Hash.new { |h, k| h[k] = [] }
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      ids_by_type[type] << id if type.present? && id > 0
+    end
+    ids_by_type.transform_values!(&:uniq)
+
+    visible_by_type = HashtagAutocompleteService.visible_ids_for_audience(ids_by_type:, audience:)
+
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      next if visible_by_type[type]&.include?(id)
+
+      ref = anchor["data-ref"].presence || anchor["data-slug"]
+      span = doc.document.create_element("span", "##{ref}", class: "hashtag-raw")
+      anchor.replace(span)
+    end
+  end
 
   def self.add_mentions(doc, user_id: nil)
     elements = doc.css("span.mention")

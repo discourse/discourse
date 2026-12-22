@@ -2,7 +2,6 @@ import {
   click,
   currentURL,
   fillIn,
-  settled,
   triggerEvent,
   visit,
   waitUntil,
@@ -521,13 +520,13 @@ acceptance("Search - Full Page", function (needs) {
     await click(".advanced-filters__toggle");
 
     await fillIn(".search-query", "none");
-    await selectDate(".date-picker#search-post-date", "2016-10-05");
 
     const postTimeSelector = selectKit(
       ".search-advanced-options .select-kit#postTime"
     );
     await postTimeSelector.expand();
     await postTimeSelector.selectRowByValue("after");
+    await selectDate(".date-picker#search-post-date", "2016-10-05");
 
     assert.strictEqual(
       postTimeSelector.header().label(),
@@ -541,13 +540,19 @@ acceptance("Search - Full Page", function (needs) {
         "none after:2016-10-05",
         'has updated search term to "none after:2016-10-05"'
       );
+
+    await postTimeSelector.expand();
+    await postTimeSelector.selectRowByValue("before");
+
+    assert
+      .dom(".search-query")
+      .hasValue("none before:2016-10-05", "switches the date to before");
   });
 
   test("clearing the post date through advanced search UI removes it from the search term", async function (assert) {
     await visit("/search?expanded=true&q=none");
 
     await selectDate(".date-picker#search-post-date", "2016-10-05");
-    await settled();
 
     assert
       .dom(".search-query")
@@ -862,6 +867,11 @@ acceptance("Search - Full Page", function (needs) {
 
     await tagSelector.selectRowByName("gazelle");
     assert.dom("input.all-tags").isVisible("all tags checkbox is visible");
+
+    await tagSelector.deselectItemByName("gazelle");
+    assert
+      .dom("input.all-tags")
+      .isNotVisible("all tags checkbox is hidden again");
   });
 
   test("removing tags from the search term clears the tags filter", async function (assert) {
@@ -877,6 +887,9 @@ acceptance("Search - Full Page", function (needs) {
   });
 
   test("removing several tags also resets the all tags option", async function (assert) {
+    pretender.get("/search", (request) =>
+      response({ grouped_search_result: { term: request.queryParams.q } })
+    );
     await visit("/search?q=none%20tags%3Amonkey%2Bgazelle&expanded=true");
 
     const tagSelector = selectKit("#search-with-tags");
@@ -927,6 +940,9 @@ acceptance("Search - Full Page", function (needs) {
   });
 
   test("deselecting all tags through the picker preserves other filters and resets the all tags option", async function (assert) {
+    pretender.get("/search", (request) =>
+      response({ grouped_search_result: { term: request.queryParams.q } })
+    );
     await visit(
       "/search?q=none%20status%3Aopen%20tags%3Amonkey%2Bgazelle&expanded=true"
     );
@@ -958,6 +974,15 @@ acceptance("Search - Full Page", function (needs) {
         "none status:open tags:monkey,gazelle",
         "preserves the status filter and matches any selected tag"
       );
+    assert
+      .dom(".advanced-filters__toggle .badge-notification")
+      .hasText("1", "waits for a search to count the new tags");
+
+    await click(".search-cta");
+
+    assert
+      .dom(".advanced-filters__toggle .badge-notification")
+      .hasText("2", "counts the searched filters");
   });
 
   test("search for users", async function (assert) {

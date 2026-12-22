@@ -1,13 +1,9 @@
+import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { classNames } from "@ember-decorators/component";
-import { buildCategoryPanel } from "discourse/admin/components/edit-category-panel";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import { i18n } from "discourse-i18n";
 
-@classNames("form-kit__section")
-export default class EditCategoryLocalizations extends buildCategoryPanel(
-  "localizations"
-) {
+export default class EditCategoryLocalizations extends Component {
   @service siteSettings;
   @service languageNameLookup;
 
@@ -16,7 +12,9 @@ export default class EditCategoryLocalizations extends buildCategoryPanel(
       this.siteSettings.available_content_localization_locales.map(
         (obj) => obj.value
       );
-    const committed = this.transientData.localizations.map((obj) => obj.locale);
+    const committed = this.args.transientData.localizations.map(
+      (obj) => obj.locale
+    );
     const allLocales = uniqueItemsFromArray([...supported, ...committed]);
 
     return allLocales.map((value) => ({
@@ -115,7 +113,7 @@ export default class EditCategoryLocalizations extends buildCategoryPanel(
         @action={{fn
           @form.addItemToCollection
           "localizations"
-          (hash category_id=this.category.id locale="" name="" description="")
+          (hash category_id=@category.id locale="" name="" description="")
         }}
         @icon="plus"
         @label="category.localization.add"
