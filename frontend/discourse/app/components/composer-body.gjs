@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { action, get } from "@ember/object";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
@@ -23,22 +24,10 @@ export default class ComposerBody extends Component {
     }
   });
 
-  triggerResized = helperFn(() => {
-    void this.composeState;
-    void this.prefixedComposerAction;
-    void this.args.composer?.canEditTopicFeaturedLink;
-
-    if (this.#rendered) {
-      this._triggerComposerResized();
-    }
-    this.#rendered = true;
-  });
-
   #lastKeyTimeout = null;
   #lastKeyUp = null;
   #pausedComposer = null;
   #pausedContent = null;
-  #rendered = false;
   #typedComposer = null;
   #typedReply = "";
 
@@ -125,6 +114,13 @@ export default class ComposerBody extends Component {
     this.appEvents.trigger("composer:resized");
   }
 
+  @action
+  triggerResized() {
+    schedule("afterRender", () => {
+      discourseDebounce(this, this.composerResized, 300);
+    });
+  }
+
   // Only an edit at the end counts, so editing earlier text in a reply that
   // already ends a sentence doesn't fire on every key.
   #appendedSentenceEnd(composer) {
@@ -155,12 +151,6 @@ export default class ComposerBody extends Component {
     this.appEvents.trigger("composer:typing-paused", composer);
   }
 
-  _triggerComposerResized() {
-    schedule("afterRender", () => {
-      discourseDebounce(this, this.composerResized, 300);
-    });
-  }
-
   <template>
     {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
     <div
@@ -183,9 +173,14 @@ export default class ComposerBody extends Component {
       {{on "keydown" this.keyDown}}
       {{on "keyup" this.keyUp}}
       {{on "transitionend" this.transitionEnd}}
+      {{didUpdate
+        this.triggerResized
+        this.composeState
+        this.prefixedComposerAction
+        @composer.canEditTopicFeaturedLink
+      }}
     >
       {{this.triggerOpened}}
-      {{this.triggerResized}}
       {{yield}}
     </div>
   </template>
