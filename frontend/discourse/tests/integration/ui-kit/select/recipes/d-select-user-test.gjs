@@ -99,17 +99,7 @@ module(
         0,
         "the username comes first"
       );
-    });
 
-    test("reads a row's username and name as separate words", async function (assert) {
-      stubUserSearch();
-
-      await render(<template><DSelectUser /></template>);
-      const select = dSelect();
-      await select.open();
-      await select.search("bo");
-
-      const row = optionNamed("bob");
       const labelIds = row.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
       const named = labelIds.length
         ? labelIds.map((id) => document.getElementById(id).textContent)
@@ -119,29 +109,19 @@ module(
         name.includes("bob Bob Ross"),
         `a space keeps the two apart in the row's name ("${name}")`
       );
-    });
-
-    test("a row's username and name share a baseline", async function (assert) {
-      stubUserSearch();
-
-      await render(<template><DSelectUser /></template>);
-      const select = dSelect();
-      await select.open();
-      await select.search("bo");
 
       // An empty inline box sits on its line's baseline, so its bottom marks the text's baseline.
       const baseline = (selector) => {
         const probe = document.createElement("span");
         probe.style.display = "inline-block";
-        optionNamed("bob").querySelector(selector).append(probe);
+        row.querySelector(selector).append(probe);
         return probe.getBoundingClientRect().bottom;
       };
       const username = baseline(".d-user-option__username");
-      const name = baseline(".d-user-option__name");
-
+      const fullName = baseline(".d-user-option__name");
       assert.true(
-        Math.abs(username - name) < 0.5,
-        `the smaller name sits on the username's baseline (${username} vs ${name})`
+        Math.abs(username - fullName) < 0.5,
+        `the smaller name sits on the username's baseline (${username} vs ${fullName})`
       );
     });
 
@@ -966,6 +946,17 @@ module(
             "the full name stays"
           );
 
+        const labelIds =
+          row.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
+        const named = labelIds.length
+          ? labelIds.map((id) => document.getElementById(id).textContent)
+          : [row.textContent];
+        const name = named.join(" ").replace(/\s+/g, " ").trim();
+        assert.true(
+          name.includes("anonymous_users Not allowed"),
+          `a space keeps the name and the reason apart ("${name}")`
+        );
+
         await select.select("anonymous_users");
         assert.false(onChange.called, "the row is not picked");
       });
@@ -1022,40 +1013,6 @@ module(
           "the action gets the caller's record"
         );
         assert.false(onChange.called, "the action picks nothing");
-      });
-
-      test("reads a disabled group's name and reason as separate words", async function (assert) {
-        const { load } = stubLoader({
-          groups: [
-            {
-              id: 4,
-              name: "anonymous_users",
-              full_name: "Anonymous users",
-              disabled: true,
-              disabledReason: "Not allowed",
-            },
-          ],
-        });
-
-        await render(
-          <template>
-            <DSelectUser @includeGroups="visible" @load={{load}} />
-          </template>
-        );
-        const select = dSelect();
-        await select.open();
-
-        const row = optionNamed("anonymous_users");
-        const labelIds =
-          row.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
-        const named = labelIds.length
-          ? labelIds.map((id) => document.getElementById(id).textContent)
-          : [row.textContent];
-        const name = named.join(" ").replace(/\s+/g, " ").trim();
-        assert.true(
-          name.includes("anonymous_users Not allowed"),
-          `a space keeps the two apart in the row's name ("${name}")`
-        );
       });
 
       test("emits each pick with its record id, and whether a group is automatic", async function (assert) {
