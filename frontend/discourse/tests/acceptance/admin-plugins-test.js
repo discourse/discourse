@@ -292,3 +292,36 @@ acceptance("Admin - Plugins - a plugin that is off", function (needs) {
     assert.dom("[data-setting='off_plugin_enabled']").exists();
   });
 });
+
+acceptance("Admin - Plugins - as a moderator", function (needs) {
+  needs.user({ admin: false, moderator: true });
+
+  needs.pretender((server, helper) => {
+    server.get("/admin/plugins", () =>
+      helper.response({
+        plugins: [
+          {
+            id: "some-test-plugin",
+            name: "some-test-plugin",
+            humanized_name: "Some test plugin",
+            authors: "Someone",
+            version: "0.1",
+            enabled: true,
+            has_settings: true,
+          },
+        ],
+      })
+    );
+  });
+
+  // The sidebar has no link to it for moderators.
+  // parity: plugins.list.moderator
+  test("the list opens by its URL, without settings links", async function (assert) {
+    await visit("/admin/plugins");
+
+    assert.strictEqual(currentURL(), "/admin/plugins");
+    assert.dom(".admin-plugins-list__name").hasText("Some test plugin");
+    assert.dom(".admin-plugins-list__version").includesText("0.1");
+    assert.dom(".admin-plugins-list__settings a").doesNotExist();
+  });
+});
