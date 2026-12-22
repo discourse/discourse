@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -142,6 +142,7 @@ export default class BoardsCard extends Component {
     );
   }
 
+  @cached
   get labels() {
     const names = new Set(this.cardTagNames.map((name) => name.toLowerCase()));
     return (this.args.board.labels || []).filter((label) =>
@@ -438,6 +439,7 @@ export default class BoardsCard extends Component {
     if (
       event.target.closest(".discourse-boards-card__actions-trigger") ||
       event.target.closest(".discourse-boards-card__assign-btn") ||
+      event.target.closest(".discourse-boards-card__labels") ||
       event.target.closest("[data-content]") ||
       event.target.closest("a")
     ) {
@@ -457,10 +459,14 @@ export default class BoardsCard extends Component {
   }
 
   @action
-  onCardKeydown(event) {
-    if (event.target.closest(".discourse-boards-card__labels")) {
-      return;
+  onLabelsKeydown(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.stopPropagation();
     }
+  }
+
+  @action
+  onCardKeydown(event) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       this.onCardClick(event);
@@ -670,6 +676,7 @@ export default class BoardsCard extends Component {
           }}
           type="button"
           {{on "click" this.toggleLabels}}
+          {{on "keydown" this.onLabelsKeydown}}
         >
           {{#each this.labels key="tag_name" as |label|}}
             <span

@@ -22,10 +22,7 @@ import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import { buildDefaultBoardAcl } from "../../lib/boards-access-control.js";
 import { loadCategories } from "../../lib/boards-categories.js";
-import {
-  PRESET_COLUMN_COLORS,
-  tagToArray,
-} from "../../lib/boards-column-helpers.js";
+import { PRESET_COLUMN_COLORS } from "../../lib/boards-column-helpers.js";
 import { labelColorStyle, labelText } from "../../lib/boards-labels.js";
 import BoardsAccessControlField from "../boards-access-control-field.gjs";
 import BoardsEditableTitle from "../boards-editable-title.gjs";
@@ -62,10 +59,22 @@ function otherLabels(labels, index) {
   return labels.filter((_, otherIndex) => otherIndex !== index);
 }
 
-function otherTagNames(labels, index) {
+function otherTagIds(labels, index) {
   return otherLabels(labels, index)
-    .map((label) => label.tag_name)
+    .map((label) => label.tag_id)
     .filter(Boolean);
+}
+
+function selectedTags(label) {
+  return label.tag_name ? [{ id: label.tag_id, name: label.tag_name }] : [];
+}
+
+function labelsPayload(labels) {
+  return labels.map(({ tag_id, color, text }) => ({
+    tag_id,
+    color,
+    text: text || "",
+  }));
 }
 
 function usedColors(labels) {
@@ -158,6 +167,7 @@ export default class BoardsBoardSettings extends Component {
 
     if (this.siteSettings.tagging_enabled) {
       formData.labels = (board.labels || []).map((label) => ({
+        tag_id: label.tag_id,
         tag_name: label.tag_name,
         color: label.color,
         text: label.text || "",
@@ -218,9 +228,10 @@ export default class BoardsBoardSettings extends Component {
   }
 
   @action
-  onLabelTagChange(field, tags) {
+  onLabelTagChange(field, index, tags) {
     const tag = tags?.[0];
-    field.set(typeof tag === "object" ? tag.name : tag || "");
+    this.formApi.set(`labels.${index}.tag_id`, tag?.id ?? null);
+    field.set(tag?.name ?? "");
   }
 
   @action
@@ -244,6 +255,7 @@ export default class BoardsBoardSettings extends Component {
   @action
   addLabel(form, labels) {
     form.addItemToCollection("labels", {
+      tag_id: null,
       tag_name: "",
       color: nextLabelColor(labels),
       text: "",
@@ -277,6 +289,17 @@ export default class BoardsBoardSettings extends Component {
       );
     });
     this.formApi.set("labels", labels);
+  }
+
+  labelsChanged(labels) {
+    if (this.isNew) {
+      return labels.length > 0;
+    }
+
+    return (
+      JSON.stringify(labelsPayload(labels)) !==
+      JSON.stringify(labelsPayload(this.formData.labels))
+    );
   }
 
   @action
@@ -365,7 +388,12 @@ export default class BoardsBoardSettings extends Component {
         )
         .map((entry) => entry.id);
       const acl = aclEntries.filter((entry) => entry.permission !== "owner");
-      const boardData = { ...data, acl };
+      const { labels, ...settings } = data;
+      const boardData = { ...settings, acl };
+
+      if (labels && this.labelsChanged(labels)) {
+        boardData.labels = labelsPayload(labels);
+      }
 
       if (!this.isNew && this.args.model.board.can_manage_acl_owner) {
         boardData.owner_user_ids = ownerUserIds;
@@ -637,17 +665,21 @@ export default class BoardsBoardSettings extends Component {
                         >
                           <field.Control>
                             <BoardsLabelTagChooser
-                              @excludedTagNames={{otherTagNames
+                              @excludedTagIds={{otherTagIds
                                 data.labels
                                 controls.index
                               }}
-                              @onChange={{fn this.onLabelTagChange field}}
+                              @onChange={{fn
+                                this.onLabelTagChange
+                                field
+                                controls.index
+                              }}
                               @options={{hash
                                 allowAny=false
                                 headerAriaLabel=(tagPickerLabel item.tag_name)
                                 maximum=1
                               }}
-                              @value={{tagToArray item.tag_name}}
+                              @value={{selectedTags item}}
                             />
                           </field.Control>
                         </row.Field>

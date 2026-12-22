@@ -419,12 +419,34 @@ module(
       await formKit().submit();
 
       assert.deepEqual(this.model.onSave.firstCall.args[0].labels, [
-        { tag_name: "blocked", color: "FCA700", text: "Stuck" },
-        { tag_name: "urgent", color: "F87168", text: "Hot" },
+        { tag_id: 2, color: "FCA700", text: "Stuck" },
+        { tag_id: 1, color: "F87168", text: "Hot" },
       ]);
     });
 
-    test("saves only the tag name, color and text of a new label", async function (assert) {
+    test("leaves untouched labels out of the save", async function (assert) {
+      await renderSettings(this);
+
+      await click(".discourse-boards-editable-title__text");
+      await fillIn(".discourse-boards-editable-title__input", "Renamed");
+      await formKit().submit();
+
+      const savedBoard = this.model.onSave.firstCall.args[0];
+      assert.strictEqual(savedBoard.name, "Renamed");
+      assert.false(Object.hasOwn(savedBoard, "labels"));
+    });
+
+    test("sends an empty list when every label is removed", async function (assert) {
+      await renderSettings(this);
+
+      await click(`${row(2)} .d-reorderable-list__remove`);
+      await click(`${row(1)} .d-reorderable-list__remove`);
+      await formKit().submit();
+
+      assert.deepEqual(this.model.onSave.firstCall.args[0].labels, []);
+    });
+
+    test("saves only the tag id, color and text of a new label", async function (assert) {
       pretender.get("/tags/filter/search", () =>
         response({
           results: [{ id: 3, name: "waiting", text: "waiting", count: 1 }],
@@ -439,7 +461,7 @@ module(
       await formKit().submit();
 
       assert.deepEqual(this.model.onSave.firstCall.args[0].labels[2], {
-        tag_name: "waiting",
+        tag_id: 3,
         color: "C97CF4",
         text: "",
       });
@@ -518,8 +540,8 @@ module(
       await formKit().submit();
 
       assert.deepEqual(this.model.onSave.firstCall.args[0].labels, [
-        { tag_name: "blocked", color: "4bce97", text: "Stuck" },
-        { tag_name: "urgent", color: "F87168", text: "Hot" },
+        { tag_id: 2, color: "4bce97", text: "Stuck" },
+        { tag_id: 1, color: "F87168", text: "Hot" },
       ]);
     });
 
@@ -607,27 +629,27 @@ module(
         .doesNotHaveClass("is-used", "leaves its own color unmarked");
     });
 
-    test("leaves other labels' tags out of the picker", async function (assert) {
-      pretender.get("/tags/filter/search", () =>
-        response({
-          results: [
-            { id: 1, name: "urgent", text: "urgent", count: 1 },
-            { id: 2, name: "blocked", text: "blocked", count: 1 },
-            { id: 3, name: "waiting", text: "waiting", count: 1 },
-          ],
-        })
-      );
+    test("asks the server to leave other labels' tags and synonyms out of the picker", async function (assert) {
+      let searchParams;
+      pretender.get("/tags/filter/search", (request) => {
+        searchParams = new URL(request.url, window.location.origin)
+          .searchParams;
+        return response({
+          results: [{ id: 3, name: "waiting", text: "waiting", count: 1 }],
+        });
+      });
       await renderSettings(this);
 
       const chooser = selectKit(tagChooser(1));
       await chooser.expand();
 
+      assert.deepEqual(searchParams.getAll("selected_tag_ids[]"), ["2"]);
+      assert.strictEqual(searchParams.get("excludeSynonyms"), "true");
+      assert.false(searchParams.has("filterForInput"));
+      assert.false(searchParams.has("categoryId"));
       assert
         .dom(`${tagChooser(1)} .select-kit-row[data-name="waiting"]`)
         .exists();
-      assert
-        .dom(`${tagChooser(1)} .select-kit-row[data-name="blocked"]`)
-        .doesNotExist();
       assert.strictEqual(chooser.header().name(), "urgent");
     });
 

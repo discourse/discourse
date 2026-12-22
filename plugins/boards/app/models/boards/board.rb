@@ -305,7 +305,7 @@ module Boards
 
     def validate_labels
       if labels.size > MAX_LABELS
-        errors.add(:base, I18n.t("boards.errors.too_many_labels", count: MAX_LABELS))
+        errors.add(:base, I18n.t("boards.errors.too_many_labels", max: MAX_LABELS))
       end
 
       ids = label_tag_ids

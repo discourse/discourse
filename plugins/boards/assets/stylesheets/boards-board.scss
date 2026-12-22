@@ -564,22 +564,24 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 
 .discourse-boards-card {
   --discourse-boards-card-action-width: 30px;
+  --discourse-boards-card-gap: var(--space-1);
+  --discourse-boards-card-padding-block: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--discourse-boards-card-gap);
   position: relative;
   color: var(--primary);
   background: var(--discourse-boards-surface-card);
   border: 1px solid var(--discourse-boards-border-card);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--discourse-boards-card-padding-block) var(--space-3);
   border-radius: var(--d-border-radius-large);
   box-shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent);
   cursor: default;
   transition: border-color 0.15s ease;
 
   &--detailed {
-    gap: var(--space-2);
-    padding-block: var(--space-3);
+    --discourse-boards-card-gap: var(--space-2);
+    --discourse-boards-card-padding-block: var(--space-3);
   }
 
   &:hover {
@@ -650,6 +652,7 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   }
 
   &__assign {
+    position: relative;
     display: flex;
     flex-shrink: 0;
     margin-left: auto;
@@ -792,22 +795,17 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
     width: var(--discourse-boards-card-action-width);
     padding: var(--space-1) 0;
   }
-
-  &__label {
-    display: inline-block;
-    padding: 1px 6px;
-    background: var(--primary-very-low);
-    border-radius: var(--d-border-radius);
-    font-size: $font-down-2;
-    color: var(--primary-high);
-  }
 }
 
 .discourse-boards-card__labels {
   appearance: none;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
+  align-self: flex-start;
   gap: var(--space-1);
+  max-width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
@@ -816,12 +814,24 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   cursor: pointer;
   text-align: start;
 
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--discourse-boards-card-gap) * -1) 0;
+  }
+
+  &:last-child::after {
+    bottom: calc(var(--discourse-boards-card-padding-block) * -1);
+  }
+
   &:focus-visible {
     outline: 2px solid var(--tertiary);
     outline-offset: 2px;
   }
 
   &--collapsed .discourse-boards-label {
+    forced-color-adjust: none;
     width: 2.5em;
     height: 0.5em;
     padding: 0;

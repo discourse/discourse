@@ -1,5 +1,11 @@
 import { getOwner } from "@ember/owner";
-import { click, render, settled, triggerEvent } from "@ember/test-helpers";
+import {
+  click,
+  render,
+  settled,
+  triggerEvent,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
@@ -379,6 +385,29 @@ module("Integration | Component | BoardsCard | Labels", function (hooks) {
       "the browser still activates the button"
     );
     assert.false(this.onOpenCardDetail.called, "the card stays closed");
+  });
+
+  test("keeps only Enter and Space on the labels from page shortcuts", async function (assert) {
+    this.card = this.topicCard(["urgent"]);
+    const reachedDocument = [];
+    const recordKey = (event) => reachedDocument.push(event.key);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    document.addEventListener("keydown", recordKey);
+    try {
+      await triggerKeyEvent(LABELS, "keydown", "Enter");
+      await triggerKeyEvent(LABELS, "keydown", " ");
+      await triggerKeyEvent(LABELS, "keydown", "Escape");
+    } finally {
+      document.removeEventListener("keydown", recordKey);
+    }
+
+    assert.deepEqual(reachedDocument, ["Escape"]);
   });
 });
 

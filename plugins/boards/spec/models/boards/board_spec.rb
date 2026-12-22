@@ -368,7 +368,7 @@ RSpec.describe Boards::Board do
 
       expect(board).not_to be_valid
       expect(board.errors[:base]).to include(
-        I18n.t("boards.errors.too_many_labels", count: described_class::MAX_LABELS),
+        I18n.t("boards.errors.too_many_labels", max: described_class::MAX_LABELS),
       )
     end
 

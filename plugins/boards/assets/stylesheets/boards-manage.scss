@@ -220,6 +220,7 @@
     border: 1px solid var(--primary-medium);
     border-radius: var(--d-border-radius);
     background: var(--discourse-boards-label-color, var(--primary-500));
+    forced-color-adjust: none;
 
     &:hover,
     &:focus,
