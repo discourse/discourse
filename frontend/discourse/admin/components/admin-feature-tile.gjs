@@ -9,18 +9,16 @@ const AdminFeatureTile = <template>
     rel={{if @page.external "noopener noreferrer"}}
     target={{if @page.external "_blank"}}
   >
-    <span class="admin-feature-tile__icon">{{dIcon @page.icon}}</span>
-    <span class="admin-feature-tile__text">
+    <span class="admin-feature-tile__header">
+      <span class="admin-feature-tile__icon">{{dIcon @page.icon}}</span>
       <span class="admin-feature-tile__title">{{@page.title}}</span>
-      {{#if @page.description}}
-        <span
-          class="admin-feature-tile__description"
-        >{{@page.description}}</span>
-      {{/if}}
-      {{#if @page.meta}}
-        <span class="admin-feature-tile__meta">{{@page.meta}}</span>
-      {{/if}}
     </span>
+    {{#if @page.description}}
+      <span class="admin-feature-tile__description">{{@page.description}}</span>
+    {{/if}}
+    {{#if @page.meta}}
+      <span class="admin-feature-tile__meta">{{@page.meta}}</span>
+    {{/if}}
   </a>
 </template>;
 
