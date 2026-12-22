@@ -50,6 +50,32 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(without_switch).to eq([])
   end
 
+  # Its setting is hidden from settings lists, so without this the plugin's
+  # page doesn't say that it is off. An Overview says it with a setup step. A
+  # conceptual change can't be switched in the admin.
+  it "shows the upcoming change that turns a plugin on" do
+    without_switch =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].filter_map do |file|
+        dir = File.dirname(file, 2)
+        enabling = File.read(File.join(dir, "plugin.rb"))[/^enabled_site_setting :(\w+)/, 1]
+        settings = File.join(dir, "config/settings.yml")
+        next if enabling.nil? || !File.exist?(settings)
+
+        setting =
+          YAML.safe_load_file(settings, aliases: true).values.compact.reduce(:merge)[enabling]
+        status = setting["upcoming_change"]&.dig("status") if setting.is_a?(Hash)
+        next if status.nil? || status == "conceptual"
+
+        declared = AdminFeatures.load(file)
+        tabs =
+          (declared[:features] || []).flat_map { _1[:tabs] } + (declared[:tabs] || []).pluck(:tab)
+        shown = tabs.any? { _1[:overview] || _1[:upcoming_change] == enabling }
+        File.basename(dir) if !shown
+      end
+
+    expect(without_switch).to eq([])
+  end
+
   it "names an existing plugin on each plugin's features" do
     unknown =
       Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|

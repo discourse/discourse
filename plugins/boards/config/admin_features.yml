@@ -13,3 +13,5 @@ features:
     plugin: boards
   tabs:
   - id: boards
+    # Leads the tab: its setting is hidden from settings lists.
+    upcoming_change: boards_enabled
