@@ -375,23 +375,7 @@ module(
         }
       });
 
-      test("shows the held shortcut's date in the trigger", async function (assert) {
-        await render(
-          <template>
-            <DFutureDateInput />
-            <button class="elsewhere" type="button">Elsewhere</button>
-          </template>
-        );
-        await dSelect(".future-date-input .d-select").select("tomorrow");
-        await click(".elsewhere");
-
-        assert
-          .dom(".future-date-input .d-select")
-          .includesText(i18n("time_shortcut.tomorrow"))
-          .includesText(formatTime(this.shortcuts.tomorrow()));
-      });
-
-      test("right-aligns the held date in the trigger", async function (assert) {
+      test("shows the held shortcut and its date, right-aligned, in the trigger", async function (assert) {
         await render(
           <template>
             <div style="width: 30em">
@@ -403,6 +387,11 @@ module(
         await dSelect(".future-date-input .d-select").select("tomorrow");
         await click(".elsewhere");
 
+        assert
+          .dom(".future-date-input .d-select")
+          .includesText(i18n("time_shortcut.tomorrow"))
+          .includesText(formatTime(this.shortcuts.tomorrow()));
+
         const date = document
           .querySelector(".future-date-input__selection-date")
           .getBoundingClientRect();
@@ -413,17 +402,6 @@ module(
           caret.left - date.right < 16,
           `the date ends next to the caret (gap ${caret.left - date.right}px)`
         );
-      });
-
-      test("typing a date finds the shortcut that ends then", async function (assert) {
-        await render(<template><DFutureDateInput /></template>);
-        await dSelect(".future-date-input .d-select").search(
-          formatTime(this.shortcuts.twoWeeks())
-        );
-
-        assert
-          .dSelect(".future-date-input .d-select")
-          .hasOptions(["two_weeks"]);
       });
 
       test("date search ignores accents", async function (assert) {

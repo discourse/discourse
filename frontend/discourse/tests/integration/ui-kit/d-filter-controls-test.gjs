@@ -1573,6 +1573,19 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
         assert.dom(SORT).hasAria("label", i18n("filter_controls.sort_label"));
         assert.dom(`${SORT} .d-icon-arrow-down-wide-short`).exists();
         assert.deepEqual(itemOrder(), [3, 2, 1]);
+
+        await focus(SORT);
+        await triggerKeyEvent(SORT, "keydown", "Backspace");
+        assert
+          .dSelect(SORT)
+          .hasValue("newest", "Backspace doesn't clear the sort");
+
+        await dSelect(SORT).select("server");
+        assert.deepEqual(
+          itemOrder(),
+          [1, 2, 3],
+          "an option without compareFn keeps the given order"
+        );
       });
 
       test("changes the sort from the list", async function (assert) {
@@ -1600,29 +1613,6 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
         assert
           .dom(".d-filter-controls__sort-heading")
           .hasText(i18n("filter_controls.sort_label"));
-      });
-
-      test("keeps the given order for an option without compareFn", async function (assert) {
-        await render(
-          <template>
-            <Example @data={{this.data}} @sortOptions={{this.sortOptions}} />
-          </template>
-        );
-        await dSelect(SORT).select("server");
-
-        assert.deepEqual(itemOrder(), [1, 2, 3]);
-      });
-
-      test("keeps the sort when Backspace is pressed on it", async function (assert) {
-        await render(
-          <template>
-            <Example @data={{this.data}} @sortOptions={{this.sortOptions}} />
-          </template>
-        );
-        await focus(SORT);
-        await triggerKeyEvent(SORT, "keydown", "Backspace");
-
-        assert.dSelect(SORT).hasValue("newest");
       });
 
       test("doesn't show for a single option", async function (assert) {
