@@ -245,6 +245,40 @@ class Category < ActiveRecord::Base
   scope :post_create_allowed,
         ->(guardian) { scoped_to_permissions(guardian, POST_CREATION_PERMISSIONS) }
 
+  scope :readable_by_groups,
+        ->(group_ids) do
+          all_group_ids =
+            (
+              Array(group_ids) +
+                [Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:logged_in_users]]
+            ).uniq
+          where(read_restricted: false).or(
+            where(id: CategoryGroup.where(group_id: all_group_ids).select(:category_id)),
+          )
+        end
+
+  scope :post_create_allowed_for_groups,
+        ->(group_ids) do
+          permissions = POST_CREATION_PERMISSIONS.map { |p| CategoryGroup.permission_types[p] }
+          all_group_ids =
+            (
+              Array(group_ids) +
+                [Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:logged_in_users]]
+            ).uniq
+          where(
+            "(NOT categories.read_restricted
+              AND categories.id NOT IN (SELECT category_id FROM category_groups))
+             OR categories.id IN (
+               SELECT category_id
+                 FROM category_groups
+                WHERE permission_type IN (:permissions)
+                  AND group_id IN (:group_ids)
+             )",
+            permissions:,
+            group_ids: all_group_ids,
+          )
+        end
+
   scope :with_ancestors, ->(id) { where(<<~SQL, id) }
         id IN (
           WITH RECURSIVE ancestors(category_id) AS (
@@ -518,12 +552,6 @@ class Category < ActiveRecord::Base
       end
     else
       permissions = permission_types.map { |p| CategoryGroup.permission_types[p] }
-      group_membership_sql =
-        if guardian.respond_to?(:audience_group_ids)
-          "group_id IN (:audience_group_ids)"
-        else
-          "group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id)"
-        end
       where(
         "(:staged AND LENGTH(COALESCE(email_in, '')) > 0 AND email_in_allow_strangers)
           OR (NOT categories.read_restricted
@@ -534,13 +562,11 @@ class Category < ActiveRecord::Base
                  WHERE permission_type IN (:permissions)
                    AND (group_id = :everyone
                         OR group_id = :logged_in_users
-                        OR #{group_membership_sql})
+                        OR group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id))
              )",
         staged: guardian.is_staged?,
         permissions: permissions,
         user_id: guardian.user.id,
-        audience_group_ids:
-          guardian.respond_to?(:audience_group_ids) ? guardian.audience_group_ids : nil,
         everyone: Group::AUTO_GROUPS[:everyone],
         logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
       )

@@ -82,11 +82,7 @@ module Chat
     end
 
     def self.allowed_categories(guardian)
-      if guardian.anonymous? &&
-           (
-             Chat.anonymous_public_channel_access_allowed? ||
-               guardian.is_a?(HashtagAudience::AudienceGuardian)
-           )
+      if guardian.anonymous? && Chat.anonymous_public_channel_access_allowed?
         Category.secured(guardian)
       else
         Category.post_create_allowed(guardian)

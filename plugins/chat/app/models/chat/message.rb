@@ -256,6 +256,7 @@ module Chat
         self.class.cook(
           message,
           user_id: last_editor_id,
+          hashtag_user_ids: hashtag_user_ids,
           chat_channel: chat_channel,
           author_username: user&.username,
         )
@@ -331,23 +332,20 @@ module Chat
       rules = MARKDOWN_IT_RULES.dup
       rules << "heading" if bot
 
-      hashtag_audience =
-        opts[:hashtag_audience] ||
-          (opts[:chat_channel] ? opts[:chat_channel].hashtag_audience : nil)
-
       # A rule in our Markdown pipeline may have Guardian checks that require a
       # user to be present. The last editing user of the message will be more
       # generally up to date than the creating user.
-      {
+      options = {
         features_override: features + DiscoursePluginRegistry.chat_markdown_features.to_a,
         markdown_it_rules: rules,
         force_quote_link: true,
         onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
         user_id: opts[:user_id],
         hashtag_user_ids: opts[:hashtag_user_ids],
-        hashtag_audience: hashtag_audience,
         hashtag_context: "chat-composer",
       }
+      options[:hashtag_destination] = opts[:chat_channel] if opts.key?(:chat_channel)
+      options
     end
 
     def self.cook(message, opts = {})

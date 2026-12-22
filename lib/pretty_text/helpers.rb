@@ -109,43 +109,20 @@ module PrettyText
       end
     end
 
-    def with_hashtag_lookup_cache
-      previous = Thread.current[:pretty_text_hashtag_guardians_cache]
-      Thread.current[:pretty_text_hashtag_guardians_cache] = {}
-      yield
-    ensure
-      Thread.current[:pretty_text_hashtag_guardians_cache] = previous
-    end
-
-    def hashtag_lookup(slug, cooking_scope, types_in_priority_order)
+    def hashtag_lookup(slug, cooking_user_ids, types_in_priority_order)
       types_in_priority_order =
         types_in_priority_order.select do |type|
           HashtagAutocompleteService.data_source_types.include?(type)
         end
 
-      cache = Thread.current[:pretty_text_hashtag_guardians_cache]
-      guardians =
-        if cache
-          cache.fetch(cooking_scope) { cache[cooking_scope] = guardians_for_scope(cooking_scope) }
-        else
-          guardians_for_scope(cooking_scope)
+      cooking_user_ids = [cooking_user_ids] if !cooking_user_ids.is_a?(Array)
+
+      found_hashtags =
+        cooking_user_ids.uniq.map do |cooking_user_id|
+          lookup_hashtag(slug, cooking_user_id, types_in_priority_order)
         end
 
-      return nil if guardians.empty?
-
-      expected = nil
-      guardians.each_with_index do |guardian, idx|
-        found = lookup_hashtag(slug, guardian, types_in_priority_order)
-        return nil if found.nil?
-
-        if idx == 0
-          expected = found
-        elsif found != expected
-          return nil
-        end
-      end
-
-      expected
+      found_hashtags.first if found_hashtags.uniq.size == 1
     end
 
     def get_current_user(user_id)
@@ -155,17 +132,16 @@ module PrettyText
 
     private
 
-    def guardians_for_scope(cooking_scope)
-      if cooking_scope.is_a?(Hash)
-        HashtagAudience.guardians_for(cooking_scope)
-      else
-        cooking_user_ids = cooking_scope.is_a?(Array) ? cooking_scope : [cooking_scope]
-        cooking_user_ids.uniq.map { |id| Guardian.new(User.find_by(id: id)) }
-      end
-    end
+    def lookup_hashtag(slug, cooking_user_id, types_in_priority_order)
+      # Missing or invalid user IDs cook with anonymous permissions. Callers that
+      # need wider access must pass an explicit trusted user_id.
+      cooking_user = User.find_by(id: cooking_user_id)
 
-    def lookup_hashtag(slug, guardian, types_in_priority_order)
-      result = HashtagAutocompleteService.new(guardian).lookup([slug], types_in_priority_order)
+      result =
+        HashtagAutocompleteService.new(Guardian.new(cooking_user)).lookup(
+          [slug],
+          types_in_priority_order,
+        )
 
       found_hashtag = nil
       types_in_priority_order.each do |type|

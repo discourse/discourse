@@ -1,326 +1,183 @@
 # frozen_string_literal: true
 
 class HashtagAudience
-  PUBLIC = { "type" => "public" }.freeze
-  MAX_AUDIENCE_GUARDIANS = 30
+  MAX_GROUP_SETS = 30
 
-  class AudienceUser < ::User
-    attr_writer :audience_group_ids, :audience_anonymous
+  attr_reader :group_id_sets
 
-    def self.build(group_ids:, admin: false, moderator: false, anonymous: false, trust_level: 0)
-      user = new(admin:, moderator:, trust_level:)
-      user.audience_group_ids = group_ids
-      user.audience_anonymous = anonymous
-      user.readonly!
-      user
-    end
-
-    def group_ids
-      @audience_group_ids || []
-    end
-
-    def human?
-      true
-    end
-
-    def bot?
-      false
-    end
-
-    def anonymous?
-      false
-    end
-
-    def groups
-      Group.where(id: group_ids)
-    end
-
-    def in_any_groups?(target_group_ids)
-      return false if target_group_ids.blank?
-
-      (group_ids & target_group_ids).any?
-    end
-
-    def secure_category_ids
-      if admin? && !SiteSetting.suppress_secured_categories_from_admin
-        Category.unscoped.where(read_restricted: true).pluck(:id).sort
-      elsif @audience_anonymous
-        []
-      else
-        CategoryGroup.where(group_id: group_ids).distinct.pluck(:category_id).sort
-      end
-    end
+  def initialize(anonymous:, group_id_sets: [])
+    @anonymous = anonymous
+    @group_id_sets = group_id_sets.freeze
   end
 
-  class AudienceGuardian < Guardian
-    attr_reader :audience_group_ids, :audience_context
+  def anonymous?
+    @anonymous
+  end
 
-    def initialize(
-      group_ids:,
-      admin: false,
-      moderator: false,
-      anonymous: false,
-      trust_level: 0,
-      audience_context: nil
-    )
-      @audience_group_ids = group_ids
-      @audience_context = audience_context
-      @authenticated = !anonymous
-      super(AudienceUser.build(group_ids:, admin:, moderator:, anonymous:, trust_level:))
-    end
-
-    def authenticated?
-      @authenticated
-    end
-
-    def anonymous?
-      !@authenticated
-    end
-
-    def is_admin?
-      @user.admin?
-    end
-
-    def is_moderator?
-      @user.moderator?
-    end
-
-    def is_staff?
-      @user.staff?
-    end
-
-    def is_staged?
-      false
-    end
+  def unrestricted?
+    !@anonymous && @group_id_sets.empty?
   end
 
   class << self
-    def for_category(category)
-      return PUBLIC if category.nil? || !category.read_restricted?
+    def anonymous
+      new(anonymous: true)
+    end
 
-      { "type" => "category", "id" => category.id }
+    def unrestricted
+      new(anonymous: false, group_id_sets: [])
+    end
+
+    def public_audience
+      if SiteSetting.login_required?
+        from_group_sets([expand_group(Group::AUTO_GROUPS[:trust_level_0])])
+      else
+        anonymous
+      end
+    end
+
+    def from_group_sets(sets)
+      normalized = sets.compact.map { |set| set.uniq.sort }.uniq
+      if normalized.size > MAX_GROUP_SETS
+        return(
+          new(anonymous: false, group_id_sets: [expand_group(Group::AUTO_GROUPS[:trust_level_0])])
+        )
+      end
+
+      new(anonymous: false, group_id_sets: normalized)
+    end
+
+    def expand_group(group_id)
+      case group_id
+      when Group::AUTO_GROUPS[:admins]
+        if SiteSetting.suppress_secured_categories_from_admin
+          [
+            Group::AUTO_GROUPS[:admins],
+            Group::AUTO_GROUPS[:staff],
+            Group::AUTO_GROUPS[:trust_level_0],
+          ]
+        end
+      when Group::AUTO_GROUPS[:staff], Group::AUTO_GROUPS[:moderators]
+        [
+          Group::AUTO_GROUPS[:moderators],
+          Group::AUTO_GROUPS[:staff],
+          Group::AUTO_GROUPS[:trust_level_0],
+        ]
+      when *Group.trust_group_ids
+        Group.desired_trust_level_groups(group_id - Group::AUTO_GROUPS[:trust_level_0])
+      when Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:logged_in_users]
+        [Group::AUTO_GROUPS[:trust_level_0]]
+      when Group::AUTO_GROUPS[:anonymous_users]
+        nil
+      else
+        [group_id, Group::AUTO_GROUPS[:trust_level_0]]
+      end
+    end
+
+    def group_set_matches?(group_ids:, allowed_group_ids:)
+      return false if allowed_group_ids.blank?
+
+      everyone_shortcut =
+        allowed_group_ids.include?(Group::AUTO_GROUPS[:everyone]) &&
+          !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+
+      if everyone_shortcut || allowed_group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
+        return true
+      end
+
+      group_ids.intersect?(allowed_group_ids)
+    end
+
+    def for_category(category)
+      return public_audience if category.nil? || !category.read_restricted?
+
+      group_ids = CategoryGroup.where(category_id: category.id).distinct.pluck(:group_id)
+      return unrestricted if group_ids.empty?
+
+      if !SiteSetting.login_required? &&
+           (
+             group_ids.include?(Group::AUTO_GROUPS[:everyone]) ||
+               group_ids.include?(Group::AUTO_GROUPS[:anonymous_users])
+           )
+        return anonymous
+      end
+
+      from_group_sets(group_ids.filter_map { |gid| expand_group(gid) })
     end
 
     def for_topic(topic)
-      return PUBLIC if topic.nil?
-      return { "type" => "topic", "id" => topic.id } if topic.private_message? && topic.id.present?
+      return public_audience if topic.nil?
+      return for_category(topic.category) if !topic.private_message?
 
-      for_category(topic.category)
-    end
+      user_ids = topic.topic_allowed_users.pluck(:user_id)
+      group_ids = topic.topic_allowed_groups.pluck(:group_id)
+      group_ids << Group::AUTO_GROUPS[:moderators] if topic.has_flags? || topic.is_official_warning?
+      return public_audience if user_ids.empty? && group_ids.empty?
 
-    def for_topic_id(topic_id)
-      topic = Topic.with_deleted.includes(:category).find_by(id: topic_id)
-      for_topic(topic)
-    end
-
-    def for_post(post)
-      audience = for_topic(post&.topic)
-      if post&.rendering_user_id.present?
-        audience = audience.merge("user_ids" => [post.rendering_user_id])
-      end
-      audience
-    end
-
-    def for_groups(group_ids)
-      ids = Array(group_ids).map(&:to_i).uniq
-      return PUBLIC if ids.empty? || ids.include?(Group::AUTO_GROUPS[:everyone])
-
-      { "type" => "groups", "ids" => ids }
+      from_group_sets(
+        group_sets_for_users(user_ids) + group_ids.filter_map { |gid| expand_group(gid) },
+      )
     end
 
     def for_users(user_ids)
-      ids = Array(user_ids).uniq
-      return PUBLIC if ids.empty?
+      ids = Array(user_ids).compact.uniq
+      return public_audience if ids.empty?
 
-      { "type" => "users", "ids" => ids }
+      from_group_sets(group_sets_for_users(ids))
     end
 
     def for_cook_options(opts)
-      return opts[:hashtag_audience] if opts[:hashtag_audience].present?
-      return for_topic_id(opts[:topic_id]) if opts[:topic_id].present?
-
-      if opts[:post_id].present?
-        post = Post.with_deleted.includes(topic: :category).find_by(id: opts[:post_id])
-        return for_post(post)
-      end
-
-      nil
-    end
-
-    def guardians_for(audience)
-      return [public_guardian] if !audience.is_a?(Hash)
-
-      type = (audience["type"] || audience[:type]).to_s
-      context = (audience["context"] || audience[:context]).presence
-      guardians =
-        case type
-        when "public"
-          [public_guardian]
-        when "category"
-          guardians_for_category(audience["id"] || audience[:id])
-        when "topic"
-          guardians_for_topic(audience["id"] || audience[:id])
-        when "groups"
-          guardians_for_groups(audience["ids"] || audience[:ids], context:)
-        when "users"
-          guardians_for_users(audience["ids"] || audience[:ids])
+      if opts.key?(:hashtag_destination)
+        destination = opts[:hashtag_destination]
+        destination.respond_to?(:hashtag_audience) ? destination.hashtag_audience : public_audience
+      elsif opts.key?(:topic_id)
+        if opts[:topic_id].present?
+          for_topic(Topic.with_deleted.includes(:category).find_by(id: opts[:topic_id]))
         else
-          [public_guardian]
+          public_audience
         end
-
-      extra_user_ids = audience["user_ids"] || audience[:user_ids]
-      guardians = guardians + guardians_for_users(extra_user_ids) if extra_user_ids.present?
-
-      return [public_guardian] if guardians.empty? || guardians.size > MAX_AUDIENCE_GUARDIANS
-
-      guardians
-    end
-
-    def public_guardian
-      if SiteSetting.login_required?
-        AudienceGuardian.new(
-          group_ids: [
-            Group::AUTO_GROUPS[:trust_level_0],
-            Group::AUTO_GROUPS[:logged_in_users],
-            Group::AUTO_GROUPS[:everyone],
-          ],
-          anonymous: false,
-        )
-      else
-        AudienceGuardian.new(
-          group_ids: [Group::AUTO_GROUPS[:anonymous_users], Group::AUTO_GROUPS[:everyone]],
-          anonymous: true,
-        )
+      elsif opts.key?(:post_id)
+        if opts[:post_id].present?
+          for_topic(Post.with_deleted.includes(topic: :category).find_by(id: opts[:post_id])&.topic)
+        else
+          public_audience
+        end
       end
     end
 
     private
 
-    def guardians_for_category(category_id)
-      category = Category.find_by(id: category_id)
-      return [public_guardian] if category.nil? || !category.read_restricted?
-
-      group_ids = CategoryGroup.where(category_id: category.id).distinct.pluck(:group_id)
-      return guardians_for_group(Group::AUTO_GROUPS[:admins]) if group_ids.empty?
-
-      guardians_for_groups(group_ids)
-    end
-
-    def guardians_for_topic(topic_id)
-      topic = Topic.with_deleted.includes(:category).find_by(id: topic_id)
-      return [public_guardian] if topic.nil?
-      return guardians_for_category(topic.category_id) if !topic.private_message?
-
-      user_ids = topic.topic_allowed_users.pluck(:user_id)
-      group_ids = topic.topic_allowed_groups.pluck(:group_id)
-
-      guardians = []
-      guardians.concat(guardians_for_users(user_ids)) if user_ids.any?
-      guardians.concat(guardians_for_groups(group_ids)) if group_ids.any?
-      guardians.presence || [public_guardian]
-    end
-
-    def guardians_for_groups(group_ids, context: nil)
-      ids = Array(group_ids).map(&:to_i).uniq
-      return [public_guardian] if ids.empty? || ids.size > MAX_AUDIENCE_GUARDIANS
-      return [public_guardian] if ids.include?(Group::AUTO_GROUPS[:everyone])
-
-      ids.flat_map { |gid| guardians_for_group(gid, context:) }
-    end
-
-    def guardians_for_group(group_id, context: nil)
-      case group_id
-      when Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:anonymous_users]
-        [public_guardian]
-      when Group::AUTO_GROUPS[:admins]
-        [
-          AudienceGuardian.new(
-            group_ids: [
-              Group::AUTO_GROUPS[:admins],
-              Group::AUTO_GROUPS[:staff],
-              Group::AUTO_GROUPS[:logged_in_users],
-              Group::AUTO_GROUPS[:trust_level_0],
-              Group::AUTO_GROUPS[:everyone],
-            ],
-            admin: true,
-            audience_context: context,
-          ),
-        ]
-      when Group::AUTO_GROUPS[:moderators]
-        [
-          AudienceGuardian.new(
-            group_ids: [
-              Group::AUTO_GROUPS[:moderators],
-              Group::AUTO_GROUPS[:staff],
-              Group::AUTO_GROUPS[:logged_in_users],
-              Group::AUTO_GROUPS[:trust_level_0],
-              Group::AUTO_GROUPS[:everyone],
-            ],
-            moderator: true,
-            audience_context: context,
-          ),
-        ]
-      when Group::AUTO_GROUPS[:staff]
-        guardians_for_group(Group::AUTO_GROUPS[:admins], context:) +
-          guardians_for_group(Group::AUTO_GROUPS[:moderators], context:)
-      when Group::AUTO_GROUPS[:trust_level_4]
-        [
-          AudienceGuardian.new(
-            group_ids: trust_level_groups(4),
-            trust_level: 4,
-            audience_context: context,
-          ),
-        ]
-      when Group::AUTO_GROUPS[:trust_level_3]
-        [
-          AudienceGuardian.new(
-            group_ids: trust_level_groups(3),
-            trust_level: 3,
-            audience_context: context,
-          ),
-        ]
-      when Group::AUTO_GROUPS[:trust_level_2]
-        [
-          AudienceGuardian.new(
-            group_ids: trust_level_groups(2),
-            trust_level: 2,
-            audience_context: context,
-          ),
-        ]
-      when Group::AUTO_GROUPS[:trust_level_1]
-        [
-          AudienceGuardian.new(
-            group_ids: trust_level_groups(1),
-            trust_level: 1,
-            audience_context: context,
-          ),
-        ]
-      when Group::AUTO_GROUPS[:trust_level_0], Group::AUTO_GROUPS[:logged_in_users]
-        [AudienceGuardian.new(group_ids: trust_level_groups(0), audience_context: context)]
-      else
-        [
-          AudienceGuardian.new(
-            group_ids: [group_id, *trust_level_groups(0)].uniq,
-            audience_context: context,
-          ),
-        ]
-      end
-    end
-
-    def guardians_for_users(user_ids)
+    def group_sets_for_users(user_ids)
       ids = Array(user_ids).uniq
-      return [public_guardian] if ids.empty? || ids.size > MAX_AUDIENCE_GUARDIANS
+      return [] if ids.empty?
+      return [expand_group(Group::AUTO_GROUPS[:trust_level_0])] if ids.size > MAX_GROUP_SETS
 
-      users_by_id = User.where(id: ids.compact).index_by(&:id)
-      ids.map do |uid|
-        user = users_by_id[uid]
-        user ? Guardian.new(user) : public_guardian
+      suppress_admin = SiteSetting.suppress_secured_categories_from_admin
+      users =
+        User.where(id: ids.compact).pluck(:id, :admin, :moderator, :trust_level).index_by(&:first)
+      checked_ids = users.values.reject { |_, admin, _, _| admin && !suppress_admin }.map(&:first)
+      stored_groups_by_user =
+        if checked_ids.any?
+          GroupUser
+            .where(user_id: checked_ids)
+            .pluck(:user_id, :group_id)
+            .group_by(&:first)
+            .transform_values { |rows| rows.map(&:last) }
+        else
+          {}
+        end
+
+      ids.filter_map do |uid|
+        row = users[uid]
+        next expand_group(Group::AUTO_GROUPS[:trust_level_0]) if row.nil?
+
+        _, admin, moderator, trust_level = row
+        next nil if admin && !suppress_admin
+
+        groups = (stored_groups_by_user[uid] || []) | Group.desired_trust_level_groups(trust_level)
+        groups |= [Group::AUTO_GROUPS[:moderators], Group::AUTO_GROUPS[:staff]] if moderator
+        groups |= [Group::AUTO_GROUPS[:admins], Group::AUTO_GROUPS[:staff]] if admin
+        groups
       end
-    end
-
-    def trust_level_groups(level)
-      levels = (0..level).map { |tl| Group::AUTO_GROUPS[:"trust_level_#{tl}"] }
-      [*levels, Group::AUTO_GROUPS[:logged_in_users], Group::AUTO_GROUPS[:everyone]]
     end
   end
 end

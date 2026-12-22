@@ -117,50 +117,6 @@ module Chat
 
     %i[allowed_user_ids allowed_group_ids chatable_url].each { |name| define_method(name) { nil } }
 
-    def hashtag_audience
-      if direct_message_channel?
-        user_ids = chatable&.direct_message_users&.pluck(:user_id) || []
-        return HashtagAudience::PUBLIC if user_ids.empty?
-
-        HashtagAudience.for_users(user_ids)
-      elsif category_channel?
-        category = chatable
-        return HashtagAudience::PUBLIC if category.nil?
-
-        if category.read_restricted?
-          permission_types =
-            Category::POST_CREATION_PERMISSIONS.map { |p| CategoryGroup.permission_types[p] }
-          group_ids =
-            CategoryGroup
-              .where(category_id: category.id, permission_type: permission_types)
-              .distinct
-              .pluck(:group_id)
-          if group_ids.empty?
-            return(
-              HashtagAudience.for_groups([Group::AUTO_GROUPS[:admins]]).merge("context" => "chat")
-            )
-          end
-          if group_ids.include?(Group::AUTO_GROUPS[:everyone])
-            return(
-              if Chat.anonymous_public_channel_access_allowed?
-                HashtagAudience::PUBLIC
-              else
-                HashtagAudience.for_groups(Chat.allowed_group_ids)
-              end
-            )
-          end
-
-          HashtagAudience.for_groups(group_ids).merge("context" => "chat")
-        elsif Chat.anonymous_public_channel_access_allowed?
-          HashtagAudience::PUBLIC
-        else
-          HashtagAudience.for_groups(Chat.allowed_group_ids)
-        end
-      else
-        HashtagAudience::PUBLIC
-      end
-    end
-
     def enqueue_channel_hashtag_remap
       old_ref = slug_before_last_save
       return if old_ref.blank? || old_ref.casecmp?(slug.to_s)

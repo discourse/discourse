@@ -150,20 +150,6 @@ RSpec.describe Chat::ChannelHashtagDataSource do
       expect(described_class.lookup(Guardian.new(user), ["random"])).to be_empty
     end
 
-    it "returns nothing for a real anonymous guardian when anonymous chat access is disabled" do
-      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
-      anon_guardian = Guardian.new(nil)
-
-      expect(Chat::ChannelFetcher.allowed_categories(anon_guardian)).to be_empty
-      expect(described_class.lookup(anon_guardian, ["random"])).to be_empty
-    end
-
-    it "returns nothing for a public audience when chat_allowed_groups is restricted to staff" do
-      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
-
-      expect(described_class.lookup(HashtagAudience.public_guardian, ["random"])).to be_empty
-    end
-
     it "can return multiple channels" do
       expect(described_class.lookup(guardian, %w[music random]).map(&:to_h)).to contain_exactly(
         {
@@ -326,6 +312,38 @@ RSpec.describe Chat::ChannelHashtagDataSource do
       expect(described_class.search_sort(results_to_sort, "dev").map(&:slug)).to eq(
         %w[dev dev-lore dev-tools ruby-dev system-test-development],
       )
+    end
+  end
+
+  describe ".visible_ids_for_group_sets" do
+    it "returns only channels whose category posting groups and chat_allowed_groups cover every group set" do
+      SiteSetting.chat_allowed_groups =
+        "#{Group::AUTO_GROUPS[:admins]}|#{Group::AUTO_GROUPS[:moderators]}|#{Group::AUTO_GROUPS[:trust_level_0]}"
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [channel1.id, channel2.id],
+          group_id_sets: [[group.id, Group::AUTO_GROUPS[:trust_level_0]]],
+        ),
+      ).to contain_exactly(channel1.id, channel2.id)
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [channel1.id, channel2.id],
+          group_id_sets: [[Group::AUTO_GROUPS[:trust_level_0]]],
+        ),
+      ).to eq([channel1.id])
+    end
+
+    it "returns nothing when any group set lacks chat_allowed_groups access" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [channel1.id],
+          group_id_sets: [[Group::AUTO_GROUPS[:trust_level_0]]],
+        ),
+      ).to be_empty
     end
   end
 end

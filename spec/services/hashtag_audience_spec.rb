@@ -158,7 +158,9 @@ RSpec.describe HashtagAudience do
     it "resolves the destination audience once across multiple hashtags in a single cook" do
       topic = Fabricate(:topic, user: admin, category: group_a_category)
       one_hashtag_queries =
-        track_sql_queries { PrettyText.cook("##{public_category.slug}", topic_id: topic.id) }
+        track_sql_queries do
+          PrettyText.cook("##{public_category.slug}", topic_id: topic.id, user_id: admin.id)
+        end
 
       cooked = nil
       three_hashtag_queries =
@@ -167,6 +169,7 @@ RSpec.describe HashtagAudience do
             PrettyText.cook(
               "##{public_category.slug} ##{group_a_category.slug} ##{group_b_category.slug}",
               topic_id: topic.id,
+              user_id: admin.id,
             )
         end
 
@@ -179,13 +182,13 @@ RSpec.describe HashtagAudience do
     end
   end
 
-  describe ".guardians_for" do
-    it "falls back to public visibility when an audience exceeds MAX_AUDIENCE_GUARDIANS" do
-      many_groups = (1..(described_class::MAX_AUDIENCE_GUARDIANS + 1)).to_a
-      guardians = described_class.guardians_for(described_class.for_groups(many_groups))
+  describe ".from_group_sets" do
+    it "falls back to trust level 0 when group sets exceed MAX_GROUP_SETS" do
+      many_sets = (1..(described_class::MAX_GROUP_SETS + 1)).map { |id| [id] }
+      audience = described_class.from_group_sets(many_sets)
 
-      expect(guardians.size).to eq(1)
-      expect(guardians.first).to be_anonymous
+      expect(audience).not_to be_anonymous
+      expect(audience.group_id_sets).to eq([[Group::AUTO_GROUPS[:trust_level_0]]])
     end
   end
 end
