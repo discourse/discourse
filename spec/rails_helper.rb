@@ -179,6 +179,8 @@ RSpec.configure do |config|
   # Match the request hostname to the value in `database.yml`
   config.before(:each, type: %i[request multisite system]) { host! "test.localhost" }
 
+  config.before(:context, type: :system) { PrettyText.v8 }
+
   config.before(:each, type: :system) do |example|
     SystemDrivers.preload_model_schemas!
     SystemDrivers.register!(example)
