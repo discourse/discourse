@@ -1650,7 +1650,7 @@ acceptance("Search - Full Page | new select controls", function (needs) {
     });
   });
 
-  test("the filters add to and leave the search term", async function (assert) {
+  test("the filters add to and leave the search term, the topic status sets it and any removes it, and the posted date is before or after the day picked", async function (assert) {
     await visit("/search?expanded=true");
     await fillIn(".search-query", "none in:likes");
 
@@ -1665,10 +1665,6 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     await dSelect(FILTERS).remove("likes");
     assert.dom(".search-query").hasValue("none in:title with:images");
-  });
-
-  test("the topic status sets the search term, and any removes it", async function (assert) {
-    await visit("/search?expanded=true");
     await fillIn(".search-query", "none status:nonsense");
 
     assert.dSelect(STATUS).hasLabel(i18n("user.locale.any"));
@@ -1682,10 +1678,7 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     await dSelect(STATUS).selectNone();
     assert.dom(".search-query").hasValue("none");
-  });
 
-  test("the posted date is before or after the day picked", async function (assert) {
-    await visit("/search?expanded=true");
     await fillIn(".search-query", "none");
     await selectDate(".date-picker#search-post-date", "2016-10-05");
 
