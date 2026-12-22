@@ -15,12 +15,20 @@ import {
   MULTI_RECIPE_ARGS,
   RECIPE_ARGS,
 } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
+import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
+import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
+import DSelectColorPaletteList from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette-list";
+import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import DSelectNotificationLevel from "discourse/ui-kit/select/recipes/notification-levels/d-select-notification-level";
+import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
+import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import DSelectTopic from "discourse/ui-kit/select/recipes/topics/d-select-topic";
 import DSelectTopicList from "discourse/ui-kit/select/recipes/topics/d-select-topic-list";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
@@ -35,6 +43,17 @@ const RECIPE_MODULES = import.meta.glob(
   { eager: true }
 );
 
+const DRACULA = {
+  id: 2,
+  name: "Dracula",
+  is_dark: true,
+  colors: [
+    { name: "primary", hex: "dddddd" },
+    { name: "secondary", hex: "222222" },
+    { name: "tertiary", hex: "bd93f9" },
+  ],
+};
+
 /**
  * Every recipe, with what the shared and form field tests need to render it:
  *
@@ -46,8 +65,21 @@ const RECIPE_MODULES = import.meta.glob(
  * - `list: true`: it renders its rows in the page, so it has no popup to take `contentClass`.
  * - `value`: one value it holds, or the first of `values`.
  * - `holdsNone: false`: it can't hold none, so it takes no none arguments.
+ * - `data`: the records it lists, when the caller passes them.
  */
 const RECIPES = [
+  {
+    name: "DSelectBadge",
+    component: DSelectBadge,
+    single: true,
+    data: {
+      options: [
+        { id: 1, name: "Spark" },
+        { id: 2, name: "Glow" },
+      ],
+    },
+    value: () => 1,
+  },
   {
     name: "DSelectCategory",
     component: DSelectCategory,
@@ -65,10 +97,71 @@ const RECIPES = [
     value: () => Site.current().categories[0],
   },
   {
+    name: "DSelectColorPalette",
+    component: DSelectColorPalette,
+    single: true,
+    data: { palettes: [DRACULA] },
+    value: () => 2,
+  },
+  {
+    name: "DSelectColorPaletteList",
+    component: DSelectColorPaletteList,
+    single: true,
+    field: false,
+    list: true,
+    data: { palettes: [DRACULA] },
+    value: () => 2,
+  },
+  {
+    name: "DSelectFont",
+    component: DSelectFont,
+    single: true,
+    data: {
+      fonts: [
+        { value: "times_new_roman", name: "Times New Roman" },
+        { value: "arial", name: "Arial" },
+      ],
+    },
+    value: () => "arial",
+  },
+
+  {
     name: "DSelectGroup",
     component: DSelectGroup,
     emit: "names",
     values: () => ["staff", "support"],
+  },
+  {
+    name: "DSelectLocale",
+    component: DSelectLocale,
+    values: () => ["en", "fr"],
+  },
+  {
+    name: "DSelectNotificationLevel",
+    component: DSelectNotificationLevel,
+    single: true,
+    holdsNone: false,
+    data: {
+      options: [
+        { id: 3, name: "Watching", icon: "d-watching" },
+        { id: 1, name: "Normal", icon: "d-regular" },
+      ],
+    },
+    value: () => 3,
+  },
+
+  {
+    name: "DSelectPermission",
+    component: DSelectPermission,
+    single: true,
+    holdsNone: false,
+    data: {
+      options: [
+        { id: "view", name: "Viewer" },
+        { id: "edit", name: "Editor" },
+      ],
+    },
+    value: () => "edit",
   },
   {
     name: "DSelectTag",
@@ -98,6 +191,11 @@ const RECIPES = [
     name: "DSelectTagGroup",
     component: DSelectTagGroup,
     values: () => ["Languages", "Frameworks"],
+  },
+  {
+    name: "DSelectTimezone",
+    component: DSelectTimezone,
+    values: () => ["Europe/Lisbon", "Asia/Tokyo"],
   },
   {
     name: "DSelectTopic",
@@ -322,6 +420,20 @@ module(
 
     hooks.beforeEach(function () {
       resetTagSourceCache();
+      this.siteSettings.available_locales = [
+        {
+          value: "en",
+          name: "English",
+          native_name: "English",
+          localized_name: "English",
+        },
+        {
+          value: "fr",
+          name: "French (Français)",
+          native_name: "Français",
+          localized_name: "French",
+        },
+      ];
       this.owner.lookup("service:site").groups = [
         { id: 3, name: "staff", automatic: true },
         { id: 41, name: "support" },
@@ -370,6 +482,7 @@ module(
             `${recipe.name} ${group.map((key) => `@${key}`).join(", ")}`
           );
           const Recipe = recipe.component;
+          const data = recipe.data ?? {};
           const probeArgs = Object.assign(
             {},
             ...group.map((key) => FIELD_PROBES[key].args(recipe))
@@ -386,10 +499,13 @@ module(
                 @describedBy={{probeArgs.describedBy}}
                 @disabled={{probeArgs.disabled}}
                 @emit={{recipe.emit}}
+                @fonts={{data.fonts}}
                 @id={{probeArgs.id}}
                 @invalid={{probeArgs.invalid}}
                 @multiple={{probeArgs.multiple}}
                 @noneOption={{probeArgs.noneOption}}
+                @options={{data.options}}
+                @palettes={{data.palettes}}
                 @value={{probeArgs.value}}
               />
             </template>
@@ -476,6 +592,7 @@ module(
         ].filter((key) => !(recipe.list && key === "contentClass"));
         const value = recipe.single ? recipe.value() : recipe.values();
         const lockedValues = recipe.locked?.() ?? recipe.values?.().slice(0, 1);
+        const data = recipe.data ?? {};
         const Recipe = recipe.component;
         seen.length = 0;
         textKeys.clear();
@@ -485,10 +602,13 @@ module(
             <Recipe
               @contentClass={{CONTENT_CLASS}}
               @emit={{recipe.emit}}
+              @fonts={{data.fonts}}
               @identifier={{IDENTIFIER}}
               @instanceContext={{INSTANCE_CONTEXT}}
               @lockedValues={{lockedValues}}
               @multiple={{if recipe.single false true}}
+              @options={{data.options}}
+              @palettes={{data.palettes}}
               @selectedIcon="star"
               @value={{value}}
             />
