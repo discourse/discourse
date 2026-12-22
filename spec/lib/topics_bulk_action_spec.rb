@@ -769,7 +769,7 @@ RSpec.describe TopicsBulkAction do
       end
 
       it "does not include the topic in changed_ids and logs a warning" do
-        Rails.logger.expects(:warn).with(includes("restricted-tag"))
+        Rails.logger.expects(:warn).with(includes(I18n.t("tags.forbidden.invalid", count: 1)))
 
         topic_ids =
           TopicsBulkAction.new(
@@ -866,7 +866,7 @@ RSpec.describe TopicsBulkAction do
       end
 
       it "does not include the topic in changed_ids and logs a warning" do
-        Rails.logger.expects(:warn).with(includes("restricted-tag"))
+        Rails.logger.expects(:warn).with(includes(I18n.t("tags.forbidden.invalid", count: 1)))
 
         topic_ids =
           TopicsBulkAction.new(
