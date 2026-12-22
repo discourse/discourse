@@ -5,6 +5,6 @@ export default class AdminHistoryRoute extends AdminNewNavigationRoute {
   allowModerators = true;
 
   titleToken() {
-    return i18n("admin.new_navigation.history.title");
+    return i18n("admin.new_navigation.recent_activity.title");
   }
 }

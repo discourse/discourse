@@ -78,6 +78,16 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "writing",
       "a plugin's page, in the section that places the plugin"
     );
+    addAdminFeature({
+      section: "spaces",
+      item: { id: "poll-results", icon: "chart-bar", plugin: "poll" },
+      tabs: [{ id: "settings" }],
+    });
+    assert.strictEqual(
+      activeSectionId(route("adminPlugins.show", { plugin_id: "poll" })),
+      "spaces",
+      "or in its own feature's, when another has a tab of it too"
+    );
     assert.strictEqual(
       activeSectionId(route("admin.dashboard")),
       undefined,

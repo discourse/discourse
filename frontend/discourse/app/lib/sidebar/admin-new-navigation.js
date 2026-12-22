@@ -337,16 +337,18 @@ export function activeSectionId(routeInfo) {
     }
   }
 
-  // Any other page of a plugin belongs to the section that places it most.
+  // Any other page of a plugin belongs to the section that places it most, its
+  // own feature's first.
   let plugin;
   for (let route = routeInfo; route && !plugin; route = route.parent) {
     plugin = route.name === "adminPlugins.show" && route.params?.plugin_id;
   }
   if (plugin) {
     const count = (s) => s.plugins.filter((id) => id === plugin).length;
+    const owns = (s) => s.items.some((item) => item.plugin === plugin);
     return adminIaNavSections()
       .filter((s) => count(s))
-      .sort((a, b) => count(b) - count(a))[0]?.id;
+      .sort((a, b) => count(b) - count(a) || owns(b) - owns(a))[0]?.id;
   }
 }
 

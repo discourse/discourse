@@ -14,6 +14,8 @@ features:
   # A stub until chat channels can be managed from the admin (PM 420271 post
   # 226).
   - id: channels
+    keywords:
+    - admin.new_navigation.chat_channels.keywords
     link_card:
       href: /chat/browse
       description: admin.new_navigation.chat_channels.description

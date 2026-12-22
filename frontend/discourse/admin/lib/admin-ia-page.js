@@ -8,7 +8,7 @@ const PAGES = {
   adminAllSettings: "admin.new_navigation.all_settings.title",
   "admin.dashboard": "admin.new_navigation.home.title",
   adminDashboard: "admin.config.dashboard.title",
-  adminHistory: "admin.new_navigation.history.title",
+  adminHistory: "admin.new_navigation.recent_activity.title",
   adminRecentChanges: "admin.new_navigation.recent_changes.title",
 };
 

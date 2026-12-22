@@ -5,6 +5,7 @@ en:
         chat_channels:
           description: "Managing chat channels from the admin is coming. For now, browse and edit them in chat."
           open: "Browse chat channels"
+          keywords: "chat rooms|rooms"
         settings_form:
           groups:
             retention: "Retention"
