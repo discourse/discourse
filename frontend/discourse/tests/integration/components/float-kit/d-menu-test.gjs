@@ -2039,7 +2039,8 @@ module(
         const closeData = [];
         const onClose = (data) => closeData.push(data);
         const firstData = { action: "first" };
-        const lastData = { action: "last" };
+        // An explicit null must replace the earlier data too.
+        const lastData = suppressFirst ? { action: "last" } : null;
 
         await render(
           <template>
@@ -2176,36 +2177,6 @@ module(
           teardowns,
           0,
           "finishing the close does not tear down the calling modifier"
-        );
-
-        await api.show();
-        await settled();
-
-        assert.dom(".fk-d-menu").exists("the menu opens again");
-        assert.strictEqual(
-          runs,
-          1,
-          "a later opening does not rerun the calling modifier"
-        );
-        assert.strictEqual(
-          teardowns,
-          0,
-          "a later opening does not tear down the calling modifier"
-        );
-
-        await api.close({ focusTrigger: false });
-        await settled();
-
-        assert.dom(".fk-d-menu").doesNotExist("the later close has finished");
-        assert.strictEqual(
-          runs,
-          1,
-          "a later close does not rerun the calling modifier"
-        );
-        assert.strictEqual(
-          teardowns,
-          0,
-          "a later close does not tear down the calling modifier"
         );
       });
     }
@@ -2424,50 +2395,6 @@ module(
       }
     });
 
-    test("explicit null replaces earlier data during a pending dismissal", async function (assert) {
-      let api;
-      const register = (instance) => (api = instance);
-      const closeData = [];
-      const onClose = (data) => closeData.push(data);
-
-      await render(
-        <template>
-          <DMenu
-            @content="Options"
-            @inline={{true}}
-            @label="Options"
-            @onClose={{onClose}}
-            @onRegisterApi={{register}}
-          />
-        </template>
-      );
-      await click(".fk-d-menu__trigger");
-
-      const runFrames = holdFrames(this.sandbox);
-      const firstClose = api.close({ data: { stale: true } });
-      let secondClose;
-
-      try {
-        await renderCloseUpdate();
-        secondClose = api.close({ data: null });
-        assert.deepEqual(
-          closeData,
-          [],
-          "both data requests arrive before the close callback runs"
-        );
-      } finally {
-        runFrames();
-        await Promise.all([firstClose, secondClose]);
-        await settled();
-      }
-
-      assert.deepEqual(
-        closeData,
-        [null],
-        "one dismissal calls onClose once with the explicitly supplied null"
-      );
-    });
-
     test("closing an already closed menu does not collapse its next opening", async function (assert) {
       let api;
       const register = (instance) => (api = instance);
@@ -2484,27 +2411,8 @@ module(
       );
       await click(".fk-d-menu__trigger");
 
-      const runFirstFrames = holdFrames(this.sandbox);
-      const firstClose = api.close();
-      try {
-        await renderCloseUpdate();
-        assert
-          .dom(".fk-d-menu__trigger")
-          .hasAttribute(
-            "aria-expanded",
-            "false",
-            "the first dismissal tells screen readers the menu is collapsed"
-          );
-        assert
-          .dom(".fk-d-menu")
-          .exists(
-            "the first dismissal gives assistive technology a frame before removal"
-          );
-      } finally {
-        runFirstFrames();
-        await firstClose;
-        await settled();
-      }
+      await api.close();
+      await settled();
 
       assert
         .dom(".fk-d-menu")

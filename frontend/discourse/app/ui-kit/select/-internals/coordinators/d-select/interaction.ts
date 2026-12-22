@@ -199,6 +199,16 @@ export default class DSelectInteraction {
     );
   }
 
+  /**
+   * Whether the list may still report its state. Not once a close has started: the trigger
+   * already says collapsed, while the panel stays mounted until the close removes it.
+   *
+   * @returns Whether list-state reports may speak.
+   */
+  canReport(): boolean {
+    return !this.#menu?.closing;
+  }
+
   /** Latches the strip for this open session. Never call it during render. */
   @action
   latchSelectionStrip(): void {

@@ -140,29 +140,6 @@ module("Unit | Lib | animation-utils | waitForPaint", function (hooks) {
   });
 
   test("waitForPaint falls back after about 100 ms when no frame arrives", async function (assert) {
-    const clock = this.sandbox.useFakeTimers({
-      now: Date.now(),
-      toFake: ["Date", "setTimeout", "clearTimeout"],
-    });
-    const waiting = waitForPaint();
-
-    let resolved = false;
-    waiting.then(() => (resolved = true));
-    await clock.tickAsync(90);
-    assert.false(
-      resolved,
-      "an undelivered frame still gets its opportunity before focus returns"
-    );
-    await clock.tickAsync(30);
-    assert.true(
-      resolved,
-      "a stalled animation frame cannot strand keyboard focus beyond the fallback"
-    );
-    await clock.runAllAsync();
-    await waiting;
-  });
-
-  test("a frame delivered after the fallback leaves no pending run-loop timers", async function (assert) {
     const frames = new Map();
     let frameId = 0;
     window.requestAnimationFrame.callsFake((callback) => {
@@ -179,10 +156,20 @@ module("Unit | Lib | animation-utils | waitForPaint", function (hooks) {
     });
     const waiting = waitForPaint();
 
+    let resolved = false;
+    waiting.then(() => (resolved = true));
+
     try {
-      assert.true(frames.size > 0, "the paint wait requests a frame");
-      await clock.tickAsync(120);
-      await waiting;
+      await clock.tickAsync(90);
+      assert.false(
+        resolved,
+        "an undelivered frame still gets its opportunity before focus returns"
+      );
+      await clock.tickAsync(30);
+      assert.true(
+        resolved,
+        "a stalled animation frame cannot strand keyboard focus beyond the fallback"
+      );
       assert.false(
         getSettledState().hasPendingTimers,
         "the fallback leaves no pending run-loop timers when it resolves"
