@@ -26,11 +26,9 @@ RSpec.describe "reaction MessageBus audience" do
     messages.filter_map { |message| message["data"] if message["data"]["post_id"] == post.id }
   end
 
-  def reactions_changed_payloads(messages, post)
+  def acted_payloads(messages, post)
     messages.filter_map do |message|
-      if message["data"]["type"] == "reactions_changed" && message["data"]["id"] == post.id
-        message["data"]
-      end
+      message["data"] if message["data"]["type"] == "acted" && message["data"]["id"] == post.id
     end
   end
 
@@ -51,7 +49,7 @@ RSpec.describe "reaction MessageBus audience" do
     get "/posts/#{whisper.id}.json"
     expect(response.status).to eq(404)
 
-    expect(reactions_changed_payloads(poll(topic_channel, 0), whisper)).to be_empty
+    expect(acted_payloads(poll(topic_channel, 0), whisper)).to be_empty
     expect(reaction_payloads(poll(reactions_channel, 0), whisper)).to be_empty
   end
 
@@ -77,7 +75,7 @@ RSpec.describe "reaction MessageBus audience" do
     get "/posts/#{whisper.id}.json"
     expect(response.status).to eq(404)
 
-    expect(reactions_changed_payloads(poll("/topic/#{private_message.id}", 0), whisper)).to be_empty
+    expect(acted_payloads(poll("/topic/#{private_message.id}", 0), whisper)).to be_empty
     expect(
       reaction_payloads(poll("/topic/#{private_message.id}/reactions", 0), whisper),
     ).to be_empty
