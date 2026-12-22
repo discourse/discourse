@@ -2481,7 +2481,7 @@ class BulkImport::Generic < BulkImport::Base
         poll_details.each do |poll|
           if (placeholder = poll_mapping.delete(poll["id"]))
             bbcode = poll_bbcode(poll)
-            raise TypeError, "no implicit conversion of nil into String" if bbcode.nil?
+            raise TypeError, "unresolved poll #{placeholder} (content #{row["id"]})" if bbcode.nil?
             raw.gsub!(placeholder) { bbcode }
           end
         end
@@ -2582,7 +2582,9 @@ class BulkImport::Generic < BulkImport::Base
             text ? "[#{text}](#{original_url})" : original_url
           end
 
-        raise TypeError, "no implicit conversion of nil into String" if markdown.nil?
+        if markdown.nil?
+          raise TypeError, "unresolved link #{link["placeholder"]} (content #{row["id"]})"
+        end
 
         # ensure that the placeholder is surrounded by whitespace unless it's at the beginning or end of the string
         placeholder = link["placeholder"]
