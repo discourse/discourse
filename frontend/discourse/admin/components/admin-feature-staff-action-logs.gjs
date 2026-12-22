@@ -12,10 +12,15 @@ function parseFilters(value) {
   }
 }
 
+function parseDate(value) {
+  const date = value ? moment(value) : null;
+  return date?.isValid() ? date : null;
+}
+
 /**
  * Logs & screening › Staff actions in its feature tab: today's staff action
- * logs, filtering in place, with the filters in the tab's `filters` query
- * param (JSON, as on today's page).
+ * logs, filtering in place, with the filters in the tab's `filters` (JSON),
+ * `startDate` and `endDate` query params, as on today's page.
  */
 export default class AdminFeatureStaffActionLogs extends Component {
   state = this.#createState();
@@ -28,12 +33,21 @@ export default class AdminFeatureStaffActionLogs extends Component {
     if (filters) {
       state.set("filters", EmberObject.create(filters));
     }
+    state.setProperties({
+      startDate: parseDate(this.args.queryParams?.startDate),
+      endDate: parseDate(this.args.queryParams?.endDate),
+    });
     state.onFiltersChange = (changed) => {
       const empty = Object.keys(changed).length === 0;
       this.args.onChangeQueryParams?.({
         filters: empty ? null : JSON.stringify(changed),
       });
     };
+    state.onDateRangeChange = ({ from, to }) =>
+      this.args.onChangeQueryParams?.({
+        startDate: from?.toISOString(),
+        endDate: to?.toISOString(),
+      });
     return state;
   }
 

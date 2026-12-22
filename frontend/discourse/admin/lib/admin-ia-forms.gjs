@@ -213,7 +213,7 @@ const ADMIN_IA_FORMS = {
   "logs-and-screening/staff-actions": {
     component: AdminFeatureStaffActionLogs,
     embedsPage: true,
-    queryParams: ["filters"],
+    queryParams: ["endDate", "filters", "startDate"],
   },
   "logs-and-screening/screened-emails": {
     component: AdminScreenedEmails,

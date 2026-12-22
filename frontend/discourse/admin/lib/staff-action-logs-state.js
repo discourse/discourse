@@ -209,14 +209,23 @@ export function withStaffActionLogs(Base) {
 }
 
 /**
- * The tab's staff action logs: `onFiltersChange` gets the changed filters,
- * which it keeps in the tab's URL.
+ * The tab's staff action logs: `onFiltersChange` and `onDateRangeChange` get
+ * what changed, which it keeps in the tab's URL.
  */
 export default class StaffActionLogsState extends withStaffActionLogs(
   EmberObject
 ) {
   /** @type {((filters: object) => void) | null} */
   onFiltersChange = null;
+
+  /** @type {((range: { from: moment.Moment | null, to: moment.Moment | null }) => void) | null} */
+  onDateRangeChange = null;
+
+  @action
+  onChangeDateRange(range) {
+    super.onChangeDateRange(range);
+    this.onDateRangeChange?.(range);
+  }
 
   filtersChanged(filters) {
     this.onFiltersChange?.(filters);

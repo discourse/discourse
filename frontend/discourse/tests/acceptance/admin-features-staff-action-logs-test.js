@@ -1,4 +1,4 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -88,6 +88,44 @@ acceptance(
 
       assert.strictEqual(state.requests.at(-1).target_user, "sam");
       assert.dom(".staff-action-logs-filters").includesText("sam");
+    });
+
+    // parity: logs.staff-actions.url-date-range
+    test("today's URLs keep their date range, next to other filters", async function (assert) {
+      const startDate = "2026-01-05T12:00:00.000Z";
+      const endDate = "2026-01-07T12:00:00.000Z";
+      const range = new URLSearchParams({ startDate, endDate });
+      await visit(`/admin/logs/staff_action_logs?${range}`);
+
+      assert.true(currentURL().startsWith(TAB));
+      assert.strictEqual(state.requests.at(-1).start_date, startDate);
+      assert.strictEqual(state.requests.at(-1).end_date, endDate);
+
+      await click(".staff-user .staff-logs__filter");
+
+      const params = new URL(currentURL(), "http://x").searchParams;
+      assert.strictEqual(params.get("startDate"), startDate);
+      assert.strictEqual(params.get("endDate"), endDate);
+      assert.strictEqual(state.requests.at(-1).acting_user, "eviltrout");
+      assert.strictEqual(state.requests.at(-1).start_date, startDate);
+    });
+
+    test("a changed date range is in the tab's URL", async function (assert) {
+      await visit(TAB);
+      await fillIn(
+        ".staff-action-logs-controls__dates .from .date-picker",
+        "2026-01-05"
+      );
+
+      const param = new URL(currentURL(), "http://x").searchParams.get(
+        "startDate"
+      );
+      assert.strictEqual(
+        moment(param).format("YYYY-MM-DD"),
+        "2026-01-05",
+        currentURL()
+      );
+      assert.strictEqual(state.requests.at(-1).start_date, param);
     });
 
     test("today's staff action logs URLs open the tab with their filters", async function (assert) {
