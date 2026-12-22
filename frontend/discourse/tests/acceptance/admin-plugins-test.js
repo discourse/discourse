@@ -1,4 +1,4 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -283,5 +283,102 @@ acceptance("Admin - Plugins - settings of two plugins", function (needs) {
     await visit("/admin/plugins/beta-plugin/settings");
     assert.dom('[data-setting="beta_text"]').exists();
     assert.dom('[data-setting="alpha_text"]').doesNotExist();
+  });
+});
+
+acceptance("Admin - Plugins - a plugin that is off", function (needs) {
+  needs.user();
+
+  needs.pretender((server, helper) => {
+    // Its JavaScript isn't loaded, so the route it registers doesn't exist.
+    const offPlugin = {
+      id: "off-plugin",
+      name: "off-plugin",
+      humanized_name: "Off plugin",
+      authors: "Someone",
+      admin_route: {
+        location: "off",
+        label: "admin.plugins.title",
+        full_location: "adminPlugins.off",
+      },
+      enabled: false,
+      enabled_setting: "off_plugin_enabled",
+      has_settings: true,
+    };
+
+    server.get("/admin/plugins", () =>
+      helper.response({
+        plugins: [
+          {
+            id: "on-plugin",
+            name: "on-plugin",
+            humanized_name: "On plugin",
+            authors: "Someone",
+            enabled: true,
+            has_settings: true,
+          },
+          offPlugin,
+        ],
+      })
+    );
+
+    server.get("/admin/plugins/off-plugin.json", () =>
+      helper.response(offPlugin)
+    );
+
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({
+        site_settings: [
+          {
+            setting: "off_plugin_enabled",
+            description: "Turn the plugin on",
+            type: "bool",
+            value: "false",
+            default: "false",
+            category: "plugins",
+          },
+        ],
+      })
+    );
+  });
+
+  // parity: plugins.list.disabled
+  test("stays on the list with its switch and settings link", async function (assert) {
+    await visit("/admin/plugins");
+
+    const row = "[data-plugin-name='off-plugin']";
+    assert
+      .dom(`${row} .admin-plugins-list__enabled button`)
+      .hasAria("checked", "false");
+    assert
+      .dom(`${row} .admin-plugins-list__settings a`)
+      .hasAttribute(
+        "href",
+        "/admin/site_settings/category/plugins?filter=plugin%3Aoff-plugin"
+      );
+    assert
+      .dom(".admin-plugins .alert-error")
+      .doesNotExist("its missing route isn't reported as broken");
+  });
+
+  // parity: plugins.list.filter.status
+  test("the list filters by enabled and disabled", async function (assert) {
+    await visit("/admin/plugins");
+
+    await select(".d-filter-controls__dropdown", "disabled");
+    assert.dom(".admin-plugins-list__row").exists({ count: 1 });
+    assert.dom("[data-plugin-name='off-plugin']").exists();
+
+    await select(".d-filter-controls__dropdown", "enabled");
+    assert.dom(".admin-plugins-list__row").exists({ count: 1 });
+    assert.dom("[data-plugin-name='on-plugin']").exists();
+  });
+
+  // parity: plugins.show.disabled
+  test("its page opens its settings, where it can be turned on", async function (assert) {
+    await visit("/admin/plugins/off-plugin");
+
+    assert.strictEqual(currentURL(), "/admin/plugins/off-plugin/settings");
+    assert.dom("[data-setting='off_plugin_enabled']").exists();
   });
 });

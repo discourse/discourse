@@ -16,6 +16,7 @@ module("Unit | Service | admin-backups", function (hooks) {
     this.backups.status = EmberObject.create({ isOperationRunning: false });
   });
 
+  // parity: backups.logs.started-clears
   test("[STARTED] clears the logs and marks the operation as running", function (assert) {
     const logs = this.backups.logs;
     logs.push(EmberObject.create({ message: "existing log" }));

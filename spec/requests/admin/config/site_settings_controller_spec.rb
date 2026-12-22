@@ -91,6 +91,19 @@ RSpec.describe Admin::Config::SiteSettingsController do
         expect(queries.grep(/\bFROM "?user_histories\b/i).size).to eq(1)
       end
 
+      # parity: plugins.show.settings.disabled
+      it "returns the settings of a plugin that is off" do
+        plugin = Plugin::Instance.new
+        plugin.stubs(:enabled?).returns(false)
+        Discourse.stubs(:plugins_by_name).returns("off-plugin" => plugin)
+        SiteSetting.stubs(:plugins).returns(title: "off-plugin")
+
+        get "/admin/config/site_settings.json", params: { plugin: "off-plugin" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["site_settings"].pluck("setting")).to eq(["title"])
+      end
+
       it "returns site settings by area" do
         get "/admin/config/site_settings.json", params: { filter_area: "flags" }
         expect(response.status).to eq(200)

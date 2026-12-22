@@ -271,6 +271,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
   end
 
+  # parity: plugin-ai.features.review-queue.rescan-uncertain
   it "shows the uncertain re-scan description below the checkbox label" do
     model = Fabricate(:decision_model)
     SiteSetting.ai_reviewable_action_decision_model = model.id

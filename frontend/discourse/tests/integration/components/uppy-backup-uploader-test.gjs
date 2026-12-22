@@ -67,6 +67,7 @@ module("Integration | Component | UppyBackupUploader", function (hooks) {
     );
   });
 
+  // parity: backups.upload.refresh-list
   test("refreshes the list after a remote upload", async function (assert) {
     this.siteSettings.backup_location = "s3";
     pretender.post("/admin/backups/upload.json", () => response({}));
