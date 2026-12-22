@@ -1,0 +1,93 @@
+@use "lib/viewport";
+
+.group-form {
+  width: 100%;
+  max-width: var(--form-kit-max-input);
+  margin-inline: auto;
+
+  &__header {
+    margin-block-end: var(--space-4);
+  }
+
+  // The form aligns its children to the start, which would shrink the panel.
+  &__panel {
+    align-self: stretch;
+  }
+
+  &__slug-tip {
+    font-size: var(--font-down-1);
+  }
+
+  // FormKit draws its own checkbox but leaves radios at the browser's size,
+  // so radios are sized here to sit level with the checkboxes.
+  .form-kit__control-radio {
+    width: 1.25em;
+    height: 1.25em;
+    margin: 0;
+  }
+
+  .form-kit__control-radio-label {
+    align-items: center;
+    gap: 0.75em;
+    font-size: inherit;
+  }
+
+  // Unboxed options need more room under the title than a bordered input does.
+  &__join-options {
+    margin-block-start: var(--space-2);
+  }
+
+  // Reads as a select: the label takes the free space, so the caret ends the row.
+  &__notification-level .d-button-label {
+    flex-grow: 1;
+    text-align: start;
+  }
+
+  // Actions lead and the unsaved-changes note trails, as on the category form.
+  &__control-bar {
+    @include viewport.from(sm) {
+      flex-direction: row-reverse;
+    }
+
+    .d-floating-control-bar__controls {
+      flex-direction: row-reverse;
+    }
+  }
+}
+
+.group-form-flair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+
+  &__preview {
+    position: relative;
+    flex-shrink: 0;
+
+    .avatar-flair {
+      --avatar-flair-size: 1.75em;
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-end: 0;
+    }
+  }
+
+  &__avatar {
+    box-sizing: border-box;
+    display: block;
+    width: 5.5em;
+    height: 5.5em;
+    padding: 1.25em;
+    border-radius: 50%;
+    background-color: var(--primary-100);
+  }
+
+  &__fields {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+}
