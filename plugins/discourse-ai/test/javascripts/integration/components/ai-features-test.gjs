@@ -3,12 +3,14 @@ import Service from "@ember/service";
 import {
   click,
   fillIn,
+  findAll,
   render,
   rerender,
   select,
   settled,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -473,5 +475,101 @@ module("Integration | Component | AiFeatures", function (hooks) {
     assert
       .dom('[data-feature-name="emotion"]')
       .exists("matches the dedicated model identifier");
+  });
+
+  module("finding a feature", function (findHooks) {
+    findHooks.beforeEach(async function () {
+      const features = [
+        {
+          id: 1,
+          module_name: "summarization",
+          module_enabled: true,
+          features: [
+            {
+              name: "topic_summaries",
+              enabled: true,
+              agents: [
+                {
+                  id: 1,
+                  name: "Condenser",
+                  allowed_groups: [{ id: 10, name: "translators" }],
+                },
+              ],
+              llm_models: [],
+            },
+            { name: "gists", enabled: true, agents: [], llm_models: [] },
+          ],
+        },
+        { id: 7, module_name: "bot", module_enabled: false, features: [] },
+      ];
+      await render(<template><AiFeatures @features={{features}} /></template>);
+    });
+
+    const listed = (attribute) =>
+      findAll(`tr[data-${attribute}-name]:not([id])`).map((row) =>
+        row.getAttribute(`data-${attribute}-name`)
+      );
+
+    // parity: plugin-ai.features.list.search-agent-group
+    test("searches features by their agent and its groups", async function (assert) {
+      await fillIn(".admin-filter__input", "condenser");
+      assert.deepEqual(listed("feature"), ["topic_summaries"]);
+
+      await fillIn(".admin-filter__input", "Translators");
+      assert.deepEqual(listed("feature"), ["topic_summaries"]);
+    });
+
+    // parity: plugin-ai.features.list.search-module
+    test("lists all of a module's features when its name matches", async function (assert) {
+      await fillIn(
+        ".admin-filter__input",
+        i18n("discourse_ai.features.summarization.name")
+      );
+      assert.deepEqual(listed("module"), ["summarization"]);
+      assert.deepEqual(listed("feature"), ["topic_summaries", "gists"]);
+    });
+
+    // parity: plugin-ai.features.list.reset
+    test("resets the search and the status when nothing matches", async function (assert) {
+      await select(".d-filter-controls__dropdown", "not enabled");
+      await fillIn(".admin-filter__input", "condenser");
+      assert.dom(".ai-features-module-row").doesNotExist();
+
+      await click(".ai-features__no-results .btn");
+
+      assert.dom(".admin-filter__input").hasValue("").isFocused();
+      assert.dom(".d-filter-controls__dropdown").hasValue("all");
+      assert.deepEqual(listed("module"), ["bot", "summarization"]);
+    });
+  });
+
+  // parity: plugin-ai.features.list.automations
+  test("lists automations by their own name and edits them in Automation", async function (assert) {
+    const transitionTo = sinon.stub();
+    this.owner.lookup("service:router").transitionTo = transitionTo;
+    const features = [
+      {
+        id: 9,
+        module_name: "automation_reports",
+        module_enabled: true,
+        features: [
+          {
+            name: "Weekly staff report",
+            enabled: true,
+            agents: [],
+            llm_models: [],
+          },
+        ],
+      },
+    ];
+    await render(<template><AiFeatures @features={{features}} /></template>);
+
+    await click(".ai-features-module-row__expand");
+    assert.dom(".ai-features-feature-row").includesText("Weekly staff report");
+
+    await click(".ai-features-module-row .edit");
+    assert.true(
+      transitionTo.calledOnceWith("/admin/plugins/automation/automation")
+    );
   });
 });
