@@ -2,7 +2,12 @@
 // admin navigation. A tab's detail pages (`details`) have URLs under the
 // tab's; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
 import { adminIaForm, replacesPage } from "discourse/admin/lib/admin-ia-forms";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import {
+  adminIaSections,
+  findAdminIaFeature,
+} from "discourse/admin/lib/admin-ia-registry";
+
+const DETAIL_URL = /^\/admin\/features\/([^/?]+)\/([^/?]+)\/[^/?]/;
 
 function routeInfos(routeInfo) {
   const infos = [];
@@ -137,6 +142,14 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
     }
   }
   return pluginSettingsTab(routeInfo, sections);
+}
+
+// A page under a tab the user can't open (moderators' map leaves admins' tabs
+// out).
+export function isUnderHiddenTab(url, user) {
+  const [, itemId, tabId] = url.match(DETAIL_URL) ?? [];
+  const tabs = itemId && (findAdminIaFeature(itemId, user)?.item.tabs ?? []);
+  return !!tabs && !tabs.some((tab) => tab.id === tabId);
 }
 
 function isTabPage(tab, routeInfo) {

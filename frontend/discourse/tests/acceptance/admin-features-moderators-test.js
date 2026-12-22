@@ -95,6 +95,12 @@ acceptance("Admin - features for moderators", function (needs) {
     assert.strictEqual(currentURL(), "/admin");
   });
 
+  test("a page under an admin-only tab sends moderators Home", async function (assert) {
+    await visit("/admin/config/permalinks/new");
+
+    assert.strictEqual(currentURL(), "/admin");
+  });
+
   // parity: logs.screened-emails.no-email-permission
   // parity: logs.screened-ips.no-ip-permission
   test("screened emails and IPs are tabs only for those who may see them", async function (assert) {

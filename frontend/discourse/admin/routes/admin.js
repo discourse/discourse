@@ -4,7 +4,10 @@ import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import { titleInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
-import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
+import {
+  embeddedTabUrl,
+  isUnderHiddenTab,
+} from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
@@ -45,7 +48,7 @@ export default class AdminRoute extends DiscourseRoute {
       this.adminFeaturesHistory.load();
     }
     this.router.on("routeDidChange", this, this.recordVisit);
-    this.router.on("routeDidChange", this, this.redirectToEmbeddedTab);
+    this.router.on("routeDidChange", this, this.redirectToOwnPage);
     this.keyboardShortcuts.addShortcut(
       `${PLATFORM_KEY_MODIFIER}+/`,
       (event) => this.openAdminSearch(event),
@@ -65,7 +68,7 @@ export default class AdminRoute extends DiscourseRoute {
 
   deactivate(transition) {
     this.router.off("routeDidChange", this, this.recordVisit);
-    this.router.off("routeDidChange", this, this.redirectToEmbeddedTab);
+    this.router.off("routeDidChange", this, this.redirectToOwnPage);
     this.controllerFor("application").set("showTop", true);
 
     this.keyboardShortcuts.unbind({
@@ -77,15 +80,19 @@ export default class AdminRoute extends DiscourseRoute {
     }
   }
 
-  // Spike: today's page for a tab that embeds it opens inside the tab. After
-  // the change, not during it: routes that redirect (e.g. the users list
-  // index) would otherwise break the URL update.
-  redirectToEmbeddedTab(transition) {
-    if (!this.#usesNewNavigation || !this.currentUser.admin) {
+  // Spike: today's page for a tab that embeds it opens inside the tab; for
+  // moderators, a page under an admin-only tab (a new API key) opens Home, as
+  // the tab does. After the change, not during it: routes that redirect (e.g.
+  // the users list index) would otherwise break the URL update.
+  redirectToOwnPage(transition) {
+    if (!this.#usesNewNavigation) {
       return;
     }
     next(() => {
-      const url = embeddedTabUrl(transition.to);
+      const url = this.currentUser.admin
+        ? embeddedTabUrl(transition.to)
+        : isUnderHiddenTab(this.router.currentURL, this.currentUser) &&
+          "/admin";
       if (url && this.router.currentRouteName === transition.to.name) {
         this.router.replaceWith(url);
       }
