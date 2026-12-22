@@ -390,18 +390,8 @@ class PostRevisor
     @fields[:raw] = cleanup_whitespaces(@fields[:raw]) if @fields.has_key?(:raw)
     @fields[:user_id] = @fields[:user_id].to_i if @fields.has_key?(:user_id)
     @fields[:category_id] = @fields[:category_id].to_i if @fields.has_key?(:category_id)
-<<<<<<< refs/backport/target
-    if @fields.has_key?(:tags) && PostRevisor.tag_change_noop?(@topic, @fields[:tags])
-=======
-    if @fields.has_key?(:post_type)
-      @fields[:post_type] = @fields[:post_type].to_i
-      return false unless validate_post_type
-    end
-    # Only the destination's tag selection can tell whether resubmitted tags need new parents.
-    changing_category = @fields.key?(:category_id) && @fields[:category_id] != @topic.category_id
-    if @fields.key?(:tags) && !changing_category &&
+    if @fields.has_key?(:tags) &&
          PostRevisor.tag_change_noop?(@topic, @fields[:tags], guardian: @guardian)
->>>>>>> refs/backport/source
       @fields.delete(:tags)
     end
 

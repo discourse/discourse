@@ -395,15 +395,8 @@ RSpec.describe(Tags::Search) do
 
       let(:params) { { q: "payload-syn" } }
 
-<<<<<<< refs/backport/target
-      it "does not leak the target tag name in the serialized payload" do
-        entry = result[:tags].find { |t| t[:name] == "payload-syn" }
-        expect(entry).to be_present
-        expect(entry[:target_tag]).to be_nil
-=======
       it "omits the synonym when its target is inaccessible" do
         expect(result[:tags].find { |tag| tag[:name] == public_synonym.name }).to be_nil
->>>>>>> refs/backport/source
       end
     end
 
@@ -417,15 +410,8 @@ RSpec.describe(Tags::Search) do
 
       let(:params) { { q: "public-syn", filterForInput: true, excludeSynonyms: true } }
 
-<<<<<<< refs/backport/target
-      it "does not leak the target tag name in the disabled reason" do
-        disabled = result[:tags].find { |t| t[:name] == "public-syn" && t[:disabled] }
-        expect(disabled).to be_present
-        expect(disabled[:title]).not_to include("secret-target")
-=======
       it "omits the synonym instead of exposing the inaccessible target" do
         expect(result[:tags].find { |tag| tag[:name] == public_synonym.name }).to be_nil
->>>>>>> refs/backport/source
       end
     end
 

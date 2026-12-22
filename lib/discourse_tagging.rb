@@ -801,8 +801,6 @@ module DiscourseTagging
     filter_visible_in_accessible_categories(with_target_in(permitted, permitted), category_ids:)
   end
 
-<<<<<<< refs/backport/target
-=======
   def self.with_target_in(query, targets)
     query.where(
       "tags.target_tag_id IS NULL OR tags.target_tag_id IN (#{targets.select(:id).to_sql})",
@@ -810,15 +808,11 @@ module DiscourseTagging
   end
   private_class_method :with_target_in
 
-  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
-    filter_visible(Tag, guardian)
-      .where_name(tag_names)
-      .pluck(:id, :target_tag_id)
-      .map { |id, target_tag_id| target_tag_id || id }
-      .uniq
+  def self.visible_tag_ids(tags, guardian = nil)
+    ids = tags.map(&:id).uniq
+    return ids.to_set if ids.empty? || guardian&.is_admin?
+    visible_tags(guardian).where(id: ids).pluck(:id).to_set
   end
-
->>>>>>> refs/backport/source
   def self.filter_visible(query, guardian = nil)
     guardian&.is_admin? ? query : query.where(id: visible_tags(guardian).select(:id))
   end

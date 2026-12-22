@@ -2530,144 +2530,50 @@ RSpec.describe TopicsController do
         it "returns errors with invalid titles" do
           put "/t/#{topic.slug}/#{topic.id}.json", params: { title: "asdf" }
 
-<<<<<<< refs/backport/target
           expect(response.status).to eq(422)
           expect(response.parsed_body["errors"]).to match_array(
             [/Title is too short/, /Title seems unclear/],
           )
-=======
-        expect(response.status).to eq(409)
-        expect(response.parsed_body["errors"].first).to eq(I18n.t("edit_conflict"))
-
-        put "/t/#{topic.slug}/#{topic.id}.json",
-            params: {
-              tags: %w[tag1 tag2],
-              original_tags: %w[tag3 tag4],
-            }
-
-        expect(response.status).to eq(409)
-        expect(response.parsed_body["errors"].first).to eq(I18n.t("edit_conflict"))
-
-        expect do
-          put "/t/#{topic.slug}/#{topic.id}.json", params: { category_id: topic.category_id }
-        end.not_to change(PostRevision.all, :count)
-
-        expect(response.status).to eq(200)
-      end
-
-      it "does not leak hidden or private-category targets via synonyms or original_tags" do
-        SiteSetting.tagging_enabled = true
-        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
-
-        public_tag = Fabricate(:tag, name: "vis-public")
-        private_category = Fabricate(:private_category, group: Fabricate(:group))
-        secret_cat_tag = Fabricate(:tag, name: "vis-secret-cat")
-        secret_cat_syn = Fabricate(:tag, name: "vis-cat-alias", target_tag: secret_cat_tag)
-        CategoryTag.create!(category: private_category, tag: secret_cat_tag)
-
-        topic.tags = [public_tag, secret_cat_tag]
-
-        public_tag2 = Fabricate(:tag, name: "vis-public-2")
-        put "/t/#{topic.slug}/#{topic.id}.json",
-            params: {
-              title: "Updated title without conflict",
-              original_tags: [{ id: public_tag.id, name: public_tag.name }],
-              tags: [
-                { id: public_tag.id, name: public_tag.name },
-                { id: public_tag2.id, name: public_tag2.name },
-              ],
-            },
-            as: :json
-        expect(response.status).to eq(200)
-        expect(topic.reload.tags).to contain_exactly(public_tag, public_tag2, secret_cat_tag)
-
-        put "/t/#{topic.slug}/#{topic.id}.json", params: { tags: [secret_cat_syn.name] }
-        expect(response.status).to eq(422)
-        expect(response.body).not_to include(secret_cat_tag.name)
-
-        other_topic = Fabricate(:post, user: topic.user).topic
-        other_topic.tags = [public_tag]
-        put "/t/#{other_topic.slug}/#{other_topic.id}.json", params: { tags: [secret_cat_syn.name] }
-        expect(response.status).to eq(422)
-        expect(response.body).not_to include(secret_cat_tag.name)
-      end
-
-      it "throws an error if it could not be saved" do
-        PostRevisor.any_instance.stubs(:should_revise?).returns(false)
-        put "/t/#{topic.slug}/#{topic.id}.json", params: { title: "brand new title" }
-
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"].first).to eq(
-          I18n.t("activerecord.errors.models.topic.attributes.base.unable_to_update"),
-        )
-      end
-
-      it "can update a topic to an uncategorized topic" do
-        topic.update!(category: category)
-
-        put "/t/#{topic.slug}/#{topic.id}.json", params: { category_id: "" }
-
-        expect(response.status).to eq(200)
-        expect(topic.reload.category_id).to eq(SiteSetting.uncategorized_category_id)
-      end
-
-      it "allows update on short non-slug url" do
-        put "/t/#{topic.id}.json", params: { title: "This is a new title for the topic" }
-
-        topic.reload
-        expect(topic.title).to eq("This is a new title for the topic")
-      end
-
-      it "returns errors when the rate limit is exceeded" do
-        EditRateLimiter.any_instance.expects(:performed!).raises(RateLimiter::LimitExceeded.new(60))
-
-        put "/t/#{topic.slug}/#{topic.id}.json",
-            params: {
-              title: "This is a new title for the topic",
-            }
-
-        expect(response.status).to eq(429)
-      end
-
-      describe "when first post is locked" do
-        it "requires staff to edit a locked first post, even with edit-all groups" do
-          SiteSetting.edit_all_topic_groups = Group::AUTO_GROUPS[:trust_level_3]
-          SiteSetting.edit_all_post_groups = Group::AUTO_GROUPS[:trust_level_4]
-          user.update!(trust_level: 3)
-          topic.first_post.update!(locked_by_id: admin.id)
-
-          put "/t/#{topic.slug}/#{topic.id}.json", params: { title: topic.title + " hello" }
-
-          expect(response.status).to eq(403)
-
-          sign_in(admin)
-
-          put "/t/#{topic.slug}/#{topic.id}.json", params: { title: topic.title + " hello" }
-          expect(response.status).to eq(200)
         end
-      end
 
-      context "with tags" do
-        before { SiteSetting.tagging_enabled = true }
+        it "does not leak hidden or private-category targets via synonyms or original_tags" do
+          SiteSetting.tagging_enabled = true
+          SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
 
-        it "adds a parent required by the destination when resubmitting the same tag ID" do
-          parent = Fabricate(:tag)
-          topic.tags = [tag]
-          group = Fabricate(:tag_group, tags: [tag], parent_tag_id: parent.id)
-          destination =
-            Fabricate(
-              :category,
-              allowed_tag_groups: [group.name],
-              allow_global_tags: false,
-              minimum_required_tags: 2,
-            )
+          public_tag = Fabricate(:tag, name: "vis-public")
+          private_category = Fabricate(:private_category, group: Fabricate(:group))
+          secret_cat_tag = Fabricate(:tag, name: "vis-secret-cat")
+          secret_cat_syn = Fabricate(:tag, name: "vis-cat-alias", target_tag: secret_cat_tag)
+          CategoryTag.create!(category: private_category, tag: secret_cat_tag)
 
-          put "/t/#{topic.id}.json", params: { category_id: destination.id, tags: [{ id: tag.id }] }
+          topic.tags = [public_tag, secret_cat_tag]
 
+          public_tag2 = Fabricate(:tag, name: "vis-public-2")
+          put "/t/#{topic.slug}/#{topic.id}.json",
+              params: {
+                title: "Updated title without conflict",
+                original_tags: [{ id: public_tag.id, name: public_tag.name }],
+                tags: [
+                  { id: public_tag.id, name: public_tag.name },
+                  { id: public_tag2.id, name: public_tag2.name },
+                ],
+              },
+              as: :json
           expect(response.status).to eq(200)
-          expect(topic.reload.category).to eq(destination)
-          expect(topic.tags).to contain_exactly(tag, parent)
->>>>>>> refs/backport/source
+          expect(topic.reload.tags).to contain_exactly(public_tag, public_tag2, secret_cat_tag)
+
+          put "/t/#{topic.slug}/#{topic.id}.json", params: { tags: [secret_cat_syn.name] }
+          expect(response.status).to eq(422)
+          expect(response.body).not_to include(secret_cat_tag.name)
+
+          other_topic = Fabricate(:post, user: topic.user).topic
+          other_topic.tags = [public_tag]
+          put "/t/#{other_topic.slug}/#{other_topic.id}.json",
+              params: {
+                tags: [secret_cat_syn.name],
+              }
+          expect(response.status).to eq(422)
+          expect(response.body).not_to include(secret_cat_tag.name)
         end
 
         it "returns errors when the rate limit is exceeded" do
