@@ -337,6 +337,33 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
       .exists();
   });
 
+  test("the mobile menu closes before its action runs", async function (assert) {
+    const run = () =>
+      assert.step(
+        find(".d-page-subheader__mobile-actions") ? "open" : "closed"
+      );
+
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default @action={{run}} @translatedLabel="Test" />
+            <actions.Danger
+              class="clear-all"
+              @action={{run}}
+              @translatedLabel="Clear all"
+            />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    await click(".d-page-subheader-mobile-actions-trigger");
+    await click(".clear-all");
+
+    assert.verifySteps(["closed"]);
+    assert.dom(".d-page-subheader-mobile-actions-trigger").isFocused();
+  });
+
   test("a single action stays a button on mobile", async function (assert) {
     await render(
       <template>

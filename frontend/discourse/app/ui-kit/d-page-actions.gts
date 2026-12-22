@@ -1,9 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
+import type DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
 import type Site from "discourse/models/site";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import {
@@ -63,8 +65,20 @@ export default class DPageActionsBar extends Component<DPageActionsBarSignature>
     });
   });
 
+  #menu?: DMenuInstance;
+
   get iconsOnly() {
     return this.args.mobile === "icons" && this.site.mobileView;
+  }
+
+  @action
+  async closeMenu() {
+    await this.#menu?.close();
+  }
+
+  @action
+  registerMenu(menu: DMenuInstance) {
+    this.#menu = menu;
   }
 
   <template>
@@ -74,15 +88,22 @@ export default class DPageActionsBar extends Component<DPageActionsBarSignature>
           class="btn-small btn-default"
           @icon="ellipsis-vertical"
           @identifier={{@identifier}}
+          @onRegisterApi={{this.registerMenu}}
           @title={{i18n "more_options"}}
         >
           <:content>
             <DDropdownMenu class={{@menuClass}}>
               {{yield
                 (hash
-                  Primary=DefaultActionListItem
-                  Default=DefaultActionListItem
-                  Danger=DangerActionListItem
+                  Primary=(component
+                    DefaultActionListItem closeMenu=this.closeMenu
+                  )
+                  Default=(component
+                    DefaultActionListItem closeMenu=this.closeMenu
+                  )
+                  Danger=(component
+                    DangerActionListItem closeMenu=this.closeMenu
+                  )
                   Wrapped=WrappedActionListItem
                 )
               }}

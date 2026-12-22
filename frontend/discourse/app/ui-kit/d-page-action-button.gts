@@ -39,6 +39,12 @@ export interface DPageActionButtonArgs {
    * name. A button without an icon keeps its label.
    */
   iconOnly?: boolean;
+
+  /**
+   * Closes the menu the action is listed in. The action runs once it's closed,
+   * so that a dialog it opens isn't left with the menu behind it.
+   */
+  closeMenu?: () => Promise<void>;
 }
 
 interface DPageActionButtonSignature {
@@ -156,12 +162,26 @@ export const DefaultButton: TOC<DPageActionButtonSignature> = <template>
   />
 </template>;
 
+function afterClosing(
+  closeMenu: DPageActionButtonArgs["closeMenu"],
+  action: DPageActionButtonArgs["action"]
+) {
+  if (!closeMenu || !action) {
+    return action;
+  }
+
+  return async () => {
+    await closeMenu();
+    return action();
+  };
+}
+
 export const DPageActionListItem: TOC<DPageActionButtonSignature> = <template>
   <li class="dropdown-menu__item d-page-action-list-item">
     <DPageActionButton
       class="btn-transparent"
       ...attributes
-      @action={{@action}}
+      @action={{afterClosing @closeMenu @action}}
       @disabled={{@disabled}}
       @href={{@href}}
       @icon={{@icon}}
@@ -199,6 +219,7 @@ export const DefaultActionListItem: TOC<DPageActionButtonSignature> = <template>
     class="btn-default"
     ...attributes
     @action={{@action}}
+    @closeMenu={{@closeMenu}}
     @disabled={{@disabled}}
     @href={{@href}}
     @icon={{@icon}}
@@ -216,6 +237,7 @@ export const DangerActionListItem: TOC<DPageActionButtonSignature> = <template>
     class="btn-danger"
     ...attributes
     @action={{@action}}
+    @closeMenu={{@closeMenu}}
     @disabled={{@disabled}}
     @href={{@href}}
     @icon={{@icon}}
