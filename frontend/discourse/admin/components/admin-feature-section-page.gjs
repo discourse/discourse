@@ -1,5 +1,5 @@
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
-import AdminFeatureSectionGrid from "discourse/admin/components/admin-feature-section-grid";
+import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -31,14 +31,11 @@ const AdminFeatureSectionPage = <template>
           data-feature-group={{part.id}}
         >
           <h2 class="admin-feature-list__section-title">{{part.title}}</h2>
-          <AdminFeatureSectionGrid
-            @items={{part.items}}
-            @sectionId={{part.id}}
-          />
+          <AdminFeatureGrid @items={{part.items}} @sectionId={{part.id}} />
         </section>
       {{/each}}
     {{else if @page.items.length}}
-      <AdminFeatureSectionGrid @items={{@page.items}} @sectionId={{@page.id}} />
+      <AdminFeatureGrid @items={{@page.items}} @sectionId={{@page.id}} />
     {{else}}
       <DEmptyState
         @body={{i18n "admin.new_navigation.features.empty_section_body"}}

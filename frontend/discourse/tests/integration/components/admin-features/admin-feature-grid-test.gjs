@@ -1,6 +1,6 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import AdminFeatureSectionGrid from "discourse/admin/components/admin-feature-section-grid";
+import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 const tabs = [{ id: "settings", hasSettings: true }];
@@ -19,14 +19,14 @@ const items = [
   },
 ];
 
-module("Integration | Component | AdminFeatureSectionGrid", function (hooks) {
+module("Integration | Component | AdminFeatureGrid", function (hooks) {
   setupRenderingTest(hooks);
 
   const renderFor = (owner, user, sectionId) => {
     owner.lookup("service:current-user").setProperties(user);
     return render(
       <template>
-        <AdminFeatureSectionGrid @items={{items}} @sectionId={{sectionId}} />
+        <AdminFeatureGrid @items={{items}} @sectionId={{sectionId}} />
       </template>
     );
   };
