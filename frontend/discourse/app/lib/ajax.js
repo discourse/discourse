@@ -10,6 +10,39 @@ import Session from "discourse/models/session";
 import Site from "discourse/models/site";
 import User from "discourse/models/user";
 
+function safeURL(url) {
+  const { origin } = window.location;
+  const lowercased = url.toLowerCase();
+
+  try {
+    if (lowercased.startsWith("https://") || lowercased.startsWith("http://")) {
+      if (new URL(url).origin !== origin) {
+        return url;
+      }
+
+      if (!url.startsWith(`${origin}/`)) {
+        return null;
+      }
+
+      url = url.slice(origin.length);
+    } else if (["", "?", "#"].includes(url.charAt(0))) {
+      const { pathname, search } = new URL(url, document.baseURI);
+      url = pathname + search;
+    } else if (!url.startsWith("/")) {
+      url = new URL(".", document.baseURI).pathname + url;
+    }
+
+    const path = url.split("#", 1)[0].split("?", 1)[0];
+    const { pathname } = new URL(path, origin);
+
+    return decodeURIComponent(pathname) === decodeURIComponent(path)
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 let _trackView = false;
 let _topicId = null;
 let _trackingSessionId = null;
@@ -101,6 +134,8 @@ export function ajax() {
   }
 
   url = getURL(url);
+
+  const requestURL = safeURL(url);
 
   let ignoreUnsent = true;
   if (args.ignoreUnsent !== undefined) {
@@ -230,14 +265,25 @@ export function ajax() {
       args.headers["Discourse-Script"] = true;
     }
 
-    ajaxObj = $.ajax(url, args);
+    if (args.dataType !== "jsonp") {
+      args.jsonp = false;
+    }
+
+    ajaxObj = $.ajax(requestURL, args);
   }
 
   let promise;
 
+  if (requestURL === null) {
+    promise = Promise.reject({
+      jqXHR: { getResponseHeader: () => null },
+      textStatus: "error",
+      errorThrown: "Refused a path the browser would rewrite",
+    });
+  }
   // For cached pages we strip out CSRF tokens, need to round trip to server prior to sending the
   //  request (bypass for GET, not needed)
-  if (
+  else if (
     args.type &&
     args.type.toUpperCase() !== "GET" &&
     url !== getURL("/clicks/track") &&

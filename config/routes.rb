@@ -1985,6 +1985,12 @@ Discourse::Application.routes.draw do
       # Routes that are only used for testing
       get "/test_net_http_timeouts" => "test_requests#test_net_http_timeouts"
       get "/test_net_http_headers" => "test_requests#test_net_http_headers"
+      get "/test_csp_svg" => "test_requests#test_csp_svg"
+      get "/test_csp_svg_with_policy" => "test_requests#test_csp_svg_with_policy"
+      get "/test_csp_file" => "test_requests#test_csp_file"
+      get "/test_csp_text" => "test_requests#test_csp_text"
+      get "/test_csp_hijacked_svg" => "test_requests#test_csp_hijacked_svg"
+      get "/test_csp_hijacked_file" => "test_requests#test_csp_hijacked_file"
     end
 
     # This catch-all route should always be last
