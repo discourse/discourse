@@ -115,9 +115,12 @@ module(
       await select.open();
 
       await select.search("kolkata");
+      assert.dSelect().hasOptions(["Asia/Kolkata"]);
+
+      await select.search("calcutta");
       assert
         .dSelect()
-        .hasOptions(["Asia/Kolkata"], "not also its old name, Asia/Calcutta");
+        .hasNoOption("Asia/Calcutta", "its old name isn't offered as well");
 
       await select.search("ist +5:30");
       assert
