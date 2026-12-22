@@ -462,7 +462,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         initial_message_count = Chat::Message.count
         expect { runner.invoke }.to raise_error(
-          MiniRacer::RuntimeError,
+          QuickRacer::RuntimeError,
           /Channel not found: non_existent_channel/,
         )
 
@@ -490,7 +490,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         initial_message_count = Chat::Message.count
         expect { runner.invoke }.to raise_error(
-          MiniRacer::RuntimeError,
+          QuickRacer::RuntimeError,
           /User not found: non_existent_user/,
         )
 
@@ -580,7 +580,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         tool = create_tool(script: script)
         runner = tool.runner({}, llm: nil, bot_user: bot_user)
 
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Agent not found/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Agent not found/)
       end
 
       it "can update a agent after fetching it" do
@@ -645,6 +645,81 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         expect(reply.raw).to eq("Agent response")
         expect(reply.user).to eq(bot_user)
+      end
+    end
+
+    context "when a write raises" do
+      fab!(:chat_channel)
+
+      before { SiteSetting.chat_enabled = true }
+
+      def error_from(call)
+        script = <<~JS
+          function invoke(params) {
+            try {
+              return #{call};
+            } catch (e) {
+              return e.message;
+            }
+          }
+        JS
+        create_tool(script: script).runner(
+          { category_id: category.id, topic_id: topic.id, channel: chat_channel.name },
+          llm: nil,
+          bot_user: bot_user,
+        ).invoke
+      end
+
+      let(:create_topic) do
+        "discourse.createTopic({ category_id: params.category_id, title: 'A title', raw: 'Raw' })"
+      end
+      let(:create_post) { "discourse.createPost({ topic_id: params.topic_id, raw: 'Raw' })" }
+
+      def create_message(message)
+        "discourse.createChatMessage({ channel_name: params.channel, message: '#{message}' })"
+      end
+
+      def create_staged_user(username)
+        "discourse.createStagedUser({ email: 'a@example.com', username: '#{username}' })"
+      end
+
+      it "hides and logs unexpected errors" do
+        secret = NoMethodError.new("undefined method 'secret' for nil")
+        PostCreator.any_instance.stubs(:create).raises(secret)
+        User.stubs(:create!).raises(secret)
+        ChatSDK::Message.stubs(:create).raises(secret)
+        Discourse.expects(:warn_exception).with(secret, anything).times(4)
+
+        expect(error_from(create_topic)).to eq(
+          "Failed to create topic: An unexpected error occurred",
+        )
+        expect(error_from(create_post)).to eq("Failed to create post: An unexpected error occurred")
+        expect(error_from(create_staged_user("staged"))).to eq(
+          "Failed to create staged user: An unexpected error occurred",
+        )
+        expect(error_from(create_message("Hi"))).to eq(
+          "Failed to create chat message: An unexpected error occurred",
+        )
+      end
+
+      it "returns the reason for a refused write" do
+        Discourse.expects(:warn_exception).never
+
+        expect(error_from(create_staged_user("no spaces allowed"))).to start_with(
+          "Failed to create staged user: Validation failed: Username",
+        )
+
+        dm = Fabricate(:direct_message_channel, users: [Fabricate(:user), Fabricate(:user)])
+        dm.update!(name: "Private chat")
+        chat_channel.name = dm.name
+        expect(error_from(create_message("Hi"))).to start_with(
+          "Failed to create chat message: Couldn't find membership",
+        )
+
+        PostCreator.any_instance.stubs(:create).raises(RateLimiter::LimitExceeded.new(30))
+        expect(error_from(create_post)).to start_with(
+          "Failed to create post: You’ve performed this action too many times",
+        )
       end
     end
 
@@ -801,7 +876,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         tool = create_tool(script: script)
         runner = tool.runner({}, llm: nil, bot_user: nil)
 
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Category not found/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Category not found/)
       end
     end
 
@@ -891,7 +966,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         tool = create_tool(script: script)
         runner = tool.runner({}, llm: nil, bot_user: nil)
 
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Topic not found/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Topic not found/)
       end
     end
 
@@ -1375,21 +1450,21 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             "function invoke(params) { return discourse.editTopic(params.topic_id, { visible: false }, { username: params.username }); }",
             params.merge(topic_id: private_topic.id),
           )
-        }.to raise_error(MiniRacer::RuntimeError, /Permission denied/)
+        }.to raise_error(QuickRacer::RuntimeError, /Permission denied/)
 
         expect {
           run_tool(
             'function invoke(params) { return discourse.createTopic({ title: "Test title", raw: "Test body", category_id: params.category_id, username: params.username }); }',
             params.merge(category_id: private_category.id),
           )
-        }.to raise_error(MiniRacer::RuntimeError, /Permission denied/)
+        }.to raise_error(QuickRacer::RuntimeError, /Permission denied/)
 
         expect {
           run_tool(
             'function invoke(params) { return discourse.createPost({ topic_id: params.topic_id, raw: "Test reply", username: params.username }); }',
             params.merge(topic_id: private_topic.id),
           )
-        }.to raise_error(MiniRacer::RuntimeError, /Permission denied/)
+        }.to raise_error(QuickRacer::RuntimeError, /Permission denied/)
       end
 
       it "defaults to bot_user when no username is provided" do
@@ -1600,7 +1675,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             "function invoke(params) { return discourse.setCustomField('invalid', 1, 'key', 'val'); }",
         )
         runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Invalid type/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Invalid type/)
       end
 
       it "throws error for invalid type in getCustomField" do
@@ -1609,7 +1684,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             "function invoke(params) { return discourse.getCustomField('invalid', 1, 'key'); }",
         )
         runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Invalid type/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Invalid type/)
       end
 
       it "throws error for key too long" do
@@ -1630,7 +1705,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             bot_user: bot_user,
             tool: tool,
           )
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Key too long/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Key too long/)
       end
 
       it "throws error for value too long" do
@@ -1651,7 +1726,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             bot_user: bot_user,
             tool: tool,
           )
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Value too long/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Value too long/)
       end
     end
   end
