@@ -5,6 +5,7 @@ import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | AdminUserExportsTable", function (hooks) {
   setupRenderingTest(hooks);
@@ -56,5 +57,25 @@ module("Integration | Component | AdminUserExportsTable", function (hooks) {
     assert
       .dom(".details a.download[href='/uploads/new.zip']")
       .hasText("new.zip", "links the finished export");
+  });
+
+  // parity: users.pbc.exports-table.failed
+  test("says when the export failed", async function (assert) {
+    const user = { id: 7 };
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminUserExportsTable @model={{user}} />
+      </template>
+    );
+    await publishToMessageBus("/user-export-progress", {
+      user_export_id: 7,
+      failed: true,
+    });
+
+    assert
+      .dom(".dialog-body")
+      .hasText(i18n("admin.user.exports.download.export_failed"));
   });
 });

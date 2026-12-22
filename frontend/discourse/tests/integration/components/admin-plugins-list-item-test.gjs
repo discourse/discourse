@@ -1,8 +1,10 @@
 import { getOwner } from "@ember/owner";
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminPluginsListItem from "discourse/admin/components/admin-plugins-list-item";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 module("Integration | Component | AdminPluginsListItem", function (hooks) {
   setupRenderingTest(hooks);
@@ -113,5 +115,34 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
       <template><AdminPluginsListItem @plugin={{this.plugin}} /></template>
     );
     assert.dom(".admin-plugins-list__settings a.disabled").exists();
+  });
+
+  // parity: plugins.list.toggle.refused
+  test("the switch goes back when the change is refused", async function (assert) {
+    this.currentUser.admin = true;
+    pretender.put("/admin/site_settings/test_plugin_enabled", () => {
+      assert.step("refused");
+      return response(422, { errors: ["Not allowed"] });
+    });
+    const store = getOwner(this).lookup("service:store");
+    this.plugin = store.createRecord("admin-plugin", {
+      ...pluginAttrs(),
+      enabled: true,
+      enabled_setting: "test_plugin_enabled",
+    });
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminPluginsListItem @plugin={{this.plugin}} />
+      </template>
+    );
+    await click(".admin-plugins-list__enabled .d-toggle-switch__checkbox");
+
+    assert.verifySteps(["refused"]);
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert
+      .dom(".admin-plugins-list__enabled .d-toggle-switch__checkbox")
+      .hasAria("checked", "true");
   });
 });
