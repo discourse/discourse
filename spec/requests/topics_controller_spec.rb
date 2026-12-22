@@ -3229,6 +3229,37 @@ RSpec.describe TopicsController do
       Middleware::AnonymousCache.clear_all_cache!
     end
 
+    it "does not poison the crawler cache with the application layout" do
+      global_setting :anon_cache_store_threshold, 2
+      Middleware::AnonymousCache.enable_anon_cache
+      Middleware::AnonymousCache.clear_all_cache!
+
+      crawler_user_agent = "Googlebot/2.1 (+http://www.google.com/bot.html)"
+
+      # Attacker stores application layout with crawler UA + non-HTML content type
+      2.times do
+        get topic.relative_url,
+            headers: {
+              "User-Agent" => crawler_user_agent,
+              "Content-Type" => "application/json",
+            }
+      end
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Discourse-Cached"]).to eq("store")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body.crawler")).to be_nil
+
+      # Real crawler request does not hit the poisoned cache
+      get topic.relative_url, headers: { "User-Agent" => crawler_user_agent }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body.crawler")).to be_present
+      expect(response.body).to include(topic.first_post.cooked)
+    ensure
+      Middleware::AnonymousCache.clear_all_cache!
+    end
+
     describe "when topic is not allowed" do
       it "returns a not-found response" do
         SiteSetting.detailed_404 = true
