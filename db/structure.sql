@@ -7455,7 +7455,8 @@ CREATE TABLE public.invited_users (
     invite_id integer NOT NULL,
     redeemed_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    private_topic_grants_pending boolean DEFAULT false NOT NULL
 );
 
 
@@ -11779,7 +11780,8 @@ CREATE TABLE public.topic_invites (
     topic_id integer NOT NULL,
     invite_id integer NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    deferred_recipient_id integer
 );
 
 
@@ -26165,8 +26167,10 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261215123628'),
+('20261211204529'),
 ('20261203171737'),
 ('20261125230128'),
+('20261112135110'),
 ('20261106020035'),
 ('20261105165644'),
 ('20261021063131'),

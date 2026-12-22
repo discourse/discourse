@@ -511,6 +511,9 @@ GEM
     public_suffix (7.0.5)
     puma (8.0.2)
       nio4r (~> 2.0)
+    quick_racer (0.1.1)
+      json (>= 2.10)
+      wasmtime (~> 50.0)
     racc (1.8.1)
     rack (2.2.24)
     rack-mini-profiler (5.0.0)
@@ -786,6 +789,12 @@ GEM
     uri (1.1.2)
     useragent (0.16.11)
     version_gem (1.1.15)
+    wasmtime (50.0.0-aarch64-linux)
+    wasmtime (50.0.0-aarch64-linux-musl)
+    wasmtime (50.0.0-arm64-darwin)
+    wasmtime (50.0.0-x86_64-darwin)
+    wasmtime (50.0.0-x86_64-linux)
+    wasmtime (50.0.0-x86_64-linux-musl)
     web-push (3.1.0)
       jwt (~> 3.0)
       openssl (>= 3.0)
@@ -930,6 +939,7 @@ DEPENDENCIES
   propshaft
   pry-rails
   puma
+  quick_racer (~> 0.1.0)
   rack (< 3)
   rack-mini-profiler
   rack-protection
@@ -1203,6 +1213,7 @@ CHECKSUMS
   pry-rails (0.3.11) sha256=a69e28e24a34d75d1f60bcf241192a54253f8f7ef8a62cba1e75750a9653593d
   public_suffix (7.0.5) sha256=1a8bb08f1bbea19228d3bed6e5ed908d1cb4f7c2726d18bd9cadf60bc676f623
   puma (8.0.2) sha256=c8ed871dfbbe66448ea9ffd46692342d9804d4071522b52b5331b7b6e7b686fb
+  quick_racer (0.1.1) sha256=12832c594b3ed7bd5c66b2944b2851da89b7e8f757dd3069ae48051215d3628e
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
   rack (2.2.24) sha256=ef16526a0d871c43753452338c754040a664c8b41bf0dd7450b85f7772adca5f
   rack-mini-profiler (5.0.0) sha256=99c5ba087fa91c8d9ba80a43f6b2213f1ebead6e863d49286170129d391302e1
@@ -1328,6 +1339,12 @@ CHECKSUMS
   uri (1.1.2) sha256=89292e98eabbef6248b0a0ed5e7e398e152f83f17560023a6d94a7f492b169fb
   useragent (0.16.11) sha256=700e6413ad4bb954bb63547fa098dddf7b0ebe75b40cc6f93b8d54255b173844
   version_gem (1.1.15) sha256=a73241587b29252e3567e0c818ded80730eb754d43b508f6ce4db22ca9ba27d0
+  wasmtime (50.0.0-aarch64-linux) sha256=ff00818d75304587387e8ccc176cd19414828fa22d677dc93c6114a833252118
+  wasmtime (50.0.0-aarch64-linux-musl) sha256=c6c2cf0366436e3c247cae6feb84661e7f6c1c4713a9f1a707f8fa50717a50d0
+  wasmtime (50.0.0-arm64-darwin) sha256=23953189b10360b391afaa74f3560a78b4651cdf9b2962f2b96d066dd1537347
+  wasmtime (50.0.0-x86_64-darwin) sha256=6d499730c9fa7dcb9b8b7a21ac6c952d2f4e6868ede49697f0314d571393f712
+  wasmtime (50.0.0-x86_64-linux) sha256=dca5ad649c15f4ef35b1a731569b574ea2db89e44f431523ba6a6a6a9aebf1b4
+  wasmtime (50.0.0-x86_64-linux-musl) sha256=110ca34154b40ee83e2d19dddcc0dd166b8c69af3ac24e8502e098357705d86d
   web-push (3.1.0) sha256=501ab00340c58fb70dabda59f28a86b3cccb0930c6f1f30721b2a5b24de7187d
   webmock (3.29.0) sha256=a854b243019d503d3446ab7807c9192f41826d5b673b5dfe0d287ced9606ecbc
   webrick (1.9.2) sha256=beb4a15fc474defed24a3bda4ffd88a490d517c9e4e6118c3edce59e45864131
