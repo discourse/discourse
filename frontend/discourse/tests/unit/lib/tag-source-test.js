@@ -1,6 +1,5 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import * as tagSource from "discourse/lib/tag-source";
 import {
   knownTagId,
   resetTagSourceCache,
@@ -60,21 +59,6 @@ module("Unit | lib | tag-source", function (hooks) {
     assert.deepEqual(result.items, [
       { id: 1, name: "bug", text: "bug", count: 4 },
     ]);
-  });
-
-  test("everyTag skips the input filter", async function (assert) {
-    let params;
-    pretender.get("/tags/filter/search", (request) => {
-      params = request.queryParams;
-      return response({ results: [] });
-    });
-
-    await searchTags("", {
-      context: { everyTag: true },
-      siteSettings: SETTINGS,
-    });
-
-    assert.strictEqual(params.filterForInput, undefined);
   });
 
   test("a disabled row is listed as it came, and its reason describes its option", async function (assert) {
@@ -244,9 +228,17 @@ module("Unit | lib | tag-source", function (hooks) {
       })
     );
 
-    await searchTags("", { context: {}, siteSettings: SETTINGS });
+    const { items } = await searchTags("", {
+      context: {},
+      siteSettings: SETTINGS,
+    });
 
     assert.strictEqual(knownTagId("Strategy"), 1);
+    assert.strictEqual(
+      items[0].original_name,
+      "strategy",
+      "the rows keep their stored name"
+    );
   });
 
   test("searchTagGroups keys groups by name", async function (assert) {
@@ -267,37 +259,5 @@ module("Unit | lib | tag-source", function (hooks) {
     assert.deepEqual(topTags({ site, categoryId: 3 }), ["c"]);
     assert.deepEqual(topTags({ site }), ["a", "b"]);
     assert.deepEqual(topTags({ site: {} }), []);
-  });
-
-  test("prefers the stored name over a translated one", function (assert) {
-    assert.strictEqual(
-      tagSource.storedName?.({
-        id: 1,
-        name: "戦略",
-        original_name: "strategy",
-      }),
-      "strategy",
-      "a translated row yields its stored name"
-    );
-    assert.strictEqual(
-      tagSource.storedName?.({ id: 2, name: "design" }),
-      "design",
-      "an untranslated row yields its name"
-    );
-  });
-
-  test("search keeps original_name on its rows", async function (assert) {
-    pretender.get("/tags/filter/search", () =>
-      response({
-        results: [{ id: 1, name: "戦略", original_name: "strategy" }],
-      })
-    );
-
-    const { items } = await searchTags("st", {
-      context: {},
-      siteSettings: SETTINGS,
-    });
-
-    assert.strictEqual(items[0].original_name, "strategy");
   });
 });

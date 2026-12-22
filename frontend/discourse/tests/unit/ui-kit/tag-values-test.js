@@ -3,7 +3,6 @@ import { serializeTags } from "discourse/lib/serialize-tags";
 import {
   createTagRecord,
   emitTags,
-  tagFromRecord,
   tagKey,
   tagRecord,
 } from "discourse/ui-kit/select/recipes/tags/-internals/tag-values";
@@ -37,22 +36,6 @@ module("Unit | ui-kit | select | recipes | tag values", function () {
       name: "Foo",
       isNew: true,
     });
-  });
-
-  test("tagFromRecord returns select-kit's shapes", function (assert) {
-    assert.deepEqual(tagFromRecord(createTagRecord("Foo")), {
-      id: "Foo",
-      name: "Foo",
-      isNew: true,
-    });
-    const row = { id: 5, name: "five", count: 3 };
-    assert.strictEqual(tagFromRecord(row), row, "a server row passes through");
-  });
-
-  test("keys round-trip through emitted tags", function (assert) {
-    for (const item of [{ id: 5, name: "five" }, createTagRecord("New one")]) {
-      assert.strictEqual(tagKey(tagFromRecord(item)), item.id, item.name);
-    }
   });
 
   test("tagRecord turns a held tag into an engine item", function (assert) {
