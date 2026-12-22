@@ -37,6 +37,20 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     assert.dom(".screened-email-export").exists();
   });
 
+  // parity: logs.screened-emails.no-ip-permission
+  test("AdminScreenedEmails leaves out IPs and the export without permission to see IPs", async function (assert) {
+    this.currentUser.can_see_emails = true;
+    this.currentUser.can_see_ip = false;
+    pretender.get("/admin/logs/screened_emails.json", () =>
+      response([{ ...row, id: 1, email: "spam@example.com", action: "block" }])
+    );
+
+    await render(<template><AdminScreenedEmails /></template>);
+    assert.dom(".screened-emails td.email").hasText("spam@example.com");
+    assert.dom(".screened-emails .ip_address").doesNotExist();
+    assert.dom(".screened-email-export").doesNotExist();
+  });
+
   test("AdminScreenedUrls loads its rows", async function (assert) {
     pretender.get("/admin/logs/screened_urls.json", () =>
       response([{ ...row, domain: "spam.example", action: "do_nothing" }])

@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { render, select } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -22,6 +22,28 @@ module("Integration | Component | AdminFeaturePlugins", function (hooks) {
 
     assert.dom(".admin-plugins-list .d-table__body tr").exists({ count: 2 });
     assert.dom(".alert-error").doesNotExist();
+  });
+
+  // parity: plugins.list.filter.status
+  test("filters the list by enabled and disabled", async function (assert) {
+    pretender.get("/admin/plugins", () =>
+      response({
+        plugins: [
+          { id: "chat", name: "chat", enabled: true },
+          { id: "poll", name: "poll", enabled: false },
+        ],
+      })
+    );
+    await render(<template><AdminFeaturePlugins /></template>);
+
+    for (const [status, name] of [
+      ["disabled", "poll"],
+      ["enabled", "chat"],
+    ]) {
+      await select(".d-filter-controls__dropdown", status);
+      assert.dom(".admin-plugins-list__row").exists({ count: 1 });
+      assert.dom(`[data-plugin-name='${name}']`).exists();
+    }
   });
 
   test("says so when no plugins are installed", async function (assert) {

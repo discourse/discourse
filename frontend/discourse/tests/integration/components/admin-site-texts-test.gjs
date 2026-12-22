@@ -59,4 +59,35 @@ module("Integration | Component | AdminSiteTexts", function (hooks) {
 
     assert.deepEqual(changes, [{ q: "hello" }, { outdated: true }]);
   });
+
+  // parity: site-texts.filter.untranslated
+  test("languages other than English can be filtered by untranslated texts", async function (assert) {
+    this.siteSettings.admin_allow_filter_untranslated_text = true;
+    const changes = [];
+    const onChange = (params) => changes.push(params);
+    const english = { locale: "en" };
+    const french = { locale: "fr" };
+
+    await render(
+      <template>
+        <AdminSiteTexts @embedded={{true}} @queryParams={{english}} />
+      </template>
+    );
+    await click(".d-filter-controls__toggle-filters");
+    assert.dom("#toggle-outdated").exists();
+    assert.dom("#toggle-untranslated").doesNotExist();
+
+    await render(
+      <template>
+        <AdminSiteTexts
+          @embedded={{true}}
+          @onChangeQueryParams={{onChange}}
+          @queryParams={{french}}
+        />
+      </template>
+    );
+    await click(".d-filter-controls__toggle-filters");
+    await click("#toggle-untranslated");
+    assert.deepEqual(changes, [{ untranslated: true }]);
+  });
 });
