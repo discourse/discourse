@@ -438,7 +438,8 @@ class TopicsController < ApplicationController
     end
 
     original_tag_ids = params[:original_tags]&.map { |t| t["id"] }&.sort
-    if original_tag_ids.present? && original_tag_ids != topic.tags.pluck(:id).sort
+    if original_tag_ids.present? &&
+         original_tag_ids != DiscourseTagging.visible_tag_ids(topic.tags, guardian).sort
       return render_json_error(I18n.t("edit_conflict"), status: 409)
     end
 
@@ -482,11 +483,11 @@ class TopicsController < ApplicationController
           )
         end
 
-        changes.delete(:tags) if PostRevisor.tag_change_noop?(topic, incoming)
+        changes.delete(:tags) if PostRevisor.tag_change_noop?(topic, incoming, guardian:)
 
         # resolve to name strings before passing to PostRevisor
         changes[:tags] = resolve_tag_names(topic) if changes.has_key?(:tags)
-      elsif topic.tags.empty?
+      elsif !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, [], guardian:)
         changes.delete(:tags)
       end
     end
@@ -542,7 +543,7 @@ class TopicsController < ApplicationController
       )
     end
 
-    unless PostRevisor.tag_change_noop?(topic, tags)
+    unless PostRevisor.tag_change_noop?(topic, tags, guardian:)
       PostRevisor.new(topic.first_post, topic).revise!(
         current_user,
         { tags: },
