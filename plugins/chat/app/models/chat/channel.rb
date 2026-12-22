@@ -111,6 +111,24 @@ module Chat
 
     %i[allowed_user_ids allowed_group_ids chatable_url].each { |name| define_method(name) { nil } }
 
+<<<<<<< refs/backport/target
+=======
+    def enqueue_channel_hashtag_remap
+      return if !public_channel? || trashed?
+
+      old_ref = slug_before_last_save
+      return if old_ref.blank? || old_ref.casecmp?(slug.to_s)
+
+      HashtagRemapper.enqueue([{ type: Chat::ChannelHashtagDataSource.type, id:, old_ref: }])
+    end
+
+    # The anonymous site data caches the homepage path, which depends on the
+    # slug and on the channel being available.
+    def clear_homepage_anon_cache
+      Site.clear_anon_cache! if SiteSetting.chat_homepage_channel.to_s == id.to_s
+    end
+
+>>>>>>> refs/backport/source
     def ensure_slug_ok
       if self.slug.present?
         # if we don't unescape it first we strip the % from the encoded version
