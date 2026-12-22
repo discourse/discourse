@@ -8,6 +8,7 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
@@ -1476,5 +1477,65 @@ acceptance("Admin - MCP", function (needs) {
       "/admin/features/mcp-server/access",
       "restoring the saved value allows navigation without a dirty-form warning"
     );
+  });
+
+  // parity: mcp.access.delete.confirm
+  test("removes a group's access after a confirmation", async function (assert) {
+    pretender.delete("/admin/mcp/access/42.json", () => response({}));
+
+    await visit("/admin/config/mcp/access");
+    await click(".admin-mcp__delete-access-rule");
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n("admin.config.mcp.access.confirm_delete", { group: "writers" })
+      );
+
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".admin-mcp__access-table").doesNotIncludeText("writers");
+  });
+
+  // parity: mcp.clients.block.confirm
+  test("blocking a client asks first, unblocking doesn't", async function (assert) {
+    pretender.put("/admin/mcp/clients/7/block.json", ({ requestBody }) => {
+      assert.step(requestBody);
+      return response({});
+    });
+    const button =
+      ".admin-mcp__table tbody tr:first-child .admin-mcp__toggle-client-block";
+
+    await visit("/admin/config/mcp/clients");
+    await click(button);
+    assert.dom(".dialog-body").exists();
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["blocked=true"]);
+    assert.dom(button).hasText(i18n("admin.config.mcp.clients.unblock"));
+
+    await click(button);
+    assert.verifySteps(["blocked=false"]);
+    assert.dom(button).hasText(i18n("admin.config.mcp.clients.block"));
+  });
+
+  // parity: mcp.authorizations.revoke.confirm
+  test("revokes an authorization after a confirmation", async function (assert) {
+    pretender.delete("/admin/mcp/authorizations/:id", () => {
+      assert.step("revoked");
+      return response({});
+    });
+
+    await visit("/admin/config/mcp/authorizations");
+    await click(".admin-mcp__authorizations-table .btn-danger");
+    assert.dom(".dialog-body").exists();
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["revoked"]);
+    assert
+      .dom(".admin-mcp__authorizations-table tbody tr:first-child")
+      .includesText(
+        i18n("admin.config.mcp.values.authorization_status.revoked")
+      );
   });
 });
