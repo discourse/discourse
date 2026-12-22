@@ -464,17 +464,18 @@ module PrettyText
       end
   end
 
-  def self.extract_hashtags(html)
+  def self.extract_hashtags(html, include_raw: false)
     return [] if html.blank?
 
+    selector = include_raw ? "a.hashtag-cooked, span.hashtag-raw" : "a.hashtag-cooked"
     Nokogiri::HTML5
       .fragment(html)
-      .css("a.hashtag-cooked")
-      .map do |anchor|
+      .css(selector)
+      .map do |node|
         {
-          type: anchor["data-type"],
-          id: anchor["data-id"],
-          ref: anchor["data-ref"] || anchor["data-slug"],
+          type: node["data-type"],
+          id: node["data-id"],
+          ref: node["data-ref"] || node["data-slug"] || node.text.strip.delete_prefix("#"),
         }
       end
   end
