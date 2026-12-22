@@ -161,7 +161,10 @@
     }
   }
 
-  #staff-action-logs-action-filter {
+  // TODO (select-kit-replacement-cleanup): Drop the id with select-kit. The new select
+  // control puts it on its query input, which this sizing must not reach.
+  #staff-action-logs-action-filter.select-kit,
+  .d-select.staff-action-logs-action-filter {
     width: auto;
     flex: 1 1 8em;
     min-width: 0;
@@ -188,6 +191,7 @@
   flex-wrap: wrap;
 
   .screened-ip-address-form {
+    .d-select,
     .combobox {
       width: 140px;
     }
@@ -401,7 +405,15 @@ table.screened-ip-addresses {
 
   .select-kit.multi-select.watched-word-input-field {
     width: 300px;
+  }
+
+  .select-kit.multi-select.watched-word-input-field,
+  .d-select.watched-word-input-field {
     margin-bottom: 9px;
+  }
+
+  .d-select.watched-word-input-field {
+    max-width: var(--form-kit-max-input);
   }
 
   + .btn-primary {

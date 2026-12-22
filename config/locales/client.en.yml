@@ -6844,7 +6844,14 @@ en:
         member: "member"
         regular: "regular"
         leader: "leader"
+      titles:
+        newuser: "New user"
+        basic: "Basic user"
+        member: "Member"
+        regular: "Regular"
+        leader: "Leader"
       detailed_name: "%{level}: %{name}"
+      level: "Level %{level}"
 
     pick_files_button:
       unsupported_file_picked: "You have picked an unsupported file. Supported file types – %{types}."
@@ -9160,6 +9167,7 @@ en:
           timestamp: "Created"
           completion: "Completion Time"
           actions: "Actions"
+          filter_by_status: "Filter by status"
           filter_status:
             all: "All Events"
             successful: "Delivered"
@@ -10111,6 +10119,7 @@ en:
         staff_actions:
           all: "all"
           filter: "Filter:"
+          action_filter: "Filter by action"
           title: "Staff actions"
           clear_filters: "Show everything"
           active_filter: "%{label}: %{value}"
