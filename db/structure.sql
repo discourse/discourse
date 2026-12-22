@@ -8178,7 +8178,8 @@ CREATE TABLE public.invited_users (
     invite_id integer NOT NULL,
     redeemed_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    private_topic_grants_pending boolean DEFAULT false NOT NULL
 );
 
 
@@ -12520,7 +12521,8 @@ CREATE TABLE public.topic_invites (
     topic_id integer NOT NULL,
     invite_id integer NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    deferred_recipient_id integer
 );
 
 
@@ -27715,6 +27717,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261215015105'),
 ('20261215012353'),
 ('20261214073423'),
+('20261211204529'),
 ('20261211184311'),
 ('20261210175707'),
 ('20261210170944'),
@@ -27781,6 +27784,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
+('20261112135110'),
 ('20261110093228'),
 ('20261110093224'),
 ('20261110080540'),
