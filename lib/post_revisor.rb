@@ -339,23 +339,27 @@ class PostRevisor
       .join(", ")
   end
 
-  def self.tag_change_noop?(topic, incoming)
-    return topic.tags.empty? if incoming.blank?
+  def self.tag_change_noop?(topic, incoming, guardian:)
+    visible_current_ids = DiscourseTagging.visible_tag_ids(topic.tags, guardian).sort
+    return visible_current_ids.empty? if incoming.blank?
 
-    ids =
+    visible_tags = DiscourseTagging.visible_tags(guardian)
+    canonical_ids =
       if incoming.first.is_a?(String)
-        unique_names = incoming.map(&:downcase).uniq
-        found = Tag.where_name(unique_names).pluck(:id)
-        return false if found.size != unique_names.size
-        found
+        names = incoming.map(&:downcase).uniq
+        rows = visible_tags.where_name(names).pluck(Arel.sql("COALESCE(target_tag_id, id)"))
+        return false if rows.size != names.size
+        rows
+      elsif incoming.any? { |t| (t[:id] || t["id"]).blank? }
+        return false
       else
-        return false if incoming.any? { |t| t[:id].blank? }
-        incoming.filter_map { |t| t[:id]&.to_i }
+        ids = incoming.filter_map { |t| (t[:id] || t["id"])&.to_i }.uniq
+        rows = visible_tags.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)"))
+        return false if rows.size != ids.size
+        rows
       end
-    return false if ids.blank?
 
-    canonical_ids = Tag.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)")).uniq.sort
-    canonical_ids == topic.tags.pluck(:id).sort
+    canonical_ids.uniq.sort == visible_current_ids
   end
 
   # Revises a post with the given fields and options.
@@ -386,7 +390,18 @@ class PostRevisor
     @fields[:raw] = cleanup_whitespaces(@fields[:raw]) if @fields.has_key?(:raw)
     @fields[:user_id] = @fields[:user_id].to_i if @fields.has_key?(:user_id)
     @fields[:category_id] = @fields[:category_id].to_i if @fields.has_key?(:category_id)
+<<<<<<< refs/backport/target
     if @fields.has_key?(:tags) && PostRevisor.tag_change_noop?(@topic, @fields[:tags])
+=======
+    if @fields.has_key?(:post_type)
+      @fields[:post_type] = @fields[:post_type].to_i
+      return false unless validate_post_type
+    end
+    # Only the destination's tag selection can tell whether resubmitted tags need new parents.
+    changing_category = @fields.key?(:category_id) && @fields[:category_id] != @topic.category_id
+    if @fields.key?(:tags) && !changing_category &&
+         PostRevisor.tag_change_noop?(@topic, @fields[:tags], guardian: @guardian)
+>>>>>>> refs/backport/source
       @fields.delete(:tags)
     end
 
