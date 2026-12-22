@@ -391,6 +391,11 @@
     overflow-wrap: anywhere;
   }
 
+  // Long labels, like Arabic's, don't fit side by side on phones
+  .discourse-id-stats {
+    flex-wrap: wrap;
+  }
+
   // A dark scheme that keeps the default highlight has a bright yellow fill
   // under the pill's grey text.
   .d-pill.--warning {

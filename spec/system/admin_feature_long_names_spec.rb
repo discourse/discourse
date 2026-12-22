@@ -61,6 +61,21 @@ describe "Admin feature lists with long names" do
     expect(overflowing).to eq([])
   end
 
+  it "fits Discourse ID's numbers on phones in Arabic" do
+    SiteSetting.discourse_id_client_id = "id"
+    SiteSetting.discourse_id_client_secret = "secret"
+    SiteSetting.enable_discourse_id = true
+    SiteSetting.default_locale = "ar"
+
+    resize_window(width: 390, height: 844) do
+      visit("/admin/features/login-and-authentication/discourse-id/settings")
+      expect(page).to have_css(".discourse-id-stats__item")
+
+      content, window = widths
+      expect(content).to eq(window)
+    end
+  end
+
   it "keeps short names' words whole on phones" do
     McpGroupScope.ensure_admins!
     names = {

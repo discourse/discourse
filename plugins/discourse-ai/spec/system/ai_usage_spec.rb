@@ -153,4 +153,22 @@ RSpec.describe "AI Usage Admin Page" do
       expect(ai_usage_page.model_selector).to have_option_name(other_model.display_name)
     end
   end
+
+  it "fits phones in Arabic with the new navigation" do
+    SiteSetting.admin_new_navigation = true
+    SiteSetting.default_locale = "ar"
+    create_usage(llm_model)
+
+    resize_window(width: 390, height: 844) do
+      ai_usage_page.visit
+      expect(page).to have_css(".admin-feature-item .ai-usage__period-buttons .btn")
+      expect(page).to have_css(".ai-usage__features-table")
+
+      content, window =
+        page.evaluate_script(
+          "[document.documentElement.scrollWidth, document.documentElement.clientWidth]",
+        )
+      expect(content).to eq(window)
+    end
+  end
 end
