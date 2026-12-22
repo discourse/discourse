@@ -218,6 +218,21 @@ module("Integration | Component | AiAgentListEditor", function (hooks) {
       .exists({ count: 1 }, "does not offer to overwrite");
   });
 
+  // parity: plugin-ai.agents.import.failed
+  test("shows why an import failed", async function (assert) {
+    pretender.post(IMPORT_URL, () =>
+      response(400, { errors: ["Unknown agent format"] })
+    );
+    chooseFile('{"agent":{"name":"Imported"}}');
+    await this.renderAgents([{ id: 1, name: "Helper" }]);
+
+    await click(IMPORT_BUTTON);
+    await waitFor(".dialog-body");
+
+    assert.dom(".dialog-body").includesText("Unknown agent format");
+    assert.deepEqual(listedAgents(), ["Helper"]);
+  });
+
   // parity: plugin-ai.agents.import.not-json
   test("says when the file to import isn't JSON", async function (assert) {
     chooseFile("name: Helper");
