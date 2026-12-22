@@ -36,6 +36,22 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_view_only(default_query)
   end
 
+  it "fits a long word in a query's description in the new admin navigation" do
+    SiteSetting.admin_new_navigation = true
+    Fabricate(:query, description: "Telecommunicationsinfrastructuremaintenance" * 4)
+
+    resize_window(width: 390, height: 844) do
+      visit("/admin/features/analytics/data-explorer/queries")
+      expect(page).to have_css(".admin-feature-item .query-desc")
+
+      overflow = page.evaluate_script(<<~JS)
+        document.documentElement.scrollWidth - document.documentElement.clientWidth
+      JS
+
+      expect(overflow).to eq(0)
+    end
+  end
+
   # parity: plugin-data-explorer.browse-queries.narrow-queries-tags-search-keeps
   it "lets the admin narrow queries by tags and search, and keeps that when they come back" do
     monthly_revenue = Fabricate(:query, name: "Monthly revenue")
