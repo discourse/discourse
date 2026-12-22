@@ -17,6 +17,9 @@ export default class StaffActionLogsState extends EmberObject {
   /** @type {((filters: object) => void) | null} */
   onFiltersChange = null;
 
+  /** @type {((range: { from?: moment.Moment, to?: moment.Moment }) => void) | null} */
+  onDateRangeChange = null;
+
   /** @type {import("discourse/models/result-set").default | (import("@ember/object").default & { loadingMore: boolean }) | null} */
   model = null;
 
@@ -176,6 +179,7 @@ export default class StaffActionLogsState extends EmberObject {
   onChangeDateRange({ from, to }) {
     this.set("startDate", from);
     this.set("endDate", to);
+    this.onDateRangeChange?.({ from, to });
     this.set("model", EmberObject.create({ loadingMore: true }));
     this.scheduleRefresh();
   }

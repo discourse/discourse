@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
@@ -66,6 +66,39 @@ module(
         target_user: "sam",
         acting_user: "eviltrout",
       });
+    });
+
+    test("keeps the date range in the tab's query params", async function (assert) {
+      const requests = [];
+      pretender.get("/admin/logs/staff_action_logs", (request) => {
+        requests.push(request.queryParams);
+        return response({
+          staff_action_logs: [],
+          extras: { user_history_actions: [] },
+        });
+      });
+      const params = new TabQueryParams({
+        startDate: "2026-01-05T12:00:00.000Z",
+        endDate: "2026-01-07T12:00:00.000Z",
+      });
+
+      await render(
+        <template>
+          <AdminFeatureStaffActionLogs
+            @onChangeQueryParams={{params.change}}
+            @queryParams={{params.values}}
+          />
+        </template>
+      );
+      assert.strictEqual(requests.at(-1).start_date, params.values.startDate);
+      assert.strictEqual(requests.at(-1).end_date, params.values.endDate);
+
+      await fillIn(
+        ".staff-action-logs-controls__dates .from input",
+        "2026-01-06"
+      );
+      assert.true(params.values.startDate.startsWith("2026-01-06"));
+      assert.strictEqual(requests.at(-1).start_date, params.values.startDate);
     });
   }
 );

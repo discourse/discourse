@@ -12,9 +12,11 @@ function parseFilters(value) {
   }
 }
 
+const parseDate = (value) => (value ? moment(value) : null);
+
 // Spike: Logs & screening › Staff actions is today's staff action logs,
 // filtering in the tab; the filters live in the tab's `filters` query param
-// (JSON, as on today's page).
+// (JSON) and the date range in `startDate` and `endDate`, as on today's page.
 export default class AdminFeatureStaffActionLogs extends Component {
   state = this.#createState();
 
@@ -22,7 +24,16 @@ export default class AdminFeatureStaffActionLogs extends Component {
     const state = StaffActionLogsState.create();
     setOwner(state, getOwner(this));
     state.resetFilters();
-    const filters = parseFilters(this.args.queryParams?.filters);
+    const {
+      filters: savedFilters,
+      startDate,
+      endDate,
+    } = this.args.queryParams ?? {};
+    state.setProperties({
+      startDate: parseDate(startDate),
+      endDate: parseDate(endDate),
+    });
+    const filters = parseFilters(savedFilters);
     if (filters) {
       state.set("filters", EmberObject.create(filters));
     }
@@ -33,6 +44,11 @@ export default class AdminFeatureStaffActionLogs extends Component {
       });
       state.notifyPropertyChange("filters");
     };
+    state.onDateRangeChange = ({ from, to }) =>
+      this.args.onChangeQueryParams?.({
+        startDate: from?.toISOString(),
+        endDate: to?.toISOString(),
+      });
     return state;
   }
 

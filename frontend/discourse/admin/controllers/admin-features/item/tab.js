@@ -23,6 +23,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked created_through = null;
   @tracked email_type = null;
   @tracked enabled = null;
+  @tracked endDate = null;
   @tracked end_date = null;
   @tracked error = null;
   @tracked field = null;
@@ -53,6 +54,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked searchType = null;
   @tracked sort = null;
   @tracked sort_order = null;
+  @tracked startDate = null;
   @tracked start_date = null;
   @tracked status = null;
   @tracked subject = null;
@@ -80,6 +82,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "created_through",
     "email_type",
     "enabled",
+    "endDate",
     "end_date",
     "error",
     "field",
@@ -110,6 +113,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "searchType",
     "sort",
     "sort_order",
+    "startDate",
     "start_date",
     "status",
     "subject",

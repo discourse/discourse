@@ -229,6 +229,43 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     assert.verifySteps(["sam@example.com"]);
   });
 
+  // parity: logs.staff-actions.url-date-range
+  test("a link to the staff action log keeps its date range", async function (assert) {
+    pretender.get("/admin/logs/staff_action_logs", (request) => {
+      assert.step(request.queryParams.start_date);
+      return response({
+        staff_action_logs: [
+          {
+            id: 1,
+            action_name: "change_site_setting",
+            subject: "title",
+            created_at: "2026-01-06T00:00:00Z",
+            acting_user: { id: 1, username: "admin", avatar_template: "" },
+          },
+        ],
+        extras: { user_history_actions: [] },
+      });
+    });
+    const startDate = "2026-01-05T12:00:00.000Z";
+
+    await visit(
+      `/admin/logs/staff_action_logs?startDate=${encodeURIComponent(startDate)}`
+    );
+    await click(".staff-logs__content .staff-logs__filter[title=title]");
+
+    assert.verifySteps([startDate, startDate]);
+    const url = new URL(currentURL(), location.origin);
+    assert.strictEqual(
+      url.pathname,
+      adminFeatureUrl("logs-and-screening", "staff-actions")
+    );
+    assert.strictEqual(url.searchParams.get("startDate"), startDate);
+    assert.strictEqual(
+      JSON.parse(url.searchParams.get("filters")).subject,
+      "title"
+    );
+  });
+
   test("a report a feature tab opens renders in that feature's header", async function (assert) {
     pretender.get("/admin/reports/bulk", () =>
       response(reportsBulkFixtures["/admin/reports/bulk"])
