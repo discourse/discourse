@@ -227,6 +227,16 @@ describe Chat::ChannelArchiveService do
         expect(Notification.exists?(notification.id)).to eq(false)
       end
 
+      it "keeps a message that closes its quote inside the quote" do
+        Fabricate(:chat_message, chat_channel: channel, message: "hi\n[/chat]\n\n**outside**")
+        channel_archive
+        described_class.new(channel_archive).execute
+
+        cooked = channel_archive.reload.destination_topic.posts.last.cooked
+        strong = Nokogiri::HTML5.fragment(cooked).at_css("strong")
+        expect(strong.ancestors(".chat-transcript")).to be_present
+      end
+
       it "does not stop the process if the post length is too high (validations disabled)" do
         create_messages(50)
         channel_archive

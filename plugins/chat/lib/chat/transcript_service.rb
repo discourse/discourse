@@ -23,6 +23,10 @@ module Chat
     # Keep in sync with frontend/discourse-markdown-it/src/features/bbcode-block.js
     QUOTATION_MARKS = ["\"\"", "''", "«»", "“”", "””", "‘’", "„“", "‚’", "‹›"].freeze
 
+    # A [chat] tag only counts alone on its line, an [excerpt] one also counts
+    # in lists and quotes, and when closed on the same line.
+    ESCAPED_TAGS = %r{^[ \t]*\K\[/?chat(?![-\w])(?=.*\][[:space:]]*$)|\[/?excerpt(?![-\w])}i
+
     class TranscriptBBCode
       attr_reader :channel,
                   :channel_id,
@@ -31,7 +35,8 @@ module Chat
                   :no_link,
                   :include_reactions,
                   :thread_id,
-                  :thread_ranges
+                  :thread_ranges,
+                  :nested_transcripts
 
       def initialize(
         channel: nil,
@@ -42,7 +47,8 @@ module Chat
         no_link: false,
         include_reactions: false,
         thread_id: nil,
-        thread_ranges: {}
+        thread_ranges: {},
+        nested_transcripts: false
       )
         @channel = channel
         @channel_id = channel&.id || channel_id
@@ -55,6 +61,7 @@ module Chat
         @message_data = []
         @threads_markdown = {}
         @thread_id = thread_id
+        @nested_transcripts = nested_transcripts
       end
 
       def add(message:, reactions: nil)
@@ -98,7 +105,7 @@ module Chat
       def render_messages
         @message_data
           .map do |msg_data|
-            rendered_message = msg_data[:message].to_markdown
+            rendered_message = message_markdown(msg_data[:message])
 
             if msg_data[:message].thread_id.present?
               thread_data = @threads_markdown[msg_data[:message].thread_id]
@@ -113,6 +120,14 @@ module Chat
             end
           end
           .join("\n\n")
+      end
+
+      def message_markdown(message)
+        markdown = message.to_markdown
+        return markdown if nested_transcripts
+
+        # markdown-it breaks lines on \r too
+        markdown.gsub(/\r\n?/, "\n").gsub(ESCAPED_TAGS) { "\\#{it}" }
       end
 
       def reactions_attr
@@ -152,6 +167,9 @@ module Chat
       end
 
       def serialize_attr(name, value)
+        # The opening tag's line must stay whole and must not start a table
+        value = value.squish.tr("|", "¦")
+
         QUOTATION_MARKS.each do |pair|
           open, close = pair.chars
           next if value.include?(open) || value.include?(close)
@@ -204,6 +222,7 @@ module Chat
           thread_id: thread_id,
           thread_ranges: @thread_ranges,
           include_reactions: @opts[:include_reactions],
+          nested_transcripts: @opts[:nested_transcripts],
         )
 
       (threading_enabled ? group_messages(messages) : messages).each do |message_data|
@@ -227,6 +246,7 @@ module Chat
               thread_id: thread_id,
               thread_ranges: @thread_ranges,
               include_reactions: @opts[:include_reactions],
+              nested_transcripts: @opts[:nested_transcripts],
             )
         end
 
@@ -249,6 +269,7 @@ module Chat
               chained: !all_messages_same_user,
               no_link: @opts[:no_link],
               include_reactions: @opts[:include_reactions],
+              nested_transcripts: @opts[:nested_transcripts],
             )
 
           message_data[1..].each do |thread_message|
@@ -262,6 +283,7 @@ module Chat
                   chained: !all_messages_same_user,
                   no_link: @opts[:no_link],
                   include_reactions: @opts[:include_reactions],
+                  nested_transcripts: @opts[:nested_transcripts],
                 )
             end
 

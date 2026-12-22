@@ -89,6 +89,7 @@ module Hijack
           end
 
           headers["Content-Type"] ||= response.content_type || "text/plain"
+          ContentSecurityPolicy.sandbox!(headers, file: response.stream.respond_to?(:to_path))
           headers["Content-Length"] = body.bytesize
           headers["Connection"] = "close"
 
