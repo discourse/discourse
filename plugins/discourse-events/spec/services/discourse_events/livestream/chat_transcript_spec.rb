@@ -90,7 +90,13 @@ RSpec.describe DiscourseEvents::Livestream::ChatTranscript do
       end
       let(:opening_tag) { "[chat][wrap=x]" }
 
-      %w[[chat] [CHAT\ quote="bob;1;2026-10-08T19:00:00Z"] [wrap] [wrap=other]].each do |tag|
+      [
+        "[chat]",
+        "[CHAT quote=\"bob;1;2026-10-08T19:00:00Z\"]",
+        "[chat\uFEFF]",
+        "[wrap]",
+        "[wrap=other]",
+      ].each do |tag|
         context "with #{tag}" do
           let(:opening_tag) { tag }
 
@@ -102,6 +108,12 @@ RSpec.describe DiscourseEvents::Livestream::ChatTranscript do
             expect(cooked.scan("d-wrap").size).to eq(1)
           end
         end
+      end
+
+      it "leaves longer tag names alone" do
+        escaping_message.update!(message: "[chatter](https://example.com) [wrap-up]")
+
+        expect(transcript.raw).to include("[chatter](https://example.com) [wrap-up]")
       end
 
       it "escapes each opening tag once however many renders fitting takes" do
