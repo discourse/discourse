@@ -369,10 +369,17 @@ module DiscourseAi
             "_discourse_search",
             ->(params) do
               in_attached_function do
+<<<<<<< refs/backport/target
                 search_params = params.symbolize_keys
                 if search_params.delete(:with_private)
                   search_params[:current_user] = ::Discourse.system_user
                 end
+=======
+                search_params = params.symbolize_keys.except(:guardian, :current_user)
+                with_private =
+                  ActiveModel::Type::Boolean.new.cast(search_params.delete(:with_private))
+                search_params[:guardian] = with_private ? system_guardian : Guardian.new
+>>>>>>> refs/backport/source
                 search_params[:result_style] = :detailed
                 results = DiscourseAi::Utils::Search.perform_search(**search_params)
                 recursive_as_json(results)

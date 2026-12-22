@@ -319,6 +319,32 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         expect(result["rows"].length).to be > 0
         expect(result["rows"].first["title"]).to eq(topic.title)
       end
+
+      it "omits private category restricted tags from public search results" do
+        SiteSetting.tagging_enabled = true
+        public_tag = Fabricate(:tag, name: "public-search-tag")
+        restricted_tag = Fabricate(:tag, name: "private-cat-search-tag")
+        restricted_group = Fabricate(:tag_group, tags: [restricted_tag])
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        private_category.tag_groups << restricted_group
+        topic.tags = [public_tag, restricted_tag]
+
+        SearchIndexer.index(topic, force: true)
+        SearchIndexer.index(post, force: true)
+
+        script = <<~JS
+          function invoke(params) {
+            return discourse.search({ search_query: params.query });
+          }
+        JS
+
+        tool = create_tool(script: script)
+        runner = tool.runner({ "query" => "banana" }, llm: nil, bot_user: nil)
+
+        result = runner.invoke
+
+        expect(result["rows"].first["tags"]).to eq(public_tag.name)
+      end
     end
 
     context "when using the chat API" do
