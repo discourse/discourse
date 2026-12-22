@@ -87,6 +87,11 @@ module DiscourseAi
             true
           end
 
+          # false when a site-wide switch turns the tool off for every conversation
+          def available_on_site?
+            true
+          end
+
           # unused: approval replay always sets the approver as context.user
           # for guardian checks (ReviewableAiToolAction#perform_approve)
           def attribute_to_approver?
