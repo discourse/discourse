@@ -25,7 +25,7 @@ module DiscourseAi
           # only the requester can authorize this, never the bot's own account
           mcp_operation.search!(
             parameters[:query].to_s,
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             mode: ReadSource::MODES.include?(parameters[:mode]) ? parameters[:mode] : nil,
             max_results: parameters[:max_results],
           )

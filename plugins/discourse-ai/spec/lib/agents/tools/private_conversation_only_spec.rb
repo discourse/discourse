@@ -41,6 +41,12 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
     expect(DiscourseAi::Agents::Tools::ListReports.available_for_context?(no_conversation)).to eq(
       false,
     )
+    # tools use context.user.guardian, which needs this check to run before them
+    # a context normally takes its user from its topic or post; a missing user is refused
+    expect(list_reports(DiscourseAi::Agents::BotContext.new(messages: [])).invoke).to eq(
+      status: "error",
+      error: I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"),
+    )
   end
 
   it "hides every shared tool that is not a forum read from an admin in a public topic" do
