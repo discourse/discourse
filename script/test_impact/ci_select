@@ -45,17 +45,26 @@ def select_jobs(options)
   css_source = TestImpact::Diff.css_source(base, map.commit)
   shadow = ENV["TEST_IMPACT_SHADOW"] == "1"
   selection =
-    map.select(changes, source:, translate:, css_source:, scope_system: shadow, scope_backend: shadow)
+    map.select(
+      changes,
+      source:,
+      translate:,
+      css_source:,
+      scope_system: shadow,
+      scope_backend: shadow,
+      scope_stylesheets: shadow,
+    )
   names = options[:empty_jobs] ? TestImpact::Job::PRECHECK : [options.fetch(:job)]
   names.to_h do |name|
     job = TestImpact::Job.new(name)
-    result = job.run(
-      selection,
-      recorded: map.specs,
-      available: map.runnable_files(job.test_files),
-      bundled: bundled.map { File.basename(_1) },
-      exists: File.method(:exist?),
-    )
+    result =
+      job.run(
+        selection,
+        recorded: map.specs,
+        available: map.runnable_files(job.test_files),
+        bundled: bundled.map { File.basename(_1) },
+        exists: File.method(:exist?),
+      )
     [name, result]
   end
 end

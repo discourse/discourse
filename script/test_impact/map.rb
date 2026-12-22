@@ -12,7 +12,7 @@ module TestImpact
   class Map
     Selection = Struct.new(:specs, :unmapped, :untested, keyword_init: true)
 
-    INDEXES = %w[settings keys locales reads tables gems].freeze
+    INDEXES = %w[settings keys locales reads stylesheet_hash_reads tables gems].freeze
 
     SETTINGS_FILE = %r{\A(?:config/site_settings\.yml|plugins/[^/]+/config/settings\.yml)\z}
     LOCALE_FILE = %r{\A(?:plugins/[^/]+/)?config/locales/server\.([A-Za-z_]+)\.yml\z}
@@ -210,6 +210,7 @@ module TestImpact
       ids = Set.new
       paths.each do |path|
         ids.merge(@indexes["reads"][path] || [])
+        ids.merge(@indexes["stylesheet_hash_reads"][path] || [])
         @data.dig("css", path)&.each_value { |callers| ids.merge(callers) }
         @files.dig(path, "ranges")&.each { |_, _, callers| ids.merge(callers) }
       end
@@ -276,6 +277,7 @@ module TestImpact
     def select(
       changes,
       css_source: nil,
+      scope_stylesheets: false,
       scope_system: false,
       scope_backend: false,
       source: ->(_path) {},
@@ -293,7 +295,19 @@ module TestImpact
         paths = [change.old_path, change.new_path].compact.uniq
         # A whole-file reader depends on the edit even when another test
         # recorded executable ranges in the same file.
-        paths.each { |name| ids.merge(@indexes["reads"][name] || []) }
+        paths.each do |name|
+          ids.merge(@indexes["reads"][name] || [])
+          if (readers = @indexes["stylesheet_hash_reads"][name])
+            manager = "spec/lib/stylesheet/manager_spec.rb"
+            if scope_stylesheets && @specs.include?(manager)
+              specs << manager
+            else
+              ids.merge(readers)
+            end
+          end
+        end
+        # A reused browser can depend on driver options without running setup.
+        ids.merge(system_spec_ids) if paths.include?("spec/support/system/driver.rb")
         if path.end_with?("_spec.rb") || QUNIT_TEST.match?(path)
           specs << change.new_path if change.new_path
           next

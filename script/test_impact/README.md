@@ -251,6 +251,21 @@ The map has the line numbers of the commit it was recorded at, which
 file's changes in between (fetching the map's commit in CI); a hunk on lines
 that changed in between covers everything that replaced them.
 
+## Shared browser and stylesheet setup
+
+Changes to `spec/support/system/driver.rb` select all recorded system specs,
+including plugin and theme specs. A worker can reuse browser options set by
+an earlier example. The normal inventory checks still include new tests.
+
+The Ruby recorder separates stylesheet reads made by
+`Stylesheet::Manager.fs_assets_hash` from direct reads. Building the cache
+manifest can read hundreds of files on behalf of the first spec on a worker.
+Normal selection keeps both kinds of readers. Shadow predictions substitute
+`spec/lib/stylesheet/manager_spec.rb` for cache-only readers when that spec
+is recorded. Direct reads of the same stylesheet and ordinary browser
+selection still apply. Older maps cannot distinguish these reads and keep
+all readers. This check works independently of Chrome CSS tracking.
+
 ## Measuring CSS rule usage
 
 Set `TEST_IMPACT_CSS=1` alongside `TEST_IMPACT_RECORD=1` to measure CSS usage.
