@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "DFilterControls" do
+  with_select_controls(false)
+
   fab!(:admin)
 
   let(:filter_controls) { PageObjects::Components::DFilterControls.new(".d-filter-controls") }

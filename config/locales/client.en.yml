@@ -124,6 +124,7 @@ en:
         grantee_added: "Added %{name} as %{permission}"
         grantee_removed: "Removed %{name}"
         grantee_permission_changed: "%{name} is now %{permission}"
+        grantee_permission: "Permission for %{name}"
         mandatory_acl_tooltip: "This permission is mandatory for %{name} and cannot be removed"
         mandatory: "Mandatory"
         disallowed: "Disallowed"
@@ -1395,6 +1396,7 @@ en:
         one: "year"
         other: "years"
       relative: "Relative"
+      unit: "Unit"
 
     time_shortcut:
       now: "Now"
