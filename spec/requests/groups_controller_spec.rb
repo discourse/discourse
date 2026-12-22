@@ -517,8 +517,6 @@ RSpec.describe GroupsController do
   end
 
   describe "#show" do
-<<<<<<< refs/backport/target
-=======
     it "omits restricted tag notification defaults for a non-admin group owner" do
       SiteSetting.tagging_enabled = true
       visible_tag = Fabricate(:tag)
@@ -561,27 +559,6 @@ RSpec.describe GroupsController do
       expect(tag_names).to eq([visible_tag.name])
     end
 
-    it "does not send invalid stored icons to the group editor" do
-      group.add_owner(user)
-      sign_in(user)
-
-      ["bars hidden", "https://example.com/icon.png"].each do |icon|
-        group.update_columns(flair_icon: icon)
-
-        get "/groups/#{group.name}.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["group"]["flair_icon"]).to be_blank
-        expect(response.parsed_body["group"]["flair_url"]).to be_blank
-      end
-
-      group.update_columns(flair_icon: " heart ")
-      get "/groups/#{group.name}.json"
-      expect(response.parsed_body["group"]["flair_icon"]).to eq("heart")
-      expect(response.parsed_body["group"]["flair_url"]).to eq("heart")
-    end
-
->>>>>>> refs/backport/source
     shared_examples "group show behavior" do |path_prefix, param|
       it "ensures the group can be seen" do
         sign_in(user)
