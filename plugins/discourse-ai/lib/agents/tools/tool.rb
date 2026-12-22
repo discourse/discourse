@@ -112,6 +112,9 @@ module DiscourseAi
           I18n.t("discourse_ai.ai_bot.tool_description.#{name}", description_args)
         end
 
+        def dispose
+        end
+
         def approval_title
           summary
         end

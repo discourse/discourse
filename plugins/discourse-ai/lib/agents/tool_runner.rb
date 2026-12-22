@@ -11,20 +11,30 @@ module DiscourseAi
   module Agents
     class ToolRunner
       attr_reader :tool, :parameters, :llm
-      attr_accessor :running_attached_function, :timeout, :custom_raw
+      attr_accessor :timeout, :custom_raw
 
-      TooManyRequestsError = Class.new(StandardError)
+      TooManyRequestsError = Class.new(QuickRacer::ScriptError)
+
+      HostFunctions =
+        Struct.new(:context, :wrapper) do
+          def attach(path, callable, **options)
+            context.attach(path, ->(*args) { wrapper.call(callable, args) }, **options)
+          end
+        end
 
       DEFAULT_TIMEOUT = 2000
-      MAX_MEMORY = 10_000_000
-      MARSHAL_STACK_DEPTH = 20
+      FUEL = 50_000_000_000
+      MAX_MEMORY = 48.megabytes
       MAX_HTTP_REQUESTS = 20
 
       MAX_SLEEP_CALLS = 30
       MAX_SLEEP_DURATION_MS = 60_000
+      MAX_TOTAL_SLEEP_MS = 60_000
 
       MAX_CUSTOM_FIELD_KEY_LENGTH = 256
       MAX_CUSTOM_FIELD_VALUE_LENGTH = 1024
+
+      UNEXPECTED_ERROR_MESSAGE = "An unexpected error occurred"
 
       CUSTOM_FIELD_MODELS = { "post" => Post, "topic" => Topic, "user" => User }.freeze
 
@@ -56,10 +66,10 @@ module DiscourseAi
         @context = context
         @tool = tool
         @timeout = timeout || DEFAULT_TIMEOUT
-        @running_attached_function = false
         @secret_bindings = secret_bindings
 
         @sleep_calls_made = 0
+        @slept_ms = 0
         @http_requests_made = 0
       end
 
@@ -100,23 +110,21 @@ module DiscourseAi
         end
       end
 
-      def mini_racer_context
-        @mini_racer_context ||=
+      def js_context
+        @js_context = nil if @js_context&.disposed?
+        @js_context ||=
           begin
-            ctx =
-              MiniRacer::Context.new(
-                max_memory: MAX_MEMORY,
-                marshal_stack_depth: MARSHAL_STACK_DEPTH,
-              )
-            attach_truncate(ctx)
-            attach_http(ctx)
-            attach_index(ctx)
-            attach_upload(ctx)
-            attach_chain(ctx)
-            attach_secrets(ctx)
-            attach_crypto(ctx)
-            attach_sleep(ctx)
-            attach_discourse(ctx)
+            ctx = QuickRacer::Context.new(max_memory: MAX_MEMORY, fuel: FUEL)
+            host_functions = HostFunctions.new(ctx, method(:call_host_function))
+            attach_truncate(host_functions)
+            attach_http(host_functions)
+            attach_index(host_functions)
+            attach_upload(host_functions)
+            attach_chain(host_functions)
+            attach_secrets(host_functions)
+            attach_crypto(host_functions)
+            attach_sleep(host_functions)
+            attach_discourse(host_functions)
             ctx.eval(framework_script)
             ctx
           end
@@ -129,6 +137,10 @@ module DiscourseAi
           },
           JS
         <<~JS
+        globalThis.console = {
+          debug() {}, error() {}, info() {}, log() {}, warn() {},
+        };
+
         const http = {
           #{http_methods}
         };
@@ -172,71 +184,76 @@ module DiscourseAi
           },
         };
 
-        const crypto = {
-          hmacSha256: function(key, data) {
-            return _crypto_hmac_sha256_hex(key, data);
-          },
-          hmacSha1: function(key, data) {
-            return _crypto_hmac_sha1_hex(key, data);
-          },
-          hmacSha256Base64: function(key, data) {
-            return _crypto_hmac_sha256_base64(key, data);
-          },
-          hmacSha1Base64: function(key, data) {
-            return _crypto_hmac_sha1_base64(key, data);
-          },
-          hmacSha256Bytes: function(key, data) {
-            return _crypto_hmac_sha256_bytes(key, data);
-          },
-          hmacSha1Bytes: function(key, data) {
-            return _crypto_hmac_sha1_bytes(key, data);
-          },
-          sha256: function(data) {
-            return _crypto_sha256_hex(data);
-          },
-          sha1: function(data) {
-            return _crypto_sha1_hex(data);
-          },
-          md5: function(data) {
-            return _crypto_md5_hex(data);
-          },
-          sha256Base64: function(data) {
-            return _crypto_sha256_base64(data);
-          },
-          sha1Base64: function(data) {
-            return _crypto_sha1_base64(data);
-          },
-          md5Base64: function(data) {
-            return _crypto_md5_base64(data);
-          },
-          sha256Bytes: function(data) {
-            return _crypto_sha256_bytes(data);
-          },
-          sha1Bytes: function(data) {
-            return _crypto_sha1_bytes(data);
-          },
-          base64Encode: function(text) {
-            return _crypto_base64_encode(text);
-          },
-          base64Decode: function(base64) {
-            return _crypto_base64_decode(base64);
-          },
-          base64UrlEncode: function(text) {
-            return _crypto_base64_url_encode(text);
-          },
-          base64UrlDecode: function(base64) {
-            return _crypto_base64_url_decode(base64);
-          },
-          signRsaSha256: function(pemPrivateKey, data) {
-            return _crypto_sign_rsa_sha256(pemPrivateKey, data);
-          },
-          signRsaSha1: function(pemPrivateKey, data) {
-            return _crypto_sign_rsa_sha1(pemPrivateKey, data);
-          },
-          randomBytes: function(length) {
-            return _crypto_random_bytes(length);
-          },
-        };
+        const crypto = (() => {
+          const toBytes = (base64) => Uint8Array.fromBase64(base64);
+          const fromBytes = (value) => (value instanceof Uint8Array ? { base64: value.toBase64() } : value);
+
+          return {
+            hmacSha256: function(key, data) {
+              return _crypto_hmac_sha256_hex(fromBytes(key), fromBytes(data));
+            },
+            hmacSha1: function(key, data) {
+              return _crypto_hmac_sha1_hex(fromBytes(key), fromBytes(data));
+            },
+            hmacSha256Base64: function(key, data) {
+              return _crypto_hmac_sha256_base64(fromBytes(key), fromBytes(data));
+            },
+            hmacSha1Base64: function(key, data) {
+              return _crypto_hmac_sha1_base64(fromBytes(key), fromBytes(data));
+            },
+            hmacSha256Bytes: function(key, data) {
+              return toBytes(_crypto_hmac_sha256_bytes(fromBytes(key), fromBytes(data)));
+            },
+            hmacSha1Bytes: function(key, data) {
+              return toBytes(_crypto_hmac_sha1_bytes(fromBytes(key), fromBytes(data)));
+            },
+            sha256: function(data) {
+              return _crypto_sha256_hex(fromBytes(data));
+            },
+            sha1: function(data) {
+              return _crypto_sha1_hex(fromBytes(data));
+            },
+            md5: function(data) {
+              return _crypto_md5_hex(fromBytes(data));
+            },
+            sha256Base64: function(data) {
+              return _crypto_sha256_base64(fromBytes(data));
+            },
+            sha1Base64: function(data) {
+              return _crypto_sha1_base64(fromBytes(data));
+            },
+            md5Base64: function(data) {
+              return _crypto_md5_base64(fromBytes(data));
+            },
+            sha256Bytes: function(data) {
+              return toBytes(_crypto_sha256_bytes(fromBytes(data)));
+            },
+            sha1Bytes: function(data) {
+              return toBytes(_crypto_sha1_bytes(fromBytes(data)));
+            },
+            base64Encode: function(text) {
+              return _crypto_base64_encode(fromBytes(text));
+            },
+            base64Decode: function(base64) {
+              return _crypto_base64_decode(base64);
+            },
+            base64UrlEncode: function(text) {
+              return _crypto_base64_url_encode(fromBytes(text));
+            },
+            base64UrlDecode: function(base64) {
+              return toBytes(_crypto_base64_url_decode(base64));
+            },
+            signRsaSha256: function(pemPrivateKey, data) {
+              return toBytes(_crypto_sign_rsa_sha256(pemPrivateKey, fromBytes(data)));
+            },
+            signRsaSha1: function(pemPrivateKey, data) {
+              return toBytes(_crypto_sign_rsa_sha1(pemPrivateKey, fromBytes(data)));
+            },
+            randomBytes: function(length) {
+              return toBytes(_crypto_random_bytes(length));
+            },
+          };
+        })();
 
         const discourse = {
           baseUrl: #{::Discourse.base_url.to_json},
@@ -353,47 +370,22 @@ module DiscourseAi
       end
 
       def details
+        return "" if @js_context&.disposed?
         eval_with_timeout("details()")
       end
 
+      # Time spent waiting in `in_attached_function` does not count against the timeout.
       def eval_with_timeout(script, timeout: nil)
-        timeout ||= @timeout
-        context = mini_racer_context
-        mutex = Mutex.new
-        done = false
-        elapsed = 0
-
-        watchdog =
-          Thread.new do
-            loop do
-              # Ruby callbacks are not interruptible by the script watchdog.
-              sleep(0.001)
-              finished =
-                mutex.synchronize do
-                  if done
-                    true
-                  else
-                    elapsed += 1 if !running_attached_function
-                    if elapsed > timeout
-                      context.stop
-                      true
-                    else
-                      false
-                    end
-                  end
-                end
-              break if finished
-            end
-          rescue => e
-            STDERR.puts e
-            STDERR.puts "FAILED TO TERMINATE DUE TO TIMEOUT"
-          end
+        context = js_context
+        @eval_timeout = timeout || @timeout
+        @eval_started_at = monotonic_ms
+        @waited_ms = 0
 
         context.eval(script)
-      ensure
-        # Failed evaluations must release the watchdog too, without stopping a later evaluation.
-        mutex&.synchronize { done = true }
-        watchdog&.join
+      end
+
+      def dispose
+        @js_context&.dispose
       end
 
       def invoke(progress_callback: nil)
@@ -409,37 +401,37 @@ module DiscourseAi
                 )
         end
         preload_secrets(source_bindings)
-        mini_racer_context.eval(tool.script)
+        eval_with_timeout(tool.script)
         eval_with_timeout("invoke(#{JSON.generate(parameters)})")
-      rescue MiniRacer::ScriptTerminatedError
-        { error: "Script terminated due to timeout" }
+      rescue QuickRacer::ScriptTerminatedError => e
+        { error: e.message }
       ensure
         @progress_callback = nil
       end
 
       def has_custom_context?
-        mini_racer_context.eval(tool.script)
-        mini_racer_context.eval("typeof customContext === 'function'")
+        eval_with_timeout(tool.script)
+        eval_with_timeout("typeof customContext === 'function'")
       rescue StandardError
         false
       end
 
       def custom_context
-        mini_racer_context.eval(tool.script)
-        mini_racer_context.eval("customContext()")
+        eval_with_timeout(tool.script)
+        eval_with_timeout("customContext()")
       rescue StandardError
         nil
       end
 
       def has_custom_system_message?
-        mini_racer_context.eval(tool.script)
-        mini_racer_context.eval("typeof customSystemMessage === 'function'")
+        eval_with_timeout(tool.script)
+        eval_with_timeout("typeof customSystemMessage === 'function'")
       rescue StandardError
         false
       end
 
       def custom_system_message
-        mini_racer_context.eval(tool.script)
+        eval_with_timeout(tool.script)
         result = eval_with_timeout("customSystemMessage()")
         return result if result.is_a?(String)
         if result.present?
@@ -470,27 +462,33 @@ module DiscourseAi
         @secrets_cache = secret_ids.present? ? AiSecret.where(id: secret_ids).index_by(&:id) : {}
       end
 
-      def attach_chain(mini_racer_context)
-        mini_racer_context.attach("_chain_set_custom_raw", ->(raw) { self.custom_raw = raw })
-        mini_racer_context.attach(
+      def attach_chain(host_functions)
+        host_functions.attach(
+          "_chain_set_custom_raw",
+          ->(raw) { self.custom_raw = raw },
+          max_calls: 500,
+        )
+        host_functions.attach(
           "_chain_stream_custom_raw",
           ->(raw) do
             self.custom_raw = raw
             @progress_callback.call(raw) if @progress_callback
           end,
+          max_calls: 500,
         )
       end
 
-      def attach_secrets(mini_racer_context)
-        mini_racer_context.attach(
+      def attach_secrets(host_functions)
+        host_functions.attach(
           "_secrets_get",
           ->(alias_name) { in_attached_function { resolve_tool_secret!(alias_name) } },
+          max_calls: 500,
         )
       end
 
       # this is useful for polling apis
-      def attach_sleep(mini_racer_context)
-        mini_racer_context.attach(
+      def attach_sleep(host_functions)
+        host_functions.attach(
           "sleep",
           ->(duration_ms) do
             @sleep_calls_made += 1
@@ -500,12 +498,19 @@ module DiscourseAi
 
             duration_ms = duration_ms.to_i
             if duration_ms > MAX_SLEEP_DURATION_MS
-              raise ArgumentError.new(
+              raise QuickRacer::ScriptError.new(
                       "Sleep duration cannot exceed #{MAX_SLEEP_DURATION_MS}ms (1 minute)",
                     )
             end
 
-            raise ArgumentError.new("Sleep duration must be positive") if duration_ms <= 0
+            raise QuickRacer::ScriptError.new("Sleep duration must be positive") if duration_ms <= 0
+
+            if @slept_ms + duration_ms > MAX_TOTAL_SLEEP_MS
+              raise QuickRacer::ScriptError.new(
+                      "Total sleep time cannot exceed #{MAX_TOTAL_SLEEP_MS}ms per run",
+                    )
+            end
+            @slept_ms += duration_ms
 
             in_attached_function do
               sleep(duration_ms / 1000.0)
@@ -527,29 +532,57 @@ module DiscourseAi
         when nil
           value
         when :alias_not_declared
-          raise ::Discourse::InvalidParameters.new(
+          raise QuickRacer::ScriptError.new(
                   I18n.t("discourse_ai.tools.secret_runtime.alias_not_declared", alias: alias_name),
                 )
         when :missing_binding
-          raise ::Discourse::InvalidParameters.new(
+          raise QuickRacer::ScriptError.new(
                   I18n.t("discourse_ai.tools.secret_runtime.missing_binding", alias: alias_name),
                 )
         when :secret_not_found
-          raise ::Discourse::InvalidParameters.new(
+          raise QuickRacer::ScriptError.new(
                   I18n.t("discourse_ai.tools.secret_runtime.secret_not_found", alias: alias_name),
                 )
         else
-          raise ::Discourse::InvalidParameters.new(
+          raise QuickRacer::ScriptError.new(
                   I18n.t("discourse_ai.tools.secret_runtime.unknown_error"),
                 )
         end
       end
 
       def in_attached_function
-        self.running_attached_function = true
+        started_at = monotonic_ms
         yield
       ensure
-        self.running_attached_function = false
+        @waited_ms += monotonic_ms - started_at
+      end
+
+      def call_host_function(callable, args)
+        callable.call(*args)
+      ensure
+        if monotonic_ms - @eval_started_at - @waited_ms > @eval_timeout
+          raise QuickRacer::ScriptTerminatedError, "Script terminated due to timeout"
+        end
+      end
+
+      # Scripts only see messages that are written for users.
+      def script_error_message(error)
+        case error
+        when ActiveRecord::RecordInvalid
+          error.message
+        when RateLimiter::LimitExceeded
+          error.description
+        else
+          ::Discourse.warn_exception(
+            error,
+            message: "discourse-ai: tool #{tool.id} (#{tool.name}) hit an unexpected error",
+          )
+          UNEXPECTED_ERROR_MESSAGE
+        end
+      end
+
+      def monotonic_ms
+        Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
       end
 
       def recursive_as_json(obj)
