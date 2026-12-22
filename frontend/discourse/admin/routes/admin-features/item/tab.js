@@ -1,6 +1,7 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { clearedQueryParams } from "discourse/admin/lib/admin-ia-forms";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import {
   adminPageRedirectTarget,
@@ -65,6 +66,15 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   titleToken() {
     const { item, tab } = this.currentModel ?? {};
     return item?.tabs.length > 1 ? tab.name : null;
+  }
+
+  // Going to another tab stays on this route, where Ember keeps the old tab's
+  // params: links back to it leave them out (`clearedQueryParams`).
+  resetController(controller, isExiting) {
+    if (isExiting && this.currentModel) {
+      const { item, tab } = this.currentModel;
+      controller.setProperties(clearedQueryParams(item, tab));
+    }
   }
 
   // Leaving a tab with unsaved settings asks first.

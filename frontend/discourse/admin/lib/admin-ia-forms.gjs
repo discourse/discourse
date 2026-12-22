@@ -68,6 +68,9 @@ const Overview = <template>
 // By `item/tab`. `queryParams`: the tab's query params the page reads, which
 // old URLs may add. The server lists the tabs that embed a page, and their
 // query params, in AdminRedirects::PAGE_TABS; a spec checks they match.
+// `clears`: the query params a link to the tab opens without, as today's page
+// does; the others come back as they were left. `shares`: those that follow to
+// the feature's other tabs that share them.
 // `ownsSettings`: the page edits the tab's common settings itself, so the tab
 // leaves out its settings list; every setting stays reachable from the tab's
 // link to All settings. `isForm`: the page is a purpose-built form that saves
@@ -99,10 +102,23 @@ const ADMIN_IA_FORMS = {
     isForm: true,
     ownsSettings: true,
   },
-  "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
+  "api-keys/api-keys": {
+    component: AdminFeatureApiKeys,
+    embedsPage: true,
+    clears: [
+      "created_by_id",
+      "created_from",
+      "created_through",
+      "uses_default",
+    ],
+  },
   "backups/backups": { component: AdminFeatureBackupsFiles, embedsPage: true },
   "backups/logs": { component: AdminFeatureBackupsLogs, embedsPage: true },
-  "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
+  "badges/badges": {
+    component: AdminFeatureBadges,
+    embedsPage: true,
+    clears: ["filter"],
+  },
   "branding/fonts": {
     component: AdminFontsForm,
     embedsPage: true,
@@ -112,6 +128,7 @@ const ADMIN_IA_FORMS = {
   "branding/color-palettes": {
     component: AdminFeatureColorPalettes,
     embedsPage: true,
+    clears: ["filter", "type"],
   },
   "dashboard/highlights": {
     component: AdminFeatureDashboard,
@@ -128,11 +145,31 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureDiscourseId,
     embedsPage: true,
   },
-  "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
-  "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
-  "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },
-  "email-logs/received": { component: EmailLogsReceived, embedsPage: true },
-  "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
+  "email-logs/sent": {
+    component: EmailLogsSent,
+    embedsPage: true,
+    clears: ["type"],
+  },
+  "email-logs/skipped": {
+    component: EmailLogsSkipped,
+    embedsPage: true,
+    clears: ["type"],
+  },
+  "email-logs/bounced": {
+    component: EmailLogsBounced,
+    embedsPage: true,
+    clears: ["type"],
+  },
+  "email-logs/received": {
+    component: EmailLogsReceived,
+    embedsPage: true,
+    clears: ["type"],
+  },
+  "email-logs/rejected": {
+    component: EmailLogsRejected,
+    embedsPage: true,
+    clears: ["type"],
+  },
   "email-settings/advanced-test": {
     component: AdminFeatureEmailAdvancedTest,
     embedsPage: true,
@@ -160,6 +197,7 @@ const ADMIN_IA_FORMS = {
   "email-settings/templates": {
     component: AdminFeatureEmailTemplates,
     embedsPage: true,
+    clears: ["filter", "overridden"],
   },
   "embed-on-your-site/crawlers": {
     component: AdminFeatureEmbedding,
@@ -241,7 +279,11 @@ const ADMIN_IA_FORMS = {
   },
   "mcp-server/activity": { component: AdminFeatureMcp, embedsPage: true },
   "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
-  "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },
+  "plugins/settings": {
+    component: AdminFeaturePlugins,
+    embedsPage: true,
+    clears: ["filter"],
+  },
   "problem-checks/checks": {
     component: AdminFeatureProblemChecks,
     embedsPage: true,
@@ -250,7 +292,11 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureProblems,
     embedsPage: true,
   },
-  "reports/reports": { component: AdminFeatureReports, embedsPage: true },
+  "reports/reports": {
+    component: AdminFeatureReports,
+    embedsPage: true,
+    clears: ["filter", "group"],
+  },
   "review/queue": {
     component: AdminFeatureReviewQueue,
     embedsPage: true,
@@ -279,6 +325,7 @@ const ADMIN_IA_FORMS = {
   "themes-and-components/components": {
     component: Components,
     embedsPage: true,
+    clears: ["filter", "status"],
     queryParams: ["filter", "status"],
   },
   "themes-and-components/themes": {
@@ -297,6 +344,7 @@ const ADMIN_IA_FORMS = {
   "updates/upcoming-changes": {
     component: AdminFeatureUpcomingChanges,
     embedsPage: true,
+    clears: ["enabled", "impactRole", "sort", "status", "type"],
     queryParams: [
       "changeNamesFilter",
       "enabled",
@@ -314,6 +362,15 @@ const ADMIN_IA_FORMS = {
   "users/all-users": {
     component: AdminFeatureUsers,
     embedsPage: true,
+    clears: [
+      "account_type",
+      "activation",
+      "asc",
+      "filter",
+      "list",
+      "order",
+      "username",
+    ],
     queryParams: [
       "account_type",
       "activation",
@@ -332,41 +389,49 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "watched-words/censor": {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "watched-words/require-approval": {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "watched-words/flag": {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "watched-words/replace": {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "watched-words/link": {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "watched-words/tag": {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "watched-words/silence": {
     component: AdminFeatureWatchedWords,
     embedsPage: true,
     queryParams: ["filter"],
+    shares: ["filter"],
   },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
   "setup-wizard/design-wizard": {
@@ -501,7 +566,7 @@ export function showsSimpleForm(item, tab) {
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
- * @returns {{ component?: object, embedsPage?: boolean, isForm?: boolean, queryParams?: string[], simpleForm?: boolean, groups?: object[], replacesPage?: boolean } | undefined}
+ * @returns {{ component?: object, clears?: string[], embedsPage?: boolean, isForm?: boolean, queryParams?: string[], shares?: string[], simpleForm?: boolean, groups?: object[], replacesPage?: boolean } | undefined}
  */
 export function adminIaForm(item, tab) {
   if (tab?.overview) {
@@ -509,4 +574,40 @@ export function adminIaForm(item, tab) {
   }
   const key = `${item?.id}/${tab?.id}`;
   return ADMIN_IA_FORMS[key] ?? declaredForm(key, tab);
+}
+
+/**
+ * The query params a link to a tab opens it without, for the link's query.
+ *
+ * @param {object} item - The feature, from the registry.
+ * @param {object} tab - One of its tabs.
+ * @returns {Record<string, null>}
+ */
+export function clearedQueryParams(item, tab) {
+  const names = adminIaForm(item, tab)?.clears ?? [];
+  return Object.fromEntries(names.map((name) => [name, null]));
+}
+
+/**
+ * The query params a link to a tab gives it on another of its feature's tabs:
+ * the ones it opens without, and those both tabs share, as they are now.
+ *
+ * @param {object} item - The feature, from the registry.
+ * @param {object} tab - The tab the link opens.
+ * @param {string} [currentTabId] - The tab that is open.
+ * @param {Record<string, string>} [queryParams] - The open tab's.
+ * @returns {Record<string, string | null>}
+ */
+export function tabLinkQueryParams(item, tab, currentTabId, queryParams) {
+  const query = clearedQueryParams(item, tab);
+  const current = item.tabs.find(({ id }) => id === currentTabId);
+  if (current && current !== tab) {
+    const shared = adminIaForm(item, current)?.shares ?? [];
+    for (const name of adminIaForm(item, tab)?.shares ?? []) {
+      if (shared.includes(name)) {
+        query[name] = queryParams?.[name] ?? null;
+      }
+    }
+  }
+  return query;
 }

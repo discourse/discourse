@@ -8,6 +8,7 @@ import {
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
+import { tabLinkQueryParams } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
@@ -23,6 +24,15 @@ class elsewhereHref extends Helper {
     return (
       tab.href ?? this.router.urlFor(tab.route, ...(tab.routeModels ?? []))
     );
+  }
+}
+
+class tabQuery extends Helper {
+  @service router;
+
+  compute([item, tab]) {
+    const { params, queryParams } = this.router.currentRoute ?? {};
+    return tabLinkQueryParams(item, tab, params?.tab_id, queryParams);
   }
 }
 
@@ -86,6 +96,7 @@ const AdminFeatureItemHeader = <template>
             class="admin-feature-item__tab"
             data-tab-id={{tab.id}}
             @i18nLabel={{tab.name}}
+            @query={{tabQuery @item tab}}
             @route="adminFeatures.item.tab"
             @routeParam={{tab.id}}
           />

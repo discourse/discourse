@@ -73,6 +73,23 @@ acceptance(
         .includesText("coupon");
     });
 
+    test("the search follows to another action's tab", async function (assert) {
+      const tab = (id) => `.admin-feature-item__tab[data-tab-id='${id}'] a`;
+
+      await visit(`${TAB}/block`);
+      await fillIn(FILTER, "li");
+      await click(tab("censor"));
+
+      assert.strictEqual(currentURL(), `${TAB}/censor?filter=li`);
+      assert.dom(FILTER).hasValue("li");
+
+      await click(".admin-feature-tab .filter-input-clear-btn");
+      await click(tab("block"));
+
+      assert.strictEqual(currentURL(), `${TAB}/block`);
+      assert.dom(FILTER).hasNoValue();
+    });
+
     test("today's watched words URLs open the tabs with their filter", async function (assert) {
       await visit("/admin/customize/watched_words/action/block?filter=li");
 

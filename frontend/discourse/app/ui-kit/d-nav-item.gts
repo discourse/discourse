@@ -29,6 +29,9 @@ interface DNavItemSignature {
     /** The model of `@route`. It also decides whether the item is active. */
     routeParam?: string;
 
+    /** Query params of the `@route` link, for an item with a `@routeParam`. */
+    query?: Record<string, unknown>;
+
     /**
      * Whether the item is active: a boolean, or a space-separated list of the route
      * names it is active for. A `@path` item is active only when this is `true`.
@@ -129,6 +132,7 @@ export default class DNavItem extends Component<DNavItemSignature> {
         <LinkTo
           @current-when={{this.active}}
           @model={{@routeParam}}
+          @query={{@query}}
           @route={{@route}}
         >{{this.contents}}</LinkTo>
       {{else if @route}}

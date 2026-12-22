@@ -3,6 +3,7 @@ import {
   firstTab,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { clearedQueryParams } from "discourse/admin/lib/admin-ia-forms";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemIndexRoute extends DiscourseRoute {
@@ -18,7 +19,9 @@ export default class AdminFeaturesItemIndexRoute extends DiscourseRoute {
     if (opensElsewhere(item, tab) && tab.route) {
       this.router.replaceWith(tab.route, ...(tab.routeModels ?? []));
     } else {
-      this.router.replaceWith("adminFeatures.item.tab", tab.id);
+      this.router.replaceWith("adminFeatures.item.tab", tab.id, {
+        queryParams: clearedQueryParams(item, tab),
+      });
     }
   }
 }
