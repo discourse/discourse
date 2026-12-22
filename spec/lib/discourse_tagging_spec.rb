@@ -208,6 +208,35 @@ RSpec.describe DiscourseTagging do
         )
         expect(result).to eq(false)
       end
+
+      it "redacts hidden tag names when validating with a viewer guardian" do
+        hidden_tag = Fabricate(:tag, name: "hidden-one-per")
+        group =
+          Fabricate(
+            :tag_group,
+            permissions: {
+              "staff" => 1,
+            },
+            tags: [tag1, hidden_tag],
+            one_per_topic: true,
+          )
+        Fabricate(:tag_group, permissions: { "everyone" => 1 }, tags: [tag1])
+        cat = Fabricate(:category, allowed_tag_groups: [group.name])
+
+        result =
+          DiscourseTagging.validate_one_tag_from_group_per_topic(
+            nil,
+            topic,
+            cat,
+            [tag1, hidden_tag],
+            viewer: guardian,
+          )
+
+        expect(result).to eq(false)
+        expect(topic.errors[:base]).to contain_exactly(
+          I18n.t("tags.limited_to_one_tag_from_group_without_names"),
+        )
+      end
     end
   end
 
@@ -1987,6 +2016,17 @@ RSpec.describe DiscourseTagging do
       valid = DiscourseTagging.tag_topic_by_ids(topic, Guardian.new(admin), [])
       expect(valid).to eq(true)
       expect(topic.reload.tags).to be_empty
+    end
+
+    it "refuses hidden tag IDs without clearing existing tags" do
+      hidden_tag = Fabricate(:tag, name: "hidden-by-id")
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [hidden_tag])
+      topic.tags = [tag1]
+      topic.save!
+
+      valid = DiscourseTagging.tag_topic_by_ids(topic, guardian, [hidden_tag.id])
+      expect(valid).to eq(false)
+      expect(topic.reload.tags).to contain_exactly(tag1)
     end
   end
 
