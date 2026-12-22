@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import TagGroupsForm from "discourse/components/tag-groups-form";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -52,7 +53,11 @@ export default class AdminFeatureTagGroups extends Component {
   }
 
   async load() {
-    this.tagGroups = (await this.store.findAll("tagGroup")).content;
+    try {
+      this.tagGroups = (await this.store.findAll("tagGroup")).content;
+    } catch (error) {
+      popupAjaxError(error);
+    }
   }
 
   <template>

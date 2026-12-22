@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { click, fillIn, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminRecentChanges from "discourse/admin/components/admin-recent-changes";
 import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
@@ -45,6 +45,33 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     await click("[data-change-id='7'] .admin-recent-changes__revert");
 
     assert.strictEqual(reverted, "Old");
+  });
+
+  test("filters by a setting's name or key", async function (assert) {
+    stubSiteSettings([
+      { setting: "title", humanized_name: "Title" },
+      { setting: "min_post_length", humanized_name: "Minimum post length" },
+    ]);
+    pretender.get("/admin/logs/staff_action_logs.json", () =>
+      response({
+        staff_action_logs: [
+          change,
+          { ...change, id: 8, subject: "min_post_length" },
+        ],
+      })
+    );
+    const shownFor = async (term) => {
+      await fillIn(".admin-recent-changes .filter-input", term);
+      return findAll("[data-change-id]").map((row) => row.dataset.changeId);
+    };
+
+    await render(<template><AdminRecentChanges /></template>);
+
+    assert.deepEqual(await shownFor("minimum p"), ["8"], "by name");
+    assert.deepEqual(await shownFor("MIN_POST"), ["8"], "by key");
+    assert.deepEqual(await shownFor("nothing"), []);
+    assert.dom(".admin-recent-changes__empty").exists();
+    assert.deepEqual(await shownFor(""), ["7", "8"]);
   });
 
   test("can't revert a secret setting, whose values the log hides", async function (assert) {

@@ -7,11 +7,8 @@ const FILTERED = "[FILTERED]";
 // Spike: site setting changes from the staff action log, newest first. Each
 // names its setting as admins see it (`settingName`) and where it lives
 // (`settingPlace`, e.g. "Discussion › Posting"); the key stays `subject`.
-export async function loadSettingChanges({ subject, limit } = {}) {
+export async function loadSettingChanges({ limit } = {}) {
   const data = { action_name: "change_site_setting" };
-  if (subject) {
-    data.subject = subject;
-  }
   if (limit) {
     data.limit = limit;
   }

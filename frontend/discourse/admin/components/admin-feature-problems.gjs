@@ -6,6 +6,7 @@ import DashboardSiteAdvice from "discourse/admin/components/dashboard/site-advic
 import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
+import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Spike: Advanced › Problem checks › Problems lists what needs attention now
@@ -54,6 +55,12 @@ export default class AdminFeatureProblems extends Component {
           @onIgnore={{this.ignore}}
           @onRefresh={{this.load}}
           @problems={{this.problems}}
+        />
+      {{else if this.loadError}}
+        <DButton
+          class="btn-default btn-small admin-feature-problems__retry"
+          @action={{this.load}}
+          @label="admin.dashboard.refresh_problems"
         />
       {{else}}
         <AdminConfigAreaEmptyList
