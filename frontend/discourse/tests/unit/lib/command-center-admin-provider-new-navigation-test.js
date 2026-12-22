@@ -169,6 +169,17 @@ module(
       );
     });
 
+    test("on: a feature's own name finds it first", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+
+      for (const [name, id] of [
+        ["Search", "admin:feature:site/search"],
+        ["Backups", "admin:feature:advanced/backups"],
+      ]) {
+        assert.strictEqual((await search(this.owner, name))[0].id, id);
+      }
+    });
+
     async function todaysPages(owner) {
       const context = buildContext(owner);
       await preloadProviders(context);
