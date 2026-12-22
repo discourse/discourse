@@ -254,6 +254,9 @@
   - admin/edit-category-topic-template
 - [#48246](https://github.com/discourse/discourse/pull/48246)
   - composer-body
+- [#48267](https://github.com/discourse/discourse/pull/48267)
+  - anonymous-topic-footer-buttons
+  - topic-footer-buttons
 
 ## Plugins, themes and tools outside core
 
@@ -309,12 +312,18 @@
   - admin/value-list
 - [discourse/discourse-category-experts#244](https://github.com/discourse/discourse-category-experts/pull/244) ☑️
   - search-advanced-options
-- [discourse/discourse-global-communities#1469](https://github.com/discourse/discourse-global-communities/pull/1469) ✅
+- [discourse/discourse-global-communities#1469](https://github.com/discourse/discourse-global-communities/pull/1469) ☑️
   - search-advanced-options
 - [discourse/discourse-emach-theme#6](https://github.com/discourse/discourse-emach-theme/pull/6) ☑️
   - search-advanced-options
-- [discourse/discourse-group-tracker#121](https://github.com/discourse/discourse-group-tracker/pull/121) ✅
+- [discourse/discourse-group-tracker#121](https://github.com/discourse/discourse-group-tracker/pull/121) ☑️
   - composer-body
+- [discourse/discourse-needs-love#62](https://github.com/discourse/discourse-needs-love/pull/62)
+  - topic-footer-buttons
+- [discourse/discourse-code-review#281](https://github.com/discourse/discourse-code-review/pull/281)
+  - topic-footer-buttons
+- [discourse/discourse-topic-group-button-component#50](https://github.com/discourse/discourse-topic-group-button-component/pull/50)
+  - topic-footer-buttons
 
 ## Third-party repos
 
@@ -340,3 +349,7 @@
   - composer-body
 - [paviliondev/discourse-ratings#87](https://github.com/paviliondev/discourse-ratings/pull/87) ☑️
   - composer-body
+- [communiteq/discourse-private-replies#5](https://github.com/communiteq/discourse-private-replies/pull/5)
+  - topic-footer-buttons
+- [communiteq/discourse-tc-n8n-support-buttons#1](https://github.com/communiteq/discourse-tc-n8n-support-buttons/pull/1)
+  - topic-footer-buttons

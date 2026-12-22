@@ -14,8 +14,11 @@ path and resolver name stable.
 
 Inspect functions that receive the component instance. For example,
 `getTopicFooterButtons(this)` gives plugin callbacks the component as their receiver and
-implements legacy dependent keys with `context.get()`. This needs a plugin API change
-before the conversion. A plain arg callback can also depend on its receiver.
+implemented legacy dependent keys with `context.get()`. Settle what the receiver offers
+before converting: that conversion kept the commonly used members on a base class, made
+`get()`/`set()` deprecated forwards, and resolved the keys with `get(context, key)`. A
+getter over `this.args` is also a live read, so a callback that uses it after an `await` can
+see a changed or null value. A plain arg callback can also depend on its receiver.
 `this.args.done()` supplies the args object where `this.done()` supplied the component.
 Preserve the receiver when it is part of the contract.
 

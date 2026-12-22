@@ -23,9 +23,7 @@ REF = "origin/main"
 ROOTS = ["frontend/discourse", "plugins"]
 # Known not-a-batch-member cases; each needs its own PR or a decision first.
 BLOCKED = {
-    "frontend/discourse/app/components/anonymous-topic-footer-buttons.gjs": "passes `this` to getTopicFooterButtons, which calls context.get(); needs the plugin API reworked",
     "frontend/discourse/app/components/discourse-root.js": "root element owning event dispatch; glimmerified once and reverted (27408c7e14b)",
-    "frontend/discourse/app/components/topic-footer-buttons.gjs": "passes `this` to getTopicFooterButtons/getTopicFooterDropdowns, which call context.get(); needs the plugin API reworked (as anonymous-topic-footer-buttons)",
     "frontend/discourse/app/components/avatar-uploader.gjs": "writes uploadedAvatarId/uploadedAvatarTemplate back into callers, three external plugins included; needs @done(upload) and coordinated external updates",
     "frontend/discourse/app/components/second-factor-form.gjs": "secondFactorMethod/Token flow back through four callers, one via LoginModal -> LocalLoginForm; needs callbacks threaded through",
     "plugins/styleguide/assets/javascripts/discourse/components/styleguide-markdown.js": "cooks its own rendered block via innerHTML; needs a markdown arg instead",
