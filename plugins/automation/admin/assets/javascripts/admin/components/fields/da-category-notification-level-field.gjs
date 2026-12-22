@@ -13,6 +13,7 @@ export default class CategoryNotificationLevelField extends BaseField {
           <CategoryNotificationsTracking
             @levelId={{@field.metadata.value}}
             @onChange={{this.mutValue}}
+            @texts={{hash ariaLabel=@label}}
           />
 
           <DAFieldDescription @description={{@description}} />
