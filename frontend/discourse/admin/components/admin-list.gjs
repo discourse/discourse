@@ -1,5 +1,6 @@
 import { get } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
+import getURL from "discourse/lib/get-url";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -37,7 +38,11 @@ const OverviewCell = <template>
 
 const Badge = <template>
   {{#if @href}}
-    <a class="d-table-badge admin-list__badge" href={{@href}} ...attributes>
+    <a
+      class="d-table-badge admin-list__badge"
+      href={{getURL @href}}
+      ...attributes
+    >
       <span class="d-table-badge__content">{{yield}}</span>
     </a>
   {{else}}

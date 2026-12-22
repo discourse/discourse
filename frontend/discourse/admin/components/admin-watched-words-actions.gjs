@@ -6,6 +6,7 @@ import WatchedWordUploader from "discourse/admin/components/watched-word-uploade
 import { ajax } from "discourse/lib/ajax";
 import downloadBlob from "discourse/lib/download-blob";
 import { attachmentDownloadStrategy } from "discourse/lib/download-strategy";
+import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
 // A watched word action's page actions: download, upload, test and clear
@@ -15,7 +16,9 @@ export default class AdminWatchedWordsActions extends Component {
   @service modal;
 
   get downloadLink() {
-    return `/admin/customize/watched_words/action/${this.args.actionKey}/download`;
+    return getURL(
+      `/admin/customize/watched_words/action/${this.args.actionKey}/download`
+    );
   }
 
   get downloadAction() {

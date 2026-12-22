@@ -1,12 +1,14 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminList from "discourse/admin/components/admin-list";
+import { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 module("Integration | Component | AdminList", function (hooks) {
   setupRenderingTest(hooks);
 
   test("renders a row of cells per item", async function (assert) {
+    setPrefix("/forum");
     const items = [
       { name: "staff", about: "Staff members", count: 3 },
       { name: "mods", count: 1 },
@@ -51,7 +53,9 @@ module("Integration | Component | AdminList", function (hooks) {
       .dom(".admin-list__row[data-item-id='mods'] .admin-list__about")
       .doesNotExist();
 
-    assert.dom(`${staff} a.admin-list__badge`).hasAttribute("href", "/filter");
+    assert
+      .dom(`${staff} a.admin-list__badge`)
+      .hasAttribute("href", "/forum/filter");
     assert.dom(`${staff} span.admin-list__badge`).hasText("Plain");
     assert.dom(`${staff} .--detail .d-table__mobile-label`).hasText("Count");
     assert.dom(`${staff} .--detail`).hasText(/3/);

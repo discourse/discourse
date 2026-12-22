@@ -6,6 +6,7 @@ import {
   findAdminIaItem,
   tabSettings,
 } from "discourse/admin/lib/admin-ia-registry";
+import { setPrefix } from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -301,6 +302,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("a tab whose page is elsewhere, opened directly, links to it", async function (assert) {
+    setPrefix("/forum");
     const tab = { id: "reports", name: "Reports", href: "/admin/reports" };
 
     await render(
@@ -309,10 +311,11 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert
       .dom(".admin-feature-tab__page")
-      .hasAttribute("href", "/admin/reports");
+      .hasAttribute("href", "/forum/admin/reports");
   });
 
   test("Setup wizard's tab opens the wizard from a card", async function (assert) {
+    setPrefix("/forum");
     const item = { id: "setup-wizard" };
     const tab = {
       id: "setup-wizard",
@@ -331,7 +334,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-feature-link-card a").hasAttribute("href", "/wizard");
+    assert
+      .dom(".admin-feature-link-card a")
+      .hasAttribute("href", "/forum/wizard");
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
