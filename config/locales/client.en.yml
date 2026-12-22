@@ -3644,6 +3644,7 @@ en:
       symbols: Symbols
       flags: Flags
       recent: Recently used
+      skin_tone: Skin tone
       default_tone: No skin tone
       light_tone: Light skin tone
       medium_light_tone: Medium light skin tone
@@ -3854,6 +3855,7 @@ en:
       translations:
         title: "Translating post"
         select: "Select translation"
+        language: "Translation language"
         save: "Save translation"
         original_content: "Original post"
         translation_preview: "Translation preview"
