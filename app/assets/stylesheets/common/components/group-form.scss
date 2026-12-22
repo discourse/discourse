@@ -18,20 +18,6 @@
     font-size: var(--font-down-1);
   }
 
-  // FormKit draws its own checkbox but leaves radios at the browser's size,
-  // so radios are sized here to sit level with the checkboxes.
-  .form-kit__control-radio {
-    width: 1.25em;
-    height: 1.25em;
-    margin: 0;
-  }
-
-  .form-kit__control-radio-label {
-    align-items: center;
-    gap: 0.75em;
-    font-size: inherit;
-  }
-
   // Unboxed options need more room under the title than a bordered input does.
   &__join-options {
     margin-block-start: var(--space-2);
