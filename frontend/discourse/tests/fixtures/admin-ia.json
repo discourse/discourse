@@ -2217,7 +2217,6 @@
             {
               "id": "access",
               "settings": [
-                "mcp_oauth_dynamic_client_registration",
                 "mcp_access_token_lifetime_minutes",
                 "mcp_global_rate_limit_per_minute"
               ]
