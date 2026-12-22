@@ -60,6 +60,8 @@ parser =
 
     opts.on("--seed SEED", "The seed for the random order") { |s| seed = s.to_i }
 
+    opts.on("--use-runtime-info", "Accepted for compatibility. Workers use the shared queue.")
+
     opts.on("--ordered", "Run files in the supplied order in one worker.") { ordered = true }
 
     opts.on("--enable-system-tests", "Run the system tests (defaults false)") do
@@ -74,11 +76,6 @@ parser =
 
 begin
   parser.parse!(ARGV)
-rescue OptionParser::InvalidOption => error
-  if error.args.include?("--use-runtime-info")
-    abort "Remove --use-runtime-info. turbo_rspec now schedules files from a shared queue."
-  end
-  abort error.message
 rescue OptionParser::ParseError, ArgumentError => error
   abort error.message
 end

@@ -40,13 +40,8 @@ module PageObjects
           cm_content.text
         end
 
-        def dismiss_autocomplete
-          cm_content.send_keys(:escape)
-          self
-        end
-
         def clear_editor
-          cm_content.send_keys(:escape, [:control, "a"], :backspace)
+          cm_content.send_keys([:control, "a"], :backspace)
           self
         end
 

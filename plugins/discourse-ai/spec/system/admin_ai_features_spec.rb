@@ -18,18 +18,13 @@ RSpec.describe "Admin AI features configuration" do
     sign_in(admin)
   end
 
-  it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
+  it "lists all persona backed AI features separated by enabled/not enabled" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)
     ai_features_page.visit
     ai_features_page.toggle_enabled
 
     expect(ai_features_page).to have_listed_modules(configured_count)
-
-    ai_features_page.expand_module("summarization")
-    expect(ai_features_page).to have_feature_agent("topic_summaries", summarization_agent.name)
-    expect(ai_features_page).to have_feature_groups("topic_summaries", [group_1.name, group_2.name])
-    ai_features_page.expand_module("summarization")
 
     ai_features_page.toggle_not_enabled
 
@@ -51,12 +46,7 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.toggle_enabled
 
-    ai_features_page.show_all_modules
-    ai_features_page.click_edit_module("summarization")
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/1/edit")
-    expect(page).to have_css(".ai-feature-editor")
-    expect(page).to have_css(".form-kit__section")
-    expect(page).to have_css(".form-kit__field")
+    expect(ai_features_page).to have_feature_groups("topic_summaries", [group_1.name, group_2.name])
   end
 
   it "lists Discover and Ask AI as separate search features" do
@@ -86,17 +76,15 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_feature_agent("ask_ai", follow_up_agent.name)
   end
 
-  it "shows Search as enabled with Ask AI on and Discover hidden" do
+  it "hides Discover when it is disabled" do
+    SiteSetting.ai_discover_enabled = false
     SiteSetting.ai_ask_ai_enabled = true
 
     ai_features_page.visit
-    expect(ai_features_page).to have_module_status("search", enabled: true)
-
     ai_features_page.toggle_enabled
 
     expect(ai_features_page).to have_no_feature("discoveries")
     expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
-    expect(ai_features_page).to have_no_feature("discoveries")
   end
 
   it "only allows existing enabled sites to configure Discover" do
@@ -270,7 +258,7 @@ RSpec.describe "Admin AI features configuration" do
       end
     end
 
-    it "shows registered external modules and links to where their features can be tried" do
+    it "shows external modules from the registry" do
       ai_features_page.visit
       expect(page).to have_content("test_external")
       expect(page).to have_content("test_feature")

@@ -49,11 +49,7 @@ module Chat
             type: "channel",
             channel_id: chat_channel.id,
             thread_id: chat_message.thread_id,
-            message:
-              Chat::MessageSerializer.new(
-                chat_message,
-                { scope: anonymous_guardian, root: false },
-              ).as_json,
+            message: serialize_message_for_unread_tracking(chat_message),
           },
           permissions(chat_channel),
         )

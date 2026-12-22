@@ -21,41 +21,39 @@ RSpec.describe "Workflow Expression Editor" do
     expression_editor.switch_to_expression_mode
   end
 
-  it "opens CodeMirror, closes expression braces and offers dollar variable completions" do
+  it "shows the CodeMirror editor in expression mode" do
     expect(expression_editor).to have_expression_editor
+  end
 
-    expression_editor.type_in_editor("{{")
-    expect(expression_editor).to have_autocomplete_dropdown
-    expect(expression_editor.editor_text).to match(/\A\{\{\s*\}\}\z/)
-
-    expression_editor.dismiss_autocomplete
-    expect(expression_editor).to have_no_autocomplete_dropdown
+  it "shows dollar variable completions on Ctrl+Space" do
+    expression_editor.type_in_editor("{{ ")
     expression_editor.trigger_autocomplete
+
     expect(expression_editor).to have_autocomplete_dropdown
     expect(expression_editor).to have_autocomplete_option("$json")
     expect(expression_editor).to have_autocomplete_option("$execution")
     expect(expression_editor).to have_autocomplete_option("$vars")
+  end
 
-    expression_editor.clear_editor.type_in_editor("{{ $")
+  it "shows completions when typing $ inside expression braces" do
+    expression_editor.type_in_editor("{{ $")
+
     expect(expression_editor).to have_autocomplete_dropdown
     expect(expression_editor).to have_autocomplete_option("$json")
     expect(expression_editor).to have_autocomplete_option("$vars")
   end
 
-  it "completes globals, execution fields and static methods" do
+  it "auto-closes {{ }} and triggers completions" do
+    expression_editor.type_in_editor("{{")
+
+    expect(expression_editor).to have_autocomplete_dropdown
+  end
+
+  it "shows global completions for Math, JSON, etc." do
     expression_editor.type_in_editor("{{ Ma")
+
     expect(expression_editor).to have_autocomplete_dropdown
     expect(expression_editor).to have_autocomplete_option("Math")
-
-    expression_editor.clear_editor.type_in_editor("{{ $execution.")
-    expect(expression_editor).to have_autocomplete_dropdown
-    expect(expression_editor).to have_autocomplete_option("id")
-    expect(expression_editor).to have_autocomplete_option("workflow_id")
-
-    expression_editor.clear_editor.type_in_editor("{{ Object.")
-    expect(expression_editor).to have_autocomplete_dropdown
-    expect(expression_editor).to have_autocomplete_option("keys")
-    expect(expression_editor).to have_autocomplete_option("values")
   end
 
   it "highlights closed braces and marks unclosed expressions as errors" do

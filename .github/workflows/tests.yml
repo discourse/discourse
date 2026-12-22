@@ -452,6 +452,7 @@ jobs:
           path: |
             tmp/capybara/*.png
             tmp/capybara/*.zip
+            tmp/capybara/*-trace.json
             tmp/capybara/*.webm
 
       - name: Check for flaky tests report

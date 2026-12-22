@@ -281,7 +281,6 @@ RSpec.describe "Channel - Info - Settings page" do
 
     it "can disable channel-wide mentions and enable threading" do
       chat_page.visit_channel_settings(channel_1)
-      form = channel_settings_page.channel_form
 
       expect {
         PageObjects::Components::DToggleSwitch.new(
@@ -295,8 +294,7 @@ RSpec.describe "Channel - Info - Settings page" do
       expect(toasts).to have_no_message
 
       expect {
-        form.field("threading_enabled").toggle
-        form.submit
+        PageObjects::Components::DToggleSwitch.new(".c-channel-settings__threading-switch").toggle
 
         expect(toasts).to have_success(I18n.t("js.saved"))
       }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
@@ -311,16 +309,6 @@ RSpec.describe "Channel - Info - Settings page" do
 
         expect(page).to have_content(I18n.t("js.chat.channel_status.closed_header"))
       }.to change { channel_1.reload.status }.from("open").to("closed")
-    end
-
-    it "can enable threading" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect {
-        PageObjects::Components::DToggleSwitch.new(".c-channel-settings__threading-switch").toggle
-
-        expect(toasts).to have_success(I18n.t("js.saved"))
-      }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
     end
 
     it "can delete channel" do

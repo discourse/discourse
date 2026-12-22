@@ -9,6 +9,12 @@ describe "Admin House Ad" do
   let(:toasts) { PageObjects::Components::Toasts.new }
 
   context "when plugin is enabled" do
+    fab!(:category) { Fabricate(:category, name: "OpenPanel") }
+    fab!(:another_category) { Fabricate(:category, name: "Security summary") }
+    fab!(:sidebar_link) do
+      Fabricate(:category_sidebar_section_link, user: admin, linkable: category)
+    end
+
     before do
       enable_current_plugin
       sign_in(admin)

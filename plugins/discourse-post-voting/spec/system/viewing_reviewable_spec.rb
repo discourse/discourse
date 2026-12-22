@@ -25,9 +25,6 @@ describe "Viewing reviewable post voting comment" do
       bundle_index: 1,
     )
     expect(review_page).to have_reviewable_with_approved_status(reviewable)
-
-    review_page.visit_reviewable(reviewable)
-    expect(page).not_to have_text(comment.raw)
   end
 
   it "allows to agree with the flag and delete the comment" do
@@ -40,6 +37,9 @@ describe "Viewing reviewable post voting comment" do
       bundle_index: 1,
     )
     expect(review_page).to have_reviewable_with_approved_status(reviewable)
+
+    review_page.visit_reviewable(reviewable)
+    expect(page).not_to have_text(comment.raw)
   end
 
   context "when the comment is already deleted" do

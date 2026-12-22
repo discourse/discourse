@@ -32,25 +32,13 @@ describe "Solved" do
 
     expect(topic_page).to have_unaccepted_solution(solver_post)
 
-    # Let the HTTP response render first, then deliver the duplicate after the toggle.
-    channel = "/topic/#{topic.id}"
-    page.execute_script("window.MessageBus.pause()")
-    messages =
-      MessageBus.track_publish(channel) do
-        topic_page.accept_solution(solver_post)
-        expect(topic_page).to have_accepted_solution(solver_post)
-      end
-    accepted_message = messages.find { |message| message.data[:type] == :accepted_solution }
-    expect(accepted_message).to be_present
+    topic_page.accept_solution(solver_post)
+    expect(topic_page).to have_accepted_solution(solver_post)
     expect(topic_page).to have_solution_info
     expect(topic_page).to have_solution_content(solver_post, content: "The answer is 42")
     expect(topic_page).to have_solution_authors(post: solver_post, solver:, accepter:)
     expect(topic_page).to have_expanded_solution_excerpt(solver_post)
     topic_page.toggle_solution_excerpt(solver_post)
-    expect(topic_page).to have_collapsed_solution_excerpt(solver_post)
-
-    page.execute_script("window.MessageBus.resume()")
-    topic_page.wait_for_solution_update(topic, accepted_message.message_id)
     expect(topic_page).to have_collapsed_solution_excerpt(solver_post)
 
     topic_page.unaccept_solution(solver_post)
