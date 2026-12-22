@@ -1,4 +1,4 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import CommandCenter from "discourse/static/command-center/components/command-center";
@@ -52,6 +52,32 @@ module("Integration | Component | admin feature actions", function (hooks) {
 
     await click(".dialog-footer .btn-danger");
     assert.verifySteps(["chat_enabled=false"]);
+  });
+
+  test("enter opens the page a name finds, and only switches it when asked to", async function (assert) {
+    pretender.get("/admin/search/all.json", () =>
+      response({
+        upcoming_changes: [
+          { setting: "chat_threads", humanized_name: "Chat threads" },
+        ],
+      })
+    );
+    await render(<template><CommandCenter @initialScope="admin" /></template>);
+    const first = async (query) => {
+      await fillIn(".command-center__input", query);
+      assert.dom(toggle).exists();
+      return find("[data-command-id]").dataset.commandId;
+    };
+
+    assert.strictEqual(await first("chat"), "admin:feature:spaces/chat");
+    assert.true(
+      (await first("cha")).startsWith("admin:"),
+      "a page or a change, not the switch"
+    );
+    assert.strictEqual(
+      await first("turn off chat"),
+      "admin-feature-toggle:chat_enabled"
+    );
   });
 
   test("lists features for a query it opens with, once their index loads", async function (assert) {

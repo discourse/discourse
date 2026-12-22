@@ -196,10 +196,14 @@ export const adminNavProvider = {
       ?.trim()
       .replace(/^[#@>]\s*/, "")
       .toLowerCase();
-    // A part's heading finds its page before the features under it
-    const isHeading = (heading) => heading?.toLowerCase() === term;
+    const isTerm = (name) => name?.toLowerCase() === term;
+    // In the admin, a page's exact name finds it first. A part's heading finds
+    // its page before the features under it.
+    const inAdmin = context.isAdmin || context.scope === "admin";
     return pages.map((page) =>
-      page.headings?.some(isHeading) ? { ...page, prioritized: true } : page
+      page.headings?.some(isTerm) || (inAdmin && isTerm(page.name))
+        ? { ...page, prioritized: true }
+        : page
     );
   },
 };

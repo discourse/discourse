@@ -36,6 +36,7 @@ const MAX_RECENT_ITEMS = 8;
 const MAX_SYNC_RESULTS = 30;
 const MAX_PLUGIN_GROUP_ITEMS = 4;
 const MAX_PRIORITIZED_GROUP_ITEMS = 6;
+const OFFER_PENALTY = 300;
 const VALID_PREFIX_TYPES = new Set([
   "icon",
   "emoji",
@@ -306,6 +307,12 @@ function frecencyBonus(itemId, counts) {
   }
 
   return Math.min(15, (entry.count || 0) * 2 + recencyBoost);
+}
+
+// What an item's own flags add to its match. An offer, like "Turn on Chat" for
+// "chat", stays below what the query names: enter runs the first item.
+function flagBonus(item) {
+  return (item.prioritized ? 20 : 0) - (item.isOffer ? OFFER_PENALTY : 0);
 }
 
 function matchesScope(item, scope) {
@@ -688,7 +695,7 @@ export function getSyncItems({
       frecencyBonus(item.id, store.counts) +
       (item.group === "contextual" || item.group === "composer" ? 20 : 0) +
       (effectiveContext.isAdmin && item.group === "admin" ? 10 : 0) +
-      (item.prioritized ? 20 : 0) +
+      flagBonus(item) +
       (item.primaryNav ? 15 : 0);
 
     scored.push({
@@ -745,7 +752,7 @@ function formatAsyncProviderItems(
         score:
           (match?.score || 100) +
           frecencyBonus(item.id, store.counts) +
-          (item.prioritized ? 20 : 0),
+          flagBonus(item),
         matchTier: match ? effectiveMatchTier(item, match.matchTier) : 0,
         labelSegments: match
           ? highlightSegments(item.label, match.labelRanges)
@@ -806,9 +813,7 @@ export function filterStaleAsyncItems(
     filtered.push({
       ...item,
       score:
-        match.score +
-        frecencyBonus(item.id, store.counts) +
-        (item.prioritized ? 20 : 0),
+        match.score + frecencyBonus(item.id, store.counts) + flagBonus(item),
       matchTier: effectiveMatchTier(item, match.matchTier),
       labelSegments: highlightSegments(item.label, match.labelRanges),
     });
