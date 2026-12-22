@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
+import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -31,6 +32,62 @@ module("Integration | Component | AdminFeatureWhatsNew", function (hooks) {
 
     await click(".d-page-subheader .btn-primary");
     assert.verifySteps(["force_refresh=false", "force_refresh=true"]);
+  });
+
+  test("lists features the same way with or without a screenshot", async function (assert) {
+    pretender.get("/admin/whats-new.json", () =>
+      response({
+        new_features: [
+          {
+            id: 1,
+            emoji: "🎨",
+            title: "New color palettes",
+            description: "Accessible **palettes**.",
+            link: "https://meta.discourse.org/t/1",
+            screenshot_url: "/images/avatar.png",
+            // the 1st in UTC, still the 31st west of it
+            released_at: "2021-02-01T00:00:00.000Z",
+          },
+          {
+            id: 2,
+            emoji: "🐢",
+            title: "Slow mode",
+            description: "Slower.",
+            released_at: "2021-01-18T00:00:00.000Z",
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template><AdminFeatureWhatsNew /><ModalContainer /></template>
+    );
+
+    assert
+      .dom("[data-new-features-group='February 2021'] #new-color-palettes")
+      .exists("groups by the month it was released in, in UTC");
+    assert
+      .dom("#new-color-palettes .admin-new-feature-details__date")
+      .hasText("Feb 1, 2021");
+    assert.dom("#new-color-palettes h3").hasText("🎨 New color palettes");
+    assert.dom("#slow-mode h3").hasText("🐢 Slow mode");
+    assert.dom("#slow-mode button").doesNotExist();
+    assert.dom("#slow-mode .admin-new-feature-item__learn-more").doesNotExist();
+
+    await click("#new-color-palettes .admin-new-feature-item__screenshot");
+
+    assert
+      .dom(".admin-new-feature-modal .d-modal__title-text")
+      .hasText("New color palettes");
+    assert
+      .dom(".admin-new-feature-modal__screenshot")
+      .hasAttribute("src", "/images/avatar.png");
+    assert
+      .dom(".admin-new-feature-modal .admin-new-feature-details__description")
+      .hasText("Accessible palettes.");
+    assert
+      .dom(".admin-new-feature-modal .admin-new-feature-item__learn-more")
+      .hasAttribute("href", "https://meta.discourse.org/t/1");
   });
 
   test("leads with the installed version, which Updates owns", async function (assert) {

@@ -37,93 +37,144 @@
     font-size: var(--font-up-1);
     margin-bottom: 1em;
   }
-
-  .admin-new-feature-item__learn-more {
-    display: inline-block;
-  }
 }
 
 .admin-new-features {
   &__group {
-    margin-bottom: 1em;
+    margin-top: var(--space-6);
+  }
+
+  &__month {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-up-1);
+  }
+
+  &__table {
+    margin-bottom: 0;
   }
 }
 
-.admin-new-feature-item__body {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 1em;
-
-  .d-toggle-switch {
-    margin-left: 1em;
-    align-items: flex-start;
-  }
-
-  p {
-    margin-top: 0;
-  }
-}
-
-.admin-new-feature-item__screenshot {
-  margin-bottom: 1em;
-  max-width: 100%;
-}
-
-.admin-new-feature-item__tooltip-header {
-  font-weight: bold;
-}
-
-.admin-new-feature-item__tooltip-content {
-  margin-top: 0.5em;
-}
-
+// Rows like Upcoming changes', about as tall with a screenshot as without.
 .admin-new-feature-item {
-  display: flex;
-  align-items: flex-start;
-  border-bottom: 1px solid var(--content-border-color);
   transition: background-color 0.5s ease;
 
   &.--highlighted {
     background-color: var(--highlight-low);
   }
 
-  &:not(:first-child) {
-    margin-top: var(--space-4);
+  .d-table__cell {
+    vertical-align: top;
+    padding: var(--space-4) var(--space-3);
   }
 
-  &:last-child {
-    border-bottom: none;
+  .d-table__cell.--overview .d-table__overview-name {
+    max-width: none;
+    margin: 0;
+    font-size: var(--font-0);
   }
 
-  &__new-feature-emoji {
-    font-size: 1.2em;
-    padding-left: 0;
-    padding-right: 0.5em;
+  .admin-new-feature-item__screenshot-cell {
+    width: 12.5rem;
   }
 
-  &__content {
+  &__screenshot {
+    display: block;
     width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+    cursor: zoom-in;
+
+    &:hover {
+      border-color: var(--tertiary);
+    }
+
+    // The top of the picture, whatever its shape
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: top;
+    }
   }
 
-  &__header {
+  @include viewport.until(md) {
     display: flex;
-    align-items: baseline;
-    font-weight: bold;
-    margin-bottom: 0.5em;
+
+    .d-table__cell {
+      border-top: 0;
+      padding: var(--space-3);
+    }
+
+    .d-table__cell.--overview {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .admin-new-feature-item__screenshot-cell {
+      flex: none;
+      width: 7rem;
+      padding-left: 0;
+
+      &:not(:has(button)) {
+        display: none;
+      }
+    }
   }
+}
 
-  &__new-feature-version {
-    margin-left: auto;
-    color: var(--primary-low-mid);
+.admin-new-feature-details {
+  font-size: var(--font-down-1);
 
-    @include viewport.until(sm) {
-      font-size: var(--font-down-1);
+  &__description {
+    max-width: 50rem;
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: var(--space-2);
     }
   }
 
-  @include viewport.until(sm) {
-    h3 {
-      margin-right: 0.5em;
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-1);
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
     }
+  }
+
+  &__date {
+    color: var(--primary-medium);
+  }
+}
+
+.admin-new-feature-modal {
+  @include viewport.from(sm) {
+    --modal-max-width: min(60rem, 90vw);
+  }
+
+  // Leaves room for the details under it
+  &__screenshot {
+    display: block;
+    max-width: 100%;
+    max-height: 55vh;
+    margin: 0 auto var(--space-4);
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+  }
+
+  .admin-new-feature-details {
+    font-size: var(--font-0);
   }
 }
