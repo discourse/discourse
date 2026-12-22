@@ -84,9 +84,9 @@ export default class LiveCaptionOverlay extends Component {
   get loadingLabel() {
     const percent = this.liveWebrtc.subtitlesProgress;
     if (percent !== null) {
-      return i18n("live.subtitles.downloading", { percent });
+      return i18n("live.caption_settings.downloading", { percent });
     }
-    return i18n("live.subtitles.loading");
+    return i18n("live.caption_settings.loading");
   }
 
   #findFullscreenHost() {
