@@ -102,6 +102,27 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(unplaced).to eq([])
   end
 
+  # One place to turn a feature on and off: the switch in its header. A plugin
+  # behind an upcoming change (a hidden setting) is turned on there instead,
+  # and AI spans many features, so its Overview says how to turn it on.
+  it "gives a plugin's feature the switch of the plugin's setting" do
+    without_switch =
+      plugins.filter_map do |plugin|
+        name, declared = plugin.values_at(:name, :declared)
+        next if name == "discourse-ai"
+        own = (declared[:features] || []).select { _1.dig(:item, :plugin) == name }
+        enabling = plugin[:source][/^enabled_site_setting :(\w+)/, 1]
+        setting = settings_in(File.join(plugin[:dir], "config/settings.yml")).to_h[enabling]
+        next if own.empty? || !setting || setting["hidden"]
+
+        switches =
+          own.flat_map { |feature| [feature[:item], *feature[:tabs]].pluck(:toggle_setting) }
+        name if !switches.include?(enabling)
+      end
+
+    expect(without_switch).to eq([])
+  end
+
   # Tabs show their settings in place (`admin_tab` in settings.yml) or open an
   # admin page by its route, so the feature's breadcrumbs and sidebar follow.
   it "has no tab that links to an admin page by URL" do

@@ -5,6 +5,7 @@ module Live
   # days of sessions (the numbers the Reports tab breaks down).
   class AdminSummary < ::AdminFeatureSummaries::Base
     TAB_URL = "/admin/features/live"
+    ENABLE_URL = "/admin/features/updates/upcoming-changes?changeNamesFilter=live_enabled"
 
     def as_json(*)
       sessions = Live::Session.where("joined_at >= ?", 7.days.ago)
@@ -19,6 +20,9 @@ module Live
               { state: "off", label: t("live.status.off") }
             end
           ),
+        checklist: [
+          { label: t("live.steps.enable"), complete: SiteSetting.live_enabled, url: ENABLE_URL },
+        ],
         numbers: [
           {
             heading: t("live.last_7_days"),

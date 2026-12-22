@@ -9,5 +9,6 @@ features:
     id: presence
     icon: signal
     plugin: discourse-presence
+    toggle_setting: presence_enabled
   tabs:
   - id: settings

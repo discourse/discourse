@@ -22,9 +22,15 @@ RSpec.describe "Live's Overview" do
     )
   end
 
-  it "says when Live is off" do
+  it "says when Live is off and where to turn it on" do
     SiteSetting.live_enabled = false
 
     expect(summary["status"]["state"]).to eq("off")
+    expect(summary["checklist"]).to contain_exactly(
+      include(
+        "complete" => false,
+        "url" => "/admin/features/updates/upcoming-changes?changeNamesFilter=live_enabled",
+      ),
+    )
   end
 end

@@ -9,5 +9,6 @@ features:
     id: documentation
     icon: book
     plugin: documentation
+    toggle_setting: documentation_enabled
   tabs:
   - id: settings
