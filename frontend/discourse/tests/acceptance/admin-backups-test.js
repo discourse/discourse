@@ -123,6 +123,26 @@ acceptance("Admin - Backups", function (needs) {
     assert.verifySteps(["site_archived=false"]);
   });
 
+  // parity: backups.read-only.refused
+  test("a refused read-only or archive switch says why and stays off", async function (assert) {
+    const refuse = () => response(422, { errors: ["Not now"] });
+    pretender.put("/admin/backups/readonly", refuse);
+    pretender.put("/admin/site_settings/site_archived", refuse);
+    await visit("/admin/backups");
+
+    for (const [name, key] of [
+      ["read-only", "read_only"],
+      ["site-archived", "site_archived"],
+    ]) {
+      const button = `.admin-backups__toggle-${name}`;
+      await click(button);
+      await click(".dialog-footer .btn-primary");
+      assert.dom(".dialog-body").includesText("Not now");
+      await click(".dialog-footer .btn-primary");
+      assert.dom(button).hasText(i18n(`admin.backups.${key}.enable.label`));
+    }
+  });
+
   // parity: backups.download.email
   test("downloading sends a link by email, or says why it can't", async function (assert) {
     pretender.put("/admin/backups/backup.tar.gz", () => response({}));
