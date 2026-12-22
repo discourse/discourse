@@ -10,6 +10,7 @@ import {
   addAdminFeature,
   translationShortcut,
 } from "discourse/tests/helpers/admin-ia-helpers";
+import I18n from "discourse-i18n";
 
 module("Unit | Lib | admin IA i18n", function (hooks) {
   setupTest(hooks);
@@ -25,6 +26,41 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
     assert.strictEqual(item.name, "About your site");
     assert.true(item.description.length > 0);
     assert.strictEqual(item.tabs[0].name, "Site admin");
+  });
+
+  test("strings the site's language lacks are in English", function (assert) {
+    const { locale, translations } = I18n;
+    I18n.locale = "fr";
+    I18n.translations = {
+      ...translations,
+      fr: {
+        js: {
+          admin: {
+            new_navigation: {
+              registry: { items: { about_your_site: { name: "À propos" } } },
+            },
+          },
+        },
+      },
+    };
+
+    try {
+      const item = localizeAdminIaItem({
+        id: "about-your-site",
+        tabs: [{ id: "site-admin" }],
+      });
+
+      assert.strictEqual(
+        localizeAdminIaSection({ id: "site" }).name,
+        "Site details"
+      );
+      assert.strictEqual(item.name, "À propos");
+      assert.true(item.description.length > 0);
+      assert.strictEqual(item.tabs[0].name, "Site admin");
+    } finally {
+      I18n.locale = locale;
+      I18n.translations = translations;
+    }
   });
 
   test("strings a plugin passes win", function (assert) {
