@@ -50,3 +50,8 @@ export function featureBreadcrumbs(section, item, user) {
 export function tabNameInFeature(item, tab) {
   return item.tabs.length > 1 && tab.name !== item.name ? tab.name : null;
 }
+
+// A page title's parts for a tab: its name, then its feature's.
+export function titleInFeature({ item, tab }) {
+  return [tabNameInFeature(item, tab), item.name].filter(Boolean);
+}

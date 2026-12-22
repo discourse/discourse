@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
-import { tabNameInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
+import { titleInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
@@ -110,13 +110,12 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   // A page under a feature's tab (a webhook, a permalink) that has no title of
-  // its own is named by the tab.
+  // its own is named by the tab. A page named like its tab is named once.
   @action
   _collectTitleTokens(tokens) {
-    const { item, tab } = (!tokens.length && currentFeatureTrail(this)) || {};
-    if (tab) {
-      tokens.push(...[tabNameInFeature(item, tab), item.name].filter(Boolean));
-    }
+    const trail = !tokens.length && currentFeatureTrail(this);
+    const names = new Set(trail ? titleInFeature(trail) : tokens);
+    tokens.splice(0, tokens.length, ...names);
     return super._collectTitleTokens(tokens);
   }
 }

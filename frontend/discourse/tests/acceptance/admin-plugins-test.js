@@ -114,6 +114,7 @@ acceptance("Admin - Plugins", function (needs) {
       .exists();
 
     await visit("/admin/plugins/some-test-plugin/settings");
+    assert.true(document.title.includes(" - Plugins - Admin - "));
     assert
       .dom('[data-setting="test_plugin_text"] .form-kit.--horizontal')
       .exists();
@@ -162,6 +163,10 @@ acceptance("Admin - Plugins - new navigation (spike)", function (needs) {
     await visit("/admin/plugins/chat/settings");
 
     assert.dom(".admin-feature-item[data-feature-id='chat']").exists();
+    assert.true(
+      document.title.startsWith("Settings - Chat - Admin - "),
+      document.title
+    );
     assert.dom('[data-setting="chat_enabled"]').exists();
     assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
   });
