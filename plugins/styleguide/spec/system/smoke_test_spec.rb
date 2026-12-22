@@ -121,6 +121,7 @@ RSpec.describe "Styleguide Smoke Test" do
         title: "Roving focus",
         body: ".roving-demo__toolbar[role='toolbar'] button",
       },
+      { href: "/molecules/select", title: "Select", body: ".select-examples__control .d-select" },
       {
         href: "/molecules/signup-cta",
         title: "Signup CTA",
