@@ -330,10 +330,10 @@ class PostCreator
         reply: post.reply_to_post_number.present?,
         post_type: post.post_type,
         post: true,
-        require_live_topic: !post.small_action?,
+        require_live_topic: post.require_live_topic_for_creation,
       )
 
-    if post.post_number.nil?
+    if post.require_live_topic_for_creation && post.post_number.nil?
       post.errors.add(:base, I18n.t(:topic_not_found))
       throw :abort
     end
@@ -648,6 +648,7 @@ class PostCreator
   def save_post
     @post.disable_rate_limits! if skip_validations? || @opts[:skip_rate_limits]
     @post.skip_validation = skip_validations?
+    @post.require_live_topic_for_creation = !new_topic? && !@post.small_action?
     saved = @post.save
     rollback_from_errors!(@post) unless saved
   end
