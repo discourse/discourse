@@ -159,6 +159,35 @@ RSpec.describe UserUpdater do
       ).to eq(1)
     end
 
+    it "ignores synonyms of hidden or inaccessible category tags when updating watched tags" do
+      staff_tag = Fabricate(:tag, name: "pref-secret-staff")
+      staff_syn = Fabricate(:tag, name: "pref-staff-alias", target_tag: staff_tag)
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [staff_tag])
+
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      cat_tag = Fabricate(:tag, name: "pref-secret-cat")
+      cat_syn = Fabricate(:tag, name: "pref-cat-alias", target_tag: cat_tag)
+      CategoryTag.create!(category: private_category, tag: cat_tag)
+
+      existing_hidden = Fabricate(:tag, name: "pref-existing-hidden")
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [existing_hidden])
+      TagUser.create!(
+        user: user,
+        tag: existing_hidden,
+        notification_level: TagUser.notification_levels[:watching],
+      )
+
+      UserUpdater.new(user, user).update(
+        watched_tags: "#{tag.name},#{staff_syn.name},#{cat_syn.name}",
+      )
+
+      expect(TagUser.where(user: user).pluck(:tag_id)).to contain_exactly(
+        tag.id,
+        existing_hidden.id,
+      )
+      expect(TagUser.notification_levels_for(user).keys).to contain_exactly(tag.id)
+    end
+
     describe "preference list bounds" do
       it "rejects every list attribute exceeding MAX_LIST_SIZE" do
         oversized_count = UserUpdater::MAX_LIST_SIZE + 1
