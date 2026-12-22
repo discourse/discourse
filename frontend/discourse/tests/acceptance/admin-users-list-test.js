@@ -568,6 +568,19 @@ acceptance("Admin - Users List", function (needs) {
       .hasNoText("hides the emails");
   });
 
+  // parity: users.list.show-emails.kept
+  test("emails stay shown on another tab and after leaving the page", async function (assert) {
+    await visit("/admin/users/list/active");
+    await click(".admin-users__subheader-show-emails");
+
+    await click('a[href="/admin/users/list/new"]');
+    assert.dom(".admin-users__subheader-hide-emails").exists();
+
+    await visit("/latest");
+    await visit("/admin/users/list/active");
+    assert.dom(".admin-users__subheader-hide-emails").exists();
+  });
+
   // parity: users.list.tabs
   test("switching tabs", async function (assert) {
     const activeUser = "eviltrout";
