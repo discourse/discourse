@@ -639,7 +639,10 @@
   gap: var(--space-2) var(--space-4);
 
   .editable-field {
-    .mini-tag-chooser,
+    .mini-tag-chooser {
+      margin: 0;
+    }
+
     .d-select-tag {
       margin: 0;
       min-width: 0;

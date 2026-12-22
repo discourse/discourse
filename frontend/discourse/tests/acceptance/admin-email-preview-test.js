@@ -371,21 +371,18 @@ acceptance("Admin - email-preview", function (needs) {
     }
   });
 
-  test("previews the email for a picked user with the new controls", async function (assert) {
+  test("previews the chosen user, type, language and theme with the new controls, with a large user field", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     await visit("/admin/email/preview");
 
-    const user = dSelect(".email-preview__user-selector");
-    await user.search("bo");
-    await user.selectByName("bob");
-    await click(".digest-refresh-button");
-
-    assert.strictEqual(lastPreview.username, "bob");
-  });
-
-  test("previews the chosen type, language and theme with the new controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    await visit("/admin/email/preview");
+    assert.strictEqual(
+      getComputedStyle(document.querySelector(".email-preview__user-selector"))
+        .width,
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--form-kit-large-input"
+      ),
+      "the user field has the width of a large form field"
+    );
 
     const type = ".email-preview__type-selector";
     const locale = ".email-preview__locale-selector";
@@ -395,11 +392,15 @@ acceptance("Admin - email-preview", function (needs) {
     assert.dSelect(locale).hasLabel(i18n("admin.email.preview_user_locale"));
     assert.dSelect(theme).hasLabel(i18n("admin.email.preview_default_theme"));
 
+    const user = dSelect(".email-preview__user-selector");
+    await user.search("bo");
+    await user.selectByName("bob");
     await dSelect(type).select("password_reset");
     await dSelect(locale).select("fr");
     await dSelect(theme).select("43");
     await click(".digest-refresh-button");
 
+    assert.strictEqual(lastPreview.username, "bob");
     assert.strictEqual(lastPreview.email_type, "password_reset");
     assert.strictEqual(lastPreview.locale, "fr");
     assert.strictEqual(lastPreview.theme_id, "43");
@@ -433,18 +434,5 @@ acceptance("Admin - email-preview", function (needs) {
       );
     assert.dSelect(".email-preview__locale-selector").hasLabel("Français");
     assert.dSelect(".email-preview__theme-selector").hasLabel("Draft theme");
-  });
-
-  test("the new user field has the width of a large form field", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    await visit("/admin/email/preview");
-
-    assert.strictEqual(
-      getComputedStyle(document.querySelector(".email-preview__user-selector"))
-        .width,
-      getComputedStyle(document.documentElement).getPropertyValue(
-        "--form-kit-large-input"
-      )
-    );
   });
 });

@@ -37,7 +37,7 @@ acceptance("Review settings with the new select controls", function (needs) {
     });
   });
 
-  test("each flag type's priority is a static select named by the type", async function (assert) {
+  test("each flag type's priority is a static select named by the type, and a picked priority is saved for its flag type", async function (assert) {
     await visit("/review/settings");
 
     assert.dom(OFF_TOPIC).doesNotHaveClass("--typeahead");
@@ -49,10 +49,7 @@ acceptance("Review settings with the new select controls", function (needs) {
 
     await dSelect(OFF_TOPIC).open();
     assert.dSelect(OFF_TOPIC).hasNoNoneOption("a priority can't be emptied");
-  });
 
-  test("a picked priority is saved for its flag type", async function (assert) {
-    await visit("/review/settings");
     await dSelect(OFF_TOPIC).select(10);
     await click(".save-settings");
 
