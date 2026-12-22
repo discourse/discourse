@@ -996,11 +996,17 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     assert
       .dom(toggle)
       .doesNotHaveClass("--active", "starts inactive when captions are off");
+    assert
+      .dom(`${toggle} .d-icon-far-closed-captioning`)
+      .exists("renders the outline captions icon when captions are off");
 
     await click(toggle);
     assert
       .dom(toggle)
       .hasClass("--active", "marks the captions button active when enabled");
+    assert
+      .dom(`${toggle} .d-icon-closed-captioning`)
+      .exists("switches to the solid captions icon when enabled");
   });
 
   test("captions menu exposes transcript recording, draft link, and caption settings", async function (assert) {
@@ -1032,6 +1038,17 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
         "shows Record transcript under the captions menu"
       );
     assert
+      .dom(".live-call-controls__transcript-toggle .d-icon-far-file-lines")
+      .exists("uses a distinct icon for transcript recording");
+    assert
+      .dom(
+        ".live-call-controls__captions-combo .live-call-controls__combo-caret"
+      )
+      .doesNotHaveClass(
+        "--recording",
+        "does not highlight the caret when transcript recording is off"
+      );
+    assert
       .dom(".live-call-controls__transcript-draft")
       .doesNotExist("hides draft link before entries exist");
 
@@ -1046,6 +1063,15 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     this.liveWebrtc.transcriptEntriesRoomId = this.room.id;
     await settled();
 
+    assert
+      .dom(
+        ".live-call-controls__captions-combo .live-call-controls__combo-caret"
+      )
+      .hasClass(
+        "--recording",
+        "highlights the caret while transcript recording is active"
+      );
+
     await click("button[data-identifier='live-captions-menu']");
     assert
       .dom(".live-call-controls__transcript-toggle")
@@ -1054,6 +1080,9 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     assert
       .dom(".live-call-controls__transcript-draft")
       .hasText(i18n("live.transcript.stop_and_open"));
+    assert
+      .dom(".live-call-controls__transcript-draft .d-icon-up-right-from-square")
+      .exists("uses an open icon for the transcript draft action");
 
     await click(".live-call-controls__transcript-draft");
     assert.strictEqual(
