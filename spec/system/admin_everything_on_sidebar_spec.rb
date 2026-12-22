@@ -77,55 +77,59 @@ RSpec.describe "Admin sidebar with everything on" do
     )
   end
 
+  # Where plugins with a page of their own open; the others open their settings.
+  let(:own_pages) do
+    {
+      "discourse-ai" => "ai-features",
+      "automation" => "automation",
+      "blog" => "blogs",
+      "discourse-captcha" => "test",
+      "chat" => "hooks",
+      "discourse-chat-integration" => "providers",
+      "discourse-data-explorer" => "queries",
+      "discourse-events" => "holidays",
+      "discourse-gamification" => "leaderboards",
+      "discourse-adplugin" => "house-ads",
+      "live" => "live-rooms",
+      "discourse-patreon" => "filters",
+      "discourse-rss-polling" => "feeds",
+      "discourse-workflows" => "workflows",
+    }
+  end
+  # Plugin pages that redirect to the feature tab their settings live on now.
+  let(:redirected) { { "discourse-cakeday" => "/admin/features/community/anniversaries/cake-day" } }
+
+  def open_plugin_pages(locations)
+    locations.index_with do |location|
+      visit("/admin/plugins/#{location}")
+      expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
+      # A plugin page a feature tab opens shows the feature's header instead of its
+      # own; a settings page standing for its feature's Settings tab shows that tab.
+      expect(page).to have_css(".admin-plugin-config-page, .admin-feature-tab")
+      expect(page).to have_css(
+        ".admin-plugin-config-page .d-page-header__title, .admin-feature-item .d-page-header__title",
+      )
+      page.current_path.delete_prefix("/admin/plugins/#{location}/")
+    end
+  end
+
   # parity: everything-on.plugin-pages.render
-  it "opens every plugin page on its first tab" do
-    # Plugin pages that redirect to the feature tab their settings live on now.
-    redirected = { "discourse-cakeday" => "/admin/features/community/anniversaries/cake-day" }
+  it "opens a plugin's own page on its first tab" do
+    expect(open_plugin_pages(own_pages.keys)).to eq(own_pages)
+  end
+
+  # parity: everything-on.plugin-pages.render
+  it "opens the other plugins' settings, or the feature tab they live on" do
     redirected.each do |location, target|
       visit("/admin/plugins/#{location}")
       expect(page).to have_current_path(target)
     end
 
-    landings =
-      Discourse
-        .visible_plugins
-        .filter_map { |plugin| plugin.full_admin_route&.dig(:location) }
-        .excluding(redirected.keys)
-        .to_h do |location|
-          visit("/admin/plugins/#{location}")
-          expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
-          # A plugin page a feature tab opens shows the feature's header instead of its
-          # own; a settings page standing for its feature's Settings tab shows that tab.
-          expect(page).to have_css(".admin-plugin-config-page, .admin-feature-tab")
-          expect(page).to have_css(
-            ".admin-plugin-config-page .d-page-header__title, .admin-feature-item .d-page-header__title",
-          )
-          [location, page.current_path.delete_prefix("/admin/plugins/#{location}/")]
-        end
+    locations = Discourse.visible_plugins.filter_map { _1.full_admin_route&.dig(:location) }
+    landings = open_plugin_pages(locations - redirected.keys - own_pages.keys)
 
-    expect(landings).to eq(
-      landings
-        .keys
-        .index_with("settings")
-        .merge(
-          {
-            "discourse-ai" => "ai-features",
-            "automation" => "automation",
-            "blog" => "blogs",
-            "discourse-captcha" => "test",
-            "chat" => "hooks",
-            "discourse-chat-integration" => "providers",
-            "discourse-data-explorer" => "queries",
-            "discourse-events" => "holidays",
-            "discourse-gamification" => "leaderboards",
-            "discourse-adplugin" => "house-ads",
-            "live" => "live-rooms",
-            "discourse-patreon" => "filters",
-            "discourse-rss-polling" => "feeds",
-            "discourse-workflows" => "workflows",
-          },
-        ),
-    )
+    expect(landings.size).to be > 5
+    expect(landings.values.uniq).to eq(%w[settings])
   end
 
   # parity: everything-on.plugin-pages.description
