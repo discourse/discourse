@@ -1036,6 +1036,15 @@ class User < ActiveRecord::Base
     last_seen_at.present?
   end
 
+  def unverified_registration?
+    !active? && !seen_before? && !email_tokens.where(confirmed: true).exists? &&
+      single_sign_on_record&.external_email.blank?
+  end
+
+  def unverified_registration_password?
+    unverified_registration? && user_password.present?
+  end
+
   def seen_since?(datetime)
     seen_before? && last_seen_at >= datetime
   end
@@ -1499,9 +1508,18 @@ class User < ActiveRecord::Base
       single_sign_on_record&.external_email&.downcase == email
   end
 
-  def activate(activation_email = email)
+  def activate(
+    activation_email = email,
+    invalidate_unverified_password: false,
+    preserve_associated_account_id: nil
+  )
     email_token = email_tokens.create!(email: activation_email, scope: EmailToken.scopes[:signup])
-    EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
+    EmailToken.confirm(
+      email_token.token,
+      scope: EmailToken.scopes[:signup],
+      invalidate_unverified_password:,
+      preserve_associated_account_id:,
+    )
     reload
   end
 
