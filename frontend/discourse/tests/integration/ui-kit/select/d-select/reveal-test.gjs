@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
 import {
@@ -1302,6 +1303,51 @@ module(
           .exists({ count: raisedTo }, `${name}: the raised cap fills up`);
         await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
       }
+    });
+
+    test("a pick that clears the search reloads the list without rebuilding the outgoing rows", async function (assert) {
+      const items = buildItems(5);
+      const load = (filter) =>
+        new Promise((resolve) =>
+          setTimeout(
+            () =>
+              resolve({
+                options: items.filter((item) => item.name.includes(filter)),
+              }),
+            20
+          )
+        );
+      const value = tracked([]);
+      const onChange = (next) => (value.value = next);
+
+      await render(
+        <template>
+          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+          <style>
+            .d-virtual-list {
+              height: 400px;
+              overflow-y: auto;
+            }
+          </style>
+          <DSelect
+            @load={{load}}
+            @loadContext={{value.value}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @value={{value.value}}
+          />
+        </template>
+      );
+      const select = dSelect();
+      await select.open();
+      await select.search("Item 1");
+      await select.select(1);
+
+      assert.deepEqual(value.value, [1], "the pick is held");
+      assert.dSelect().hasOptionNames(
+        items.map((item) => item.name),
+        "the whole list is back"
+      );
     });
 
     test("a page that adds no rows does not stall paging at the end of the list", async function (assert) {
