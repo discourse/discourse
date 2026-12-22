@@ -556,11 +556,12 @@ class ColorScheme < ActiveRecord::Base
     base_color_scheme_colors.map do |hash|
       scheme =
         new(
-          id: hash[:id],
           name: I18n.t("color_schemes.#{hash[:name].downcase.gsub(" ", "_")}"),
           base_scheme_id: hash[:id],
         )
       scheme.colors = hash[:colors].map { |k| { name: k[:name], hex: k[:hex] } }
+      # Adding colors to a scheme that already has an id queries for existing ones.
+      scheme.id = hash[:id]
       scheme.is_base = true
       scheme.is_builtin_default = hash[:id] == NAMES_TO_ID_MAP[LIGHT_PALETTE_NAME]
       scheme
