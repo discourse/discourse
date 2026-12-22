@@ -1,6 +1,11 @@
-import { visit } from "@ember/test-helpers";
+import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Users Badges", function (needs) {
   needs.user();
@@ -19,6 +24,58 @@ acceptance("Admin - Users Badges", function (needs) {
     assert
       .dom(".admin-controls .nav-pills a")
       .hasAttribute("href", "/admin/users/1/eviltrout");
+  });
+
+  // parity: users.badges.grant
+  test("grants a badge with a reason", async function (assert) {
+    pretender.get("/badges.json", () =>
+      response({
+        badges: [
+          {
+            id: 77,
+            name: "Helper",
+            badge_type_id: 1,
+            enabled: true,
+            manually_grantable: true,
+          },
+        ],
+        badge_types: [{ id: 1, name: "Gold" }],
+        badge_groupings: [],
+      })
+    );
+    pretender.post("/user_badges", ({ requestBody }) => {
+      const { username, reason } = parsePostData(requestBody);
+      assert.step(`${username}: ${reason}`);
+      return response({
+        badges: [{ id: 77, name: "Helper", badge_type_id: 1 }],
+        badge_types: [{ id: 1, name: "Gold" }],
+        users: [{ id: 1, username: "eviltrout" }],
+        user_badge: { id: 770, badge_id: 77, granted_by_id: 1 },
+      });
+    });
+
+    await visit("/admin/users/1/eviltrout/badges");
+    await fillIn(".user-badges form input", "/t/280");
+    await click(".user-badges form .btn-primary");
+
+    assert.verifySteps(["eviltrout: /t/280"]);
+    assert.dom("#user-badges").includesText("Helper");
+  });
+
+  // parity: users.badges.revoke
+  test("revokes a badge after a confirmation", async function (assert) {
+    pretender.delete("/user_badges/:id", () => {
+      assert.step("revoked");
+      return response({});
+    });
+
+    await visit("/admin/users/1/eviltrout/badges");
+    await click("#user-badges .btn-danger");
+    assert.dom(".dialog-body").hasText(i18n("admin.badges.revoke_confirm"));
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["revoked"]);
   });
 });
 
