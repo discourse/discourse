@@ -42,6 +42,7 @@ module DiscourseAi
           if ai_tool.script.include?("customContext")
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_context = runner.has_custom_context?
+            runner.dispose
           end
 
           @has_custom_context
@@ -56,6 +57,7 @@ module DiscourseAi
           if ai_tool&.script&.include?("customSystemMessage")
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_system_message = runner.has_custom_system_message?
+            runner.dispose
           end
 
           @has_custom_system_message
@@ -88,6 +90,8 @@ module DiscourseAi
               end
             end
           end
+        ensure
+          runner&.dispose
         end
 
         def initialize(*args, **kwargs)
@@ -107,11 +111,11 @@ module DiscourseAi
           result =
             begin
               runner.invoke(progress_callback: callback)
-            rescue MiniRacer::RuntimeError => error
+            rescue QuickRacer::RuntimeError, QuickRacer::ScriptError => error
               @chain_next_response = true
               self.custom_raw = nil
               runner.custom_raw = nil
-              return { error: error.message }
+              return { error: error.try(:js_message) || error.message }
             end
 
           # IMPORTANT: Get custom_raw ONCE - calling it multiple times clears it!
@@ -142,6 +146,10 @@ module DiscourseAi
 
         def details
           runner.details
+        end
+
+        def dispose
+          @runner&.dispose
         end
 
         def chain_next_response?
