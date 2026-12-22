@@ -71,11 +71,9 @@ export function setPreferredSttModel(model) {
 }
 
 export function sttModelLabel(model) {
-  return i18n(`live.voice_settings.subtitles_models.${model}`);
+  return i18n(`live.caption_settings.models.${model}`);
 }
 
 export function sttModelLanguages(model) {
-  return i18n(
-    `live.voice_settings.subtitles_model_languages.${sttModelEngine(model)}`
-  );
+  return i18n(`live.caption_settings.model_languages.${sttModelEngine(model)}`);
 }

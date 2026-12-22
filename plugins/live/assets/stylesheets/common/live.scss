@@ -862,13 +862,6 @@
     margin-bottom: 0;
   }
 
-  &__subtitles-model-select {
-    justify-content: space-between;
-    width: 100%;
-    border: 1px solid var(--input-border-color);
-    background: var(--secondary);
-  }
-
   &__output-row {
     display: flex;
     align-items: center;
@@ -929,6 +922,36 @@
   &__mic-error {
     margin: 0;
     color: var(--danger);
+  }
+}
+
+.live-caption-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  &__label {
+    font-weight: bold;
+    margin-bottom: 0;
+  }
+
+  &__model-select {
+    justify-content: space-between;
+    width: 100%;
+    border: 1px solid var(--input-border-color);
+    background: var(--secondary);
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
   }
 }
 
@@ -1074,7 +1097,7 @@
   font-size: var(--font-down-1);
 }
 
-.live-room-page__transcript-toggle,
+.live-call-controls__transcript-toggle,
 .live-local-recording-toggle {
   &.--recording {
     .d-icon {
