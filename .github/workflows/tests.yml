@@ -1,5 +1,5 @@
 name: Tests
-run-name: Test impact timing - ${{ inputs.timing_select && 'selective' || 'full' }}
+run-name: Refresh ${{ inputs.browser_control && 'control' || 'record' }} - ${{ inputs.timing_select && 'selective' || 'full' }}
 
 on:
   pull_request:
@@ -14,6 +14,14 @@ on:
       - release/*
   workflow_dispatch:
     inputs:
+      browser_control:
+        description: Browser jobs without Chrome coverage, retaining Ruby recording
+        type: boolean
+        default: false
+      revisions_run:
+        description: Full recording run with external checkout revisions
+        type: string
+        default: ""
       timing_map:
         description: Recording run for this benchmark
         type: string
@@ -59,8 +67,7 @@ jobs:
         id: resolve
         timeout-minutes: 2
         run: |
-          manifest=$(docker buildx imagetools inspect discourse/discourse_test:release)
-          digest=$(awk '$1 == "Digest:" {print $2; exit}' <<< "$manifest")
+          digest=sha256:97d5d2c610f9f2d7bddf07d49441a3387008058184c7cabd2188a0acfdf215bf
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
           echo "Benchmark image $digest"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
@@ -108,6 +115,7 @@ jobs:
       - name: Build the test matrix
         id: matrix
         env:
+          CONTROL: ${{ inputs.browser_control }}
           EMPTY: ${{ steps.precheck.outputs.empty }}
           MATRIX: |
             - target: core
@@ -146,6 +154,7 @@ jobs:
             empty = ENV.fetch("EMPTY").split
             matrix = YAML.safe_load(ENV.fetch("MATRIX")).reject do |job|
               target = job["core_shard"] ? "core" : job.fetch("target")
+              next true if ENV["CONTROL"] == "true" && job["build_type"] == "backend"
               empty.include?("#{job.fetch("build_type")}/#{target}")
             end
             puts "matrix=#{JSON.generate(matrix)}"
@@ -206,7 +215,8 @@ jobs:
       TEST_IMPACT_BRANCH: ${{ github.ref_name }}
       TEST_IMPACT_IMAGE: ${{ needs.test-image.outputs.digest }}
       TEST_IMPACT_MAP_RUN: ${{ needs.test-image.outputs.map_run }}
-      TEST_IMPACT_RECORD: ${{ (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
+      IMPACT_BROWSER_CONTROL: ${{ inputs.browser_control && '1' || '' }}
+      TEST_IMPACT_RECORD: ${{ (inputs.test_impact_record || (inputs.browser_control && matrix.build_type == 'system')) && '1' || '' }}
       TEST_IMPACT_SHADOW: *test_impact_shadow
       TEST_IMPACT_CSS_SELECT: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       TEST_IMPACT_CSS: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-record') && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
@@ -432,6 +442,39 @@ jobs:
               redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
               bin/rake db:check_structure_dump
 
+      - uses: actions/download-artifact@v8
+        if: inputs.revisions_run != '' && (matrix.target == 'plugins' || matrix.target == 'official-plugins' || matrix.target == 'themes')
+        with:
+          name: revisions-${{ matrix.build_type }}-${{ matrix.target }}
+          path: tmp/pins
+          run-id: ${{ inputs.revisions_run }}
+          github-token: ${{ github.token }}
+
+      - name: Match external benchmark revisions
+        if: matrix.target == 'plugins' || matrix.target == 'official-plugins' || matrix.target == 'themes'
+        run: |
+          if [[ -f tmp/pins/revisions ]]; then
+            while read -r path sha; do
+              [[ "$path" =~ ^(plugins|tmp/themes|themes)/[a-zA-Z0-9_.-]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+              if [[ "$(git -C "$path" rev-parse HEAD)" != "$sha" ]]; then
+                git -C "$path" fetch --depth=1 origin "$sha"
+                git -C "$path" checkout --detach "$sha"
+              fi
+            done < tmp/pins/revisions
+          fi
+          for path in plugins/* tmp/themes/* themes/*; do
+            [[ -d "$path/.git" ]] || continue
+            echo "$path $(git -C "$path" rev-parse HEAD)"
+          done | sort | tee tmp/revisions
+          test -s tmp/revisions
+          if [[ -f tmp/pins/revisions ]]; then diff -u tmp/pins/revisions tmp/revisions; fi
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.revisions_run == '' && (matrix.target == 'plugins' || matrix.target == 'official-plugins' || matrix.target == 'themes')
+        with:
+          name: revisions-${{ matrix.build_type }}-${{ matrix.target }}
+          path: tmp/revisions
+
       # Sets TEST_IMPACT_MODE: full runs the job's whole suite, none skips its
       # tests, list runs the files in tmp/test-impact-files.txt. After the
       # official plugins and themes are cloned, since their specs are selected
@@ -656,7 +699,7 @@ jobs:
           path: tmp/turbo_rspec_flaky_tests-${{ matrix.build_type }}-${{ matrix.target }}-${{ job.check_run_id }}.json
 
       - name: Summarize test impact recordings
-        if: always() && env.TEST_IMPACT_RECORD == '1'
+        if: always() && inputs.test_impact_record && env.TEST_IMPACT_MODE != 'none'
         run: |
           # Source maps of the build that served the browser.
           if [ "${{ matrix.build_type }}" != "backend" ]; then
@@ -666,7 +709,7 @@ jobs:
 
       - name: Upload test impact recordings
         uses: actions/upload-artifact@v7
-        if: always() && env.TEST_IMPACT_RECORD == '1'
+        if: always() && inputs.test_impact_record && env.TEST_IMPACT_MODE != 'none'
         with:
           name: test-impact-recordings-${{ matrix.build_type }}-${{ matrix.target }}
           path: tmp/test_impact/recording-*.jsonl.gz
@@ -784,7 +827,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: test-impact-map
+          name: benchmark-coverage
           path: tmp/test-impact-map.json.gz
           # Pull requests take the newest; older ones are only a fallback.
           retention-days: 14

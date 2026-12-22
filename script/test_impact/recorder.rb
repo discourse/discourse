@@ -198,6 +198,7 @@ module TestImpact
     # through the test driver a page's coverage takes minutes, and
     # specs can't make HTTP requests (WebMock).
     def start_js(page)
+      return if ENV["IMPACT_BROWSER_CONTROL"] == "1"
       target_id =
         page.driver.with_browser_page do |pw|
           next if Recorder.ports.empty?
