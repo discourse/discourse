@@ -27,6 +27,7 @@ class Users::OmniauthCallbacksController < ApplicationController
     auth[:session] = session
 
     authenticator = self.class.find_authenticator(params[:provider])
+    @authenticator = authenticator
 
     if session.delete(:auth_reconnect) && authenticator.can_connect_existing_user? && current_user
       return redirect_to persist_auth_token(auth)
@@ -141,7 +142,7 @@ class Users::OmniauthCallbacksController < ApplicationController
 
   def render_auth_result_failure
     flash[:error] = PrettyText.sanitize(@auth_result.failed_reason).html_safe
-    render "failure"
+    render "failure", formats: [:html]
   end
 
   def complete_response_data
@@ -164,13 +165,28 @@ class Users::OmniauthCallbacksController < ApplicationController
   end
 
   def user_found(user)
-    if user.has_any_second_factor_methods_enabled? &&
-         SiteSetting.enforce_second_factor_on_external_auth
-      @auth_result.omniauth_disallow_totp = true
-      @auth_result.email = user.email
-      return
+    user.with_lock do
+      if @authenticator.is_a?(Auth::ManagedAuthenticator)
+        provider = @auth_result.extra_data
+        if !provider.is_a?(Hash) || provider[:provider].blank? || provider[:uid].blank? ||
+             !user.user_associated_accounts.exists?(
+               provider_name: provider[:provider],
+               provider_uid: provider[:uid],
+             )
+          @auth_result.failed = true
+          @auth_result.failed_reason = I18n.t("login.omniauth_error.generic_without_provider")
+          return
+        end
+      end
+
+      if user.has_any_second_factor_methods_enabled? &&
+           SiteSetting.enforce_second_factor_on_external_auth
+        @auth_result.omniauth_disallow_totp = true
+        @auth_result.email = user.email
+        return
+      end
+      handle_account_activation(user)
     end
-    handle_account_activation(user)
   end
 
   def handle_account_activation(user)
@@ -185,7 +201,19 @@ class Users::OmniauthCallbacksController < ApplicationController
           user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
         end
 
-        user.activate
+        provider = @auth_result.extra_data
+        associated_account_id =
+          if provider.is_a?(Hash) && provider[:provider].present? && provider[:uid].present?
+            user
+              .user_associated_accounts
+              .where(provider_name: provider[:provider], provider_uid: provider[:uid])
+              .pick(:id)
+          end
+
+        user.activate(
+          invalidate_unverified_password: true,
+          preserve_associated_account_id: associated_account_id,
+        )
       end
       if user.registration_ip_address.blank?
         user.update!(registration_ip_address: request.remote_ip)

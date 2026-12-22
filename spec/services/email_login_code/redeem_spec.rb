@@ -103,6 +103,17 @@ RSpec.describe EmailLoginCode::Redeem do
 
       it { is_expected.to run_successfully }
 
+      it "does not create an account or consume the code when confirmation fails" do
+        callback = ->(user, *) { raise ActiveRecord::RecordInvalid.new(user) }
+        DiscourseEvent.on(:user_confirmed_email, &callback)
+
+        expect(result).to fail_a_step(:activate_user)
+        expect(User.find_by_email(email)).to be_nil
+        expect(login_code.reload.consumed_at).to be_nil
+      ensure
+        DiscourseEvent.off(:user_confirmed_email, &callback)
+      end
+
       it "consumes the code" do
         expect { result }.to change { login_code.reload.consumed_at }.from(nil)
       end
@@ -322,6 +333,28 @@ RSpec.describe EmailLoginCode::Redeem do
 
       it { is_expected.to run_successfully }
 
+      it "does not claim a staged account changed by another signup before the row lock" do
+        login_code
+        allow_any_instance_of(User).to receive(
+          :with_lock,
+        ).and_wrap_original do |lock, *args, &block|
+          staged_user.update!(staged: false)
+          lock.call(*args, &block)
+        end
+
+        expect(result).not_to run_successfully
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(staged_user.reload).not_to be_active
+      end
+
+      it "removes a password left by an unverified staged registration" do
+        staged_user.password = "attacker-password"
+        staged_user.save!
+
+        expect(result).to run_successfully
+        expect(staged_user.reload.user_password).to be_nil
+      end
+
       it "unstages and activates the existing user" do
         user = result[:user]
 
@@ -337,6 +370,19 @@ RSpec.describe EmailLoginCode::Redeem do
 
       let(:email) { inactive_user.email }
 
+      it "rejects a code when the account email changes before the lock is acquired" do
+        login_code
+        code
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          inactive_user.update!(email: "changed@example.com")
+          lock.call(*args)
+        end
+
+        expect(result).to fail_a_step(:consume_code)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(inactive_user.reload).not_to be_active
+      end
+
       it { is_expected.to run_successfully }
 
       it "activates the user and consumes the code" do
@@ -346,6 +392,32 @@ RSpec.describe EmailLoginCode::Redeem do
         expect(user.reload).to be_active
         expect(login_code.reload.consumed_at).to be_present
       end
+      it "preserves the password and code when activation fails validation" do
+        field = Fabricate(:user_field, show_on_profile: true)
+        inactive_user.set_user_field(field.id, "newlyblocked")
+        inactive_user.custom_fields["activation_reminder"] = true
+        inactive_user.save!
+        Fabricate(:watched_word, word: "newlyblocked", action: WatchedWord.actions[:block])
+
+        expect(result).to fail_a_step(:activate_user)
+        expect(inactive_user.reload).not_to be_active
+        expect(inactive_user.confirm_password?("myawesomepassword")).to eq(true)
+        expect(inactive_user.email_tokens.where(confirmed: true)).not_to exist
+        expect(login_code.reload.consumed_at).to be_nil
+      end
+
+      it "rolls back redemption when a confirmation callback fails" do
+        callback = ->(user, *) { raise ActiveRecord::RecordInvalid.new(user) }
+        DiscourseEvent.on(:user_confirmed_email, &callback)
+
+        expect(result).to fail_a_step(:activate_user)
+        expect(inactive_user.reload).not_to be_active
+        expect(inactive_user.confirm_password?("myawesomepassword")).to eq(true)
+        expect(inactive_user.email_tokens.where(confirmed: true)).not_to exist
+        expect(login_code.reload.consumed_at).to be_nil
+      ensure
+        DiscourseEvent.off(:user_confirmed_email, &callback)
+      end
     end
 
     context "when the email belongs to an existing active user" do
@@ -354,6 +426,18 @@ RSpec.describe EmailLoginCode::Redeem do
       let(:email) { user.email }
 
       it { is_expected.to run_successfully }
+
+      context "when the code is sent to a secondary email" do
+        fab!(:secondary_email) { Fabricate(:secondary_email, user: user) }
+
+        let(:email) { secondary_email.email }
+
+        it "logs in the existing user" do
+          expect(result).to run_successfully
+          expect(result[:user]).to eq(user)
+          expect(login_code.reload.consumed_at).to be_present
+        end
+      end
 
       it "returns the user and consumes the code" do
         expect(result[:user]).to eq(user)

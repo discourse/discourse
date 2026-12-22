@@ -602,6 +602,7 @@ RSpec.describe Users::OmniauthCallbacksController do
 
       it "should activate user with matching email" do
         user.update!(password: "securepassword", active: false, registration_ip_address: "1.1.1.1")
+        unverified_association = Fabricate(:user_associated_account, user:, provider_name: "github")
 
         user.reload
         expect(user.active).to eq(false)
@@ -614,6 +615,44 @@ RSpec.describe Users::OmniauthCallbacksController do
 
         # Delete the password, it may have been set by someone else
         expect(user.confirm_password?("securepassword")).to eq(false)
+        expect(UserAssociatedAccount.where(id: unverified_association.id)).not_to exist
+        expect(
+          UserAssociatedAccount.where(user:, provider_name: "google_oauth2", provider_uid: uid),
+        ).to exist
+      end
+
+      it "does not log in with an OAuth association removed during email verification" do
+        user.update!(active: false)
+        allow(PrettyText).to receive(:sanitize).and_return("Login failed")
+        Fabricate(
+          :user_associated_account,
+          user:,
+          provider_name: "google_oauth2",
+          provider_uid: uid,
+        )
+        OmniAuth.config.mock_auth[:google_oauth2][:extra][:raw_info][:email_verified] = false
+
+        allow(UserAssociatedAccount).to receive(
+          :find_or_initialize_by,
+        ).and_wrap_original do |lookup, *args, **kwargs|
+          association = lookup.call(*args, **kwargs)
+          token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+          EmailToken.confirm(
+            token.token,
+            scope: EmailToken.scopes[:email_login],
+            invalidate_unverified_password: true,
+          )
+          association
+        end
+
+        expect { get "/auth/google_oauth2/callback.json" }.not_to change {
+          UserAuthToken.where(user:).count
+        }
+
+        expect(user.reload).to be_active
+        expect(user.user_associated_accounts).to be_empty
+        expect(response).to have_http_status(:ok)
+        expect(cookies[:authentication_data]).to be_nil
       end
 
       it "should work if the user has no email_tokens, and an invite" do
