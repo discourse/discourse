@@ -184,11 +184,9 @@ after_initialize do
   end
 
   # do not autoload this cause we may have no namespace
-  require_relative "discourse_automation/llm_triage"
-  require_relative "discourse_automation/llm_report"
-  require_relative "discourse_automation/ai_tool_action"
-  require_relative "discourse_automation/llm_agent_triage"
-  require_relative "discourse_automation/llm_tagger"
+  reloadable_patch do
+    Dir["#{__dir__}/discourse_automation/*.rb"].each { |file| load file } # rubocop:disable Discourse/Plugins/UseRequireRelative
+  end
 
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node { DiscourseWorkflows::Nodes::AiAgent::V1 }
@@ -385,6 +383,7 @@ after_initialize do
     Guardian.prepend DiscourseAi::GuardianExtensions
     Topic.prepend DiscourseAi::TopicExtensions
     Post.prepend DiscourseAi::PostExtensions
+    Reviewable.prepend DiscourseAi::ReviewableExtensions
   end
 
   # AI bots reply via `skip_guardian: true`, so the reachability warning is misleading.

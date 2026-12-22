@@ -659,6 +659,7 @@ module DiscourseAi
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
               visibility_user_id: context.guardian&.user&.id || context.user&.id,
+              whisper: !!context.whisper_reply,
             },
           )
 

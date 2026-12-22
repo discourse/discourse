@@ -96,7 +96,7 @@ pl_PL:
         help: "Przypisz temat sobie"
       assign_mailer:
         never: "Nigdy"
-        different_users: "Tylko jeśli przypisujący lub przypisany są innymi użytkownikami"
+        different_users: "Tylko wtedy, gdy ktoś inny przydzieli"
         always: "Zawsze"
       reminders_frequency:
         description: "Częstotliwość otrzymwania przypomnień o przypisanych tematach"
@@ -113,6 +113,8 @@ pl_PL:
               assignable_levels:
                 title: "Kto może przypisać tę grupę"
     user:
+      email_level_when_assigned:
+        label: "Wyślij mi e-mail, gdy zostanę przypisany do tematu lub wpisu"
       notification_level_when_assigned:
         label: "Po przypisaniu"
         watch_topic: "Obserwuj temat"

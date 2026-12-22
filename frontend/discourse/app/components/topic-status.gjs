@@ -111,6 +111,13 @@ export default class TopicStatus extends Component {
           }}
         >{{dIcon "far-eye-slash"}}</span>
       {{~/if~}}
+
+      {{~#if (and @topic.slow_mode_seconds (not @topic.closed))~}}
+        <span
+          class="topic-status --slow-mode"
+          title={{i18n "topic_statuses.slow_mode.help"}}
+        >{{dIcon "hourglass-start"}}</span>
+      {{~/if~}}
       <PluginOutlet
         @name="after-topic-status"
         @outletArgs={{lazyHash topic=@topic context=@context}}

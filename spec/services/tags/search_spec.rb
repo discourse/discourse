@@ -113,6 +113,17 @@ RSpec.describe(Tags::Search) do
       end
     end
 
+    context "with a selected tag whose name is numeric" do
+      fab!(:numeric_tag) { Fabricate(:tag, name: "2024") }
+
+      let(:params) { { q: "", selected_tags: [numeric_tag.name] } }
+
+      it "excludes the selected tag from the results" do
+        expect(result).to run_successfully
+        expect(result[:tags].map { |tag| tag[:name] }).to contain_exactly("alpha", "beta")
+      end
+    end
+
     context "with filterForInput returning disabled tags for one_per_topic groups" do
       fab!(:tag3) { Fabricate(:tag, name: "gamma") }
       fab!(:tag_group) do
@@ -392,10 +403,8 @@ RSpec.describe(Tags::Search) do
 
       let(:params) { { q: "payload-syn" } }
 
-      it "omits the inaccessible target from the serialized payload" do
-        expect(result[:tags].find { |tag| tag[:name] == public_synonym.name }).to include(
-          target_tag: nil,
-        )
+      it "omits the synonym when its target is inaccessible" do
+        expect(result[:tags].find { |tag| tag[:name] == public_synonym.name }).to be_nil
       end
     end
 
@@ -409,10 +418,8 @@ RSpec.describe(Tags::Search) do
 
       let(:params) { { q: "public-syn", filterForInput: true, excludeSynonyms: true } }
 
-      it "does not expose the target in the disabled reason" do
-        disabled = result[:tags].find { |tag| tag[:name] == public_synonym.name }
-        expect(disabled).to include(disabled: true)
-        expect(disabled[:title]).not_to include(secret_target.name)
+      it "omits the synonym instead of exposing the inaccessible target" do
+        expect(result[:tags].find { |tag| tag[:name] == public_synonym.name }).to be_nil
       end
     end
 

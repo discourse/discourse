@@ -310,6 +310,7 @@ describe DiscourseMcp::Tools do
         Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group)))
       hidden_notification = Fabricate(:notification, user:, topic: private_topic)
       context = request_context(user)
+      allow(context).to receive(:has_scopes?).and_return(false)
       allow(context).to receive(:has_scopes?).with(
         DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ,
       ).and_return(true)

@@ -2,7 +2,8 @@
 
 require "webrick"
 
-describe FinalDestination::HTTP do
+# WebMock may already have replaced FinalDestination::HTTP when this file loads.
+describe OriginalHTTP do
   before do
     # We need to test low-level stuff, switch off WebMock for FinalDestination::HTTP
     WebMock.enable!(except: [:final_destination])

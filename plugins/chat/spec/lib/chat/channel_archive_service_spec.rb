@@ -297,6 +297,33 @@ describe Chat::ChannelArchiveService do
         end
       end
 
+      it "keeps restricted categories, hidden tags, and private channels raw when archiving to a public topic" do
+        SiteSetting.tagging_enabled = true
+        restricted_group = Fabricate(:group)
+        private_category = Fabricate(:private_category, group: restricted_group)
+        private_channel =
+          Fabricate(:category_channel, chatable: private_category, slug: "team-chat")
+        hidden_tag = Fabricate(:tag, name: "internal-tag")
+        Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [hidden_tag])
+
+        Fabricate(
+          :chat_message,
+          chat_channel: channel,
+          message:
+            "Archive ##{category.slug} ##{private_category.slug} ##{hidden_tag.name} ##{private_channel.slug}",
+        )
+        channel_archive
+        described_class.new(channel_archive).execute
+
+        cooked = channel_archive.reload.destination_topic.posts.last.cooked
+        expect(cooked).to include(category.name)
+        expect(cooked).not_to include(
+          private_category.name,
+          %(data-slug="#{hidden_tag.name}"),
+          private_channel.name,
+        )
+      end
+
       describe "channel members" do
         before do
           create_messages(3)

@@ -45,6 +45,17 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
   @service router;
 
   @tracked settings = [];
+  @tracked reviewOrigin = null;
+
+  get backLink() {
+    if (this.reviewOrigin) {
+      return { ...this.reviewOrigin, label: "review.back_to_queue" };
+    }
+    return {
+      route: "adminPlugins.show.discourse-ai-features",
+      label: "discourse_ai.features.back",
+    };
+  }
 
   get uncertainCount() {
     return this.model?.reviewScanSummary?.counts?.uncertain ?? 0;

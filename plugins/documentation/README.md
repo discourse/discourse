@@ -12,6 +12,8 @@ When converting a category, admins can add its eligible topics on save. In the s
 
 Removing the Documentation type restores the default sidebar on the category and its topics. Adding the type again restores the saved index.
 
+With experimental mobile footer navigation enabled, tap **Index** beside the category filters to open the documentation sidebar. On narrow screens, look for the book icon. The button appears only on category lists with visible links in their own or inherited index. The menu button still opens the forum navigation.
+
 Use **Bulk select** and **Move…** to choose a destination and position for several links or sections with the keyboard. Saving the sidebar preserves placements for temporarily unlisted topics. Relisting a topic makes its link visible again.
 
 Applying the **Add all topics** preview updates the draft. Saving the category publishes it. If another edit or a newly published topic changes the sidebar first, the editor asks you to reload and reapply your changes.

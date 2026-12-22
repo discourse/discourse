@@ -4,31 +4,24 @@
   --d-button-border-radius: 6.25rem;
 }
 
+body {
+  --d-button-default-bg-color: var(--primary-100);
+  --d-button-default-bg-color--hover: var(--primary-100);
+}
+
 .discourse-no-touch .topic-body .actions .fade-out {
   transition: none;
 }
 
-.sidebar-new-topic-button__wrapper {
-  &:has(.fk-d-tooltip__trigger) {
-    #create-topic.btn {
-      border-radius: var(--d-button-border-radius) 0 0
-        var(--d-button-border-radius);
-    }
-  }
-}
-
 .discourse-no-touch .btn-default.sidebar-new-topic-button,
-.discourse-no-touch .btn-default:where(:not(.d-name-style-input__trigger)),
+.discourse-no-touch .btn-default,
 .discourse-no-touch .select-kit .select-kit-header.btn-default {
-  background: var(--primary-100);
-
   .d-icon {
     color: var(--accent-color);
   }
 
   &:focus-visible,
   &:hover {
-    background: var(--primary-100);
     color: var(--primary);
     box-shadow: 0 0 0 4px var(--button-box-shadow);
 
@@ -49,7 +42,7 @@
 }
 
 .btn-primary,
-.discourse-no-touch .btn-default.ai-new-question-button {
+.btn-default.ai-new-question-button {
   background-color: var(--accent-color);
   color: var(--accent-text-color);
 
@@ -57,8 +50,8 @@
     color: var(--accent-text-color);
   }
 
-  &:not([disabled]):focus-visible,
-  &:not([disabled]):hover {
+  &:focus-visible,
+  &:hover {
     .discourse-no-touch & {
       background-color: var(--accent-color);
       box-shadow: 0 0 0 4px var(--button-box-shadow);
@@ -70,8 +63,7 @@
     }
   }
 
-  &:active,
-  .discourse-no-touch .d-combo-button.--has-menu &:enabled:hover {
+  &:active {
     background: light-dark(
       oklch(from var(--accent-color) 40% c h),
       oklch(from var(--accent-color) 50% c h)
@@ -105,23 +97,21 @@
   }
 }
 
-.discourse-no-touch .d-combo-button.--has-menu {
-  &:hover:not(:has(:focus-visible)) {
-    border-radius: var(--d-button-border-radius);
-    box-shadow: 0 0 0 4px var(--button-box-shadow);
-  }
+.d-combo-button {
+  &.--has-menu {
+    .btn-default {
+      --d-button-default-bg-color--hover: var(--primary-200);
+    }
 
-  .btn-default:enabled:hover {
-    background-color: var(--d-selected);
-  }
-
-  button:hover:not(:focus-visible) {
-    box-shadow: none;
-  }
-
-  // Keep the focused half's ring above the adjoining button.
-  button:focus-visible {
-    z-index: 1;
+    .btn-primary {
+      &:hover,
+      &:focus-visible {
+        background: light-dark(
+          oklch(from var(--accent-color) 40% c h),
+          oklch(from var(--accent-color) 50% c h)
+        );
+      }
+    }
   }
 }
 

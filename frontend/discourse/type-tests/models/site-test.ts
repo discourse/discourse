@@ -146,7 +146,7 @@ interface ExpectedAclEntry {
   permission: string;
 }
 
-/** Categories::Types::Base#metadata and #resolved_configuration_schema. */
+/** Categories::Types::Base#summary. */
 interface ExpectedCategoryType {
   id: string;
   name: string;
@@ -156,7 +156,6 @@ interface ExpectedCategoryType {
   svg_icon: string | null;
   available: boolean;
   visible: boolean;
-  configuration_schema: Record<string, Record<string, unknown>[]>;
   [key: string]: unknown;
 }
 
@@ -191,6 +190,7 @@ interface ExpectedSiteFields {
   top_menu_items?: string[];
   anonymous_top_menu_items?: string[];
   uncategorized_category_id?: number;
+  uncategorized_category_default_name?: string;
   user_field_max_length?: number;
   post_action_types?: PostActionType[];
   topic_flag_types?: PostActionType[];

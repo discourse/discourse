@@ -65,10 +65,6 @@ class AdminDashboardSiteTraffic
       start_date: start_date,
       end_date: end_date,
       guardian: guardian,
-      filters: {
-        login_required: SiteSetting.login_required,
-        host: Discourse.current_hostname,
-      },
       wrap_exceptions_in_test: true,
     }
 
@@ -78,9 +74,7 @@ class AdminDashboardSiteTraffic
     report = Report.find(type, opts)
     return { rows: [], error: "exception" } if report.nil?
 
-    # Timeouts skip the cache so the next request retries instead of being
-    # pinned to the error for the full TTL.
-    Report.cache(report) if report.error != :timeout
+    Report.cache(report)
 
     return { rows: [], error: report.error.to_s } if report.error.present?
 

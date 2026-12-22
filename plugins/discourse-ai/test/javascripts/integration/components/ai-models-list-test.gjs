@@ -24,6 +24,9 @@ module("Integration | Component | AiModelsList", function (hooks) {
       "service:admin-plugin-nav-manager",
       AdminPluginNavManagerStub
     );
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [] })
+    );
   });
 
   test("maps supported usages to their admin routes", function (assert) {
@@ -263,7 +266,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
       .exists("offers the decision type even without models");
   });
 
-  test("shows the default LLM setting only when filtered to LLMs", async function (assert) {
+  test("hides the default LLM setting only when filtered to another model type", async function (assert) {
     pretender.get("/admin/config/site_settings.json", () =>
       response({
         site_settings: [
@@ -302,6 +305,11 @@ module("Integration | Component | AiModelsList", function (hooks) {
       </template>
     );
 
+    assert.dom(".ai-configure-default-llm").exists("shown for all model types");
+
+    type.value = "embedding";
+    await settled();
+
     assert.dom(".ai-configure-default-llm").doesNotExist();
 
     type.value = "llm";
@@ -335,5 +343,8 @@ module("Integration | Component | AiModelsList", function (hooks) {
     assert
       .dom(".ai-models-list__empty-new-button")
       .exists("offers creation from the empty state");
+    assert
+      .dom(".ai-configure-default-llm")
+      .doesNotExist("hides the default LLM setting with no LLMs to pick");
   });
 });

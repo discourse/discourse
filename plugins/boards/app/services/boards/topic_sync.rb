@@ -22,11 +22,9 @@ module Boards
       def sync_topic(topic)
         return unless SiteSetting.boards_enabled? && topic&.persisted?
 
-        with_topic_sync_retry do
-          Card.transaction(requires_new: true) do
-            ids = lock_boards(boards_to_sync(topic.id))
-            execute_sync_changes(ids, topic_id: topic.id) if ids.any?
-          end
+        Card.transaction(requires_new: true) do
+          ids = lock_boards(boards_to_sync(topic.id))
+          execute_sync_changes(ids, topic_id: topic.id) if ids.any?
         end
       end
 
@@ -55,6 +53,22 @@ module Boards
         end
 
         Publisher.publish_board_updates_after_commit([column.board_id])
+      end
+
+      def ensure_placement!(card:, column:, guardian:)
+        topic = Topic.find_by(id: card.topic_id)
+        raise Discourse::NotFound unless guardian.can_discover_topic?(topic)
+
+        if column.tag_id.present?
+          enforce_column_retention!(card:, column:)
+        else
+          stale = placement_plan([column.board_id], topic_id: topic.id)[:to_delete]
+          return unless stale.any? { |id, *| id == card.id }
+
+          raise Discourse::InvalidParameters.new(
+                  I18n.t("boards.errors.topic_does_not_match_constraints"),
+                )
+        end
       end
 
       private
@@ -215,37 +229,10 @@ module Boards
         inserted =
           Card.insert_all(
             cards,
-            unique_by: :idx_kanban_cards_unique_topic_per_column,
+            unique_by: %i[board_id column_id topic_id],
             returning: %w[board_id],
           )
         changed.merge(inserted.rows.flatten)
-      end
-
-      def with_topic_sync_retry
-        retries = 0
-
-        begin
-          yield
-        rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
-          raise unless unique_topic_card_violation?(error) && retries < 1
-
-          retries += 1
-          retry
-        end
-      end
-
-      def unique_topic_card_violation?(error)
-        [error, error.cause, error.cause&.cause].compact.any? do |candidate|
-          candidate.message.include?("idx_kanban_cards_unique_topic_per_column") ||
-            topic_card_constraint_name(candidate) == "idx_kanban_cards_unique_topic_per_column"
-        end
-      end
-
-      def topic_card_constraint_name(error)
-        return unless defined?(PG::Result)
-        return unless error.respond_to?(:result)
-
-        error.result&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
       end
     end
   end

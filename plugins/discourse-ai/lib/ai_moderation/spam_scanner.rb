@@ -544,54 +544,54 @@ module DiscourseAi
       end
 
       def self.handle_spam(post, log, triggering_user_id: nil)
-        if post_has_existing_flag?(post)
-          log.update!(error: "skipped because post already has a flag")
+        url = "#{Discourse.base_url}/admin/plugins/discourse-ai/ai-spam"
+        flagging_user = self.flagging_user
+
+        # core rejects a second flag from the same user; the first scan already acted, and acting
+        # again could override a moderator who unsilenced the author
+        if already_flagged_by?(post, flagging_user)
+          log.update!(
+            error: "skipped because the scanner already flagged this post",
+            reviewable: ReviewableFlaggedPost.pending.find_by(target: post),
+          )
           return
         end
-
-        url = "#{Discourse.base_url}/admin/plugins/discourse-ai/ai-spam"
-        reason = I18n.t("discourse_ai.spam_detection.flag_reason", url: url)
-
-        flagging_user = self.flagging_user
 
         result =
           PostActionCreator.new(
             flagging_user,
             post,
             PostActionType.types[:spam],
-            reason: reason,
+            reason: I18n.t("discourse_ai.spam_detection.flag_reason", url: url),
             queue_for_review: true,
           ).perform
 
-        # Currently in core re-flagging something that is already flagged as spam
-        # is not supported, long term we may want to support this but in the meantime
-        # we should not be silencing/hiding if the PostActionCreator fails.
-        if result.success?
-          log.update!(reviewable: result.reviewable)
-
-          if triggering_user_id.present? && triggering_user_id.to_i == post.user_id
-            reason = I18n.t("discourse_ai.spam_detection.silence_reason", url: url)
-            silencer =
-              UserSilencer.new(
-                post.user,
-                flagging_user,
-                message: :too_many_spam_flags,
-                post_id: post.id,
-                reviewable_id: result.reviewable&.id,
-                reason: reason,
-                keep_posts: true,
-              )
-            silencer.auto_silence
-
-            # silencer will not hide tl1 posts, so we do this here
-            hide_post(post)
-          end
-        else
+        # without a flag there is nothing for moderators to review, so do not silence or hide
+        if !result.success?
           log.update!(
             error:
               "unable to flag post as spam, post action failed for post #{post.id} with error: '#{result.errors.full_messages.join(", ").truncate(3000)}'",
           )
+          return
         end
+
+        reviewable = result.reviewable
+        log.update!(reviewable: reviewable)
+
+        return if triggering_user_id.blank? || triggering_user_id.to_i != post.user_id
+
+        UserSilencer.new(
+          post.user,
+          flagging_user,
+          message: :too_many_spam_flags,
+          post_id: post.id,
+          reviewable_id: reviewable&.id,
+          reason: I18n.t("discourse_ai.spam_detection.silence_reason", url: url),
+          keep_posts: true,
+        ).auto_silence
+
+        # silencer will not hide tl1 posts, so we do this here
+        hide_post(post)
       end
 
       def self.hide_post(post)
@@ -608,8 +608,8 @@ module DiscourseAi
         end
       end
 
-      def self.post_has_existing_flag?(post)
-        PostAction.active.flags.where(post: post).exists?
+      def self.already_flagged_by?(post, user)
+        PostAction.active.flags.where(post: post, user: user).exists?
       end
     end
   end

@@ -337,6 +337,34 @@ describe "Login via email code" do
     end
   end
 
+  context "when the full name is optional at signup" do
+    before { SiteSetting.full_name_requirement = "optional_at_signup" }
+
+    it "offers the optional name field when choosing a username" do
+      new_email = "new.person@example.com"
+
+      visit("/login?mode=code")
+      find(".code-login-form__email-step input[type='email']").fill_in(with: new_email)
+      find(".code-login-form__continue").click
+      expect(page).to have_css(".code-login-form__code-step")
+
+      fill_code(latest_emailed_code(new_email))
+
+      expect(page).to have_css(".code-login-form__signup-details-step")
+      expect(page).to have_css(
+        "label[for='code-login-name']",
+        exact_text: I18n.t("js.user.name.title_optional"),
+      )
+      fill_in("code-login-username", with: "new-person")
+      fill_in("code-login-name", with: "New Person")
+      expect(page).to have_no_css(".code-login-form__continue-to-site[disabled]")
+      find(".code-login-form__continue-to-site").click
+
+      expect(page).to have_css(".header-dropdown-toggle.current-user")
+      expect(User.find_by_email(new_email).name).to eq("New Person")
+    end
+  end
+
   context "when the setting is disabled" do
     before { SiteSetting.enable_local_logins_via_code = false }
 

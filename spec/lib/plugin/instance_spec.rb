@@ -526,6 +526,38 @@ TEXT
     end
   end
 
+  describe "#notify_after_initialize" do
+    let(:plugin) { Plugin::Instance.new(nil, "/tmp/test.rb") }
+
+    it "tolerates initializers using an enum whose column has not been migrated yet" do
+      model =
+        Class.new(ActiveRecord::Base) do
+          self.table_name = "categories"
+          enum :not_migrated_yet, { a: 0, b: 1 }
+        end
+      ran_next_initializer = false
+      plugin.after_initialize { model.first }
+      plugin.after_initialize { ran_next_initializer = true }
+
+      expect { plugin.notify_after_initialize }.not_to raise_error
+      expect(ran_next_initializer).to eq(true)
+    end
+
+    it "tolerates initializers querying a table that has not been migrated yet" do
+      plugin.after_initialize do
+        ActiveRecord::Base.connection.execute("SELECT 1 FROM not_migrated_yet_table")
+      end
+
+      expect { plugin.notify_after_initialize }.not_to raise_error
+    end
+
+    it "re-raises unrelated errors" do
+      plugin.after_initialize { raise "boom" }
+
+      expect { plugin.notify_after_initialize }.to raise_error(RuntimeError, "boom")
+    end
+  end
+
   describe "serialized_current_user_fields" do
     before { DiscoursePluginRegistry.serialized_current_user_fields << "has_car" }
 

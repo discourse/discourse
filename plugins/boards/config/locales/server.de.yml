@@ -53,6 +53,8 @@ de:
       topic_already_in_column: "Dieses Thema hat bereits eine Karte in dieser Spalte."
       invalid_assignee: "Es konnte kein Benutzer oder keine Gruppe mit dem Namen „%{name}“ gefunden werden."
       topic_does_not_match_constraints: "Dieses Thema entspricht nicht den Einschränkungen des Boards für Kategorien und Schlagwörter."
+      column_tags_not_applied: "Die Schlagwörter der Spalte konnten nicht auf dieses Thema angewendet werden."
+      column_assignment_not_applied: "Die Zuweisung der Spalte konnte nicht auf dieses Thema angewendet werden."
       topic_outside_column_retention_limit: "Die Zielspalte enthält nur die zuletzt aktiven Themen, und dieses Thema liegt außerhalb dieses Limits."
       unknown_tag_name: "Unbekanntes Schlagwort: „%{tag_name}“"
       unknown_tag_names: "Unbekannte Schlagwörter: %{tag_names}"

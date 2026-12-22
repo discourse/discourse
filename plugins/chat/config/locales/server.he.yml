@@ -285,7 +285,6 @@ he:
         chat_channel_2: "[%{site_name}] הודעה חדשה בערוץ %{channel_1} ובערוץ %{channel_2}"
         chat_channel_and_dm: "[%{site_name}] הודעות חדשות בערוץ %{channel} וגם מאת %{name}"
       unsubscribe: "סיכום צ׳אט זה נשלח מהאתר %{site_link} כשנעדרת ממנו. ניתן לשנות את %{email_preferences_link} שלך או %{unsubscribe_link} כדי להפסיק לקבל הודעות."
-      unsubscribe_no_link: "סיכום צ׳אט זה נשלח מהאתר %{site_link} כשנעדרת ממנו. ניתן לשנות את %{email_preferences_link} שלך."
       view_messages:
         one: "הצגת הודעה"
         two: "הצגת %{count} הודעות"
@@ -295,11 +294,6 @@ he:
         two: "הצגת %{count} הודעות נוספות"
         other: "הצגת %{count} הודעות נוספות"
       your_chat_settings: "העדפת דוא״ל צ׳אט"
-  unsubscribe:
-    chat_summary:
-      select_title: "הגדרת הודעות תקציר צ׳אט אל:"
-      never: לעולם לא
-      when_away: רק כשלא במערכת
   category:
     cannot_delete:
       has_chat_channels: "לא ניתן למחוק את הקטגוריה הזו כי יש לה ערוצי צ׳אט."

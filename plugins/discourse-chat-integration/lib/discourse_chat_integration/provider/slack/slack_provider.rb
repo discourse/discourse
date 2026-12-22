@@ -17,12 +17,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
   CHANNEL_PARAMETERS = [{ key: "identifier", regex: '^[@#]?\S*$', unique: true }]
   ADDITIONAL_SITE_SETTINGS_REQUIRED = true
 
-  require_dependency "topic"
-  ::Topic.register_custom_field_type(
-    DiscourseChatIntegration::Provider::SlackProvider::THREAD_LEGACY,
-    :string,
-  )
-
   def self.setup(current_user, provider_site_settings = {})
     token = provider_site_settings[:chat_integration_slack_access_token].to_s.strip
     webhook_url = provider_site_settings[:chat_integration_slack_outbound_webhook_url].to_s.strip
@@ -400,7 +394,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
   def self.replace_placehoders(content, context)
     if context["topic"] && content.include?("${TOPIC}")
       topic = context["topic"]
-      content = content.gsub("${TOPIC}", topic.title)
+      content = content.gsub("${TOPIC}") { topic.title }
     end
 
     if content.include?("${REMOVED_TAGS}")
@@ -408,7 +402,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
         raise StandardError.new "No tags but content includes reference."
       end
       removed_tags_names = create_tag_list(context["removed_tags"])
-      content = content.gsub("${REMOVED_TAGS}", removed_tags_names)
+      content = content.gsub("${REMOVED_TAGS}") { removed_tags_names }
     end
 
     if content.include?("${ADDED_TAGS}")
@@ -416,7 +410,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
         raise StandardError.new "No tags but content includes reference."
       end
       added_tags_names = create_tag_list(context["added_tags"])
-      content = content.gsub("${ADDED_TAGS}", added_tags_names)
+      content = content.gsub("${ADDED_TAGS}") { added_tags_names }
     end
 
     if content.include?("${ADDED_AND_REMOVED}")
@@ -442,10 +436,10 @@ module DiscourseChatIntegration::Provider::SlackProvider
           )
         end
 
-      content = content.gsub("${ADDED_AND_REMOVED}", text)
+      content = content.gsub("${ADDED_AND_REMOVED}") { text }
     end
 
-    content = content.gsub("${URL}", url) if content.include?("${URL}")
+    content = content.gsub("${URL}") { url } if content.include?("${URL}")
 
     content
   end

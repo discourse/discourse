@@ -38,10 +38,9 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     )
   end
 
-  before do
-    enable_current_plugin
+  include_context "with AI bot enabled"
 
-    SiteSetting.ai_bot_enabled = true
+  before do
     SiteSetting.ai_bot_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_0]}"
 
     add_automation_field("agent", ai_agent.id, type: "choices")
@@ -194,6 +193,31 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     expect(last_post.user_id).to eq(bot_user.id)
     expect(last_post.raw).to eq(response_text)
     expect(last_post.post_type).to eq(Post.types[:whisper]) # This should be a whisper
+  end
+
+  it "persists whisper visibility when an approval is queued in a whisper reply" do
+    add_automation_field("whisper", true, type: "boolean")
+    ai_agent.update!(tools: ["CloseTopic"], require_approval: true)
+    post = Fabricate(:post, raw: "This post needs a staff-only triage action")
+
+    tool_call =
+      DiscourseAi::Completions::ToolCall.new(
+        name: "close_topic",
+        id: "close_topic_1",
+        parameters: {
+          topic_id: post.topic_id,
+          closed: true,
+          reason: "Whisper-only triage reason",
+        },
+      )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses([[tool_call], "Waiting for approval"]) do
+      automation.running_in_background!
+      automation.trigger!({ "post" => post })
+    end
+
+    reviewable = ReviewableAiToolAction.last
+    expect(reviewable.payload["whisper"]).to eq(true)
   end
 
   it "does not post a credit limit error when silent mode is enabled" do

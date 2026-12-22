@@ -715,4 +715,51 @@ RSpec.describe WordWatcher do
       end
     end
   end
+
+  describe "bounded wildcards for replace, link, and censor" do
+    before { SiteSetting.watched_words_regular_expressions = false }
+
+    it "bounds inner wildcards for replace, link, and censor while leaving block unbounded" do
+      Fabricate(
+        :watched_word,
+        word: "*f*ck*",
+        action: WatchedWord.actions[:replace],
+        replacement: "fudge",
+      )
+      Fabricate(
+        :watched_word,
+        word: "*b*d*",
+        action: WatchedWord.actions[:link],
+        replacement: "https://example.com/",
+      )
+      Fabricate(:watched_word, word: "*c*ns*r*", action: WatchedWord.actions[:censor])
+      Fabricate(:watched_word, word: "example.com/*/offer", action: WatchedWord.actions[:block])
+
+      replace_regex = Regexp.new(described_class.regexps_for_action(:replace).keys.first)
+      link_regex = Regexp.new(described_class.regexps_for_action(:link).keys.first)
+      censor_regex =
+        Regexp.new(described_class.serialized_regexps_for_action(:censor).first.keys.first)
+
+      expect(replace_regex.match?("pref#{"x" * 20}cksuffix")).to eq(true)
+      expect(replace_regex.match?("pref#{"x" * 21}cksuffix")).to eq(false)
+      expect(link_regex.match?("preb#{"x" * 20}dsuffix")).to eq(true)
+      expect(link_regex.match?("preb#{"x" * 21}dsuffix")).to eq(false)
+      expect(censor_regex.match?("prec#{"x" * 20}ns#{"y" * 20}rsuffix")).to eq(true)
+      expect(censor_regex.match?("prec#{"x" * 21}ns#{"y" * 20}rsuffix")).to eq(false)
+      expect(described_class.new("example.com/#{"x" * 40}/offer").should_block?).to be_present
+    end
+
+    it "reduces inner wildcard reach when a word has more than two inner wildcards" do
+      Fabricate(
+        :watched_word,
+        word: "*a*a*a*a*a*b",
+        action: WatchedWord.actions[:replace],
+        replacement: "fudge",
+      )
+
+      regexp = Regexp.new(described_class.regexps_for_action(:replace).keys.first)
+      expect(regexp.match?("a12a12a12a12a12b")).to eq(true)
+      expect(regexp.match?("a123a12a12a12a12b")).to eq(false)
+    end
+  end
 end

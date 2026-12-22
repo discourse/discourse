@@ -39,15 +39,12 @@ th:
               label: "ตอบ"
     discourse_ai:
       review_assessment:
+        show_details: "รายละเอียด"
         outcome_spam: "ขยะ"
       review_bulk:
         refresh: "รีเฟรช"
-        columns:
-          user: "ผู้ใช้"
-          reason: "เหตุผล"
-          created: "สร้างแล้ว"
-          status: "สถานะ"
       review_scan:
+        all: "ทั้งหมด"
         pagination:
           previous: "ก่อนหน้า"
           next: "ต่อไป"
@@ -256,7 +253,6 @@ th:
         promote_to_tag:
           tag_name: "ชื่อแท็ก"
         activity:
-          views: "ดู"
           posts: "โพส"
           topics: "หัวข้อ"
           participant_posts:

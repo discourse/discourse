@@ -36,6 +36,26 @@ describe "User invites" do
       expect(invite_row).to have_link_copied
       cdp.clipboard_has_text?(invite.link)
     end
+
+    context "with email invites" do
+      fab!(:email_invite) { Fabricate(:invite, invited_by: admin, email: "someone@example.com") }
+
+      it "shows the resend all invites button when email invites are allowed" do
+        user_invite_pending_page.visit(admin)
+
+        expect(user_invite_pending_page).to have_invite_count(1)
+        expect(user_invite_pending_page).to have_resend_all_button
+      end
+
+      it "hides the resend all invites button when email invites are not allowed" do
+        SiteSetting.allow_email_invites = false
+
+        user_invite_pending_page.visit(admin)
+
+        expect(user_invite_pending_page).to have_invite_count(1)
+        expect(user_invite_pending_page).to have_no_resend_all_button
+      end
+    end
   end
 
   describe "expired invites" do

@@ -2,8 +2,8 @@ import deprecated from "discourse/lib/deprecated";
 import identifySource from "discourse/lib/source-identifier";
 import compatModules from "discourse/select-kit/compat-modules";
 
-const MODIFY_CLASS_DEPRECATION_ID = "discourse.select-kit-rollout.modify-class";
-const RENDER_DEPRECATION_ID = "discourse.select-kit-rollout.legacy-render";
+const MODIFY_CLASS_DEPRECATION_ID = "discourse.legacy-select.modify-class";
+const RENDER_DEPRECATION_ID = "discourse.legacy-select.select-kit-render";
 const SINCE = "2026.12.0";
 
 /** A select-kit family core no longer renders anywhere. */
@@ -35,11 +35,6 @@ const RETIRED_FAMILIES: RetiredFamily[] = [
       "`NotificationsTracking`, or its `TopicNotificationsTracking`, `CategoryNotificationsTracking`, `TagNotificationsTracking` and `GroupNotificationsTracking` wrappers",
   },
 ];
-
-const selectKitModules = compatModules as Record<
-  string,
-  { default?: unknown } | undefined
->;
 
 let reportedRenders = new WeakMap<object, Set<string>>();
 
@@ -115,5 +110,10 @@ export function deprecateRetiredSelectKitModifyClass(
 }
 
 function moduleClass(path: string): unknown {
-  return selectKitModules[`./components/${path}`]?.default;
+  // Read on each call: `compat-modules` can still be loading when this module loads.
+  const modules = compatModules as Record<
+    string,
+    { default?: unknown } | undefined
+  >;
+  return modules[`./components/${path}`]?.default;
 }

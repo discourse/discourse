@@ -73,10 +73,7 @@ export default class PostEventBuilder extends Component {
   }
 
   get recurrenceUntil() {
-    return (
-      this.event.recurrenceUntil &&
-      moment(this.event.recurrenceUntil).tz(this.event.timezone || "UTC")
-    );
+    return eventDateInTimezone(this.event.recurrenceUntil, this.event.timezone);
   }
 
   get event() {
@@ -147,6 +144,7 @@ export default class PostEventBuilder extends Component {
       endsAt: this.endsAt,
       recurrence: this.event.recurrence,
       recurrenceUntil: this.event.recurrenceUntil,
+      timezone: this.event.timezone,
     });
   }
 
@@ -354,7 +352,7 @@ export default class PostEventBuilder extends Component {
   @action
   handleTimezoneChange(value, { set }) {
     set("timezone", value);
-    // setNewTimezone re-anchors startsAt/endsAt in the new zone.
+    // setNewTimezone re-anchors the dates in the new zone.
     this.setNewTimezone(value);
   }
 
@@ -572,24 +570,32 @@ export default class PostEventBuilder extends Component {
     if (!until) {
       this.event.recurrenceUntil = null;
     } else {
-      this.event.recurrenceUntil = moment(until).endOf("day").toDate();
+      // The picked day is read back in the event's timezone.
+      this.event.recurrenceUntil = eventDateInTimezone(
+        until.format("YYYY-MM-DD"),
+        this.event.timezone
+      )
+        .endOf("day")
+        .toDate();
     }
   }
 
   @action
   setNewTimezone(newTz) {
+    const until = this.recurrenceUntil;
+    // Without a timezone the event is read as UTC.
+    const tz = newTz || "UTC";
     this.event.timezone = newTz;
     this.event.startsAt = moment.tz(
       this.startsAt.format("YYYY-MM-DDTHH:mm"),
-      newTz
+      tz
     );
     this.event.endsAt = this.endsAt
-      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), newTz)
+      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), tz)
       : null;
-    this.startsAt = moment(this.event.startsAt).tz(newTz);
-    this.endsAt = this.event.endsAt
-      ? moment(this.event.endsAt).tz(newTz)
-      : null;
+    this.startsAt = moment(this.event.startsAt).tz(tz);
+    this.endsAt = this.event.endsAt ? moment(this.event.endsAt).tz(tz) : null;
+    this.setRecurrenceUntil(until);
   }
 
   @action
@@ -1294,7 +1300,6 @@ export default class PostEventBuilder extends Component {
                     <DDateInput
                       @date={{this.recurrenceUntil}}
                       @onChange={{this.setRecurrenceUntil}}
-                      @timezone={{@model.event.timezone}}
                     />
                   </form.Container>
                 {{/if}}

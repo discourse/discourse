@@ -1864,7 +1864,18 @@ th:
       slow_mode_update:
         enable: "เปิดใช้งาน"
         update: "อัปเดต"
-        remove: "ปิดใช้งาน"
+        ends_options:
+          later_today: "ภายหลังในวันนี้"
+          tomorrow: "พรุ่งนี้"
+          next_week: "สัปดาห์หน้า"
+          next_month: "เดือนหน้า"
+      slow_mode_notice:
+        edit: "แก้ไข"
+        units:
+          hour:
+            other: "%{count} ชั่วโมง"
+          hours_label:
+            other: "%{count} ชั่วโมง"
       topic_status_update:
         num_of_hours: "จำนวนชั่วโมง:"
         num_of_days: "จำนวนวัน:"
@@ -3330,7 +3341,6 @@ th:
           details: "รายละเอียด"
           previous_value: "ก่อนหน้า"
           new_value: "ใหม่"
-          show: "แสดง"
           modal_title: "รายละเอียด"
           deleted: "ไม่มีค่าใหม่ การบันทึกถูกลบ"
           api_key_allowed_ips_none: "ไม่มี"

@@ -34,28 +34,26 @@ class TagUser < ActiveRecord::Base
     where(user: user, notification_level: notification_levels[level])
   end
 
-  def self.batch_set(user, level, tags)
+  def self.visible_tags_for(user, guardian = nil)
+    scope = DiscourseTagging.visible_tags(user.guardian)
+    if guardian && guardian.user != user && !guardian.is_admin?
+      scope = scope.where(id: DiscourseTagging.visible_tags(guardian).select(:id))
+    end
+    scope
+  end
+  private_class_method :visible_tags_for
+
+  def self.batch_set(user, level, tags, guardian: nil)
     tags ||= []
     changed = false
 
     records = TagUser.where(user: user, notification_level: notification_levels[level])
     old_ids = records.pluck(:tag_id)
+    visible_tags = visible_tags_for(user, guardian)
 
-    tag_ids =
-      if tags.empty?
-        []
-      elsif tags.first.is_a?(String)
-        Tag.where_name(tags).pluck(:id)
-      else
-        tags
-      end
-
-    Tag
-      .where(id: tag_ids)
-      .joins(:target_tag)
-      .each { |tag| tag_ids[tag_ids.index(tag.id)] = tag.target_tag_id }
-
-    tag_ids.uniq!
+    submitted =
+      tags.first.is_a?(String) ? visible_tags.where_name(tags) : visible_tags.where(id: tags)
+    tag_ids = submitted.pluck(Arel.sql("COALESCE(tags.target_tag_id, tags.id)")).uniq
 
     if tag_ids.present? &&
          TagUser
@@ -65,7 +63,7 @@ class TagUser < ActiveRecord::Base
       changed = true
     end
 
-    remove = (old_ids - tag_ids)
+    remove = visible_tags.where(id: old_ids - tag_ids).pluck(:id)
     if remove.present?
       records.where("tag_id in (?)", remove).destroy_all
       changed = true
@@ -204,7 +202,7 @@ class TagUser < ActiveRecord::Base
     )
   end
 
-  def self.notification_levels_for(user)
+  def self.notification_levels_for(user, guardian: nil)
     # Anonymous users have all default tags set to regular tracking,
     # except for default muted tags which stay muted.
     if user.blank?
@@ -218,6 +216,7 @@ class TagUser < ActiveRecord::Base
 
       tag_data =
         Tag
+          .visible
           .where(name: default_tag_names + muted_tag_names)
           .pluck(:name, :id, :slug)
           .to_h { |name, id, slug| [name, [id, slug]] }
@@ -236,9 +235,9 @@ class TagUser < ActiveRecord::Base
     else
       notification_levels =
         TagUser
-          .notification_level_visible
           .where(user:)
           .joins(:tag)
+          .merge(visible_tags_for(user, guardian))
           .pluck("tags.id", "tags.name", "tags.slug", :notification_level)
           .map { |id, name, slug, level| [id, { level:, name:, slug: }] }
     end
