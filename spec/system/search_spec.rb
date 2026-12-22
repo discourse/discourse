@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Search" do
+  with_select_controls(false)
+
   let(:search_page) { PageObjects::Pages::Search.new }
   fab!(:topic)
   fab!(:op) { Fabricate(:post, topic: topic) }
