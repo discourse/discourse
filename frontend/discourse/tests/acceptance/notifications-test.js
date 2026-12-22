@@ -143,7 +143,7 @@ acceptance(
       });
     });
 
-    test("names the filter with its caption and shows the held value after it", async function (assert) {
+    test("names the filter with its caption, shows the held value after it, lists all, read and unread, and lists the picked notifications", async function (assert) {
       const caption = i18n("user.user_notifications.filters.filter_by");
       await visit("/u/eviltrout/notifications");
 
@@ -151,19 +151,11 @@ acceptance(
       assert.dom(trigger).hasAttribute("role", "combobox");
       assert.dSelect(FILTER).hasCaption(caption);
       assert.dSelect(FILTER).hasValue("all");
-    });
 
-    test("lists all, read and unread", async function (assert) {
-      await visit("/u/eviltrout/notifications");
       await dSelect(FILTER).open();
-
       assert.dSelect(FILTER).hasOptions(["all", "read", "unread"]);
-    });
 
-    test("lists the picked notifications", async function (assert) {
-      await visit("/u/eviltrout/notifications");
       await dSelect(FILTER).select("unread");
-
       assert.strictEqual(
         currentURL(),
         "/u/eviltrout/notifications?filter=unread"
