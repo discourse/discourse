@@ -8,6 +8,7 @@ RSpec.describe Chat::MessageProcessor do
       message.message,
       user_id: message.last_editor_id,
       hashtag_user_ids: message.hashtag_user_ids,
+      chat_channel: message.chat_channel,
     )
     described_class.new(message)
   end
@@ -17,6 +18,7 @@ RSpec.describe Chat::MessageProcessor do
       message.message,
       user_id: message.last_editor_id,
       hashtag_user_ids: message.hashtag_user_ids,
+      chat_channel: message.chat_channel,
       invalidate_oneboxes: true,
     )
     described_class.new(message, invalidate_oneboxes: true)

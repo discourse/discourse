@@ -215,7 +215,13 @@ module Chat
     def cook
       ensure_last_editor_id
 
-      self.cooked = self.class.cook(message, user_id: last_editor_id, hashtag_user_ids:)
+      self.cooked =
+        self.class.cook(
+          message,
+          user_id: last_editor_id,
+          hashtag_user_ids:,
+          chat_channel: chat_channel,
+        )
       self.cooked_version = BAKED_VERSION
 
       invalidate_parsed_mentions
@@ -291,16 +297,16 @@ module Chat
       # A rule in our Markdown pipeline may have Guardian checks that require a
       # user to be present. The last editing user of the message will be more
       # generally up to date than the creating user.
-      cooked =
-        PrettyText.cook(
-          message,
-          features_override: features + DiscoursePluginRegistry.chat_markdown_features.to_a,
-          markdown_it_rules: rules,
-          force_quote_link: true,
-          user_id: opts[:user_id],
-          hashtag_user_ids: opts[:hashtag_user_ids],
-          hashtag_context: "chat-composer",
-        )
+      cook_options = {
+        features_override: features + DiscoursePluginRegistry.chat_markdown_features.to_a,
+        markdown_it_rules: rules,
+        force_quote_link: true,
+        user_id: opts[:user_id],
+        hashtag_user_ids: opts[:hashtag_user_ids],
+        hashtag_context: "chat-composer",
+      }
+      cook_options[:hashtag_destination] = opts[:chat_channel] if opts.key?(:chat_channel)
+      cooked = PrettyText.cook(message, cook_options)
 
       result =
         Oneboxer.apply(cooked) do |url|

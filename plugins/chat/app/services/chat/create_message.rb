@@ -181,7 +181,8 @@ module Chat
         message: params.message,
         uploads: uploads,
         thread: thread,
-        cooked: ::Chat::Message.cook(params.message, user_id: guardian.user.id),
+        cooked:
+          ::Chat::Message.cook(params.message, user_id: guardian.user.id, chat_channel: channel),
         cooked_version: ::Chat::Message::BAKED_VERSION,
         streaming: options.streaming,
         blocks: params.blocks,
