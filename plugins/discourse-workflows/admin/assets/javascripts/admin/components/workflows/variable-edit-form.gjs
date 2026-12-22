@@ -45,6 +45,13 @@ export default class WorkflowVariableForm extends Component {
     return this.choices.join("\n");
   }
 
+  get typeOptions() {
+    return WORKFLOW_VARIABLE_TYPE_VALUES.map((id) => ({
+      id,
+      name: workflowVariableTypeLabel(id),
+    }));
+  }
+
   @action
   setChoices(values) {
     this.choices = values;
@@ -170,13 +177,7 @@ export default class WorkflowVariableForm extends Component {
         @validation="required"
         as |field|
       >
-        <field.Control as |select|>
-          {{#each WORKFLOW_VARIABLE_TYPE_VALUES as |type|}}
-            <select.Option @value={{type}}>
-              {{workflowVariableTypeLabel type}}
-            </select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control @options={{this.typeOptions}} @variant="static" />
       </form.Field>
 
       {{#if (eq transientData.variable_type "enum")}}
