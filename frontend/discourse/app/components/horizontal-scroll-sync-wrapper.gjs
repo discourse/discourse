@@ -1,9 +1,12 @@
 import Component from "@glimmer/component";
+import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 
 export default class HorizontalScrollSyncWrapper extends Component {
+  @service siteSettings;
+
   scrollableElement;
   topHorizontalScrollBar;
   fakeScrollContent;
@@ -82,7 +85,17 @@ export default class HorizontalScrollSyncWrapper extends Component {
     }
 
     this.intersectionObserver = new IntersectionObserver(
-      () => this.syncScrollWidth(),
+      ([entry]) => {
+        if (
+          !this.siteSettings.admin_new_navigation &&
+          entry.boundingClientRect.bottom < entry.rootBounds.height
+        ) {
+          // bottom is visible, hide the top scrollbar
+          this.fakeScrollContent.style.height = "0";
+        } else {
+          this.syncScrollWidth();
+        }
+      },
       {
         root: null, // viewport
         threshold: 0,
@@ -95,17 +108,11 @@ export default class HorizontalScrollSyncWrapper extends Component {
   @bind
   syncScrollWidth() {
     if (this.scrollableElement && this.fakeScrollContent) {
-      const { scrollWidth, clientWidth } = this.scrollableElement;
-      // measured on every sync: content that loads after insert moves its
-      // bottom without the element entering or leaving the viewport
-      const bottomVisible =
-        this.scrollableElement.getBoundingClientRect().bottom <
-        window.innerHeight;
-      this.fakeScrollContent.style.width = `${scrollWidth}px`;
-      // The top scrollbar needs height to show, and takes none when there's
-      // nothing to scroll or the content's own scrollbar is in view.
-      this.fakeScrollContent.style.height =
-        scrollWidth > clientWidth && !bottomVisible ? "12px" : "0";
+      this.fakeScrollContent.style.width = `${this.scrollableElement.scrollWidth}px`;
+      // needs height to show the scrollbar
+      this.fakeScrollContent.style.height = this.#needsTopScrollBar()
+        ? "12px"
+        : "0";
     }
   }
 
@@ -115,6 +122,19 @@ export default class HorizontalScrollSyncWrapper extends Component {
       this.intersectionObserver.disconnect();
       this.intersectionObserver = null;
     }
+  }
+
+  // With the new admin navigation, it takes no room when there's nothing to
+  // scroll or the content's own scrollbar is in view. Measured on every sync:
+  // content that loads after insert moves its bottom without the element
+  // entering or leaving the viewport.
+  #needsTopScrollBar() {
+    if (!this.siteSettings.admin_new_navigation) {
+      return true;
+    }
+    const { scrollWidth, clientWidth } = this.scrollableElement;
+    const { bottom } = this.scrollableElement.getBoundingClientRect();
+    return scrollWidth > clientWidth && bottom >= window.innerHeight;
   }
 
   <template>
