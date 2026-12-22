@@ -40,9 +40,11 @@ Discourse/NoUnsandboxedPdfReader:
 Discourse/NoDynamicGsubReplacement:
   Exclude:
     - "bin/bundle"
-    - "db/migrate/**/*"
-    - "plugins/*/db/migrate/**/*"
+    - "db/migrate/20240820123404_copy_notifications_id_indexes.rb"
     - "docs/**/*"
+    - "plugins/blog/db/migrate/20261028093146_rename_discourse_blog_to_blog.rb"
+    - "plugins/discourse-reactions/db/migrate/20220201162748_rename_thumbsup_reactions.rb"
+    - "plugins/live/db/migrate/20261013160643_rename_voice_to_live.rb"
     - "script/import_scripts/**/*"
     - "spec/**/*"
     - "plugins/*/spec/**/*"

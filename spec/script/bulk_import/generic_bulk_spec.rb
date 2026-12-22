@@ -2777,6 +2777,75 @@ if generic_import_dependencies_available
         expect { described_class.allocate.report_import_issues }.not_to output.to_stdout
       end
     end
+
+    describe "#raw_with_placeholders_interpolated" do
+      it "raises TypeError instead of clearing content when a link replacement is nil" do
+        importer = described_class.allocate
+        importer.instance_variable_set(:@topics, {})
+        row = {
+          "id" => 1,
+          "placeholders" => {
+            "links" => [{ "topic_id" => 999, "placeholder" => "[link|1]" }],
+          }.to_json,
+        }
+
+        expect { importer.raw_with_placeholders_interpolated("[link|1]", row) }.to raise_error(
+          TypeError,
+          /no implicit conversion of nil into String/,
+        )
+      end
+
+      it "raises TypeError instead of clearing content when poll_bbcode returns nil" do
+        source_db = SQLite3::Database.new(":memory:", results_as_hash: true)
+        source_db.execute("CREATE TABLE polls (id INTEGER, post_id INTEGER, name TEXT)")
+        source_db.execute(
+          "CREATE TABLE poll_options (poll_id INTEGER, text TEXT, position INTEGER, id INTEGER)",
+        )
+        source_db.execute("INSERT INTO polls (id, post_id, name) VALUES (1, 10, 'poll')")
+        source_db.execute(
+          "INSERT INTO poll_options (poll_id, text, position, id) VALUES (1, 'Yes', 1, 1)",
+        )
+
+        importer = described_class.allocate
+        importer.instance_variable_set(:@source_db, source_db)
+        allow(importer).to receive(:poll_bbcode).and_return(nil)
+
+        row = {
+          "id" => 10,
+          "placeholders" => {
+            "polls" => [{ "poll_id" => 1, "placeholder" => "[poll|1]" }],
+          }.to_json,
+        }
+
+        expect { importer.raw_with_placeholders_interpolated("[poll|1]", row) }.to raise_error(
+          TypeError,
+          /no implicit conversion of nil into String/,
+        )
+      ensure
+        source_db&.close
+      end
+
+      it "does not expand backreferences in resolved link replacements" do
+        importer = described_class.allocate
+        importer.instance_variable_set(:@topics, {})
+        row = {
+          "id" => 2,
+          "placeholders" => {
+            "links" => [
+              {
+                "placeholder" => "[link|1]",
+                "text" => 'foo \& \1',
+                "url" => "https://example.com/\\&",
+              },
+            ],
+          }.to_json,
+        }
+
+        expect(importer.raw_with_placeholders_interpolated("See [link|1] now", row)).to eq(
+          'See [foo \& \1](https://example.com/\&) now',
+        )
+      end
+    end
   end
 else
   RSpec.describe "generic bulk import specs" do

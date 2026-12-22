@@ -25,6 +25,14 @@ RSpec.describe "Post rake tasks" do
 
         expect(tricky_post.reload.raw).to eq("Today Yesterday")
       end
+
+      it "does not expand backreferences in replacement" do
+        HighLine::Simulate.with("y") do
+          invoke_rake_task("posts:remap", "brown", 'D:\0archive\1st', "string")
+        end
+
+        expect(post.reload.raw).to eq('The quick D:\0archive\1st fox jumps over the lazy dog')
+      end
     end
 
     context "when type == regex" do
@@ -34,6 +42,14 @@ RSpec.describe "Post rake tasks" do
         end
 
         expect(tricky_post.reload.raw).to eq("Yesterday ^Today")
+      end
+
+      it "expands capture backreferences in replacement" do
+        HighLine::Simulate.with("y") do
+          invoke_rake_task("posts:remap", "(brown)", '[\\1]', "regex")
+        end
+
+        expect(post.reload.raw).to eq("The quick [brown] fox jumps over the lazy dog")
       end
     end
   end

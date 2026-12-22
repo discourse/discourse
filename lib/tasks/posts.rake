@@ -191,9 +191,14 @@ def remap_posts(find, type, ignore_case, replace = "")
           Regexp.new(find, ignore_case)
         end
 
-      # rubocop:disable Discourse/NoDynamicGsubReplacement
-      new_raw = p.raw.gsub(regex, replace)
-      # rubocop:enable Discourse/NoDynamicGsubReplacement
+      new_raw =
+        if type == "regex"
+          # rubocop:disable Discourse/NoDynamicGsubReplacement
+          p.raw.gsub(regex, replace)
+          # rubocop:enable Discourse/NoDynamicGsubReplacement
+        else
+          p.raw.gsub(regex) { replace }
+        end
 
       if new_raw != p.raw
         begin
