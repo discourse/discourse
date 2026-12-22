@@ -33,7 +33,8 @@ chat:
     default: ""
     enum: "Chat::HomepageChannelSiteSetting"
     area: "interface"
-    admin_level: advanced
+    admin_tab: homepage/settings
+    admin_level: common
     depends_on:
       - default_homepage
     depends_on_values:

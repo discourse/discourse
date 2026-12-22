@@ -286,6 +286,26 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(problems + twice).to eq([])
   end
 
+  # An `inline` dependent shows only under the setting it depends on, so it has
+  # to be on that setting's tab, at its level.
+  it "keeps inline dependent settings with the setting they show under" do
+    settings =
+      [
+        Rails.root.join("config/site_settings.yml"),
+        *Dir[Rails.root.join("plugins/*/config/settings.yml")],
+      ].flat_map { settings_in(_1) }.to_h.select { |_, opts| opts.is_a?(Hash) }
+    place = ->(opts) { [opts["admin_tab"], opts["admin_level"] || "advanced"] }
+
+    apart =
+      settings.filter_map do |name, opts|
+        next if opts["dependent_setting_display"] != "inline"
+        parents = settings.values_at(*opts["depends_on"])
+        name if parents.none? { place.(_1) == place.(opts) }
+      end
+
+    expect(apart).to eq([])
+  end
+
   it "gives every visible setting in a settings file a tab" do
     homeless =
       [
