@@ -193,6 +193,27 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
+  test("moderators get no link to a feature whose tabs are all switched off", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "sentiment", name: "Sentiment", icon: "face-smile" },
+      tabs: [
+        { id: "report", moderator: true, requiresSetting: "sentiment_on" },
+      ],
+    });
+    const siteSettings = getOwnerWithFallback().lookup("service:site-settings");
+    const linked = () =>
+      newNavigationSections({ router: {}, moderator: true })[1].links.some(
+        (link) => link.routeModels[0] === "sentiment"
+      );
+
+    siteSettings.sentiment_on = true;
+    assert.true(linked());
+
+    siteSettings.sentiment_on = false;
+    assert.false(linked());
+  });
+
   test("a moderator's feature link highlights on its feature's pages", function (assert) {
     addAdminFeature({
       section: "analytics",

@@ -10,9 +10,12 @@ features:
     icon: face-smile-beam
     ai: true
     plugin: discourse-ai
+  # AI's own pages don't exist while it is off; these tabs would stay.
   tabs:
   - id: settings
+    requires_setting: discourse_ai_enabled
   - id: report
+    requires_setting: discourse_ai_enabled
     route: adminReport
     route_models:
     - sentiment_analysis
@@ -300,6 +303,7 @@ tabs:
   tab:
     id: overview
     overview: true
+    requires_setting: discourse_ai_enabled
 - section: moderation
   item: spam
   after: settings
@@ -317,6 +321,7 @@ tabs:
   tab:
     id: overview
     overview: true
+    requires_setting: discourse_ai_enabled
 - section: site
   item: localization
   after: site-texts

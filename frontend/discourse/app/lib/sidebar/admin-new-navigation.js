@@ -10,6 +10,7 @@ import {
   adminIaHiddenItems,
   adminIaNavSidebar,
   findFeatureIn,
+  settingAllows,
 } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
@@ -112,18 +113,22 @@ export function moderatorFeatureLinks(router) {
     ...adminIaHiddenItems(),
   ]);
 
-  return [
-    ...(moderation?.items ?? [])
-      .filter((item) => item.moderator)
-      .map((item) => ({ section: moderation, item })),
-    ...moderatorShortcuts(sections),
-  ]
-    .filter(({ item }) => !pinned.has(item.canonicalItem ?? item.id))
-    .map(({ item }) => ({
-      ...featureLink(item),
-      currentWhen: () =>
-        activeItemId(router.currentRoute) === (item.canonicalItem ?? item.id),
-    }));
+  return (
+    [
+      ...(moderation?.items ?? [])
+        .filter((item) => item.moderator)
+        .map((item) => ({ section: moderation, item })),
+      ...moderatorShortcuts(sections),
+    ]
+      .filter(({ item }) => !pinned.has(item.canonicalItem ?? item.id))
+      // A feature whose tabs are all switched off has no page
+      .filter(({ item }) => !item.tabs?.length || item.tabs.some(settingAllows))
+      .map(({ item }) => ({
+        ...featureLink(item),
+        currentWhen: () =>
+          activeItemId(router.currentRoute) === (item.canonicalItem ?? item.id),
+      }))
+  );
 }
 
 // A link to a group's page of cards, highlighted on the pages of its

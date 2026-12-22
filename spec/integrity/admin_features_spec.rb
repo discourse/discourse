@@ -123,6 +123,25 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(without_switch).to eq([])
   end
 
+  # Its setting is hidden from settings lists, so without this the plugin's
+  # page doesn't say that it is off. An Overview says it with a setup step. A
+  # conceptual change can't be switched in the admin.
+  it "shows the upcoming change that turns a plugin on" do
+    without_switch =
+      plugins.filter_map do |plugin|
+        name, declared = plugin.values_at(:name, :declared)
+        enabling = plugin[:source][/^enabled_site_setting :(\w+)/, 1]
+        setting = settings_in(File.join(plugin[:dir], "config/settings.yml")).to_h[enabling]
+        status = setting["upcoming_change"]&.dig("status") if setting
+        next if !plugin[:declares] || status.nil? || status == "conceptual"
+
+        tabs = declared_tabs(declared).map(&:last)
+        name if tabs.none? { _1[:overview] || _1[:upcoming_change] == enabling }
+      end
+
+    expect(without_switch).to eq([])
+  end
+
   # Tabs show their settings in place (`admin_tab` in settings.yml) or open an
   # admin page by its route, so the feature's breadcrumbs and sidebar follow.
   it "has no tab that links to an admin page by URL" do

@@ -93,4 +93,22 @@ RSpec.describe "AI feature Overviews" do
     expect(summary["status"]["state"]).to eq("on")
     expect(summary.dig("numbers", 0, "items").pluck("value")).to eq([LlmModel.count, 1, 15])
   end
+
+  it "leaves only AI's own page while AI is off" do
+    tabs =
+      AdminFeatureData.as_json(admin.guardian)["adminIa"]["features"].flat_map do |feature|
+        item = feature["item"]
+        feature["tabs"]
+          .select { [item["plugin"], _1["plugin"]].include?("discourse-ai") }
+          .map { _1.merge("key" => "#{item["id"]}/#{_1["id"]}") }
+      end
+    # A plugin that is off has no routes, which hides the tabs that open one.
+    left =
+      tabs.reject do |tab|
+        tab["route"]&.start_with?("adminPlugins.show.") ||
+          tab["requiresSetting"] == "discourse_ai_enabled"
+      end
+
+    expect(left.pluck("key")).to eq(%w[llms-and-usage/overview llms-and-usage/settings])
+  end
 end
