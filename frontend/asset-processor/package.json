@@ -24,7 +24,7 @@
     "core-js": "^3.51.0",
     "decorator-transforms": "^2.4.0",
     "discourse": "workspace:0.0.0",
-    "ember-source": "~7.3.0",
+    "ember-source": "~7.5.0",
     "fastestsmallesttextencoderdecoder": "^1.0.22",
     "magic-string": "^1.4.5",
     "path-browserify": "^1.0.1",
