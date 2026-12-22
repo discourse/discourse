@@ -4,6 +4,8 @@ en:
       status:
         "on": "Live is on"
         "off": "Live is off"
+      steps:
+        enable: "Turn on Live"
       last_7_days: "Last 7 days"
       rooms: "Rooms"
       sessions: "Sessions"

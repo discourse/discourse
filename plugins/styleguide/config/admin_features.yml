@@ -9,6 +9,7 @@ features:
     id: styleguide
     icon: book-open
     plugin: styleguide
+    toggle_setting: styleguide_enabled
   tabs:
   - id: styleguide
     link_card:

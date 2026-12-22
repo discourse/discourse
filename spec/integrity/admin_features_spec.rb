@@ -22,6 +22,47 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(unplaced).to eq([])
   end
 
+  # One place to turn a feature on and off: the switch in its header. A plugin
+  # behind an upcoming change (a hidden setting) is turned on there instead,
+  # and AI spans many features, so its own page has its switch.
+  it "gives a plugin's feature the switch of the plugin's setting" do
+    without_switch =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].filter_map do |file|
+        dir = File.dirname(file, 2)
+        source = File.read(File.join(dir, "plugin.rb"))
+        name = source[/^# name: (\S+)/, 1]
+        next if name == "discourse-ai"
+
+        own = (AdminFeatures.load(file)[:features] || []).select { _1.dig(:item, :plugin) == name }
+        enabling = source[/^enabled_site_setting :(\w+)/, 1]
+        settings = File.join(dir, "config/settings.yml")
+        next if own.empty? || enabling.nil? || !File.exist?(settings)
+
+        setting =
+          YAML.safe_load_file(settings, aliases: true).values.compact.reduce(:merge)[enabling]
+        next if setting.is_a?(Hash) && setting["hidden"]
+
+        switches =
+          own.flat_map { |feature| [feature[:item], *feature[:tabs]].pluck(:toggle_setting) }
+        name if switches.exclude?(enabling)
+      end
+
+    expect(without_switch).to eq([])
+  end
+
+  it "names an existing plugin on each plugin's features" do
+    unknown =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        name = File.read(File.join(File.dirname(file, 2), "plugin.rb"))[/^# name: (\S+)/, 1]
+        (AdminFeatures.load(file)[:features] || []).filter_map do |feature|
+          plugin = feature.dig(:item, :plugin)
+          "#{name}: #{plugin}" if plugin != name
+        end
+      end
+
+    expect(unknown).to eq([])
+  end
+
   # Tabs show their settings in place (`admin_tab` in settings.yml) or open an
   # admin page by its route, so the feature's breadcrumbs and sidebar follow.
   it "has no tab that links to an admin page by URL" do
