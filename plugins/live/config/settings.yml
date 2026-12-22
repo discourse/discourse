@@ -55,7 +55,7 @@ plugins:
   live_direct_calls_allowed_groups:
     type: group_list
     list_type: compact
-    default: ""
+    default: "3" # auto group staff
     allow_any: false
     refresh: true
     disallowed_groups: "0|4"
@@ -191,7 +191,7 @@ plugins:
   live_local_recording_allowed_groups:
     type: group_list
     list_type: compact
-    default: ""
+    default: "5" # auto group logged_in_users
     allow_any: false
     refresh: true
     disallowed_groups: "0|4"
@@ -209,7 +209,7 @@ plugins:
     client: true
     admin_level: advanced
   live_subtitles_enabled:
-    default: false
+    default: true
     client: true
   live_stt_model_base_url:
     default: ""
