@@ -29,6 +29,7 @@ env:
 
 jobs:
   changes:
+    name: analyze changes
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -55,7 +56,6 @@ jobs:
   core:
     needs: changes
     if: needs.changes.outputs.plugins_only != 'true'
-    name: &name ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
     runs-on: &runs-on ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
     container: &container
       image: discourse/discourse_test:release
@@ -103,19 +103,23 @@ jobs:
       fail-fast: false
 
       matrix:
+        # Without a `name`, this job shows as `core (backend)` etc, or as `core` when skipped
+        tests: [backend, frontend, system 1/2, system 2/2]
         include:
-          - target: core
+          - tests: backend
+            target: core
             build_type: backend
             runner: cdck-linux-16-core
-          - target: core
+          - tests: frontend
+            target: core
             build_type: frontend
-          - target: core-1
+          - tests: system 1/2
+            target: core-1
             build_type: system
-            label: core (1/2)
             core_shard: 1
-          - target: core-2
+          - tests: system 2/2
+            target: core-2
             build_type: system
-            label: core (2/2)
             core_shard: 2
 
     steps: &steps
@@ -463,7 +467,7 @@ jobs:
 
   plugins:
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
-    name: *name
+    name: ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
     runs-on: *runs-on
     container: *container
     services: *services
