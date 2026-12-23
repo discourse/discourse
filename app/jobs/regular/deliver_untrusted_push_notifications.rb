@@ -58,7 +58,7 @@ module Jobs
     def deliver(entry)
       return if Time.zone.at(entry["enqueued_at"].to_i) < MAX_DELAY.ago
 
-      user = User.find_by(id: entry["user_id"])
+      user = User.uncached { User.find_by(id: entry["user_id"]) }
       return if !user&.active?
 
       PushNotificationPusher.push_untrusted(
