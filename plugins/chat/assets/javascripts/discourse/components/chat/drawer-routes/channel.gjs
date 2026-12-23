@@ -76,6 +76,9 @@ export default class ChatDrawerRoutesChannel extends Component {
                 @outletArgs={{lazyHash channel=@model.channel}}
               />
               <a.ChannelMenu @channel={{@model.channel}} />
+              {{! Don't add new buttons directly to this header: add them to
+              ChannelMenu, which groups them in the More menu on mobile. Threads
+              must stay the last action, followed only by the window controls. }}
               <a.ThreadsListButton @channel={{@model.channel}} />
               <a.ToggleDrawerButton />
               <a.FullPageButton />

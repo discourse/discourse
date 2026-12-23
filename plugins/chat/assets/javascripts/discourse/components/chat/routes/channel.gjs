@@ -36,6 +36,9 @@ const ChannelActions = <template>
       @name="chat-channel-navbar-actions"
       @outletArgs={{lazyHash channel=@channel}}
     />
+    {{! Don't add new buttons directly to this header: add them to ChannelMenu,
+    which groups them in the More menu on mobile. Threads must stay the last
+    action, followed only by the More menu on mobile and the window controls. }}
     {{#if @mobileView}}
       <a.ThreadsListButton @channel={{@channel}} />
       <a.ChannelMenu @channel={{@channel}} />
