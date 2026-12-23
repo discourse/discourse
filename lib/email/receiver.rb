@@ -1050,7 +1050,7 @@ module Email
         validate_user(user) unless group_inbox_message?(post.topic)
         raise ReplyNotAllowedError if !Guardian.new(user).can_create_post?(post&.topic)
 
-        if destination.user_id != user.id && !forwarded_reply_key?(destination, user)
+        if destination.user_id != user.id
           raise ReplyUserNotMatchingError,
                 "post_reply_key.user_id => #{destination.user_id.inspect}, user.id => #{user.id.inspect}"
         end
@@ -1150,50 +1150,6 @@ module Email
           title: target_post.topic.title,
           count: SiteSetting.disallow_reply_by_email_after_days,
         )
-    end
-
-    def forwarded_reply_key?(post_reply_key, user)
-      incoming_emails =
-        IncomingEmail
-          .joins(:post)
-          .where("posts.topic_id = ?", post_reply_key.post.topic_id)
-          .addressed_to(post_reply_key.reply_key)
-          .addressed_to_user(user)
-          .pluck(:to_addresses, :cc_addresses)
-
-      incoming_emails.each do |to_addresses, cc_addresses|
-        unless contains_email_address_of_user?(to_addresses, user) ||
-                 contains_email_address_of_user?(cc_addresses, user)
-          next
-        end
-
-        if contains_reply_by_email_address(to_addresses, post_reply_key.reply_key) ||
-             contains_reply_by_email_address(cc_addresses, post_reply_key.reply_key)
-          return true
-        end
-      end
-
-      false
-    end
-
-    def contains_email_address_of_user?(addresses, user)
-      return false if addresses.blank?
-
-      addresses = addresses.split(";")
-      user.user_emails.any? { |user_email| addresses.include?(user_email.email) }
-    end
-
-    def contains_reply_by_email_address(addresses, reply_key)
-      return false if addresses.blank?
-
-      addresses
-        .split(";")
-        .each do |address|
-          match = Email::Receiver.reply_by_email_address_regex.match(address)
-          return true if match && match.captures&.include?(reply_key)
-        end
-
-      false
     end
 
     def has_been_forwarded?

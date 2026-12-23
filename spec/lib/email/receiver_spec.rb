@@ -3887,7 +3887,7 @@ RSpec.describe Email::Receiver do
         expect(topic.posts.last.created_at).to eq_time(now)
       end
 
-      it "accepts emails with wrong reply key if the system knows about the forwarded email" do
+      it "rejects a reply key used by a sender copied on an earlier email" do
         Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true)
         Fabricate(
           :incoming_email,
@@ -3913,7 +3913,9 @@ RSpec.describe Email::Receiver do
           user: user,
         )
 
-        expect { process(:reply_user_not_matching_but_known) }.to change { topic.posts.count }
+        expect { process(:reply_user_not_matching_but_known) }.to raise_error(
+          Email::Receiver::ReplyUserNotMatchingError,
+        )
       end
 
       it "re-enables user's PM email notifications when user replies to a private topic" do
