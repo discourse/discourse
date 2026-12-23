@@ -80,10 +80,7 @@ export default class AdminSettingsForm extends Component {
   @service siteSettingChangeTracker;
 
   @tracked settings = null;
-  @tracked shownKey = null;
   formApi = null;
-
-  #loading = null;
 
   @cached
   get byField() {
@@ -92,16 +89,6 @@ export default class AdminSettingsForm extends Component {
 
   get groups() {
     return this.args.groups ?? [];
-  }
-
-  // The tab can keep the form when it moves to another tab's settings, so new
-  // names load new settings.
-  get namesKey() {
-    return this.loadedNames.join(",");
-  }
-
-  get isLoaded() {
-    return this.shownKey === this.namesKey;
   }
 
   get loadedNames() {
@@ -163,18 +150,15 @@ export default class AdminSettingsForm extends Component {
 
   @action
   async load() {
-    const { namesKey } = this;
-    const request = (this.#loading = ajax("/admin/config/site_settings.json", {
+    const result = await ajax("/admin/config/site_settings.json", {
       data: { filter_names: this.loadedNames },
-    }));
-    const result = await request;
-    if (request !== this.#loading || this.isDestroying) {
+    });
+    if (this.isDestroying) {
       return;
     }
     const settings = result.site_settings.map((s) => SiteSetting.create(s));
     this.adminSiteSettingStore.register(settings);
     this.settings = settings;
-    this.shownKey = namesKey;
   }
 
   @action
@@ -221,58 +205,53 @@ export default class AdminSettingsForm extends Component {
   }
 
   <template>
-    {{#each (array this.namesKey) key="@identity"}}
-      <AdminLoadedContent @load={{this.load}} @loaded={{this.isLoaded}}>
-        <Form
-          class="admin-settings-form"
-          @data={{this.formData}}
-          @onRegisterApi={{this.registerApi}}
-          @onSet={{this.onSet}}
-          @validateOn="change"
-          {{didUpdate this.syncDrafts this.pendingValues}}
-          as |form data|
-        >
-          {{#each this.cards as |card|}}
-            <AdminConfigAreaCard
-              class="admin-settings-form__card"
-              data-group={{card.id}}
-              @description={{card.description}}
-              @heading={{card.heading}}
-            >
-              <:content>
-                {{#if card.component}}
-                  <card.component
-                    @data={{data}}
-                    @field={{component
-                      AdminSettingsFormField
-                      form=form
-                      withoutValidation=true
-                    }}
-                    @form={{form}}
-                    @settings={{card.settings}}
-                  />
-                  {{#each card.settings as |setting|}}
-                    {{#if setting.validationMessage}}
-                      <SettingValidationMessage
-                        @message={{setting.validationMessage}}
-                      />
-                    {{/if}}
-                  {{/each}}
-                {{else}}
-                  {{#each card.settings as |setting|}}
-                    <AdminSettingsFormField
-                      @form={{form}}
-                      @setting={{setting}}
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.settings}}>
+      <Form
+        class="admin-settings-form"
+        @data={{this.formData}}
+        @onRegisterApi={{this.registerApi}}
+        @onSet={{this.onSet}}
+        @validateOn="change"
+        {{didUpdate this.syncDrafts this.pendingValues}}
+        as |form data|
+      >
+        {{#each this.cards as |card|}}
+          <AdminConfigAreaCard
+            class="admin-settings-form__card"
+            data-group={{card.id}}
+            @description={{card.description}}
+            @heading={{card.heading}}
+          >
+            <:content>
+              {{#if card.component}}
+                <card.component
+                  @data={{data}}
+                  @field={{component
+                    AdminSettingsFormField
+                    form=form
+                    withoutValidation=true
+                  }}
+                  @form={{form}}
+                  @settings={{card.settings}}
+                />
+                {{#each card.settings as |setting|}}
+                  {{#if setting.validationMessage}}
+                    <SettingValidationMessage
+                      @message={{setting.validationMessage}}
                     />
-                  {{/each}}
-                {{/if}}
-              </:content>
-            </AdminConfigAreaCard>
-          {{/each}}
-          {{yield}}
-        </Form>
-      </AdminLoadedContent>
-    {{/each}}
+                  {{/if}}
+                {{/each}}
+              {{else}}
+                {{#each card.settings as |setting|}}
+                  <AdminSettingsFormField @form={{form}} @setting={{setting}} />
+                {{/each}}
+              {{/if}}
+            </:content>
+          </AdminConfigAreaCard>
+        {{/each}}
+        {{yield}}
+      </Form>
+    </AdminLoadedContent>
     <AdminSiteSettingsChangesBanner />
   </template>
 }

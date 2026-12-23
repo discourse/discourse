@@ -1,13 +1,4 @@
-import { tracked } from "@glimmer/tracking";
-import {
-  click,
-  fillIn,
-  find,
-  render,
-  select,
-  settled,
-  waitUntil,
-} from "@ember/test-helpers";
+import { click, fillIn, find, render, select } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
@@ -138,72 +129,14 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     );
   });
 
-  test("loads the new settings when it moves to another tab's", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
-      const requested = [
-        queryParams["filter_names[]"] ?? queryParams.filter_names,
-      ].flat();
-      return response({
-        site_settings: SETTINGS.filter(({ setting }) =>
-          requested.includes(setting)
-        ),
-      });
-    });
-    const names = tracked(["max_likes_per_day"]);
-    await render(
-      <template><AdminSettingsForm @names={{names.value}} /></template>
-    );
-
-    names.value = ["allow_restore"];
-    await settled();
-
-    assert.dom("[data-name='allow_restore']").exists();
-    assert.dom("[data-name='max_likes_per_day']").doesNotExist();
-  });
-
-  test("another tab's settings load after a tab's couldn't", async function (assert) {
+  test("says so when the settings can't load", async function (assert) {
     pretender.get("/admin/config/site_settings.json", () => response(500, {}));
-    const names = tracked(["max_likes_per_day"]);
     await render(
-      <template><AdminSettingsForm @names={{names.value}} /></template>
+      <template><AdminSettingsForm @names={{this.names}} /></template>
     );
+
     assert.dom(".admin-load-error").exists();
-
-    stubSiteSettings(
-      SETTINGS.filter(({ setting }) => setting === "allow_restore")
-    );
-    names.value = ["allow_restore"];
-    await settled();
-
-    assert.dom(".admin-load-error").doesNotExist();
-    assert.dom("[data-name='allow_restore']").exists();
-  });
-
-  test("loads another tab's settings when it moves before a tab's are there", async function (assert) {
-    const withSetting = (name) =>
-      response({
-        site_settings: SETTINGS.filter(({ setting }) => setting === name),
-      });
-    let answer;
-    pretender.get(
-      "/admin/config/site_settings.json",
-      () => new Promise((resolve) => (answer = resolve))
-    );
-    const names = tracked(["max_likes_per_day"]);
-    const rendered = render(
-      <template><AdminSettingsForm @names={{names.value}} /></template>
-    );
-    await waitUntil(() => answer);
-
-    pretender.get("/admin/config/site_settings.json", () =>
-      withSetting("allow_restore")
-    );
-    names.value = ["allow_restore"];
-    answer(withSetting("max_likes_per_day"));
-    await rendered;
-    await settled();
-
-    assert.dom("[data-name='allow_restore']").exists();
+    assert.dom(".admin-settings-form").doesNotExist();
   });
 
   test("a setting edited in its own editor keeps its row and Edit button", async function (assert) {
