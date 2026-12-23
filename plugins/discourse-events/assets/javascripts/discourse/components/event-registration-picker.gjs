@@ -12,6 +12,8 @@ import DNativeSelect, {
   NO_VALUE_OPTION,
 } from "discourse/ui-kit/d-native-select";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 import {
   ACCOUNT_ONLY,
@@ -34,7 +36,13 @@ const AdvancedRegistrationField = <template>
     @type="select"
     as |field|
   >
-    {{yield field.Control field.id to="select"}}
+    <field.Control
+      class="event-registration-picker__select"
+      @includeNone={{true}}
+      @nonePlaceholder={{i18n "event_registration.none"}}
+      @options={{@options}}
+      {{didInsert @onStart}}
+    />
     {{yield to="preview"}}
     {{yield to="error"}}
   </@form.Field>
@@ -45,25 +53,46 @@ const CompactRegistrationField = <template>
     {{dIcon "clipboard-list"}}
     <div class="event-registration-picker__controls">
       {{#let (uniqueId) as |id|}}
-        <label class="sr-only" for={{id}}>{{i18n
-            "event_registration.select"
-          }}</label>
-        <div
-          class="event-registration-picker__selection
-            {{unless @selectedTitle '--empty'}}"
-        >
-          <span
-            aria-hidden="true"
-            class="d-native-select event-registration-picker__sizer"
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @useNewSelectControls}}
+          <span class="sr-only" id={{id}}>{{i18n
+              "event_registration.select"
+            }}</span>
+          <DSelect
+            class="event-registration-picker__select"
+            @ariaLabelledBy={{id}}
+            @clearMode="keyboard"
+            @noneOption={{true}}
+            @onChange={{@onSelect}}
+            @options={{@options}}
+            @texts={{hash
+              noneLabel=(i18n "event_registration.none")
+              placeholder=(i18n "event_registration.none")
+            }}
+            @value={{@value}}
+            {{didInsert @onStart}}
+          />
+        {{else}}
+          <label class="sr-only" for={{id}}>{{i18n
+              "event_registration.select"
+            }}</label>
+          <div
+            class="event-registration-picker__selection
+              {{unless @selectedTitle '--empty'}}"
           >
-            {{or @selectedTitle (i18n "event_registration.none")}}
-          </span>
-          {{yield
-            (component DNativeSelect onChange=@onSelect value=@value)
-            id
-            to="select"
-          }}
-        </div>
+            <span
+              aria-hidden="true"
+              class="d-native-select event-registration-picker__sizer"
+            >
+              {{or @selectedTitle (i18n "event_registration.none")}}
+            </span>
+            {{yield
+              (component DNativeSelect onChange=@onSelect value=@value)
+              id
+              to="select"
+            }}
+          </div>
+        {{/if}}
       {{/let}}
       {{yield to="preview"}}
     </div>
@@ -127,6 +156,41 @@ export default class EventRegistrationPicker extends Component {
       ?.title;
   }
 
+  get selectOptions() {
+    const options = (this.forms ?? []).map((item) => ({
+      id: item.id,
+      name: item.title,
+    }));
+
+    if (this.unavailableSelection) {
+      options.push(
+        selectOption(
+          { id: this.args.selectedId, name: this.selectedTitle },
+          { disabled: true }
+        )
+      );
+    }
+
+    if (this.canCreateForm) {
+      options.push(
+        selectOption(
+          { id: "create", name: i18n("event_registration.create") },
+          { divider: "before" }
+        ),
+        {
+          id: "manage",
+          name: i18n(
+            this.currentUser.staff
+              ? "event_registration.library.manage"
+              : "event_registration.library.manage_mine"
+          ),
+        }
+      );
+    }
+
+    return options;
+  }
+
   get unavailableSelection() {
     return (
       this.forms &&
@@ -164,7 +228,9 @@ export default class EventRegistrationPicker extends Component {
     this.#disconnectEditor?.();
     this.#disconnectEditor = null;
     if (value === "create" || value === "manage") {
-      this.#selectElement.value = this.args.selectedId ?? NO_VALUE_OPTION;
+      if (this.#selectElement instanceof HTMLSelectElement) {
+        this.#selectElement.value = this.args.selectedId ?? NO_VALUE_OPTION;
+      }
       if (!this.canCreateForm) {
         return;
       }
@@ -238,7 +304,10 @@ export default class EventRegistrationPicker extends Component {
         @form={{@form}}
         @notice={{this.notice}}
         @onSelect={{this.select}}
+        @onStart={{this.start}}
+        @options={{this.selectOptions}}
         @selectedTitle={{this.selectedTitle}}
+        @useNewSelectControls={{this.siteSettings.enable_new_select_controls}}
         @value={{@selectedId}}
       >
         <:select as |Control id|>

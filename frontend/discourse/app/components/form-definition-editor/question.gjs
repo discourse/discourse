@@ -15,6 +15,13 @@ import { itemLabel, limitText } from "./list.js";
 const hasAttribute = Object.hasOwn;
 
 export default class FormQuestionEditor extends Component {
+  get typeOptions() {
+    return (this.args.fieldTypes || fieldTypes).map((id) => ({
+      id,
+      name: i18n(`form_definition.types.${id}`),
+    }));
+  }
+
   @action
   toggleTextAttribute(name) {
     const question = { ...this.args.question };
@@ -76,13 +83,11 @@ export default class FormQuestionEditor extends Component {
       @type="select"
       as |field|
     >
-      <field.Control @includeNone={{false}} as |select|>
-        {{#each (or @fieldTypes fieldTypes) as |type|}}
-          <select.Option @value={{type}}>{{i18n
-              (concat "form_definition.types." type)
-            }}</select.Option>
-        {{/each}}
-      </field.Control>
+      <field.Control
+        @includeNone={{false}}
+        @options={{this.typeOptions}}
+        @variant="static"
+      />
     </@editor.Field>
     {{#if (eq @question.type "display_text")}}
       <@editor.Field
