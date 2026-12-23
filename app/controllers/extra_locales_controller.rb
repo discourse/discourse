@@ -27,6 +27,10 @@ class ExtraLocalesController < ApplicationController
       @js_digests ||= { site_specific: {}, shared: {} }
     end
 
+    def shared_bundle_cache
+      @shared_bundle_cache ||= {}
+    end
+
     def bundle_js_hash(bundle, locale:)
       bundle_key = "#{bundle}_#{locale}"
       if bundle.in?(SITE_SPECIFIC_BUNDLES)
@@ -38,7 +42,11 @@ class ExtraLocalesController < ApplicationController
           js.present? ? digest_for_content(js) : nil
         end
       elsif bundle.in?(SHARED_BUNDLES)
-        js_digests[:shared][bundle_key] ||= digest_for_content(bundle_js(bundle, locale: locale))
+        js_digests[:shared][bundle_key] ||= if Rails.env.test?
+          bundle_js_with_hash(bundle, locale: locale).last
+        else
+          digest_for_content(bundle_js(bundle, locale: locale))
+        end
       else
         raise "Unknown bundle: #{bundle}"
       end
@@ -76,6 +84,16 @@ class ExtraLocalesController < ApplicationController
     end
 
     def bundle_js_with_hash(bundle, locale:)
+      if Rails.env.test? && bundle.in?(SHARED_BUNDLES)
+        bundle_key = "#{bundle}_#{locale}"
+        return shared_bundle_cache[bundle_key] if shared_bundle_cache.key?(bundle_key)
+
+        js = bundle_js(bundle, locale: locale)
+        pair = [js, digest_for_content(js)]
+        shared_bundle_cache[bundle_key] = pair
+        return pair
+      end
+
       js = bundle_js(bundle, locale: locale)
       [js, digest_for_content(js)]
     end
@@ -85,6 +103,7 @@ class ExtraLocalesController < ApplicationController
       if all_sites
         js_digests[:site_specific].clear
         js_digests[:shared].clear
+        shared_bundle_cache.clear
       else
         js_digests[:site_specific].delete(site)
       end

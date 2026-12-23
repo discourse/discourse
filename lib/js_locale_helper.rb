@@ -116,12 +116,14 @@ module JsLocaleHelper
     @loaded_translations = nil
     @plugin_translations = nil
     @loaded_merges = nil
+    ExtraLocalesController.clear_cache!(all_sites: true) if defined?(ExtraLocalesController)
   end
 
   if Rails.env.test?
     def self.set_translations(locale, translations)
       @loaded_translations ||= ActiveSupport::HashWithIndifferentAccess.new
       @loaded_translations[locale] = translations
+      ExtraLocalesController.clear_cache!(all_sites: true) if defined?(ExtraLocalesController)
     end
   end
 
