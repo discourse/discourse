@@ -75,6 +75,7 @@ const TOOL_GROUPS = {
     "ListWebhookDeliveries",
     "GetSetupGuide",
     "ListReports",
+    "GetReport",
     "GetSourceVersion",
     "ReadSource",
     "SearchSource",

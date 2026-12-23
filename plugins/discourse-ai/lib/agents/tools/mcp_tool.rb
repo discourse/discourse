@@ -47,6 +47,11 @@ module DiscourseAi
           schema
         end
 
+        # The schema that model arguments must match. Usually the schema the model sees.
+        def self.arguments_schema
+          signature.fetch(:json_schema)
+        end
+
         private
 
         def mcp_operation
@@ -57,7 +62,7 @@ module DiscourseAi
         # but model calls reach the tool unchecked.
         def mcp_arguments
           arguments = parameters.to_h.deep_stringify_keys
-          schema = self.class.signature.fetch(:json_schema)
+          schema = self.class.arguments_schema
           errors = JSONSchemer.schema(schema).validate(arguments).first(5)
           if errors.any?
             # the schema library's own text names missing keys and expected types
