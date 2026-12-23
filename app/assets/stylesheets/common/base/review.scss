@@ -37,9 +37,8 @@
 
   .reviewable-created-date {
     font-size: var(--font-down-1);
-    color: var(--secondary-high);
+    color: var(--token-color-text-subtle);
     white-space: nowrap;
-    align-self: baseline;
     padding-block: var(--space-1);
     line-height: var(--line-height-small);
 
@@ -64,7 +63,7 @@
     }
 
     .d-icon {
-      color: var(--secondary-high);
+      color: var(--token-color-icon-default);
       margin-right: 0;
     }
 
@@ -139,17 +138,16 @@
     display: grid;
     grid-template-columns: 1fr auto auto auto;
     gap: var(--space-2);
-    align-items: start;
-    background-color: var(--primary);
+    align-items: center;
+    background-color: var(--primary-very-low);
     padding: var(--space-3) var(--review-item-padding);
-    color: var(--secondary);
+    color: var(--primary);
+    border-bottom: 1px solid var(--content-border-color);
     border-radius: calc(var(--d-border-radius) - 1px)
       calc(var(--d-border-radius) - 1px) 0 0;
 
     @include viewport.until(sm) {
-      display: grid;
-      grid-template-columns: auto auto;
-      grid-template-rows: auto auto;
+      grid-template-columns: 1fr auto;
 
       .post-action-feedback-button {
         height: auto;
@@ -165,20 +163,25 @@
     line-height: var(--line-height-small);
   }
 
-  &__flag-label,
-  &__meta-label {
-    white-space: nowrap;
-    text-align: left;
+  &__flag-label {
+    font-weight: var(--token-font-weight-semibold);
   }
 
   &__meta-label {
+    white-space: nowrap;
+    text-align: left;
     font-weight: bold;
   }
 
   &__flag-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0;
+    color: var(--token-color-text-subtle);
+
+    .reviewable-queued-post & .review-item__flag-reason:first-child::before {
+      content: "·";
+      margin-inline-end: var(--space-1);
+    }
 
     .review-item__flag-reason:not(:last-child)::after {
       content: ",";
@@ -400,7 +403,6 @@
 
 .review-item__status {
   white-space: nowrap;
-  align-self: start;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -408,16 +410,11 @@
   padding: var(--space-1) var(--space-2);
   font-size: var(--font-down-1);
   line-height: 1;
-  background-color: var(--secondary-high);
+  background-color: var(--primary-low);
   color: var(--primary);
 
   @include viewport.until(sm) {
     justify-self: start;
-  }
-
-  &.--pending {
-    background: var(--secondary-low);
-    color: var(--primary-low);
   }
 
   &.--problem-confirmed,

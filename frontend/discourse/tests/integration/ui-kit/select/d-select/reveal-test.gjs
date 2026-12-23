@@ -1,5 +1,7 @@
+import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
+import { later } from "@ember/runloop";
 import {
   click,
   fillIn,
@@ -356,6 +358,7 @@ module(
       find("[role='combobox']").dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
       );
+      await dSelect().waitForClose();
 
       reveal.release();
       await settled();
@@ -1125,12 +1128,13 @@ module(
     test("a filter change waits for the debounce, but clearing the search does not", async function (assert) {
       const one = [{ id: 1, name: "One" }];
       const top = [{ id: 9, name: "Top" }];
-      const later = (rows) =>
+      const resolveLater = (rows) =>
         new Promise((resolve) => setTimeout(() => resolve(rows), 50));
       const cases = [
         {
           name: "an async loader",
-          result: (filter) => (filter ? Promise.resolve(one) : later(top)),
+          result: (filter) =>
+            filter ? Promise.resolve(one) : resolveLater(top),
           debounce: undefined,
           sentAtOnce: false,
           message:
@@ -1302,6 +1306,51 @@ module(
           .exists({ count: raisedTo }, `${name}: the raised cap fills up`);
         await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
       }
+    });
+
+    test("a pick that clears the search reloads the list without rebuilding the outgoing rows", async function (assert) {
+      const items = buildItems(5);
+      const load = (filter) =>
+        new Promise((resolve) =>
+          later(
+            () =>
+              resolve({
+                options: items.filter((item) => item.name.includes(filter)),
+              }),
+            20
+          )
+        );
+      const value = tracked([]);
+      const onChange = (next) => (value.value = next);
+
+      await render(
+        <template>
+          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+          <style>
+            .d-virtual-list {
+              height: 400px;
+              overflow-y: auto;
+            }
+          </style>
+          <DSelect
+            @load={{load}}
+            @loadContext={{value.value}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @value={{value.value}}
+          />
+        </template>
+      );
+      const select = dSelect();
+      await select.open();
+      await select.search("Item 1");
+      await select.select(1);
+
+      assert.deepEqual(value.value, [1], "the pick is held");
+      assert.dSelect().hasOptionNames(
+        items.map((item) => item.name),
+        "the whole list is back"
+      );
     });
 
     test("a page that adds no rows does not stall paging at the end of the list", async function (assert) {
