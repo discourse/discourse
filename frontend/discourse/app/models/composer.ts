@@ -850,7 +850,11 @@ export default class Composer extends RestModel {
       return this.targetRecipients && this.targetRecipientsArray.length === 0;
     } else {
       // has a category? (when needed)
-      return this.requiredCategoryMissing;
+      return (
+        this.topicFirstPost &&
+        !this.categoryId &&
+        !this.siteSettings.allow_uncategorized_topics
+      );
     }
   }
 
