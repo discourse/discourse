@@ -42,6 +42,27 @@ module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
       .hasClass("active", "the shell marks the page it shows");
   });
 
+  test("a plugin's header actions are secondary: the tab owns the primary one", async function (assert) {
+    const item = { id: "chat", name: "Chat", tabs: [] };
+    const PluginActions = <template>
+      <@actions.Primary class="plugin-action" @label="chat.title" />
+    </template>;
+
+    await render(
+      <template>
+        <AdminFeatureItemHeader
+          @headerActionComponent={{PluginActions}}
+          @item={{item}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".plugin-action")
+      .hasClass("btn-default")
+      .doesNotHaveClass("btn-primary");
+  });
+
   test("going from a feature without a switch to one with shows its switch", async function (assert) {
     this.owner.lookup("service:current-user").set("admin", true);
     pretender.get("/admin/config/site_settings.json", () =>

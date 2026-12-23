@@ -41,6 +41,12 @@ function singlePage(tabs) {
   return (tabs ?? []).length < 2;
 }
 
+// The tab below owns the page's primary action (Add, New draft…), so a
+// plugin's header actions show as secondary buttons.
+function secondaryActions(actions) {
+  return { ...actions, Primary: actions.Default };
+}
+
 function tabUrl(section, item, tab) {
   return featureTabUrl({ section, item, tab });
 }
@@ -63,7 +69,7 @@ const AdminFeatureItemHeader = <template>
     </:breadcrumbs>
     <:actions as |actions|>
       {{#if @headerActionComponent}}
-        <@headerActionComponent @actions={{actions}} />
+        <@headerActionComponent @actions={{secondaryActions actions}} />
       {{/if}}
       <AdminFeatureModeratorBadge @item={{@item}} />
       <AdminFeatureFavorite @actions={{actions}} />
