@@ -122,6 +122,7 @@ export default class AiToolCredentials extends Component {
                 <field.Control>
                   <AiSecretSelector
                     @createLabel="discourse_ai.secrets.create_new"
+                    @field={{field}}
                     @onChange={{field.set}}
                     @placeholder="discourse_ai.tools.select_credential"
                     @secrets={{@secrets}}

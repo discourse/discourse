@@ -71,6 +71,13 @@ export default class AiDecisionModelEditorForm extends Component {
     return this.args.decisionModels.resultSetMeta.providers;
   }
 
+  get providerOptions() {
+    return this.providers.map((id) => ({
+      id,
+      name: i18n(`discourse_ai.decision_models.providers.${id}`),
+    }));
+  }
+
   get secrets() {
     return this.args.decisionModels.resultSetMeta.ai_secrets;
   }
@@ -184,15 +191,13 @@ export default class AiDecisionModelEditorForm extends Component {
           as |field|
         >
           <field.Control
+            @clearMode="button"
+            @labelField="display_name"
             @nonePlaceholder={{i18n "discourse_ai.decision_models.no_preset"}}
-            as |select|
-          >
-            {{#each this.presets as |preset|}}
-              <select.Option
-                @value={{preset.preset_id}}
-              >{{preset.display_name}}</select.Option>
-            {{/each}}
-          </field.Control>
+            @options={{this.presets}}
+            @valueField="preset_id"
+            @variant="static"
+          />
         </form.Field>
       {{/if}}
       <form.Field
@@ -215,13 +220,11 @@ export default class AiDecisionModelEditorForm extends Component {
         @validation="required"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          {{#each this.providers as |option|}}
-            <select.Option @value={{option}}>
-              {{i18n (concat "discourse_ai.decision_models.providers." option)}}
-            </select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.providerOptions}}
+          @variant="static"
+        />
       </form.Field>
 
       <form.Field
@@ -255,6 +258,7 @@ export default class AiDecisionModelEditorForm extends Component {
       >
         <field.Control>
           <AiSecretSelector
+            @field={{field}}
             @onChange={{field.set}}
             @secrets={{this.secrets}}
             @value={{field.value}}
