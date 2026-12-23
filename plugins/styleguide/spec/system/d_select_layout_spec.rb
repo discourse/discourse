@@ -76,5 +76,18 @@ describe "UiKit | DSelect page layout" do
     listbox = grouped.listbox.evaluate_script(width).to_f
     expect((content - trigger).abs).to be < 1.0, "content #{content} vs trigger #{trigger}"
     expect((option - listbox).abs).to be < 1.0, "option #{option} vs listbox #{listbox}"
+
+    # A category badge brings a smaller size of its own for running text, which must not
+    # survive into a trigger.
+    Fabricate(:category, name: "Parity check")
+    visit "/styleguide/molecules/select?group=recipes"
+    category = "[data-recipe='category'] [data-trigger]"
+    PageObjects::Components::UiKit::DSelect.at(category).select_by_name("Parity check")
+    # The badge shows at rest; while the field has focus it holds an editable label instead.
+    page.send_keys(:tab)
+    expect(page).to have_css("#{category} .badge-category__wrapper")
+    expect(measure("#{category} .badge-category__wrapper", "fontSize")).to eq(
+      measure(category, "fontSize"),
+    )
   end
 end
