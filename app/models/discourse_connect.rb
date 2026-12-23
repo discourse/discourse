@@ -132,6 +132,9 @@ class DiscourseConnect < DiscourseConnectBase
     # ensure it's not staged anymore
     user.unstage!
 
+    user.admin = admin unless admin.nil?
+    user.moderator = moderator unless moderator.nil?
+
     change_external_attributes_and_override(sso_record, user)
 
     if sso_record && (user = sso_record.user) && !user.active && !require_activation
@@ -148,9 +151,6 @@ class DiscourseConnect < DiscourseConnectBase
     custom_fields.each { |k, v| user.custom_fields[k] = v }
 
     user.ip_address = ip_address
-
-    user.admin = admin unless admin.nil?
-    user.moderator = moderator unless moderator.nil?
 
     user.title = title unless title.nil?
 
@@ -349,8 +349,8 @@ class DiscourseConnect < DiscourseConnectBase
     @email_changed = false
 
     if SiteSetting.auth_overrides_email && email.present? && user.email != Email.downcase(email)
-      if SiteSetting.must_approve_users? && !user.active? && user.auto_approved? &&
-           !EmailValidator.can_auto_approve_user?(email)
+      if SiteSetting.must_approve_users? && !user.active? && !user.seen_before? &&
+           user.auto_approved? && !EmailValidator.can_auto_approve_user?(email.strip)
         user.assign_attributes(approved: false, approved_by: nil, approved_at: nil)
       end
 
