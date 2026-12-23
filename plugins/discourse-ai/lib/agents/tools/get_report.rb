@@ -14,7 +14,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Reads one admin report by its type from discourse_list_reports, such as signups or posts. Dates are YYYY-MM-DD and default to the last 30 days; a range can be at most 366 days. Filters, facets and limit depend on the report. Only administrators can use cache. Reports that can show private messages are not available. Staff only.",
+              "Reads one admin report by its type from discourse_list_reports, such as signups or posts. Dates are YYYY-MM-DD and include both ends. The end date defaults to today and the start date to 30 days before the end date, so the default range has 31 days. A range can be at most 366 days. Filters, facets and limit depend on the report. Only administrators can use cache. Reports that can show private messages are not available. Staff only.",
             json_schema: without_unsupported_keywords(mcp_json_schema),
           }
         end
