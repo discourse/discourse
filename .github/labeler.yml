@@ -142,6 +142,10 @@ discourse-topic-voting:
   - changed-files:
       - any-glob-to-any-file: plugins/discourse-topic-voting/**/*
 
+discourse-suggested-edits:
+  - changed-files:
+      - any-glob-to-any-file: plugins/discourse-suggested-edits/**/*
+
 discourse-templates:
   - changed-files:
       - any-glob-to-any-file: plugins/discourse-templates/**/*

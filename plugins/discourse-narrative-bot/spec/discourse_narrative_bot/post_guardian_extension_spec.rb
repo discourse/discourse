@@ -27,5 +27,12 @@ RSpec.describe DiscourseNarrativeBot::PostGuardianExtension do
     it "denies replies from non-participant moderators" do
       expect(moderator.guardian.can_create_post?(topic)).to eq(false)
     end
+
+    it "still works when a code reload applies the extension again" do
+      reloaded_extension = described_class.dup
+      guardian = Class.new(Guardian) { prepend reloaded_extension }.new(user)
+
+      expect(guardian.can_create_post?(Fabricate(:topic))).to eq(true)
+    end
   end
 end

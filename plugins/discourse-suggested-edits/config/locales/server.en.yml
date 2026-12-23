@@ -1,0 +1,27 @@
+en:
+  site_settings:
+    suggested_edits_enabled: "Let members suggest edits to the first post of a topic, for reviewers or the author to apply. Nothing changes until you set {{setting:suggested_edits_suggest_groups}} and at least one of {{setting:suggested_edits_included_categories}} or {{setting:suggested_edits_included_tags}}."
+    suggested_edits_suggest_groups: "Groups whose members can suggest edits"
+    suggested_edits_review_groups: "Groups whose members can review and apply suggested edits. Admins can always review, and so can the author of the post."
+    suggested_edits_included_categories: "Categories where members can suggest edits. Subcategories aren't included, so add each one you want. A topic qualifies through its category or its tags."
+    suggested_edits_included_tags: "Tags that let members suggest edits to a topic, whichever category it is in."
+    suggested_edits_max_creates_per_minute: "Maximum suggested edit creations per user per minute"
+    suggested_edits_max_revisions_per_minute: "Maximum suggested edit revisions per user per minute"
+    suggested_edits_silent_accept: "Do not bump topics when suggested edits are accepted"
+  discourse_suggested_edits:
+    filter:
+      description: "Topics with pending suggested edits"
+    applied_reason: "Edit approved by @%{username}"
+    applied_reworded_reason: "Reworded from an edit suggested by @%{username}"
+    full_post:
+      no_visible_change: "This change makes no visible difference to the post. Its source is shown here."
+      too_complex: "This change can't be shown in its place in the post. Its source is shown here."
+    errors:
+      no_changes: "The suggestion must differ from the original post."
+      no_selected_changes: "Select at least one valid change to apply."
+      invalid_selected_changes: "One or more selected changes are invalid."
+      not_pending: "This suggested edit is no longer pending."
+      already_pending: "You already have a pending suggested edit for this post."
+      post_changed: "This post was edited while you were working on your suggestion. Copy your changes, then start a new suggestion from the current version."
+      suggestion_changed: "This suggestion or its post changed while you were reviewing it. Reload the page and try again."
+      stale: "This suggestion is stale because the post has been edited since it was made."

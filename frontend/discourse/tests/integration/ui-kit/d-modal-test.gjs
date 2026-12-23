@@ -13,6 +13,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import FloatKitCloseOnEscape from "discourse/float-kit/modifiers/close-on-escape";
@@ -503,6 +504,64 @@ module("Integration | ui-kit | DModal", function (hooks) {
       ["body"],
       "the focused button runs its own action and the modal is not submitted"
     );
+  });
+
+  module("with a dialog above it", function (dialogHooks) {
+    dialogHooks.beforeEach(async function () {
+      this.calls = [];
+      const track = (name) => () => this.calls.push(name);
+
+      await render(
+        <template>
+          <DialogHolder />
+          <DModal @closeModal={{track "modal closed"}} @inline={{true}}>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{track "modal submitted"}}
+                @translatedLabel="Submit"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      this.owner.lookup("service:dialog").confirm({
+        message: "Are you sure?",
+        didConfirm: track("confirmed"),
+        didCancel: track("cancelled"),
+      });
+      await settled();
+    });
+
+    test("enter activates the focused dialog button", async function (assert) {
+      await focus(".dialog-footer .btn-primary");
+      await triggerKeyEvent(".dialog-footer .btn-primary", "keydown", "Enter");
+
+      assert.deepEqual(this.calls, ["confirmed"]);
+    });
+
+    test("enter elsewhere in the dialog does not submit the modal", async function (assert) {
+      await focus(".dialog-container");
+      await triggerKeyEvent(".dialog-container", "keydown", "Enter");
+
+      assert.deepEqual(this.calls, []);
+    });
+
+    test("escape closes the dialog and leaves the modal open", async function (assert) {
+      await focus(".dialog-footer .btn-primary");
+      await triggerKeyEvent(".dialog-footer .btn-primary", "keydown", "Escape");
+
+      assert.dom(".dialog-content").doesNotExist();
+      assert.deepEqual(this.calls, ["cancelled"]);
+    });
+
+    test("tab stays within the dialog", async function (assert) {
+      await focus(".dialog-footer .btn-default");
+      await triggerKeyEvent(".dialog-footer .btn-default", "keydown", "Tab");
+
+      assert.dom(".dialog-footer .btn-primary").isFocused("it wraps around");
+    });
   });
 
   test("enter on a focused link is left to the link", async function (assert) {

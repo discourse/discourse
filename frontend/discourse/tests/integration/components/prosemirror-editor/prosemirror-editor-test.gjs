@@ -259,6 +259,38 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     assert.dom(".ProseMirror").exists("it renders the ProseMirror editor");
   });
 
+  test("publishes markdown as adjusted by extensions", async function (assert) {
+    withPluginApi((api) => {
+      api.registerRichEditorExtension({
+        transformMarkdown: () => (markdown) => `${markdown}!`,
+      });
+      api.registerRichEditorExtension({
+        transformMarkdown: () => (markdown) => `${markdown}?`,
+      });
+    });
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+    const published = [];
+    const handleChange = ({ target }) => published.push(target.value);
+
+    await render(
+      <template>
+        <ProsemirrorEditor
+          @change={{handleChange}}
+          @onSetup={{handleSetup}}
+          @value="one"
+        />
+      </template>
+    );
+    textManipulation.view.dispatch(
+      textManipulation.view.state.tr.insertText("two ", 1)
+    );
+
+    assert.deepEqual(published, ["two one!?"]);
+  });
+
   test("supports registered nodeSpec/parser/serializer", async function (assert) {
     withPluginApi((api) => {
       // Multiple parsers can be registered for the same node type

@@ -11568,6 +11568,79 @@ ALTER SEQUENCE public.stylesheet_cache_id_seq OWNED BY public.stylesheet_cache.i
 
 
 --
+-- Name: suggested_edit_changes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.suggested_edit_changes (
+    id bigint NOT NULL,
+    suggested_edit_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    start_offset integer NOT NULL,
+    before_text text NOT NULL,
+    after_text text NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: suggested_edit_changes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.suggested_edit_changes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: suggested_edit_changes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.suggested_edit_changes_id_seq OWNED BY public.suggested_edit_changes.id;
+
+
+--
+-- Name: suggested_edits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.suggested_edits (
+    id bigint NOT NULL,
+    post_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    raw_suggestion text NOT NULL,
+    base_post_version integer NOT NULL,
+    status integer DEFAULT 0 NOT NULL,
+    applied_by_id bigint,
+    applied_at timestamp(6) without time zone,
+    reason text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: suggested_edits_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.suggested_edits_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: suggested_edits_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.suggested_edits_id_seq OWNED BY public.suggested_edits.id;
+
+
+--
 -- Name: summary_sections; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -16896,6 +16969,20 @@ ALTER TABLE ONLY public.stylesheet_cache ALTER COLUMN id SET DEFAULT nextval('pu
 
 
 --
+-- Name: suggested_edit_changes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edit_changes ALTER COLUMN id SET DEFAULT nextval('public.suggested_edit_changes_id_seq'::regclass);
+
+
+--
+-- Name: suggested_edits id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits ALTER COLUMN id SET DEFAULT nextval('public.suggested_edits_id_seq'::regclass);
+
+
+--
 -- Name: summary_sections id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -19924,6 +20011,22 @@ ALTER TABLE ONLY public.stylesheet_cache
 
 
 --
+-- Name: suggested_edit_changes suggested_edit_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edit_changes
+    ADD CONSTRAINT suggested_edit_changes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: suggested_edits suggested_edits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT suggested_edits_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: summary_sections summary_sections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21612,6 +21715,13 @@ CREATE UNIQUE INDEX idx_on_sidebar_section_id_locale_271bd8ee1c ON public.sideba
 --
 
 CREATE UNIQUE INDEX idx_on_target_type_target_id_permission_f472902150 ON public.access_control_lists USING btree (target_type, target_id, permission);
+
+
+--
+-- Name: idx_pending_suggested_edits_on_post_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_pending_suggested_edits_on_post_user ON public.suggested_edits USING btree (post_id, user_id) WHERE (status = 0);
 
 
 --
@@ -25682,6 +25792,34 @@ CREATE UNIQUE INDEX index_stylesheet_cache_on_target_and_digest ON public.styles
 
 
 --
+-- Name: index_suggested_edit_changes_on_suggested_edit_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_suggested_edit_changes_on_suggested_edit_id_and_position ON public.suggested_edit_changes USING btree (suggested_edit_id, "position");
+
+
+--
+-- Name: index_suggested_edits_on_post_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_suggested_edits_on_post_id_and_status ON public.suggested_edits USING btree (post_id, status);
+
+
+--
+-- Name: index_suggested_edits_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_suggested_edits_on_status ON public.suggested_edits USING btree (status);
+
+
+--
+-- Name: index_suggested_edits_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_suggested_edits_on_user_id ON public.suggested_edits USING btree (user_id);
+
+
+--
 -- Name: index_tag_group_memberships_on_tag_group_id_and_tag_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27308,6 +27446,14 @@ ALTER TABLE ONLY public.discourse_kanban_cards
 
 
 --
+-- Name: suggested_edits fk_rails_2aa03c6ab5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT fk_rails_2aa03c6ab5 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
 -- Name: reviewable_notes fk_rails_2fe5fa5cd0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27412,6 +27558,14 @@ ALTER TABLE ONLY public.ask_ai_report_subject_asks
 
 
 --
+-- Name: suggested_edit_changes fk_rails_9b83cc8bff; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edit_changes
+    ADD CONSTRAINT fk_rails_9b83cc8bff FOREIGN KEY (suggested_edit_id) REFERENCES public.suggested_edits(id) ON DELETE CASCADE;
+
+
+--
 -- Name: reviewable_notes fk_rails_9ea278a8aa; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27428,6 +27582,14 @@ ALTER TABLE ONLY public.live_room_memberships
 
 
 --
+-- Name: suggested_edits fk_rails_a6abe5854f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT fk_rails_a6abe5854f FOREIGN KEY (post_id) REFERENCES public.posts(id) ON DELETE CASCADE;
+
+
+--
 -- Name: poll_votes fk_rails_a6e6974b7e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27441,6 +27603,14 @@ ALTER TABLE ONLY public.poll_votes
 
 ALTER TABLE ONLY public.poll_options
     ADD CONSTRAINT fk_rails_aa85becb42 FOREIGN KEY (poll_id) REFERENCES public.polls(id);
+
+
+--
+-- Name: suggested_edits fk_rails_ab0c5a8956; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT fk_rails_ab0c5a8956 FOREIGN KEY (applied_by_id) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -27986,6 +28156,9 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260407093145'),
 ('20260407065612'),
 ('20260406010000'),
+('20260403073208'),
+('20260403073207'),
+('20260403073206'),
 ('20260402141924'),
 ('20260402141912'),
 ('20260402064240'),
