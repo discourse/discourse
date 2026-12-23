@@ -94,24 +94,24 @@ after_initialize do
   DiscoursePluginRegistry.serialized_current_user_fields << Chat::LAST_CHAT_CHANNEL_ID
   DiscoursePluginRegistry.register_flag_applies_to_type("Chat::Message", self)
 
-  UserUpdater::OPTION_ATTR.push(:chat_enabled)
-  UserUpdater::OPTION_ATTR.push(:chat_quick_reaction_type)
-  UserUpdater::OPTION_ATTR.push(:chat_quick_reactions_custom)
-  UserUpdater::OPTION_ATTR.push(:chat_sound)
-  UserUpdater::OPTION_ATTR.push(:ignore_channel_wide_mention)
-  UserUpdater::OPTION_ATTR.push(:show_thread_title_prompts)
-  UserUpdater::OPTION_ATTR.push(:chat_announce_new_messages)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter_starred)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter_dms)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort_starred)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort_dms)
-  UserUpdater::OPTION_ATTR.push(:chat_new_message_sound)
-  UserUpdater::OPTION_ATTR.push(:chat_email_frequency)
-  UserUpdater::OPTION_ATTR.push(:chat_header_indicator_preference)
-  UserUpdater::OPTION_ATTR.push(:chat_separate_sidebar_mode)
-  UserUpdater::OPTION_ATTR.push(:chat_send_shortcut)
+  register_editable_user_option(:chat_enabled)
+  register_editable_user_option(:chat_quick_reaction_type)
+  register_editable_user_option(:chat_quick_reactions_custom)
+  register_editable_user_option(:chat_sound)
+  register_editable_user_option(:ignore_channel_wide_mention)
+  register_editable_user_option(:show_thread_title_prompts)
+  register_editable_user_option(:chat_announce_new_messages)
+  register_editable_user_option(:chat_channel_list_filter)
+  register_editable_user_option(:chat_channel_list_filter_starred)
+  register_editable_user_option(:chat_channel_list_filter_dms)
+  register_editable_user_option(:chat_channel_list_sort)
+  register_editable_user_option(:chat_channel_list_sort_starred)
+  register_editable_user_option(:chat_channel_list_sort_dms)
+  register_editable_user_option(:chat_new_message_sound)
+  register_editable_user_option(:chat_email_frequency)
+  register_editable_user_option(:chat_header_indicator_preference)
+  register_editable_user_option(:chat_separate_sidebar_mode)
+  register_editable_user_option(:chat_send_shortcut)
 
   # When a user opts into chat-only push notifications, suppress every push that
   # isn't a chat message/mention. Registered here (rather than in core) so it's
@@ -183,12 +183,14 @@ after_initialize do
     WebHook.prepend Chat::OutgoingWebHookExtension
   end
 
-  Oneboxer.register_local_handler("chat/chat") do |url, route|
-    Chat::OneboxHandler.handle(url, route)
-  end
+  reloadable_patch do
+    Oneboxer.register_local_handler("chat/chat") do |url, route|
+      Chat::OneboxHandler.handle(url, route)
+    end
 
-  InlineOneboxer.register_local_handler("chat/chat") do |url, route|
-    Chat::InlineOneboxHandler.handle(url, route)
+    InlineOneboxer.register_local_handler("chat/chat") do |url, route|
+      Chat::InlineOneboxHandler.handle(url, route)
+    end
   end
 
   register_modifier(:onebox_previews) do |previews, urls, guardian, block|
@@ -524,9 +526,20 @@ after_initialize do
     next if chat_channel.nil?
 
     PresenceChannel::Config.new.tap do |config|
-      config.allowed_group_ids = chat_channel.allowed_group_ids
       config.allowed_user_ids = chat_channel.allowed_user_ids
-      config.public = !chat_channel.read_restricted?
+
+      if chat_channel.category_channel? && chat_channel.read_restricted?
+        config.allowed_group_ids = chat_channel.allowed_group_ids
+        config.publish_group_ids =
+          chat_channel.allowed_group_ids.map do |group_id|
+            Chat.restricted_category_message_bus_audience_id(group_id)
+          end
+        config.required_group_ids = Chat.message_bus_allowed_group_ids
+      elsif chat_channel.category_channel? && Chat.anonymous_public_channel_access_allowed?
+        config.public = true
+      elsif chat_channel.category_channel?
+        config.allowed_group_ids = Chat.message_bus_allowed_group_ids
+      end
     end
   end
 
@@ -629,7 +642,8 @@ after_initialize do
     triggerables %i[recurring topic_tags_changed post_created_edited]
 
     script do |context, fields, automation|
-      sender = User.find_by(username: fields.dig("sender", "value")) || Discourse.system_user
+      sender = utils.resolve_actor(fields["sender"])
+      next unless sender
       channel = Chat::Channel.find_by(id: fields.dig("chat_channel_id", "value"))
       placeholders = { channel_name: channel.title(sender) }.merge(context["placeholders"] || {})
 
@@ -663,12 +677,14 @@ after_initialize do
   )
 
   # Dark mode email styles
-  Email::Styles.register_plugin_style do |fragment|
-    fragment.css(".chat-summary-header").each { |element| element[:dm] = "header" }
-    fragment.css(".chat-summary-content").each { |element| element[:dm] = "body" }
+  reloadable_patch do
+    Email::Styles.register_plugin_style do |fragment|
+      fragment.css(".chat-summary-header").each { |element| element[:dm] = "header" }
+      fragment.css(".chat-summary-content").each { |element| element[:dm] = "body" }
+    end
   end
 
-  register_email_unsubscriber("chat_summary", EmailControllerHelper::ChatSummaryUnsubscriber)
+  register_email_unsubscribe_option("chat_summary", :chat_email_frequency)
 
   register_stat("chat_messages", expose_via_api: true) { Chat::Statistics.about_messages }
   register_stat("chat_users", expose_via_api: true) { Chat::Statistics.about_users }
@@ -711,13 +727,16 @@ after_initialize do
     removals.each(&:remove)
   end
 
-  Site.markdown_additional_options["chat"] = {
-    limited_pretty_text_features:
-      Chat::Message::MARKDOWN_FEATURES + DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
-    limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
-    onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
-    hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,
-  }
+  reloadable_patch do
+    Site.markdown_additional_options["chat"] = {
+      limited_pretty_text_features:
+        Chat::Message::MARKDOWN_FEATURES +
+          DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
+      limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
+      onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
+      hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,
+    }
+  end
 
   register_user_destroyer_on_content_deletion_callback(
     Proc.new { |user| Jobs.enqueue(Jobs::Chat::DeleteUserMessages, user_id: user.id) },
@@ -763,7 +782,7 @@ after_initialize do
 
   # When we eventually allow secure_uploads in chat, this will need to be
   # removed. Depending on the channel, uploads may end up being secure.
-  UploadSecurity.register_custom_public_type("chat-composer")
+  reloadable_patch { UploadSecurity.register_custom_public_type("chat-composer") }
 
   if Rails.env.local?
     DiscoursePluginRegistry.discourse_dev_populate_reviewable_types.add DiscourseDev::ReviewableMessage

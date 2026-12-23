@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin Customize Themes" do
+  with_select_controls(false)
+
   fab!(:color_scheme) do
     Fabricate(:color_scheme, base_scheme_id: ColorScheme::NAMES_TO_ID_MAP["Light"])
   end
@@ -525,10 +527,6 @@ describe "Admin Customize Themes" do
       banner = PageObjects::Components::WelcomeBanner.new
       other_user = Fabricate(:user)
       other_user.user_option.update!(theme_ids: [theme.id])
-
-      # `Theme.user_theme_ids` is cached across examples; a stale entry makes
-      # the user resolve the wrong theme.
-      Theme.clear_cache!
 
       sign_in(other_user)
       visit("/")

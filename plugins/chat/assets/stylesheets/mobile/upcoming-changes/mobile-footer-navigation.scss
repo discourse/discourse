@@ -29,10 +29,19 @@ html.mobile-tab-bar-visible {
     }
 
     .c-footer__options {
+      position: relative;
       display: flex;
       flex: none;
-      gap: var(--space-2);
-      margin-left: auto;
+      margin-inline-start: auto;
+
+      // Set off from the tabs beside it, like the strip's other pinned controls
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block: var(--space-2);
+        inset-inline-start: 0;
+        border-inline-start: 1px solid var(--content-border-color);
+      }
 
       // Sits inside the tab bar's strip, shaped like the lists beside it
       .btn {
@@ -55,8 +64,7 @@ html.mobile-tab-bar-visible {
   }
 }
 
-.mobile-tab-bar__badge .c-unread-indicator,
-.mobile-tab-bar__more-badge .c-unread-indicator {
+.mobile-tab-bar__badge .c-unread-indicator {
   position: static;
   margin: 0;
 }

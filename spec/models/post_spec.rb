@@ -1352,6 +1352,61 @@ RSpec.describe Post do
       expect(p1.reply_ids.size).to eq(4)
     end
 
+    it "returns the lowest level when a post is reachable at multiple depths" do
+      PostReply.create!(post: p1, reply: p4)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include(
+        { id: p4.id, level: 1 },
+        { id: p5.id, level: 2 },
+      )
+    end
+
+    it "preserves minimum depth for cycles back to the starting post" do
+      PostReply.create!(post: p4, reply: p1)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p1.id, level: 3 })
+    end
+
+    it "counts incoming replies from unreachable parent posts when filtering single-post replies" do
+      other_post = Fabricate(:post, topic: topic)
+      PostReply.create!(post: other_post, reply: p2)
+
+      expect(p1.reply_ids).not_to include(a_hash_including(id: p2.id))
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p2.id, level: 1 })
+    end
+
+    it "does not return replies past MAX_REPLY_LEVEL" do
+      chain_topic = Fabricate(:topic)
+      chain = (1..4).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
+      chain.each_cons(2) { |quoted, reply| PostReply.create!(post: quoted, reply:) }
+
+      result = stub_const(Post, :MAX_REPLY_LEVEL, 2) { chain.first.reply_ids }
+
+      expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
+    end
+
+    it "caps reachable replies at MAX_REPLY_IDS" do
+      chain_topic = Fabricate(:topic)
+      chain = (1..5).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
+      chain.each_cons(2) { |quoted, reply| PostReply.create!(post: quoted, reply:) }
+
+      result = stub_const(Post, :MAX_REPLY_IDS, 2) { chain.first.reply_ids }
+
+      expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
+    end
+
+    it "caps traversed reply edges at MAX_REPLY_EDGES" do
+      fan_topic = Fabricate(:topic)
+      root = Fabricate(:post, topic: fan_topic, post_number: 1)
+      replies = (2..4).map { |post_number| Fabricate(:post, topic: fan_topic, post_number:) }
+      replies.each { |reply| PostReply.create!(post: root, reply:) }
+
+      result =
+        stub_const(Post, :MAX_REPLY_EDGES, 2) { root.reply_ids(only_replies_to_single_post: false) }
+
+      expect(result.size).to eq(2)
+    end
+
     it "does not skip any replies" do
       expect(p1.reply_ids(only_replies_to_single_post: false)).to eq(
         [
@@ -1452,6 +1507,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: post.last_editor_id,
             hashtag_user_ids: [post.user_id, post.last_editor_id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -1467,6 +1523,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: user_editor.id,
             hashtag_user_ids: [post.user_id, user_editor.id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -1490,6 +1547,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: rendering_user.id,
             hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -2321,10 +2379,7 @@ RSpec.describe Post do
     before { SiteSetting.video_thumbnails_enabled = true }
 
     it "has a topic thumbnail" do
-      # Thumbnails are tied to a specific video file by using the
-      # video's sha1 as the image filename
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
       post.link_post_uploads
 
       post.topic.reload
@@ -2332,8 +2387,7 @@ RSpec.describe Post do
     end
 
     it "only applies for video uploads" do
-      image_upload.original_filename = "#{image_upload_2.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: image_upload_2, thumbnail_upload: image_upload)
       post.link_post_uploads
 
       post.topic.reload
@@ -2341,8 +2395,7 @@ RSpec.describe Post do
     end
 
     it "does not overwrite existing thumbnails" do
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
       post.topic.image_upload_id = image_upload_2.id
       post.topic.save!
       post.link_post_uploads
@@ -2351,22 +2404,9 @@ RSpec.describe Post do
       expect(post.topic.image_upload_id).to eq(image_upload_2.id)
     end
 
-    it "uses the newest thumbnail" do
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
-      image_upload_2.original_filename = "#{video_upload.sha1}.png"
-      image_upload_2.save!
-      post.link_post_uploads
-
-      post.topic.reload
-      expect(post.topic.topic_thumbnails.length).to eq(1)
-      expect(post.topic.image_upload_id).to eq(image_upload_2.id)
-    end
-
     it "does not create thumbnails when disabled" do
       SiteSetting.video_thumbnails_enabled = false
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
       post.link_post_uploads
 
       post.topic.reload
@@ -2915,12 +2955,12 @@ RSpec.describe Post do
     let(:user2) { topic.allowed_users.last }
 
     it "sends the post and topic stats to all private message participants" do
-      freeze_time
+      freeze_time(Time.utc(2026, 1, 2, 3, 4, 5, 123_000))
       participants = [user1.id, user2.id, user3.id]
       message = {
         id: post.id,
         post_number: post.post_number,
-        updated_at: Time.now,
+        updated_at: "2026-01-02T03:04:05.123Z",
         user_id: post.user_id,
         username: post.user.username,
         last_editor_id: post.last_editor_id,
@@ -3275,6 +3315,51 @@ RSpec.describe Post do
 
         expect(root.reply_notification_target).to be_nil
       end
+    end
+  end
+
+  describe "#valid?" do
+    let(:post_class) do
+      Class.new(Post) do
+        attr_reader :callback_ran
+
+        def self.name
+          "Post"
+        end
+
+        validate { @callback_ran = true }
+      end
+    end
+
+    it "halts before subsequent validate callbacks when raw exceeds max_post_length" do
+      post =
+        post_class.new(
+          topic: Fabricate(:topic),
+          user: Fabricate(:user),
+          raw: "a" * (SiteSetting.max_post_length + 1),
+        )
+
+      expect(post.valid?).to eq(false)
+      expect(post.callback_ran).to be_nil
+      expect(post.errors[:raw].first).to include(
+        "is limited to #{SiteSetting.max_post_length} characters",
+      )
+    end
+
+    it "still runs subsequent validate callbacks for an exempt admin static doc post" do
+      topic = Fabricate(:topic)
+      admin = Fabricate(:admin)
+      SiteSetting.guidelines_topic_id = topic.id
+      post =
+        post_class.new(
+          topic: topic,
+          user: admin,
+          acting_user: admin,
+          raw: "a" * (SiteSetting.max_post_length + 1),
+        )
+
+      expect(post.valid?).to eq(true)
+      expect(post.callback_ran).to eq(true)
     end
   end
 end

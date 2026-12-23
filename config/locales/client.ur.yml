@@ -3352,8 +3352,6 @@ ur:
       yourself_confirm:
         title: "کیا آپ وصول کنندگان کو شامل کرنا بھول گئے؟"
         body: "اِس وقت یہ پیغام صرف اپنے آپ کو بھیجا جا رہا ہے!"
-      slow_mode:
-        error: "یہ موضوع سست موڈ میں ہے۔ آپ نے حال ہی میں پوسٹ کیا ہے؛ %{timeLeft} میں دوبارہ پوسٹ کرسکتے ہیں۔"
       user_not_seen_in_a_while:
         single: "جس شخص کو آپ میسج کر رہے ہیں، <b>%{usernames}</b>، وہ یہاں بہت عرصے سے نہیں دیکھا گیا ہے – %{time_ago}۔ ہو سکتا ہے وہ آپ کا پیغام وصول نہ کریں۔ آپ %{usernames}سے رابطہ کرنے کے متبادل طریقے تلاش کر سکتے ہیں۔"
         multiple: "درج ذیل لوگوں کو آپ میسج کر رہے ہیں: <b>%{usernames}</b>, بہت عرصے سے یہاں نہیں دیکھا گیا ہے – %{time_ago}۔ ہو سکتا ہے وہ آپ کا پیغام وصول نہ کریں۔ آپ ان سے رابطہ کرنے کے متبادل طریقے تلاش کر سکتے ہیں۔"
@@ -4143,29 +4141,42 @@ ur:
       deleted: "موضوع مٹادیا گیا ہے"
       slow_mode_update:
         title: "سست موڈ"
-        select: "اراکین اس موضوع میں پوسٹ کر سکتے ہیں اس عرصہ میں صرف ایک بار :"
-        description: "تیزی سے چلنے والی یا متنازعہ بحثوں میں سوچ بچار کو فروغ دینے کے لیے، اراکین کو اس موضوع پر دوبارہ پوسٹ کرنے سے پہلے انتظار کرنا چاہیے۔"
+        limit_groups_placeholder: "گروپس کا انتخاب"
         enable: "فعال کریں"
         update: "اپ ڈیٹ"
-        enabled_until: "اس وقت تک فعال:"
-        remove: "غیر فعال کریں"
-        hours: "گھنٹے:"
-        minutes: "منٹ:"
-        seconds: "سیکنڈ:"
+        hours: "گھنٹے"
+        minutes: "منٹ"
         durations:
           10_minutes: "10 منٹ"
           15_minutes: "15 منٹ"
           30_minutes: "30 منٹ"
-          45_minutes: "45 منٹ"
           1_hour: "1 گھنٹہ"
           2_hours: "2 گھنٹے"
           4_hours: "4 گھنٹے"
           8_hours: "8 گھنٹے"
           12_hours: "12 گھنٹے"
           24_hours: "24 گھنٹے"
-          custom: "اپنی مرضی کے مطابق مدت"
+          custom: "حسب ضرورت…"
+        ends_options:
+          later_today: "آج بعد میں"
+          tomorrow: "کَل"
+          next_week: "اگلے ہفتے"
+          next_month: "اگلے ماہ"
       slow_mode_notice:
-        duration: "براہ کرم اس عنوان پر اپنی پوسٹس کے درمیان %{duration} کا انتظار کریں"
+        edit: "ترمیم کریں"
+        units:
+          minute:
+            one: "منٹ"
+            other: "%{count} منٹس"
+          hour:
+            one: "گھنٹہ"
+            other: "%{count} گھنٹے"
+          hours_label:
+            one: "%{count} گھنٹہ"
+            other: "%{count} گھنٹے"
+          minutes_label:
+            one: "%{count} منٹ"
+            other: "%{count} منٹس"
       topic_status_update:
         title: "موضوع ٹائمر"
         save: "ٹائمر مقرر کریں"
@@ -4777,15 +4788,8 @@ ur:
           edit_post: "پوسٹ میں ترمیم کریں"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "پیش کیا گیا نتیجہ اضافوں اور کمیوں کو ساتھ اِن لائن دکھائیں"
-            button: "HTML"
-          side_by_side:
-            title: "پیش کیے گیے نتیجہ کے اختلافات ساتھ ساتھ دکھائیں"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "رَا سورس کے اختلافات ساتھ ساتھ دکھائیں"
-            button: "رَا"
+          content: "مواد"
+          raw: "رَا"
       raw_email:
         displays:
           raw:
@@ -4911,8 +4915,6 @@ ur:
       validations:
         icon_required: "ایک آئکن منتخب کریں."
       name: "زمرے کا نام"
-      description_mode:
-        simple: "سادہ مَوڈ"
       icon_search_placeholder: "تلاش۔۔۔"
       description: "تفصیل"
       logo: "زمرے کا لوگو"
@@ -8072,7 +8074,6 @@ ur:
           details: "تفصیلات"
           previous_value: "پچھلی"
           new_value: "نئی"
-          show: "دکھائیں"
           modal_title: "تفصیلات"
           no_previous: "کوئی پچھلی وَیلیو نہیں ہے۔"
           deleted: "کوئی نئی قدر نہیں۔ اِنْدِراج مٹادیا گیا۔"
@@ -8325,9 +8326,16 @@ ur:
               type: "اسٹرنگ"
         preview_modal:
           title: "سانچہ دیکھیں"
-        localizations:
-          title: "ترجمہ"
-          unknown_source_language: "نامعلوم"
+        tabs:
+          template: "سانچہ"
+          translations: "ترجمہ"
+        translations:
+          kinds:
+            label: "عنوان"
+            description: "تفصیل"
+            choice: "اختيار"
+          save: "ترجمہ محفوظ"
+          preview: "جھلک دیکھیں"
         field_placeholders:
           validations: "یہاں توثیق درج کریں"
           id: "آئی-ڈی"
@@ -8748,6 +8756,7 @@ ur:
         not_found: "ترتیبات نہیں ملیں"
       site_settings:
         title: "سائٹ کی ترتیبات"
+        no_category: "کوئی زمرہ نہیں"
         depends_on_values_notice:
           one: "یہ ترتیب صرف اس وقت لاگو ہوتی ہیں جب %{dependencyLinks} کو مطابقت پذیر قدر پر سیٹ کیا گیا ہو۔"
           other: "یہ ترتیب صرف اس وقت لاگو ہوتی ہے جب %{dependencyLinks} کو مطابقت پذیر اقدار پر سیٹ کیا گیا ہو۔"

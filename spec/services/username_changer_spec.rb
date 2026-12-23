@@ -787,6 +787,35 @@ RSpec.describe UsernameChanger do
         expect(notification_data(n09)).to eq(username_and_something_else("bob"))
         expect(notification_data(n10)).to eq(username_and_something_else("another_user"))
       end
+
+      it "replaces usernames that notifications store in lowercase" do
+        renamed_user = Fabricate(:user, username: "Alice")
+        another_user = Fabricate(:user, username: "Another_User")
+        group_summary =
+          create_notification(
+            :group_message_summary,
+            renamed_user,
+            nil,
+            username_and_something_else("alice"),
+          )
+        mention =
+          create_notification(:mentioned, another_user, nil, original_and_display_username("Alice"))
+        other_group_summary =
+          create_notification(
+            :group_message_summary,
+            another_user,
+            nil,
+            username_and_something_else("another_user"),
+          )
+
+        UsernameChanger.change(renamed_user, "Bob")
+
+        expect(notification_data(group_summary)).to eq(username_and_something_else("Bob"))
+        expect(notification_data(mention)).to eq(original_and_display_username("Bob"))
+        expect(notification_data(other_group_summary)).to eq(
+          username_and_something_else("another_user"),
+        )
+      end
     end
   end
 

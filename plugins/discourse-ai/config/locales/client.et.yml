@@ -39,15 +39,14 @@ et:
               label: "Vasta"
     discourse_ai:
       review_assessment:
+        show_details: "Üksikasjad"
+        action: "Tegevus"
         outcome_spam: "Spämm"
+        outcome_inappropriate: "Ebasobiv"
       review_bulk:
         refresh: "Värskenda"
-        columns:
-          user: "Kasutaja"
-          reason: "Põhjus"
-          created: "Loodud"
-          status: "Staatus"
       review_scan:
+        all: "Kõik"
         pagination:
           previous: "Eelmine"
           next: "Järgmine"
@@ -280,7 +279,6 @@ et:
           topic: "Teema"
           relevance: "Asjakohasus"
         activity:
-          views: "Vaatamisi"
           posts: "Postitust"
           topics: "Teemasid"
           neutral: "Neutraalne"

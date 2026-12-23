@@ -318,13 +318,6 @@ sr:
       title: "Postavi temu kao banner"
   unsubscribe:
     log_out: "Odjava"
-    digest_frequency:
-      never: "nikada"
-      every_30_minutes: "svakih 30 minuta"
-      daily: "svakodnevno"
-      weekly: "nedeljno"
-      every_month: "svaki mesec"
-      every_six_months: "svakih šest meseci"
   user_api_key:
     deny: "Odustani"
     read: "pročitano"

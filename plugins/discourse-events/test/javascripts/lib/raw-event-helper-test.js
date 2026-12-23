@@ -9,6 +9,7 @@ import {
   buildParams,
   defaultReminderFor,
   eventDateInTimezone,
+  hasEventEnded,
   isLivestreamUrl,
   parseEventAttrs,
   parseEventBlock,
@@ -71,17 +72,42 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
     );
   });
 
+  test("hasEventEnded reads an offset-less recurrence end in the event timezone", function (assert) {
+    const timezone = "Pacific/Kiritimati";
+    const anHourAgo = moment().tz(timezone).subtract(1, "hour");
+
+    assert.true(
+      hasEventEnded({
+        recurrence: "every_day",
+        recurrenceUntil: anHourAgo.format("YYYY-MM-DD HH:mm"),
+        timezone,
+      })
+    );
+  });
+
   test("buildParams preserves floating event times", function (assert) {
     const params = buildParams(
       "2026-09-30T20:15:00",
       "2026-09-30T22:15:00",
-      { timezone: "Europe/Madrid", showLocalTime: true },
+      {
+        timezone: "Europe/Madrid",
+        showLocalTime: true,
+        recurrenceUntil: "2026-10-05 23:59",
+      },
       { discourse_post_event_allowed_custom_fields: "" }
     );
 
     assert.deepEqual(
-      { start: params.start, end: params.end },
-      { start: "2026-09-30 20:15", end: "2026-09-30 22:15" },
+      {
+        start: params.start,
+        end: params.end,
+        recurrenceUntil: params.recurrenceUntil,
+      },
+      {
+        start: "2026-09-30 20:15",
+        end: "2026-09-30 22:15",
+        recurrenceUntil: "2026-10-05 23:59",
+      },
       "direct BBCode rewrites keep the event's wall-clock range"
     );
   });

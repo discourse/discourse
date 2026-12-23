@@ -247,6 +247,182 @@ RSpec.describe Boards::Api::CardsController do
       expect(messages.first.data).to eq(reload_topic: true, client_id: "test-client")
     end
 
+    it "places a new topic card after the requested anchor in a priority column" do
+      anchor = Fabricate(:boards_card, board:, column: col_todo, position: 0)
+      following_card = Fabricate(:boards_card, board:, column: col_todo, position: 100)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: topic.id,
+               after_card_id: anchor.id,
+             },
+           }
+
+      expect(response.status).to eq(201)
+      card_id = response.parsed_body.dig("card", "id")
+      expect(col_todo.cards.ordered.ids).to eq([anchor.id, card_id, following_card.id])
+    end
+
+    it "inserts a new topic card at the top of a recency column despite the anchor" do
+      anchor = Fabricate(:boards_card, board:, column: col_recent, position: 0)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_recent.id,
+               topic_id: topic.id,
+               after_card_id: anchor.id,
+             },
+           }
+
+      expect(response.status).to eq(201)
+      card_id = response.parsed_body.dig("card", "id")
+      expect(col_recent.cards.ordered.ids).to eq([card_id, anchor.id])
+    end
+
+    it "does not expose an unlisted topic to a writer who cannot discover it" do
+      unlisted_topic = Fabricate(:topic, category:, visible: false)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: unlisted_topic.id,
+             },
+           }
+
+      expect(response.status).to eq(404)
+      expect(response.body).not_to include(unlisted_topic.title)
+      expect(board.cards.where(topic: unlisted_topic)).to be_empty
+    end
+
+    it "rejects an untagged placement on a filtered board when a full tagged sibling owns the topic" do
+      SiteSetting.tagging_enabled = true
+      board.update!(category_ids: [category.id])
+      Fabricate(:tag_group, parent_tag_id: done_tag.id, tags: [urgent_tag])
+      older_topic =
+        Fabricate(:topic, category:, tags: [urgent_tag, done_tag], bumped_at: 2.days.ago)
+      newer_topic = Fabricate(:topic, category:, tags: [done_tag], bumped_at: 1.day.ago)
+      sign_in(admin)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        Boards::TopicSync.backfill_board(board)
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: col_todo.id,
+                 topic_id: older_topic.id,
+               },
+             }
+
+        expect(response.status).to eq(400)
+        expect(board.cards.where(topic: older_topic)).to be_empty
+        expect(col_done.cards.pluck(:topic_id)).to eq([newer_topic.id])
+      end
+    end
+
+    it "keeps the same untagged placement after backfill on an unfiltered board" do
+      SiteSetting.tagging_enabled = true
+      Fabricate(:tag_group, parent_tag_id: done_tag.id, tags: [urgent_tag])
+      older_topic =
+        Fabricate(:topic, category:, tags: [urgent_tag, done_tag], bumped_at: 2.days.ago)
+      Fabricate(:topic, category:, tags: [done_tag], bumped_at: 1.day.ago)
+      sign_in(admin)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: col_todo.id,
+                 topic_id: older_topic.id,
+               },
+             }
+
+        expect(response.status).to eq(201)
+        card_id = response.parsed_body.dig("card", "id")
+        Boards::TopicSync.backfill_board(board)
+        expect(col_todo.cards.where(topic: older_topic).ids).to eq([card_id])
+      end
+    end
+
+    context "when the tagged column is full" do
+      fab!(:retained_topic) { Fabricate(:topic, category:, bumped_at: 2.days.ago) }
+      fab!(:retained_card) do
+        Fabricate(:boards_topic_card, board:, column: col_done, topic: retained_topic)
+      end
+
+      before do
+        SiteSetting.tagging_enabled = true
+        board.update!(category_ids: [category.id])
+        retained_topic.tags = [done_tag]
+        sign_in(admin)
+      end
+
+      it "rejects adding an older topic and rolls back its tag change" do
+        older_topic = Fabricate(:topic, category:, bumped_at: 3.days.ago)
+        history = Boards::CardHistory.where(board:)
+        history_count = history.count
+
+        messages =
+          MessageBus.track_publish("/boards/#{board.id}") do
+            stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+              post "/boards/api/boards/#{board.id}/cards.json",
+                   params: {
+                     card: {
+                       column_id: col_done.id,
+                       topic_id: older_topic.id,
+                     },
+                   }
+            end
+          end
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t(
+            "invalid_params",
+            message: I18n.t("boards.errors.topic_outside_column_retention_limit"),
+          ),
+        )
+        expect(older_topic.reload.tags).to be_empty
+        expect(col_done.cards.reload).to contain_exactly(retained_card)
+        expect(history.count).to eq(history_count)
+        expect(messages).to be_empty
+      end
+
+      it "adds a newer topic, prunes the older card and refreshes the initiating browser" do
+        newer_topic = Fabricate(:topic, category:, bumped_at: 1.day.ago)
+        floater = Fabricate(:boards_card, board:, column: col_done)
+
+        messages =
+          MessageBus.track_publish("/boards/#{board.id}") do
+            stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+              post "/boards/api/boards/#{board.id}/cards.json",
+                   params: {
+                     client_id: "test-client",
+                     card: {
+                       column_id: col_done.id,
+                       topic_id: newer_topic.id,
+                     },
+                   }
+            end
+          end
+
+        expect(response.status).to eq(201)
+        expect(col_done.cards.reload).to contain_exactly(
+          floater,
+          have_attributes(id: response.parsed_body.dig("card", "id"), topic_id: newer_topic.id),
+        )
+        expect(messages).to include(
+          have_attributes(data: { type: "board_updated", client_id: nil }),
+        )
+      end
+    end
+
     it "publishes a metadata-free update for a restricted topic card" do
       private_category = Fabricate(:private_category, group: Fabricate(:group))
       private_topic = Fabricate(:topic, category: private_category)
@@ -283,25 +459,8 @@ RSpec.describe Boards::Api::CardsController do
       expect(response.body).not_to include(private_topic.title)
     end
 
-    it "allows topic cards in different columns when another insert races" do
-      inserted_competitor = false
-      allow(Boards::CardOrdering).to receive(
-        :append_to_column!,
-      ).and_wrap_original do |original, card, column|
-        unless inserted_competitor
-          board.cards.create!(
-            card_type: :topic,
-            topic_id: topic.id,
-            column_id: col_done.id,
-            position: 0,
-            created_by_id: admin.id,
-          )
-          inserted_competitor = true
-        end
-
-        original.call(card, column)
-      end
-
+    it "creates a topic card when the topic already has a card in another column" do
+      existing_card = Fabricate(:boards_topic_card, board:, column: col_recent, topic:)
       sign_in(admin)
 
       post "/boards/api/boards/#{board.id}/cards.json",
@@ -313,10 +472,11 @@ RSpec.describe Boards::Api::CardsController do
            }
 
       expect(response.status).to eq(201)
-      expect(board.cards.where(topic_id: topic.id).count).to eq(2)
-
-      created_card = board.cards.find_by(topic_id: topic.id, column_id: col_todo.id)
-      expect(created_card).to be_present
+      card_id = response.parsed_body.dig("card", "id")
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: existing_card.id, column_id: col_recent.id),
+        have_attributes(id: card_id, column_id: col_todo.id),
+      )
     end
 
     it "returns 404 when topic does not exist" do
@@ -539,6 +699,63 @@ RSpec.describe Boards::Api::CardsController do
       expect(mismatched_topic.tags.map(&:name)).to include("create-ford")
     end
 
+    it "combines an explicit category and tag repair with the destination column tag" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.disable_category_edit_notifications = false
+      SiteSetting.create_post_for_category_and_tag_changes = true
+      SiteSetting.whispers_allowed_groups = write_group.id.to_s
+      Group.refresh_automatic_groups_for_user!(writer)
+
+      repair_tag = Fabricate(:tag)
+      column_tag = Fabricate(:tag)
+      required_group = Fabricate(:tag_group, tags: [repair_tag, column_tag])
+      destination_category =
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 2),
+          ],
+        )
+      board.update!(category_ids: [destination_category.id], tag_ids: [repair_tag.id])
+      destination = Fabricate(:boards_column, board:, tag: column_tag)
+      moved_topic = Fabricate(:topic, category:, user: writer)
+      Fabricate(:post, topic: moved_topic, user: writer)
+      sign_in(writer)
+
+      expect_enqueued_with(
+        job: :notify_category_change,
+        args: {
+          post_id: moved_topic.first_post.id,
+        },
+      ) do
+        expect_not_enqueued_with(
+          job: :notify_tag_change,
+          args: {
+            post_id: moved_topic.first_post.id,
+          },
+        ) do
+          post "/boards/api/boards/#{board.id}/cards.json",
+               params: {
+                 card: {
+                   column_id: destination.id,
+                   topic_id: moved_topic.id,
+                 },
+                 constraint_fix: {
+                   category_id: destination_category.id,
+                   tag_names: [repair_tag.name],
+                 },
+               }
+          expect(response.status).to eq(201), response.body
+        end
+      end
+
+      expect(moved_topic.reload.category).to eq(destination_category)
+      expect(moved_topic.tags).to contain_exactly(repair_tag, column_tag)
+      expect(
+        moved_topic.posts.where(action_code: %w[category_changed tags_changed]).pluck(:action_code),
+      ).to eq(["category_changed"])
+    end
+
     it "rejects constraint_fix when creating a card without topic edit access" do
       SiteSetting.tagging_enabled = true
       allow(Boards::TopicSync).to receive(:sync_topic)
@@ -607,6 +824,55 @@ RSpec.describe Boards::Api::CardsController do
   end
 
   describe "PUT /boards/api/boards/:board_id/cards/:id" do
+    it "keeps a floater when the promoted topic falls outside a tagged column's retention limit" do
+      SiteSetting.tagging_enabled = true
+      board.update!(category_ids: [category.id])
+      older_topic = Fabricate(:topic, category:, bumped_at: 2.days.ago)
+      newer_topic = Fabricate(:topic, category:, bumped_at: 1.day.ago)
+      newer_topic.tags = [done_tag]
+      retained_card = Fabricate(:boards_topic_card, board:, column: col_done, topic: newer_topic)
+      floater = Fabricate(:boards_card, board:, column: col_done)
+      sign_in(admin)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        put "/boards/api/boards/#{board.id}/cards/#{floater.id}.json",
+            params: {
+              card: {
+                topic_id: older_topic.id,
+              },
+            }
+      end
+
+      expect(response.status).to eq(400)
+      expect(older_topic.reload.tags).to be_empty
+      expect(floater.reload).to have_attributes(card_type: "floater", topic_id: nil)
+      expect(col_done.cards.reload).to contain_exactly(retained_card, floater)
+    end
+
+    it "preserves the floater when adopting an existing topic card falls outside retention" do
+      SiteSetting.tagging_enabled = true
+      board.update!(category_ids: [category.id])
+      older_topic = Fabricate(:topic, category:, tags: [done_tag], bumped_at: 2.days.ago)
+      newer_topic = Fabricate(:topic, category:, tags: [done_tag], bumped_at: 1.day.ago)
+      existing_card = col_done.cards.find_by!(topic: older_topic)
+      retained_card = col_done.cards.find_by!(topic: newer_topic)
+      floater = Fabricate(:boards_card, board:, column: col_done)
+      sign_in(admin)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        put "/boards/api/boards/#{board.id}/cards/#{floater.id}.json",
+            params: {
+              card: {
+                topic_id: older_topic.id,
+              },
+            }
+      end
+
+      expect(response.status).to eq(400)
+      expect(floater.reload).to be_floater
+      expect(col_done.cards.reload).to contain_exactly(existing_card, retained_card, floater)
+    end
+
     it "moves a floater card between columns" do
       card =
         board.cards.create!(
@@ -1129,45 +1395,26 @@ RSpec.describe Boards::Api::CardsController do
       expect(card.tag_ids).to eq([])
     end
 
-    it "adopts the existing topic card when promotion races with topic sync insertion" do
-      floater =
-        board.cards.create!(
-          card_type: :floater,
-          title: "Promote me",
-          column_id: col_todo.id,
-          position: 0,
-          created_by_id: admin.id,
-        )
-
-      inserted_competitor = false
-      allow(Boards::TopicMutator).to receive(:apply!).and_wrap_original do |original, **kwargs|
-        unless inserted_competitor
-          board.cards.create!(
-            card_type: :topic,
-            topic_id: topic.id,
-            column_id: col_todo.id,
-            position: 1,
-            created_by_id: admin.id,
-          )
-          inserted_competitor = true
-        end
-
-        original.call(**kwargs)
-      end
-
+    it "preserves both cards when the destination already contains the topic" do
+      moving_card = Fabricate(:boards_topic_card, board:, column: col_todo, topic:)
+      destination_card = Fabricate(:boards_topic_card, board:, column: col_recent, topic:)
       sign_in(admin)
 
-      put "/boards/api/boards/#{board.id}/cards/#{floater.id}.json",
+      put "/boards/api/boards/#{board.id}/cards/#{moving_card.id}.json",
           params: {
             card: {
-              topic_id: topic.id,
+              column_id: col_recent.id,
             },
           }
 
-      expect(response.status).to eq(200)
-      expect(board.cards.where(topic_id: topic.id).count).to eq(1)
-      expect(Boards::Card.find_by(id: floater.id)).to be_nil
-      expect(response.parsed_body.dig("card", "topic_id")).to eq(topic.id)
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("invalid_params", message: I18n.t("boards.errors.topic_already_in_column")),
+      )
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: moving_card.id, column_id: col_todo.id),
+        have_attributes(id: destination_card.id, column_id: col_recent.id),
+      )
     end
 
     it "promotes a floater adopting an existing topic card in the same column" do
@@ -1886,7 +2133,7 @@ RSpec.describe Boards::Api::CardsController do
       sign_in(admin)
 
       # Fix category only — col_done adds done_tag (not in board.tag_ids),
-      # and topic has no board tags, so topic_will_match_after_mutation? fails on tags
+      # and topic has no board tags, so the projected tags do not satisfy the board filter
       put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
           params: {
             card: {

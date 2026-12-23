@@ -10,7 +10,7 @@ class PostRevisor
   # changed a value or not. This is needed for things like custom fields.
   class TopicChanges
     attr_reader :topic, :user
-    attr_accessor :silent
+    attr_accessor :silent, :skip_tag_change_notifications
 
     def initialize(topic, user, guardian: nil)
       @topic = topic
@@ -69,6 +69,8 @@ class PostRevisor
       return if prev_tags == new_tags
 
       record_change("tags", prev_tags, new_tags)
+      return if silent || skip_tag_change_notifications
+
       DB.after_commit do
         t = topic.reload
         post = t.ordered_posts.first
@@ -79,7 +81,7 @@ class PostRevisor
         removed_tags = prev_tags - persisted_tag_names
         diff_tags = added_tags | removed_tags
 
-        if diff_tags.present? && !silent
+        if diff_tags.present?
           Jobs.enqueue(:notify_tag_change, post_id: post.id, notified_user_ids:, diff_tags:)
 
           PostRevisor.create_small_action_for_tag_changes(
@@ -108,6 +110,7 @@ class PostRevisor
   attr_reader :category_changed, :post_revision, :opts, :editor
 
   def initialize(post, topic = post.topic)
+    @opts = {}
     @post = post
     @topic = topic
 
@@ -283,15 +286,7 @@ class PostRevisor
       categories = Category.all
       unless group_id == Group::AUTO_GROUPS[:admins] &&
                !SiteSetting.suppress_secured_categories_from_admin
-        categories =
-          Category.where(read_restricted: false).or(
-            Category.where(
-              id:
-                CategoryGroup.where(
-                  group_id: group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
-                ).select(:category_id),
-            ),
-          )
+        categories = Category.readable_by_groups(group_ids)
       end
       { group_ids:, category_ids: categories.select(:id) }
     end
@@ -335,23 +330,27 @@ class PostRevisor
       .join(", ")
   end
 
-  def self.tag_change_noop?(topic, incoming)
-    return topic.tags.empty? if incoming.blank?
+  def self.tag_change_noop?(topic, incoming, guardian:)
+    visible_current_ids = DiscourseTagging.visible_tag_ids(topic.tags, guardian).sort
+    return visible_current_ids.empty? if incoming.blank?
 
-    ids =
+    visible_tags = DiscourseTagging.visible_tags(guardian)
+    canonical_ids =
       if incoming.first.is_a?(String)
-        unique_names = incoming.map(&:downcase).uniq
-        found = Tag.where_name(unique_names).pluck(:id)
-        return false if found.size != unique_names.size
-        found
+        names = incoming.map(&:downcase).uniq
+        rows = visible_tags.where_name(names).pluck(Arel.sql("COALESCE(target_tag_id, id)"))
+        return false if rows.size != names.size
+        rows
+      elsif incoming.any? { |t| (t[:id] || t["id"]).blank? }
+        return false
       else
-        return false if incoming.any? { |t| t[:id].blank? }
-        incoming.filter_map { |t| t[:id]&.to_i }
+        ids = incoming.filter_map { |t| (t[:id] || t["id"])&.to_i }.uniq
+        rows = visible_tags.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)"))
+        return false if rows.size != ids.size
+        rows
       end
-    return false if ids.blank?
 
-    canonical_ids = Tag.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)")).uniq.sort
-    canonical_ids == topic.tags.pluck(:id).sort
+    canonical_ids.uniq.sort == visible_current_ids
   end
 
   # Revises a post with the given fields and options.
@@ -368,6 +367,7 @@ class PostRevisor
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
   # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
+  # @option opts [Boolean] :skip_tag_change_notifications Skip tag change notifications and the tag change small action post
   # @option opts [Boolean] :skip_post_alert Do not enqueue a post alert for this revision
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
@@ -393,7 +393,7 @@ class PostRevisor
     # Only the destination's tag selection can tell whether resubmitted tags need new parents.
     changing_category = @fields.key?(:category_id) && @fields[:category_id] != @topic.category_id
     if @fields.key?(:tags) && !changing_category &&
-         PostRevisor.tag_change_noop?(@topic, @fields[:tags])
+         PostRevisor.tag_change_noop?(@topic, @fields[:tags], guardian: @guardian)
       @fields.delete(:tags)
     end
 
@@ -453,6 +453,7 @@ class PostRevisor
     @silent = false
     @silent = @opts[:silent] if @opts.has_key?(:silent)
     @topic_changes.silent = @silent
+    @topic_changes.skip_tag_change_notifications = @opts[:skip_tag_change_notifications]
 
     @previous_last_editor_id = @post.last_editor_id
 

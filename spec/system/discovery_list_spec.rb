@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Discovery list" do
+  with_select_controls(false)
+
   fab!(:topics) { Fabricate.times(3, :post).map(&:topic) }
   fab!(:reply) { Fabricate(:post, topic: topics.first) }
 

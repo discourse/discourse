@@ -5,6 +5,8 @@ require_relative "../support/live_fake_media"
 # Uses two independent Chromium sessions and native RTCPeerConnection.
 # Only microphone/camera capture is faked.
 describe "Live rooms without a microphone", allow_network: ["*.local"] do
+  with_select_controls(false)
+
   fab!(:first_user) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:second_user) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:room) { Fabricate(:live_room, name: "Open Meeting", creator: first_user, public: true) }

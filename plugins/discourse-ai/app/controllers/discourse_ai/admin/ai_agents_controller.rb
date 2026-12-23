@@ -46,7 +46,7 @@ module DiscourseAi
                 ),
               token_count:
                 DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(tool.signature.to_json),
-              deferable: tool.deferable?,
+              deferable: !DiscourseAi::Agents::Tools::Custom.upfront?,
             }
           end
 
@@ -694,7 +694,6 @@ module DiscourseAi
             :temperature,
             :thinking_effort,
             :default_llm_id,
-            :user_id,
             :vision_enabled,
             :vision_max_pixels,
             :rag_chunk_tokens,

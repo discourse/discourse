@@ -3447,8 +3447,6 @@ zh_CN:
       yourself_confirm:
         title: "您是否忘记添加收件人？"
         body: "目前，此消息只发给您自己！"
-      slow_mode:
-        error: "本话题处于慢速模式。您最近已经发帖；您可以在 %{timeLeft}后再次发帖。"
       user_not_seen_in_a_while:
         single: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系 %{usernames}。"
         multiple: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系他们。"
@@ -4265,29 +4263,40 @@ zh_CN:
       deleted: "该话题已被删除"
       slow_mode_update:
         title: "慢速模式"
-        select: "用户在此话题中的发帖间隔："
-        description: "为了在快节奏或有争议的讨论中促进深思熟虑的讨论，用户必须等待一段时间才能在此话题中再次发帖。"
+        ends: "结束"
+        limit_groups_placeholder: "选择群组…"
         enable: "启用"
         update: "更新"
-        enabled_until: "启用至："
-        remove: "禁用"
-        hours: "小时："
-        minutes: "分钟："
-        seconds: "秒："
+        hours: "小时"
+        minutes: "分钟"
         durations:
           10_minutes: "10 分钟"
           15_minutes: "15 分钟"
           30_minutes: "30 分钟"
-          45_minutes: "45 分钟"
           1_hour: "1 小时"
           2_hours: "2 小时"
           4_hours: "4 小时"
           8_hours: "8 小时"
           12_hours: "12 小时"
           24_hours: "24 小时"
-          custom: "自定义持续时间"
+          custom: "自定义…"
+        ends_options:
+          later_today: "今天晚些时候"
+          tomorrow: "明天"
+          next_week: "下周"
+          next_month: "下个月"
       slow_mode_notice:
-        duration: "请在此话题的两次发帖之间等待 %{duration}"
+        edit: "编辑"
+        ends_on: "%{date}后结束"
+        units:
+          minute:
+            other: "%{count} 分钟"
+          hour:
+            other: "%{count} 小时"
+          hours_label:
+            other: "%{count} 小时"
+          minutes_label:
+            other: "%{count} 分钟"
       topic_status_update:
         title: "话题计时器"
         save: "设置计时器"
@@ -4885,15 +4894,8 @@ zh_CN:
           edit_post: "编辑帖子"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "内联显示带有添加和删除的呈现输出"
-            button: "HTML"
-          side_by_side:
-            title: "并排显示呈现的输出差异"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "并排显示原始源代码差异"
-            button: "原始"
+          content: "内容"
+          raw: "原始"
       raw_email:
         displays:
           raw:
@@ -5038,8 +5040,6 @@ zh_CN:
         groups_required: "为此审批模式选择至少一个群组。"
       name: "类别名称"
       name_and_style: "类别名称和样式"
-      description_mode:
-        simple: "简单模式"
       choose_style: "选择类别样式（当前为 %{style}）"
       choose_style_with_icon: "选择类别样式（目前为 %{name} 图标）"
       choose_style_with_emoji: "选择类别样式（目前为 %{name} 表情符号）"
@@ -6074,7 +6074,6 @@ zh_CN:
         forum:
           label: 论坛
       back_to_forum: "返回论坛"
-      back_to_admin: "返回管理员页面"
       filter_links: "筛选链接…"
       clear_filter: "清除筛选器"
       no_results:
@@ -8877,7 +8876,7 @@ zh_CN:
           details: "详细信息"
           previous_value: "上一个"
           new_value: "新"
-          show: "显示"
+          show: "显示详细信息"
           scheduled_duration: "计划时长"
           scheduled_expiry: "预定到期日"
           indefinite: "无限期"
@@ -8889,6 +8888,7 @@ zh_CN:
           actions:
             permanently_delete_post_revisions: "永久删除帖子修订"
             mcp_client_updated: "更新 MCP OAuth 客户端"
+            create_user: "创建用户"
             delete_user: "删除用户"
             create_bot: "创建机器人"
             change_bot_interactivity: "改变机器人交互性"
@@ -9200,10 +9200,16 @@ zh_CN:
               description: "对于输入字段，您可以指定预期的输入类型 (text|email|date|number|url|tel|color)。"
         preview_modal:
           title: "预览模板"
-        localizations:
-          title: "翻译"
-          unknown_source_language: "未知"
-          remove: "移除翻译"
+        tabs:
+          template: "模板"
+          translations: "翻译"
+        translations:
+          kinds:
+            label: "标签"
+            description: "描述"
+            choice: "选项"
+          save: "保存翻译"
+          preview: "预览"
         field_placeholders:
           validations: "在此处输入验证"
           id: "在此输入 ID"

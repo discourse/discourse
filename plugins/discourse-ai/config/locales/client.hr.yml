@@ -41,15 +41,14 @@ hr:
               label: "Odgovor"
     discourse_ai:
       review_assessment:
+        show_details: "Detalji"
+        action: "Akcija"
         outcome_spam: "Nepoželjno"
+        outcome_inappropriate: "Neprikladno"
       review_bulk:
         refresh: "Osvježi"
-        columns:
-          user: "Korisnik"
-          reason: "Razlog"
-          created: "Stvoreno"
-          status: "Statust"
       review_scan:
+        all: "Sve"
         pagination:
           previous: "Prethodni"
           next: "Sljedeći"
@@ -317,7 +316,6 @@ hr:
         promote_to_tag:
           tag_name: "Naziv oznake"
         activity:
-          views: "Pregledi"
           posts: "Postovi"
           topics: "Tema"
           top_topics: "Top teme"

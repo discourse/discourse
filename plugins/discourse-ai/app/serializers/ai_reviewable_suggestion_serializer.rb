@@ -30,8 +30,13 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
 
   def inline_assessment
     result = assessment.merge(version: object.version)
-    return result unless result[:action_name]
-    result.merge(action.except(:server_action), suggestion_id:)
+    return result.merge(action.except(:server_action), suggestion_id:) if result[:action_name]
+    return result unless policy.ranked_action
+
+    result.merge(
+      action_probabilities: policy.action_probabilities,
+      ranked_action_label: action_label(policy.ranked_action),
+    )
   end
 
   def title
@@ -75,21 +80,11 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
     destructive =
       Policy.intervention?(candidate) || candidate.confirm_destructive.present? ||
         candidate.button_class.to_s.include?("danger")
-    { server_action: candidate.server_action, label: action_label, destructive: }
+    { server_action: candidate.server_action, label: action_label(candidate), destructive: }
   end
 
   def blocked_reason
-    reason = policy.blocked_reason
-    return reason if reason
-    return unless policy.action
-    return if SiteSetting.reviewable_claiming == "disabled" || object.topic_id.blank?
-
-    claim = @options[:claimed_topics][object.topic_id]
-    if claim
-      "claimed_by_other" if claim.user_id != scope.user.id
-    elsif SiteSetting.reviewable_claiming == "required"
-      "must_claim"
-    end
+    policy.bulk_blocked_reason(@options[:claimed_topics])
   end
 
   def include_blocked_reason?
@@ -102,15 +97,15 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
     @policy ||= Policy.new(object, scope, actions: @options[:actions])
   end
 
-  def action_label
-    case policy.action.server_action
+  def action_label(candidate)
+    case candidate.server_action
     when "approve_user"
       I18n.t("discourse_ai.review_queue.approve_user")
     when "approve_post"
       return I18n.t("reviewables.actions.approve_topic.title") unless object.topic_id
       I18n.t("reviewables.actions.approve_post.action_title")
     else
-      I18n.t(policy.action.label)
+      I18n.t(candidate.label)
     end
   end
 end

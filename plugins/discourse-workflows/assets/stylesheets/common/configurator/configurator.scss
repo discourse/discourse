@@ -123,6 +123,7 @@
     > .combo-box,
     > .d-native-select,
     > .select-kit.combo-box.category-chooser,
+    > .d-select,
     > .user-chooser,
     > .mini-tag-chooser,
     > .select-kit.category-selector {
@@ -288,6 +289,16 @@
     flex: 1;
     justify-content: center;
   }
+
+  &__attributes {
+    align-self: flex-start;
+    width: auto;
+  }
+
+  // A selected row's bold label needs more room than the default floor.
+  &__attributes-content {
+    --d-select-menu-min-width: 14em;
+  }
 }
 
 .workflows-data-table-column-select {
@@ -310,6 +321,7 @@
   width: 100%;
 
   .combo-box,
+  .d-select,
   .user-chooser {
     width: 100%;
     min-width: 0;
@@ -426,8 +438,9 @@
   }
 
   // Every control shares the height form-kit gives its inputs, otherwise the selects,
-  // the text inputs and the combo boxes each sit on a different baseline.
-  .form-kit__control-select,
+  // the text inputs and the combo boxes each sit on a different baseline. A DSelect
+  // keeps its own height, as it does in every other field.
+  .form-kit__control-select:where(select),
   .form-kit__control-input,
   .select-kit-header {
     height: var(--space-9);

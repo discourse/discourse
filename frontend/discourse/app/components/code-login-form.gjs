@@ -39,11 +39,13 @@ import DSecondFactorInput from "discourse/ui-kit/d-second-factor-input";
 import DTogglePasswordMask from "discourse/ui-kit/d-toggle-password-mask";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
 const SIGNUP_CONTINUATION_KEY = "email-code-signup-continuation";
 
 export default class CodeLoginForm extends Component {
+  @service a11y;
   @service login;
   @service site;
   @service siteSettings;
@@ -55,6 +57,7 @@ export default class CodeLoginForm extends Component {
     email: this.args.attempt?.email ?? this.args.initialEmail ?? "",
   };
   @tracked notice;
+  @tracked passwordRemovalConfirmationRequired = false;
   @tracked resendCooldown = 0;
   @tracked otpGeneration = 0;
   @tracked canUploadAvatar = false;
@@ -98,6 +101,7 @@ export default class CodeLoginForm extends Component {
     getAccountPassword: () => this.accountPassword,
     showValidationOnInit: false,
   });
+  #passwordRemovalConfirmed = false;
   #cooldownTimer;
   #draftEmail;
   #collectedUserFields = false;
@@ -170,6 +174,10 @@ export default class CodeLoginForm extends Component {
 
   get isSignupDetailsStep() {
     return this.step === "signup-details";
+  }
+
+  get showOptionalSignupName() {
+    return this.site.full_name_visible_in_signup && !this.nameRequired;
   }
 
   get isAccountDetailsStep() {
@@ -359,6 +367,8 @@ export default class CodeLoginForm extends Component {
     cancel(this.#cooldownTimer);
     this.emailFormData = { email: this.email };
     this.attempt.changeEmail();
+    this.passwordRemovalConfirmationRequired = false;
+    this.#passwordRemovalConfirmed = false;
     this.accountPassword = "";
     this.showOptionalPassword = false;
     this.resendCooldown = 0;
@@ -385,6 +395,12 @@ export default class CodeLoginForm extends Component {
   }
 
   @action
+  confirmPasswordRemoval() {
+    this.#passwordRemovalConfirmed = true;
+    this.verifyCode();
+  }
+
+  @action
   async verifyCode(code) {
     if (typeof code === "string") {
       this.code = code;
@@ -398,9 +414,13 @@ export default class CodeLoginForm extends Component {
 
     const data = {
       email: this.email,
-      code: this.code,
+      login_code: this.code,
       timezone: moment.tz.guess(),
     };
+
+    if (this.#passwordRemovalConfirmed) {
+      data.confirm_password_removal = true;
+    }
 
     if (this.isInvite) {
       data.invite_key = this.args.inviteKey;
@@ -427,6 +447,9 @@ export default class CodeLoginForm extends Component {
 
     if (this.isSignupDetailsStep) {
       data.username = this.username.trim();
+      if (this.name.trim()) {
+        data.name = this.name.trim();
+      }
     }
     if (this.isSignup && this.args.signupContext) {
       data.signup_context = this.args.signupContext;
@@ -435,6 +458,13 @@ export default class CodeLoginForm extends Component {
     const result = await this.#verifyRequest(data);
 
     if (this.isDestroying || !result) {
+      return;
+    }
+
+    this.passwordRemovalConfirmationRequired =
+      !!result.password_removal_required;
+    if (this.passwordRemovalConfirmationRequired) {
+      this.a11y.announce(i18n("email_login.password_removal_explanation"));
       return;
     }
 
@@ -476,6 +506,7 @@ export default class CodeLoginForm extends Component {
       if (this.isSecondFactorStep) {
         this.securityKeyCredential = null;
       } else if (this.isCodeStep) {
+        this.#passwordRemovalConfirmed = false;
         this.code = "";
         this.otpGeneration++;
       }
@@ -801,6 +832,9 @@ export default class CodeLoginForm extends Component {
       if (!sent || this.isDestroying) {
         return false;
       }
+
+      this.passwordRemovalConfirmationRequired = false;
+      this.#passwordRemovalConfirmed = false;
       this.#showStep();
       return true;
     } catch (e) {
@@ -1038,7 +1072,32 @@ export default class CodeLoginForm extends Component {
         />
       {{/unless}}
 
-      {{#if this.isEmailStep}}
+      {{#if this.passwordRemovalConfirmationRequired}}
+        <p class="code-login-form__password-removal">
+          {{i18n "email_login.password_removal_explanation"}}
+        </p>
+        {{#if this.attempt.error}}
+          <p
+            class="code-login-form__error"
+            role="alert"
+          >{{this.attempt.error}}</p>
+        {{/if}}
+        <DButton
+          class="btn-primary code-login-form__confirm-password-removal"
+          @action={{this.confirmPasswordRemoval}}
+          @isLoading={{this.attempt.verifying}}
+          @label="email_login.confirm_password_removal"
+          {{dAutoFocus}}
+        />
+        {{#unless this.isInviteEmailLocked}}
+          <DButton
+            class="btn-flat code-login-form__change-email"
+            @action={{this.changeEmail}}
+            @disabled={{this.busy}}
+            @label="code_login.use_different_email"
+          />
+        {{/unless}}
+      {{else if this.isEmailStep}}
         {{#if this.isInviteEmailLocked}}
           <div class="code-login-form__email-step">
             <p class="code-login-form__instructions">
@@ -1349,6 +1408,14 @@ export default class CodeLoginForm extends Component {
                 @value={{this.username}}
               />
             </div>
+
+            {{#if this.showOptionalSignupName}}
+              <CodeLoginNameField
+                @error={{this.nameError}}
+                @onInput={{this.nameChanged}}
+                @value={{this.name}}
+              />
+            {{/if}}
           {{/unless}}
 
           {{#unless this.isInvite}}

@@ -38,15 +38,14 @@ be:
               label: "Адказаць"
     discourse_ai:
       review_assessment:
+        show_details: "Падрабязнасці"
+        action: "Дзеянне"
         outcome_spam: "Спам"
+        outcome_inappropriate: "неадпаведныя"
       review_bulk:
         refresh: "Абнавіць"
-        columns:
-          user: "Карыстальнік"
-          reason: "прычына"
-          created: "Створана"
-          status: "Статус"
       review_scan:
+        all: "Усе"
         pagination:
           next: "Далей"
       ai_decoded_transcript:
@@ -250,7 +249,6 @@ be:
         topic_columns:
           topic: "Тэма"
         activity:
-          views: "Прагляды"
           posts: "Допісаў"
           topics: "тэмы"
           neutral: "нейтральны"

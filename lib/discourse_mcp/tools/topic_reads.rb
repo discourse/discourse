@@ -167,13 +167,20 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[post_id],
-          post_id: SchemaDefinition.integer(minimum: 1),
+          post_id: SchemaDefinition.integer(minimum: 1, description: "ID of the post"),
           mode:
             SchemaDefinition.string(
               enum: %w[reply_ids direct_replies reply_history],
               default: "reply_ids",
+              description:
+                "reply_ids lists the IDs of all replies below the post. direct_replies returns up to 20 posts that reply to it. reply_history returns the posts it replies to (default reply_ids)",
             ),
-          after_post_number: SchemaDefinition.integer(minimum: 0),
+          after_post_number:
+            SchemaDefinition.integer(
+              minimum: 0,
+              description:
+                "For direct_replies, only return replies after this post number, to read the next page",
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -186,9 +193,28 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        post = ToolHelpers.visible_post!(arguments.fetch("post_id"), request_context)
-        mode = arguments.fetch("mode", "reply_ids")
+        ToolHelpers.text_and_structured(
+          read!(
+            arguments.fetch("post_id"),
+            guardian: request_context.guardian,
+            mode: arguments.fetch("mode", "reply_ids"),
+            after_post_number: arguments["after_post_number"],
+          ) do |topic|
+            ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
+          end,
+        )
+      end
+
+      # The block runs each caller's own check on the topic before replies load.
+      def self.read!(
+        post_id,
+        guardian:,
+        mode: "reply_ids",
+        after_post_number: nil,
+        include_raw: true
+      )
+        post = ToolHelpers.visible_post_for!(post_id, guardian)
+        yield post.topic if block_given?
         if MODES.exclude?(mode)
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_reply_mode")
         end
@@ -197,15 +223,22 @@ module DiscourseMcp
 
         posts =
           if mode == "direct_replies"
-            direct_replies(post, arguments["after_post_number"], request_context)
+            direct_replies(post, after_post_number, guardian)
           else
-            reply_history(post, request_context)
+            reply_history(post, guardian)
           end
 
-        ToolHelpers.text_and_structured(
+        {
           post_id: post.id,
           mode:,
-          posts: posts.map { |reply| ToolHelpers.evidence_post_json(reply, include_raw: true) },
+          posts:
+            posts.map do |reply|
+              ToolHelpers.evidence_post_json(
+                reply,
+                excerpt: include_raw ? nil : ToolHelpers.post_excerpt(reply, guardian),
+                include_raw:,
+              )
+            end,
           meta: {
             returned: posts.length,
             has_more: nil,
@@ -213,7 +246,7 @@ module DiscourseMcp
             upstream_limit:
               mode == "direct_replies" ? DIRECT_REPLIES_LIMIT : "site max_reply_history",
           },
-        )
+        }
       end
 
       def self.reply_ids_result(post, guardian)
@@ -228,7 +261,7 @@ module DiscourseMcp
             guardian.can_see?(reply_post)
           end
 
-        ToolHelpers.text_and_structured(
+        {
           post_id: post.id,
           mode: "reply_ids",
           replies: visible_replies,
@@ -237,44 +270,44 @@ module DiscourseMcp
             exhaustive: false,
             upstream_bounded: "recursive descendants up to depth 1000",
           },
-        )
+        }
       end
       private_class_method :reply_ids_result
 
-      def self.direct_replies(post, after_post_number, request_context)
+      def self.direct_replies(post, after_post_number, guardian)
         after_post_number = [after_post_number.to_i, 1].max
         post_ids =
           post
             .replies
-            .secured(request_context.guardian)
+            .secured(guardian)
             .where(post_number: after_post_number + 1..)
             .order(:post_number)
             .limit(DIRECT_REPLIES_LIMIT)
             .pluck(:id)
-        posts_for_ids(post.topic, post_ids, request_context)
+        posts_for_ids(post.topic, post_ids, guardian)
       end
       private_class_method :direct_replies
 
-      def self.reply_history(post, request_context)
+      def self.reply_history(post, guardian)
         topic_view =
           TopicView.new(
             post.topic,
-            request_context.user,
+            guardian.user,
             include_suggested: false,
             include_related: false,
             reply_history_for: post.id,
           )
-        topic_view.posts.select { |reply| request_context.guardian.can_see?(reply) }
+        topic_view.posts.select { |reply| guardian.can_see?(reply) }
       end
       private_class_method :reply_history
 
-      def self.posts_for_ids(topic, post_ids, request_context)
+      def self.posts_for_ids(topic, post_ids, guardian)
         return [] if post_ids.empty?
 
         topic_view =
           TopicView.new(
             topic,
-            request_context.user,
+            guardian.user,
             post_ids:,
             include_related: false,
             include_suggested: false,
@@ -282,7 +315,7 @@ module DiscourseMcp
         posts = topic_view.posts.index_by(&:id)
         post_ids.filter_map do |post_id|
           post = posts[post_id]
-          post if request_context.guardian.can_see?(post)
+          post if guardian.can_see?(post)
         end
       end
       private_class_method :posts_for_ids
@@ -293,8 +326,13 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          before_post_id: SchemaDefinition.integer(minimum: 1),
-          replies_only: SchemaDefinition::BOOLEAN,
+          before_post_id:
+            SchemaDefinition.integer(
+              minimum: 1,
+              description: "Only list posts older than this post ID, to read the next page",
+            ),
+          replies_only:
+            SchemaDefinition::BOOLEAN.merge(description: "Leave out the first post of each topic"),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -303,28 +341,27 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        before_post_id = arguments["before_post_id"]
-        posts =
-          LatestPostsQuery
-            .new(user: request_context.user, guardian: request_context.guardian)
-            .public_posts(before_post_id:)
-            .to_a
-        rows =
-          (
-            if arguments.fetch("replies_only", false)
-              posts.select { |post| post.post_number > 1 }
-            else
-              posts
-            end
-          )
-
         ToolHelpers.text_and_structured(
+          list!(
+            guardian: request_context.guardian,
+            before_post_id: arguments["before_post_id"],
+            replies_only: arguments.fetch("replies_only", false),
+          ),
+        )
+      end
+
+      def self.list!(guardian:, before_post_id: nil, replies_only: false, include_raw: true)
+        posts =
+          LatestPostsQuery.new(user: guardian.user, guardian:).public_posts(before_post_id:).to_a
+        rows = replies_only ? posts.select { |post| post.post_number > 1 } : posts
+
+        {
           posts:
             rows.map do |post|
               ToolHelpers.evidence_post_json(
                 post,
-                excerpt: ToolHelpers.post_excerpt(post, request_context.guardian),
-                include_raw: true,
+                excerpt: ToolHelpers.post_excerpt(post, guardian),
+                include_raw:,
               )
             end,
           meta: {
@@ -335,10 +372,10 @@ module DiscourseMcp
             has_more: nil,
             page_was_full: posts.length == LatestPostsQuery::PAGE_SIZE,
             next_before_post_id: posts.last&.id,
-            replies_only_projection: arguments.fetch("replies_only", false),
+            replies_only_projection: replies_only,
             anonymous_cache_seconds: 60,
           },
-        )
+        }
       end
     end
 
@@ -534,16 +571,17 @@ module DiscourseMcp
         SchemaDefinition.object(topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
-        limit = arguments.fetch("limit", 30).to_i.clamp(1, 50)
-        topics = TopicQuery.new(request_context.user).list_latest.topics.first(limit)
-        ActiveRecord::Associations::Preloader.new(records: topics, associations: :tags).call
-        visible_tag_ids = ToolHelpers.visible_tag_ids(topics, request_context.guardian)
         ToolHelpers.text_and_structured(
-          topics:
-            topics.map do |topic|
-              ToolHelpers.topic_json(topic, request_context.guardian, visible_tag_ids:)
-            end,
+          list!(guardian: request_context.guardian, limit: arguments["limit"]),
         )
+      end
+
+      def self.list!(guardian:, limit: nil)
+        limit = (limit || 30).to_i.clamp(1, 50)
+        topics = TopicQuery.new(guardian.user).list_latest.topics.first(limit)
+        ActiveRecord::Associations::Preloader.new(records: topics, associations: :tags).call
+        visible_tag_ids = ToolHelpers.visible_tag_ids(topics, guardian)
+        { topics: topics.map { |topic| ToolHelpers.topic_json(topic, guardian, visible_tag_ids:) } }
       end
     end
 

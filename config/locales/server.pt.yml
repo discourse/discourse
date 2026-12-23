@@ -343,7 +343,6 @@ pt:
   removed_direct_reply_full_quotes: "Citação removida automaticamente de toda a postagem anterior."
   watched_words_auto_tag: "Tópico tagueado automaticamente"
   create_pm_on_existing_topic: "Desculpe, você não pode criar uma MP em um tópico existente."
-  slow_mode_enabled: "Este tópico está em modo lento."
   just_posted_that: "é demasiado semelhante ao que publicaste recentemente"
   invalid_characters: "contem caracteres inválidos"
   is_invalid: "parece pouco claro, é uma frase completa?"
@@ -720,20 +719,9 @@ pt:
     topic_description: "Para re-subscrever a %{link}, use o controle de notificação no fundo ou à direita do tópico."
   unsubscribe:
     unsubscribe: "Cancelar a Subscrição"
-    stop_watching_topic: "Parar de vigiar este tópico, %{link}"
-    mute_topic: "Silenciar todas as notificações para este tópico, %{link}"
     unwatch_category: "Deixar de seguir todos os tópicos em %{category}"
-    mailing_list_mode: "Desligar modo de lista de distribuição"
     different_user_description: "Está ligado como um utilizador diferente do que aquele para o qual enviamos email. Por favor saia, ou entre em modo anónimo, e tente novamente."
     log_out: "Sair"
-    digest_frequency:
-      never: "nunca"
-      every_30_minutes: "a cada 30 minutos"
-      every_hour: "de hora em hora"
-      daily: "diariamente"
-      weekly: "semanalmente"
-      every_month: "cada mês"
-      every_six_months: "a cada seis meses"
   user_api_key:
     authorize: "Autorizar"
     deny: "Cancelar"

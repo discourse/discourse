@@ -1910,14 +1910,30 @@ id:
       participant_groups: "Kelompok peserta"
       slow_mode_update:
         enable: "Aktifkan"
-        remove: "Nonaktifkan"
-        hours: "Jam:"
+        hours: "jam"
+        minutes: "menit"
         durations:
           2_hours: "2 Jam"
           4_hours: "4 Jam"
           8_hours: "8 Jam"
           12_hours: "12 Jam"
           24_hours: "24 Jam"
+        ends_options:
+          later_today: "Nanti hari ini"
+          tomorrow: "Besok"
+          next_week: "Minggu depan"
+          next_month: "Bulan depan"
+      slow_mode_notice:
+        edit: "Ubah"
+        units:
+          minute:
+            other: "%{count} menit"
+          hour:
+            other: "%{count} jam"
+          hours_label:
+            other: "%{count} jam"
+          minutes_label:
+            other: "%{count} menit"
       topic_status_update:
         when: "Ketika:"
         time_frame_required: "Silakan pilih kerangka waktu"
@@ -2025,11 +2041,6 @@ id:
       revisions:
         controls:
           first: "Revisi pertama"
-        displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            button: "HTML"
       raw_email:
         displays:
           html_part:
@@ -2059,8 +2070,6 @@ id:
         delete: "Hapus"
       validations:
         icon_required: "Pilih ikon."
-      description_mode:
-        simple: "Mode sederhana"
       description: "Deskripsi"
       color_validations:
         cant_be_empty: "tidak boleh kosong"
@@ -2978,7 +2987,6 @@ id:
           when: "Ketika"
           details: "Detil"
           new_value: "Baru"
-          show: "Tunjukkan"
           modal_title: "Detil"
           deleted: "Tidak ada nilai baru. Catatan telah dihapus."
           api_key_allowed_ips_default: "Bawaan situs"
@@ -3042,8 +3050,9 @@ id:
               key: "tipe"
               type: "string"
               description: "Untuk bidang input, Anda dapat menentukan jenis masukan yang diharapkan (teks|email|tanggal|nomor|url|tel|warna)"
-        localizations:
-          unknown_source_language: "Tidak diketahui"
+        translations:
+          kinds:
+            description: "Deskripsi"
         field_placeholders:
           id: "masukkan-id-di-sini"
         edit_category:

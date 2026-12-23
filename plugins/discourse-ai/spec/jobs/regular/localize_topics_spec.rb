@@ -48,14 +48,21 @@ describe Jobs::LocalizeTopics do
     job.execute({ pairs: [[-1, "ja"]] })
   end
 
+  it "does nothing when the title translator model cannot be resolved" do
+    DiscourseAi::Translation::BaseTranslator.stubs(:preferred_llm_model).returns(nil)
+    DiscourseAi::Translation::TopicLocalizer.expects(:localize).never
+
+    job.execute({ pairs: [[topic.id, "ja"]] })
+  end
+
   it "translates each pair it receives" do
     DiscourseAi::Translation::TopicLocalizer
       .expects(:localize)
-      .with(topic, "en", has_entries(topic_title_llm_model: anything, post_raw_llm_model: anything))
+      .with(topic, "en", topic_title_llm_model: anything)
       .once
     DiscourseAi::Translation::TopicLocalizer
       .expects(:localize)
-      .with(topic, "ja", has_entries(topic_title_llm_model: anything, post_raw_llm_model: anything))
+      .with(topic, "ja", topic_title_llm_model: anything)
       .once
 
     job.execute({ pairs: [[topic.id, "en"], [topic.id, "ja"]] })
@@ -64,11 +71,11 @@ describe Jobs::LocalizeTopics do
   it "handles translation errors gracefully" do
     DiscourseAi::Translation::TopicLocalizer
       .expects(:localize)
-      .with(topic, "en", has_entries(topic_title_llm_model: anything, post_raw_llm_model: anything))
+      .with(topic, "en", topic_title_llm_model: anything)
       .raises(StandardError.new("API error"))
     DiscourseAi::Translation::TopicLocalizer
       .expects(:localize)
-      .with(topic, "ja", has_entries(topic_title_llm_model: anything, post_raw_llm_model: anything))
+      .with(topic, "ja", topic_title_llm_model: anything)
       .once
 
     expect { job.execute({ pairs: [[topic.id, "en"], [topic.id, "ja"]] }) }.not_to raise_error

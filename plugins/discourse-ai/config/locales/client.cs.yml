@@ -49,17 +49,16 @@ cs:
               label: "Odpověď"
     discourse_ai:
       review_assessment:
+        show_details: "Podrobnosti"
+        action: "Akce"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Nevhodné"
       review_bulk:
         refresh: "Aktualizovat"
-        columns:
-          user: "Uživatel"
-          reason: "Reason"
-          created: "Vytvořený"
-          status: "Stav"
       dsa_classification:
         suggest: "Navrhnout s AI"
       review_scan:
+        all: "Vše"
         pagination:
           previous: "Předchozí"
           next: "Další"
@@ -385,7 +384,6 @@ cs:
         views:
           list: "Seznam"
         activity:
-          views: "Zobrazení"
           posts: "Příspěvky"
           topics: "Témata"
           neutral: "Neutrální"

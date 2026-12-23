@@ -262,7 +262,7 @@ class SessionController < ApplicationController
     begin
       invite = validate_invitation!(sso)
 
-      if user = sso.lookup_or_create_user(request.remote_ip)
+      if user = sso.lookup_or_create_user(request.remote_ip, context: :login)
         raise Discourse::ReadOnly if @staff_writes_only_mode && !user&.staff?
 
         if payload = login_error_check(user)
@@ -270,17 +270,15 @@ class SessionController < ApplicationController
           return
         end
 
-        # we only want to redeem the invite if
-        # the user has not already redeemed an invite
-        # (covers the same SSO user visiting an invite link) and email
-        # activation is no longer pending (either the account is already
-        # active or the provider is not requiring activation), otherwise
-        # an unverified email could redeem the invite and be signed in
+        email = Email.downcase(sso.email)
+        email_verified = !sso.require_activation && email.present? && user.email == email
+
         can_redeem_invite =
-          invite.present? && user.invited_user.blank? && (user.active? || !sso.require_activation)
+          invite.present? && (user.active? || !sso.require_activation) &&
+            (user.invited_user.blank? || (email_verified && invite.can_be_redeemed_by?(user)))
 
         if SiteSetting.must_approve_users? && !user.approved?
-          redeem_invitation(invite, sso, user) if can_redeem_invite
+          redeem_invitation(invite, sso, user, email:, email_verified:) if can_redeem_invite
 
           if SiteSetting.discourse_connect_not_approved_url.present?
             redirect_to SiteSetting.discourse_connect_not_approved_url, allow_other_host: true
@@ -290,17 +288,13 @@ class SessionController < ApplicationController
 
           return
         elsif can_redeem_invite
-          redeem_invitation(invite, sso, user)
-
-          # we directly call user.activate here instead of going
-          # through the UserActivator path because we assume the account
-          # is valid from the SSO provider's POV and do not need to
-          # send an activation email to the user
-          user.activate
-          login_sso_user(sso, user)
+          redeem_invitation(invite, sso, user, email:, email_verified:)
+          user.activate if email_verified
 
           return_path = invite_login_code_redirect(invite, user)
-        elsif !user.active?
+        end
+
+        if !user.active?
           activation = UserActivator.new(user, request, server_session, cookies)
           activation.finish
           server_session["user_created_message"] = activation.message
@@ -412,10 +406,6 @@ class SessionController < ApplicationController
         return
       end
 
-      # User signed on with username and password, so let's prevent the invite link
-      # from being used to log in (if one exists).
-      Invite.invalidate_for_email(user.email)
-
       # User's password has expired so they need to reset it
       if user.password_expired?(password)
         render json: { error: "expired", reason: "expired" }
@@ -436,6 +426,8 @@ class SessionController < ApplicationController
     return render(json: @second_factor_failure_payload) if !second_factor_auth_result.ok
 
     if user.active && user.email_confirmed?
+      # Prevent further logins through the invite link after password authentication succeeds.
+      Invite.invalidate_for_email(user.email)
       login(user, second_factor_auth_result: second_factor_auth_result)
     else
       not_activated(user)
@@ -490,6 +482,7 @@ class SessionController < ApplicationController
       response = { can_login: true, token: token, token_email: matched_token.email }
 
       matched_user = matched_token.user
+      response[:password_removal_required] = true if matched_user&.unverified_registration_password?
       if matched_user&.totp_or_backup_codes_enabled?
         response.merge!(
           second_factor_required: true,
@@ -527,7 +520,12 @@ class SessionController < ApplicationController
       return render(json: @second_factor_failure_payload)
     end
 
-    if user = EmailToken.confirm(token, scope: EmailToken.scopes[:email_login])
+    if user =
+         EmailToken.confirm(
+           token,
+           scope: EmailToken.scopes[:email_login],
+           invalidate_unverified_password: true,
+         )
       if @staff_writes_only_mode
         raise Discourse::ReadOnly unless user.staff?
       elsif @readonly_mode
@@ -792,7 +790,7 @@ class SessionController < ApplicationController
 
     reset_code = server_session[:password_reset_code] || {}
     User::CreatePasswordResetToken.call(
-      service_params.deep_merge(
+      login_code_service_params.deep_merge(
         login_code_id: reset_code[:login_code_id],
         user_id: reset_code[:user_id],
       ),
@@ -1011,6 +1009,11 @@ class SessionController < ApplicationController
     # is what actually surfaces the 503 archive response.
     raise Discourse::SiteArchived if SiteSetting.site_archived && matched_user.nil?
 
+    if matched_user&.unverified_registration_password? &&
+         params[:confirm_password_removal].to_s != "true"
+      return render json: { password_removal_required: true }
+    end
+
     if matched_user&.requires_second_factor_for_login?
       if missing_second_factor_params?
         return render json: login_code_second_factor_info(matched_user)
@@ -1043,7 +1046,7 @@ class SessionController < ApplicationController
         params[:signup_context],
       )
     EmailLoginCode::Redeem.call(
-      service_params.deep_merge(
+      login_code_service_params.deep_merge(
         ip_address: request.remote_ip,
         options: {
           generated_username:,
@@ -1118,7 +1121,9 @@ class SessionController < ApplicationController
     expires_in = (login_code.expires_at - Time.zone.now).ceil
     return render json: invalid_login_code if expires_in <= 0
 
-    proof = { email: login_code.email, code: params[:code] }.merge(verified_login_code_signup_proof)
+    proof = { email: login_code.email, code: params[:login_code] }.merge(
+      verified_login_code_signup_proof,
+    )
     server_session.set("#{LOGIN_CODE_SIGNUP_KEY_PREFIX}#{token}", proof, expires: expires_in)
 
     username =
@@ -1284,7 +1289,11 @@ class SessionController < ApplicationController
     invite = login_code_invite
     email = invite&.email.presence || params[:email]
 
-    service_params.deep_merge(params: params.to_unsafe_h.merge(email:))
+    login_code_service_params.deep_merge(params: { email: })
+  end
+
+  def login_code_service_params
+    service_params.deep_merge(params: { code: params[:login_code] })
   end
 
   # Login code requests must resolve the invite from the same normalised key the
@@ -1644,14 +1653,15 @@ class SessionController < ApplicationController
     invite
   end
 
-  def redeem_invitation(invite, sso, redeeming_user)
+  def redeem_invitation(invite, sso, redeeming_user, email:, email_verified:)
     InviteRedeemer.new(
       invite:,
       username: sso.username,
       name: sso.name,
       ip_address: request.remote_ip,
       session: server_session,
-      email: sso.email,
+      email:,
+      email_verified:,
       redeeming_user:,
     ).redeem
 

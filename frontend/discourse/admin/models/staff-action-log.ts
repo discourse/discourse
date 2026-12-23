@@ -7,6 +7,7 @@ import { ajax } from "discourse/lib/ajax";
 import { duration, longDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import { escapeExpression } from "discourse/lib/utilities";
+import Category from "discourse/models/category";
 import RestModel, {
   type RestModelClass,
   type RestModelStoreAttrs,
@@ -82,16 +83,27 @@ function formatApiKeyAuditValue(value: StaffActionValue | undefined) {
   return `${label}: ${formatted}${value.slice(boundary)}`;
 }
 
+function formatLink(label: string, path: string, id?: number | null) {
+  if (!id) {
+    return "";
+  }
+  const href = getURL(`/${path}/${id}`);
+  return format(label, `<a href="${href}">${id}</a>`, false);
+}
+
 function format(
   label: string,
   value: StaffActionValue | undefined,
   escape = true
 ) {
-  const labelBr = value && value.toString().includes("\n") ? "<br/>" : " ";
-  value = value ? value.toString() : "";
-  return value
-    ? `<b>${i18n(label)}:</b>${labelBr} ${escape ? escapeExpression(value.replaceAll("\n", "<br/>")) : value.replaceAll("\n", "<br/>")}`
-    : "";
+  const text = value?.toString() ?? "";
+  if (!text) {
+    return "";
+  }
+
+  const content = escape ? escapeExpression(text) : text;
+  const separator = text.includes("\n") ? "<br/>" : "  ";
+  return `<b>${i18n(label)}:</b>${separator}${content.replaceAll("\n", "<br/>")}`;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging
@@ -158,25 +170,15 @@ export default class StaffActionLog extends RestModel {
     "useModalForDetails"
   )
   get formattedDetails() {
-    const postLink = this.post_id
-      ? `<a href data-link-post-id="${this.post_id}">${this.post_id}</a>`
-      : null;
-
-    const topicLink = this.topic_id
-      ? `<a href data-link-topic-id="${this.topic_id}">${this.topic_id}</a>`
-      : null;
-
-    const reviewableLink = this.reviewable_id
-      ? `<a href="${getURL(`/review/${this.reviewable_id}`)}">${this.reviewable_id}</a>`
-      : null;
-
     let lines = [
       format("email", this.email),
       format("admin.logs.ip_address", this.ip_address),
-      format("admin.logs.topic_id", topicLink, false),
-      format("admin.logs.post_id", postLink, false),
-      format("admin.logs.category_id", this.category_id),
-      format("admin.logs.reviewable_id", reviewableLink, false),
+      formatLink("admin.logs.topic_id", "t", this.topic_id),
+      formatLink("admin.logs.post_id", "p", this.post_id),
+      Category.findById(this.category_id)
+        ? formatLink("admin.logs.category_id", "c", this.category_id)
+        : format("admin.logs.category_id", this.category_id),
+      formatLink("admin.logs.reviewable_id", "review", this.reviewable_id),
     ];
 
     if (!this.useCustomModalForDetails) {

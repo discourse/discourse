@@ -65,15 +65,14 @@ fa_IR:
     discourse_ai:
       title: "هوش مصنوعی"
       review_assessment:
+        show_details: "جزئیات"
+        action: "عمل"
         outcome_spam: "هرز‌نامه"
+        outcome_inappropriate: "نامناسب"
       review_bulk:
         refresh: "تازه‌سازی"
-        columns:
-          user: "کاربر"
-          reason: "دلیل"
-          created: "ساخته شده"
-          status: "وضعیت"
       review_scan:
+        all: "همه"
         pagination:
           previous: "پیشین"
           next: "بعدی"
@@ -358,7 +357,6 @@ fa_IR:
         views:
           list: "فهرست"
         activity:
-          views: "بازدید"
           posts: "فرسته‌ها"
           topics: "موضوعات"
           top_topics: "برترین موضوعات"

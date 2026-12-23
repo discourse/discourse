@@ -3164,8 +3164,6 @@ tr_TR:
       yourself_confirm:
         title: "Alıcıları eklemeyi unuttunuz mu?"
         body: "Şu anda bu mesaj sadece kendinize gönderiliyor!"
-      slow_mode:
-        error: "Bu konu yavaş modda. Yakın zamanda zaten gönderi yayınladınız; %{timeLeft} içinde tekrar gönderi yayınlayabilirsiniz."
       user_not_seen_in_a_while:
         single: "Mesaj gönderdiğiniz <b>%{usernames}</b> adlı kullanıcı uzun zamandır buralarda görülmedi: %{time_ago}. Mesajınızı alamayabilir. %{usernames} ile iletişime geçmek için alternatif yöntemler denemek isteyebilirsiniz."
         multiple: "Mesaj gönderdiğiniz şu kişiler: <b>%{usernames}</b>, çok uzun zamandır buralarda görülmedi: %{time_ago}. Mesajınızı alamayabilirler. Onlarla iletişime geçmek için alternatif yöntemler denemek isteyebilirsiniz."
@@ -3896,29 +3894,43 @@ tr_TR:
       deleted: "Konu silindi"
       slow_mode_update:
         title: "Yavaş mod"
-        select: "Kullanıcılar bu konuda yalnızca şu sıklıkta gönderi yapabilir:"
-        description: "Hızlı hareket eden veya ateşli tartışmalarda, düşünceli tartışmayı teşvik etmek için kullanıcıların bu konuda tekrar gönderi yapmadan önce beklemesi gerekir."
+        limit_groups_placeholder: "Grupları seç…"
         enable: "Etkinleştir"
         update: "Güncelle"
-        enabled_until: "Şu zamana kadar etkin:"
-        remove: "Devre dışı bırak"
-        hours: "Saat:"
-        minutes: "Dakika:"
-        seconds: "Saniye:"
+        hours: "saat"
+        minutes: "dakika"
         durations:
           10_minutes: "10 Dakika"
           15_minutes: "15 Dakika"
           30_minutes: "30 Dakika"
-          45_minutes: "45 Dakika"
           1_hour: "1 Saat"
           2_hours: "2 Saat"
           4_hours: "4 Saat"
           8_hours: "8 Saat"
           12_hours: "12 Saat"
           24_hours: "24 saat"
-          custom: "Özel Süre"
+          custom: "Özel…"
+        ends_options:
+          later_today: "Bugün ilerleyen saatlerde"
+          tomorrow: "Yarın"
+          next_week: "Gelecek hafta"
+          next_month: "Gelecek ay"
       slow_mode_notice:
-        duration: "Bu konuda gönderileriniz arasında %{duration} bekleyin lütfen."
+        edit: "Düzenle"
+        ends_on: "Sona erme zamanı: %{date}"
+        units:
+          minute:
+            one: "dakika"
+            other: "%{count} dakika"
+          hour:
+            one: "saat"
+            other: "%{count} saat"
+          hours_label:
+            one: "%{count} saat"
+            other: "%{count} saat"
+          minutes_label:
+            one: "%{count} dakika"
+            other: "%{count} dakika"
       topic_status_update:
         title: "Konu Zamanlayıcısı"
         save: "Zamanlayıcıyı Ayarla"
@@ -4524,15 +4536,8 @@ tr_TR:
           edit_post: "Gönderiyi düzenle"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "Satır içi eklemeler ve çıkarmalarla işlenmiş çıktıyı göster"
-            button: "HTML"
-          side_by_side:
-            title: "Oluşturulan çıktı farklarını yan yana göster"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Ham kaynak farklarını yan yana göster"
-            button: "Ham"
+          content: "İçerik"
+          raw: "Ham"
       raw_email:
         displays:
           raw:
@@ -4654,8 +4659,6 @@ tr_TR:
         icon_required: "Simge seçin."
         groups_required: "Bu onay modu için en az bir grup seçin."
       name: "Kategori adı"
-      description_mode:
-        simple: "Basit mod"
       icon_search_placeholder: "Ara…"
       description: "Açıklama"
       logo: "Kategori logosu görüntüsü"
@@ -7784,7 +7787,7 @@ tr_TR:
           details: "Ayrıntılar"
           previous_value: "Önceki"
           new_value: "Yeni"
-          show: "Göster"
+          show: "Ayrıntıları göster"
           modal_title: "Ayrıntılar"
           no_previous: "Bir önceki değer yok."
           deleted: "Yeni değer yok. Kayıt silindi."
@@ -7793,6 +7796,7 @@ tr_TR:
           api_key_allowed_ips_none: "Hiçbiri"
           actions:
             permanently_delete_post_revisions: "gönderi revizyonlarını kalıcı olarak sil"
+            create_user: "Kullanıcı oluştur"
             delete_user: "kullanıcıyı sil"
             change_trust_level: "güven seviyesini değiştir"
             change_username: "kullanıcı adını değiştir"
@@ -8083,9 +8087,15 @@ tr_TR:
               description: "Giriş alanları için beklenen giriş türünü belirtebilirsiniz (metin|e-posta|tarih|numara|url|tel|renk)"
         preview_modal:
           title: "Şablonu ön izle"
-        localizations:
-          title: "Çeviriler"
-          unknown_source_language: "Bilinmeyen"
+        tabs:
+          template: "Şablon"
+          translations: "Çeviriler"
+        translations:
+          kinds:
+            description: "Açıklama"
+            choice: "Seçenek"
+          save: "Çeviriyi kaydet"
+          preview: "Ön izle"
         field_placeholders:
           validations: "doğrulamaları buraya girin"
           id: "buraya-kimlik-girin"
@@ -8569,6 +8579,7 @@ tr_TR:
       site_settings:
         title: "Site ayarları"
         description: "Discourse sitenizin görünümünü, işlevselliğini ve kullanıcı deneyimini özelleştirmek için ayarları yapılandırın."
+        no_category: "Kategori yok"
         depends_on_notice:
           one: "Bu ayar yalnızca %{dependencyLinks} etkinleştirildiğinde uygulanır."
           other: "Bu ayar yalnızca %{dependencyLinks} etkinleştirildiğinde uygulanır."

@@ -1587,7 +1587,27 @@ be:
       deleted: "Тэма была выдалена"
       slow_mode_update:
         enable: "Уключыць"
-        remove: "Адключыць"
+        durations:
+          2_hours: "2 гадзіны"
+          4_hours: "4 гадзіны"
+          8_hours: "8 гадзіны"
+          12_hours: "12 гадзіны"
+          24_hours: "24 гадзіны"
+        ends_options:
+          tomorrow: "заўтра"
+      slow_mode_notice:
+        edit: "Рэдагаваць"
+        units:
+          hours_label:
+            one: "%{count} гадзіна"
+            few: "%{count} гадзіны"
+            many: "%{count} гадзін"
+            other: "%{count} гадзін"
+          minutes_label:
+            one: "%{count} хвіліну"
+            few: "%{count}хвілін"
+            many: "%{count}хвіліны"
+            other: "%{count}хвілін"
       topic_status_update:
         when: "Калі:"
       auto_close:
@@ -1716,11 +1736,6 @@ be:
           previous: "Папярэдняя версія"
           next: "Наступная версія"
           last: "Апошняя версія"
-        displays:
-          inline:
-            title: "Паказаць атрыманы вынік з дададзенымі і выдаленымі элементамі ў радку"
-          side_by_side_markdown:
-            title: "Паказаць адрозненні ў крыніцах побач"
       bookmarks:
         name: "Назва"
     category:
@@ -2860,8 +2875,13 @@ be:
               key: "абавязкова"
             type:
               key: "тып"
-        localizations:
-          unknown_source_language: "Невядома"
+        tabs:
+          template: "Шаблон"
+        translations:
+          kinds:
+            description: "Апісанне"
+            choice: "Варыянт"
+          preview: "Перадпрагляд"
         field_placeholders:
           choices:
             first: "Варыянт 1"
@@ -3024,6 +3044,7 @@ be:
         save: "стварыць..."
         cancel: "адмена"
       site_settings:
+        no_category: "Без катэгорыі"
         nav_title: "Налады"
         no_results: "Няма вынікаў."
         sections:

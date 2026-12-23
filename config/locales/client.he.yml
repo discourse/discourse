@@ -3305,8 +3305,6 @@ he:
       yourself_confirm:
         title: "שחכתם להוסיף נמענים?"
         body: "כרגע ההודעה הזו נשלחת רק אליכם!"
-      slow_mode:
-        error: "נושא זה נמצא במצב אטי. כבר פרסמת לאחרונה; אפשר לפרסם שוב בעוד %{timeLeft}."
       user_not_seen_in_a_while:
         single: "ניסית לשלוח הודעה אל <b>%{usernames}</b>, זה זמן רב שלא נרשמה פעילות של משתמש זה במערכת – %{time_ago}. יכול להיות שההודעה שלך לא תתקבל. כדאי לחפש דרכים אחרות ליצור קשר עם %{usernames}."
         multiple: "ניסית לשלוח הודעה אל <b>%{usernames}</b>, זה זמן רב שלא נרשמה פעילות של משתמשים אלו במערכת – %{time_ago}. יכול להיות שההודעה שלך לא תתקבל. כדאי לחפש דרכים אחרות ליצור קשר אתם קשר."
@@ -4026,29 +4024,47 @@ he:
       deleted: "הנושא הזה נמחק"
       slow_mode_update:
         title: "מצב איטי"
-        select: "משתמשים יכולים לפרסם לנושא הזה רק פעם אחת בכל:"
-        description: "כדי לקדם דיון מתחשב במהלך דיונים מהירים או וכחניים, משתמשים חייבים להמתין בטרם פרסום פעם נוספת לנושא הזה."
+        limit_groups_placeholder: "בחירת קבוצות…"
         enable: "הפעלה"
         update: "עדכון"
-        enabled_until: "מופעל עד:"
-        remove: "השבתה"
-        hours: "שעות:"
-        minutes: "דקות:"
-        seconds: "שניות:"
+        hours: "שעתיים"
+        minutes: "דקות"
         durations:
           10_minutes: "10 דקות"
           15_minutes: "רבע שעה"
           30_minutes: "חצי שעה"
-          45_minutes: "45 דקות"
           1_hour: "שעה"
           2_hours: "שעתיים"
           4_hours: "4 שעות"
           8_hours: "8 שעות"
           12_hours: "12 שעות"
           24_hours: "24 שעות"
-          custom: "משך מותאם אישית"
+          custom: "התאמה אישית…"
+        ends_options:
+          later_today: "בהמשך היום"
+          tomorrow: "מחר"
+          next_week: "בשבוע הבא"
+          next_month: "חודש הבא"
       slow_mode_notice:
-        duration: "נא להמתין %{duration} בין פוסטים שלך בנושא הזה"
+        edit: "עריכה"
+        ends_on: "מסתיים %{date}"
+        units:
+          minute:
+            one: "דקה"
+            two: "שתי דקות"
+            other: "שתי דקות"
+          hour:
+            one: "שעה"
+            two: "שעתיים"
+            other: "%{count} שעות"
+          hours_label:
+            one: "שעה"
+            two: "שעתיים"
+            other: "%{count} שעות"
+          minutes_label:
+            one: "דקה"
+            two: "שתי דקות"
+            other: "שתי דקות"
       topic_status_update:
         title: "שעון עצר לנושא"
         save: "קביעת שעון עצר"
@@ -4675,15 +4691,8 @@ he:
           edit_post: "עריכת פוסט"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "הצג את הפלט עם תוספות והסרות בתוכו"
-            button: "HTML"
-          side_by_side:
-            title: "הצג את הפרשי הפלט אחד ליד השני"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "הצגת הבדלי המקור הגולמיים זה לצד זה"
-            button: "גולמי"
+          content: "תוכן"
+          raw: "גולמי"
       raw_email:
         displays:
           raw:
@@ -4793,8 +4802,6 @@ he:
       validations:
         icon_required: "נא לבחור סמל."
       name: "שם קטגוריה"
-      description_mode:
-        simple: "מצב פשוט"
       icon_search_placeholder: "חיפוש…"
       description: "תיאור"
       logo: "תמונת לוגו לקטגוריה"
@@ -7959,7 +7966,6 @@ he:
           details: "פרטים"
           previous_value: "הקודם"
           new_value: "חדש"
-          show: "הראה"
           modal_title: "פרטים"
           no_previous: "אין ערך קודם."
           deleted: "אין ערך חדש. הרשומה נמחקה."
@@ -7968,6 +7974,7 @@ he:
           api_key_allowed_ips_none: "ללא"
           actions:
             permanently_delete_post_revisions: "מחיקת המהדורות של הפוסט לצמיתות"
+            create_user: "יצירת משתמש"
             delete_user: "מחיקת משתמש"
             change_trust_level: "שנוי דרגת אמון"
             change_username: "שינוי שם משתמש/ת"
@@ -8257,9 +8264,15 @@ he:
               description: "לשדות קלט, אפשר לציין את סוג הקלט הצפוי (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "תצוגה מקדימה של תבנית"
-        localizations:
-          title: "תרגומים"
-          unknown_source_language: "לא ידוע"
+        tabs:
+          template: "תבנית"
+          translations: "תרגומים"
+        translations:
+          kinds:
+            description: "תיאור"
+            choice: "אפשרות"
+          save: "שמירת תרגום"
+          preview: "תצוגה מקדימה"
         field_placeholders:
           validations: "נא למלא כאן אמצעי וידוא"
           id: "למלא-מזהה-כאן"
@@ -8729,6 +8742,7 @@ he:
       site_settings:
         title: "הגדרות האתר"
         description: "אפשר לכוון את הגדרות אתר ה־Discourse שלך כדי להתאים את המראה, היכולות וחוויית המשתמש שלך."
+        no_category: "ללא קטגוריה"
         discard:
           one: "התעלמות מהשינוי"
           two: "התעלמות מהשינויים"

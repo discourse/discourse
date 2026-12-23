@@ -36,8 +36,5 @@ pl_PL:
       unsubscribe: "Zmień %{email_preferences_link}lub %{unsubscribe_link} , aby zrezygnować z subskrypcji."
       your_policy_email_settings: "preferencje dotyczące częstotliwości wysyłania wiadomości e-mail dotyczących zasad"
   unsubscribe:
-    policy_emails:
-      select_title: "Ustaw częstotliwość wysyłania alertów e-mailowych dotyczących zasad na:"
-      never: Nigdy
-      when_away: Tylko gdy jesteś daleko
-      always: Zawsze
+    types:
+      policy_email: "Nie wysyłaj mi e-maili, gdy zasady wymagają mojej recenzji"

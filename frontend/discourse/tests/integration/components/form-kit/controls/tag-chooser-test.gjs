@@ -5,6 +5,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 module(
@@ -173,6 +174,244 @@ module(
         ["monkey", "gazelle"]
       );
       assert.dom(".select-kit-error").doesNotExist();
+    });
+  }
+);
+
+module(
+  "Integration | Component | FormKit | Controls | TagChooser (new select controls)",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+    });
+
+    test("a maximum of one renders a single select and keeps an array value", async function (assert) {
+      let data = { foo: [{ id: 4, name: "cat" }] };
+      const mutateData = (x) => (data = x);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field
+              @maximum={{1}}
+              @name="foo"
+              @title="Foo"
+              @type="tag-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dSelect(".form-kit__control-tag-chooser")
+        .isSingle("one tag is a single select");
+
+      await formKit().field("foo").selectByName("monkey");
+      await formKit().submit();
+
+      assert.true(Array.isArray(data.foo), "the field still stores an array");
+      assert.deepEqual(
+        data.foo.map((tag) => tag.name),
+        ["monkey"],
+        "the pick replaces the held tag"
+      );
+    });
+
+    test("@prioritizeRecentTags reaches the search", async function (assert) {
+      this.siteSettings.prioritize_recently_used_tags = true;
+      const requests = [];
+      pretender.get("/tags/filter/search", (request) => {
+        requests.push(request.queryParams);
+        return response({ results: [{ id: 1, name: "monkey" }] });
+      });
+
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @prioritizeRecentTags={{true}}
+              @title="Foo"
+              @type="tag-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+      await dSelect(".form-kit__control-tag-chooser").open();
+
+      assert.strictEqual(requests.at(-1)?.prioritizeRecentTags, "true");
+    });
+
+    test("the control renders DSelect and submits tag objects", async function (assert) {
+      let data = { foo: null };
+      const mutateData = (x) => (data = x);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="tag-chooser" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.dom(".form-kit__control-tag-chooser.d-select").exists();
+      assert.dom(".form-kit__control-tag-chooser.select-kit").doesNotExist();
+
+      await formKit().field("foo").selectByName("monkey");
+      await formKit().submit();
+
+      assert.strictEqual(data.foo[0].name, "monkey");
+    });
+
+    test("a shown title and description name and describe the control", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @description="Pick some"
+              @name="foo"
+              @title="Foo"
+              @type="tag-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      const titleId = document.querySelector(
+        ".form-kit__field[data-name='foo'] .form-kit__container-title"
+      ).id;
+
+      const combobox = dSelect(".form-kit__control-tag-chooser").combobox();
+      assert
+        .dom(combobox)
+        .hasAttribute("aria-labelledby", new RegExp(`\\b${titleId}\\b`));
+
+      const described = (combobox.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent.trim() ?? "")
+        .join(" ");
+      assert.true(described.includes("Pick some"), `described: ${described}`);
+    });
+
+    test("a hidden title still names the control", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @showTitle={{false}}
+              @title="Foo"
+              @type="tag-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(dSelect(".form-kit__control-tag-chooser").combobox())
+        .doesNotHaveAttribute("aria-labelledby")
+        .hasAttribute("aria-label", "Foo");
+    });
+
+    test("the placeholder key is translated", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field @name="foo" @title="Foo" @type="tag-chooser" as |field|>
+              <field.Control @placeholder="tagging.choose_for_topic" />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(dSelect(".form-kit__control-tag-chooser").combobox())
+        .hasAttribute("placeholder", i18n("tagging.choose_for_topic"));
+    });
+
+    test("disabled fields lock the control", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @disabled={{true}}
+              @name="foo"
+              @title="Foo"
+              @type="tag-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.dSelect(".form-kit__control-tag-chooser").isDisabled();
+    });
+
+    test("search props reach the tag search", async function (assert) {
+      let queryParams;
+      pretender.get("/tags/filter/search", (request) => {
+        queryParams = request.queryParams;
+        return response({
+          results: [{ id: 1, name: "monkey", slug: "monkey", count: 1 }],
+        });
+      });
+
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field @name="foo" @title="Foo" @type="tag-chooser" as |field|>
+              <field.Control
+                @categoryId={{123}}
+                @excludeSynonyms={{true}}
+                @excludeTagsWithSynonyms={{true}}
+                @showAllTags={{true}}
+              />
+            </form.Field>
+          </Form>
+        </template>
+      );
+      await formKit().field("foo").selectByName("monkey");
+
+      assert.strictEqual(queryParams.categoryId, "123");
+      assert.strictEqual(queryParams.excludeSynonyms, "true");
+      assert.strictEqual(queryParams.excludeHasSynonyms, "true");
+      assert.strictEqual(queryParams.filterForInput, undefined);
+    });
+
+    test("the helpers deselect and report values", async function (assert) {
+      const data = { foo: [{ id: 1, name: "monkey" }] };
+
+      await render(
+        <template>
+          <Form @data={{data}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="tag-chooser" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.form().field("foo").hasValue("1");
+      await formKit().field("foo").deselectByName("monkey");
+      assert.form().field("foo").hasValue("");
     });
   }
 );

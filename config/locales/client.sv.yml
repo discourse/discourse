@@ -3589,8 +3589,6 @@ sv:
       yourself_confirm:
         title: "Glömde du lägga till mottagare?"
         body: "Just nu skickas det här meddelandet bara till dig själv!"
-      slow_mode:
-        error: "Detta ämne är i långsamt läge. Du publicerade nyligen, och kan publicera igen om %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Personen du skickar meddelanden till, <b>%{usernames}</b>, har inte setts här på väldigt länge – %{time_ago}. De kanske inte får ditt meddelande. Kanske vill du söka efter alternativa metoder för att kontakta %{usernames}?"
         multiple: "Följande personer du skickar meddelanden till, <b>%{usernames}</b>, har inte setts här på väldigt länge – %{time_ago}. De kanske inte får ditt meddelande. Kanske vill du söka efter alternativa metoder för att kontakta dem?"
@@ -4479,29 +4477,44 @@ sv:
       deleted: "Ämnet har raderats"
       slow_mode_update:
         title: "Långsamt läge"
-        select: "Användare får bara publicera i detta ämne en gång varje:"
-        description: "För att främja tankeväckande diskussioner i snabba eller omtvistade diskussioner måste användarna vänta innan de publicerar i det här ämnet igen."
+        ends: "Slutar"
+        limit_groups_placeholder: "Välj grupper…"
         enable: "Aktivera"
         update: "Uppdatera"
-        enabled_until: "Aktiverat till:"
-        remove: "Inaktivera"
-        hours: "Timmar:"
-        minutes: "Minuter:"
-        seconds: "Sekunder:"
+        hours: "timmar"
+        minutes: "minuter"
         durations:
           10_minutes: "10 minuter"
           15_minutes: "15 minuter"
           30_minutes: "30 minuter"
-          45_minutes: "45 minuter"
           1_hour: "1 timme"
           2_hours: "2 timmar"
           4_hours: "4 timmar"
           8_hours: "8 timmar"
           12_hours: "12 timmar"
           24_hours: "24 timmar"
-          custom: "Anpassad varaktighet"
+          custom: "Anpassat…"
+        ends_options:
+          later_today: "Senare idag"
+          tomorrow: "Imorgon"
+          next_week: "Nästa vecka"
+          next_month: "Nästa månad"
       slow_mode_notice:
-        duration: "Vänta %{duration} mellan dina inlägg i det här ämnet"
+        edit: "Redigera"
+        ends_on: "Slutar %{date}"
+        units:
+          minute:
+            one: "minut"
+            other: "%{count} minuter"
+          hour:
+            one: "timme"
+            other: "%{count} timmar"
+          hours_label:
+            one: "%{count} timme"
+            other: "%{count} timmar"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minuter"
       topic_status_update:
         title: "Ämnestidtagning"
         save: "Ställ in timer"
@@ -5138,15 +5151,8 @@ sv:
           edit_post: "Ändra inlägg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Visa resultat med tillägg och borttagningar inbäddade"
-            button: "HTML"
-          side_by_side:
-            title: "Visa skillnader i renderad utmatning sida vid sida"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Visa skillnader i rådatan sida vid sida"
-            button: "Rå"
+          content: "Innehåll"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -5291,8 +5297,6 @@ sv:
         groups_required: "Välj minst en grupp för det här godkännandeläget."
       name: "Kategorins namn"
       name_and_style: "Kategorinamn och utseende"
-      description_mode:
-        simple: "Enkelt läge"
       choose_style: "Välj kategoriutseende (aktuellt: %{style})"
       choose_style_with_icon: "Välj kategoriutseende (ikonen %{name})"
       choose_style_with_emoji: "Välj kategoriutseende (emojin %{name})"
@@ -6371,7 +6375,6 @@ sv:
         forum:
           label: Forum
       back_to_forum: "Tillbaka till forumet"
-      back_to_admin: "Tillbaka till adminområdet"
       filter_links: "Filtrera länkar..."
       clear_filter: "Rensa filter"
       no_results:
@@ -9223,7 +9226,7 @@ sv:
           details: "Detaljer"
           previous_value: "Föregående"
           new_value: "Ny"
-          show: "Visa"
+          show: "Visa information"
           scheduled_duration: "Planerad varaktighet"
           scheduled_expiry: "Planerat slutdatum"
           indefinite: "Utan slutdatum"
@@ -9236,6 +9239,7 @@ sv:
           actions:
             permanently_delete_post_revisions: "radera inläggsversioner permanent"
             mcp_client_updated: "uppdatera MCP OAuth-klient"
+            create_user: "Skapa botkonto"
             delete_user: "radera användare"
             create_bot: "skapa botkonto"
             change_bot_interactivity: "ändra botkontots interaktivitet"
@@ -9545,9 +9549,16 @@ sv:
               description: "För inmatningsfält kan du ange vilken typ av inmatning som bör förväntas (text|e-post|datum|nummer|url|tel|färg)"
         preview_modal:
           title: "Förhandsgranskningsmall"
-        localizations:
-          title: "Översättningar"
-          unknown_source_language: "Okänd"
+        tabs:
+          template: "Mall"
+          translations: "Översättningar"
+        translations:
+          kinds:
+            label: "Text"
+            description: "Beskrivning"
+            choice: "Alternativ"
+          save: "Spara översättning"
+          preview: "Förhandsvisning"
         field_placeholders:
           validations: "ange valideringar här"
           id: "ange-id-här"
@@ -10121,6 +10132,7 @@ sv:
       site_settings:
         title: "Webbplatsinställningar"
         description: "Konfigurera inställningarna för Discourse och anpassa webbplatsens utseende, funktioner och användarupplevelse."
+        no_category: "Ingen kategori"
         depends_on_notice:
           one: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverad."
           other: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverade."

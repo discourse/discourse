@@ -4,50 +4,86 @@ module PageObjects
   module Components
     class AdminDashboardEngagement < PageObjects::Components::Base
       SECTION = "[data-section-id='engagement']"
-      ACTIVITY_CATEGORY_FILTER = "#{SECTION} .db-activity .multiple-categories-selector"
-      WHOS_POSTING_CATEGORY_FILTER = "#{SECTION} .db-whos-posting .multiple-categories-selector"
+      ACTIVITY_CATEGORY_FILTER =
+        "#{SECTION} .db-activity :is(.multiple-categories-selector, .d-select-category)"
+      WHOS_POSTING_CATEGORY_FILTER =
+        "#{SECTION} .db-whos-posting :is(.multiple-categories-selector, .d-select-category)"
       ACTIVITY_CATEGORY_CELL = "#{SECTION} .db-activity-table__cell-category"
       ADD_GROUP_BUTTON = "#{SECTION} .db-whos-posting__add-group"
       WHOS_POSTING_BAR_LABEL = "#{SECTION} .db-whos-posting__bar-label"
 
       def activity_category_filter
-        PageObjects::Components::SelectKit.new(ACTIVITY_CATEGORY_FILTER)
+        selector = ACTIVITY_CATEGORY_FILTER
+        if find(selector).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(selector)
+        else
+          PageObjects::Components::SelectKit.new(selector)
+        end
       end
 
       def whos_posting_category_filter
-        PageObjects::Components::SelectKit.new(WHOS_POSTING_CATEGORY_FILTER)
+        selector = WHOS_POSTING_CATEGORY_FILTER
+        if find(selector).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(selector)
+        else
+          PageObjects::Components::SelectKit.new(selector)
+        end
       end
 
       def expand_activity_category_filter
-        activity_category_filter.expand
+        if activity_category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          activity_category_filter.open
+        else
+          activity_category_filter.expand
+        end
         self
       end
 
       def expand_whos_posting_category_filter
-        whos_posting_category_filter.expand
+        if whos_posting_category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          whos_posting_category_filter.open
+        else
+          whos_posting_category_filter.expand
+        end
         self
       end
 
       def deselect_activity_category(category)
         expand_activity_category_filter
-        find("#{ACTIVITY_CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']").click
+        if activity_category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          activity_category_filter.remove(category.id)
+        else
+          find(selected_choice(ACTIVITY_CATEGORY_FILTER, category)).click
+        end
         self
       end
 
       def deselect_whos_posting_category(category)
         expand_whos_posting_category_filter
-        find("#{WHOS_POSTING_CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']").click
+        if whos_posting_category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          whos_posting_category_filter.remove(category.id)
+        else
+          find(selected_choice(WHOS_POSTING_CATEGORY_FILTER, category)).click
+        end
         self
       end
 
       def select_whos_posting_category(category)
         expand_whos_posting_category_filter
-        whos_posting_category_filter.select_row_by_value(category.id)
+        if whos_posting_category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          whos_posting_category_filter.select(category.id)
+        else
+          whos_posting_category_filter.select_row_by_value(category.id)
+        end
         self
       end
 
       def close_whos_posting_category_filter
-        whos_posting_category_filter.collapse
+        if whos_posting_category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          whos_posting_category_filter.close
+        else
+          whos_posting_category_filter.collapse
+        end
         self
       end
 
@@ -60,15 +96,27 @@ module PageObjects
       end
 
       def has_selected_activity_category?(category)
-        has_css?("#{ACTIVITY_CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']")
+        filter = activity_category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          return filter.has_chip?(category.id)
+        end
+        has_css?(selected_choice(ACTIVITY_CATEGORY_FILTER, category))
       end
 
       def has_selected_whos_posting_category?(category)
-        has_css?("#{WHOS_POSTING_CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']")
+        filter = whos_posting_category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          return filter.has_chip?(category.id)
+        end
+        has_css?(selected_choice(WHOS_POSTING_CATEGORY_FILTER, category))
       end
 
       def has_no_selected_whos_posting_category?(category)
-        has_no_css?("#{WHOS_POSTING_CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']")
+        filter = whos_posting_category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          return filter.has_no_chip?(category.id)
+        end
+        has_no_css?(selected_choice(WHOS_POSTING_CATEGORY_FILTER, category))
       end
 
       def has_activity_row_with_parent?(category)
@@ -76,16 +124,31 @@ module PageObjects
       end
 
       def has_selected_activity_category_with_parent?(category)
+        filter = activity_category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          # The field shows two chips and folds the rest, so look at the open list's held rows.
+          return(
+            filter.has_selected_option?(category.id) &&
+              filter.option_element(category.id).has_css?(parent_then_child_badges(category))
+          )
+        end
+
         has_css?(
-          "#{ACTIVITY_CATEGORY_FILTER} .selected-choice[data-value='#{category.id}'] " \
-            "#{parent_then_child_badges(category)}",
+          "#{selected_choice(ACTIVITY_CATEGORY_FILTER, category)} #{parent_then_child_badges(category)}",
         )
       end
 
       def has_selected_whos_posting_category_with_parent?(category)
+        filter = whos_posting_category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          return(
+            filter.has_chip?(category.id) &&
+              filter.chip_element(category.id).has_css?(parent_then_child_badges(category))
+          )
+        end
+
         has_css?(
-          "#{WHOS_POSTING_CATEGORY_FILTER} .selected-choice[data-value='#{category.id}'] " \
-            "#{parent_then_child_badges(category)}",
+          "#{selected_choice(WHOS_POSTING_CATEGORY_FILTER, category)} #{parent_then_child_badges(category)}",
         )
       end
 
@@ -128,6 +191,10 @@ module PageObjects
       end
 
       private
+
+      def selected_choice(filter_selector, category)
+        "#{filter_selector} .selected-choice[data-value='#{category.id}']"
+      end
 
       def parent_then_child_badges(category)
         ".badge-category__wrapper:has(.badge-category[data-category-id='#{category.parent_category_id}']) + " \

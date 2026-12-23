@@ -133,10 +133,29 @@ RSpec.describe BookmarkQuery do
         )
       end
 
-      it "handles colons in search term" do
-        named_bookmark.update!(name: "Review with:images")
-        expect(bookmark_query(search_term: "with:images").list_all.map(&:id)).to eq(
+      it "treats colons and question marks in the search term as plain text" do
+        named_bookmark.update!(name: "Review with:images? 猫")
+        expect(bookmark_query(search_term: "with:images? 猫").list_all.map(&:id)).to eq(
           [named_bookmark.id],
+        )
+      end
+
+      it "handles characters that unaccent to question marks when search_ignore_accents is enabled" do
+        SiteSetting.search_ignore_accents = true
+
+        ["hello\u00BFworld", "hello\u2047world"].each do |term|
+          expect { bookmark_query(search_term: term).list_all }.not_to raise_error
+        end
+      end
+
+      it "rejects search terms exceeding the full-text length or operand limit" do
+        expect {
+          bookmark_query(search_term: "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)).list_all
+        }.to raise_error(Discourse::InvalidParameters)
+
+        too_many_operands = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
+        expect { bookmark_query(search_term: too_many_operands).list_all }.to raise_error(
+          Discourse::InvalidParameters,
         )
       end
     end

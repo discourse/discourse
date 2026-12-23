@@ -14,25 +14,9 @@ module DiscourseAi
       BM25_B = 0.75
       TERM_PATTERN = /[[:alnum:]][[:alnum:]\p{M}]*/u
 
-      def self.deferable?(tool, custom_tools: {})
-        return custom_tools[tool.tool_id]&.deferable? == true if tool <= Tools::Custom
-
-        # registered tools can retain their original base class after a reload
-        tool != Tools::SearchUploadedDocuments && tool != Tools::ViewImage &&
-          !(tool <= Tools::SpawnAgent) && tool.method(:custom_system_message).super_method.nil? &&
-          tool.method(:inject_prompt).super_method.nil?
-      end
-
       def self.for(available_tools, forced_tools:)
-        custom_tool_ids =
-          (available_tools - forced_tools).filter_map do |tool|
-            tool.tool_id if tool <= Tools::Custom
-          end
-        custom_tools = AiTool.where(id: custom_tool_ids).select(:id, :script).index_by(&:id)
         deferred, eager =
-          available_tools.partition do |tool|
-            !forced_tools.include?(tool) && deferable?(tool, custom_tools:)
-          end
+          available_tools.partition { |tool| !tool.upfront? && !forced_tools.include?(tool) }
         return if deferred.empty?
 
         catalog =

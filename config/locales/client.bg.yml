@@ -2276,8 +2276,6 @@ bg:
       yourself_confirm:
         title: "Забравихте ли да добавите получатели?"
         body: "В момента това съобщение се изпраща само до вас!"
-      slow_mode:
-        error: "Тази тема е в бавен режим. Вече публикувахте наскоро; можете да публикувате отново в %{timeLeft}."
       admin_options_title: "Допълнителни настройки за тази тема"
       composer_actions:
         reply: Отговорете
@@ -2674,27 +2672,40 @@ bg:
       jump_reply_button: "Премини към публикацията"
       deleted: "Темата беше изтрита"
       slow_mode_update:
-        select: "Потребителите могат да публикуват в тази тема само веднъж на всеки:"
-        description: "За да насърчават обмислена дискусия в бързо движещи се или спорни дискусии, потребителите трябва да изчакат, преди да публикуват отново в тази тема."
         enable: "Позволи"
         update: "Актуализация"
-        enabled_until: "Активирано до:"
-        remove: "Деактивиране"
-        hours: "Часове:"
-        minutes: "Минути:"
-        seconds: "Секунди:"
+        hours: "часа"
+        minutes: "минути"
         durations:
           10_minutes: "10 Минути"
           15_minutes: "15 Минути"
           30_minutes: "30 Минути"
-          45_minutes: "45 Минути"
           1_hour: "1 Час"
           2_hours: "2 Часа"
           4_hours: "4 Часа"
           8_hours: "8 Часа"
           12_hours: "12 Часа"
           24_hours: "24 Часа"
-          custom: "Персонализирана продължителност"
+        ends_options:
+          later_today: "По-късно днес"
+          tomorrow: "Утре"
+          next_week: "Следваща седмица"
+          next_month: "Следващия месец"
+      slow_mode_notice:
+        edit: "Редактиране"
+        units:
+          minute:
+            one: "минута"
+            other: "%{count} минути"
+          hour:
+            one: "час"
+            other: "%{count} часове "
+          hours_label:
+            one: "%{count} час"
+            other: "%{count} часове "
+          minutes_label:
+            one: "%{count} минута"
+            other: "%{count} минути"
       topic_status_update:
         title: "Таймер за тема"
         save: "Задайте таймер"
@@ -3085,15 +3096,7 @@ bg:
           edit_wiki: "Редактиране на Wiki"
           edit_post: "Редактиране на публикацията"
         displays:
-          inline:
-            title: "Покажи съобщение с включени допълнения и заличавания. "
-            button: "HTML"
-          side_by_side:
-            title: "Покажи разликите side-by-side "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Покажи разликите на неподправения източник side-by-side "
-            button: "Необработен"
+          raw: "Необработен"
       raw_email:
         displays:
           raw:
@@ -4447,7 +4450,6 @@ bg:
           details: "Подробности"
           previous_value: "Предишни"
           new_value: "Ново"
-          show: "Показване"
           modal_title: "Детайли"
           no_previous: "Няма предишна стойност. "
           deleted: "Няма нова стойност. Записът беше изтрит. "
@@ -4590,8 +4592,13 @@ bg:
               key: "тип"
         preview_modal:
           title: "Преглед на шаблон"
-        localizations:
-          unknown_source_language: "Неизвестно"
+        tabs:
+          template: "Шаблон"
+        translations:
+          kinds:
+            description: "Описание"
+            choice: "Опция"
+          preview: "Преглед"
         field_placeholders:
           validations: "въведете валидациите тук"
           label: "Въведете етикета тук"
@@ -4819,6 +4826,7 @@ bg:
         save: "запазване"
         cancel: "прекрати"
       site_settings:
+        no_category: "Без категория"
         nav_title: "Настройки"
         no_results: "Няма резултати"
         sections:

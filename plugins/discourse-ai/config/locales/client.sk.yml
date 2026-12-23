@@ -164,19 +164,17 @@ sk:
     discourse_ai:
       title: "AI"
       review_assessment:
-        custom_instructions: "Vlastné pokyny"
+        show_details: "Detaily"
+        action: "Akcia"
         outcome_not_spam: "Nie spam"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Nevhodné"
       review_bulk:
         refresh: "Obnoviť"
-        columns:
-          user: "Používateľ"
-          reason: "Dôvod"
-          created: "Vytvorené"
-          status: "Stav"
       dsa_classification:
         suggest: "Navrhnúť s AI"
       review_scan:
+        all: "Všetky"
         pagination:
           previous: "Predchádzajúci"
           next: "Ďalej"
@@ -697,7 +695,6 @@ sk:
         views:
           list: "Zoznam"
         activity:
-          views: "Zobrazenia"
           posts: "Príspevky"
           topics: "Témy"
           negative: "Negatívne"

@@ -4,6 +4,10 @@ RSpec.describe "Authorization when issuing an API key" do
   self.use_transactional_tests = false
 
   it "refuses issuance if the bot's admin grant is revoked after authentication" do
+    staff_groups = Group::AUTO_GROUPS.values_at(*Group::STAFF_GROUPS)
+    seeded_staff = GroupUser.where(group_id: staff_groups).where("user_id < 0")
+    original_membership_ids = seeded_staff.ids
+
     admin = Fabricate(:admin)
     bot = Fabricate(:bot)
     bot.grant_admin!
@@ -51,5 +55,6 @@ RSpec.describe "Authorization when issuing an API key" do
     UserHistory.where(target_user_id: bot.id).delete_all if bot
     bot&.destroy!
     admin&.destroy!
+    seeded_staff.where.not(id: original_membership_ids).delete_all if original_membership_ids
   end
 end

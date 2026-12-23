@@ -39,15 +39,14 @@ hy:
               label: "Պատասխանել"
     discourse_ai:
       review_assessment:
+        show_details: "Մանրամասներ"
+        action: "Գործողություն"
         outcome_spam: "Սպամ"
+        outcome_inappropriate: "Անհամապատասխան"
       review_bulk:
         refresh: "Թարմացնել"
-        columns:
-          user: "Օգտատեր"
-          reason: "Պատճառ"
-          created: "Ստեղծված"
-          status: "Ստատուս"
       review_scan:
+        all: "Բոլոր"
         pagination:
           previous: "Նախորդը"
           next: "Հաջորդը"
@@ -282,7 +281,6 @@ hy:
           relevance: "Համապատասխանության"
         primary_badge: "Հիմնական"
         activity:
-          views: "Դիտում"
           posts: "Գրառումներ"
           topics: "Թեմաներ"
           neutral: "Նեյտրալ"

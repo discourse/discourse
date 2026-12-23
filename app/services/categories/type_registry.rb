@@ -32,10 +32,20 @@ module Categories
       end
 
       def list(only_visible: false, guardian: nil)
-        types
-          .values
-          .select { |type| only_visible ? type.visible? : true }
-          .map { |type| type.metadata(guardian:) }
+        select_types(only_visible:).map { |type| type.metadata(guardian:) }
+      end
+
+      def summaries(only_visible: false, guardian: nil)
+        select_types(only_visible:).map { |type| type.summary(guardian:) }
+      end
+
+      def default_permissions(type_ids)
+        type_ids.each do |id|
+          permissions =
+            get(id)&.configuration_schema&.dig(:general_category_settings, :permissions, :default)
+          return permissions if permissions
+        end
+        nil
       end
 
       # Match the uniqueness validator in PostgreSQL. Browsers can display
@@ -127,6 +137,10 @@ module Categories
       end
 
       private
+
+      def select_types(only_visible:)
+        only_visible ? types.values.select(&:visible?) : types.values
+      end
 
       def types
         @types ||= {}

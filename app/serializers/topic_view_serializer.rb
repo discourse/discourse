@@ -78,6 +78,10 @@ class TopicViewSerializer < ApplicationSerializer
     :user_last_posted_at,
     :is_shared_draft,
     :slow_mode_enabled_until,
+    :slow_mode_allowed_groups,
+    :slow_mode_notice,
+    :slow_mode_notice_raw,
+    :slow_mode_restricted,
     :has_localized_content,
     :can_localize_topic,
     :is_nested_view,
@@ -306,12 +310,56 @@ class TopicViewSerializer < ApplicationSerializer
   end
 
   def include_user_last_posted_at?
-    has_topic_user? && object.topic.slow_mode_seconds.to_i > 0
+    has_topic_user? && slow_mode_enabled?
+  end
+
+  def slow_mode_enabled?
+    object.topic.slow_mode_seconds.to_i > 0
   end
 
   def slow_mode_enabled_until
-    return nil if object.topic.slow_mode_seconds.to_i <= 0
+    return nil if !slow_mode_enabled?
     object.topic.slow_mode_topic_timer&.execute_at
+  end
+
+  def slow_mode_allowed_groups
+    group_ids = object.topic.topic_slow_mode&.allowed_group_ids
+    return [] if group_ids.blank?
+
+    Group
+      .visible_groups(scope.user)
+      .where(id: group_ids)
+      .order(:name)
+      .pluck(:id, :name)
+      .map { |id, name| { id:, name: } }
+  end
+
+  def include_slow_mode_allowed_groups?
+    slow_mode_enabled?
+  end
+
+  def slow_mode_notice
+    object.topic.topic_slow_mode&.cooked_notice
+  end
+
+  def include_slow_mode_notice?
+    slow_mode_enabled?
+  end
+
+  def slow_mode_notice_raw
+    object.topic.topic_slow_mode&.notice
+  end
+
+  def include_slow_mode_notice_raw?
+    slow_mode_enabled? && scope.can_moderate_topic?(object.topic)
+  end
+
+  def slow_mode_restricted
+    !scope.can_reply_in_slow_mode?(object.topic)
+  end
+
+  def include_slow_mode_restricted?
+    slow_mode_enabled?
   end
 
   def include_categories?

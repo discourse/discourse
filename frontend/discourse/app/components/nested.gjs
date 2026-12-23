@@ -8,6 +8,7 @@ import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import MoreTopics from "discourse/components/more-topics";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import TopicContentLanguagePreferences from "discourse/components/topic-content-language-preferences";
 import lazyHash from "discourse/helpers/lazy-hash";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
@@ -241,8 +242,13 @@ export default class Nested extends Component {
     return this.site.mobileView && this.focusedPath.length > 0;
   }
 
+  get minimapEnabled() {
+    return this.siteSettings.nested_replies_minimap_enabled;
+  }
+
   get hasMinimap() {
     return (
+      this.minimapEnabled &&
       !EmbedMode.enabled &&
       !this.isMobileFocused &&
       (this.args.rootNodes?.length || 0) > 0
@@ -1452,10 +1458,10 @@ export default class Nested extends Component {
 
           {{#if this.currentUser}}
             <NestedTopicActions
-              @showActivityLog={{@showActivityLog}}
+              @showActivityLog={{if this.minimapEnabled @showActivityLog}}
               @topic={{@topic}}
             />
-          {{else if @topic.has_activity_log}}
+          {{else if (and this.minimapEnabled @topic.has_activity_log)}}
             {{! Anonymous footer buttons include a login reply button the nested view already has }}
             <div class="nested-view__topic-actions" id="topic-footer-buttons">
               <div class="topic-footer-main-buttons">
@@ -1479,7 +1485,19 @@ export default class Nested extends Component {
                   @current={{@sort}}
                   @onChange={{@changeSort}}
                 />
+                {{#if
+                  (and (not this.minimapEnabled) @topic.has_localized_content)
+                }}
+                  <TopicContentLanguagePreferences />
+                {{/if}}
               </div>
+              {{#if (and (not this.minimapEnabled) @topic.has_activity_log)}}
+                <DButton
+                  class="btn-flat nested-view__activity-link"
+                  @action={{@showActivityLog}}
+                  @label="nested_replies.activity_log.link"
+                />
+              {{/if}}
             </div>
           {{/unless}}
 

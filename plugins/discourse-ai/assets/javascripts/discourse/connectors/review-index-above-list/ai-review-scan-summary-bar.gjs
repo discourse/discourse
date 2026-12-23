@@ -4,7 +4,7 @@ import AiReviewScanSummary from "../../components/ai-review-scan-summary.gjs";
 export default class AiReviewScanSummaryBar extends Component {
   static shouldRender(args, { currentUser, siteSettings }) {
     return Boolean(
-      currentUser?.staff &&
+      currentUser?.can_review &&
       siteSettings.ai_reviewable_action_suggestions_enabled
     );
   }

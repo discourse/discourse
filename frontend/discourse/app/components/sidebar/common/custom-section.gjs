@@ -130,17 +130,34 @@ export default class SidebarCustomSection extends Component {
         />
       {{/each}}
 
-      {{#if this.section.moreLinks}}
+      {{#if
+        (or
+          this.section.moreLinks.length this.section.moreSectionButtons.length
+        )
+      }}
         {{#if this.navigationMenu.isDesktopDropdownMode}}
           {{#each this.section.moreLinks as |sectionLink|}}
             <MoreSectionLink @sectionLink={{sectionLink}} />
+          {{/each}}
+
+          {{#each this.section.moreSectionButtons as |button|}}
+            <SectionLinkButton
+              @action={{button.action}}
+              @icon={{button.icon}}
+              @name={{button.name}}
+              @shortcut={{button.shortcut}}
+              @text={{button.text}}
+              @toggleNavigationMenu={{@toggleNavigationMenu}}
+            />
           {{/each}}
 
           {{#if this.section.moreSectionButtonAction}}
             <SectionLinkButton
               @action={{this.section.moreSectionButtonAction}}
               @icon={{this.section.moreSectionButtonIcon}}
+              @name="customize"
               @text={{this.section.moreSectionButtonText}}
+              @toggleNavigationMenu={{@toggleNavigationMenu}}
             />
           {{/if}}
         {{else}}
@@ -148,6 +165,7 @@ export default class SidebarCustomSection extends Component {
             @moreButtonAction={{this.section.moreSectionButtonAction}}
             @moreButtonIcon={{this.section.moreSectionButtonIcon}}
             @moreButtonText={{this.section.moreSectionButtonText}}
+            @sectionButtons={{this.section.moreSectionButtons}}
             @sectionLinks={{this.section.moreLinks}}
             @toggleNavigationMenu={{@toggleNavigationMenu}}
           />
@@ -156,7 +174,9 @@ export default class SidebarCustomSection extends Component {
         <SectionLinkButton
           @action={{this.section.moreSectionButtonAction}}
           @icon={{this.section.moreSectionButtonIcon}}
+          @name="customize"
           @text={{this.section.moreSectionButtonText}}
+          @toggleNavigationMenu={{@toggleNavigationMenu}}
         />
       {{/if}}
     </SectionComponent>

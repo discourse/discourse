@@ -90,12 +90,6 @@ class AiTool < ActiveRecord::Base
     tool_name.presence || name
   end
 
-  def deferable?
-    # keep possible prompt hooks upfront without running the script
-    script.present? && !script.include?(CUSTOM_CONTEXT_HOOK) &&
-      !script.include?(CUSTOM_SYSTEM_MESSAGE_HOOK)
-  end
-
   def runner(parameters, llm:, bot_user:, context: nil, secret_bindings: nil)
     DiscourseAi::Agents::ToolRunner.new(
       parameters: parameters,

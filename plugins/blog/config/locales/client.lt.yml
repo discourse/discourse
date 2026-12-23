@@ -29,7 +29,6 @@ lt:
         edit: Redaguoti
         activate: Aktyvuoti
         preview: Peržiūrėti
-        customize: Pakeisti
         import: Importuoti
         export: Eksportuoti
         active: Aktyvus
@@ -45,7 +44,7 @@ lt:
           body: tekstas
           author: autorius
           tags: žymos
-        settings_button: Nustatymai
+        settings: Nustatymai
       review:
         label: Pavadinimas
         create: Sukurti nuorodą
@@ -68,6 +67,11 @@ lt:
       drafts: Juodraščiai
       pages: Puslapiai
       preview: Peržiūrėti
+      article_settings:
+        kind: Tipas
+        tab_general: Bendra
+        tab_seo: SEO
+      path: Nuoroda
       author: Autorius
       unpublish: Atšaukti paskelbimą
       appearance_link: Išvaizda

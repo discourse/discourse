@@ -199,19 +199,17 @@ he:
     discourse_ai:
       title: "בינה מלאכותית"
       review_assessment:
-        custom_instructions: "הנחיות מותאמות אישית"
+        show_details: "פרטים"
+        action: "פעולה"
         outcome_not_spam: "לא ספאם"
         outcome_spam: "ספאם"
+        outcome_inappropriate: "לא ראוי"
       review_bulk:
         refresh: "רענון"
-        columns:
-          user: "משתמש"
-          reason: "סיבה"
-          created: "נוצר"
-          status: "מצב"
       dsa_classification:
         suggest: "הצעה עם בינה מלאכותית"
       review_scan:
+        all: "הכול"
         pagination:
           previous: "הקודם"
           next: "הבא"
@@ -755,7 +753,6 @@ he:
         views:
           list: "רשימה"
         activity:
-          views: "צפיות"
           posts: "פרסומים"
           topics: "נושאים"
           negative: "שלילי"

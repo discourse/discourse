@@ -21,7 +21,6 @@ en:
         go_to_editor: Go to editor
         view_blog: View blog
         open_blog: Open blog
-        safe_mode: Open without custom code
         blog_title: Blog name
         tagline: Tagline
         accent: Accent color
@@ -149,13 +148,14 @@ en:
         themes: Themes
         themes_description: Keep multiple designs and iterate without changing the live blog. Readers see the last activated snapshot, not your draft edits or Git updates.
         theme_name: Theme name
+        theme_description: Description
+        theme_description_hint: Shown under the theme's name in the themes list.
         edit: Edit
         activate: Activate
         preview: Preview
         theme_actions: Theme actions
         local_edits_badge: Local edits
         preset_description: Included with the blog
-        customize: Customize
         customized_theme_name: "%{name} (custom)"
         new_theme_name: New blog theme
         start_from: Start from
@@ -204,7 +204,6 @@ en:
           draft: Not on the blog yet
           live: Live on the blog
           changes_pending: Live article is out of date
-          scheduled: "Publishes %{date}"
           unpublished: Removed from the blog
         last_updated: "Last updated %{age}"
         published_as: "Published on %{date}"
@@ -212,28 +211,30 @@ en:
         edits_since:
           one: "%{count} edit since"
           other: "%{count} edits since"
-        scheduled_revision: "Approved by %{user}"
+        scheduled_date: "MMM Do, h:mma"
+        scheduled_date_with_year: "MMM Do YYYY, h:mma"
+        scheduled_by: "Scheduled by %{user}"
+        scheduled_by_you: Scheduled by you
         scheduled_notice: Edits you make now are not included unless you reschedule
         last_published: "Last published %{date}"
         unpublished_notice: The public discussion stays open
         preview: Preview
-        preview_scheduled: Preview scheduled version
+        preview_options: Preview link options
         share_for_review: Create preview link
-        share_for_review_hint: Collect private feedback on the draft
+        manage_preview_links: Manage preview links
         publish_changes: Publish changes
         publish_now: Publish now
         more_options: More publishing options
         schedule: Schedule…
-        schedule_hint: Pick a date and time
+        reschedule: Reschedule…
         schedule_title: Schedule publication
         schedule_notice: Schedules the article as it is now. Later edits are not included unless you reschedule.
         schedule_time: Publish at
         schedule_time_hint: Uses your local timezone. Choose a time at least one minute ahead.
         schedule_submit: Schedule
         submit: Submit for approval
-        submit_hint: Ask another publisher to sign off first
+        ask_for_approval: Ask for approval
         needs_approval: Needs approval
-        unpublish_hint: Remove from the blog; the discussion stays public
         cancel_schedule: Cancel schedule
         published: Published — the article is live on the blog.
         published_closed_links:
@@ -260,9 +261,7 @@ en:
         show_diff: Show diff
         hide_diff: Hide diff
         diff_error: The change is too large to show as a diff. Use Preview instead.
-        settings: Article settings
-        page_settings: Page settings
-        settings_button: Settings
+        settings: Settings
         feedback:
           none: No private feedback yet
           show: Show feedback
@@ -272,7 +271,6 @@ en:
             other: Show %{count} earlier responses
           hide_older: Hide earlier responses
           no_new: No new feedback since the last publish.
-          manage_links: Review links
         discussion:
           live: Live on the blog
           not_live: Not on the blog
@@ -363,16 +361,16 @@ en:
         will remain public in the community. Existing copies in feeds and search engines
         cannot be recalled.
       article_settings:
+        kind: Type
         kind_article: Article
         kind_page: Page
-        search: Search engines
-        options: Authors and options
+        tab_general: General
+        tab_seo: SEO
+        tab_authors: Authors
         discard_confirm: Discard your unsaved changes?
       blog_field: Blog
       blog_field_hint: Until it is first published, an article can move to another blog.
-      path: Article path
-      path_hint: Updates to match the title until you publish.
-      path_hint_dated: Updates to match the title and date until you publish.
+      path: URL
       excerpt: Excerpt
       excerpt_hint: A short introduction for article cards and search previews.
       cover: Cover image
@@ -390,8 +388,6 @@ en:
       meta_description_hint: The summary search engines and link previews show.
       canonical_url: Canonical URL
       canonical_url_hint: The original URL, if this article was first published elsewhere.
-      date: Publication date
-      date_hint: Leave blank to use the first publication time. Dates use UTC format.
       featured: Feature on the homepage
       save: Save settings
       unpublish: Unpublish

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin Flags Page" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:post)
 
@@ -156,6 +158,11 @@ describe "Admin Flags Page" do
       .select_applies_to("Topic")
       .select_applies_to("Post")
       .click_save
+
+    expect(Flag.find_by(description: "New flag description").applies_to).to contain_exactly(
+      "Topic",
+      "Post",
+    )
 
     expect(admin_flags_page).to have_flags(
       "Send @%{username} a message",

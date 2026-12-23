@@ -2773,24 +2773,43 @@ ro:
       jump_reply_button: "Sari la articol"
       deleted: "Subiectul a fost șters"
       slow_mode_update:
-        select: "Utilizatorii pot posta în acest subiect doar o dată la fiecare:"
-        description: "Pentru a promova discuții aprofundate în mișcare rapidă sau controversate, utilizatorii trebuie să aștepte înainte de a posta din nou pe acest subiect."
         enable: "Activează"
-        remove: "Dezactivează"
-        hours: "Ore:"
-        minutes: "De minute:"
+        hours: "de ore"
+        minutes: "de minute"
         durations:
           10_minutes: "10 De minute"
           15_minutes: "15 De minute"
           30_minutes: "30 De minute"
-          45_minutes: "45 De minute"
           1_hour: "1 Oră"
           2_hours: "2 ore"
           4_hours: "4 ore"
           8_hours: "8 ore"
           12_hours: "12 ore"
           24_hours: "24 de ore"
-          custom: "Durată personalizată"
+        ends_options:
+          later_today: "Mai târziu astăzi"
+          tomorrow: "Mâine"
+          next_week: "Săptămâna viitoare"
+          next_month: "Luna viitoare"
+      slow_mode_notice:
+        edit: "Editează"
+        units:
+          minute:
+            one: "minut"
+            few: "%{count} de minute"
+            other: "%{count} minute"
+          hour:
+            one: "oră"
+            few: "%{count} ore"
+            other: "%{count} de ore"
+          hours_label:
+            one: "o oră"
+            few: "%{count} ore"
+            other: "%{count} de ore"
+          minutes_label:
+            one: "un minut"
+            few: "%{count} de minute"
+            other: "%{count} minute"
       topic_status_update:
         title: "Temporizator subiect"
         save: "Setează temporizator"
@@ -3201,14 +3220,7 @@ ro:
           last: "Ultima revizie"
           edit_post: "Modifică postarea"
         displays:
-          inline:
-            title: "Arată output-ul randat, cu adăugiri și ștergeri intercalate"
-            button: "HTML"
-          side_by_side:
-            title: "Arată una lângă alta diferențele din output-ul randat"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Arată una lângă alta diferențele din sursa brută"
+          content: "Conținut"
       raw_email:
         displays:
           text_part:
@@ -3277,8 +3289,6 @@ ro:
       save_error: A apărut o eroare in timpul salvării categoriei.
       validations:
         icon_required: "Alege o pictogramă."
-      description_mode:
-        simple: "Mod simplu"
       icon_search_placeholder: "Caută…"
       description: "Descriere"
       style: "Stil"
@@ -5220,7 +5230,6 @@ ro:
           details: "Detalii"
           previous_value: "Precedent"
           new_value: "Nou"
-          show: "Arată"
           modal_title: "Detalii"
           no_previous: "Nu există valoare precedentă."
           deleted: "Nu există valoare nouă. Jurnalele au fost șterse."
@@ -5373,9 +5382,13 @@ ro:
               key: "maxim"
             type:
               key: "tip"
-        localizations:
-          title: "Traduceri"
-          unknown_source_language: "Necunoscută"
+        tabs:
+          translations: "Traduceri"
+        translations:
+          kinds:
+            description: "Descriere"
+          save: "Salvează traducere"
+          preview: "Previzualizează"
       impersonate:
         title: "Preia identitatea"
         help: "Folosește această unealtă pentru a prelua identitatea unui cont de utilizator pentru depanare. Va trebui să te deconectezi după ce termini."
@@ -5679,6 +5692,7 @@ ro:
       site_settings:
         title: "Setări site"
         description: "Configurează setările pentru site-ul tău Discourse pentru a personaliza aspectul, funcționalitatea și experiența utilizatorului."
+        no_category: "Nicio categorie"
         discard:
           one: "Renunță la modificare"
           few: "Renunță la modificări"

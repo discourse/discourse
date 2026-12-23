@@ -10,9 +10,10 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
-import { CATEGORY_TEXT_COLORS } from "discourse/lib/constants";
+import { AUTO_GROUPS, CATEGORY_TEXT_COLORS } from "discourse/lib/constants";
 import { cloneJSON } from "discourse/lib/object";
 import DiscourseURL from "discourse/lib/url";
+import PermissionType from "discourse/models/permission-type";
 import pretender, {
   fixturesByUrl,
   response,
@@ -211,7 +212,17 @@ acceptance("Category type setup page", function (needs) {
             title: "ideas",
             icon: "bulb",
             description: "Share ideas",
-            configuration_schema: {},
+            configuration_schema: {
+              general_category_settings: [
+                {
+                  key: "permissions",
+                  default: {
+                    [AUTO_GROUPS.everyone.id]: PermissionType.CREATE_POST,
+                    [AUTO_GROUPS.staff.id]: PermissionType.FULL,
+                  },
+                },
+              ],
+            },
             available: true,
           },
           {
@@ -302,6 +313,107 @@ acceptance("Category type setup page", function (needs) {
     assert
       .dom(".category-style-trigger img.emoji")
       .hasAttribute("title", "smiley_cat");
+  });
+
+  test("type permissions apply to subsequent categories and survive a public parent", async function (assert) {
+    await visit("/new-category");
+    await click(".--category-type-ideas .category-type-cards__card-select");
+    const parent = selectKit(".category-chooser");
+    await parent.expand();
+    await parent.selectRowByValue(6);
+    await fillIn("input.category-name", "Suggestions");
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".edit-category-security a");
+    assert
+      .dom('[data-group-name="everyone"] .reply-granted')
+      .exists("everyone can reply");
+    assert
+      .dom('[data-group-name="everyone"] .create-granted')
+      .doesNotExist("everyone cannot start topics");
+    assert
+      .dom('[data-group-name="staff"] .create-granted')
+      .exists("staff can start topics");
+    await click("#save-category");
+    assert.deepEqual(
+      latestCategorySavePayload().permissions,
+      {
+        everyone: PermissionType.CREATE_POST,
+        staff: PermissionType.FULL,
+      },
+      "saves the permissions shown on the security tab"
+    );
+  });
+
+  test("a restricted parent overrides the type defaults until removed", async function (assert) {
+    pretender.get("/c/6/show.json", () =>
+      response({
+        category: {
+          id: 6,
+          name: "Support",
+          slug: "support",
+          read_restricted: true,
+          available_groups: ["everyone"],
+          group_permissions: [
+            {
+              group_id: AUTO_GROUPS.staff.id,
+              group_name: "staff",
+              permission_type: PermissionType.FULL,
+            },
+          ],
+        },
+      })
+    );
+    await visit("/new-category");
+    await click(".--category-type-ideas .category-type-cards__card-select");
+    const parent = selectKit(".category-chooser");
+    await parent.expand();
+    await parent.selectRowByValue(6);
+    assert
+      .dom(".group-chooser")
+      .includesText("staff", "inherits staff-only access");
+    await click(parent.clearButton());
+    await click("#save-category");
+    assert.deepEqual(
+      latestCategorySavePayload().permissions,
+      { everyone: PermissionType.CREATE_POST, staff: PermissionType.FULL },
+      "removing the restricted parent restores the type defaults"
+    );
+  });
+
+  test("adding and removing a type updates only unmodified permissions", async function (assert) {
+    await visit("/new-category");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-ideas");
+    await click(".edit-category-security a");
+    assert
+      .dom('[data-group-name="staff"] .create-granted')
+      .exists("adding the type applies its permissions");
+    await click(".edit-category-general a");
+    await click('.category-type-selector button[title="Ideas"]');
+    await click(".edit-category-security a");
+    assert
+      .dom('[data-group-name="everyone"] .create-granted')
+      .exists("removing the type restores public creation");
+    await click('[data-group-name="everyone"] .reply-toggle');
+    await click(".edit-category-general a");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-ideas");
+    const parent = selectKit(".category-chooser");
+    await parent.expand();
+    await parent.selectRowByValue(6);
+    await click(parent.clearButton());
+    await click("#save-category");
+    assert.deepEqual(
+      latestCategorySavePayload().permissions,
+      {
+        everyone: PermissionType.READONLY,
+      },
+      "manual permissions take precedence"
+    );
   });
 
   test("the default name follows the most recently selected type", async function (assert) {
@@ -477,14 +589,19 @@ acceptance("Category type setup page", function (needs) {
     setCardColor("discussion", "#145483");
     await click(".--category-type-ideas .category-type-cards__card-select");
     await click(".category-style-trigger");
-    await fillIn(".category-style-content input[name=color]", "125F97");
+    assert
+      .dom(".category-style-content input[name=color]")
+      .doesNotExist("the emoji picker only selects an emoji");
     await click(".emoji-picker__section [data-emoji='smiley_cat']");
     await click(".category-show-advanced-tabs-toggle");
+    await click(".edit-category-images a");
+    await formKit().field("color").fillIn("AB5F97");
+    await click(".edit-category-general a");
     await click('.category-type-selector button[title="Ideas"]');
     assert
       .dom(".category-style-trigger img.emoji")
       .hasAttribute("title", "smiley_cat", "keeps the selected emoji");
-    assert.strictEqual(previewColor(), "#125f97", "keeps the custom color");
+    assert.strictEqual(previewColor(), "#ab5f97", "keeps the custom color");
     assert
       .dom("input.category-name")
       .hasValue("Discussion", "the name still follows the type");
@@ -587,9 +704,26 @@ acceptance("Category color", function (needs) {
 
     await click(".edit-category-images a");
     assert.strictEqual(
+      formKit().field("color").value(),
+      "0f0",
+      "Appearance shows the square color set in the style picker"
+    );
+    assert.strictEqual(
       formKit().field("text_color").value(),
       CATEGORY_TEXT_COLORS[1],
       "sets the contrast text color"
+    );
+    await formKit().field("color").select("245A73");
+    assert.strictEqual(
+      formKit().field("text_color").value(),
+      "ffffff",
+      "choosing a dark swatch on Appearance updates the text color"
+    );
+    await click(".edit-category-general a");
+    assert.strictEqual(
+      previewColor(),
+      "#245A73",
+      "the preview uses the Appearance color"
     );
   });
 
@@ -745,8 +879,15 @@ acceptance("Category color", function (needs) {
     await click(".category-style-trigger");
     await click("[data-d-tab='emoji']");
     await click(".category-style-trigger");
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".edit-category-images a");
     await click("#save-category");
 
+    assert.strictEqual(
+      currentURL(),
+      "/new-category/general",
+      "the URL returns to General for a missing emoji"
+    );
     assert
       .dom("#control-style_type .form-kit__errors")
       .hasText(

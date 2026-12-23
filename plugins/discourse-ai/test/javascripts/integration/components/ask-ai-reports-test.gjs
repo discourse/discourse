@@ -4,6 +4,7 @@ import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import AskAiReports from "discourse/plugins/discourse-ai/admin/components/dashboard/ask-ai-reports";
 
@@ -195,9 +196,9 @@ module("Integration | Component | AskAiReports", function (hooks) {
     assert.strictEqual(detailRequests, 0);
     await this.observations[0].trigger();
     assert
-      .dom(".ask-ai-reports [role=alert]")
+      .dom(".ask-ai-reports .db-skeleton.--error [role=alert] p")
       .hasText(i18n("admin.dashboard.ask_ai.reports.load_failed"));
-    await click(".ask-ai-reports__retry-report");
+    await click(".ask-ai-reports [role=alert] button");
     assert
       .dom(".ask-ai-report-subjects__summary")
       .hasText("Questions about 猫");
@@ -384,5 +385,60 @@ module("Integration | Component | AskAiReports", function (hooks) {
     assert
       .dom(".ask-ai-reports__generate")
       .isDisabled("does not request an empty period");
+  });
+  test("picks a previous report from the report select", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const loaded = [];
+    pretender.get(`${endpoint}/:id`, (request) => {
+      loaded.push(request.params.id);
+      return response({
+        report: {
+          id: Number(request.params.id),
+          report_status: "completed",
+          reported_ask_count: 0,
+          total_ask_count: 0,
+          subjects: [],
+        },
+      });
+    });
+    pretender.get(endpoint, () =>
+      response({
+        reports: [
+          {
+            id: 2,
+            start_date: "2026-08-01",
+            end_date: "2026-08-31",
+            report_status: "completed",
+          },
+          {
+            id: 1,
+            start_date: "2026-07-01",
+            end_date: "2026-07-31",
+            report_status: "completed",
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template>
+        <ModalContainer />
+        <AskAiReports
+          @endDate="2026-09-09"
+          @questions={{0}}
+          @startDate="2026-09-01"
+        />
+      </template>
+    );
+    await this.observations[0].trigger();
+
+    const select = ".ask-ai-reports .d-select";
+    assert
+      .dSelect(select)
+      .hasAccessibleName(i18n("admin.dashboard.ask_ai.reports.report_period"));
+
+    await dSelect(select).select(1);
+
+    assert.deepEqual(loaded, ["2", "1"], "loads the picked report");
   });
 });

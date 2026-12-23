@@ -3227,8 +3227,6 @@ zh_TW:
       yourself_confirm:
         title: "忘記填收信人了嗎？"
         body: "目前訊息只有發給你自己！"
-      slow_mode:
-        error: "本話題處於慢速模式。您最近已經發帖；您可以在 %{timeLeft} 後再次發帖。"
       user_not_seen_in_a_while:
         single: "您正在向其發送訊息的人 <b>%{usernames}</b> 已經很長時間沒有出現在這裡了 – 上次還是 %{time_ago}。他們可能不會收到您的訊息。您可能需要尋找其他方式來聯絡 %{usernames}。"
         multiple: "您正在向其發送訊息的人 <b>%{usernames}</b> 已經很長時間沒有出現在這裡了 – 上次還是 %{time_ago}。他們可能不會收到您的訊息。您可能需要尋找其他方式來聯絡他們。"
@@ -4045,29 +4043,39 @@ zh_TW:
       deleted: "此話題已被刪除"
       slow_mode_update:
         title: "慢速模式"
-        select: "使用者在本主題的發文頻率限制："
-        description: "為了在快節奏或有爭議的討論中促進深思熟慮的討論，使用者必須等待一段時間才能在此話題中再次發帖。"
+        limit_groups_placeholder: "選擇群組…"
         enable: "啟用"
         update: "更新"
-        enabled_until: "啟用直到："
-        remove: "停用"
-        hours: "小時:"
-        minutes: "分鐘:"
-        seconds: "秒："
+        hours: "小時"
+        minutes: "分鐘"
         durations:
           10_minutes: "10 分鐘"
           15_minutes: "15 分鐘"
           30_minutes: "30 分鐘"
-          45_minutes: "45 分鐘"
           1_hour: "1 小時"
           2_hours: "2 小時"
           4_hours: "4 小時"
           8_hours: "8 小時"
           12_hours: "12 小時"
           24_hours: "24 小時"
-          custom: "自訂持續時間"
+          custom: "自訂…"
+        ends_options:
+          later_today: "今天晚些時候"
+          tomorrow: "明天"
+          next_week: "下周"
+          next_month: "下個月"
       slow_mode_notice:
-        duration: "在此主題中發文後，請等待 %{duration} 再次發文"
+        edit: "編輯"
+        ends_on: "將於 %{date} 後結束"
+        units:
+          minute:
+            other: "%{count} 分鐘"
+          hour:
+            other: "%{count} 小時"
+          hours_label:
+            other: "%{count} 小時"
+          minutes_label:
+            other: "%{count} 分鐘"
       topic_status_update:
         title: "話題計時器"
         save: "設定計時器"
@@ -4644,15 +4652,8 @@ zh_TW:
           edit_post: "編輯貼文"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "以單一網頁模式檢視，並標示增加與刪減的內容"
-            button: "HTML"
-          side_by_side:
-            title: "以並排網頁模式檢視，分開標示增加與刪減的內容"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "顯示原始碼左右比對"
-            button: "原始"
+          content: "內容"
+          raw: "原始"
       raw_email:
         displays:
           raw:
@@ -4792,8 +4793,6 @@ zh_TW:
         icon_required: "選擇圖示."
         groups_required: "請為此核准模式選擇至少一個群組。"
       name: "分類名稱"
-      description_mode:
-        simple: "簡單模式"
       icon_search_placeholder: "搜尋…"
       description: "描述"
       logo: "分類標誌圖片"
@@ -8373,7 +8372,7 @@ zh_TW:
           details: "詳情"
           previous_value: "舊"
           new_value: "新"
-          show: "顯示"
+          show: "顯示詳細資訊"
           modal_title: "詳情"
           no_previous: "無舊設定值。"
           deleted: "無新設定值，記錄已刪除。"
@@ -8382,6 +8381,7 @@ zh_TW:
           api_key_allowed_ips_none: "無"
           actions:
             permanently_delete_post_revisions: "永久刪除貼文修訂"
+            create_user: "創建使用者"
             delete_user: "刪除使用者"
             change_trust_level: "修改信任等級"
             change_username: "修改使用者名稱"
@@ -8681,9 +8681,16 @@ zh_TW:
               description: "對於輸入字段，您可以指定預期的輸入類型（文本 | 電子郵件 | 日期 | 數字 | 網址 | 電話 | 顏色）"
         preview_modal:
           title: "預覽範本"
-        localizations:
-          title: "翻譯"
-          unknown_source_language: "未知"
+        tabs:
+          template: "範本"
+          translations: "翻譯"
+        translations:
+          kinds:
+            label: "標籤"
+            description: "描述"
+            choice: "選項"
+          save: "儲存翻譯"
+          preview: "預覽"
         field_placeholders:
           validations: "在此輸入驗證"
           id: "在此輸入ID"

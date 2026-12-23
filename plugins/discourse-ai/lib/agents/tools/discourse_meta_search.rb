@@ -66,6 +66,10 @@ module DiscourseAi
             "search_meta_discourse"
           end
 
+          def upfront?
+            true
+          end
+
           def custom_system_message
             <<~TEXT
             You were trained on OLD data, lean on search to get up to date information
