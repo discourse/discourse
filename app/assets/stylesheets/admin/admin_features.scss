@@ -231,17 +231,6 @@
     .discourse-chat-integration-providers-empty-list {
       margin-top: 0;
     }
-
-    // A subheader with only a description (Theme site settings) still
-    // renders its empty title row, so the description's margin would
-    // push it below where every tab's content starts.
-    .d-page-subheader__title-row:not(:has(> *)) {
-      display: none;
-
-      + .d-page-subheader__description {
-        margin-top: 0;
-      }
-    }
   }
 
   // On phones a list's rows start where the rest of the tab does.
@@ -256,24 +245,22 @@
     max-width: var(--admin-content-max-width);
   }
 
-  // A plugin page a tab opens is also a page of its own and renders its
-  // subheader's title, which the feature's header already shows. Hide the
-  // title, keep the actions and the description.
-  &__page-embed.--own-page {
-    .d-page-subheader {
-      &__title {
+  // The page a tab shows also has a page of its own, where its subheader says
+  // its title. Here the feature's header and tab already do: hide the title,
+  // keep the actions and the description.
+  &__page-embed .d-page-subheader {
+    &__title {
+      display: none;
+    }
+
+    &__title-row {
+      justify-content: flex-end;
+
+      &:not(:has(.d-page-subheader__actions)) {
         display: none;
-      }
 
-      &__title-row {
-        justify-content: flex-end;
-
-        &:not(:has(.d-page-subheader__actions)) {
-          display: none;
-
-          + .d-page-subheader__description {
-            margin-top: 0;
-          }
+        + .d-page-subheader__description {
+          margin-top: 0;
         }
       }
     }
