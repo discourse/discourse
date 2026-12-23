@@ -1,5 +1,11 @@
 import { trackedObject } from "@ember/reactive/collections";
-import { click, render, settled, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  render,
+  settled,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminDashboardPage from "discourse/admin/components/admin-dashboard-page";
@@ -8,11 +14,17 @@ import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const DASHBOARD = {
   sections: [],
   configuration: { sections: [] },
 };
+
+const engagement = (categoryIds) => ({
+  kpis: [],
+  activity_by_category: { category_ids: categoryIds },
+});
 
 // The page's data without its sections, which load themselves once in view.
 async function renderPage() {
@@ -150,6 +162,49 @@ module("Integration | Component | AdminDashboardPage", function (hooks) {
       page.loadedSections.sections[0].data.pageviews,
       2,
       "the new data replaces the previous result"
+    );
+  });
+
+  test("retrying a failed date refresh keeps the picked categories", async function (assert) {
+    pretender.get("/admin/dashboard.json", () =>
+      response({ sections: [{ id: "engagement" }] })
+    );
+    const replies = [
+      response({ data: engagement([3]) }),
+      response(429, {}),
+      response({ data: engagement([]) }),
+    ];
+    pretender.get("/admin/dashboard/sections/engagement.json", () =>
+      replies.shift()
+    );
+    pretender.get("/admin/reports/activity_by_category.json", () =>
+      response({ report: { data: [] } })
+    );
+    const params = trackedObject({});
+    const update = (changes) => Object.assign(params, changes);
+    await render(
+      <template>
+        <AdminDashboardPage
+          @endDate={{params.end_date}}
+          @onChangeQueryParams={{update}}
+          @range={{params.range}}
+          @startDate={{params.start_date}}
+        />
+      </template>
+    );
+    await waitFor(".db-activity");
+
+    await click(".db-date-range__trigger");
+    await click(".d-date-range-picker__preset");
+    await waitFor(".db-skeleton [role=alert]");
+    assert.dom(".db-activity").isNotVisible("old numbers are hidden");
+
+    await click(".db-skeleton [role=alert] button");
+
+    assert.dom(".db-activity").isVisible();
+    assert.strictEqual(
+      selectKit(".db-activity .multiple-categories-selector").header().value(),
+      "3"
     );
   });
 
