@@ -2120,6 +2120,25 @@ RSpec.describe PostsController do
         expect(response.status).to eq(403)
       end
 
+      it "rejects a whisper as the first post of a new topic" do
+        staff_key = ApiKey.create!(user: admin).key
+
+        expect do
+          post "/posts.json",
+               params: {
+                 title: "this is a whispered topic",
+                 raw: "this is a staff whisper",
+                 whisper: true,
+               },
+               headers: {
+                 HTTP_API_USERNAME: admin.username,
+                 HTTP_API_KEY: staff_key,
+               }
+        end.not_to change { Topic.count }
+
+        expect(response.status).to eq(400)
+      end
+
       it "allows staff to create whispers with boolean parameter" do
         post_1 = Fabricate(:post)
         staff_key = ApiKey.create!(user: admin).key
