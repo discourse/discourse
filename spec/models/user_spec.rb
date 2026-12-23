@@ -3486,6 +3486,22 @@ RSpec.describe User do
     end
   end
 
+  describe "#auto_approved?" do
+    fab!(:user) { Fabricate(:user, approved: true, approved_by: Discourse.system_user) }
+
+    it "is true when the system user or nobody is recorded as the approver" do
+      expect(user).to be_auto_approved
+
+      user.update!(approved_by: nil)
+      expect(user).to be_auto_approved
+    end
+
+    it "is false when a staff member approved the user" do
+      user.update!(approved_by: Fabricate(:admin))
+      expect(user).not_to be_auto_approved
+    end
+  end
+
   describe "#revoke_approval!" do
     fab!(:admin)
     fab!(:user) { Fabricate(:user, approved: true, approved_by: admin, approved_at: 1.day.ago) }
