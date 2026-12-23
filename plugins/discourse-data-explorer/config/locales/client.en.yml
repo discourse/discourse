@@ -164,6 +164,7 @@ en:
         query_json: "Query definition (JSON)"
       run_time: "Query completed in %{value} ms."
       cached_result_notice: "Showing cached results from %{relative_time}."
+      unsaved_result_notice: "Previewing unsaved changes. Save the query to keep them."
       result_count:
         one: "%{count} result."
         other: "%{count} results."

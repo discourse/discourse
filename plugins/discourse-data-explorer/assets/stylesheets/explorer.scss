@@ -528,7 +528,14 @@ table.group-reports {
   &__actions {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     margin-block-start: var(--space-1);
+  }
+
+  &__notice {
+    margin-inline-start: auto;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
   }
 }
 
