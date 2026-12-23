@@ -21,11 +21,39 @@ permissions:
   contents: read
 
 env:
-  # pnpm needs the package.json of every workspace package
-  CORE_SPARSE_CHECKOUT: |
+  # Sparse checkout rules for jobs that don't need every file. The `changes` job uses the same rules to skip them.
+  # pnpm needs the package.json of every workspace package.
+  CORE_FILES: |
     /*
     !/plugins/*/*
     /plugins/*/package.json
+  CORE_BACKEND_FILES: |
+    /*
+    !/plugins/*/*
+    /plugins/*/package.json
+    !/spec/system/**/*_spec.rb
+    !/spec/tasks/qunit_cli_spec.rb
+    !/frontend/discourse/admin/**
+    !/frontend/discourse/app/**
+    !/frontend/discourse/dialog-holder/**
+    !/frontend/discourse/float-kit/**
+    !/frontend/discourse/select-kit/**
+    !/frontend/discourse/tests/**
+    !/frontend/discourse/truth-helpers/**
+    !/frontend/discourse/type-tests/**
+    /frontend/discourse/admin/routes/admin-route-map.js
+    /frontend/discourse/app/deprecation-workflow.*
+    /frontend/discourse/app/loader.*
+    /frontend/discourse/app/lib/avatar-utils.*
+    /frontend/discourse/app/lib/case-converter.*
+    /frontend/discourse/app/lib/constants.*
+    /frontend/discourse/app/lib/escape.*
+    /frontend/discourse/app/lib/get-url.*
+    /frontend/discourse/app/lib/object.*
+    /frontend/discourse/app/routes/app-route-map.js
+    /frontend/discourse/app/static/command-center/providers/user-navigation.js
+    /frontend/discourse/app/static/markdown-it/features.*
+    /frontend/discourse/tests/fixtures/*-parity.json
 
 jobs:
   changes:
@@ -34,7 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      plugins_only: ${{ steps.changes.outputs.plugins_only }}
+      core: ${{ steps.changes.outputs.core }}
+      core_backend: ${{ steps.changes.outputs.core_backend }}
 
     steps:
       - uses: actions/checkout@v7
@@ -43,19 +72,25 @@ jobs:
           fetch-depth: 2
           sparse-checkout: .github
 
-      - name: Check for changes outside plugins
+      - name: Check which jobs use the changed files
         id: changes
         if: github.event_name == 'pull_request'
+        shell: bash
         run: |
-          files=$(git diff --name-only --no-renames HEAD^1 HEAD -- . ':!plugins')
-          if [ -z "$files" ]; then
-            echo "plugins_only=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Only plugins changed, so the core jobs are skipped."
-          fi
+          check() {
+            matches=$(git diff --name-only --no-renames -z HEAD^1 HEAD | git sparse-checkout check-rules -z --no-cone --rules-file <(echo "$2") | wc -c)
+            if (( matches == 0 )); then
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::No changes to files used by the $1 tests, so they are skipped."
+            fi
+          }
+
+          check core "$CORE_FILES"
+          check core_backend "$CORE_BACKEND_FILES"
 
   core:
     needs: changes
-    if: needs.changes.outputs.plugins_only != 'true'
+    if: needs.changes.outputs.core != 'false'
     runs-on: &runs-on ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
     container: &container
       image: discourse/discourse_test:release
@@ -103,21 +138,20 @@ jobs:
       fail-fast: false
 
       matrix:
-        # Without a `name`, this job shows as `core (backend)` etc, or as `core` when skipped
-        tests: [backend, frontend, system 1/2, system 2/2]
+        # Without a `name`, this job shows as `core (frontend)` etc, or as `core` when skipped
+        tests: [frontend, system 1/2, system 2/2]
         include:
-          - tests: backend
-            target: core
-            build_type: backend
-            runner: cdck-linux-16-core
           - tests: frontend
+            files: CORE_FILES
             target: core
             build_type: frontend
           - tests: system 1/2
+            files: CORE_FILES
             target: core-1
             build_type: system
             core_shard: 1
           - tests: system 2/2
+            files: CORE_FILES
             target: core-2
             build_type: system
             core_shard: 2
@@ -144,7 +178,7 @@ jobs:
         timeout-minutes: 5
         with:
           fetch-depth: 1
-          sparse-checkout: ${{ env.LOAD_PLUGINS == '0' && env.CORE_SPARSE_CHECKOUT || '' }}
+          sparse-checkout: ${{ env[matrix.files] }}
           sparse-checkout-cone-mode: false
         env:
           # Fail stalled fetches so checkout retries them
@@ -359,6 +393,13 @@ jobs:
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
         run: QUNIT_WRITE_EXECUTION_FILE=1 bin/rake qunit:test
 
+      - name: QUnit CLI RSpec
+        if: matrix.build_type == 'frontend' && matrix.target == 'core'
+        env:
+          # The specs check the default options
+          QUNIT_PARALLEL: ""
+        run: bin/rspec spec/tasks/qunit_cli_spec.rb
+
       - name: Asset Processor Tests
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
         working-directory: frontend/asset-processor
@@ -464,6 +505,30 @@ jobs:
         with:
           name: flaky-test-reports-${{ matrix.build_type }}-${{ matrix.target }}
           path: tmp/turbo_rspec_flaky_tests-${{ matrix.build_type }}-${{ matrix.target }}-${{ job.check_run_id }}.json
+
+  core-backend:
+    needs: changes
+    if: needs.changes.outputs.core_backend != 'false'
+    # Shows as `core (backend)`, or as `core` when skipped
+    name: core
+    runs-on: *runs-on
+    container: *container
+    services: *services
+    timeout-minutes: *timeout
+    defaults: *defaults
+    env: *env
+
+    strategy:
+      matrix:
+        tests: [backend]
+        include:
+          - tests: backend
+            target: core
+            build_type: backend
+            files: CORE_BACKEND_FILES
+            runner: cdck-linux-16-core
+
+    steps: *steps
 
   plugins:
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
