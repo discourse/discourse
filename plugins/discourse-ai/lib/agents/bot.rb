@@ -110,7 +110,9 @@ module DiscourseAi
           return
         end
 
-        forced_tools = agent.force_tool_use.map { |tool| tool.name }
+        # a forced tool can be hidden in this conversation, and providers reject a choice they were not sent
+        prompt_tool_names = Array(prompt.tools).map(&:name)
+        forced_tools = agent.force_tool_use.map(&:name) & prompt_tool_names
         force_tool = forced_tools.find { |name| !context.chosen_tools.include?(name) }
 
         if force_tool && agent.forced_tool_count > 0 && !ignore_forced_tool_count
@@ -946,6 +948,8 @@ module DiscourseAi
         end
 
         result
+      ensure
+        tool.dispose
       end
 
       def messages_to_raw_context(messages)

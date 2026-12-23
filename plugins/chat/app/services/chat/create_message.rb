@@ -193,6 +193,7 @@ module Chat
           ::Chat::Message.cook(
             params.message,
             user_id: guardian.user.id,
+            chat_channel: channel,
             author_username: guardian.user.username,
           ),
         cooked_version: ::Chat::Message::BAKED_VERSION,
