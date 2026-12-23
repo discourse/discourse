@@ -115,6 +115,14 @@ RSpec.describe "tasks/uploads" do
             invoke_task
             expect(upload_2.reload.secure).to eq(false)
           end
+
+          it "sets a read restricted category upload to not secure and rebakes its post" do
+            post_3.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+            upload_2.update!(secure: true)
+            invoke_task
+            expect(upload_2.reload.secure).to eq(false)
+            expect(post_3.reload.baked_version).to eq(nil)
+          end
         end
 
         it "sets the uploads that are media and attachments in the read restricted topic category to secure" do
@@ -183,6 +191,77 @@ RSpec.describe "tasks/uploads" do
             invoke_task
             expect(upload_to_mark_not_secure.reload.secure).to eq(false)
           end
+        end
+
+        context "when another upload changes security in the same run" do
+          before { upload_1.update!(secure: true) }
+
+          it "leaves secure private message and read restricted category uploads unchanged" do
+            pm_upload = Fabricate(:upload_s3, secure: true)
+            UploadReference.create!(target: Fabricate(:private_message_post), upload: pm_upload)
+            post_3.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+            [upload_2, upload_3].each { |upload| upload.update!(secure: true) }
+
+            invoke_task
+
+            expect(Upload.where(secure: true)).to contain_exactly(pm_upload, upload_2, upload_3)
+            expect(
+              Jobs::SyncAccessControlForUploads.jobs.last["args"][0]["upload_ids"],
+            ).to contain_exactly(upload_1.id)
+            expect(post_3.reload.baked_version).not_to eq(nil)
+          end
+
+          it "keeps a secure upload without a post secure" do
+            draft_upload = Fabricate(:upload_s3, secure: true)
+            UploadReference.create!(target: Fabricate(:draft), upload: draft_upload)
+
+            invoke_task
+
+            expect(draft_upload.reload.secure).to eq(true)
+          end
+        end
+
+        it "keeps a secure upload secure when its post no longer exists" do
+          upload_2.update!(secure: true)
+          Post.where(id: post_3.id).delete_all
+
+          invoke_task
+
+          expect(upload_2.reload.secure).to eq(true)
+        end
+
+        it "keeps a deleted topic's upload secure when its read restricted category is deleted" do
+          category = Fabricate(:private_category, group: Fabricate(:group))
+          post_3.topic.update!(category: category)
+          upload_2.update!(secure: true)
+          post_3.topic.trash!
+          category.destroy!
+
+          invoke_task
+
+          expect(upload_2.reload.secure).to eq(true)
+        end
+
+        it "matches the access control of an optimized video to its original and rebakes the post" do
+          SiteSetting.authorized_extensions += "|mp4"
+          post_3.topic.update!(archetype: "private_message", category: nil)
+          public_video = Fabricate(:optimized_video, upload: upload_1)
+          private_video = Fabricate(:optimized_video, upload: upload_2)
+          [upload_2, upload_3].each { |upload| upload.update!(secure: true) }
+          public_video.optimized_upload.update!(secure: true)
+
+          invoke_task
+
+          expect(public_video.optimized_upload.reload.secure).to eq(false)
+          expect(private_video.optimized_upload.reload).to have_attributes(
+            secure: true,
+            access_control_post: post_3,
+          )
+          expect(Jobs::SyncAccessControlForUploads.jobs.last["args"][0]["upload_ids"]).to include(
+            public_video.optimized_upload_id,
+            private_video.optimized_upload_id,
+          )
+          expect([post_2, post_3].map { |post| post.reload.baked_version }).to eq([nil, nil])
         end
       end
     end

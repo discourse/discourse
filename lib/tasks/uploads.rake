@@ -869,23 +869,51 @@ def update_specific_upload_security_no_login_required
   SQL
   puts "Marked #{post_upload_ids_marked_not_secure.length} uploads as not secure."
 
-  # Everything else should not be secure!
+  # Every other post upload outside a secure context should not be secure!
   upload_ids_changed = (post_upload_ids_marked_secure + post_upload_ids_marked_not_secure).uniq
-  upload_ids_marked_not_secure = DB.query_single(<<~SQL, upload_ids_changed)
+  upload_ids_marked_not_secure = DB.query_single(<<~SQL)
+    WITH upl AS (
+      SELECT upload_id
+      FROM upload_references
+      INNER JOIN posts ON posts.id = upload_references.target_id AND upload_references.target_type = 'Post'
+      INNER JOIN topics ON topics.id = posts.topic_id
+      LEFT JOIN categories ON categories.id = topics.category_id
+      WHERE topics.category_id IS NULL OR categories.id IS NOT NULL
+      EXCEPT
+      SELECT upload_id
+      FROM upload_references
+      INNER JOIN posts ON posts.id = upload_references.target_id AND upload_references.target_type = 'Post'
+      INNER JOIN topics ON topics.id = posts.topic_id
+      #{filter_clause}
+    )
     UPDATE uploads
     SET secure = false,
         security_last_changed_reason = 'upload security rake task mark as not secure',
         security_last_changed_at = NOW()
-    WHERE id NOT IN (?) AND uploads.secure
+    FROM upl
+    WHERE uploads.id = upl.upload_id AND uploads.secure
     RETURNING uploads.id
   SQL
-  puts "Finished updating upload security. Marked #{upload_ids_marked_not_secure.length} uploads not linked to posts as not secure."
+  puts "Finished updating upload security. Marked #{upload_ids_marked_not_secure.length} other post uploads as not secure."
 
-  all_upload_ids_changed = (upload_ids_changed + upload_ids_marked_not_secure).uniq
+  optimized_video_upload_ids_changed = DB.query_array(<<~SQL).flatten
+    UPDATE uploads
+    SET secure = original_uploads.secure,
+        access_control_post_id = original_uploads.access_control_post_id,
+        security_last_changed_reason = 'upload security rake task sync with original upload',
+        security_last_changed_at = NOW()
+    FROM optimized_videos
+    INNER JOIN uploads original_uploads ON original_uploads.id = optimized_videos.upload_id
+    WHERE uploads.id = optimized_videos.optimized_upload_id AND uploads.secure <> original_uploads.secure
+    RETURNING uploads.id, original_uploads.id
+  SQL
+
+  all_upload_ids_changed =
+    (upload_ids_changed + upload_ids_marked_not_secure + optimized_video_upload_ids_changed).uniq
   post_ids_to_rebake =
     DB.query_single(
       "SELECT DISTINCT target_id FROM upload_references WHERE upload_id IN (?) AND target_type = 'Post'",
-      upload_ids_changed,
+      all_upload_ids_changed,
     )
   [post_ids_to_rebake, all_upload_ids_changed]
 end
