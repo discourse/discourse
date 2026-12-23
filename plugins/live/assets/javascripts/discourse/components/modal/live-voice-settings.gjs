@@ -14,6 +14,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import { NOISE_SUPPRESSION_MODES } from "../../lib/live/audio-processing.js";
+import deferred from "../../lib/live/deferred.js";
 import { rmsToPercent, sampleRms } from "../../lib/live/input-gate.js";
 import {
   applyOutputDevice,
@@ -50,7 +51,7 @@ export default class LiveVoiceSettingsModal extends Component {
   @tracked outputWithheld = false;
 
   /** Settles at the first device listing, so a select asked before it waits instead of reading an empty list. */
-  #firstListing = Promise.withResolvers();
+  #firstListing = deferred();
 
   #previewStream = null;
   #previewContext = null;
