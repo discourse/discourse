@@ -27,7 +27,7 @@ export default class AiFeaturesList extends Component {
                 "discourse_ai.features.table.enabled"
               }}</span></th>
           <th class="d-table__header-cell"><span class="sr-only">{{i18n
-                "actions"
+                "discourse_ai.features.table.actions"
               }}</span></th>
         </tr>
       </thead>

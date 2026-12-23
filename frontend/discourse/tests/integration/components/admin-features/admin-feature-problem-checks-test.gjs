@@ -25,6 +25,17 @@ module("Integration | Component | AdminFeatureProblemChecks", function (hooks) {
     });
   });
 
+  test("says when no checks have run", async function (assert) {
+    pretender.get("/admin/problem_checks.json", () => response([]));
+
+    await render(<template><AdminFeatureProblemChecks /></template>);
+
+    assert
+      .dom(".admin-config-area-empty-list")
+      .hasText(i18n("admin.new_navigation.problems.no_checks"));
+    assert.dom(".admin-problem-checks__items").doesNotExist();
+  });
+
   // parity: problem-checks.ignore
   test("ignoring a check reloads the list, so the row offers Watch", async function (assert) {
     let ignored = false;

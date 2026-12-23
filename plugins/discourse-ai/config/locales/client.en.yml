@@ -704,6 +704,7 @@ en:
           module: "Module"
           status: "Status"
           enabled: "Enabled"
+          actions: "Actions"
           feature: "Feature"
           agent: "Agent"
           llm: "LLM"

@@ -8434,6 +8434,7 @@ en:
           save: "Save groupings"
         problems:
           empty: "Nothing needs your attention right now."
+          no_checks: "No checks have run yet."
         registry:
           headings:
             channels: "Channels"

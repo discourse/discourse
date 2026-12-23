@@ -109,9 +109,15 @@ export default class ThemeSiteSettings extends Component {
                         >{{fs.description}}</div>
                       </td>
                       <td class="admin-theme-site-settings-row__default">
+                        <div class="d-table__mobile-label">
+                          {{i18n "admin.theme_site_settings.default_value"}}
+                        </div>
                         {{fs.default}}
                       </td>
                       <td class="admin-theme-site-settings-row__overridden">
+                        <div class="d-table__mobile-label">
+                          {{i18n "admin.theme_site_settings.overridden_by"}}
+                        </div>
                         {{#each fs.themes as |theme|}}
                           <DTooltip>
                             <:trigger>
