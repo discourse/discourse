@@ -302,6 +302,68 @@ acceptance("Admin - Plugins - settings of two plugins", function (needs) {
   });
 });
 
+acceptance(
+  "Admin - Plugins - settings of two plugins, new navigation",
+  function (needs) {
+    needs.user({ admin: true });
+    needs.settings({ admin_new_navigation: true });
+
+    const names = ["alpha", "beta"];
+
+    needs.hooks.beforeEach(() =>
+      names.forEach((id) =>
+        addAdminFeature({
+          section: "spaces",
+          item: { id, name: id, icon: "plug", plugin: `${id}-plugin` },
+          tabs: [
+            { id: "settings", name: "Settings", settings: [`${id}_text`] },
+          ],
+        })
+      )
+    );
+
+    needs.pretender((server, helper) => {
+      server.get("/admin/features/registry.json", () =>
+        helper.response({
+          adminFeatures: { redirects: [] },
+          adminTabSettings: {},
+        })
+      );
+      names.forEach((id) =>
+        server.get(`/admin/plugins/${id}-plugin.json`, () =>
+          helper.response({
+            id: `${id}-plugin`,
+            name: `${id}-plugin`,
+            has_settings: true,
+          })
+        )
+      );
+      server.get("/admin/config/site_settings.json", ({ queryParams }) => {
+        const requested = [
+          queryParams["filter_names[]"] ?? queryParams.filter_names,
+        ].flat();
+        return helper.response({
+          site_settings: requested.map((setting) => ({
+            setting,
+            type: "string",
+            value: "",
+            default: "",
+          })),
+        });
+      });
+    });
+
+    test("going from one plugin's settings to another's shows the second plugin's settings", async function (assert) {
+      await visit("/admin/plugins/alpha-plugin/settings");
+      assert.dom("[data-name='alpha_text']").exists();
+
+      await visit("/admin/plugins/beta-plugin/settings");
+      assert.dom("[data-name='beta_text']").exists();
+      assert.dom("[data-name='alpha_text']").doesNotExist();
+    });
+  }
+);
+
 acceptance("Admin - Plugins - a plugin that is off", function (needs) {
   needs.user();
 

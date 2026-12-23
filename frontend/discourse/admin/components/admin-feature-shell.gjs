@@ -53,7 +53,11 @@ export default class AdminFeatureShell extends Component {
     ) {
       return;
     }
-    return { ...feature, settings: tabSettings(feature.item, feature.tab) };
+    return {
+      ...feature,
+      key: `${feature.item.id}/${feature.tab.id}`,
+      settings: tabSettings(feature.item, feature.tab),
+    };
   }
 
   <template>
@@ -68,11 +72,14 @@ export default class AdminFeatureShell extends Component {
           @shouldDisplay={{if this.feature.ownPage true}}
         />
         {{#if this.settingsTab}}
-          <AdminFeatureTab
-            @item={{this.settingsTab.item}}
-            @settings={{this.settingsTab.settings}}
-            @tab={{this.settingsTab.tab}}
-          />
+          {{! Keyed, so another plugin's settings get a form of their own }}
+          {{#each (array this.settingsTab) key="key" as |settingsTab|}}
+            <AdminFeatureTab
+              @item={{settingsTab.item}}
+              @settings={{settingsTab.settings}}
+              @tab={{settingsTab.tab}}
+            />
+          {{/each}}
         {{else if this.feature.ownPage}}
           {{! The tab's own page sits in the same tab layout as core tabs. It
               drops its subheader's title (the feature header names it) but
