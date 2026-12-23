@@ -139,6 +139,29 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .includesText(i18n("admin.new_navigation.tab.coming_soon_body"));
   });
 
+  test("a feature that's on says what it lost", async function (assert) {
+    this.owner.lookup("service:current-user").set("admin", true);
+    const { item } = findAdminIaFeature("google-login");
+    const [tab] = item.tabs;
+    const settings = { common: item.setupSettings };
+    stubSiteSettings([
+      { setting: "enable_google_oauth2_logins", value: true, type: "bool" },
+      ...settings.common.map(setting),
+    ]);
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: { enable_google_oauth2_logins: "Set the ID." } })
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom("[data-group='setup'] .d-toggle-switch__checkbox").isEnabled();
+    assert.dom(".admin-feature-setup__missing").hasText("Set the ID.");
+  });
+
   test("a Set up card has what the switch needs, and the switch", async function (assert) {
     this.owner.lookup("service:current-user").set("admin", true);
     const item = findAdminIaFeature("google-login").item;

@@ -103,9 +103,15 @@ export default class AdminFeatureToggles extends Service {
     return this.isOn(setting) ? undefined : this.needsSetupReasons[setting];
   }
 
+  // What a switch, on or off, is missing. One that's on can lose what it needs
+  // later: the feature then does nothing.
+  missingSetup(setting) {
+    return this.needsSetupReasons[setting];
+  }
+
   // On, with everything it needs still there.
   isSetUp(setting) {
-    return this.isOn(setting) && !this.needsSetupReasons[setting];
+    return this.isOn(setting) && !this.missingSetup(setting);
   }
 
   has(setting) {

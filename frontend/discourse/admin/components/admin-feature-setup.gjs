@@ -10,7 +10,7 @@ import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 // Spike: the end of a feature's Set up card: its switch, next to what it needs,
-// and why it can't be turned on yet. `@settings` are the card's fields.
+// and what it's still missing. `@settings` are the card's fields.
 export default class AdminFeatureSetup extends Component {
   @service adminFeatureToggles;
   @service currentUser;
@@ -20,11 +20,12 @@ export default class AdminFeatureSetup extends Component {
   }
 
   get missing() {
-    const reason = this.adminFeatureToggles.needsSetup(this.setting);
+    const toggles = this.adminFeatureToggles;
+    const reason = toggles.missingSetup(this.setting);
     const unfilled = this.args.settings?.some(
       (setting) => isEmpty(setting.value) || setting.hasPendingChanges
     );
-    return reason && unfilled
+    return reason && unfilled && !toggles.isOn(this.setting)
       ? i18n("admin.new_navigation.toggle.fill_in_first")
       : reason;
   }
