@@ -3905,6 +3905,24 @@ RSpec.describe PostsController do
         expect(hidden_post_access_for(viewer)).to eq(full_access)
       end
 
+      it "includes the raw text a moderator of the category needs to edit the post" do
+        grant_moderation(hidden_post_category)
+        sign_in(viewer)
+
+        get "/posts/#{hidden_post.id}.json"
+
+        expect(response.parsed_body).to include("can_edit" => true, "raw" => "The third version")
+      end
+
+      it "does not include the raw text for a moderator of another category" do
+        grant_moderation(Fabricate(:category))
+        sign_in(viewer)
+
+        get "/posts/#{hidden_post.id}.json"
+
+        expect(response.body).not_to include("The third version")
+      end
+
       it "is available to a moderator who inherits the role from the parent category" do
         grant_moderation(parent_category, propagate: true)
 

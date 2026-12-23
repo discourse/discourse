@@ -444,7 +444,7 @@ class PostSerializer < BasicPostSerializer
   end
 
   def include_raw?
-    @add_raw.present? && (!object.hidden || scope.user&.staff? || yours)
+    @add_raw.present? && (!object.hidden || scope.can_moderate_hidden_post?(object) || yours)
   end
 
   def include_link_counts?
