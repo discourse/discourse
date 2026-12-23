@@ -15,16 +15,6 @@ import DPill from "discourse/ui-kit/d-pill";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-const MAX_TABS = 4;
-
-function visibleTabs(tabs) {
-  return (tabs ?? []).slice(0, MAX_TABS);
-}
-
-function hiddenTabCount(tabs) {
-  return Math.max((tabs ?? []).length - MAX_TABS, 0);
-}
-
 // On the AI page every card is AI; the badge marks AI features elsewhere.
 function aiBadge(item, sectionId) {
   return item.ai && sectionId !== "ai";
@@ -141,16 +131,11 @@ export default class AdminFeatureCard extends Component {
         {{/if}}
       {{else if (showTabs this.subject.tabs)}}
         <ul class="admin-feature-card__tabs">
-          {{#each (visibleTabs this.subject.tabs) as |tab|}}
+          {{#each this.subject.tabs as |tab|}}
             <li class="admin-feature-card__tab">
               <a href={{this.tabHref tab}}>{{tab.name}}</a>
             </li>
           {{/each}}
-          {{#if (hiddenTabCount this.subject.tabs)}}
-            <li class="admin-feature-card__tab --more">+{{hiddenTabCount
-                this.subject.tabs
-              }}</li>
-          {{/if}}
         </ul>
       {{/if}}
       {{#unless @item.shortcut}}
