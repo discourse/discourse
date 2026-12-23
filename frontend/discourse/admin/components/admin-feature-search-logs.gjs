@@ -1,10 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminSearchLogsList from "discourse/admin/components/admin-search-logs-list";
 import { DEFAULT_PERIOD } from "discourse/admin/lib/search-logs";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 
 const DEFAULT_SEARCH_TYPE = "all";
 
@@ -22,30 +22,8 @@ export default class AdminFeatureSearchLogs extends Component {
 
   #sequence = 0;
 
-  constructor() {
-    super(...arguments);
-    this.#load();
-  }
-
   @action
-  changePeriod(period) {
-    this.period = period;
-    this.args.onChangeQueryParams?.({
-      period: period === DEFAULT_PERIOD ? null : period,
-    });
-    this.#load();
-  }
-
-  @action
-  changeSearchType(searchType) {
-    this.searchType = searchType;
-    this.args.onChangeQueryParams?.({
-      searchType: searchType === DEFAULT_SEARCH_TYPE ? null : searchType,
-    });
-    this.#load();
-  }
-
-  async #load() {
+  async load() {
     // a slower earlier load must not overwrite a later filter's results
     const sequence = ++this.#sequence;
     this.loading = true;
@@ -57,7 +35,11 @@ export default class AdminFeatureSearchLogs extends Component {
         this.logs = logs;
       }
     } catch (error) {
-      popupAjaxError(error);
+      if (sequence === this.#sequence) {
+        // The ones it has are for the filters before.
+        this.logs = null;
+        throw error;
+      }
     } finally {
       if (sequence === this.#sequence) {
         this.loading = false;
@@ -65,14 +47,34 @@ export default class AdminFeatureSearchLogs extends Component {
     }
   }
 
+  @action
+  changePeriod(reload, period) {
+    this.period = period;
+    this.args.onChangeQueryParams?.({
+      period: period === DEFAULT_PERIOD ? null : period,
+    });
+    reload();
+  }
+
+  @action
+  changeSearchType(reload, searchType) {
+    this.searchType = searchType;
+    this.args.onChangeQueryParams?.({
+      searchType: searchType === DEFAULT_SEARCH_TYPE ? null : searchType,
+    });
+    reload();
+  }
+
   <template>
-    <AdminSearchLogsList
-      @loading={{this.loading}}
-      @logs={{this.logs}}
-      @onChangePeriod={{this.changePeriod}}
-      @onChangeSearchType={{this.changeSearchType}}
-      @period={{this.period}}
-      @searchType={{this.searchType}}
-    />
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.logs}} as |reload|>
+      <AdminSearchLogsList
+        @loading={{this.loading}}
+        @logs={{this.logs}}
+        @onChangePeriod={{fn this.changePeriod reload}}
+        @onChangeSearchType={{fn this.changeSearchType reload}}
+        @period={{this.period}}
+        @searchType={{this.searchType}}
+      />
+    </AdminLoadedContent>
   </template>
 }
