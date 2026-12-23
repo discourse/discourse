@@ -7,8 +7,6 @@ module DiscourseDataExplorer
     policy :can_create_query
 
     params(from_resource: QueryResource, only: %i[name description sql tags group_ids]) do
-      attribute :tags, :array, element_type: ActiveModel::Type.lookup(:string)
-
       validates :name, presence: true
 
       def query_attributes = slice(:name, :description, :sql).compact_blank
