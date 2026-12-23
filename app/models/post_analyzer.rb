@@ -53,10 +53,9 @@ class PostAnalyzer
       .each do |container|
         next if containers.exclude?(container) || keys.key?(container)
 
-        key =
-          Digest::SHA256.hexdigest(
-            container.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML),
-          )
+        copy = container.dup
+        xml = copy.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+        key = Digest::SHA256.hexdigest("#{copy.to_html}\0#{xml}")
         container.xpath("descendant-or-self::*").each { |node| keys[node] = key }
       end
 
