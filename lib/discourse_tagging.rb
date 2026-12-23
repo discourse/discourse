@@ -824,6 +824,18 @@ module DiscourseTagging
     )
   end
 
+  def self.visible_topic_tags(guardian)
+    return TopicTag.all if guardian&.is_admin?
+
+    TopicTag.where(tag_id: visible_tags(guardian).select(:id))
+  end
+
+  def self.invisible_tag_ids(guardian)
+    return [] if guardian&.is_admin?
+
+    Tag.where.not(id: visible_tags(guardian).select(:id)).pluck(:id)
+  end
+
   def self.visible_tags_for_groups(group_ids:, category_ids:)
     permitted =
       permitted_tags_for_groups(group_ids).merge(tags_in_accessible_categories(category_ids))
@@ -895,6 +907,14 @@ module DiscourseTagging
     ids = tags.map(&:id).uniq
     return ids.to_set if ids.empty? || guardian&.is_admin?
     visible_tags(guardian).where(id: ids).pluck(:id).to_set
+  end
+
+  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
+    filter_visible(Tag, guardian)
+      .where_name(tag_names)
+      .pluck(:id, :target_tag_id)
+      .map { |id, target_tag_id| target_tag_id || id }
+      .uniq
   end
 
   def self.filter_visible_in_accessible_categories(query, guardian = nil, category_ids: nil)
