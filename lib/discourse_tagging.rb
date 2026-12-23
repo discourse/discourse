@@ -560,6 +560,18 @@ module DiscourseTagging
     )
   end
 
+  def self.visible_topic_tags(guardian)
+    return TopicTag.all if guardian&.is_admin?
+
+    TopicTag.where(tag_id: visible_tags(guardian).select(:id))
+  end
+
+  def self.invisible_tag_ids(guardian)
+    return [] if guardian&.is_admin?
+
+    Tag.where.not(id: visible_tags(guardian).select(:id)).pluck(:id)
+  end
+
   def self.visible_tags_for_groups(group_ids:, category_ids:)
     permitted =
       permitted_tags_for_groups(group_ids).merge(tags_in_accessible_categories(category_ids))
