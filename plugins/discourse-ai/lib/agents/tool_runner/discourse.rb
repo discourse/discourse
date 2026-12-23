@@ -26,7 +26,8 @@ module DiscourseAi
       #    access. Trade-off: a tool that accepts an externally-influenced
       #    username and hits a staged record runs as system. The preamble
       #    documents this contract; tool authors are expected to treat untrusted
-      #    usernames as privilege-relevant.
+      #    usernames as privilege-relevant. In shared conversations, staged
+      #    users get public access only.
       #
       # 3. `_discourse_edit_topic` uses `can_see?` as the outer gate. This is
       #    intentional — it's the coarse minimum. Each sub-operation has its
@@ -149,6 +150,12 @@ module DiscourseAi
                   post = Post.find_by(id: @context.post_id)
                   return { error: "Post not found" } if post.nil?
 
+<<<<<<< refs/backport/target
+=======
+                  # The context post can be a bot-authored approval card.
+                  visibility_user = @context.visibility_guardian&.user || post.user
+
+>>>>>>> refs/backport/source
                   reply_post =
                     playground.reply_to(
                       post,

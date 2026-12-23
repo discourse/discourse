@@ -10,7 +10,6 @@ module DiscourseAi
                     :post_id,
                     :private_message,
                     :custom_instructions,
-                    :user,
                     :feature_context,
                     :skip_show_thinking,
                     :participants,
@@ -27,7 +26,10 @@ module DiscourseAi
                     :user_language,
                     :bypass_response_format,
                     :mcp_state,
+<<<<<<< refs/backport/target
                     :guardian,
+=======
+>>>>>>> refs/backport/source
                     :reviewable_id,
                     :server_owned_tools,
                     :runtime_tools,
@@ -48,7 +50,18 @@ module DiscourseAi
                     :partial_raw_context,
                     # Called with (tool, progress) whenever a tool reports progress, even when
                     # skip_show_thinking hides the placeholders that would otherwise show it.
+<<<<<<< refs/backport/target
                     :tool_progress_callback
+=======
+                    :tool_progress_callback,
+                    # Called with the tool just before it runs, even when skip_show_thinking
+                    # hides the placeholder that would otherwise announce it.
+                    :tool_started_callback
+
+      attr_reader :requester
+      attr_writer :guardian, :shared_conversation
+
+>>>>>>> refs/backport/source
       def initialize(
         post: nil,
         topic: nil,
@@ -81,7 +94,7 @@ module DiscourseAi
         turn_token_budget: nil
       )
         @participants = participants
-        @user = user
+        @requester = user
         @skip_show_thinking = skip_show_thinking
         @messages = messages
         @custom_instructions = custom_instructions
@@ -124,15 +137,39 @@ module DiscourseAi
           @topic_id = post.topic_id
           @private_message = post.topic.private_message?
           @participants ||= post.topic.allowed_users.map(&:username).join(", ") if @private_message
-          @user ||= post.user
+          @requester ||= post.user
         end
 
         if topic
           @topic_id ||= topic.id
           @private_message ||= topic.private_message?
           @participants ||= topic.allowed_users.map(&:username).join(", ") if @private_message
-          @user ||= topic.user
+          @requester ||= topic.user
         end
+      end
+
+      def shared_conversation?
+        !!@shared_conversation
+      end
+
+      def user
+        requester if !shared_conversation?
+      end
+
+      def user=(user)
+        @requester = user
+      end
+
+      def guardian
+        shared_conversation? ? Guardian.new : @guardian
+      end
+
+      def forum_read_guardian
+        @forum_read_guardian if !shared_conversation?
+      end
+
+      def visibility_guardian
+        @guardian
       end
 
       def reserve_tool_invocation(tool_name, limit:)
@@ -206,7 +243,7 @@ module DiscourseAi
       end
 
       def username
-        @user&.username
+        requester&.username
       end
 
       def top_categories
@@ -226,8 +263,8 @@ module DiscourseAi
           post_id: @post_id,
           private_message: @private_message,
           custom_instructions: @custom_instructions,
-          username: @user&.username,
-          user_id: @user&.id,
+          username: requester&.username,
+          user_id: requester&.id,
           participants: @participants,
           chosen_tools: @chosen_tools,
           message_id: @message_id,
