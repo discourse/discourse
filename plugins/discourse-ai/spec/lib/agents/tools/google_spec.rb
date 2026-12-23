@@ -43,6 +43,26 @@ RSpec.describe DiscourseAi::Agents::Tools::Google do
       expect(search.invoke(&progress_blk)).to eq(described_class::ERROR_MESSAGE)
     end
 
+    it "returns the generic error when the request URL is too long" do
+      search =
+        described_class.new(
+          { query: "a" * UrlHelper::MAX_URL_LENGTH },
+          bot_user: bot_user,
+          llm: llm,
+        )
+
+      expect(search.invoke(&progress_blk)).to eq(described_class::ERROR_MESSAGE)
+    end
+
+    it "returns the generic error when the response is not JSON" do
+      stub_request(:get, %r{\Ahttps://www\.googleapis\.com/customsearch/v1}).to_return(
+        status: 502,
+        body: "<html>Bad gateway</html>",
+      )
+
+      expect(search.invoke(&progress_blk)).to eq(described_class::ERROR_MESSAGE)
+    end
+
     it "supports base_query" do
       base_query = "site:discourse.org"
 

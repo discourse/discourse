@@ -59,6 +59,9 @@ module DiscourseAi
           body = FinalDestination::HTTP.get_response(uri).body
 
           parse_search_json(body, escaped_query)
+        rescue URI::Error, FinalDestination::UrlEncodingError, JSON::ParserError => e
+          Rails.logger.warn("Google Custom Search failed: #{e.class}")
+          ERROR_MESSAGE
         end
 
         attr_reader :results_count
