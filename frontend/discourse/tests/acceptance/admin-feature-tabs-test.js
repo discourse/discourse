@@ -85,15 +85,15 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     ]);
   });
 
-  test("a feature's breadcrumbs and title name its section and tab", async function (assert) {
+  test("a feature's breadcrumbs name its sidebar page, its title the tab", async function (assert) {
     await visit(adminFeatureUrl("logo", "mobile"));
 
     assert
       .dom(".d-breadcrumbs__item")
-      .exists({ count: 3 }, "Admin › Branding › Logo, no Features level");
+      .exists({ count: 3 }, "Admin › Appearance › Logo, no Branding level");
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
-      .hasAttribute("href", adminFeatureUrl("branding"));
+      .hasAttribute("href", adminFeatureUrl("appearance"));
     assert.true(document.title.startsWith("Mobile - Logo - "));
   });
 
@@ -118,7 +118,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
 
     assert
       .dom(".d-breadcrumbs")
-      .hasText("Admin Writing Composer Form templates");
+      .hasText("Admin Member experience Composer Form templates");
     assert
       .dom(".d-breadcrumbs__item:last-child a")
       .hasAttribute("href", adminFeatureUrl("composer", "form-templates"));
@@ -133,7 +133,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
   test("a tab named like its feature ends the trail with the feature, once", async function (assert) {
     await visit(adminFeatureUrl("badges", "badges"));
 
-    assert.dom(".d-breadcrumbs").hasText("Admin Engagement Badges");
+    assert.dom(".d-breadcrumbs").hasText("Admin Member experience Badges");
     assert.true(document.title.startsWith("Badges - Admin - "));
 
     pretender.get("/admin/api/keys/scopes.json", () =>

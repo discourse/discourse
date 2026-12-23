@@ -1,5 +1,8 @@
 // Spike: the breadcrumb trail of a feature in the new admin navigation.
-import { findAdminIaSection } from "discourse/admin/lib/admin-ia-registry";
+import {
+  findAdminIaPage,
+  findAdminIaSection,
+} from "discourse/admin/lib/admin-ia-registry";
 import { adminIaGroupOf } from "discourse/lib/admin-ia-groups";
 import { MODERATION_SECTION } from "discourse/lib/admin-ia-moderation";
 import { adminIaNavSidebar } from "discourse/lib/admin-ia-sections";
@@ -20,15 +23,29 @@ function underAdmin(section, item) {
   );
 }
 
-// Admins' trail follows the sidebar: the page of cards a feature is on, then
-// the feature (Admin › Writing › Composer), or the feature alone when the
-// sidebar links to it (Admin › Search). Moderators reach features that live
-// elsewhere through Moderation, their only section, so their trail goes
-// through it instead; a group's own page ends with that group.
+// The page of cards the sidebar links to for a section: Appearance for
+// Branding, or the section's own.
+function sidebarPage(section, user) {
+  const group = adminIaGroupOf(section.id);
+  return (group && findAdminIaPage(group.id, user)) ?? section;
+}
+
+// Admins' trail follows the sidebar: the page of cards it links to, then the
+// feature (Admin › Appearance › Logo) or the part of that page (Admin ›
+// Appearance › Branding). A feature the sidebar links to stands alone (Admin ›
+// Workflows). Moderators reach features that live elsewhere through
+// Moderation, their only section, so their trail goes through it instead; a
+// group's own page ends with that group.
 export function featureBreadcrumbs(section, item, user) {
   let crumbs;
   if (user?.admin) {
-    crumbs = item && underAdmin(section, item) ? [] : [crumb(section)];
+    const page = sidebarPage(section, user);
+    if (item) {
+      crumbs = underAdmin(section, item) ? [] : [crumb(page)];
+    } else {
+      crumbs =
+        page.id === section.id ? [crumb(page)] : [page, section].map(crumb);
+    }
   } else {
     const parent =
       item && section.id !== MODERATION_SECTION

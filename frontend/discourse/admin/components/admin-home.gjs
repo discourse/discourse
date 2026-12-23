@@ -154,22 +154,16 @@ export default class AdminHome extends Component {
 
       <AdminHomeProblems />
 
-      {{#if this.adminFeaturesHistory.loaded}}
+      {{#if this.recent.length}}
         <section class="admin-home__group" data-group="recent">
           <h2 class="admin-home__group-title"><a href={{this.recentUrl}}>{{i18n
                 "admin.new_navigation.home.recent"
               }}</a></h2>
-          {{#if this.recent.length}}
-            <div class="admin-feature-grid">
-              {{#each this.recent as |page|}}
-                <AdminFeatureTile @page={{page}} />
-              {{/each}}
-            </div>
-          {{else}}
-            <p class="admin-home__empty">{{i18n
-                "admin.new_navigation.history.empty"
-              }}</p>
-          {{/if}}
+          <div class="admin-feature-grid">
+            {{#each this.recent as |page|}}
+              <AdminFeatureTile @page={{page}} />
+            {{/each}}
+          </div>
         </section>
       {{/if}}
 

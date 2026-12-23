@@ -1,7 +1,10 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
-import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
+import {
+  findAdminIaFeature,
+  findAdminIaPage,
+} from "discourse/admin/lib/admin-ia-registry";
 import {
   addAdminFeature,
   addAdminSection,
@@ -16,11 +19,25 @@ const paths = (itemId) => {
 module("Unit | Lib | admin-ia-breadcrumbs", function (hooks) {
   setupTest(hooks);
 
-  test("a feature on a page of cards follows that page", function (assert) {
+  test("a feature follows the page the sidebar links to, not its part of it", function (assert) {
     assert.deepEqual(paths("composer"), [
-      "/admin/features/writing",
+      "/admin/features/members",
       "/admin/features/composer",
     ]);
+    assert.deepEqual(paths("logo"), [
+      "/admin/features/appearance",
+      "/admin/features/logo",
+    ]);
+  });
+
+  test("a part's own page follows the page it's part of", function (assert) {
+    const crumbs = (id) =>
+      featureBreadcrumbs(findAdminIaPage(id), null, admin).map(
+        (crumb) => crumb.label
+      );
+
+    assert.deepEqual(crumbs("branding"), ["Appearance", "Branding"]);
+    assert.deepEqual(crumbs("appearance"), ["Appearance"]);
   });
 
   test("Security sits under Advanced, where its card is", function (assert) {

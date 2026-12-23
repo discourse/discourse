@@ -208,6 +208,8 @@ describe "Admin new navigation" do
     StaffActionLogger.new(admin).log_site_setting_change("title", "Old title", "New title")
     SiteSetting.title = "New title"
 
+    visit "/admin/features/logo/logo"
+    expect(page).to have_css(".admin-feature-tab")
     visit "/admin"
     find(".admin-home [data-group='recent'] h2 a").click
     expect(page).to have_current_path("/admin/history")

@@ -44,6 +44,18 @@ module("Integration | Component | AdminHome", function (hooks) {
     pretender.get("/admin/dashboard.json", () =>
       response({ problems: [problem(1)] })
     );
+    pretender.get("/admin/features/history.json", () =>
+      response({
+        visits: [
+          {
+            url: "/admin/features/logo/logo",
+            title: "Logo",
+            icon: "image",
+            at: new Date().toISOString(),
+          },
+        ],
+      })
+    );
 
     await render(<template><AdminHome /></template>);
 
@@ -103,12 +115,11 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasAttribute("href", "/admin/history");
   });
 
-  test("Recent says what it's for before there are pages", async function (assert) {
+  test("leaves Recent out before there are pages", async function (assert) {
     await render(<template><AdminHome /></template>);
 
-    assert
-      .dom("[data-group='recent'] .admin-home__empty")
-      .hasText(i18n("admin.new_navigation.history.empty"));
+    assert.dom("[data-group='recent']").doesNotExist();
+    assert.dom("[data-group='explore']").exists();
   });
 
   test("leaves Recent out when it can't load", async function (assert) {
