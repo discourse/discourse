@@ -194,6 +194,14 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
     assert.dom("[data-tool-id]").exists({ count: 2 });
   });
 
+  test("import is a button until there's something in the list", async function (assert) {
+    this.mcpServers.content = [];
+    await this.renderTools([]);
+
+    assert.dom(`.d-page-subheader__actions ${IMPORT_BUTTON}`).exists();
+    assert.dom(".d-page-actions__more").doesNotExist();
+  });
+
   // parity: plugin-ai.tools.import.conflict
   test("asks before an import overwrites a tool with the same name", async function (assert) {
     const sent = [];

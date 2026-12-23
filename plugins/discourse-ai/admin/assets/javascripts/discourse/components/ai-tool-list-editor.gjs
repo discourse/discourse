@@ -239,13 +239,13 @@ export default class AiToolListEditor extends Component {
       @path="/admin/plugins/{{this.adminPluginNavManager.currentPlugin.name}}/ai-tools"
     />
     <section class="ai-tool-list-editor__current admin-detail pull-left">
-      <DPageSubheader
-        @descriptionLabel={{i18n "discourse_ai.tools.subheader_description"}}
-        @learnMoreUrl="https://meta.discourse.org/t/ai-bot-custom-tools/314103"
-        @titleLabel={{i18n "discourse_ai.tools.short_title"}}
-      >
-        <:actions as |actions|>
-          {{#if this.hasAnyItems}}
+      {{#if this.hasAnyItems}}
+        <DPageSubheader
+          @descriptionLabel={{i18n "discourse_ai.tools.subheader_description"}}
+          @learnMoreUrl="https://meta.discourse.org/t/ai-bot-custom-tools/314103"
+          @titleLabel={{i18n "discourse_ai.tools.short_title"}}
+        >
+          <:actions as |actions|>
             <actions.Default
               class="ai-tool-list-editor__new-mcp-button"
               @action={{this.routeToNewMcpServer}}
@@ -330,19 +330,17 @@ export default class AiToolListEditor extends Component {
                 </:content>
               </DMenu>
             </actions.Wrapped>
-          {{/if}}
-        </:actions>
-        <:moreActions as |actions|>
-          <actions.Default
-            class="ai-tool-list-editor__import-button"
-            @action={{this.importTool}}
-            @icon="upload"
-            @label="discourse_ai.tools.import"
-          />
-        </:moreActions>
-      </DPageSubheader>
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Default
+              class="ai-tool-list-editor__import-button"
+              @action={{this.importTool}}
+              @icon="upload"
+              @label="discourse_ai.tools.import"
+            />
+          </:moreActions>
+        </DPageSubheader>
 
-      {{#if this.hasAnyItems}}
         {{#if this.hasScriptTools}}
           <h3 class="ai-tool-list-editor__section-title">
             {{i18n "discourse_ai.tools.script_tools"}}
@@ -485,6 +483,21 @@ export default class AiToolListEditor extends Component {
           </table>
         {{/if}}
       {{else}}
+        <DPageSubheader
+          @descriptionLabel={{i18n "discourse_ai.tools.subheader_description"}}
+          @learnMoreUrl="https://meta.discourse.org/t/ai-bot-custom-tools/314103"
+          @titleLabel={{i18n "discourse_ai.tools.short_title"}}
+        >
+          <:actions as |actions|>
+            <actions.Default
+              class="ai-tool-list-editor__import-button"
+              @action={{this.importTool}}
+              @icon="upload"
+              @label="discourse_ai.tools.import"
+            />
+          </:actions>
+        </DPageSubheader>
+
         <AdminConfigAreaEmptyList @emptyLabel="discourse_ai.tools.no_tools">
           <div class="ai-tool-list-editor__empty-list-buttons">
             <DMenu
