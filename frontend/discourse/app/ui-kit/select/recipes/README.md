@@ -323,6 +323,40 @@ Without an `ariaLabel` text or `@ariaLabelledBy`, a user picker is named for wha
 one whole string per case ("User", "User or group", "User or email", "User, group or email"),
 plural when it can hold more than one. A group picker is named "Group" or "Groups".
 
+## Topic recipes
+
+The topic family has two recipes over one source, the site search, with shared renderers, texts and
+held lookups in `recipes/topics/-internals/`:
+
+- **`DSelectTopic`** (kind `select-topic`) is the trigger form, for form fields, modals
+  included: its results float over a modal instead of resizing it. `@value` takes topic ids; it
+  holds one unless `@multiple={{true}}`. `@onChange` emits numeric ids and the topics: arrays
+  when multiple, otherwise one id or `null`.
+- **`DSelectTopicList`** (kind `select-topic-list`) is the same source over `DSelectList`, for a
+  panel that picks without a trigger. It is multiple unless `@multiple={{false}}`.
+
+Both take `@exclude`, topic ids never offered, such as the topic being worked on. A single held
+topic shows the badge of its own category beside its title, which tells similar titles apart
+(options also show the parent); chips show the title alone.
+
+Both search as the topic chooser did:
+
+- Nothing is searched until a term is typed. `@additionalFilters` (such as `status:public`)
+  joins every query, and lists topics before anything is typed.
+- A term also finds a topic by its id or a pasted URL or path on this site
+  (`search_for_id`). `@archetype` restricts a typed search to regular topics (the default) or
+  messages (`"private_message"`); `@archetype={{null}}` searches every topic the term finds.
+- Held ids are looked up together through `Topic.findByIds` (`GET /topics/lookup`), which
+  answers every topic the viewer can see, muted or not, unlike a topic list. `@topics` passes
+  topics already in hand, which need no lookup. A held id nothing answers for is named by the
+  `unresolved` text, "Topic #%{id}".
+- Options show the topic's status icons, its title with emoji, and its category badge with its
+  parents. Held topics show the title.
+
+Without an `ariaLabel` text or `@ariaLabelledBy`, a topic picker is named "Topic" or "Topics",
+or "Message" or "Messages" for messages. Its field invites a title, URL or ID, since a topic is
+found only by searching.
+
 ## Recipe config
 
 A variant that only changes configuration, such as a chooser used by advanced search, is the same
@@ -395,6 +429,9 @@ engine keys through `@kindTexts`.
 | | `maxLoaded` | `tagging.filter_to_narrow_tags`, below the first `max_tags_in_filter_list` top tags | |
 | `DSelectTagGroup` | `ariaLabel` | `tagging.tag_group_label` while it holds at most one, otherwise `tagging.tag_groups_label` | |
 | | `placeholder` | the engine's; the category's allowed tag groups field passes `category.tag_groups_placeholder` | |
+| `DSelectTopic`, `DSelectTopicList` | `ariaLabel` | `select_topic.topic` while it holds at most one, otherwise `select_topic.topics`; `select_topic.message` / `messages` for messages | |
+| | `placeholder` (`DSelectTopic`), `searchPlaceholder` | `select_topic.search_placeholder`, or `select_topic.message_search_placeholder` for messages | |
+| | `unresolved` | `select_topic.unresolved` | `id` |
 
 `DSelectTagFilter` also takes `DSelectTag`'s keys, under its own. The tag picker's placeholder
 wrappers are described under [Tag recipes](#tag-recipes).
