@@ -115,7 +115,6 @@ Discourse/UiKit/NoDSelectMarkupInSpecs:
     - "plugins/*/spec/**/*"
     - "themes/*/spec/**/*"
   Exclude:
-    # The page object maps the markup, and its own spec pins it.
+    # The page object maps the markup.
     - "spec/system/page_objects/components/ui_kit/d_select.rb"
-    - "plugins/styleguide/spec/system/d_select_by_value_spec.rb"
     - "spec/rubocop/**/*"
