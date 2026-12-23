@@ -1,0 +1,51 @@
+@use "lib/viewport";
+
+.user-preferences .form-vertical:has(.email-preferences) {
+  width: 100%;
+  max-width: 54rem;
+}
+
+.email-preferences {
+  gap: var(--space-8);
+
+  .form-kit__section:not(.form-kit__actions) {
+    gap: 0;
+  }
+
+  .form-kit__section-header {
+    border: 0;
+    padding-bottom: var(--space-1);
+  }
+
+  .form-kit__field {
+    display: grid;
+    align-items: center;
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--content-border-color);
+
+    @include viewport.from(sm) {
+      grid-template-columns: minmax(0, 1fr) 16rem;
+      column-gap: var(--space-6);
+
+      &:has(.form-kit__container-description) .form-kit__container-content {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+    }
+  }
+
+  .form-kit__container-title {
+    font-size: var(--font-0);
+    font-weight: normal !important;
+  }
+
+  .form-kit__control-select {
+    height: 2.25em;
+  }
+
+  &__note {
+    margin: var(--space-3) 0 0;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+}

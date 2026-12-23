@@ -7,6 +7,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import {
   acceptance,
   currentUser,
@@ -103,12 +104,7 @@ acceptance("post", function (needs) {
     });
 
     await visit(`/u/eviltrout/preferences/emails`);
-    assert.dom("#user_policy_email_frequency").exists();
-
-    const dropdown = selectKit("#user_policy_email_frequency");
-    await dropdown.expand();
-    await dropdown.selectRowByValue("never");
-
+    await formKit().field("policy_email_frequency").select("never");
     await click(".save-changes");
 
     assert.strictEqual(

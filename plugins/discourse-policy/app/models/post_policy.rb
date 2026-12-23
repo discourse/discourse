@@ -37,18 +37,6 @@ class PostPolicy < ActiveRecord::Base
     emails_enabled_users.where.not(id: accepted_policy_users.select(:user_id))
   end
 
-  def emailed_by_always
-    return User.none unless groups.exists?
-
-    emails_enabled_always_users.where.not(id: accepted_policy_users.select(:user_id))
-  end
-
-  def emailed_by_when_away
-    return User.none unless groups.exists?
-
-    emails_enabled_when_away_users.where.not(id: accepted_policy_users.select(:user_id))
-  end
-
   def add_users_group
     return if add_users_to_group.blank?
 
@@ -76,25 +64,8 @@ class PostPolicy < ActiveRecord::Base
         OR (user_options.policy_email_frequency = ? and users.last_seen_at < ?)",
       UserOption.policy_email_frequencies[:always],
       UserOption.policy_email_frequencies[:when_away],
-      10.minutes.ago,
+      SiteSetting.email_time_window_mins.minutes.ago,
     )
-  end
-
-  def emails_enabled_always_users
-    policy_group_users.joins(:user_option).where(
-      "user_options.policy_email_frequency = ?",
-      UserOption.policy_email_frequencies[:always],
-    )
-  end
-
-  def emails_enabled_when_away_users
-    policy_group_users
-      .joins(:user_option)
-      .where(
-        "user_options.policy_email_frequency = ?",
-        UserOption.policy_email_frequencies[:when_away],
-      )
-      .where("users.last_seen_at < ?", 10.minutes.ago)
   end
 
   def revoked_policy_users

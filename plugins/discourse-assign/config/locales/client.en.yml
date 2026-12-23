@@ -109,7 +109,10 @@ en:
                 title: "Who can assign this group"
     user:
       email_level_when_assigned:
-        label: "Email me when I am assigned a topic or post"
+        label: "I'm assigned a topic or post"
+        always: "Always"
+        different_users: "Only by someone else"
+        never: "Never"
       notification_level_when_assigned:
         label: "When assigned"
         watch_topic: "Watch topic"

@@ -193,9 +193,8 @@ en:
         title: "No channels found"
         my_threads: "You don't have any threads yet. Threads you participate in will be displayed here."
       email_frequency:
-        description: "We'll only email you if we haven't seen you in the last 15 minutes."
         never: "Never"
-        title: "Email me a summary of the chat messages I missed"
+        title: "I miss chat messages"
         when_away: "Only when away"
       header_indicator_preference:
         title: "Show activity indicator in header"

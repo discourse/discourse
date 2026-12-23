@@ -132,7 +132,7 @@ export interface UserOption {
   composition_mode?: number;
   dark_scheme_id?: number | null;
   default_calendar?: string;
-  digest_after_minutes?: number | null;
+  digest_after_minutes?: number;
   dynamic_favicon?: boolean;
   email_digests?: boolean | null;
   email_in_reply_to?: boolean;
@@ -160,6 +160,7 @@ export interface UserOption {
   notification_level_when_replying?: number;
   notify_on_linked_posts?: boolean;
   oldest_search_log_date?: string | null;
+  plugin_email_options?: string[];
   push_notification_level?: string;
   redirected_to_top?: { reason: string | null; period: string | number } | null;
   seen_popups?: number[] | null;

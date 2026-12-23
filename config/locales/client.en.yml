@@ -2066,18 +2066,14 @@ en:
       silenced_permanently: "This user is silenced."
       silenced_reason: "Reason: "
       github_profile: "GitHub"
-      email_activity_summary: "Activity Summary"
+      email_activity_summary: "Activity summary"
       mailing_list_mode:
         label: "Mailing list mode"
-        enabled: "Enable mailing list mode"
         instructions: |
           This setting overrides the activity summary.<br />
           Muted topics and categories are not included in these emails.
         individual: "Send an email for every new post"
         individual_no_echo: "Send an email for every new post except my own"
-        many_per_day: "Send me an email for every new post (about %{dailyEmailEstimate} per day)"
-        few_per_day: "Send me an email for every new post (about 2 per day)"
-        warning: "Mailing list mode enabled. Email notification settings are overridden."
       tag_settings: "Tags"
       watched_tags: "Watched"
       watched_tags_instructions: "You will automatically watch all topics with these tags. You will be notified of all new posts and topics, and a count of new posts will also appear next to the topic."
@@ -2511,9 +2507,6 @@ en:
         authenticated: "Your email has been authenticated by %{provider}"
         invite_auth_email_invalid: "Your invitation email does not match the email authenticated by %{provider}"
         authenticated_by_invite: "Your email has been authenticated by the invitation"
-        frequency:
-          one: "We'll only email you if we haven't seen you in the last minute."
-          other: "We'll only email you if we haven't seen you in the last %{count} minutes."
 
       associated_accounts:
         title: "Associated Accounts"
@@ -2597,7 +2590,6 @@ en:
       location: "Location"
 
       website: "Web Site"
-      email_settings: "Email"
       hide_profile: "Hide my public profile"
       enable_physical_keyboard: "Enable physical keyboard support on iPad"
 
@@ -2628,27 +2620,41 @@ en:
         first_time: "First time a post is liked"
         never: "Never"
       notify_on_linked_posts: "Notify when someone shares a link to one of my posts"
+      email_preferences:
+        email_me_when: "Email me when…"
+        personal_message: "I get a personal message"
+        activity: "I'm mentioned, quoted or replied to, or there's new activity in what I watch"
+        only_when_away: "\"Only when away\" means we haven't seen you in the last few minutes."
+        in_each_email: "In each email"
+        previous_replies: "Include previous replies"
+        in_reply_to: "Include an excerpt of the post being replied to"
+        digest: "When I don't visit, send me a summary of popular topics and replies"
+        include_new_users: "Include content from new users"
+        every_post: "Email me new posts"
+        posts_per_day:
+          one: "Getting every post means about %{count} email per day."
+          other: "Getting every post means about %{count} emails per day."
+        unsubscribe_from_all: "Don't send me any mail"
+        including_mine: "Every post including mine"
+        except_mine: "Every post except mine"
       email_previous_replies:
-        title: "Include previous replies at the bottom of emails"
-        unless_emailed: "unless previously sent"
-        always: "always"
-        never: "never"
+        unless_emailed: "Unless already sent"
+        always: "Always"
+        never: "Never"
       email_digests:
-        title: "When I don’t visit here, send me an email summary of popular topics and replies"
-        every_30_minutes: "every 30 minutes"
-        every_hour: "hourly"
-        daily: "daily"
-        weekly: "weekly"
-        every_month: "every month"
-        every_six_months: "every six months"
+        every_30_minutes: "Every 30 minutes"
+        every_hour: "Hourly"
+        daily: "Daily"
+        weekly: "Weekly"
+        every_month: "Every month"
+        every_six_months: "Every six months"
+        every_x_days:
+          one: "Every %{count} day"
+          other: "Every %{count} days"
       email_level:
-        title: "Email me when I am quoted, replied to, my @username is mentioned, or when there is new activity in my watched categories, tags or topics"
-        always: "always"
-        only_when_away: "only when away"
-        never: "never"
-      email_messages_level: "Email me when I am sent a personal message"
-      include_tl0_in_digests: "Include content from new users in summary emails"
-      email_in_reply_to: "Include an excerpt of replied to post in emails"
+        always: "Always"
+        only_when_away: "Only when away"
+        never: "Never"
 
       other_settings: "Other"
       categories_settings: "Categories"

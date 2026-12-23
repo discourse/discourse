@@ -279,6 +279,25 @@ RSpec.describe Jobs::UserEmail do
       expect(ActionMailer::Base.deliveries).to eq([])
     end
 
+    it "sends an email about a post that has been read when `ignore_activity` arg is true" do
+      PostTiming.create!(
+        topic_id: post.topic_id,
+        post_number: post.post_number,
+        user_id: user.id,
+        msecs: 100,
+      )
+
+      Jobs::UserEmail.new.execute(
+        type: :user_replied,
+        user_id: user.id,
+        post_id: post.id,
+        notification_id: notification.id,
+        ignore_activity: true,
+      )
+
+      expect(ActionMailer::Base.deliveries.first.to).to contain_exactly(user.email)
+    end
+
     it "sends an email with no gsub substitution bugs" do
       upload = Fabricate(:upload)
 

@@ -5,13 +5,11 @@ describe "Assign | User Preferences" do
 
   let(:selector) { "[data-setting-name='user-notification-level-when-assigned'] .combobox" }
 
-  let(:email_level_selector) { "[data-setting-name='user-email-level-when-assigned'] .combobox" }
-
   before { sign_in(user) }
 
   def save_changes
     page.find("button.save-changes").click
-    expect(page).to have_css(".save-button .saved")
+    expect(page).to have_css(".saved")
   end
 
   describe "when discourse-assign is disabled" do
@@ -27,6 +25,7 @@ describe "Assign | User Preferences" do
   describe "when discourse-assign is enabled" do
     before { SiteSetting.assign_enabled = true }
 
+    let(:email_level) { I18n.t("js.user.email_level_when_assigned.label") }
     let(:when_assigned) { PageObjects::Components::SelectKit.new(selector) }
 
     it "supports changing the 'when assigned' tracking user preference" do
@@ -47,32 +46,35 @@ describe "Assign | User Preferences" do
       visit "/my/preferences/emails"
 
       expect(page).to have_css("button.save-changes")
-      expect(page).to have_no_css(email_level_selector)
+      expect(page).to have_no_select(email_level)
     end
 
     context "when the user can be assigned" do
       fab!(:user, :moderator)
 
-      let(:email_level) { PageObjects::Components::SelectKit.new(email_level_selector) }
-
       it "follows the site default for assignment emails until the user chooses a level" do
         SiteSetting.assign_mailer = AssignMailer.levels[:always]
         visit "/my/preferences/emails"
 
-        expect(email_level).to have_selected_value("always")
+        expect(page).to have_select(email_level, selected: "Always")
 
         save_changes
         SiteSetting.assign_mailer = AssignMailer.levels[:different_users]
         page.refresh
 
-        expect(email_level).to have_selected_value("different_users")
+        expect(page).to have_select(email_level, selected: "Only by someone else")
 
-        email_level.expand
-        email_level.select_row_by_value("never")
+        page.select("Always", from: email_level)
         save_changes
         page.refresh
 
-        expect(email_level).to have_selected_value("never")
+        expect(page).to have_select(email_level, selected: "Always")
+
+        click_button(I18n.t("js.user.email_preferences.unsubscribe_from_all"))
+        save_changes
+        page.refresh
+
+        expect(page).to have_select(email_level, selected: "Never")
       end
     end
   end

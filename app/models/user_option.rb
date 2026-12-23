@@ -273,11 +273,11 @@ class UserOption < ActiveRecord::Base
     tzinfo
   end
 
-  private
-
   def plugin_email_options
     DiscoursePluginRegistry.email_unsubscribe_options.flat_map(&:values)
   end
+
+  private
 
   def hidden_composer_toolbar_buttons_are_bounded
     values = hidden_composer_toolbar_buttons
