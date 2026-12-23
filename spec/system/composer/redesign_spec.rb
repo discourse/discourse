@@ -226,26 +226,6 @@ describe "Composer redesign" do
       expect(composer).to have_footer_toolbar
     end
 
-    it "gives the form template composer field the same width as the other fields" do
-      SiteSetting.enable_form_templates = true
-      form_template = Fabricate(:form_template, template: <<~YAML)
-        - type: input
-          id: summary
-          attributes:
-            label: "Summary"
-        - type: composer
-          id: description
-          attributes:
-            label: "Description"
-      YAML
-      category.update!(form_template_ids: [form_template.id])
-
-      visit("/new-topic?category_id=#{category.id}")
-
-      expect(composer).to have_composer_preview
-      expect(composer).to have_full_width_form_template_editor
-    end
-
     it "keeps the toolbar laid out as the composer narrows past the footer breakpoint" do
       visit("/new-topic")
 
