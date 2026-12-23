@@ -102,7 +102,7 @@ RSpec.describe Blog::Publication::RunSchedule do
     end
 
     context "when the discussion cannot be created" do
-      before { SiteSetting.min_first_post_length = 100 }
+      before { SiteSetting.max_post_length = 10 }
 
       it "rolls back the release and records the error" do
         expect { result }.not_to change { Topic.count }
