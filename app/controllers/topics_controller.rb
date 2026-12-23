@@ -448,7 +448,8 @@ class TopicsController < ApplicationController
     end
 
     original_tag_ids = params[:original_tags]&.map { |t| t["id"] }&.sort
-    if original_tag_ids.present? && original_tag_ids != topic.tags.pluck(:id).sort
+    if original_tag_ids.present? &&
+         original_tag_ids != DiscourseTagging.visible_tag_ids(topic.tags, guardian).sort
       return render_json_error(I18n.t("edit_conflict"), status: 409)
     end
 
@@ -492,13 +493,13 @@ class TopicsController < ApplicationController
           )
         end
 
-        if !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, incoming)
+        if !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, incoming, guardian:)
           changes.delete(:tags)
         end
 
         # resolve to name strings before passing to PostRevisor
         changes[:tags] = resolve_tag_names(topic) if changes.has_key?(:tags)
-      elsif topic.tags.empty?
+      elsif !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, [], guardian:)
         changes.delete(:tags)
       end
     end
@@ -554,7 +555,7 @@ class TopicsController < ApplicationController
       )
     end
 
-    unless PostRevisor.tag_change_noop?(topic, tags)
+    unless PostRevisor.tag_change_noop?(topic, tags, guardian:)
       PostRevisor.new(topic.first_post, topic).revise!(
         current_user,
         { tags: },
@@ -1297,7 +1298,7 @@ class TopicsController < ApplicationController
         topic_scope.joins(:tags).where(tags: { name: tag_name })
       else
         if params[:tracked].to_s == "true"
-          TopicQuery.tracked_filter(topic_scope, current_user.id)
+          TopicQuery.tracked_filter(topic_scope, current_user)
         else
           current_user.user_stat.update_column(:new_since, Time.zone.now)
           topic_scope
@@ -1800,7 +1801,7 @@ class TopicsController < ApplicationController
           whisperer: guardian.is_whisperer?,
         ).listable_topics
 
-      topics = TopicQuery.tracked_filter(topics, current_user.id) if params[:tracked].to_s == "true"
+      topics = TopicQuery.tracked_filter(topics, current_user) if params[:tracked].to_s == "true"
 
       if params[:category_id]
         category_ids =
@@ -1814,7 +1815,9 @@ class TopicsController < ApplicationController
       end
 
       if params[:tag_name].present?
-        topics = topics.joins(:tags).where("tags.name": params[:tag_name])
+        tag_ids =
+          DiscourseTagging.visible_tag_ids_resolving_synonyms(params[:tag_name].to_s, guardian)
+        topics = topics.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
       end
     end
 

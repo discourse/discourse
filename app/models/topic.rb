@@ -798,12 +798,18 @@ class Topic < ActiveRecord::Base
     # Remove muted tags
     muted_tag_ids = TagUser.lookup(user, :muted).pluck(:tag_id)
     unless muted_tag_ids.empty?
+      topic_tags = TopicTag.where("topic_tags.topic_id = topics.id")
+      excluded_tag_ids = (muted_tag_ids + DiscourseTagging.invisible_tag_ids(user.guardian)).uniq
       # If multiple tags per topic, include topics with tags that aren't muted,
       # and don't forget untagged topics.
       topics =
         topics.where(
-          "EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id AND tag_id NOT IN (?)) OR NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id)",
-          muted_tag_ids,
+          topic_tags
+            .where(tag_id: muted_tag_ids)
+            .arel
+            .exists
+            .not
+            .or(topic_tags.where.not(tag_id: excluded_tag_ids).arel.exists),
         )
     end
 
@@ -1353,7 +1359,10 @@ class Topic < ActiveRecord::Base
       topic_user = topic_allowed_users.find_by(user_id: user.id)
 
       if topic_user
-        topic_user.destroy
+        transaction do
+          Invite.cancel_pending_private_topic_grants(self, user) if private_message?
+          topic_user.destroy!
+        end
 
         if user.id == removed_by&.id
           add_small_action(removed_by, "user_left", user.username, skip_guardian: true)
