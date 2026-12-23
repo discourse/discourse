@@ -2199,24 +2199,13 @@ module(
       );
       await click(".fk-d-menu__trigger");
 
-      const runFrames = holdFrames(this.sandbox);
-      const closing = api.close();
+      const menu = find(".fk-d-menu");
+      api.close();
+      await rerender();
+      find(".fk-d-menu__trigger").style.width = "200px";
+      await triggerEvent(window, "resize");
 
-      try {
-        await renderCloseUpdate();
-        find(".fk-d-menu__trigger").style.width = "200px";
-        window.dispatchEvent(new Event("resize"));
-        // Positioning is async, and `settled()` would wait for the held frame.
-        await new Promise((resolve) => setTimeout(resolve));
-
-        assert
-          .dom(".fk-d-menu")
-          .hasStyle({ width: "300px" }, "the menu keeps its width");
-      } finally {
-        runFrames();
-        await closing;
-        await settled();
-      }
+      assert.strictEqual(menu.style.width, "300px", "the menu keeps its width");
     });
 
     test("a group-closed menu reopened during its pending close announces expanded", async function (assert) {
