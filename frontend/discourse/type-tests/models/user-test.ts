@@ -122,6 +122,9 @@ user.status = null;
 /* Options: the current-user and profile serializers send different subsets. */
 
 expectTypeOf(user.user_option).toEqualTypeOf<UserOption | undefined>();
+expectTypeOf(user.user_option?.prefer_flat_replies).toEqualTypeOf<
+  boolean | undefined
+>();
 expectTypeOf(user.user_option?.timezone).toEqualTypeOf<
   string | null | undefined
 >();

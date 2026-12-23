@@ -14085,6 +14085,7 @@ CREATE TABLE public.user_options (
     chat_channel_list_filter_dms integer DEFAULT 0 NOT NULL,
     event_reminder_preference integer DEFAULT 0 NOT NULL,
     hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    prefer_flat_replies boolean DEFAULT false NOT NULL,
     email_level_when_assigned integer
 );
 
@@ -27686,6 +27687,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261030183551'),
 ('20261030180958'),
 ('20261029021723'),
+('20261028150058'),
 ('20261028093149'),
 ('20261028093146'),
 ('20261026214816'),

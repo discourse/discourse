@@ -3384,6 +3384,7 @@ en:
     nested_replies_enabled: "Enable the nested replies view for topics."
     nested_replies_default: "Use nested replies as the default view for all topics."
     nested_replies_minimap_enabled: "Show a thread map beside nested replies on desktop and in a drawer on mobile. When disabled, sorting and the activity log appear above the replies."
+    nested_replies_allow_flat_view: "Allow people to switch nested topics to a flat list of replies for themselves. When turned off, everyone sees nested topics as threads, and saved preferences are ignored."
     nested_replies_hot_sort_enabled: "Allow people to sort nested replies by a demand-driven hot score. Hot scores are calculated in the background only for topics where hot sorting is requested."
     nested_replies_hot_like_weight: "Weight assigned to each point of a post's like score when calculating nested reply hotness."
     nested_replies_hot_reply_weight: "Weight assigned to each direct reply when calculating nested reply hotness."

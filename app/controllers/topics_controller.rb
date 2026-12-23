@@ -1668,7 +1668,7 @@ class TopicsController < ApplicationController
     if request.format.json?
       ActiveModel::Type::Boolean.new.cast(params[:nested_view]) == true
     elsif request.format.html?
-      set_layout == "application"
+      set_layout == "application" && !current_user&.user_option&.shows_flat_replies?
     else
       false
     end

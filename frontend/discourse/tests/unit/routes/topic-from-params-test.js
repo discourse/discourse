@@ -274,6 +274,43 @@ module("Unit | Route | topic.from-params", function (hooks) {
     assert.strictEqual(result._nested.targetPostNumber, 15);
   });
 
+  test("a flat preference discards a nested preload and requests the flat stream", async function (assert) {
+    this.owner.lookup("service:site-settings").nested_replies_enabled = true;
+    const route = this.owner.lookup("route:topic.from-params");
+    const storage = this.owner.lookup("service:key-value-store");
+    const topic = this.owner.lookup("service:store").createRecord("topic", {
+      id: "506",
+      slug: "flat-preferred",
+      is_nested_view: true,
+    });
+    route.modelFor = () => topic;
+    storage.set({ key: "prefer_flat_replies", value: "true" });
+    PreloadStore.store("nested_topic_506", { topic: { id: 506 }, roots: [] });
+    pretender.get("/t/506.json", (request) => {
+      assert.strictEqual(request.queryParams.nested_view, undefined);
+      return response({
+        id: 506,
+        is_nested_view: true,
+        details: {},
+        post_stream: {
+          posts: [{ id: 5061, post_number: 1, cooked: "<p>OP</p>" }],
+          stream: [5061],
+        },
+        timeline_lookup: [[1, 0]],
+      });
+    });
+
+    try {
+      const result = await route.model({});
+      assert.strictEqual(result._nested, undefined);
+      assert.false(PreloadStore.has("nested_topic_506"));
+      assert.strictEqual(topic.postStream.posts[0].id, 5061);
+    } finally {
+      storage.remove("prefer_flat_replies");
+      PreloadStore.remove("nested_topic_506");
+    }
+  });
+
   test("consumes preloaded nested_topic_ without any network requests", async function (assert) {
     const siteSettings = this.owner.lookup("service:site-settings");
     siteSettings.nested_replies_enabled = true;

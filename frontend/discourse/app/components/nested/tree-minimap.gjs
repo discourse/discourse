@@ -13,6 +13,7 @@ import {
   buildMinimapLayout,
   extractPostExcerpt,
   findMinimapItemAtY,
+  NESTED_READING_OFFSET,
 } from "discourse/lib/nested-minimap-layout";
 import { prefersReducedMotion } from "discourse/lib/utilities";
 import TopicNotificationsButton from "discourse/select-kit/components/topic-notifications-button";
@@ -23,6 +24,7 @@ import dPointerDrag from "discourse/ui-kit/modifiers/d-pointer-drag";
 import dTrapTab from "discourse/ui-kit/modifiers/d-trap-tab";
 import { i18n } from "discourse-i18n";
 import NestedSortSelector from "./sort-selector.gjs";
+import NestedViewToggle from "./view-toggle.gjs";
 
 const DESKTOP_TRACK_WIDTH = 72;
 const DRAWER_TRACK_WIDTH = 84;
@@ -739,7 +741,7 @@ export default class NestedTreeMinimap extends Component {
       return;
     }
 
-    const { endpoint, viewport, prev, next } = this.#railControls;
+    const { endpoint, viewport, prev, next, viewToggle } = this.#railControls;
 
     if (endpoint) {
       this.#applyIfChanged(endpoint, "label", this.positionLabel, (label) => {
@@ -774,6 +776,12 @@ export default class NestedTreeMinimap extends Component {
     if (next) {
       this.#applyIfChanged(next, "enabled", this.canStepNext, (enabled) => {
         next.disabled = !enabled;
+      });
+    }
+
+    if (viewToggle) {
+      this.#applyIfChanged(viewToggle, "atOp", this.#atOp, (atOp) => {
+        viewToggle.hidden = atOp;
       });
     }
   }
@@ -939,7 +947,7 @@ export default class NestedTreeMinimap extends Component {
     const composerHeight = this.composer.visible
       ? document.getElementById("reply-control")?.offsetHeight || 0
       : 0;
-    const available = window.innerHeight - headerHeight - composerHeight - 240;
+    const available = window.innerHeight - headerHeight - composerHeight - 280;
     this.maxDesktopTrackHeight = Math.max(
       MIN_TRACK_HEIGHT,
       Math.min(MAX_DESKTOP_TRACK_HEIGHT, available)
@@ -1087,7 +1095,7 @@ export default class NestedTreeMinimap extends Component {
     const rootsEl = this.#getRootsEl();
     const viewportTop = this.header.headerOffset || 0;
     const viewportBottom = window.innerHeight;
-    const anchorY = viewportTop + 16;
+    const anchorY = viewportTop + NESTED_READING_OFFSET;
 
     const rootsRect = rootsEl?.getBoundingClientRect();
     const viewingOp =
@@ -1249,6 +1257,7 @@ export default class NestedTreeMinimap extends Component {
                 />
               {{/if}}
 
+              <NestedViewToggle @topic={{@topic}} />
               {{#if this.currentUser}}
                 <TopicNotificationsButton
                   @expanded={{false}}
@@ -1581,6 +1590,9 @@ export default class NestedTreeMinimap extends Component {
               @topic={{@topic}}
             />
           {{/if}}
+        </div>
+        <div {{this.setupRailControl "viewToggle"}}>
+          <NestedViewToggle @topic={{@topic}} />
         </div>
       </aside>
     {{/if}}
