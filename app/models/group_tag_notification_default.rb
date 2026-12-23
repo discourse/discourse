@@ -12,21 +12,25 @@ class GroupTagNotificationDefault < ActiveRecord::Base
     where(group: group, notification_level: notification_levels[level])
   end
 
-  def self.batch_set(group, level, tag_names)
+  def self.resolve_tag_ids(tag_names, tags: Tag.all)
+    return [] if tag_names.blank?
+
+    tags
+      .where_name(tag_names)
+      .pluck(:id, :target_tag_id)
+      .map { |id, target_id| target_id || id }
+      .uniq
+  end
+
+  def self.batch_set(group, level, tag_names, tags: Tag.all)
     tag_names ||= []
     changed = false
 
     records = where(group: group, notification_level: notification_levels[level])
-    old_ids = records.pluck(:tag_id)
+    old_ids =
+      records.where.not(tag_id: Tag.where.not(id: tags.select(:id)).select(:id)).pluck(:tag_id)
 
-    tag_ids = tag_names.empty? ? [] : Tag.where_name(tag_names).pluck(:id)
-
-    Tag
-      .where_name(tag_names)
-      .joins(:target_tag)
-      .each { |tag| tag_ids[tag_ids.index(tag.id)] = tag.target_tag_id }
-
-    tag_ids.uniq!
+    tag_ids = resolve_tag_ids(tag_names, tags:)
 
     remove = (old_ids - tag_ids)
     if remove.present?
