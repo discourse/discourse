@@ -187,6 +187,7 @@ features:
     setup_feature: embeddings
   tabs:
   - id: setup
+    requires_setting: discourse_ai_enabled
   - id: concepts
     route: adminPlugins.show.discourse-ai-concepts
     route_models:
