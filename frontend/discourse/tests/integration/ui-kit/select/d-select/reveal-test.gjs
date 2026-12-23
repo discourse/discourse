@@ -356,6 +356,7 @@ module(
       find("[role='combobox']").dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
       );
+      await dSelect().waitForClose();
 
       reveal.release();
       await settled();
