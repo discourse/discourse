@@ -97,7 +97,7 @@ class DiscourseConnect < DiscourseConnectBase
 
   BANNED_EXTERNAL_IDS = %w[none nil blank null]
 
-  def lookup_or_create_user(ip_address = nil)
+  def lookup_or_create_user(ip_address = nil, context: :login)
     # we don't want to ban 0 from being an external id
     external_id = self.external_id.to_s
 
@@ -111,14 +111,17 @@ class DiscourseConnect < DiscourseConnectBase
     # we can get duplicate HTTP requests quite easily (client rapid refresh) and this path does stuff such
     # as updating groups for a users and so on that can happen even after the sso record and user is there
     DistributedMutex.synchronize("sso_lookup_or_create_user_#{external_id}") do
-      lookup_or_create_user_unsafe(ip_address)
+      lookup_or_create_user_unsafe(ip_address, context:)
     end
   end
 
   private
 
-  def lookup_or_create_user_unsafe(ip_address)
+  def lookup_or_create_user_unsafe(ip_address, context:)
     sso_record = SingleSignOnRecord.find_by(external_id: external_id)
+    existing_user = sso_record&.user || find_user_by_email
+
+    return existing_user if context == :login && existing_user&.suspended?
 
     if sso_record && (user = sso_record.user)
       sso_record.last_payload = unsigned_payload
@@ -246,11 +249,15 @@ class DiscourseConnect < DiscourseConnectBase
     end
   end
 
+  def find_user_by_email
+    User.find_by_email(email) if !require_activation
+  end
+
   def match_email_or_create_user(ip_address)
     # Use a mutex here to counter SSO requests that are sent at the same time with
     # the same email payload
     DistributedMutex.synchronize("discourse_single_sign_on_#{email}") do
-      user = User.find_by_email(email) if !require_activation
+      user = find_user_by_email
 
       if !user
         raise Discourse::SiteArchived if SiteSetting.site_archived
