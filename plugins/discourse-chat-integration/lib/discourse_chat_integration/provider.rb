@@ -50,6 +50,38 @@ module DiscourseChatIntegration
       end
     end
 
+<<<<<<< refs/backport/target
+=======
+    def self.display_tag_names(topic)
+      return "" if !topic.is_a?(Topic) || !Manager.guardian.can_see_tags?(topic)
+
+      DiscourseTagging.filter_visible(topic.tags, Manager.guardian).map(&:name).join(", ")
+    end
+
+    def self.visible_tag_changes(context)
+      if !SiteSetting.tagging_enabled ||
+           (context["topic"] && !Manager.guardian.can_see_tags?(context["topic"]))
+        return { "added_tags" => [], "removed_tags" => [] }
+      end
+
+      changes = {
+        "added_tags" => Array(context["added_tags"]),
+        "removed_tags" => Array(context["removed_tags"]),
+      }
+      names = changes.values.flatten.uniq
+      return changes if names.empty?
+
+      visible =
+        Tag
+          .visible(Manager.guardian)
+          .where_name(names)
+          .pluck(:name)
+          .index_by { |name| name.downcase }
+
+      changes.transform_values { |list| list.filter_map { |name| visible[name.downcase] } }
+    end
+
+>>>>>>> refs/backport/source
     def self.setup(provider_klass, current_user, provider_site_settings)
       if provider_klass.respond_to?(:setup)
         provider_klass.setup(current_user, provider_site_settings)
