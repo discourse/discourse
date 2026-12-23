@@ -187,7 +187,15 @@ class GroupsController < ApplicationController
       end
     end
 
-    if group.update(group_attributes)
+    group.notification_default_tags = DiscourseTagging.visible_tags(guardian)
+    updated =
+      begin
+        group.update(group_attributes)
+      ensure
+        group.notification_default_tags = nil
+      end
+
+    if updated
       GroupActionLogger.new(current_user, group).log_change_group_settings
       group.record_email_setting_changes!(current_user)
       if params[:update_existing_users] == "true"
@@ -973,10 +981,15 @@ class GroupsController < ApplicationController
   end
 
   def user_default_notifications(group, params)
+    visible_tags = DiscourseTagging.visible_tags(guardian)
     category_notifications =
       group.group_category_notification_defaults.pluck(:category_id, :notification_level).to_h
     tag_notifications =
-      group.group_tag_notification_defaults.pluck(:tag_id, :notification_level).to_h
+      group
+        .group_tag_notification_defaults
+        .where(tag_id: visible_tags.select(:id))
+        .pluck(:tag_id, :notification_level)
+        .to_h
     categories = {}
     tags = {}
 
@@ -1002,7 +1015,7 @@ class GroupsController < ApplicationController
       end
 
       tag_names = (params[:"#{key}_tags"] || []) - ["-1"]
-      tag_ids = Tag.where(name: tag_names).pluck(:id)
+      tag_ids = GroupTagNotificationDefault.resolve_tag_ids(tag_names, tags: visible_tags)
 
       tag_ids.each do |tag_id|
         old_value = tag_notifications[tag_id]
