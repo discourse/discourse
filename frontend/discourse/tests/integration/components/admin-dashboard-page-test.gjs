@@ -1,5 +1,5 @@
 import { trackedObject } from "@ember/reactive/collections";
-import { render, settled, waitUntil } from "@ember/test-helpers";
+import { click, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminDashboardPage from "discourse/admin/components/admin-dashboard-page";
@@ -7,24 +7,29 @@ import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import PreloadStore from "discourse/lib/preload-store";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
+
+let renderedPage;
+
+class Page extends AdminDashboardPage {
+  constructor() {
+    super(...arguments);
+    renderedPage = this;
+  }
+}
 
 // The page's data without its sections, which load themselves once in view.
-async function renderPage() {
-  let page;
-  class Page extends AdminDashboardPage {
-    constructor() {
-      super(...arguments);
-      page = this;
-    }
+class PageWithoutSections extends Page {
+  <template></template>
+}
 
-    <template></template>
-  }
+async function renderPage(PageComponent = PageWithoutSections) {
   const params = trackedObject({});
   const update = (changes) => Object.assign(params, changes);
 
   await render(
     <template>
-      <Page
+      <PageComponent
         @endDate={{params.end_date}}
         @onChangeQueryParams={{update}}
         @range={{params.range}}
@@ -32,7 +37,7 @@ async function renderPage() {
       />
     </template>
   );
-  return page;
+  return renderedPage;
 }
 
 module("Integration | Component | AdminDashboardPage", function (hooks) {
@@ -183,6 +188,46 @@ module("Integration | Component | AdminDashboardPage", function (hooks) {
       fetchSection.firstCall.args[1].startDate,
       page.loadedSections.startDate,
       "loads the newly visible section for the latest range"
+    );
+  });
+
+  // parity: dashboard.sections.retry.filter
+  test("retrying a failed date refresh preserves the local category filter", async function (assert) {
+    pretender.get("/admin/dashboard.json", () =>
+      response({ sections: [{ id: "engagement" }], problems: [] })
+    );
+    const engagement = (categoryIds) => ({
+      data: { kpis: [], activity_by_category: { category_ids: categoryIds } },
+    });
+    const replies = [
+      response(engagement([3])),
+      response(429, {}),
+      response(engagement([])),
+    ];
+    pretender.get("/admin/dashboard/sections/engagement.json", () =>
+      replies.shift()
+    );
+    pretender.get("/admin/reports/activity_by_category.json", () =>
+      response({ report: { data: [] } })
+    );
+    const page = await renderPage(Page);
+    await page.loadSection("engagement");
+    await waitUntil(() => page.loadedSections.sections[0].loaded);
+
+    page.setPeriod("last_7_days");
+    await page.loadSection("engagement");
+    await waitUntil(() => page.loadedSections.sections[0].error);
+    await settled();
+
+    assert.dom(".db-activity").isNotVisible("stale data is hidden");
+
+    await click(".db-skeleton [role=alert] button");
+
+    assert.dom(".db-activity").isVisible("the section recovers");
+    assert.strictEqual(
+      selectKit(".db-activity .multiple-categories-selector").header().value(),
+      "3",
+      "the selected category survives the refresh"
     );
   });
 });

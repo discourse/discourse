@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetPostRevision < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_post_revision"
 
         def self.signature

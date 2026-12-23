@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetReviewQueueCount < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_review_queue_count"
 
         def self.signature

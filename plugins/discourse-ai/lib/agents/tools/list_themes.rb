@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListThemes < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_themes"
 
         def self.signature

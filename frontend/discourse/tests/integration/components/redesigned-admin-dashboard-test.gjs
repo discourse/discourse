@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import RedesignedAdminDashboard from "discourse/admin/components/redesigned-admin-dashboard";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -20,6 +20,54 @@ module("Integration | Component | RedesignedAdminDashboard", function (hooks) {
       .dom(".db-main [role='status'] .spinner")
       .exists("the dashboard indicates loading");
     assert.dom(".db-skeleton").doesNotExist("no section order is assumed");
+  });
+
+  // parity: dashboard.sections.retry.independent
+  test("failed sections keep their placeholders and retry independently", async function (assert) {
+    const ids = [
+      "highlights",
+      "traffic",
+      "engagement",
+      "reports",
+      "search",
+      "system",
+      "custom",
+    ];
+    const loadedSections = {
+      sections: ids.map((id) => ({ id, error: true })),
+      configuration: { sections: ids.map((id) => ({ id, visible: true })) },
+    };
+    const noop = () => {};
+    const retried = [];
+    const retry = (id) => retried.push(id);
+    await render(
+      <template>
+        <RedesignedAdminDashboard
+          @loadedSections={{loadedSections}}
+          @loadSection={{noop}}
+          @onIgnoreProblem={{noop}}
+          @onRefreshProblems={{noop}}
+          @problems={{array}}
+          @refreshSection={{retry}}
+          @reorderSections={{noop}}
+          @requestedPeriod="last_7_days"
+          @setCustomDateRange={{noop}}
+          @setPeriod={{noop}}
+          @toggleSection={{noop}}
+        />
+      </template>
+    );
+    assert
+      .dom(".db-skeleton.--error [role=alert] button")
+      .exists({ count: ids.length }, "each section offers a retry");
+    assert
+      .dom(".db-skeleton.--animation")
+      .doesNotExist("failed sections stop animating");
+    assert
+      .dom(".db-skeleton[role=status]")
+      .doesNotExist("failed sections are not announced as loading");
+    await click('[data-section-id="traffic"] [role=alert] button');
+    assert.deepEqual(retried, ["traffic"], "only the selected section retries");
   });
 
   // parity: dashboard.sections.refresh

@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListTagGroups < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_tag_groups"
 
         def self.signature
