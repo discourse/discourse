@@ -69,4 +69,15 @@ RSpec.describe JsonApiKit::Endpoint::Path do
       expect(resolved_path).not_to be_constrained(:relationship)
     end
   end
+
+  describe "#template" do
+    subject(:endpoint_path) { described_class.new("/api/topics/:id/relationships/:relationship") }
+
+    it "yields each parameter symbol and substitutes the returned text", :aggregate_failures do
+      expect(endpoint_path.template { "{#{it}}" }).to eq(
+        "/api/topics/{id}/relationships/{relationship}",
+      )
+      expect(endpoint_path.template { "{}" }).to eq("/api/topics/{}/relationships/{}")
+    end
+  end
 end

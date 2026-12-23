@@ -3,6 +3,8 @@
 module JsonApiKit
   class Operation
     class Create < Resource
+      def success_statuses = %w[201]
+
       def body = Request::Body
 
       private
