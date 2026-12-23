@@ -53,7 +53,7 @@ acceptance("Solved Removal Confirmation", function (needs) {
         color: "0088CC",
         text_color: "FFFFFF",
         permission: 1,
-        custom_fields: { enable_accepted_answers: "true" },
+        enable_accepted_answers: true,
       },
       {
         id: 200,
@@ -62,7 +62,7 @@ acceptance("Solved Removal Confirmation", function (needs) {
         color: "FF0000",
         text_color: "FFFFFF",
         permission: 1,
-        custom_fields: {},
+        enable_accepted_answers: false,
       },
       {
         id: 300,
@@ -71,7 +71,7 @@ acceptance("Solved Removal Confirmation", function (needs) {
         color: "00FF00",
         text_color: "FFFFFF",
         permission: 1,
-        custom_fields: { enable_accepted_answers: "true" },
+        enable_accepted_answers: true,
       },
     ],
   });

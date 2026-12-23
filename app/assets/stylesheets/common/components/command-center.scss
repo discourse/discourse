@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .d-modal.command-center-modal {
   --modal-max-width: 640px;
   overflow: hidden;
@@ -6,6 +8,12 @@
   .d-modal__container {
     padding: 0;
     overflow: hidden;
+  }
+
+  &.--quick-palette .d-modal__container {
+    @include viewport.until(sm) {
+      margin-top: 0;
+    }
   }
 
   .d-modal__body {
@@ -24,6 +32,9 @@
   min-height: 0;
 
   &__input-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     flex-shrink: 0;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--content-border-color);
@@ -33,6 +44,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    flex: 1 1 auto;
+    min-width: 0;
     width: 100%;
     min-height: 2.625rem;
     box-sizing: border-box;
@@ -81,6 +94,15 @@
     color: var(--primary-medium);
   }
 
+  &__close {
+    flex-shrink: 0;
+    color: var(--primary-high);
+
+    @include viewport.from(sm) {
+      display: none;
+    }
+  }
+
   &__input[type="text"] {
     flex: 1 1 6rem;
     min-width: 6rem;
@@ -112,6 +134,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-block: var(--space-2);
+
+    @include viewport.until(sm) {
+      max-height: none;
+    }
   }
 
   &__group {

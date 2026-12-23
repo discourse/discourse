@@ -15,7 +15,7 @@ Live is a Discourse plugin that adds Discord-style voice and video rooms powered
 - **Noise suppression** — optional DTLN-based background noise filtering via WebAssembly. See [Noise Suppression](#noise-suppression).
 - **Live subtitles** — optional viewer-side captions powered by NVIDIA Parakeet speech recognition running locally via WebGPU. See [Live Subtitles](#live-subtitles).
 - **Stage mode** — audio-stage rooms where moderators and speakers appear on stage while up to 200 listeners join the audience. Listeners can raise their hand to queue for the stage, moderators can approve (as session-only speakers), invite listeners to speak, pause requests, dismiss with a cooldown, or mute speakers for everyone, and speakers can step back to the audience anytime. See [Stage rooms](docs/stage-rooms.md).
-- **Video and screen sharing** — optional, off by default. Each room gets a full page at `/live/r/<slug>` with a tile grid; camera and screen share toggle without renegotiation, and senders only encode toward peers who are actually watching the page. Rooms can opt out individually. See [Video](#video).
+- **Video and screen sharing** — enabled by default for logged-in users. Each room gets a full page at `/live/r/<slug>` with a tile grid; camera and screen share toggle without renegotiation, and senders only encode toward peers who are actually watching the page. Rooms can opt out individually. See [Video](#video).
 - **Video settings with background blur** — a per-room video settings modal with a live preview, camera device picker, and MediaPipe-powered background blur with an adjustable strength slider. See [Background Blur](#background-blur).
 - **User-to-user file transfers** — optional mesh-room transfers with a configurable per-file maximum (100 MiB by default), with explicit acceptance, progress/cancel controls, and attachment-only saving. Disabled by default; files are not uploaded to Discourse or scanned for viruses. See [File transfers](docs/file-transfers.md).
 - **Pure browser WebRTC** — signaling through Discourse + MessageBus; media stays peer-to-peer, no SFU/MCU required.
@@ -36,12 +36,16 @@ The plugin seeds a default "Watercooler" room on first enable.
 | `live_enabled`                    | Master switch.                                                                       |
 | `live_allowed_groups`             | Groups that can access live rooms (default: everyone).                              |
 | `live_create_room_allowed_groups` | Groups that can create new rooms (default: admins, moderators, TL2).                 |
+| `live_direct_calls_allowed_groups` | Groups that can start direct calls (default: staff).                                 |
 | `live_max_rooms_per_user`         | Max rooms per creator (default 5).                                                   |
 | `live_participant_ttl_seconds`    | Redis presence TTL in seconds (default 30). Client heartbeat refreshes every 10s.    |
-| `live_video_allowed_groups`       | Groups that can share their camera. Empty turns cameras off site-wide.               |
-| `live_screen_share_allowed_groups` | Groups that can share their screen. Empty turns screen sharing off site-wide.       |
+| `live_video_allowed_groups`       | Groups that can share their camera (default: logged-in users). Empty turns cameras off site-wide. |
+| `live_screen_share_allowed_groups` | Groups that can share their screen (default: logged-in users). Empty turns screen sharing off site-wide. |
+| `live_local_recording_allowed_groups` | Groups that can record calls locally in the browser (default: logged-in users). Empty turns local recording off. |
 | `live_video_max_publishers`       | Max simultaneous video/screen publishers per room (default 8).                       |
 | `live_video_background_blur_enabled` | Allow users to blur their camera background (default on; requires video).        |
+| `live_subtitles_enabled`          | Allow viewers to turn on local live subtitles (default on; requires WebGPU).         |
+| `live_stt_model_base_url`         | Optional base URL for a self-hosted mirror of the subtitles models (default: HuggingFace). |
 | `live_stun_servers`               | STUN server addresses (pipe-separated).                                              |
 | `live_turn_servers`               | TURN server addresses for NAT traversal.                                             |
 | `live_livekit_url`                | WebSocket URL of a self-hosted LiveKit server (empty = mesh only).                   |

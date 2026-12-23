@@ -6,8 +6,11 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import moment from "moment";
+import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
+import DashboardFilterRequest, {
+  sameCategories,
+} from "discourse/admin/lib/dashboard-filter-request";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import { number } from "discourse/lib/formatter";
 import Category from "discourse/models/category";
 import MultipleCategoriesSelector from "discourse/select-kit/components/multiple-categories-selector";
@@ -38,11 +41,10 @@ export default class ActivityByCategory extends Component {
 
   @tracked selectedCategories = [];
 
-  /** @type {{ rows: CategoryActivityRow[], total: number } | null} */
-  @tracked overrideActivity = null;
-  @tracked loading = false;
   @tracked sortBy = "share";
   @tracked sortDir = "desc";
+
+  filterRequest = new DashboardFilterRequest();
 
   constructor() {
     super(...arguments);
@@ -56,12 +58,15 @@ export default class ActivityByCategory extends Component {
       .filter(Boolean);
   }
 
-  get activity() {
-    return this.overrideActivity ?? this.args.activity;
+  /** @returns {CategoryActivityRow[]} */
+  get activityRows() {
+    return this.filterRequest.response
+      ? (this.filterRequest.response.report?.data ?? [])
+      : (this.args.activity?.rows ?? []);
   }
 
   get rows() {
-    const rows = this.activity?.rows ?? [];
+    const rows = this.activityRows;
     const decorated = rows.map((row) => {
       const category = Category.findById(row.category_id);
       const categorySlug = category
@@ -93,7 +98,7 @@ export default class ActivityByCategory extends Component {
   }
 
   get hasData() {
-    return (this.activity?.rows ?? []).length > 0;
+    return this.activityRows.length > 0;
   }
 
   @action
@@ -105,8 +110,10 @@ export default class ActivityByCategory extends Component {
 
   @action
   onPeriodChange() {
-    if (this.selectedCategories.length === 0) {
-      this.overrideActivity = null;
+    if (
+      sameCategories(this.selectedCategories, this.args.activity?.category_ids)
+    ) {
+      this.filterRequest.reset();
     } else {
       this.refetch();
     }
@@ -122,9 +129,8 @@ export default class ActivityByCategory extends Component {
     }
   }
 
-  async refetch() {
-    this.loading = true;
-
+  @action
+  refetch() {
     const data = {
       start_date: this.args.startDate?.toISOString().slice(0, 10),
       end_date: this.args.endDate?.toISOString().slice(0, 10),
@@ -134,20 +140,10 @@ export default class ActivityByCategory extends Component {
       data.filters = { category_ids: ids.join(",") };
     }
 
-    try {
-      const response = await ajax("/admin/reports/activity_by_category.json", {
-        data,
-      });
-      const report = response?.report;
-      this.overrideActivity = {
-        rows: report?.data ?? [],
-        total: report?.total ?? 0,
-      };
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.loading = false;
-    }
+    return this.filterRequest.load(
+      "/admin/reports/activity_by_category.json",
+      data
+    );
   }
 
   #safeHex(color) {
@@ -226,7 +222,15 @@ export default class ActivityByCategory extends Component {
         />
       </div>
 
-      {{#if this.hasData}}
+      {{#if this.filterRequest.rateLimited}}
+        <DashboardSkeleton
+          @loading={{this.filterRequest.loading}}
+          @retry={{this.refetch}}
+          @title={{i18n
+            "admin.dashboard.sections.engagement.activity_by_category.title"
+          }}
+        />
+      {{else if this.hasData}}
         <div class="db-activity__table-scroll-container">
           <table class="db-activity-table">
             <thead>

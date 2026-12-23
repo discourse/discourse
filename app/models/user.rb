@@ -800,7 +800,8 @@ class User < ActiveRecord::Base
     notification_feed.counts.unseen_of_type(Notification.types[:private_message])
   end
 
-  MAX_UNREAD_NOTIFICATIONS = 99
+  # One more than the 99 we display, so that clients know when to show "99+"
+  MAX_UNREAD_NOTIFICATIONS = 100
 
   def self.max_unread_notifications
     @max_unread_notifications ||= MAX_UNREAD_NOTIFICATIONS
@@ -1034,6 +1035,15 @@ class User < ActiveRecord::Base
 
   def seen_before?
     last_seen_at.present?
+  end
+
+  def unverified_registration?
+    !active? && !seen_before? && !email_tokens.where(confirmed: true).exists? &&
+      single_sign_on_record&.external_email.blank?
+  end
+
+  def unverified_registration_password?
+    unverified_registration? && user_password.present?
   end
 
   def seen_since?(datetime)
@@ -1499,9 +1509,18 @@ class User < ActiveRecord::Base
       single_sign_on_record&.external_email&.downcase == email
   end
 
-  def activate(activation_email = email)
+  def activate(
+    activation_email = email,
+    invalidate_unverified_password: false,
+    preserve_associated_account_id: nil
+  )
     email_token = email_tokens.create!(email: activation_email, scope: EmailToken.scopes[:signup])
-    EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
+    EmailToken.confirm(
+      email_token.token,
+      scope: EmailToken.scopes[:signup],
+      invalidate_unverified_password:,
+      preserve_associated_account_id:,
+    )
     reload
   end
 

@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListBookmarks < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_bookmark_list"
 
         def self.signature
@@ -15,24 +17,11 @@ module DiscourseAi
           }
         end
 
-        # bookmarks are personal, so other readers of the conversation must not see them
-        def self.available_for_context?(context)
-          McpAppSetup.private_conversation?(context)
-        end
-
         def invoke
-          if !self.class.available_for_context?(context)
-            return(
-              error_response(
-                I18n.t("discourse_ai.ai_bot.list_bookmarks.errors.private_conversation_required"),
-              )
-            )
-          end
-
           # private message reads need their own decision
           mcp_operation.list!(
             mcp_arguments,
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             private_messages: false,
           )
         rescue DiscourseMcp::ToolError => e

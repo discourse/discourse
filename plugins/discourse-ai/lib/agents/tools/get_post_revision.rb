@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetPostRevision < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_post_revision"
 
         def self.signature
@@ -16,7 +18,7 @@ module DiscourseAi
         end
 
         def self.available_for_context?(context)
-          !!context&.user && Guardian.new(context.user).can_see_review_queue?
+          !!context&.user&.guardian&.can_see_review_queue?
         end
 
         def invoke
@@ -25,7 +27,7 @@ module DiscourseAi
           # private message reads need their own decision, so the agent leaves them out
           mcp_operation.read!(
             arguments.fetch("post_id"),
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             private_messages: false,
             revision: arguments["revision"],
           )
