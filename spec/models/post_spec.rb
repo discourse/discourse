@@ -1035,6 +1035,14 @@ RSpec.describe Post do
       expect(topic.posts.reload).to be_empty
     end
 
+    it "rejects moving a whisper reply to the start of another topic when validations are skipped" do
+      whisper = Fabricate(:whisper)
+      whisper.assign_attributes(topic:, post_number: 1)
+
+      expect(whisper.save(validate: false)).to eq(false)
+      expect(topic.posts.reload).to be_empty
+    end
+
     it "keeps an existing whispered first post editable" do
       post = Fabricate(:post, topic:)
       post.update_column(:post_type, Post.types[:whisper])

@@ -4096,7 +4096,6 @@ RSpec.describe Search do
   end
 
   describe "whisper search" do
-    fab!(:topic2, :topic)
     fab!(:user)
     fab!(:whisperer, :user)
     fab!(:whisperers_group, :group)

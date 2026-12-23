@@ -77,7 +77,11 @@ class Post < ActiveRecord::Base
 
   before_save :ensure_edit_reason_length
   before_create :enforce_interactive_bot_post_limits
-  before_update :ensure_first_post_is_not_whisper, if: :will_save_change_to_post_type?
+  before_update :ensure_first_post_is_not_whisper,
+                if: -> do
+                  will_save_change_to_post_type? || will_save_change_to_post_number? ||
+                    will_save_change_to_topic_id?
+                end
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
