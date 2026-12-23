@@ -220,7 +220,7 @@
       }
 
       dt {
-        color: var(--secondary-medium);
+        color: var(--token-color-text-subtle);
         margin-right: 5px;
         display: inline-block;
       }
@@ -415,8 +415,8 @@
   }
 
   .staff-counters {
-    background: var(--primary);
-    color: var(--secondary);
+    background: var(--primary-very-low);
+    color: var(--primary);
     display: flex;
     flex-wrap: wrap;
     padding: var(--space-2);
@@ -429,7 +429,7 @@
       align-items: baseline;
       flex: 0 1 auto;
       margin: 0;
-      color: var(--secondary);
+      color: inherit;
 
       span {
         display: inline-block;
@@ -448,27 +448,23 @@
   }
 
   .helpful-flags {
-    background-color: var(--success);
+    background-color: var(--success-low);
   }
 
-  .flags {
-    background-color: #e49735;
+  .flags,
+  .flagged-posts {
+    background-color: color-mix(
+      in srgb,
+      var(--highlight) 25%,
+      var(--secondary)
+    );
   }
 
-  .warnings-received {
-    background-color: var(--danger);
-  }
-
-  .deleted-posts {
-    background-color: var(--danger);
-  }
-
-  .silencings {
-    background-color: var(--danger);
-  }
-
+  .warnings-received,
+  .deleted-posts,
+  .silencings,
   .suspensions {
-    background-color: var(--danger);
+    background-color: var(--danger-low);
   }
 
   .user-field {

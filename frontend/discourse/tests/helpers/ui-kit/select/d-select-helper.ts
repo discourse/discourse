@@ -351,6 +351,21 @@ class DSelect {
   }
 
   /**
+   * Waits until the list has closed. A close removes the list only after the trigger's collapsed
+   * state has been painted, so a check right after the key that closes it still finds it open.
+   * Settling waits for the close too; use this where settling would also wait for something
+   * else, such as a held load. A list never closes, so it returns at once.
+   */
+  async waitForClose(): Promise<void> {
+    if (this.#dom.isList) {
+      return;
+    }
+    await waitUntil(() => !this.#dom.panel, {
+      timeoutMessage: `DSelect ${this.#dom.description}: the list did not close`,
+    });
+  }
+
+  /**
    * Waits for the placeholder rows that stand in for the results while they load. Settling waits
    * for the load itself, so start the load without awaiting it.
    */

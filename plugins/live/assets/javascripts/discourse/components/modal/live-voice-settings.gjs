@@ -3,14 +3,10 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import DMenu from "discourse/float-kit/components/d-menu";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { NOISE_SUPPRESSION_MODES } from "../../lib/live/audio-processing.js";
 import { rmsToPercent, sampleRms } from "../../lib/live/input-gate.js";
@@ -26,11 +22,6 @@ import {
   engineForMode,
   noiseSuppressionModeLabel,
 } from "../../lib/live/ns-engines.js";
-import {
-  STT_MODELS,
-  sttModelLabel,
-  sttModelLanguages,
-} from "../../lib/live/stt-models.js";
 
 const METER_INTERVAL_MS = 50;
 
@@ -99,19 +90,6 @@ export default class LiveVoiceSettingsModal extends Component {
     }));
   }
 
-  get sttModelOptions() {
-    return Object.keys(STT_MODELS).map((model) => ({
-      id: model,
-      name: sttModelLabel(model),
-      languages: sttModelLanguages(model),
-      selected: model === this.liveWebrtc.sttModel,
-    }));
-  }
-
-  get sttModelName() {
-    return sttModelLabel(this.liveWebrtc.sttModel);
-  }
-
   get qualityOptions() {
     return this.liveWebrtc.allowedVoiceQualityTiers().map((tier) => ({
       id: tier,
@@ -133,10 +111,6 @@ export default class LiveVoiceSettingsModal extends Component {
 
   get thresholdMarkerStyle() {
     return trustHTML(`left: ${this.gateThreshold}%`);
-  }
-
-  get subtitlesAvailable() {
-    return this.liveWebrtc.subtitlesAvailable;
   }
 
   async startPreview() {
@@ -244,17 +218,6 @@ export default class LiveVoiceSettingsModal extends Component {
     );
     // Processing changes swap the capture out from under the level meter.
     await this.startPreview();
-  }
-
-  @action
-  toggleSubtitles() {
-    this.liveWebrtc.toggleSubtitles();
-  }
-
-  @action
-  async chooseSttModel(model, closeMenu) {
-    await closeMenu({ focusTrigger: true });
-    this.liveWebrtc.setSttModel(model);
   }
 
   @action
@@ -467,66 +430,6 @@ export default class LiveVoiceSettingsModal extends Component {
               {{i18n "live.voice_settings.auto_gain_control_hint"}}
             </p>
           </div>
-
-          {{#if this.subtitlesAvailable}}
-            <div class="live-voice-settings__field">
-              <DToggleSwitch
-                class="live-voice-settings__subtitles-toggle"
-                @label="live.voice_settings.subtitles"
-                @state={{this.liveWebrtc.subtitlesEnabled}}
-                {{on "click" this.toggleSubtitles}}
-              />
-              <p class="live-voice-settings__hint">
-                {{i18n "live.voice_settings.subtitles_hint"}}
-              </p>
-            </div>
-
-            <div class="live-voice-settings__field">
-              <label class="live-voice-settings__label">
-                {{i18n "live.voice_settings.subtitles_model"}}
-              </label>
-              <DMenu
-                @identifier="live-stt-model"
-                @matchTriggerWidth={{true}}
-                @placement="bottom-start"
-                @triggerClass="btn-default live-voice-settings__subtitles-model-select"
-              >
-                <:trigger>
-                  <span class="live-voice-settings__subtitles-model-name">
-                    {{this.sttModelName}}
-                  </span>
-                  {{dIcon "angle-down"}}
-                </:trigger>
-                <:content as |menu|>
-                  <DDropdownMenu as |dropdown|>
-                    {{#each this.sttModelOptions as |model|}}
-                      <dropdown.item>
-                        <DButton
-                          aria-current={{if model.selected "true"}}
-                          class={{dConcatClass
-                            "live-stt-model-option --with-description"
-                            (if model.selected "--selected")
-                          }}
-                          data-model={{model.id}}
-                          @action={{fn this.chooseSttModel model.id menu.close}}
-                        >
-                          <span class="live-stt-model-option__name">
-                            {{model.name}}
-                          </span>
-                          <span class="live-stt-model-option__languages">
-                            {{model.languages}}
-                          </span>
-                        </DButton>
-                      </dropdown.item>
-                    {{/each}}
-                  </DDropdownMenu>
-                </:content>
-              </DMenu>
-              <p class="live-voice-settings__hint">
-                {{i18n "live.voice_settings.subtitles_model_hint"}}
-              </p>
-            </div>
-          {{/if}}
 
           {{#if this.showQuality}}
             <div class="live-voice-settings__field">

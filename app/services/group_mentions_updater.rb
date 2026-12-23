@@ -9,7 +9,11 @@ class GroupMentionsUpdater
       )
       .find_in_batches do |posts|
         posts.each do |post|
-          post.raw.gsub!(/(^|\s)(@#{previous_name})(\s|$)/, "\\1@#{current_name}\\3")
+          post
+            .raw
+            .gsub!(/(^|\s)(@#{previous_name})(\s|$)/) do
+              "#{Regexp.last_match(1)}@#{current_name}#{Regexp.last_match(3)}"
+            end
           post.save!(validate: false)
           post.sync_first_post_caches
         end

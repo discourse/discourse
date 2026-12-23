@@ -271,6 +271,11 @@ class ReviewableQueuedPost < Reviewable
     super.tap { update_column(:target_created_by_id, nil) }
   end
 
+  def visible_tag_names(guardian)
+    names = current_payload_tag_names
+    names - DiscourseTagging.invisible_tag_names(names, guardian)
+  end
+
   protected
 
   def apply_field_updates(params, performed_by)
@@ -310,17 +315,33 @@ class ReviewableQueuedPost < Reviewable
   private
 
   def current_payload_tag_names
-    raw = payload["tags"]
+    raw = payload&.[]("tags")
     return [] if !raw.is_a?(Array)
 
-    names =
-      raw
-        .filter_map { |t| t.is_a?(Hash) ? (t["name"] || t[:name]) : t }
-        .grep(String)
-        .reject(&:blank?)
+    ids = []
+    names = []
+    raw.each do |entry|
+      if entry.is_a?(Hash)
+        name = entry["name"] || entry[:name]
+        if name.is_a?(String) && name.present?
+          names << name
+        elsif (id = entry["id"].presence || entry[:id].presence).is_a?(Integer) ||
+              (id.is_a?(String) && id.match?(/\A[1-9]\d*\z/))
+          ids << id.to_i
+        end
+      elsif entry.is_a?(String) && entry.present?
+        names << entry
+      end
+    end
+
+    if ids.present?
+      names.concat(
+        Tag.where(id: ids).includes(:target_tag).map { |tag| tag.target_tag&.name || tag.name },
+      )
+    end
     return [] if names.empty?
 
-    existing = Tag.where_name(names).includes(:target_tag).index_by { |t| t.name.downcase }
+    existing = Tag.where_name(names).includes(:target_tag).index_by { |tag| tag.name.downcase }
     names
       .map do |name|
         tag = existing[name.downcase]
