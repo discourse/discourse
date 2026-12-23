@@ -3,7 +3,7 @@ import Service, { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { allToggleSettings } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import { humanizeList } from "discourse/lib/text";
 import { i18n } from "discourse-i18n";
 
@@ -14,6 +14,7 @@ import { i18n } from "discourse-i18n";
 export default class AdminFeatureToggles extends Service {
   @service dialog;
   @service session;
+  @service toasts;
 
   @tracked values = {};
   @tracked needsSetupReasons = {};
@@ -22,8 +23,12 @@ export default class AdminFeatureToggles extends Service {
   dependents = {};
 
   #loading;
+  #failed = false;
 
+  // The page's own content may fail for the same reason and say so in place,
+  // so a failure here doesn't cover it with a dialog.
   load() {
+    this.#failed = false;
     this.#loading ??= ajax("/admin/config/site_settings.json", {
       data: { filter_names: allToggleSettings() },
     })
@@ -45,9 +50,17 @@ export default class AdminFeatureToggles extends Service {
       })
       .catch((error) => {
         this.#loading = null;
-        popupAjaxError(error);
+        this.#failed = true;
+        this.toasts.error({ data: { message: extractError(error) } });
       });
     return this.#loading;
+  }
+
+  // For a page that tries again: its switch may have failed with it.
+  retry() {
+    if (this.#failed) {
+      return this.load();
+    }
   }
 
   // Saving settings can give a switch that needs setup what it was missing

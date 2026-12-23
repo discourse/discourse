@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -56,6 +57,31 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
 
     stubSiteSettings([boolSetting("chat_enabled", true)]);
     await render(page);
+    assert.dom(".admin-feature-toggle").exists();
+  });
+
+  test("comes back when the page it is on tries again", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () => response(500, {}));
+    let fails = true;
+    const load = async () => {
+      if (fails) {
+        throw new Error("Not now");
+      }
+    };
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+        <AdminLoadedContent @load={{load}} />
+      </template>
+    );
+    assert.dom(".admin-load-error").exists();
+    assert.dom(".dialog-body").doesNotExist("nothing covers the page");
+
+    fails = false;
+    stubSiteSettings([boolSetting("chat_enabled", true)]);
+    await click(".admin-load-error .btn-primary");
+
     assert.dom(".admin-feature-toggle").exists();
   });
 

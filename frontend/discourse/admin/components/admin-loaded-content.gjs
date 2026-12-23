@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
@@ -17,6 +18,8 @@ import { i18n } from "discourse-i18n";
  * The block is given `reload`, for changes the page makes.
  */
 export default class AdminLoadedContent extends Component {
+  @service adminFeatureToggles;
+
   @tracked error = null;
 
   constructor() {
@@ -46,13 +49,19 @@ export default class AdminLoadedContent extends Component {
     }
   }
 
+  @action
+  retry() {
+    this.adminFeatureToggles.retry();
+    return this.load();
+  }
+
   <template>
     {{#if this.error}}
       <DEmptyState
         class="admin-load-error"
         role="alert"
         @body={{this.error}}
-        @ctaAction={{this.load}}
+        @ctaAction={{this.retry}}
         @ctaLabel={{i18n "admin.new_navigation.load_error.retry"}}
         @icon="triangle-exclamation"
         @identifier="admin-load-error"
