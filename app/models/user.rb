@@ -800,7 +800,8 @@ class User < ActiveRecord::Base
     notification_feed.counts.unseen_of_type(Notification.types[:private_message])
   end
 
-  MAX_UNREAD_NOTIFICATIONS = 99
+  # One more than the 99 we display, so that clients know when to show "99+"
+  MAX_UNREAD_NOTIFICATIONS = 100
 
   def self.max_unread_notifications
     @max_unread_notifications ||= MAX_UNREAD_NOTIFICATIONS
@@ -823,12 +824,8 @@ class User < ActiveRecord::Base
   end
 
   def bump_last_seen_notification!
-    newest_id =
-      notification_feed
-        .notifications
-        .where("notifications.id > ?", seen_notification_id.to_i)
-        .maximum(:id)
-    return false if !newest_id
+    newest_id = notification_feed.counts.newest_id
+    return false if !newest_id || newest_id <= seen_notification_id.to_i
 
     self
       .class

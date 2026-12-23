@@ -1,13 +1,14 @@
 # frozen_string_literal: true
 
 class Notification::Feed
-  MAX_COUNTED = 100
+  MAX_COUNTED_PER_TYPE = 100
+  CHECK_BATCH_SIZE = 100
   OPTIMIZATION_FENCE = 0
   MAX_ID_DIGITS = 18
   READ_STATES = { read: true, unread: false }.freeze
 
   Page = Data.define(:notifications, :cursor)
-  CountedRow = Data.define(:notification_type, :high_priority, :unseen, :count)
+  CountedRow = Data.define(:notification_type, :high_priority, :unseen, :count, :newest_id)
 
   def self.data_id(key)
     "substring(notifications.data::jsonb->>'#{key}' FROM '^[0-9]{1,#{MAX_ID_DIGITS}}$')::bigint"
@@ -20,6 +21,10 @@ class Notification::Feed
   class Counts
     def initialize(rows)
       @rows = rows
+    end
+
+    def newest_id
+      @rows.map(&:newest_id).max
     end
 
     def grouped
@@ -111,30 +116,32 @@ class Notification::Feed
     SQL
   end
 
+  # Picking the notifications before checking them, a few at a time, keeps the
+  # estimated cost low. In a single query it gets so high that Postgres JIT compiles
+  # the query, which can take seconds when running it takes milliseconds.
   def counted_rows
-    [true, false].flat_map { |high_priority| newest_unread(high_priority:) }
-      .tally
-      .map do |(type, high_priority, unseen), count|
-        CountedRow.new(type, high_priority, unseen, count)
+    newest_unread_ids
+      .each_slice(CHECK_BATCH_SIZE)
+      .flat_map do |ids|
+        notifications.where(id: ids).pluck(:notification_type, :high_priority, :id)
       end
+      .group_by { |type, priority, id| [type, priority, id > @user.seen_notification_id.to_i] }
+      .map { |key, rows| CountedRow.new(*key, rows.size, rows.map(&:last).max) }
   end
 
-  # Picking the notifications before checking them keeps the estimated cost low.
-  # In a single query it gets so high that Postgres JIT compiles the query, which
-  # can take seconds when running it takes milliseconds.
-  def newest_unread(high_priority:)
-    ids =
-      Notification
-        .where(user_id: @user.id, read: false, high_priority:)
+  def newest_unread_ids
+    unread = Notification.where(user_id: @user.id, read: false)
+    newest_of_type =
+      unread
+        .where("notifications.notification_type = types.notification_type")
         .order(created_at: :desc)
-        .limit(MAX_COUNTED)
-        .pluck(:id)
-    return [] if ids.empty?
+        .limit(MAX_COUNTED_PER_TYPE)
 
-    notifications
-      .where(id: ids)
-      .pluck(:notification_type, :high_priority, :id)
-      .map { |type, priority, id| [type, priority, id > @user.seen_notification_id.to_i] }
+    DB.query_single(<<~SQL)
+      SELECT newest.id
+      FROM (#{unread.select(:notification_type).distinct.to_sql}) types
+      CROSS JOIN LATERAL (#{newest_of_type.select(:id).to_sql}) newest
+    SQL
   end
 
   def visible
