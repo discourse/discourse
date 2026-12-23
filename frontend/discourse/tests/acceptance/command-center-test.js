@@ -4,7 +4,7 @@ import {
   fillIn,
   find,
   findAll,
-  settled,
+  triggerEvent,
   triggerKeyEvent,
   visit,
 } from "@ember/test-helpers";
@@ -466,21 +466,8 @@ acceptance("Command Center - Enabled", function (needs) {
       .exists("opens topic notification level sub-menu");
 
     const input = find(".command-center__input");
-    input.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Escape",
-        isComposing: true,
-        bubbles: true,
-      })
-    );
-    input.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Escape",
-        keyCode: 229,
-        bubbles: true,
-      })
-    );
-    await settled();
+    await triggerEvent(input, "keydown", { key: "Escape", isComposing: true });
+    await triggerEvent(input, "keydown", { key: "Escape", keyCode: 229 });
     assert
       .dom(".command-center__scope-label")
       .exists("keeps active sub-menu open on Escape during IME composition");
@@ -493,14 +480,10 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom(".command-center__scope-label")
       .doesNotExist("returns from sub-menu to root palette on Escape");
 
-    find(".command-center__input").dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Escape",
-        isComposing: true,
-        bubbles: true,
-      })
-    );
-    await settled();
+    await triggerEvent(".command-center__input", "keydown", {
+      key: "Escape",
+      isComposing: true,
+    });
     assert
       .dom(".command-center-modal")
       .exists("keeps modal open on Escape during IME composition");

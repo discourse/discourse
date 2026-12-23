@@ -3,7 +3,6 @@ import {
   findAll,
   focus,
   render,
-  settled,
   triggerEvent,
   triggerKeyEvent,
 } from "@ember/test-helpers";
@@ -171,8 +170,7 @@ module("Integration | Component | AceEditor", function (hooks) {
     );
 
     innerHeightStub.value(expandedWindowHeight);
-    window.dispatchEvent(new Event("resize"));
-    await settled();
+    await triggerEvent(window, "resize");
 
     assert
       .dom(".ace-wrapper .grippie")

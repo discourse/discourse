@@ -528,8 +528,7 @@ module("Integration | ui-kit | DResizeSeparator", function (hooks) {
     // How large a box may grow is usually whatever is left of the window, and a
     // window change need not alter the box itself, so nothing else would notice.
     ceiling = 900;
-    window.dispatchEvent(new Event("resize"));
-    await settled();
+    await triggerEvent(window, "resize");
 
     assert.dom(".my-handle").hasAttribute("aria-valuemax", "900");
   });

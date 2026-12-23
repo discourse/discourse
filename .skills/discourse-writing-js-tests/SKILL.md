@@ -124,8 +124,11 @@ module("Integration | Component | BookmarkIcon", function (hooks) {
 - Prefer **`.gjs`** with inline `<template>` so you can import and invoke the real component.
 - Options: `setupRenderingTest(hooks, { anonymous: true })` for an anonymous user;
   `{ stubRouter: true }` to stub `service:router`.
-- Interact with `@ember/test-helpers`: `click`, `fillIn`, `triggerKeyEvent`, `settled`; query
-  the rendered DOM with `find` (first match) / `findAll` (all matches).
+- Interact with `@ember/test-helpers`: `click`, `fillIn`, `triggerKeyEvent`, `triggerEvent`,
+  `settled`; query the rendered DOM with `find` (first match) / `findAll` (all matches).
+- For other events use `await triggerEvent(target, "resize")`, which also takes `window` and
+  `document`, not `dispatchEvent(...)` and `await settled()`. Keep `dispatchEvent` for when a
+  test inspects the event, fires several in one tick, or can't wait for `settled()`.
 - Don't use `this.set(...)` / `this.setProperties(...)` on the test context. Before render,
   assign natively (`this.title = "a"`) or use a local constant.
 - To change an argument after render, hold it in a standalone `tracked()` (from

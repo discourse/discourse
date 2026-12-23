@@ -379,8 +379,7 @@ module("Integration | ui-kit | DResizeHandles", function (hooks) {
     // frozen at press-time would land the pointer in the wrong place for the
     // rest of the gesture.
     find(".box").style.marginLeft = "40px";
-    window.dispatchEvent(new Event("scroll"));
-    await settled();
+    await triggerEvent(window, "scroll");
 
     // Read rather than computed: the test container is scaled, so the viewport
     // delta is not the margin that produced it.

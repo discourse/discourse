@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
-import { click, render, settled } from "@ember/test-helpers";
+import { click, render, settled, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
@@ -592,8 +592,7 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
       delete document.fullscreenElement;
     }
 
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settled();
+    await triggerEvent(document, "fullscreenchange");
 
     assert
       .dom(".live-room-page")
