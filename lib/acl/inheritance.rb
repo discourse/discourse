@@ -50,6 +50,14 @@ module Acl
       assignments(user:, local_acl:)
     end
 
+    # Return the grants this user would have on a new child of each target. A new child
+    # has no ACL of its own, so only propagating and mandatory grants count.
+    #
+    # Assumes children use the same permission names as the target.
+    def new_child_permissions(user)
+      assignments(user:, new_child: true)
+    end
+
     # Build the editor rows with the grantee and the ancestor that granted access.
     # Pass a user to show what they inherit, including grants from their groups.
     def inherited_acl(guardian, user: nil)
@@ -121,7 +129,8 @@ module Acl
     # Build the shared lookup. Pass a draft local_acl to replace the saved local
     # grants for a preview. Mandatory grants still apply with an empty draft.
     # The editor uses inherited_only to get ancestor grants for display.
-    def assignments(user: nil, local_acl: nil, inherited_only: false)
+    # Use new_child to require propagation from the target's own grants too.
+    def assignments(user: nil, local_acl: nil, inherited_only: false, new_child: false)
       checked_targets = @targets.reselect(@model.arel_table[:id]).to_sql
       model_type = quote(@model.polymorphic_name)
       identity_map = (@model::ACL_PERMISSIONS.values - [Permissions::OWNER]).index_with(&:itself)
@@ -187,7 +196,7 @@ module Acl
           ) AS grantee
           LEFT JOIN LATERAL jsonb_each_text(ancestors.permission_map) AS mapped
             ON mapped.value = acl.permission
-          WHERE (ancestors.depth = 0 OR (acl.permission <> 'owner' AND EXISTS (
+          WHERE (#{"ancestors.depth = 0 OR " if !new_child}(acl.permission <> 'owner' AND EXISTS (
             SELECT 1
             FROM access_control_list_propagations AS propagation
             WHERE propagation.access_control_list_id = acl.id

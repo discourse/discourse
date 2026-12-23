@@ -290,6 +290,26 @@ RSpec.describe Category::CreateRestrictedChild do
         expect(result).to fail_a_policy(:can_manage_parent)
       end
 
+      it "creates when a closer grant does not propagate but the inherited one does" do
+        middle = Fabricate(:category, parent_category: parent)
+        grant(parent, manage)
+        grant(middle, manage, opt_in: false)
+        params[:parent_category_id] = middle.id
+
+        expect(guardian.can_create_private_subcategory?(middle)).to eq(true)
+        expect(result).to run_successfully
+      end
+
+      it "rolls back when the child would only inherit moderation" do
+        middle = Fabricate(:category, parent_category: parent)
+        grant(parent, Category::ACL_PERMISSIONS.moderate)
+        grant(middle, manage, opt_in: false)
+        params[:parent_category_id] = middle.id
+
+        expect(guardian.can_create_private_subcategory?(middle)).to eq(false)
+        expect(result).to fail_a_policy(:actor_can_oversee_child)
+      end
+
       it "denies a parent outside the granted subtree" do
         grant(parent, manage)
         params[:parent_category_id] = outside.id

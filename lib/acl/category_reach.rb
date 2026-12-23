@@ -33,6 +33,21 @@ module Acl
       ids_for([Category::ACL_PERMISSIONS.manage_private_spaces])
     end
 
+    # Managed categories where the user would also manage a new child.
+    def private_subcategory_parent_ids
+      @private_subcategory_parent_ids ||=
+        if manage_private_space_ids.empty?
+          []
+        else
+          Acl::Inheritance
+            .new(Category, targets: Category.where(id: manage_private_space_ids))
+            .new_child_permissions(@user)
+            .where(permission: Category::ACL_PERMISSIONS.manage_private_spaces)
+            .distinct
+            .pluck(:checked_target_id)
+        end
+    end
+
     private
 
     # Every grant lets the user visit its category, so the chain walk uses all

@@ -11,7 +11,7 @@ export default class CreatePrivateSubcategoryButton extends Component {
   get canCreateSubcategory() {
     const category = this.args.category;
     return (
-      category?.can_manage_private_space &&
+      category?.can_create_private_subcategory &&
       category.ancestors.length < this.siteSettings.max_category_nesting
     );
   }

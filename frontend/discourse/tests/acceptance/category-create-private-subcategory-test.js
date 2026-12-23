@@ -14,7 +14,10 @@ const BUTTON = ".create-private-subcategory";
 const MODAL = ".create-private-subcategory-modal";
 
 function allowCreation(canCreate = true) {
-  Category.findBySlugPath(["bug"]).set("can_manage_private_space", canCreate);
+  Category.findBySlugPath(["bug"]).set(
+    "can_create_private_subcategory",
+    canCreate
+  );
 }
 
 function stubShow(accessGroups, readRestricted = accessGroups.length > 0) {

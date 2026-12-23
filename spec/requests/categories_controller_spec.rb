@@ -2790,6 +2790,7 @@ RSpec.describe CategoriesController do
 
         category = response.parsed_body["category"]
         expect(category["can_manage_private_space"]).to eq(true)
+        expect(category["can_create_private_subcategory"]).to eq(true)
         expect(category["restricted_child_access_groups"].map { |g| g["id"] }).to contain_exactly(
           group.id,
           other_group.id,
@@ -2800,6 +2801,16 @@ RSpec.describe CategoriesController do
         get "/c/#{parent.id}/show.json"
         expect(response.parsed_body["category"]).not_to have_key("can_manage_private_space")
         expect(response.parsed_body["category"]).not_to have_key("restricted_child_access_groups")
+      end
+
+      it "keeps management but not the creation hint for a grant that does not propagate" do
+        grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces, opt_in: false)
+
+        get "/c/#{parent.id}/show.json"
+
+        category = response.parsed_body["category"]
+        expect(category["can_manage_private_space"]).to eq(true)
+        expect(category).not_to have_key("can_create_private_subcategory")
       end
 
       it "grants only the selected parent group at the parent's level" do

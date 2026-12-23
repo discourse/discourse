@@ -800,6 +800,14 @@ class Guardian
     category_acl_reach.manage_private_space_ids.include?(category.id)
   end
 
+  # Managing a category is not enough: a grant that doesn't propagate would leave
+  # the creator without access to the new child.
+  def can_create_private_subcategory?(category)
+    return false if category.blank? || !category_acl_moderation_allowed?
+
+    category_acl_reach.private_subcategory_parent_ids.include?(category.id)
+  end
+
   def category_private_space_manage_ids
     return [] if !category_acl_moderation_allowed?
 

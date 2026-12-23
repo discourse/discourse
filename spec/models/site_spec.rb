@@ -163,7 +163,7 @@ RSpec.describe Site do
       expect(site.categories.map { |c| c[:can_edit] }).to contain_exactly(true, true)
     end
 
-    describe "can_manage_private_space" do
+    describe "private space flags" do
       fab!(:manager, :user)
       fab!(:other_user, :user)
       fab!(:admin)
@@ -172,6 +172,10 @@ RSpec.describe Site do
 
       before do
         SiteSetting.enable_category_moderation_acl = true
+        grant(apply_to_children: false)
+      end
+
+      def grant(apply_to_children:)
         AccessControlList::Apply.call(
           guardian: admin.guardian,
           params: {
@@ -182,7 +186,7 @@ RSpec.describe Site do
                 type: :user,
                 id: manager.id,
                 permission: Category::ACL_PERMISSIONS.manage_private_spaces,
-                apply_to_children: false,
+                apply_to_children:,
               },
             ],
             source: "core",
@@ -191,9 +195,21 @@ RSpec.describe Site do
         )
       end
 
-      def flags_for(user)
+      def flags_for(user, flag = "can_manage_private_space")
         payload = Site.json_for(Guardian.new(user))
-        JSON.parse(payload)["categories"].to_h { |c| [c["id"], c["can_manage_private_space"]] }
+        JSON.parse(payload)["categories"].to_h { |c| [c["id"], c[flag]] }
+      end
+
+      it "only offers private subcategories when the grant propagates" do
+        expect(flags_for(manager)[managed.id]).to eq(true)
+        expect(flags_for(manager, "can_create_private_subcategory")[managed.id]).to be_nil
+
+        grant(apply_to_children: true)
+
+        expect(flags_for(manager, "can_create_private_subcategory")).to include(
+          managed.id => true,
+          unmanaged.id => nil,
+        )
       end
 
       it "is set per viewer without leaking through the shared cache" do

@@ -18,6 +18,7 @@ module(
           slug: `nesting-${id}`,
           parent_category_id: parentId,
           can_manage_private_space: true,
+          can_create_private_subcategory: true,
         });
 
       this.root = build(9001);
@@ -65,9 +66,9 @@ module(
       assert.dom(BUTTON).doesNotExist();
     });
 
-    test("stays hidden without the manage permission", async function (assert) {
+    test("stays hidden for a manager who could not manage the new child", async function (assert) {
       this.siteSettings.max_category_nesting = 3;
-      this.root.set("can_manage_private_space", false);
+      this.root.set("can_create_private_subcategory", false);
 
       const root = this.root;
       await render(

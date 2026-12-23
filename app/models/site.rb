@@ -224,8 +224,12 @@ class Site
             read_restricted: category[:read_restricted],
           )
 
-          if @guardian.can_manage_category_private_space?(Category.new(id: category[:id]))
+          category_stub = Category.new(id: category[:id])
+          if @guardian.can_manage_category_private_space?(category_stub)
             category[:can_manage_private_space] = true
+          end
+          if @guardian.can_create_private_subcategory?(category_stub)
+            category[:can_create_private_subcategory] = true
           end
 
           by_id[category[:id]] = category
