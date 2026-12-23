@@ -85,12 +85,51 @@ RSpec.describe Jobs::DeliverPushNotification do
       described_class.new.execute(args)
     end
 
-    it "keeps the remaining window so a later immediate push cannot overtake a longer delay" do
-      SiteSetting.push_notification_time_window_mins = 1
-      user.update!(last_seen_at: 55.seconds.ago)
+    context "when scheduling the wait" do
+      let(:last_seen_at) { Time.zone.now }
 
-      expect_enqueued_with(job: :deliver_push_notification, at: 5.seconds.from_now) do
+      before do
+        SiteSetting.push_notification_time_window_mins = 1
+        SiteSetting.active_user_rate_limit_secs = 60
+        user.update!(last_seen_at:)
+      end
+
+      def due_after(elapsed)
+        freeze_time(last_seen_at + elapsed)
         PostAlerter.push_notification(user, alert_payload)
+        job = described_class.jobs.last
+        (job["at"] || Time.zone.now.to_f) - last_seen_at.to_f
+      end
+
+      it "leaves an active user the whole window to read, however old their recorded activity is" do
+        expect(due_after(55.seconds)).to eq(120)
+      end
+
+      it "never schedules a push before an earlier one" do
+        due = [5, 55, 65, 115, 125].map { |elapsed| due_after(elapsed.seconds) }
+
+        expect(due).to eq([120, 120, 120, 120, 125])
+      end
+
+      it "keeps the shorter wait for pushes that can't become read" do
+        freeze_time(last_seen_at + 55.seconds)
+
+        expect_enqueued_with(job: :deliver_push_notification, at: 5.seconds.from_now) do
+          PostAlerter.push_notification(user, payload)
+        end
+      end
+
+      it "sends right away when the user was never seen" do
+        user.update!(last_seen_at: nil)
+        PostAlerter.push_notification(user, alert_payload)
+
+        expect(described_class.jobs.last["at"]).to be_nil
+      end
+
+      it "sends right away when the wait is disabled" do
+        SiteSetting.push_notification_time_window_mins = 0
+
+        expect(due_after(5.seconds)).to eq(5)
       end
     end
 

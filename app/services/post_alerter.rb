@@ -112,12 +112,8 @@ class PostAlerter
       return
     end
 
-    push_window = SiteSetting.push_notification_time_window_mins
-    if !skip_wait && push_window > 0 && user.seen_since?(push_window.minutes.ago)
-      delay = (push_window - (Time.now - user.last_seen_at) / 60)
-    end
-
     job_args = { user_id: user.id, payload: payload }
+    wait = skip_wait ? 0 : SiteSetting.push_notification_time_window_mins.minutes
     # Reading the content cancels the push, so recent activity doesn't need to. Other
     # content, like reminders about a post already read, still relies on activity.
     if skip_wait
@@ -129,8 +125,14 @@ class PostAlerter
     end
     job_args[:keep_excerpt] = true if keep_excerpt
 
-    if delay.present?
-      Jobs.enqueue_in(delay.minutes, :deliver_push_notification, **job_args)
+    # An active user's last_seen_at can be this old, which would cut their time to read.
+    # Counting from the event instead would let a later push arrive before this one.
+    if wait > 0 && job_args[:bypass_time_window]
+      wait += SiteSetting.active_user_rate_limit_secs.seconds
+    end
+
+    if wait > 0 && user.seen_since?(wait.ago)
+      Jobs.enqueue_at(user.last_seen_at + wait, :deliver_push_notification, **job_args)
     else
       Jobs.enqueue(:deliver_push_notification, **job_args)
     end
