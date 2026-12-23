@@ -2,11 +2,26 @@
 
 class Notification::Feed
   MAX_COUNTED = 400
+  COUNT_BATCH_SIZE = 200
   OPTIMIZATION_FENCE = 0
   MAX_ID_DIGITS = 18
   READ_STATES = { read: true, unread: false }.freeze
 
   Page = Data.define(:notifications, :cursor)
+  CountedRow = Data.define(:notification_type, :high_priority, :read, :unseen, :count, :newest_id)
+
+  Rule =
+    Data.define(:types, :condition) do
+      def applies_to?(type)
+        types.nil? || types.include?(type)
+      end
+
+      def to_sql
+        return condition if types.nil?
+
+        "(notifications.notification_type NOT IN (#{types.join(", ")}) OR #{condition})"
+      end
+    end
 
   def self.data_id(key)
     "substring(notifications.data::jsonb->>'#{key}' FROM '^[0-9]{1,#{MAX_ID_DIGITS}}$')::bigint"
@@ -133,27 +148,52 @@ class Notification::Feed
   end
 
   def counted_rows
-    return [] if !Notification.exists?(user_id: @user.id)
+    seen_id = @user.seen_notification_id.to_i
 
-    window =
-      notifications
-        .where(
-          "(notifications.high_priority AND NOT notifications.read) = windows.unread_high_priority",
-        )
+    [true, false].flat_map { |unread_high_priority| newest_visible(unread_high_priority:) }
+      .group_by { |id, type, high_priority, read| [type, high_priority, read, id > seen_id] }
+      .map { |key, rows| CountedRow.new(*key, rows.size, rows.map(&:first).max) }
+  end
+
+  # Checking every rule on hundreds of rows in a single statement makes its
+  # estimated cost so high that Postgres JIT compiles it, which can take seconds
+  # for a query that runs in milliseconds. Small queries stay under that threshold.
+  def newest_visible(unread_high_priority:)
+    candidates =
+      Notification
+        .where(user_id: @user.id)
+        .where("(notifications.high_priority AND NOT notifications.read) = ?", unread_high_priority)
         .prioritized
-        .limit(MAX_COUNTED)
+        .order(id: :desc)
+        .limit(COUNT_BATCH_SIZE)
+    rows = []
 
-    DB.query(<<~SQL)
-      SELECT notification_type, high_priority, read, id > #{@user.seen_notification_id.to_i} AS unseen,
-             COUNT(*) AS count, MAX(id) AS newest_id
-      FROM (VALUES (TRUE), (FALSE)) windows (unread_high_priority)
-      CROSS JOIN LATERAL (#{window.to_sql}) visible
-      GROUP BY 1, 2, 3, 4
-    SQL
+    0.step(by: COUNT_BATCH_SIZE) do |offset|
+      batch = candidates.offset(offset).pluck(:id, :notification_type, :high_priority, :read)
+      rows |= select_visible(batch) if batch.present?
+      break if batch.size < COUNT_BATCH_SIZE || rows.size >= MAX_COUNTED
+    end
+
+    rows.first(MAX_COUNTED)
+  end
+
+  def select_visible(rows)
+    rules.reduce(rows) do |remaining, rule|
+      checked_ids = remaining.filter_map { |id, type| id if rule.applies_to?(type) }
+      next remaining if checked_ids.empty?
+
+      hidden_ids =
+        checked_ids - Notification.where(id: checked_ids).where(rule.condition).pluck(:id)
+      remaining.reject { |id,| hidden_ids.include?(id) }
+    end
   end
 
   def visible
-    @visible ||= [
+    @visible ||= rules.map(&:to_sql).join(" AND ")
+  end
+
+  def rules
+    @rules ||= [
       *@guardians.flat_map do |guardian|
         [
           visible_topic(guardian),
@@ -165,7 +205,7 @@ class Notification::Feed
       *registered_rules,
       visible_badge,
       visible_like,
-    ].compact.join(" AND ")
+    ].compact
   end
 
   def visible_topic(guardian)
@@ -195,7 +235,7 @@ class Notification::Feed
       )
     SQL
 
-    "(notifications.topic_id IS NULL OR #{exists(topics)})"
+    Rule.new(types: nil, condition: "(notifications.topic_id IS NULL OR #{exists(topics)})")
   end
 
   def visible_reviewable(guardian)
@@ -270,12 +310,10 @@ class Notification::Feed
   def visible_like
     return if !@user.user_option&.likes_notifications_disabled?
 
-    "notifications.notification_type NOT IN (#{Notification.like_types.join(", ")})"
+    Rule.new(types: Notification.like_types, condition: "FALSE")
   end
 
   def unless_type(types, condition)
-    types = Notification.types.values_at(*types).join(", ")
-
-    "(notifications.notification_type NOT IN (#{types}) OR #{condition})"
+    Rule.new(types: Notification.types.values_at(*types), condition:)
   end
 end

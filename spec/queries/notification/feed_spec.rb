@@ -201,6 +201,49 @@ RSpec.describe Notification::Feed do
       end
     end
 
+    it "keeps looking for visible notifications past a batch of hidden ones" do
+      visible = notify(:edited, topic: Fabricate(:topic))
+      private_topic = Fabricate(:topic, category: Fabricate(:private_category, group:))
+      3.times { notify(:edited, topic: private_topic) }
+
+      stub_const(described_class, :COUNT_BATCH_SIZE, 2) do
+        counts = described_class.new(user).counts
+
+        expect(counts.grouped).to eq(Notification.types[:edited] => 1)
+        expect(counts.newest_id).to eq(visible.id)
+      end
+    end
+
+    # One statement with every rule has such a high estimated cost that Postgres
+    # spends far longer JIT compiling it than running it.
+    it "checks each rule in its own statement, and only for the types it applies to" do
+      moderator = Fabricate(:moderator)
+      reviewable = Fabricate(:reviewable_flagged_post)
+      Fabricate(
+        :notification,
+        user: moderator,
+        topic: Fabricate(:topic),
+        notification_type: Notification.types[:edited],
+      )
+      feed = described_class.new(moderator)
+
+      queries = track_sql_queries { feed.counts }
+      expect(queries.grep(/'reviewable_id'/)).to be_empty
+
+      Fabricate(
+        :notification,
+        user: moderator,
+        notification_type: Notification.types[:mentioned],
+        data: { reviewable_id: reviewable.id }.to_json,
+      )
+      feed = described_class.new(moderator)
+
+      queries = track_sql_queries { feed.counts }
+      reviewable_checks = queries.grep(/'reviewable_id'/)
+      expect(reviewable_checks.size).to eq(1)
+      expect(reviewable_checks.first).not_to include("notifications.post_number")
+    end
+
     it "hides a notification whose data holds an id too large to look up" do
       Fabricate(
         :notification,
