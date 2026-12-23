@@ -301,6 +301,25 @@
     color: var(--primary-medium);
   }
 
+  &__item-badge-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    padding: 0.1em var(--space-1);
+    border-radius: var(--token-radius-full, 9999px);
+    background-color: var(--primary-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-2);
+    font-weight: 600;
+    line-height: 1.2;
+
+    &.--highlight {
+      background-color: var(--tertiary);
+      color: var(--secondary);
+    }
+  }
+
   &__item-active {
     color: var(--tertiary);
   }
