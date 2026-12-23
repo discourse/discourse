@@ -195,8 +195,8 @@ module DiscourseAi
         end
 
         tools.reject do |tool|
-          next false if protocol_version != MODERN_PROTOCOL_VERSION
           next true unless tool.is_a?(Hash)
+          next false if protocol_version != MODERN_PROTOCOL_VERSION
 
           begin
             HeaderMapper.new(tool["inputSchema"]).annotations

@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetUserModerationSummary < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_user_moderation_summary"
 
         def self.signature
@@ -21,7 +23,7 @@ module DiscourseAi
 
         def invoke
           # only the requester can authorize this, never the bot's own account
-          mcp_operation.read!(mcp_arguments.fetch("username"), guardian: Guardian.new(context.user))
+          mcp_operation.read!(mcp_arguments.fetch("username"), guardian: context.user.guardian)
         rescue Discourse::InvalidAccess
           error_response(I18n.t("discourse_ai.ai_bot.review_queue.errors.not_allowed"))
         rescue DiscourseMcp::ToolError => e

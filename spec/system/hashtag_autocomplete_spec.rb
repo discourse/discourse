@@ -262,7 +262,14 @@ describe "Using #hashtag autocompletion to search for and lookup categories and 
     end
     fab!(:admin_group_user) { Fabricate(:group_user, user: admin, group: manager_group) }
     fab!(:post_with_private_category) do
-      Fabricate(:post, topic: topic, raw: "this is a secret #management category", user: admin)
+      raw = "this is a secret #management category"
+      Fabricate(
+        :post,
+        topic: topic,
+        raw: raw,
+        cooked: PrettyText.cook(raw, user_id: admin.id),
+        user: admin,
+      )
     end
 
     it "shows a default color and css class for the category icon square" do

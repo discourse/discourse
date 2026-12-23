@@ -85,7 +85,7 @@ if defined?(DiscourseWorkflows)
           return result if !result.is_a?(Hash) || !result.with_indifferent_access[:error].present?
 
           tool_failed!(index)
-        rescue MiniRacer::Error,
+        rescue QuickRacer::Error,
                DiscourseAi::Agents::ToolRunner::TooManyRequestsError,
                Discourse::InvalidParameters,
                DiscourseAi::Mcp::Client::Error

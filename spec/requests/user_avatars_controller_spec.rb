@@ -37,6 +37,9 @@ RSpec.describe UserAvatarsController do
   end
 
   describe "#show_proxy_letter" do
+    before { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
+    after { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
+
     it "returns not found if external avatar is set somewhere else" do
       SiteSetting.external_system_avatars_url = "https://somewhere.else.com/avatar.png"
       get "/letter_avatar_proxy/v2/letter/a/aaaaaa/20.png"
@@ -50,6 +53,19 @@ RSpec.describe UserAvatarsController do
       )
       get "/letter_avatar_proxy/v3/letter/a/aaaaaa/360.png"
       expect(response.status).to eq(200)
+    end
+
+    it "renders blank avatar when the connection to the avatar CDN fails" do
+      UserAvatarsController.any_instance.stubs(:disable_proxy?).returns(false)
+      stub_request(:get, "https://avatars.discourse-cdn.com/v3/letter/a/aaaaaa/360.png").to_raise(
+        Errno::ECONNRESET,
+      )
+
+      get "/letter_avatar_proxy/v3/letter/a/aaaaaa/360.png"
+
+      expect(response.status).to eq(200)
+      expect(response.body).to eq(File.binread(Rails.public_path.join("images/avatar.png")))
+      expect(response.headers["Cache-Control"]).to include("max-age=600")
     end
   end
 

@@ -647,7 +647,9 @@ en:
       other: "max of %{count}"
     period_chooser:
       aria_label: "Filter by period"
-      recipe_aria_label: "Filter by period"
+
+    select_period:
+      aria_label: "Filter by period"
       custom_range: "Custom…"
       custom_range_title: "Custom date range"
       custom_range_apply: "Apply"
@@ -3290,6 +3292,8 @@ en:
       confirm_title: Continue to %{site_name}
       logging_in_as: Logging in as %{email}
       confirm_button: Finish Login
+      password_removal_explanation: "An earlier signup for your email address included a password but was never activated. To protect your account, continuing will remove that password so nobody else can use it. You can keep signing in by email."
+      confirm_password_removal: "Continue without this password"
 
     code_login:
       login_title: "Log in with a code"
@@ -3615,6 +3619,7 @@ en:
       to: To
 
     file_size_input:
+      unit: "Unit"
       error:
         size_too_large: "%{provided_file_size} is greater than the max allowed %{max_file_size}"
         size_too_small: "%{provided_file_size} is smaller than the min allowed %{min_file_size}"
@@ -4195,6 +4200,7 @@ en:
         regular:
           one: "%{count} unseen notification"
           other: "%{count} unseen notifications"
+        regular_capped: "%{count} unseen notifications"
         message:
           one: "%{count} unread message"
           other: "%{count} unread messages"
@@ -4255,12 +4261,15 @@ en:
           default:
             one: "Are you sure? You have %{count} important notification."
             other: "Are you sure? You have %{count} important notifications."
+          default_capped: "Are you sure? You have %{count} important notifications."
           bookmarks:
             one: "Are you sure? You have %{count} unread bookmark reminder."
             other: "Are you sure? You have %{count} unread bookmark reminders."
+          bookmarks_capped: "Are you sure? You have %{count} unread bookmark reminders."
           messages:
             one: "Are you sure? You have %{count} unread personal message."
             other: "Are you sure? You have %{count} unread personal messages."
+          messages_capped: "Are you sure? You have %{count} unread personal messages."
         dismiss: "Dismiss"
         cancel: "Cancel"
 
@@ -4482,6 +4491,7 @@ en:
       view_all_bookmarks: "view all bookmarks"
       view_all_messages: "view all personal messages"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "All notifications"
         replies: "Replies"
         replies_with_unread:
@@ -7084,8 +7094,10 @@ en:
 
     form_template_chooser:
       select_template: "Select form templates"
+    select_form_template:
       label: "Form template"
       label_multiple: "Form templates"
+      placeholder: "Select form templates"
       none_yet: "No form templates yet"
     form_templates:
       upload_field:
@@ -8321,7 +8333,10 @@ en:
         not_found_error: Sorry, this report doesn’t exist
         custom_date_range: Custom date range
         loading: "Loading dashboard…"
+        loading_section: "Loading %{section}…"
         fetch_error: "Couldn't load the dashboard. Try refreshing the page."
+        section_fetch_error: "Couldn't load %{section}."
+        retry_section: "Retry"
         stable: "stable"
 
         sections:
@@ -8604,7 +8619,6 @@ en:
             previous_period: "vs previous period"
 
         site_traffic:
-          fetch_error: "Couldn't load site traffic. Try refreshing the page."
           headline:
             last_7_days:
               one: "%{formatted_count} pageview in the last 7 days"
@@ -8646,15 +8660,15 @@ en:
           top_countries:
             title: "Top countries"
             empty: "No country data for this period."
-            error: "Couldn't load top countries. Try refreshing the page."
+            error: "Couldn't load top countries."
           top_referrers:
             title: "Top referrers"
             empty: "No referrer data for this period."
-            error: "Couldn't load top referrers. Try refreshing the page."
+            error: "Couldn't load top referrers."
           top_entry_urls:
             title: "Top entry URLs"
             empty: "No entry URL data for this period."
-            error: "Couldn't load top entry URLs. Try refreshing the page."
+            error: "Couldn't load top entry URLs."
           series:
             logged_in: "Logged in"
             anonymous: "Anonymous"
@@ -11211,6 +11225,16 @@ en:
         add_url: "Add URL"
         add_host: "Add host"
         add_group: "Add group"
+        compact_list:
+          placeholder: "Type a value to add it"
+          add_more_placeholder: "Add another…"
+          not_allowed: "Values can't contain |"
+        value_list:
+          not_a_choice: "No choice matches “%{value}”. This setting only takes its listed choices."
+        host_list:
+          placeholder: "Type a host to add it"
+          add_more_placeholder: "Add another host…"
+          not_allowed: "Hosts can't contain *, ? or |"
         uploaded_image_list:
           label: "Edit list"
           empty: "There are no pictures yet. Please upload one."
@@ -11291,6 +11315,7 @@ en:
           add_video_types: "Videos"
           add_audio_types: "Audio"
           add_document_types: "Documents"
+          add_common_types: "Add common types"
           add_types_title: "Allow extensions %{types}"
           add_types_toast: "%{types} file types added"
           already_allowed: "Already allowed: %{types}"
