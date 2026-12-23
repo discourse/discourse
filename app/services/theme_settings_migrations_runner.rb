@@ -32,11 +32,16 @@ class ThemeSettingsMigrationsRunner
 
   Migration = Struct.new(:version, :name, :original_name, :code, :theme_field_id)
 
-  MIGRATION_ENTRY_POINT_JS = <<~JS
-    const migrate = require("discourse/theme/migration")?.default;
-    const helpers = require("discourse/theme/migration-helpers")?.default;
+  HELPER_MAX_CALLS = 100
 
-    function main(settingsObj) {
+  MIGRATION_MODULE = "migration.js"
+  HELPERS_MODULE = "discourse/theme/migration-helpers"
+
+  MIGRATION_ENTRY_POINT_JS = <<~JS
+    async function main(settingsObj) {
+      const migrate = (await import("#{MIGRATION_MODULE}")).default;
+      const helpers = __helpers;
+
       if (!migrate) {
         throw new Error("no_exported_migration_function");
       }
@@ -86,16 +91,12 @@ class ThemeSettingsMigrationsRunner
     }
   JS
 
-  private_constant :MIGRATION_ENTRY_POINT_JS
+  private_constant :MIGRATION_MODULE, :HELPERS_MODULE, :MIGRATION_ENTRY_POINT_JS
 
-  def self.loader_js_lib_content
-    @loader_js_lib_content ||= File.read(Rails.root.join("frontend/discourse/app/loader.js").to_s)
-  end
-
-  def initialize(theme, limit: 100, timeout: 500, memory: 2.megabytes)
+  def initialize(theme, limit: 100, fuel: 12_500_000_000, memory: 4.megabytes)
     @theme = theme
     @limit = limit
-    @timeout = timeout
+    @fuel = fuel
     @memory = memory
   end
 
@@ -143,21 +144,21 @@ class ThemeSettingsMigrationsRunner
       current_settings = migrated_settings
       current_migration_version = migration.version
       results
-    rescue AssetProcessor::TranspileError => error
+    rescue QuickRacer::ParseError => error
       raise_error(
         "themes.import_error.migrations.syntax_error",
         name: migration.original_name,
-        error: error.message,
+        error: error.js_message || error.message,
       )
-    rescue MiniRacer::V8OutOfMemoryError
+    rescue QuickRacer::OutOfMemoryError
       raise_error(
         "themes.import_error.migrations.exceeded_memory_limit",
         name: migration.original_name,
       )
-    rescue MiniRacer::ScriptTerminatedError
-      raise_error("themes.import_error.migrations.timed_out", name: migration.original_name)
-    rescue MiniRacer::RuntimeError => error
-      message = error.message
+    rescue QuickRacer::ScriptTerminatedError
+      raise_error("themes.import_error.migrations.out_of_fuel", name: migration.original_name)
+    rescue QuickRacer::RuntimeError => error
+      message = error.js_message || error.message
       if message.include?("no_exported_migration_function")
         raise_error(
           "themes.import_error.migrations.no_exported_function",
@@ -185,6 +186,12 @@ class ThemeSettingsMigrationsRunner
           error: message,
         )
       end
+    rescue QuickRacer::ScriptError => error
+      raise_error(
+        "themes.import_error.migrations.runtime_error",
+        name: migration.original_name,
+        error: error.message,
+      )
     end
   end
 
@@ -255,23 +262,21 @@ class ThemeSettingsMigrationsRunner
   end
 
   def execute(migration, settings)
-    context = MiniRacer::Context.new(timeout: @timeout, max_memory: @memory)
+    context = QuickRacer::Context.new(fuel: @fuel, max_memory: @memory)
 
-    context.eval(self.class.loader_js_lib_content, filename: "loader.js")
-
-    context.eval(
-      AssetProcessor.transpile(migration.code, "", "discourse/theme/migration"),
-      filename: "theme-#{@theme.id}-migration.js",
-    )
+    context.eval(<<~JS)
+      globalThis.console = { debug() {}, error() {}, info() {}, log() {}, warn() {} };
+    JS
+    context.add_module(MIGRATION_MODULE, migration.code)
+    context.add_module(HELPERS_MODULE, "export default __helpers;")
 
     Helpers.instance_methods.each do |method_name|
-      context.attach("__helpers.#{method_name.to_s.camelize(:lower)}", Helpers.method(method_name))
+      context.attach(
+        "__helpers.#{method_name.to_s.camelize(:lower)}",
+        Helpers.method(method_name),
+        max_calls: HELPER_MAX_CALLS,
+      )
     end
-
-    context.eval(
-      AssetProcessor.transpile("export default __helpers", "", "discourse/theme/migration-helpers"),
-      filename: "theme-#{@theme.id}-migration-helpers.js",
-    )
 
     context.eval(MIGRATION_ENTRY_POINT_JS, filename: "migration-entrypoint.js")
 

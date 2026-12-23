@@ -2,6 +2,8 @@ import { tracked } from "@glimmer/tracking";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import SettingDefinitionField from "discourse/components/setting-definition-field";
+import Form from "discourse/form-kit/components/fk/form";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -351,6 +353,49 @@ module(
           null,
           "single group clearing emits null"
         );
+      });
+    });
+
+    module("tag group list setting with the new select controls", function () {
+      test("picking a group reports pipe-joined names", async function (assert) {
+        this.siteSettings.enable_new_select_controls = true;
+        stubGroupSearch();
+        extendSelects((value) => {
+          value.forKind("select-tag-group", (spec) =>
+            spec.optionAttributes((attributes) =>
+              attributes.classes.push("x-select-tag-group")
+            )
+          );
+        });
+        const definition = {
+          key: "groups",
+          label: "Groups",
+          type: "tag_group_list",
+        };
+        const data = { groups: "Area" };
+
+        await render(
+          <template>
+            <Form @data={{data}} as |form formData|>
+              <SettingDefinitionField
+                @definition={{definition}}
+                @form={{form}}
+              />
+              <span class="value-probe" data-value={{formData.groups}}></span>
+            </Form>
+          </template>
+        );
+        const select = dSelect();
+        await select.open();
+        assert.true(
+          select
+            .optionElements()
+            .some((row) => row.classList.contains("x-select-tag-group")),
+          "uses the new group recipe"
+        );
+        await select.selectByText("Kind");
+
+        assert.dom(".value-probe").hasAttribute("data-value", "Area|Kind");
       });
     });
   }

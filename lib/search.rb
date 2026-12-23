@@ -438,9 +438,7 @@ class Search
 
   advanced_filter(/\Ain:all-pms\z/i) { |posts| posts.private_posts if @guardian.is_admin? }
 
-  advanced_filter(/\Ain:tagged\z/i) do |posts|
-    posts.where("EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = posts.topic_id)")
-  end
+  advanced_filter(/\Ain:tagged\z/i) { |posts| posts.where(visible_topic_tags.arel.exists) }
 
   advanced_filter(/\Ain:bots?\z/i) { |posts| posts.where("posts.user_id < 0") }
   advanced_filter(/\Ain:humans?\z/i) { |posts| posts.where("posts.user_id >= 0") }
@@ -455,12 +453,7 @@ class Search
 
   advanced_filter(/\Ain:regular\z/i) { |posts| posts.where(post_type: Post.types[:regular]) }
 
-  advanced_filter(/\Ain:untagged\z/i) do |posts|
-    posts.joins(
-      "LEFT JOIN topic_tags ON
-        topic_tags.topic_id = posts.topic_id",
-    ).where("topic_tags.id IS NULL")
-  end
+  advanced_filter(/\Ain:untagged\z/i) { |posts| posts.where.not(visible_topic_tags.arel.exists) }
 
   advanced_filter(/\Astatus:open\z/i) do |posts|
     posts.where("NOT topics.closed AND NOT topics.archived")
@@ -989,6 +982,10 @@ class Search
         tag_ids,
       )
     end
+  end
+
+  def visible_topic_tags
+    DiscourseTagging.visible_topic_tags(@guardian).where("topic_tags.topic_id = posts.topic_id")
   end
 
   def visible_tags
@@ -2030,7 +2027,7 @@ class Search
 
     min_length = min_search_term_length
     # Split on spaces but respect quoted phrases
-    terms = term_string.split(/\s(?=(?:[^"]|"[^"]*")*$)/)
+    terms = term_string.reverse.scan(/(?:"[^"]*(?:"|\z)|\S)+/).reverse.map(&:reverse)
 
     # Keep quoted phrases regardless of length, filter others by min_length
     valid_terms = terms.select { |t| t.start_with?('"') || t.length >= min_length }

@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ReadSiteSetting < Tool
+        prepend PrivateConversationOnly
+
         class << self
           def signature
             {
