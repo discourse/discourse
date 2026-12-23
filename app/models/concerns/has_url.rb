@@ -43,7 +43,7 @@ module HasUrl
         result = find_by(sha1: sha1) if sha1&.length == Upload::SHA1_LENGTH
       end
 
-      result || find_by("url LIKE ?", "%#{sanitize_sql_like(data[1])}")
+      result || find_by(url: stored_url_candidates(uri:, path: data[1]))
     end
 
     def get_from_urls(upload_urls)
@@ -69,6 +69,32 @@ module HasUrl
       end
 
       where(url: urls).or(where(sha1: sha1s))
+    end
+
+    private
+
+    def stored_url_candidates(uri:, path:)
+      store = Discourse.store
+      upload_path = File.join("/", store.upload_path, path)
+      scheme_relative_url = uri.to_s[%r{\A[^/?#]*(//[^?#]+)}, 1]
+      cdn_paths =
+        [Discourse.asset_host, SiteSetting.Upload.s3_cdn_url].map do |cdn_url|
+          cdn_url.to_s[%r{//[^/]+(/.*)}, 1].to_s
+        end
+      secure_paths =
+        %w[secure-uploads secure-media-uploads].map { |route| "#{Discourse.base_path}/#{route}" }
+      unprefixed_paths = [*cdn_paths, *secure_paths].map { |prefix| uri.path.delete_prefix(prefix) }
+      candidates = [scheme_relative_url, "#{Discourse.base_path}#{upload_path}", *unprefixed_paths]
+
+      if store.external?
+        folders = ["", store.s3_bucket_folder_path.to_s]
+
+        folders.product([path, upload_path, *unprefixed_paths]) do |folder, key|
+          candidates << File.join(store.absolute_base_url, folder, key)
+        end
+      end
+
+      candidates.compact
     end
   end
 end

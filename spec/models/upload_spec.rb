@@ -452,6 +452,79 @@ RSpec.describe Upload do
         Rails.configuration.action_controller.asset_host = original_asset_host
       end
     end
+
+    describe "when the filename in the URL is not the upload's sha1" do
+      let(:path) { "/original/3X/d/d/#{"d" * 40}.png" }
+
+      it "finds a local upload by its URL or its path within the store" do
+        set_subfolder "/forum"
+        upload.update!(url: "#{Discourse.store.relative_base_url}#{path}")
+
+        expect(Upload.get_from_url("https://my.cdn.com#{upload.url}")).to eq(upload)
+        expect(Upload.get_from_url(path)).to eq(upload)
+      end
+
+      it "finds a local upload stored under a previous database name by its CDN URL" do
+        set_cdn_url "https://my.cdn.com/site"
+        upload.update!(url: "/uploads/previous#{path}")
+
+        expect(Upload.get_from_url(UrlHelper.absolute(upload.url))).to eq(upload)
+      end
+
+      it "does not find an upload whose URL only ends with the same path" do
+        upload.update!(url: "/uploads/other#{path}")
+
+        expect(Upload.get_from_url(path)).to eq(nil)
+      end
+
+      it "does not find an upload named in the fragment of another URL" do
+        upload.update!(url: "//s3-upload-bucket.s3-us-west-1.amazonaws.com#{path}")
+        other_path = "/original/3X/e/e/#{"e" * 40}.png"
+
+        expect(Upload.get_from_url("#{other_path}#https:#{upload.url}")).to eq(nil)
+      end
+
+      it "finds an S3 upload in a bucket folder by its path within the folder" do
+        setup_s3
+        SiteSetting.s3_upload_bucket = "s3-upload-bucket/folder/"
+        SiteSetting.s3_role_arn = "arn:aws:iam::123456789012:role/uploads"
+        upload.update!(url: "#{Discourse.store.absolute_base_url}/folder#{path}")
+
+        expect(Upload.get_from_url("https://my.cdn.com#{path}")).to eq(upload)
+      end
+
+      it "finds an S3 upload by the local URL it had before migration" do
+        setup_s3
+        store_path = "/#{Discourse.store.upload_path}#{path}"
+        upload.update!(url: "#{Discourse.store.absolute_base_url}#{store_path}")
+
+        expect(Upload.get_from_url("/forum#{store_path}")).to eq(upload)
+      end
+
+      it "finds an S3 upload stored in a previous bucket folder by its CDN or secure URL" do
+        setup_s3
+        SiteSetting.s3_cdn_url = "https://my.cdn.com/previous"
+        upload.update!(url: "#{Discourse.store.absolute_base_url}/previous#{path}")
+
+        expect(Upload.get_from_url(Discourse.store.cdn_url(upload.url))).to eq(upload)
+
+        SiteSetting.s3_upload_bucket = "s3-upload-bucket/current"
+        secure_url = Upload.secure_uploads_url_from_upload_url(upload.url)
+
+        expect(Upload.get_from_url(secure_url)).to eq(upload)
+        expect(Upload.get_from_url("/secure-media-uploads/previous#{path}")).to eq(upload)
+        expect(Upload.get_from_url("/#{Upload.secure_uploads_store_path(secure_url)}")).to eq(
+          upload,
+        )
+      end
+
+      it "finds an S3 upload stored with a previous hostname" do
+        setup_s3
+        upload.update!(url: "//s3-upload-bucket.s3-us-west-1.amazonaws.com#{path}")
+
+        expect(Upload.get_from_url("https:#{upload.url}?X-Amz-Expires=300")).to eq(upload)
+      end
+    end
   end
 
   describe ".get_from_urls" do
