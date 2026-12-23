@@ -79,7 +79,7 @@ module("Integration | Component | FormKit | Controls | Code", function (hooks) {
     assert.true(codeEditorView().hasFocus);
   });
 
-  test("isn't named by a hidden title", async function (assert) {
+  test("uses the title as an accessible name when the label is hidden", async function (assert) {
     await render(
       <template>
         <Form as |form|>
@@ -98,6 +98,9 @@ module("Integration | Component | FormKit | Controls | Code", function (hooks) {
     await waitFor(".cm-content");
 
     assert.dom(".cm-content").doesNotHaveAttribute("aria-labelledby");
+    assert
+      .dom(".cm-content")
+      .hasAttribute("aria-label", "Foo", "the hidden title names the editor");
   });
 
   test("@height", async function (assert) {

@@ -69,6 +69,21 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
     );
   });
 
+  test("forwards the field label id to the editable area", async function (assert) {
+    await renderEditor({
+      value: "",
+      showTitle: true,
+      labelId: "template-label",
+    });
+    assert
+      .dom(".cm-content")
+      .hasAttribute(
+        "aria-labelledby",
+        "template-label",
+        "the editable area references the field label"
+      );
+  });
+
   test("keeps the field editable when the grammar fails to load", async function (assert) {
     const failure = new Error("Liquid chunk unavailable");
     registerCodeEditorLanguage("liquid", () => Promise.reject(failure));

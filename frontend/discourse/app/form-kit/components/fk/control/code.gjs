@@ -24,6 +24,7 @@ export default class FKControlCode extends FKBaseControl {
       name={{@field.name}}
       style={{this.style}}
       ...attributes
+      @ariaLabel={{unless @field.showTitle @field.title}}
       @describedBy={{@field.describedBy}}
       @disabled={{@field.disabled}}
       @inputId={{@field.id}}
