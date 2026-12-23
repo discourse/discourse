@@ -160,6 +160,35 @@ module("Integration | Component | AdminHome", function (hooks) {
     );
   });
 
+  test("What's new says if the version is current, not that checking failed", async function (assert) {
+    const metaFor = async (version) => {
+      pretender.get("/admin/version_check.json", () => response(version));
+      await render(<template><AdminHome /></template>);
+      return document
+        .querySelector("[href$='/what-s-new'] .admin-feature-tile__meta")
+        ?.textContent.trim();
+    };
+    const version = {
+      updated_at: new Date().toISOString(),
+      installed_version: "3.6.0",
+      latest_version: "3.6.0",
+      missing_versions_count: 0,
+    };
+
+    assert.strictEqual(
+      await metaFor(version),
+      i18n("admin.dashboard.up_to_date")
+    );
+    assert.strictEqual(
+      await metaFor({ ...version, stale_data: true }),
+      undefined
+    );
+    assert.strictEqual(
+      await metaFor({ ...version, updated_at: null }),
+      undefined
+    );
+  });
+
   test("leaves Recent out before there are pages", async function (assert) {
     await render(<template><AdminHome /></template>);
 

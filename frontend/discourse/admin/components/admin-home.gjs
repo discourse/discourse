@@ -111,7 +111,8 @@ export default class AdminHome extends Component {
 
   // Apart from the pages, so Recent stays put when the version loads.
   get standingCards() {
-    const meta = this.updateStatus?.message;
+    const status = this.updateStatus;
+    const meta = status?.failed ? null : status?.message;
     return this.standingPages.map((page) =>
       meta && page.url === updatesUrl(WHATS_NEW_TAB) ? { ...page, meta } : page
     );
