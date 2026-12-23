@@ -777,6 +777,7 @@ en:
           reset: "Reset"
 
         no_automations: "There are no automations yet"
+        automation_unavailable: "Turn on the Automation plugin to set up AI automations."
 
         sentiment:
           name: "Sentiment and emotion"

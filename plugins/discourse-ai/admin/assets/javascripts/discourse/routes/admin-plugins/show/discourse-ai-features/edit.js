@@ -7,8 +7,12 @@ import DiscourseRoute from "discourse/routes/discourse";
 import { getSettingGroupsForFeature } from "discourse/plugins/discourse-ai/discourse/lib/ai-feature-setting-groups";
 import { dedicatedSettingsRoute } from "../../../../lib/ai-feature-settings-route.js";
 
+// These exist only while Automation is on, but have a feature tab either way.
+const AUTOMATION_MODULES = ["automation_reports", "automation_triage"];
+
 export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRoute {
   @service router;
+  @service siteSettings;
 
   async model(params) {
     const allFeatures = this.modelFor(
@@ -19,7 +23,13 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
       (feature) => feature.module_name === params.id || feature.id === id
     );
 
-    if (!currentFeature || dedicatedSettingsRoute(currentFeature.module_name)) {
+    if (!currentFeature) {
+      return this.siteSettings.admin_new_navigation &&
+        AUTOMATION_MODULES.includes(params.id)
+        ? { module_name: params.id, unavailable: true }
+        : undefined;
+    }
+    if (dedicatedSettingsRoute(currentFeature.module_name)) {
       return currentFeature;
     }
 
@@ -71,14 +81,20 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
     return currentFeature;
   }
 
-  redirect(model) {
+  redirect(model, transition) {
     if (!model) {
       this.router.replaceWith("adminPlugins.show.discourse-ai-features");
-    } else {
-      const dedicatedRoute = dedicatedSettingsRoute(model.module_name);
-      if (dedicatedRoute) {
-        this.router.replaceWith(dedicatedRoute);
-      }
+      return;
+    }
+    const dedicatedRoute = dedicatedSettingsRoute(model.module_name);
+    if (dedicatedRoute) {
+      this.router.replaceWith(dedicatedRoute);
+    } else if (
+      this.siteSettings.admin_new_navigation &&
+      transition.to.params.id !== model.module_name
+    ) {
+      // A module's feature tab owns the URL with its name.
+      this.router.replaceWith(this.routeName, model.module_name);
     }
   }
 
@@ -101,5 +117,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
       ["review.index", "review.bulk"].includes(from?.name)
         ? { route: from.name, query: from.queryParams }
         : null;
+    controller.fromFeaturesList =
+      from?.name === "adminPlugins.show.discourse-ai-features.index";
   }
 }
