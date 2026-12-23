@@ -18,6 +18,7 @@ import { i18n } from "discourse-i18n";
 import SpamTestModal from "discourse/plugins/discourse-ai/discourse/components/modal/spam-test-modal";
 
 export default class AiSpam extends Component {
+  @service adminFeatureToggles;
   @service toasts;
   @service modal;
 
@@ -129,6 +130,10 @@ export default class AiSpam extends Component {
       });
       this.autoSelectedLLM = false;
       this.isEnabled = response.is_enabled;
+      this.adminFeatureToggles.saved(
+        "ai_spam_detection_enabled",
+        this.isEnabled
+      );
     } catch (error) {
       this.isEnabled = !this.isEnabled;
       popupAjaxError(error);

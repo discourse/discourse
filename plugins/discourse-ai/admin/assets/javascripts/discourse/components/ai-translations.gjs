@@ -58,6 +58,7 @@ class ProgressPoll {
 }
 
 export default class AiTranslations extends Component {
+  @service adminFeatureToggles;
   @service aiCredits;
   @service router;
   @service siteSettingChangeTracker;
@@ -316,6 +317,7 @@ export default class AiTranslations extends Component {
       const value = !this.translationEnabled;
       await SiteSetting.update("ai_translation_enabled", value);
       this.siteSettings.ai_translation_enabled = value;
+      this.adminFeatureToggles.saved("ai_translation_enabled", value);
       // Readiness stays false until the server confirms it for the new value.
       this.optimisticState = {
         model: this.args.model,

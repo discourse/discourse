@@ -156,6 +156,7 @@ features:
     canonical_item: spam
     canonical_section: moderation
     canonical_tab: ai-spam-detection
+    status_setting: ai_spam_detection_enabled
   tabs: []
 - section: ai
   after: spam-detection
@@ -289,6 +290,7 @@ features:
     canonical_item: localization
     canonical_section: site
     canonical_tab: ai-translation
+    status_setting: ai_translation_enabled
   tabs: []
 - section: integrations
   after: chat-integrations

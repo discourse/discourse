@@ -103,7 +103,7 @@ export default class AdminFeatureCard extends Component {
             @type="info"
           />
         {{/if}}
-        {{#unless (or @tab @item.shortcut)}}
+        {{#unless @tab}}
           <AdminFeatureStatus @item={{@item}} />
         {{/unless}}
         {{#unless @hideModeratorBadge}}

@@ -235,9 +235,10 @@ const itemValues = (key) => [
   ),
 ];
 
-// Every setting that switches a feature on and off…
+// Every setting that switches a feature on and off, and those a shortcut's card
+// tells the state of (`status_setting`: its tab has the switch)…
 export function allToggleSettings() {
-  return itemValues("toggleSetting");
+  return [...itemValues("toggleSetting"), ...itemValues("statusSetting")];
 }
 
 // …and every upcoming change that does.

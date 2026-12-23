@@ -776,6 +776,8 @@ class Plugin::Instance
   #   - section: spaces            # an admin IA section id
   #     after: tags                # or `before:`; last if neither
   #     item: { id: polls, icon: chart-bar, plugin: poll, toggle_setting: poll_enabled }
+  #                                # a shortcut to a tab takes a `status_setting`
+  #                                # instead: its card says Off, the tab switches it;
   #                                # `stats: true` shows its summary's numbers above its
   #                                # page of cards; `tiles: [{ heading:, tabs: [] }]`
   #                                # groups the cards (`registry.headings`);

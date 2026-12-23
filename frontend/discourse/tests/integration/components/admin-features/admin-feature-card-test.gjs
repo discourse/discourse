@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureCard from "discourse/admin/components/admin-feature-card";
 import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
@@ -211,5 +211,30 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert.dom(".--status").hasAttribute("title", "Set the client ID.");
     assert.dom(".--status").hasClass("--neutral", "as quiet as Off");
     assert.strictEqual(await statusOf("engagement", "badges"), undefined);
+  });
+
+  test("a shortcut says when the part it opens is off, until that's switched", async function (assert) {
+    this.currentUser.admin = true;
+    const item = {
+      id: "translation",
+      name: "Translation",
+      icon: "language",
+      shortcut: true,
+      canonicalItem: "localization",
+      canonicalTab: "languages",
+      statusSetting: "ai_translation_enabled",
+    };
+    stubSiteSettings([
+      { setting: "ai_translation_enabled", value: false, type: "bool" },
+    ]);
+
+    await render(<template><AdminFeatureCard @item={{item}} /></template>);
+    assert.dom(".--status").hasText("Off");
+
+    this.owner
+      .lookup("service:admin-feature-toggles")
+      .saved("ai_translation_enabled", true);
+    await settled();
+    assert.dom(".--status").doesNotExist();
   });
 });

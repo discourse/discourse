@@ -19,7 +19,11 @@ export default class AdminFeatureStatus extends Component {
 
   // Only admins can load the settings.
   get setting() {
-    return this.currentUser?.admin && toggleSettingFor(this.args.item.id);
+    const { item } = this.args;
+    return (
+      this.currentUser?.admin &&
+      (item.shortcut ? item.statusSetting : toggleSettingFor(item.id))
+    );
   }
 
   get isOff() {
