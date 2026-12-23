@@ -209,10 +209,7 @@ acceptance(
     test("picks the event's time zone with the new select", async function (assert) {
       await visit("/");
       await click("#create-topic");
-      // The composer's category chooser is still the legacy control here.
-      const categoryChooser = selectKit(".category-chooser");
-      await categoryChooser.expand();
-      await categoryChooser.selectRowByValue(2);
+      await dSelect(".category-input .d-select-category").select(2);
       await click(".toolbar-menu__options-trigger");
       await click(
         `button[title='${i18n("discourse_post_event.builder_modal.attach")}']`
