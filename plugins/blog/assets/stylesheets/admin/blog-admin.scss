@@ -15,6 +15,11 @@
   margin: 0;
 }
 
+// Stays on the right when it wraps below the text.
+.blog-admin-intro .d-page-subheader {
+  margin-inline-start: auto;
+}
+
 // The subheader only holds buttons here, so it sits in the row beside the text.
 .blog-admin-intro .d-page-subheader__title-row {
   margin-bottom: 0;

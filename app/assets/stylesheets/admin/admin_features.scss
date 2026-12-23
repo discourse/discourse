@@ -445,6 +445,11 @@
   margin-top: var(--space-4);
 }
 
+// A report's page starts as high as its sibling tabs.
+.admin-container:has(> .admin-feature-item) {
+  margin-top: 0;
+}
+
 .admin-badge-groupings {
   &__list {
     display: flex;

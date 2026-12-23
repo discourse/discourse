@@ -1,12 +1,12 @@
 @use "lib/viewport";
 
-// Usage opens in a feature tab, whose layout owns the space above it.
+// Usage opens in a feature tab, whose layout owns the space around it.
 .ai-usage {
   --chart-response-color: rgb(75, 192, 192, 0.8);
   --chart-request-color: rgb(153, 102, 255, 0.8);
   --chart-cache-read-color: rgb(255, 159, 64, 0.5);
   --chart-cache-write-color: rgb(255, 159, 64, 0.9);
-  padding: 0 1em 1em;
+  padding-bottom: 1em;
 
   &__filters-dates {
     display: flex;

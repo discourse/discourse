@@ -209,6 +209,13 @@
       width: calc(100% - 2em) !important;
       border: 1px solid var(--content-border-color);
     }
+
+    // The box is narrower than an image field's minimum
+    .form-kit__field-image .form-kit__container-content {
+      @include viewport.until(sm) {
+        min-width: 0;
+      }
+    }
   }
 
   #control-logo_dark .file-uploader.has-image .file-uploader__preview {

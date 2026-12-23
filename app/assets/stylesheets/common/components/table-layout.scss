@@ -212,6 +212,11 @@
   }
 }
 
+// The API keys list lays the cell out as a flex row, which keeps its own room.
+.admin-api_keys__items .d-table__row > .d-table__cell.key::before {
+  display: none;
+}
+
 .d-table__cell.--detail {
   @include viewport.until(md) {
     display: flex;
