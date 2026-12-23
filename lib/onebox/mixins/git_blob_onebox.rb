@@ -80,6 +80,7 @@ module Onebox
           to = contents_lines_size if to > contents_lines_size #if "to" is out of TOP bound set to last line.
 
           if one_liner
+            to = from
             @selected_one_liner = from
             if EXPAND_ONE_LINER != EXPAND_NONE
               if (EXPAND_ONE_LINER & EXPAND_BEFORE != 0) # check if EXPAND_BEFORE flag is on
@@ -97,7 +98,7 @@ module Onebox
             end
           end
 
-          if to - from > MAX_LINES #if exceed the MAX_LINES limit correct
+          if to - from > MAX_LINES && !one_liner #if exceed the MAX_LINES limit correct unless range was produced by one_liner which it expand setting will allow exceeding the line limit
             truncated = true
             to = from + MAX_LINES - 1
           end

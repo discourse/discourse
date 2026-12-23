@@ -177,11 +177,11 @@ RSpec.describe OneboxController do
         )
       end
 
-      it "limits the number of lines when the linked line is not in the file" do
-        lines = preview_source_file("word\n" * 100, anchor: "L101")
+      it "shows the lines around the first line when the linked line is not in the file" do
+        lines =
+          preview_source_file((1..100).map { |number| "word #{number}\n" }.join, anchor: "L101")
 
-        expect(lines.size).to eq(20)
-        expect(response.body).to include(I18n.t("onebox.github.truncated_file"))
+        expect(lines.map(&:text)).to eq((1..11).map { |number| "word #{number}" })
       end
 
       it "limits the number of characters in the linked lines" do
