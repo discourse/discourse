@@ -180,7 +180,6 @@ interface ExpectedSiteFields {
   default_archetype?: string;
   notification_types?: Record<string, number>;
   post_types?: Record<string, number>;
-  user_tips?: Record<string, number>;
   trustLevels?: TrustLevel[];
   groups: ExpectedGroup[];
   filters: string[];

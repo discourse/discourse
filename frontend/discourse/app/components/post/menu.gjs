@@ -8,7 +8,6 @@ import { isEmpty, isPresent } from "@ember/utils";
 import AdminPostMenu from "discourse/components/admin-post-menu";
 import DeleteTopicDisallowedModal from "discourse/components/modal/delete-topic-disallowed";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import UserTip from "discourse/components/user-tip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { deferAnonymousAction } from "discourse/lib/anonymous-action";
 import DAG from "discourse/lib/dag";
@@ -21,7 +20,6 @@ import DSmallUserList, {
   smallUserAttrs,
 } from "discourse/ui-kit/d-small-user-list";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import { i18n } from "discourse-i18n";
 import PostMenuButtonConfig from "./menu/button-config.gjs";
 import PostMenuButtonWrapper from "./menu/button-wrapper.gjs";
 import PostMenuAddTranslationButton from "./menu/buttons/add-translation.gjs";
@@ -638,19 +636,6 @@ export default class PostMenu extends Component {
         @isVisible={{this.isWhoReadVisible}}
         @users={{this.readers}}
       />
-      {{#if
-        (this.showMoreButton.shouldRender
-          (hash post=this.post state=this.state)
-        )
-      }}
-        <UserTip
-          @contentText={{i18n "user_tips.post_menu.content"}}
-          @id="post_menu"
-          @placement="top"
-          @titleText={{i18n "user_tips.post_menu.title"}}
-          @triggerSelector=".post-controls .actions .show-more-actions"
-        />
-      {{/if}}
     </PluginOutlet>
     {{! </section> }}
   </template>

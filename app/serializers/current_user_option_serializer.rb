@@ -18,7 +18,6 @@ class CurrentUserOptionSerializer < ApplicationSerializer
              :default_calendar,
              :bookmark_auto_delete_preference,
              :notify_on_linked_posts,
-             :seen_popups,
              :should_be_redirected_to_top,
              :redirected_to_top,
              :treat_as_new_topic_start_date,
@@ -42,9 +41,5 @@ class CurrentUserOptionSerializer < ApplicationSerializer
 
   def include_redirected_to_top?
     object.redirected_to_top.present?
-  end
-
-  def include_seen_popups?
-    SiteSetting.enable_user_tips
   end
 end

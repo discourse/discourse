@@ -26,6 +26,7 @@ class UserOption < ActiveRecord::Base
     "chat_send_shortcut", # TODO(2027-01): replaced by send_shortcut; drop the column in a follow-up PR once this has shipped
     "enable_defer", # TODO(2027-02): the preference was removed; drop the column in a follow-up PR once this has shipped
     "topics_unread_when_closed", # TODO: Remove when 20260826124054_drop_topics_unread_when_closed_from_user_options has been promoted to pre-deploy
+    "seen_popups", # TODO: Remove when 20261223222552_remove_user_tips has been promoted to pre-deploy
   ]
   # TODO: remove after 20260824051214_drop_ai_search_discovery_preferences_from_user_options has been promoted
   self.ignored_columns += %w[
@@ -379,7 +380,6 @@ end
 #  oldest_search_log_date                         :datetime
 #  policy_email_frequency                         :integer          default("never"), not null
 #  push_notification_level                        :integer          default("all"), not null
-#  seen_popups                                    :integer          is an Array
 #  send_shortcut                                  :integer          default("enter"), not null
 #  show_original_content                          :boolean          default(FALSE), not null
 #  show_thread_title_prompts                      :boolean          default(TRUE), not null

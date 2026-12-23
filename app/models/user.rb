@@ -431,17 +431,6 @@ class User < ActiveRecord::Base
 
   MAX_STAFF_DELETE_POST_COUNT = 5
 
-  def self.user_tips
-    @user_tips ||=
-      Enum.new(
-        first_notification: 1,
-        topic_timeline: 2,
-        post_menu: 3,
-        topic_notification_levels: 4,
-        suggested_topics: 5,
-      )
-  end
-
   def should_skip_user_fields_validation?
     custom_fields_clean? || SiteSetting.disable_watched_word_checking_in_user_fields
   end

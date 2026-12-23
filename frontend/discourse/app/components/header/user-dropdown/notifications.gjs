@@ -10,7 +10,6 @@ import {
   renderAvatar,
 } from "discourse/ui-kit/helpers/d-user-avatar";
 import { i18n } from "discourse-i18n";
-import UserTip from "../../user-tip.gjs";
 import UserStatusBubble from "./user-status-bubble.gjs";
 
 const DEFAULT_AVATAR_SIZE = "medium";
@@ -40,14 +39,6 @@ export default class Notifications extends Component {
     );
   }
 
-  get _shouldHighlightAvatar() {
-    return (
-      !this.currentUser.read_first_notification &&
-      !this.currentUser.enforcedSecondFactor &&
-      !this.args.active
-    );
-  }
-
   get isInDoNotDisturb() {
     return this.currentUser.isInDoNotDisturb();
   }
@@ -55,19 +46,6 @@ export default class Notifications extends Component {
   <template>
     <PluginOutlet @name="user-dropdown-notifications__before" />
     {{this.avatar}}
-
-    {{#if this._shouldHighlightAvatar}}
-      <UserTip
-        @contentText={{i18n "user_tips.first_notification.content"}}
-        @id="first_notification"
-        @placement="bottom-end"
-        @portalOutletSelector=".d-header-wrap"
-        @priority={{1000}}
-        @showSkipButton={{true}}
-        @titleText={{i18n "user_tips.first_notification.title"}}
-        @triggerSelector=".header-dropdown-toggle.current-user"
-      />
-    {{/if}}
 
     {{#if this.currentUser.status}}
       <UserStatusBubble
