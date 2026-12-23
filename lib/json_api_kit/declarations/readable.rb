@@ -11,6 +11,8 @@ module JsonApiKit
         @rule = rule
       end
 
+      def always_readable? = rule.equal?(ALWAYS)
+
       private
 
       attr_reader :rule

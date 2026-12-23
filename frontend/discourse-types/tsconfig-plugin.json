@@ -35,7 +35,11 @@
       "pretender",
       "qunit",
       "rsvp",
-      "sinon"
+      "sinon",
+      "warp-drive__core",
+      "warp-drive__json-api",
+      "warp-drive__legacy",
+      "warp-drive__utilities"
     ]
   },
   "contentMappers": [

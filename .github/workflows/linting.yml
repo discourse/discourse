@@ -105,6 +105,11 @@ jobs:
             if: ${{ !cancelled() }}
             run: bin/rake svgicons:check
 
+          - name: JSON:API artifacts
+            if: ${{ !cancelled() }}
+            # Matches the database-free Rails boot check in tests.yml (no Postgres/Redis in linting.yml)
+            run: RAILS_ENV=test LOAD_PLUGINS=1 SKIP_DB_AND_REDIS=1 RAILS_DB=nonexistent bin/rake json_api_kit:artifacts:check
+
           - name: English locale lint (core)
             if: ${{ !cancelled() }}
             run: bundle exec ruby script/i18n_lint.rb "config/**/locales/{client,server}.en.yml"

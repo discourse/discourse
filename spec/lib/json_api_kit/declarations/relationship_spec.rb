@@ -56,6 +56,16 @@ RSpec.describe JsonApiKit::Declarations::Relationship do
     end
   end
 
+  describe "#always_readable?" do
+    it { is_expected.to be_always_readable }
+
+    context "when declared with a readable rule" do
+      let(:options) { super().merge(readable: :is_admin?.to_proc) }
+
+      it { is_expected.not_to be_always_readable }
+    end
+  end
+
   describe described_class::ToMany do
     subject(:relationship) { described_class.new(:posts, resource: posts_resource) }
 
