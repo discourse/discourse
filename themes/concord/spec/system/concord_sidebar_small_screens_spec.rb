@@ -253,5 +253,46 @@ RSpec.describe "Concord sidebar" do
     it "opens the channel list from the header in a narrow window" do
       resize_window(width: 700) { opens_channel_list_from_header { "narrow" } }
     end
+
+    it "shows sidebar-footer-actions connectors in the slide-in panel on phones", mobile: true do
+      component = Fabricate(:theme, component: true)
+      Fabricate(
+        :theme_field,
+        theme: component,
+        type_id: ThemeField.types[:js],
+        target_id: Theme.targets[:extra_js],
+        name: "discourse/api-initializers/test-sidebar-footer-action.gjs",
+        value: <<~GJS,
+          import { apiInitializer } from "discourse/lib/api";
+
+          export default apiInitializer((api) => {
+            api.renderInOutlet(
+              "sidebar-footer-actions",
+              <template>
+                <button
+                  class="btn-flat sidebar-footer-actions-button test-sidebar-footer-action"
+                  type="button"
+                >
+                  Custom action
+                </button>
+              </template>
+            );
+          });
+        GJS
+      )
+      theme.add_relative_theme!(:child, component)
+
+      visit("/latest")
+      find(".concord-channel-header__menu").click
+
+      panel = find(".hamburger-panel")
+      expect(panel).to have_css(
+        ".concord-user-panel .sidebar-footer-actions .test-sidebar-footer-action",
+      )
+      expect(page).to have_css(".test-sidebar-footer-action", count: 1, visible: :all)
+      expect(page).to have_no_css(".sidebar-footer-wrapper", visible: :all)
+      expect(panel).to have_no_css(".concord-user-panel__me", visible: :visible)
+      expect(panel).to have_no_css(".concord-user-panel__notifications", visible: :visible)
+    end
   end
 end
