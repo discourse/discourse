@@ -2356,4 +2356,26 @@ RSpec.describe TopicsFilter do
       expect(filtered("in:watching,solved", Guardian.new(user))).to contain_exactly(solved_topic.id)
     end
   end
+
+  context "with restricted tags and in:untagged" do
+    before { SiteSetting.tagging_enabled = true }
+
+    it "includes topics carrying only hidden tags in in:untagged" do
+      hidden_tag = Fabricate(:tag, name: "filter-hidden-tag")
+      visible_tag = Fabricate(:tag, name: "filter-visible-tag")
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [hidden_tag],
+      )
+      hidden_topic = Fabricate(:topic, tags: [hidden_tag])
+      Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = filtered("in:untagged", Guardian.new(user))
+
+      expect(topic_ids).to contain_exactly(hidden_topic.id)
+    end
+  end
 end

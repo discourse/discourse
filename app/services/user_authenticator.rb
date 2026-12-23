@@ -32,18 +32,26 @@ class UserAuthenticator
   end
 
   def finish
+    completed = true
     if authenticator
-      authenticator.after_create_account(@user, @auth_result)
-      if authenticated?
-        @user.activate
-        @enrollment_proof_expires_at = @authentication_data[:enrollment_proof_expires_at]
+      @user.with_lock do
+        if !@user.active || authenticated?
+          authenticator.after_create_account(@user, @auth_result)
+          if authenticated?
+            @user.activate
+            @enrollment_proof_expires_at = @authentication_data[:enrollment_proof_expires_at]
+          end
+        else
+          completed = false
+        end
       end
     end
     if @session.try(:[], :authentication)
       @session.delete(:authentication)
       @auth_result = nil
-      @session[:authenticated_with_oauth] = true
+      @session[:authenticated_with_oauth] = completed
     end
+    completed
   end
 
   def email_valid?
@@ -57,11 +65,24 @@ class UserAuthenticator
     @user.unstage!
   end
 
-  def authenticated?
+  def authenticated?(email: @user.email)
     return false if !@auth_result
-    return false if @auth_result&.email&.downcase != @user.email.downcase
+    return false if email.blank?
+    return false if @auth_result&.email&.downcase != email&.downcase
     return false if !@auth_result.email_valid
     true
+  end
+
+  def authenticated_associated_account_id(email: @user.email)
+    return if !authenticated?(email: email) || !@auth_result.extra_data.is_a?(Hash)
+
+    identity = @auth_result.extra_data.with_indifferent_access
+    return if identity[:provider].blank? || identity[:uid].blank?
+
+    @user
+      .user_associated_accounts
+      .find_by(provider_name: identity[:provider], provider_uid: identity[:uid])
+      &.id
   end
 
   private

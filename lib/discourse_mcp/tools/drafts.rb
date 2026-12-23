@@ -21,8 +21,15 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
+        ToolHelpers.text_and_structured(
+          read!(arguments, user:) { request_context.ensure_scopes!(Scopes::PRIVATE_MESSAGES_READ) },
+        )
+      end
+
+      # The block runs before a private message draft is returned. It raises to refuse it.
+      def self.read!(arguments, user:)
         draft_key = arguments.fetch("draft_key")
-        ToolHelpers.ensure_private_message_draft_scope!(draft_key, request_context, access: :read)
+        yield if ToolHelpers.private_message_draft?(draft_key)
 
         sequence =
           if arguments.key?("sequence")
@@ -32,19 +39,19 @@ module DiscourseMcp
           end
         draft = Draft.get(user, draft_key, sequence)
 
-        return ToolHelpers.text_and_structured(draft_key:, found: false) if draft.blank?
+        return { draft_key:, found: false } if draft.blank?
 
         parsed = JSON.parse(draft)
         parsed = {} if !parsed.is_a?(Hash)
-        ToolHelpers.ensure_private_message_draft_scope!(
-          draft_key,
-          request_context,
-          access: :read,
-          action: parsed["action"],
-          archetype: parsed["archetypeId"],
-        )
+        if ToolHelpers.private_message_draft?(
+             draft_key,
+             action: parsed["action"],
+             archetype: parsed["archetypeId"],
+           )
+          yield
+        end
 
-        ToolHelpers.text_and_structured(
+        {
           draft_key:,
           sequence:,
           found: true,
@@ -55,11 +62,11 @@ module DiscourseMcp
             tags: parsed["tags"].is_a?(Array) ? parsed["tags"] : [],
             action: parsed["action"],
           },
-        )
+        }
       rescue Draft::OutOfSequence
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.draft_sequence_conflict")
       rescue JSON::ParserError
-        ToolHelpers.text_and_structured(
+        {
           draft_key:,
           sequence:,
           found: true,
@@ -70,7 +77,7 @@ module DiscourseMcp
             tags: [],
             action: nil,
           },
-        )
+        }
       end
     end
 
