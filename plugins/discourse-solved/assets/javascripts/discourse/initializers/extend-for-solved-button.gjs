@@ -22,7 +22,7 @@ function topicHasSolvedEnabled(topic) {
   }
 
   const category = Category.findById(topic.category_id);
-  if (category?.custom_fields?.enable_accepted_answers === "true") {
+  if (category?.enable_accepted_answers) {
     return true;
   }
 

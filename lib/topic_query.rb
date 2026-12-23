@@ -482,7 +482,9 @@ class TopicQuery
   # Any changes here will need to be reflected in `lib/topic-list-tracked-filter.js` for the `isTrackedTopic` function on
   # the client side. The `f=tracked` query param is not heavily used so we do not want to be querying for a topic's
   # tracked status by default. Instead, the client will handle the filtering when the `f=tracked` query params is present.
-  def self.tracked_filter(list, user_id)
+  def self.tracked_filter(list, user)
+    user = User.find(user) if user.is_a?(Integer)
+
     tracked_category_ids_sql = <<~SQL
     SELECT cd.category_id FROM category_users cd
     WHERE cd.user_id = :user_id AND cd.notification_level >= :tracking
@@ -505,14 +507,12 @@ class TopicQuery
     sql << <<~SQL if SiteSetting.tagging_enabled
         OR topics.id IN (
           SELECT tt.topic_id FROM topic_tags tt WHERE tt.tag_id IN (
-            SELECT tu.tag_id
-            FROM tag_users tu
-            WHERE tu.user_id = :user_id AND tu.notification_level >= :tracking
+            #{TagUser.visible_for(user).where("notification_level >= ?", NotificationLevels.all[:tracking]).select(:tag_id).to_sql}
           )
         )
       SQL
 
-    list.where(sql, user_id: user_id, tracking: NotificationLevels.all[:tracking])
+    list.where(sql, user_id: user.id, tracking: NotificationLevels.all[:tracking])
   end
 
   def self.watching_first_post_filter(list, user)
@@ -531,20 +531,8 @@ class TopicQuery
 
     return category_scope if !SiteSetting.tagging_enabled
 
-    tag_scope =
-      list.where(
-        "topics.id IN (
-          SELECT topic_id
-          FROM topic_tags
-          WHERE tag_id IN (
-            SELECT tag_id
-            FROM tag_users
-            WHERE user_id = ? AND notification_level = ?
-          )
-        )",
-        user.id,
-        TagUser.notification_levels[:watching_first_post],
-      )
+    tag_ids = TagUser.lookup(user, :watching_first_post).select(:tag_id)
+    tag_scope = list.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
 
     category_scope.or(tag_scope)
   end
@@ -994,7 +982,7 @@ class TopicQuery
           )
       end
 
-      result = TopicQuery.tracked_filter(result, @user.id) if filter == "tracked"
+      result = TopicQuery.tracked_filter(result, @user) if filter == "tracked"
     end
 
     result = result.where("topics.posts_count <= ?", options[:max_posts]) if options[
@@ -1038,7 +1026,7 @@ class TopicQuery
       watched_tag_ids =
         if user.user_option.watched_precedence_over_muted
           TagUser
-            .where(user: user)
+            .visible_for(user)
             .where("notification_level >= ?", TopicUser.notification_levels[:watching])
             .pluck(:tag_id)
         else
@@ -1106,60 +1094,46 @@ class TopicQuery
     else
       muted_tag_names = SiteSetting.default_tags_muted.split("|")
 
-      muted_tag_ids = Tag.where(name: muted_tag_names).pluck(:id) if muted_tag_names.present?
+      muted_tag_ids =
+        Tag.visible.where(name: muted_tag_names).pluck(:id) if muted_tag_names.present?
     end
 
     return list if muted_tag_ids.blank?
 
     # if viewing the topic list for a muted tag, show all the topics
-    if !ActiveModel::Type::Boolean.new.cast(opts[:no_tags]) && opts[:tags].present?
-      if TagUser
-           .lookup(user, :muted)
-           .joins(:tag)
-           .where("lower(tags.name) = ?", opts[:tags].first.downcase)
-           .exists?
-        return list
-      end
+    if user && !ActiveModel::Type::Boolean.new.cast(opts[:no_tags]) && opts[:tags].present?
+      first_tag = opts[:tags].is_a?(String) ? opts[:tags].split.first : opts[:tags].first
+      viewed_tag_ids =
+        if first_tag.is_a?(Integer)
+          DiscourseTagging
+            .visible_tags(user.guardian)
+            .where(id: first_tag)
+            .pluck(:id, :target_tag_id)
+            .map { |id, target_id| target_id || id }
+        elsif first_tag.present?
+          DiscourseTagging.visible_tag_ids_resolving_synonyms([first_tag.to_s], user.guardian)
+        end
+      return list if viewed_tag_ids.present? && viewed_tag_ids.intersect?(muted_tag_ids)
     end
 
-    query_params = { tag_ids: muted_tag_ids }
+    topic_tags = TopicTag.where("topic_tags.topic_id = topics.id")
+    allowed = topic_tags.where(tag_id: muted_tag_ids).arel.exists.not
 
-    if user && !opts[:skip_categories]
-      query_params[:regular] = CategoryUser.notification_levels[:regular]
-
-      query_params[:watching_or_infinite] = if user.user_option.watched_precedence_over_muted
-        CategoryUser.notification_levels[:watching]
-      else
-        99
-      end
+    if SiteSetting.remove_muted_tags_from_latest == "only_muted"
+      excluded_tag_ids = (muted_tag_ids + DiscourseTagging.invisible_tag_ids(user&.guardian)).uniq
+      allowed = allowed.or(topic_tags.where.not(tag_id: excluded_tag_ids).arel.exists)
     end
 
-    if SiteSetting.remove_muted_tags_from_latest == "always"
-      list =
-        list.where(
-          "
-        NOT EXISTS(
-          SELECT 1
-            FROM topic_tags tt
-           WHERE tt.tag_id IN (:tag_ids)
-             AND tt.topic_id = topics.id
-             #{user && !opts[:skip_categories] ? "AND COALESCE(category_users.notification_level, :regular) < :watching_or_infinite" : ""})",
-          query_params,
-        )
-    else
-      list =
-        list.where(
-          "
-        EXISTS (
-          SELECT 1
-            FROM topic_tags tt
-           WHERE (tt.tag_id NOT IN (:tag_ids)
-             AND tt.topic_id = topics.id)
-             #{user && !opts[:skip_categories] ? "OR COALESCE(category_users.notification_level, :regular) >= :watching_or_infinite" : ""}
-        ) OR NOT EXISTS (SELECT 1 FROM topic_tags tt WHERE tt.topic_id = topics.id)",
-          query_params,
+    if user && !opts[:skip_categories] && user.user_option.watched_precedence_over_muted
+      allowed =
+        allowed.or(
+          CategoryUser.arel_table[:notification_level].gteq(
+            CategoryUser.notification_levels[:watching],
+          ),
         )
     end
+
+    list.where(allowed)
   end
 
   def remove_dismissed(list, user)
@@ -1441,20 +1415,22 @@ class TopicQuery
 
       @options[:tag_ids] = tags
     elsif ActiveModel::Type::Boolean.new.cast(@options[:no_tags])
-      # the following will do: ("topics"."id" NOT IN (SELECT DISTINCT "topic_tags"."topic_id" FROM "topic_tags"))
-      result = result.where.not(id: TopicTag.distinct.select(:topic_id))
+      result =
+        result.where.not(
+          DiscourseTagging
+            .visible_topic_tags(@guardian)
+            .where("topic_tags.topic_id = topics.id")
+            .arel
+            .exists,
+        )
     end
 
-    if @options[:exclude_tag].present? &&
-         !DiscourseTagging.hidden_tag_names(@guardian).include?(@options[:exclude_tag])
-      result = result.where(<<~SQL, name: @options[:exclude_tag])
-        topics.id NOT IN (
-          SELECT topic_tags.topic_id
-          FROM topic_tags
-          INNER JOIN tags ON tags.id = topic_tags.tag_id
-          WHERE tags.name = :name
-        )
-        SQL
+    if @options[:exclude_tag].present?
+      tag_ids =
+        DiscourseTagging.visible_tag_ids_resolving_synonyms(@options[:exclude_tag], @guardian)
+      if tag_ids.present?
+        result = result.where.not(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
+      end
     end
 
     result

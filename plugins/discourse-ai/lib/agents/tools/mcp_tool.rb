@@ -20,6 +20,10 @@ module DiscourseAi
           DiscourseMcp.registry.find(:tool, self::MCP_IDENTIFIER)
         end
 
+        def self.available_on_site?
+          mcp_tool.available?
+        end
+
         def self.mcp_parameters(*fields)
           schema = mcp_tool.input_schema
           fields.map do |field|

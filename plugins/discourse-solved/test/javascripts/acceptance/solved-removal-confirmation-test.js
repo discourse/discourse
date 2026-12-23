@@ -56,7 +56,7 @@ function setupSolvedRemoval(needs, settings = {}) {
         color: "0088CC",
         text_color: "FFFFFF",
         permission: 1,
-        custom_fields: { enable_accepted_answers: "true" },
+        enable_accepted_answers: true,
       },
       {
         id: 200,
@@ -65,7 +65,7 @@ function setupSolvedRemoval(needs, settings = {}) {
         color: "FF0000",
         text_color: "FFFFFF",
         permission: 1,
-        custom_fields: {},
+        enable_accepted_answers: false,
       },
       {
         id: 300,
@@ -74,7 +74,7 @@ function setupSolvedRemoval(needs, settings = {}) {
         color: "00FF00",
         text_color: "FFFFFF",
         permission: 1,
-        custom_fields: { enable_accepted_answers: "true" },
+        enable_accepted_answers: true,
       },
     ],
   });

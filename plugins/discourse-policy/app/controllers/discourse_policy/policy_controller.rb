@@ -87,6 +87,8 @@ class DiscoursePolicy::PolicyController < ::ApplicationController
       return render_json_error(I18n.t("discourse_policy.errors.no_policy"))
     end
 
+    return render_json_error(I18n.t("discourse_policy.errors.policy_cannot_be_wiki")) if @post.wiki?
+
     @group_ids = @post.post_policy.groups.pluck(:id)
 
     return render_json_error(I18n.t("discourse_policy.errors.group_not_found")) if @group_ids.blank?
