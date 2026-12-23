@@ -43,4 +43,14 @@ acceptance("Admin - Search Logs", function (needs) {
       "/admin/logs/search_logs?period=weekly&searchType=full_page"
     );
   });
+
+  // parity: logs.search-logs.human-only
+  test("offers searches by people once crawlers are told apart", async function (assert) {
+    this.siteSettings.improved_crawler_detection = true;
+    await visit("/admin/logs/search_logs");
+    const filter = selectKit(".search-logs-filter");
+    await filter.expand();
+
+    assert.true(filter.rowByValue("human_only").exists());
+  });
 });

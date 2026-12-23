@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
   parsePostData,
@@ -113,6 +114,28 @@ module(
         "10|11",
         "both groups are saved"
       );
+    });
+
+    // parity: about.extra-groups.refused
+    test("a refused change says why and can be saved again", async function (assert) {
+      pretender.put("/admin/config/about.json", () =>
+        response(422, { errors: ["Too many groups"] })
+      );
+      const extraGroups = extraGroupsSettings("10");
+      const setSaving = (saving) => assert.step(`saving ${saving}`);
+      await render(
+        <template>
+          <AboutExtraGroups
+            @extraGroups={{extraGroups}}
+            @setGlobalSavingStatus={{setSaving}}
+          />
+          <DialogHolder />
+        </template>
+      );
+      await formKit().submit();
+
+      assert.dom(".dialog-body").includesText("Too many groups");
+      assert.verifySteps(["saving true", "saving false"]);
     });
   }
 );
