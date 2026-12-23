@@ -22,9 +22,6 @@ interface DAccessControlRowSignature {
     /** Whether the editor can add and remove owners. */
     canManageOwners?: boolean;
 
-    /** Whether the target receives any inherited grants. */
-    hasInheritedAssignments: boolean;
-
     /** Whether the target is being created, before owners can be added here. */
     isNew?: boolean;
 
@@ -112,8 +109,7 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
   }
 
   get menuOptions() {
-    const { row, canManageOwners, hasInheritedAssignments, isNew, targetName } =
-      this.args;
+    const { row, canManageOwners, isNew, targetName } = this.args;
     const owner = ownerOption(targetName);
 
     if (row.owner) {
@@ -125,9 +121,7 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
       options.push(owner);
     }
     if (!row.inherited) {
-      options.push(
-        hasInheritedAssignments ? USE_INHERITED_ACTION : REMOVE_ACTION
-      );
+      options.push(row.inheritedEntry ? USE_INHERITED_ACTION : REMOVE_ACTION);
     }
     return options;
   }

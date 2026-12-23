@@ -48,7 +48,6 @@ async function renderRow(
   rowOverrides = {},
   {
     canManageOwners = false,
-    hasInheritedAssignments = false,
     isNew = false,
     onPermissionChange = () => {},
     onPropagationChange,
@@ -69,7 +68,6 @@ async function renderRow(
     <template>
       <DAccessControlRow
         @canManageOwners={{canManageOwners}}
-        @hasInheritedAssignments={{hasInheritedAssignments}}
         @isNew={{isNew}}
         @onPermissionChange={{onPermissionChange}}
         @onPropagationChange={{onPropagationChange}}
@@ -121,7 +119,7 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
   test("shows the source of a group's inherited role", async function (assert) {
     await renderRow(
       { inherited: true, inheritedEntry: INHERITED_GRANT },
-      { hasInheritedAssignments: true, onPropagationChange: () => {} }
+      { onPropagationChange: () => {} }
     );
 
     assert.dom(ROW).hasClass("--inherited", "marks the row as inherited");
@@ -148,7 +146,6 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
     await renderRow(
       { ...USER_ROW, inheritedEntry: INHERITED_GRANT },
       {
-        hasInheritedAssignments: true,
         onPermissionChange: (role) => assert.step(role),
       }
     );
@@ -252,8 +249,13 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
 
   test("offers only Owner and Remove when managing an existing owner", async function (assert) {
     await renderRow(
-      { ...USER_ROW, permission: "owner", owner: true },
-      { canManageOwners: true, hasInheritedAssignments: true }
+      {
+        ...USER_ROW,
+        permission: "owner",
+        owner: true,
+        inheritedEntry: INHERITED_GRANT,
+      },
+      { canManageOwners: true }
     );
 
     await click(PERMISSION_BUTTON);
@@ -275,7 +277,7 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       .dom(optionLabel("remove"))
       .hasText(
         i18n("access_control.manage.access_permission_remove"),
-        "offers Remove even when the target has inherited grants"
+        "offers Remove even when the owner has an inherited grant"
       );
     assert
       .dom(".d-access-control__permission-option")

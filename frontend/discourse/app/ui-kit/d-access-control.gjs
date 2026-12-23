@@ -83,6 +83,7 @@ export default class DAccessControl extends Component {
       ({ inherited_acl }) => {
         if (active) {
           this.inheritedAssignments = inherited_acl;
+          this.#loadInheritedForSavedUsers();
         }
       },
       (error) => {
@@ -434,24 +435,7 @@ export default class DAccessControl extends Component {
       this.supportsInheritance &&
       this.args.aclTarget?.id
     ) {
-      const { id, type } = this.args.aclTarget;
-      try {
-        const { inherited_acl } = await ajax("/access-control/inherited.json", {
-          data: { target_type: type, target_id: id, user_id: grantee.id },
-        });
-        if (
-          !this.isDestroying &&
-          this.args.aclTarget?.id === id &&
-          this.args.aclTarget?.type === type
-        ) {
-          this.inheritedByUser = {
-            ...this.inheritedByUser,
-            [grantee.id]: inherited_acl,
-          };
-        }
-      } catch (error) {
-        popupAjaxError(error);
-      }
+      await this.#loadInheritedForUser(grantee.id);
     }
   }
 
@@ -572,6 +556,41 @@ export default class DAccessControl extends Component {
     return options.find(({ id }) => id === permission)?.name ?? permission;
   }
 
+  /**
+   * The target's inherited grants don't say which users belong to the groups
+   * they name, so each user with a local grant needs their own lookup.
+   */
+  #loadInheritedForSavedUsers() {
+    if (!this.inheritedAssignments.some(({ type }) => type === "group")) {
+      return;
+    }
+
+    this.acl
+      .filter(({ type }) => type === "user")
+      .forEach(({ id }) => this.#loadInheritedForUser(id));
+  }
+
+  async #loadInheritedForUser(userId) {
+    const { id, type } = this.args.aclTarget;
+    try {
+      const { inherited_acl } = await ajax("/access-control/inherited.json", {
+        data: { target_type: type, target_id: id, user_id: userId },
+      });
+      if (
+        !this.isDestroying &&
+        this.args.aclTarget?.id === id &&
+        this.args.aclTarget?.type === type
+      ) {
+        this.inheritedByUser = {
+          ...this.inheritedByUser,
+          [userId]: inherited_acl,
+        };
+      }
+    } catch (error) {
+      popupAjaxError(error);
+    }
+  }
+
   /** Tells screen readers who was added, since the new row appears away from the add box. */
   #announceAdded(grantee) {
     this.a11y.announce(
@@ -681,7 +700,6 @@ export default class DAccessControl extends Component {
           {{#each this.rows key="key" as |row|}}
             <DAccessControlRow
               @canManageOwners={{@canManageOwners}}
-              @hasInheritedAssignments={{gt this.inheritedAssignments.length 0}}
               @isNew={{@isNew}}
               @onPermissionChange={{fn
                 this.onRowPermissionChange

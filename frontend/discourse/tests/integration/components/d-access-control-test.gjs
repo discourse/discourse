@@ -166,6 +166,70 @@ module("Integration | Component | DAccessControl", function (hooks) {
       );
   });
 
+  test("offers to restore inheritance only on rows that override an inherited role", async function (assert) {
+    this.site.access_control = { acl_inheritance: [aclTarget.type] };
+    const inheritedGrant = {
+      type: "group",
+      id: 42,
+      display_name: "Team A",
+      group_name: "team_a",
+      permission: "view",
+      inherited_from: "Support",
+    };
+    const groupMemberIds = ["7", "9"];
+
+    pretender.get("/access-control/inherited.json", ({ queryParams }) =>
+      response({
+        inherited_acl:
+          !queryParams.user_id || groupMemberIds.includes(queryParams.user_id)
+            ? [inheritedGrant]
+            : [],
+      })
+    );
+    pretender.get("/access-control/grantees/search", () =>
+      response({ users: [{ id: 9, username: "grace" }], groups: [] })
+    );
+
+    const state = controlledState([
+      { type: "group", id: 42, display_name: "Team A", permission: "edit" },
+      { type: "group", id: 43, display_name: "Team B", permission: "edit" },
+      { type: "user", id: 7, username: "ada", permission: "edit" },
+      { type: "user", id: 8, username: "bob", permission: "edit" },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @aclTarget={{aclTarget}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+
+    const chooser = selectKit(".d-access-control__chooser");
+    await chooser.expand();
+    await chooser.fillInFilter("grace");
+    await chooser.selectRowByValue("user:9");
+
+    const useInherited = i18n("access_control.manage.use_inherited_setting");
+    const remove = i18n("access_control.manage.access_permission_remove");
+
+    for (const [type, id, label, message] of [
+      ["group", 42, useInherited, "a group overriding its inherited role"],
+      ["group", 43, remove, "a group with only a local role"],
+      ["user", 7, useInherited, "a saved user who inherits through a group"],
+      ["user", 8, remove, "a saved user with only a local role"],
+      ["user", 9, useInherited, "an added user who inherits through a group"],
+    ]) {
+      const row = `.d-access-control__row[data-row-type="${type}"][data-row-id="${id}"]`;
+      await expandPermissionMenu(row);
+      assert.dom(permissionOptionLabel("remove")).hasText(label, message);
+      await expandPermissionMenu(row);
+    }
+  });
+
   test("hydrates missing group and user display names", async function (assert) {
     const state = controlledState([
       { type: "group", id: 42, permission: "edit" },
