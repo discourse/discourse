@@ -41,7 +41,7 @@ export default class AdminFeatureStatus extends Component {
           (i18n "admin.new_navigation.toggle.needs_setup")
           (i18n "admin.new_navigation.toggle.state_off")
         }}
-        @type={{if this.needsSetup "warning" "neutral"}}
+        @type="neutral"
       />
     {{/if}}
   </template>

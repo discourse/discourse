@@ -209,6 +209,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       "Needs setup"
     );
     assert.dom(".--status").hasAttribute("title", "Set the client ID.");
+    assert.dom(".--status").hasClass("--neutral", "as quiet as Off");
     assert.strictEqual(await statusOf("engagement", "badges"), undefined);
   });
 });
