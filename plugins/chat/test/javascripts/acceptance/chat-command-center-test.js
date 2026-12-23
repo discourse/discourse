@@ -858,7 +858,7 @@ acceptance(
               user: { id: 2, username: "alice" },
             },
           ],
-          meta: { has_more: false, limit: 8, offset: 0 },
+          meta: {},
         });
       });
     });
@@ -875,45 +875,31 @@ acceptance(
         .dom(
           '[data-command-id="chat:channel:11"] .command-center__item-badge-count'
         )
-        .hasText("3", "shows mention count badge on Dev Chat channel");
-      assert
-        .dom(
-          '[data-command-id="chat:channel:11"] .command-center__item-badge-count'
-        )
+        .hasText("3", "shows mention count badge on Dev Chat channel")
         .hasClass("--highlight", "highlights mention badge");
       assert
         .dom(
           '[data-command-id="chat:channel:12"] .command-center__item-badge-count'
         )
-        .hasText("5", "shows unread count badge on Party channel");
-      assert
-        .dom(
-          '[data-command-id="chat:channel:12"] .command-center__item-badge-count'
-        )
+        .hasText("5", "shows unread count badge on Party channel")
         .doesNotHaveClass(
           "--highlight",
           "does not highlight unread-only count"
         );
 
-      await fillIn(".command-center__input", "> browse chat");
+      await fillIn(".command-center__input", ">");
       assert
         .dom('[data-command-id="chat:browse-channels"]')
         .exists("shows Browse chat channels action");
-
-      await fillIn(".command-center__input", "> create chat");
       assert
         .dom('[data-command-id="chat:create-channel"]')
         .exists("shows Create chat channel action for staff");
-
-      await fillIn(".command-center__input", "> next unread");
       assert
         .dom('[data-command-id="chat:next-unread"]')
         .doesNotExist("hides Next unread action outside an active channel");
       assert
         .dom('[data-command-id="chat:prev-unread"]')
         .doesNotExist("hides Previous unread action outside an active channel");
-
-      await fillIn(".command-center__input", "> mark all");
       assert
         .dom('[data-command-id="chat:mark-all-read"]')
         .exists("shows Mark all channels read global chat action");

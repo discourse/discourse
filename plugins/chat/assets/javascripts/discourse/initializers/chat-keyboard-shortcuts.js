@@ -23,30 +23,63 @@ function plainTextFromHtml(html) {
 
 async function fetchChatSearchMessages(
   query,
-  { channelId, limit = 8, signal } = {}
+  { channelId, limit = 8, signal, awaitAbortable } = {}
 ) {
-  let request;
-  const onAbort = () => request?.abort?.();
-  signal?.addEventListener("abort", onAbort, { once: true });
-
   try {
-    request = ajax("/chat/api/search", {
-      data: {
-        query,
-        limit,
-        ...(channelId != null ? { channel_id: channelId } : {}),
-      },
-    });
-    const response = await request;
-    if (signal?.aborted || !response) {
-      return [];
-    }
-    return response.messages || [];
+    const response = await awaitAbortable(
+      ajax("/chat/api/search", {
+        data: {
+          query,
+          limit,
+          ...(channelId != null ? { channel_id: channelId } : {}),
+        },
+      }),
+      signal
+    );
+    return signal?.aborted || !response ? [] : response.messages || [];
   } catch {
     return [];
-  } finally {
-    signal?.removeEventListener("abort", onAbort);
   }
+}
+
+function mapChatMessageToItem(msg, { idPrefix, channel, extra = {} } = {}) {
+  const channelId = channel?.id ?? msg.chat_channel_id ?? msg.channel?.id;
+  if (channelId == null) {
+    return null;
+  }
+
+  const channelSlug = channel?.slug || msg.channel?.slug || "-";
+  const channelTitle = channel?.title || msg.channel?.title;
+  const subtitle = channel
+    ? msg.user?.username
+      ? `@${msg.user.username}`
+      : channelTitle
+    : [msg.user?.username ? `@${msg.user.username}` : null, channelTitle]
+        .filter(Boolean)
+        .join(" · ") || i18n("chat.command_center.message_subtitle");
+
+  return {
+    id: `${idPrefix}:${msg.id}`,
+    label: plainTextFromHtml(msg.excerpt) || msg.message || "",
+    subtitle,
+    icon: "d-chat",
+    url: getURL(`/chat/c/${channelSlug}/${channelId}/${msg.id}`),
+    matchAll: true,
+    keywords: [msg.user?.username, channelTitle, msg.message].filter(Boolean),
+    ...extra,
+  };
+}
+
+function buildSearchAllChatItem(query, extra = {}) {
+  return {
+    id: `chat:search-all:${query}`,
+    label: i18n("chat.command_center.search_chat_for", { query }),
+    icon: "magnifying-glass",
+    url: getURL(`/chat/search?q=${encodeURIComponent(query)}`),
+    matchAll: true,
+    keywords: ["chat", "search", query],
+    ...extra,
+  };
 }
 
 function isUnexpectedSelfDm(channel, currentUser, { allowSelf = false } = {}) {
@@ -461,7 +494,6 @@ export default {
                 groupLabel,
                 modes: ["default", "commands"],
                 keywords: ["chat", "browse", "channels", "discover"],
-                perform: () => router.transitionTo("chat.browse.open"),
               });
 
               if (currentUser?.staff) {
@@ -485,10 +517,7 @@ export default {
 
           if (prioritized && chatService.activeChannel) {
             const activeChannel = chatService.activeChannel;
-            const channelRouteModels = activeChannel.routeModels || [
-              activeChannel.slug || "-",
-              activeChannel.id,
-            ];
+            const channelRouteModels = activeChannel.routeModels;
             const safeChannelUrl = (routeName) => {
               try {
                 return router.urlFor(routeName, ...channelRouteModels);
@@ -535,7 +564,7 @@ export default {
                   { channel: activeChannel.title }
                 ),
                 keywords: ["chat", "search", "find", "messages", "channel"],
-                getChildren: async (searchQuery, _childContext, signal) => {
+                getChildren: async (searchQuery, childContext, signal) => {
                   const cleanQuery = (searchQuery || "").trim();
                   if (cleanQuery.length < 2) {
                     return [];
@@ -545,122 +574,73 @@ export default {
                     channelId: activeChannel.id,
                     limit: 8,
                     signal,
+                    awaitAbortable: childContext.awaitAbortable,
                   });
                   if (signal?.aborted) {
                     return [];
                   }
 
-                  const results = messages.map((msg) => ({
-                    id: `chat:channel:${activeChannel.id}:message:${msg.id}`,
-                    label: plainTextFromHtml(msg.excerpt) || msg.message || "",
-                    subtitle: msg.user?.username
-                      ? `@${msg.user.username}`
-                      : activeChannel.title,
-                    icon: "d-chat",
-                    url: getURL(
-                      `/chat/c/${activeChannel.slug || "-"}/${activeChannel.id}/${msg.id}`
-                    ),
-                    matchAll: true,
-                    preserveOrder: true,
-                    keywords: [
-                      msg.user?.username,
-                      msg.message,
-                      activeChannel.title,
-                    ].filter(Boolean),
-                    perform: () =>
-                      router.transitionTo(
-                        "chat.channel.near-message",
-                        ...channelRouteModels,
-                        msg.id
-                      ),
-                  }));
-
-                  results.push({
-                    id: `chat:search-all:${cleanQuery}`,
-                    label: i18n("chat.command_center.search_chat_for", {
-                      query: cleanQuery,
-                    }),
-                    icon: "magnifying-glass",
-                    url: getURL(
-                      `/chat/search?q=${encodeURIComponent(cleanQuery)}`
-                    ),
-                    matchAll: true,
-                    preserveOrder: true,
-                    keywords: ["chat", "search", cleanQuery],
-                    perform: () =>
-                      router.transitionTo("chat.search", {
-                        queryParams: { q: cleanQuery },
-                      }),
-                  });
-
-                  return results;
+                  return [
+                    ...messages
+                      .map((msg) =>
+                        mapChatMessageToItem(msg, {
+                          idPrefix: `chat:channel:${activeChannel.id}:message`,
+                          channel: activeChannel,
+                          extra: { preserveOrder: true },
+                        })
+                      )
+                      .filter(Boolean),
+                    buildSearchAllChatItem(cleanQuery, { preserveOrder: true }),
+                  ];
                 },
               });
             }
 
-            if (activeChannel.threadingEnabled) {
-              items.push({
+            for (const entry of [
+              activeChannel.threadingEnabled && {
                 id: "chat:channel-threads",
-                label: i18n("chat.command_center.channel_threads"),
+                labelKey: "chat.command_center.channel_threads",
                 icon: "discourse-threads",
-                url: safeChannelUrl("chat.channel.threads"),
-                group: "contextual",
-                modes: ["default", "commands"],
-                keywords: ["chat", "channel", "threads"],
-                perform: () =>
-                  router.transitionTo(
-                    "chat.channel.threads",
-                    ...channelRouteModels
-                  ),
-              });
-            }
-
-            items.push(
+                route: "chat.channel.threads",
+                keywords: ["threads"],
+              },
               {
                 id: "chat:channel-pins",
-                label: i18n("chat.command_center.channel_pins"),
+                labelKey: "chat.command_center.channel_pins",
                 icon: "thumbtack",
-                url: safeChannelUrl("chat.channel.pins"),
-                group: "contextual",
-                modes: ["default", "commands"],
-                keywords: ["chat", "channel", "pins", "pinned"],
-                perform: () =>
-                  router.transitionTo(
-                    "chat.channel.pins",
-                    ...channelRouteModels
-                  ),
+                route: "chat.channel.pins",
+                keywords: ["pins", "pinned"],
               },
               {
                 id: "chat:channel-settings",
-                label: i18n("chat.command_center.channel_settings"),
+                labelKey: "chat.command_center.channel_settings",
                 icon: "gear",
-                url: safeChannelUrl("chat.channel.info.settings"),
-                group: "contextual",
-                modes: ["default", "commands"],
-                keywords: ["chat", "channel", "settings", "preferences"],
-                perform: () =>
-                  router.transitionTo(
-                    "chat.channel.info.settings",
-                    ...channelRouteModels
-                  ),
-              }
-            );
-
-            if (activeChannel.isCategoryChannel) {
-              items.push({
+                route: "chat.channel.info.settings",
+                keywords: ["settings", "preferences"],
+              },
+              activeChannel.isCategoryChannel && {
                 id: "chat:channel-members",
-                label: i18n("chat.command_center.channel_members"),
+                labelKey: "chat.command_center.channel_members",
                 icon: "users",
-                url: safeChannelUrl("chat.channel.info.members"),
-                group: "contextual",
-                modes: ["default", "commands"],
-                keywords: ["chat", "channel", "members", "people"],
-                perform: () =>
-                  router.transitionTo(
-                    "chat.channel.info.members",
-                    ...channelRouteModels
-                  ),
-              });
+                route: "chat.channel.info.members",
+                keywords: ["members", "people"],
+              },
+            ]) {
+              if (!entry) {
+                continue;
+              }
+              const url = safeChannelUrl(entry.route);
+              if (url) {
+                items.push({
+                  id: entry.id,
+                  label: i18n(entry.labelKey),
+                  icon: entry.icon,
+                  url,
+                  group: "contextual",
+                  modes: ["default", "commands"],
+                  keywords: ["chat", "channel", ...entry.keywords],
+                });
+              }
             }
           }
 
@@ -674,22 +654,12 @@ export default {
         slow: true,
         modes: ["default"],
         priority: 42,
-        async getItems(query, _context, signal) {
+        async getItems(query, context, signal) {
           if (!siteSettings.chat_search_enabled || !chatService.userCanChat) {
             return [];
           }
 
-          const trimmed = (query || "").trim();
-          if (
-            !trimmed ||
-            trimmed.startsWith("#") ||
-            trimmed.startsWith("@") ||
-            trimmed.startsWith(">")
-          ) {
-            return [];
-          }
-
-          const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
+          const cleanTerm = (query || "").trim();
           if (cleanTerm.length < 2) {
             return [];
           }
@@ -697,58 +667,29 @@ export default {
           const messages = await fetchChatSearchMessages(cleanTerm, {
             limit: 5,
             signal,
+            awaitAbortable: context.awaitAbortable,
           });
           if (signal?.aborted) {
             return [];
           }
 
-          const groupLabel = i18n("chat.command_center.group");
-          const items = [];
-          for (const msg of messages) {
-            const channelId = msg.chat_channel_id ?? msg.channel?.id;
-            if (channelId == null) {
-              continue;
-            }
-
-            const channelSlug = msg.channel?.slug || "-";
-            const channelTitle = msg.channel?.title;
-            items.push({
-              id: `chat:message:${msg.id}`,
-              label: plainTextFromHtml(msg.excerpt) || msg.message || "",
-              subtitle:
-                [
-                  msg.user?.username ? `@${msg.user.username}` : null,
-                  channelTitle,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || i18n("chat.command_center.message_subtitle"),
-              icon: "d-chat",
-              url: getURL(`/chat/c/${channelSlug}/${channelId}/${msg.id}`),
-              group: "chat",
-              groupLabel,
-              modes: ["default"],
-              matchAll: true,
-              keywords: [msg.user?.username, channelTitle, msg.message].filter(
-                Boolean
-              ),
-            });
-          }
-
-          items.push({
-            id: `chat:search-all:${cleanTerm}`,
-            label: i18n("chat.command_center.search_chat_for", {
-              query: cleanTerm,
-            }),
-            icon: "magnifying-glass",
-            url: getURL(`/chat/search?q=${encodeURIComponent(cleanTerm)}`),
+          const groupExtra = {
             group: "chat",
-            groupLabel,
+            groupLabel: i18n("chat.command_center.group"),
             modes: ["default"],
-            matchAll: true,
-            keywords: ["chat", "search", cleanTerm],
-          });
+          };
 
-          return items;
+          return [
+            ...messages
+              .map((msg) =>
+                mapChatMessageToItem(msg, {
+                  idPrefix: "chat:message",
+                  extra: groupExtra,
+                })
+              )
+              .filter(Boolean),
+            buildSearchAllChatItem(cleanTerm, groupExtra),
+          ];
         },
       });
 

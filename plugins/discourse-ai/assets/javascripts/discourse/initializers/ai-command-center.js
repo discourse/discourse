@@ -22,7 +22,7 @@ function getEligibleAgents(currentUser) {
   );
 }
 
-function mapConversationToItem(topic) {
+function mapConversationToItem(topic, prioritized = false) {
   if (!topic?.id) {
     return null;
   }
@@ -39,53 +39,64 @@ function mapConversationToItem(topic) {
     group: "ai",
     groupLabel: i18n("discourse_ai.command_center.group"),
     modes: ["default"],
+    ...(prioritized ? { prioritized: true } : {}),
     keywords: ["ai", "conversation", "bot", label].filter(Boolean),
   };
 }
 
-async function fetchAiConversations(sessionCache, signal) {
+function isAiContext(context) {
+  return (
+    context.routeName === "discourse-ai-bot-conversations" ||
+    Boolean(context.topic?.is_bot_pm)
+  );
+}
+
+async function fetchAiConversations(context, signal) {
+  const { awaitAbortable, sessionCache } = context;
   if (sessionCache?.has("aiConversations")) {
     return sessionCache.get("aiConversations");
   }
 
-  let request;
-  const abortHandler = () => request?.abort?.();
-  signal?.addEventListener("abort", abortHandler, { once: true });
-
+  let response;
   try {
-    request = ajax("/discourse-ai/ai-bot/conversations.json", {
-      data: { page: 0, per_page: 40 },
-    });
-    const response = await request;
-    if (signal?.aborted || !response) {
-      return [];
-    }
-
-    const seen = new Set();
-    const list = [
-      ...(response.starred_conversations || []),
-      ...(response.conversations || []),
-    ].filter((topic) => {
-      if (!topic?.id || seen.has(topic.id)) {
-        return false;
-      }
-      seen.add(topic.id);
-      return true;
-    });
-
-    sessionCache?.set("aiConversations", list);
-    return list;
+    response = await awaitAbortable(
+      ajax("/discourse-ai/ai-bot/conversations.json", {
+        data: { page: 0, per_page: 40 },
+      }),
+      signal
+    );
   } catch {
     return [];
-  } finally {
-    signal?.removeEventListener("abort", abortHandler);
   }
+
+  if (signal?.aborted || !response) {
+    return [];
+  }
+
+  const seen = new Set();
+  const list = [
+    ...(response.starred_conversations || []),
+    ...(response.conversations || []),
+  ].filter((topic) => {
+    if (!topic?.id || seen.has(topic.id)) {
+      return false;
+    }
+    seen.add(topic.id);
+    return true;
+  });
+
+  sessionCache?.set("aiConversations", list);
+  return list;
 }
 
 export default {
   name: "discourse-ai-command-center",
 
   initialize(owner) {
+    if (!owner.lookup("service:site-settings").discourse_ai_enabled) {
+      return;
+    }
+
     withPluginApi((api) => {
       const appEvents = owner.lookup("service:app-events");
       const router = owner.lookup("service:router");
@@ -97,19 +108,15 @@ export default {
         priority: 9,
 
         getItems(_query, context) {
-          const { currentUser, routeName, scope, siteSettings, topic } =
-            context || {};
+          const { currentUser, scope, siteSettings } = context;
           if (
-            !siteSettings?.discourse_ai_enabled ||
             !siteSettings?.ai_bot_enabled ||
             !hasAvailableConversationAgent(currentUser)
           ) {
             return [];
           }
 
-          const isAiContext =
-            routeName === "discourse-ai-bot-conversations" ||
-            Boolean(topic?.is_bot_pm);
+          const prioritized = isAiContext(context);
           const groupLabel = i18n("discourse_ai.command_center.group");
           const items = [
             {
@@ -120,7 +127,7 @@ export default {
               group: "ai",
               groupLabel,
               modes: ["default", "commands"],
-              prioritized: isAiContext,
+              prioritized,
               keywords: ["ai", "bot", "new", "chat", "conversation", "ask"],
               perform: () =>
                 router.transitionTo("discourse-ai-bot-conversations", {
@@ -140,7 +147,7 @@ export default {
               group: "ai",
               groupLabel,
               modes: ["default", "commands"],
-              prioritized: isAiContext,
+              prioritized,
               keywords: [
                 "ai",
                 "agent",
@@ -165,17 +172,14 @@ export default {
             });
           }
 
-          if (!scope || scope === "default") {
+          if (!scope) {
             const sidebarManager = owner.lookup(
               "service:ai-conversations-sidebar-manager"
             );
             for (const conversation of sidebarManager?.topics || []) {
-              const item = mapConversationToItem(conversation);
+              const item = mapConversationToItem(conversation, prioritized);
               if (item) {
-                items.push({
-                  ...item,
-                  ...(isAiContext ? { prioritized: true } : {}),
-                });
+                items.push(item);
               }
             }
           }
@@ -191,50 +195,30 @@ export default {
         priority: 28,
 
         async getItems(query, context, signal) {
-          const { currentUser, routeName, sessionCache, siteSettings, topic } =
-            context || {};
+          const { currentUser, siteSettings } = context;
           if (
-            !siteSettings?.discourse_ai_enabled ||
             !siteSettings?.ai_bot_enabled ||
             !hasAvailableConversationAgent(currentUser)
           ) {
             return [];
           }
 
-          const trimmed = (query || "").trim();
-          const isPrefixed =
-            trimmed.startsWith("#") ||
-            trimmed.startsWith("@") ||
-            trimmed.startsWith(">");
-          const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
-
-          if (!cleanTerm || isPrefixed) {
+          const cleanTerm = (query || "").trim();
+          if (!cleanTerm) {
             return [];
           }
 
-          const isAiContext =
-            routeName === "discourse-ai-bot-conversations" ||
-            Boolean(topic?.is_bot_pm);
-          const conversations = await fetchAiConversations(
-            sessionCache,
-            signal
-          );
+          const prioritized = isAiContext(context);
+          const conversations = await fetchAiConversations(context, signal);
           if (signal?.aborted) {
             return [];
           }
 
           const items = [];
           for (const conversation of conversations) {
-            const item = mapConversationToItem(conversation);
-            if (
-              item &&
-              (!context?.scoreCommandItem ||
-                context.scoreCommandItem(item, cleanTerm))
-            ) {
-              items.push({
-                ...item,
-                ...(isAiContext ? { prioritized: true } : {}),
-              });
+            const item = mapConversationToItem(conversation, prioritized);
+            if (item && context.scoreCommandItem(item, cleanTerm)) {
+              items.push(item);
             }
             if (items.length >= 6) {
               break;
@@ -270,14 +254,9 @@ export default {
         label: i18n("discourse_ai.command_center.summarize_topic"),
         icon: "discourse-sparkles",
         group: "contextual",
-        modes: ["default", "commands"],
         keywords: ["ai", "summarize", "summary", "tldr"],
         condition: (context) =>
-          Boolean(
-            context.siteSettings?.discourse_ai_enabled &&
-            context.topic?.summarizable &&
-            !context.topic?.is_bot_pm
-          ),
+          Boolean(context.topic?.summarizable && !context.topic?.is_bot_pm),
         perform: (context) =>
           context.modal.show(
             () => import("../components/modal/ai-summary-modal.gjs"),
@@ -295,16 +274,10 @@ export default {
         label: i18n("discourse_ai.command_center.summarize_chat"),
         icon: "discourse-sparkles",
         group: "contextual",
-        modes: ["default", "commands"],
         keywords: ["ai", "summarize", "summary", "chat", "channel"],
-        condition: (context) => {
-          if (!context.siteSettings?.discourse_ai_enabled) {
-            return false;
-          }
-          const chat = context.owner?.lookup("service:chat");
-          const chatStateManager = context.owner?.lookup(
-            "service:chat-state-manager"
-          );
+        condition: () => {
+          const chat = owner.lookup("service:chat");
+          const chatStateManager = owner.lookup("service:chat-state-manager");
           const isChatActive = Boolean(
             chatStateManager?.isFullPageActive ||
             (chatStateManager?.isDrawerActive &&
@@ -315,9 +288,9 @@ export default {
             chat?.activeChannel?.messageListMeta?.can_summarize_chat
           );
         },
-        perform: (context) => {
-          const chat = context.owner?.lookup("service:chat");
-          const chatChannelSummary = context.owner?.lookup(
+        perform: () => {
+          const chat = owner.lookup("service:chat");
+          const chatChannelSummary = owner.lookup(
             "service:chat-channel-summary"
           );
           if (chat?.activeChannel?.id && chatChannelSummary) {

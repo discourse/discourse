@@ -5,7 +5,7 @@ export const MATCH_TIER = {
 };
 
 const COMBINING_MARKS_REGEX = /[\u0300-\u036f]/g;
-const HAS_COMBINING_MARKS_REGEX = /[\u0300-\u036f]/;
+const SINGLE_COMBINING_MARK_REGEX = /^[\u0300-\u036f]$/;
 
 function foldForMatch(text) {
   if (!text) {
@@ -21,10 +21,7 @@ function foldForMatch(text) {
     const origChar = text.slice(i, i + charLen);
 
     // Attach pre-existing combining marks to the preceding character span so highlights cover the full glyph.
-    if (
-      HAS_COMBINING_MARKS_REGEX.test(origChar) &&
-      origChar.replace(COMBINING_MARKS_REGEX, "") === ""
-    ) {
+    if (SINGLE_COMBINING_MARK_REGEX.test(origChar)) {
       if (indexMap.length > 0) {
         indexMap[indexMap.length - 1][1] = i + charLen;
       }
@@ -98,10 +95,6 @@ export function mergeRanges(ranges) {
  * @returns {{ score: number, ranges: Array<[number, number]> } | null}
  */
 function applyFoldPenalty(match, rawQueryLower, text) {
-  if (!match || !rawQueryLower) {
-    return match;
-  }
-
   const matchedRaw = match.ranges
     .map(([start, end]) => text.slice(start, end))
     .join("")
@@ -124,11 +117,7 @@ export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
   }
 
   const { folded: normalizedQuery } = foldForMatch(rawTrimmed);
-  if (!normalizedQuery) {
-    return null;
-  }
-
-  if (!text) {
+  if (!normalizedQuery || !text) {
     return null;
   }
 
@@ -137,106 +126,79 @@ export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
     return null;
   }
 
-  const rawQueryLower = rawTrimmed.toLowerCase();
   const lengthPenalty = Math.min(textLower.length * 0.1, 50);
+  let match = null;
+
   if (textLower === normalizedQuery) {
-    return applyFoldPenalty(
-      { score: 1000, ranges: [[0, text.length]], matchType: "exact" },
-      rawQueryLower,
-      text
-    );
-  }
+    match = { score: 1000, ranges: [[0, text.length]], matchType: "exact" };
+  } else if (textLower.startsWith(normalizedQuery)) {
+    match = {
+      score: 850 - lengthPenalty,
+      ranges: mapFoldedRanges([[0, normalizedQuery.length]], indexMap),
+      matchType: "prefix",
+    };
+  } else {
+    const boundaryIndex = findWordBoundarySubstring(textLower, normalizedQuery);
+    const substringIndex =
+      boundaryIndex === -1 ? textLower.indexOf(normalizedQuery) : -1;
 
-  if (textLower.startsWith(normalizedQuery)) {
-    return applyFoldPenalty(
-      {
-        score: 850 - lengthPenalty,
-        ranges: mapFoldedRanges([[0, normalizedQuery.length]], indexMap),
-        matchType: "prefix",
-      },
-      rawQueryLower,
-      text
-    );
-  }
-
-  const boundaryIndex = findWordBoundarySubstring(textLower, normalizedQuery);
-  if (boundaryIndex !== -1) {
-    return applyFoldPenalty(
-      {
+    if (boundaryIndex !== -1) {
+      match = {
         score: 700 - boundaryIndex * 0.5 - lengthPenalty,
         ranges: mapFoldedRanges(
           [[boundaryIndex, boundaryIndex + normalizedQuery.length]],
           indexMap
         ),
         matchType: "boundary",
-      },
-      rawQueryLower,
-      text
-    );
-  }
-
-  const substringIndex = textLower.indexOf(normalizedQuery);
-  if (substringIndex !== -1) {
-    return applyFoldPenalty(
-      {
+      };
+    } else if (substringIndex !== -1) {
+      match = {
         score: 550 - substringIndex * 0.5 - lengthPenalty,
         ranges: mapFoldedRanges(
           [[substringIndex, substringIndex + normalizedQuery.length]],
           indexMap
         ),
         matchType: "substring",
-      },
-      rawQueryLower,
-      text
-    );
-  }
+      };
+    } else if (allowSubsequence) {
+      const indices = findWordAnchoredSubsequence(textLower, normalizedQuery);
+      if (indices) {
+        let score = 200;
+        let consecutive = 0;
+        let boundaryMatches = 0;
 
-  if (!allowSubsequence) {
-    return null;
-  }
+        for (let i = 0; i < indices.length; i++) {
+          const pos = indices[i];
+          if (i > 0 && pos === indices[i - 1] + 1) {
+            consecutive++;
+            score += 18 + consecutive * 4;
+          } else {
+            consecutive = 0;
+            if (i > 0) {
+              score -= Math.min(pos - indices[i - 1], 10);
+            }
+          }
 
-  const indices = findWordAnchoredSubsequence(textLower, normalizedQuery);
-  if (!indices) {
-    return null;
-  }
+          if (isWordBoundary(textLower, pos)) {
+            boundaryMatches++;
+            score += 25;
+          }
+        }
 
-  let score = 200;
-  let consecutive = 0;
-  let boundaryMatches = 0;
+        if (boundaryMatches === indices.length) {
+          score += 120;
+        }
 
-  for (let i = 0; i < indices.length; i++) {
-    const pos = indices[i];
-    if (i > 0 && pos === indices[i - 1] + 1) {
-      consecutive++;
-      score += 18 + consecutive * 4;
-    } else {
-      consecutive = 0;
-      if (i > 0) {
-        score -= Math.min(pos - indices[i - 1], 10);
+        match = {
+          score: Math.max(score - textLower.length * 0.15, 1),
+          ranges: mapFoldedRanges(indicesToRanges(indices), indexMap),
+          matchType: "subsequence",
+        };
       }
     }
-
-    if (isWordBoundary(textLower, pos)) {
-      boundaryMatches++;
-      score += 25;
-    }
   }
 
-  if (boundaryMatches === indices.length) {
-    score += 120;
-  }
-
-  score -= textLower.length * 0.15;
-
-  return applyFoldPenalty(
-    {
-      score: Math.max(score, 1),
-      ranges: mapFoldedRanges(indicesToRanges(indices), indexMap),
-      matchType: "subsequence",
-    },
-    rawQueryLower,
-    text
-  );
+  return match ? applyFoldPenalty(match, rawTrimmed.toLowerCase(), text) : null;
 }
 
 /**

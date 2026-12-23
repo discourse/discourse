@@ -12,6 +12,7 @@ import topicFixtures from "discourse/tests/fixtures/topic";
 import {
   acceptance,
   metaModifier,
+  updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import aiHelperPrompts from "../fixtures/ai-helper-prompts.js";
 
@@ -169,15 +170,7 @@ acceptance(
       server.get("/u/search/users", () =>
         helper.response({ users: [], groups: [] })
       );
-      server.get("/search/query", () =>
-        helper.response({
-          posts: [],
-          topics: [],
-          users: [],
-          categories: [],
-          tags: [],
-        })
-      );
+      server.get("/search/query", () => helper.response({}));
       server.get("/discourse-ai/credits/status", () =>
         helper.response({
           topic_summaries: { hard_limit_reached: false },
@@ -185,14 +178,7 @@ acceptance(
       );
       server.get("/discourse-ai/ai-bot/conversations.json", () =>
         helper.response({
-          starred_conversations: [
-            {
-              id: 88,
-              title: "Release checklist",
-              slug: "release-checklist",
-              ai_conversation_starred: true,
-            },
-          ],
+          starred_conversations: [],
           conversations: [
             {
               id: 89,
@@ -217,9 +203,6 @@ acceptance(
             updated_at: "2026-01-01 00:00:00 UTC",
           },
         })
-      );
-      server.post("/discourse-ai/summarization/t/280", () =>
-        helper.response({ success: "OK" })
       );
     });
 
@@ -315,66 +298,50 @@ acceptance(
         .dom(".ai-summary-modal")
         .exists("opens AI summary modal from Command Center");
     });
+
+    test("excludes agents without a usable LLM when ai_available_llm_models is empty", async function (assert) {
+      updateCurrentUser({
+        ai_enabled_agents: [
+          {
+            id: -1,
+            name: "External Agent",
+            username: "external_agent",
+            allow_personal_messages: true,
+            external_bot: true,
+          },
+          {
+            id: -2,
+            name: "Default LLM Agent",
+            username: "default_llm_agent",
+            allow_personal_messages: true,
+            has_default_llm: true,
+          },
+          {
+            id: -3,
+            name: "Unconfigured Agent",
+            username: "unconfigured_agent",
+            allow_personal_messages: true,
+            has_default_llm: false,
+          },
+        ],
+        ai_available_llm_models: [],
+      });
+
+      await visit("/latest");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+      await click(
+        '[data-command-id="discourse-ai:new-conversation-with-agent"]'
+      );
+
+      assert
+        .dom('[data-command-id="discourse-ai:agent:-1"]')
+        .exists("includes external bot agent");
+      assert
+        .dom('[data-command-id="discourse-ai:agent:-2"]')
+        .exists("includes agent with default LLM");
+      assert
+        .dom('[data-command-id="discourse-ai:agent:-3"]')
+        .doesNotExist("excludes agent without external bot or default LLM");
+    });
   }
 );
-
-acceptance("Discourse AI - Command Center eligible agents", function (needs) {
-  needs.settings({
-    enable_command_center: true,
-    discourse_ai_enabled: true,
-    ai_bot_enabled: true,
-  });
-
-  needs.user({
-    admin: true,
-    ai_enabled_agents: [
-      {
-        id: -1,
-        user_id: -100,
-        username: "external_agent",
-        name: "External Agent",
-        description: "Runs externally",
-        allow_personal_messages: true,
-        external_bot: true,
-        has_default_llm: false,
-      },
-      {
-        id: -2,
-        user_id: -101,
-        username: "default_llm_agent",
-        name: "Default LLM Agent",
-        description: "Has default model",
-        allow_personal_messages: true,
-        external_bot: false,
-        has_default_llm: true,
-      },
-      {
-        id: -3,
-        user_id: -102,
-        username: "unconfigured_agent",
-        name: "Unconfigured Agent",
-        description: "No usable model",
-        allow_personal_messages: true,
-        external_bot: false,
-        has_default_llm: false,
-      },
-    ],
-    ai_available_llm_models: [],
-  });
-
-  test("excludes agents without a usable LLM when ai_available_llm_models is empty", async function (assert) {
-    await visit("/latest");
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
-    await click('[data-command-id="discourse-ai:new-conversation-with-agent"]');
-
-    assert
-      .dom('[data-command-id="discourse-ai:agent:-1"]')
-      .exists("includes external bot agent");
-    assert
-      .dom('[data-command-id="discourse-ai:agent:-2"]')
-      .exists("includes agent with default LLM");
-    assert
-      .dom('[data-command-id="discourse-ai:agent:-3"]')
-      .doesNotExist("excludes agent without external bot or default LLM");
-  });
-});

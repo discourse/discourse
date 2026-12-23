@@ -36,15 +36,7 @@ acceptance("Data Explorer | Command center", function (needs) {
       helper.response({ users: [], groups: [] })
     );
 
-    server.get("/search/query", () =>
-      helper.response({
-        posts: [],
-        topics: [],
-        users: [],
-        categories: [],
-        tags: [],
-      })
-    );
+    server.get("/search/query", () => helper.response({}));
 
     server.get("/api/data-explorer/queries", (request) => {
       querySearchParams.push(request.queryParams["filter[search]"]);

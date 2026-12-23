@@ -25,7 +25,6 @@ acceptance("User Notes | Command center", function (needs) {
     username: "eviltrout",
     staff: true,
     admin: true,
-    can_send_private_messages: true,
   });
 
   needs.hooks.beforeEach(() => {
@@ -45,16 +44,6 @@ acceptance("User Notes | Command center", function (needs) {
           },
         ],
         groups: [],
-      })
-    );
-
-    server.get("/search/query", () =>
-      helper.response({
-        posts: [],
-        topics: [],
-        users: [],
-        categories: [],
-        tags: [],
       })
     );
 
@@ -90,37 +79,22 @@ acceptance("User Notes | Command center", function (needs) {
     );
   });
 
-  test("surfaces contextual User notes action on user profile page", async function (assert) {
-    await visit("/u/eviltrout/summary");
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+  test("surfaces contextual User notes action on user profile and sub-route", async function (assert) {
+    for (const url of ["/u/eviltrout/summary", "/u/eviltrout/activity"]) {
+      await visit(url);
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
 
-    assert
-      .dom(
-        '[data-group="contextual"] [data-command-id="user-notes:profile-notes"]'
-      )
-      .exists("shows contextual User notes action on user profile route");
+      assert
+        .dom(
+          '[data-group="contextual"] [data-command-id="user-notes:profile-notes"]'
+        )
+        .exists(`shows contextual User notes action on ${url}`);
 
-    await click('[data-command-id="user-notes:profile-notes"]');
-    assert
-      .dom(".user-notes-modal")
-      .exists("opens User notes modal for profile user");
-  });
-
-  test("surfaces contextual User notes action on user activity sub-route", async function (assert) {
-    await visit("/u/eviltrout/activity");
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
-
-    assert
-      .dom(
-        '[data-group="contextual"] [data-command-id="user-notes:profile-notes"]'
-      )
-      .exists(
-        "shows contextual User notes action on reset-namespace user sub-route"
-      );
-
-    await click('[data-command-id="user-notes:profile-notes"]');
-    assert
-      .dom(".user-notes-modal")
-      .exists("opens User notes modal from user activity sub-route");
+      await click('[data-command-id="user-notes:profile-notes"]');
+      assert
+        .dom(".user-notes-modal")
+        .exists(`opens User notes modal from ${url}`);
+      await click(".user-notes-modal .modal-close");
+    }
   });
 });

@@ -30,13 +30,6 @@ export default {
       api.registerValueTransformer(
         "command-center-entity-actions",
         ({ value, context }) => {
-          if (
-            !context.context?.siteSettings?.user_notes_enabled ||
-            !context.context?.currentUser?.staff
-          ) {
-            return value;
-          }
-
           const { type, entity } = context;
           if (type === "user" && entity?.id != null) {
             return [
@@ -51,7 +44,7 @@ export default {
                   "staff",
                   entity.username,
                 ].filter(Boolean),
-                perform: () => showUserNotes(store, entity.id, () => {}),
+                perform: () => showUserNotes(store, entity.id),
               },
             ];
           }
@@ -65,19 +58,9 @@ export default {
         label: i18n("user_notes.command_center.view_notes"),
         icon: "pen-to-square",
         group: "contextual",
-        modes: ["default", "commands"],
         keywords: ["notes", "user notes", "staff", "profile"],
-        condition: (ctx) =>
-          Boolean(
-            ctx.siteSettings?.user_notes_enabled &&
-            ctx.currentUser?.staff &&
-            ctx.user?.id != null
-          ),
-        perform: (ctx) => {
-          if (ctx.user?.id != null) {
-            showUserNotes(store, ctx.user.id, () => {});
-          }
-        },
+        condition: (ctx) => ctx.user?.id != null,
+        perform: (ctx) => showUserNotes(store, ctx.user.id),
       });
     });
   },

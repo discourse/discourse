@@ -18,16 +18,96 @@ import { applyValueTransformer } from "discourse/lib/transformer";
 import { userPath } from "discourse/lib/url";
 import { clipboardCopy } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
-import Composer from "discourse/models/composer";
 import Topic from "discourse/models/topic";
 import { stripHtml } from "discourse/static/command-center/providers/admin-nav-index";
-import { buildCategoryPrefix } from "discourse/static/command-center/providers/navigation-provider";
+import { buildCategoryItemBase } from "discourse/static/command-center/providers/navigation-provider";
 import { awaitAbortable } from "discourse/static/command-center/providers/search-provider";
 import {
   buildTagUrl,
   sanitizeCommandUrl,
 } from "discourse/static/command-center/url-utils";
 import I18n, { i18n } from "discourse-i18n";
+
+const ACTION_MODES = ["default", "commands"];
+const NOTIFICATION_LEVELS = [
+  {
+    key: "watching",
+    level: NotificationLevels.WATCHING,
+    labelKey: "command_center.actions.tracking_watching",
+    icon: "discourse-bell-exclamation",
+    shortcut: "m w",
+  },
+  {
+    key: "tracking",
+    level: NotificationLevels.TRACKING,
+    labelKey: "command_center.actions.tracking_tracking",
+    icon: "bell",
+    shortcut: "m t",
+  },
+  {
+    key: "watching-first-post",
+    level: NotificationLevels.WATCHING_FIRST_POST,
+    labelKey: "command_center.actions.tracking_watching_first_post",
+    icon: "discourse-bell-one",
+    firstPostOnly: true,
+  },
+  {
+    key: "regular",
+    level: NotificationLevels.REGULAR,
+    labelKey: "command_center.actions.tracking_regular",
+    icon: "far-bell",
+    shortcut: "m r",
+  },
+  {
+    key: "muted",
+    level: NotificationLevels.MUTED,
+    labelKey: "command_center.actions.tracking_muted",
+    icon: "discourse-bell-slash",
+    shortcut: "m m",
+  },
+];
+
+function withGroup(group, items) {
+  return items.map((item) => ({ group, modes: ACTION_MODES, ...item }));
+}
+
+function buildCopyLinkAction({
+  id,
+  label,
+  path,
+  announcedKey,
+  keywords,
+  a11y,
+}) {
+  return {
+    id,
+    label,
+    icon: "link",
+    keywords: ["copy", "url", "link", ...keywords],
+    perform: () => {
+      clipboardCopy(window.location.origin + path);
+      a11y?.announce(i18n(announcedKey));
+    },
+  };
+}
+
+function buildNotificationLevelChildren(
+  idPrefix,
+  currentLevel,
+  onSelect,
+  { separator = ":", includeFirstPost = true, includeShortcuts = false } = {}
+) {
+  return NOTIFICATION_LEVELS.filter(
+    (entry) => includeFirstPost || !entry.firstPostOnly
+  ).map((entry) => ({
+    id: `${idPrefix}${separator}${entry.key}`,
+    label: i18n(entry.labelKey),
+    icon: entry.icon,
+    ...(includeShortcuts && entry.shortcut ? { shortcut: entry.shortcut } : {}),
+    active: currentLevel === entry.level,
+    perform: () => onSelect(entry.level),
+  }));
+}
 
 function resolveCreateTopicTargetCategory(context) {
   const { category, siteSettings } = context;
@@ -96,14 +176,8 @@ function canSwitchLanguage(siteSettings, currentUser) {
     return false;
   }
 
-  switch (siteSettings.content_localization_language_switcher) {
-    case "anonymous":
-      return !currentUser;
-    case "all":
-      return true;
-    default:
-      return false;
-  }
+  const mode = siteSettings.content_localization_language_switcher;
+  return mode === "all" || (mode === "anonymous" && !currentUser);
 }
 
 function buildScopedSearchSubMenu({
@@ -123,8 +197,6 @@ function buildScopedSearchSubMenu({
     id,
     label,
     icon: "magnifying-glass",
-    group: "contextual",
-    modes: ["default", "commands"],
     submenuPlaceholder: placeholder,
     keywords,
     getChildren: async (query, childContext, signal) => {
@@ -132,32 +204,28 @@ function buildScopedSearchSubMenu({
       const qualified = trimmed
         ? `${trimmed} ${searchQualifier}`
         : searchQualifier;
-      const fullSearchUrl = getURL(
-        `/search?q=${encodeURIComponent(qualified)}`
-      );
+      const fullSearchItem = {
+        id: `${id}:full`,
+        label: i18n(fullSearchLabelKey, {
+          ...fullSearchLabelArgs,
+          query: trimmed || searchQualifier,
+        }),
+        icon: "magnifying-glass",
+        url: getURL(`/search?q=${encodeURIComponent(qualified)}`),
+        matchAll: true,
+        preserveOrder: true,
+        perform: () =>
+          router?.transitionTo("full-page-search", {
+            queryParams: { q: qualified },
+          }),
+      };
 
       if (
         !trimmed ||
         !siteSettings ||
         !isValidSearchTerm(trimmed, siteSettings)
       ) {
-        return [
-          {
-            id: `${id}:full`,
-            label: i18n(fullSearchLabelKey, {
-              ...fullSearchLabelArgs,
-              query: trimmed || searchQualifier,
-            }),
-            icon: "magnifying-glass",
-            url: fullSearchUrl,
-            matchAll: true,
-            preserveOrder: true,
-            perform: () =>
-              router?.transitionTo("full-page-search", {
-                queryParams: { q: qualified },
-              }),
-          },
-        ];
+        return [fullSearchItem];
       }
 
       const results = await awaitAbortable(searchForTerm(qualified), signal);
@@ -183,16 +251,13 @@ function buildScopedSearchSubMenu({
           number: post.post_number,
           username: post.username,
         });
-        const itemLabel = labelAsPost
-          ? postLabel
-          : postTopic?.title || postLabel;
         const subtitle =
           stripHtml(post.blurb || "") ||
           (post.username ? `@${post.username}` : undefined);
 
         items.push({
           id: `${id}:post:${post.id || `${postTopic?.id}-${post.post_number}`}`,
-          label: itemLabel,
+          label: labelAsPost ? postLabel : postTopic?.title || postLabel,
           ...(subtitle ? { subtitle } : {}),
           icon: "comment",
           url: postUrl,
@@ -201,22 +266,7 @@ function buildScopedSearchSubMenu({
         });
       }
 
-      items.push({
-        id: `${id}:full`,
-        label: i18n(fullSearchLabelKey, {
-          ...fullSearchLabelArgs,
-          query: trimmed,
-        }),
-        icon: "magnifying-glass",
-        url: fullSearchUrl,
-        matchAll: true,
-        preserveOrder: true,
-        perform: () =>
-          router?.transitionTo("full-page-search", {
-            queryParams: { q: qualified },
-          }),
-      });
-
+      items.push(fullSearchItem);
       return items;
     },
   };
@@ -242,44 +292,37 @@ function buildTopicActions(context) {
   };
   const details = topic.details;
   const items = [];
+  const add = (condition, item) => {
+    if (condition) {
+      items.push(item);
+    }
+  };
 
-  if (details?.can_create_post && topicController) {
-    items.push({
-      id: "topic:reply",
-      label: i18n("command_center.actions.reply_to_topic"),
-      icon: "reply",
-      shortcut: "shift+r",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["reply", "post", "respond"],
-      perform: () => topicController.send("replyToPost"),
-    });
-  }
+  add(details?.can_create_post && topicController, {
+    id: "topic:reply",
+    label: i18n("command_center.actions.reply_to_topic"),
+    icon: "reply",
+    shortcut: "shift+r",
+    keywords: ["reply", "post", "respond"],
+    perform: () => topicController.send("replyToPost"),
+  });
 
-  if (details?.can_edit && (topicController || isNestedView)) {
-    items.push({
-      id: "topic:edit",
-      label: i18n("command_center.actions.edit_topic"),
-      icon: "pencil",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["edit", "title", "category", "tags", "rename"],
-      perform: () => {
-        if (isNestedView && nestedController?.startEditingTopic) {
-          return nestedController.startEditingTopic();
-        }
-        return topicController.send("editTopic");
-      },
-    });
-  }
+  add(details?.can_edit && (topicController || isNestedView), {
+    id: "topic:edit",
+    label: i18n("command_center.actions.edit_topic"),
+    icon: "pencil",
+    keywords: ["edit", "title", "category", "tags", "rename"],
+    perform: () =>
+      isNestedView && nestedController?.startEditingTopic
+        ? nestedController.startEditingTopic()
+        : topicController.send("editTopic"),
+  });
 
   if (details?.can_edit && !topic.isPrivateMessage) {
     items.push({
       id: "topic:move-to-category",
       label: i18n("command_center.actions.move_to_category"),
       icon: "folder",
-      group: "contextual",
-      modes: ["default", "commands"],
       submenuPlaceholder: i18n(
         "command_center.actions.move_to_category_placeholder"
       ),
@@ -299,40 +342,21 @@ function buildTopicActions(context) {
               (category.canCreateTopic !== false ||
                 category.id === topic.category_id)
           )
-          .map((category) => {
-            const parentCategory =
-              category.parentCategory ||
-              (category.parent_category_id != null
-                ? categoriesById.get(category.parent_category_id)
-                : null);
-
-            return {
-              id: `topic:move-category:${category.id}`,
-              label: category.name,
-              subtitle:
-                parentCategory?.name ||
-                i18n("command_center.subtitles.category"),
-              icon: "hashtag",
-              color: category.color,
-              ...buildCategoryPrefix(category, parentCategory, childContext),
-              active: category.id === topic.category_id,
-              keywords: [
-                category.slug,
-                parentCategory?.name,
-                "category",
-              ].filter(Boolean),
-              perform: () => {
-                if (category.id === topic.category_id) {
-                  return;
-                }
-                return Topic.update(
-                  topic,
-                  { category_id: category.id },
-                  { fastEdit: true }
-                ).catch(popupAjaxError);
-              },
-            };
-          });
+          .map((category) => ({
+            id: `topic:move-category:${category.id}`,
+            ...buildCategoryItemBase(category, categoriesById, childContext),
+            active: category.id === topic.category_id,
+            perform: () => {
+              if (category.id === topic.category_id) {
+                return;
+              }
+              return Topic.update(
+                topic,
+                { category_id: category.id },
+                { fastEdit: true }
+              ).catch(popupAjaxError);
+            },
+          }));
       },
     });
 
@@ -341,47 +365,42 @@ function buildTopicActions(context) {
         id: "topic:add-tag",
         label: i18n("command_center.actions.add_tag"),
         icon: "tag",
-        group: "contextual",
-        modes: ["default", "commands"],
         submenuPlaceholder: i18n("command_center.actions.add_tag_placeholder"),
         keywords: ["tag", "add", "label"],
         getChildren: async (query, _childContext, signal) => {
           const existingTags = topic.tags || [];
-          const existingTagIds = existingTags
-            .map((tag) => (typeof tag === "object" ? tag?.id : null))
-            .filter((id) => id != null);
-          const legacyTagNames = existingTags.filter(
-            (tag) => typeof tag === "string"
-          );
-          const existingNames = existingTags
-            .map((tag) => (typeof tag === "string" ? tag : tag?.name))
-            .filter(Boolean);
-          const existingSet = new Set(
-            existingNames.map((name) => name.toLowerCase())
-          );
+          const existingTagIds = [];
+          const legacyTagNames = [];
+          const existingSet = new Set();
+
+          for (const tag of existingTags) {
+            if (typeof tag === "string") {
+              legacyTagNames.push(tag);
+              existingSet.add(tag.toLowerCase());
+            } else if (tag) {
+              if (tag.id != null) {
+                existingTagIds.push(tag.id);
+              }
+              if (tag.name) {
+                existingSet.add(tag.name.toLowerCase());
+              }
+            }
+          }
 
           const data = {
             q: query.trim(),
             categoryId: topic.category_id,
             filterForInput: true,
+            ...(existingTagIds.length
+              ? { selected_tag_ids: existingTagIds }
+              : {}),
+            ...(legacyTagNames.length ? { selected_tags: legacyTagNames } : {}),
           };
-          if (existingTagIds.length) {
-            data.selected_tag_ids = existingTagIds;
-          }
-          if (legacyTagNames.length) {
-            data.selected_tags = legacyTagNames;
-          }
 
-          let response;
-          try {
-            response = await awaitAbortable(
-              ajax("/tags/filter/search", { data }),
-              signal
-            );
-          } catch {
-            return [];
-          }
-
+          const response = await awaitAbortable(
+            ajax("/tags/filter/search", { data }),
+            signal
+          );
           if (signal?.aborted || !response) {
             return [];
           }
@@ -429,423 +448,316 @@ function buildTopicActions(context) {
     }
   }
 
-  if (currentUser && topicController) {
-    items.push({
-      id: "topic:bookmark",
-      label: topic.bookmarked
-        ? i18n("command_center.actions.edit_topic_bookmark")
-        : i18n("command_center.actions.bookmark_topic"),
-      icon: "bookmark",
-      shortcut: "f",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["bookmark", "save"],
-      perform: () => topicController.send("toggleBookmark"),
-    });
-  }
+  add(currentUser && topicController, {
+    id: "topic:bookmark",
+    label: i18n(
+      topic.bookmarked
+        ? "command_center.actions.edit_topic_bookmark"
+        : "command_center.actions.bookmark_topic"
+    ),
+    icon: "bookmark",
+    shortcut: "f",
+    keywords: ["bookmark", "save"],
+    perform: () => topicController.send("toggleBookmark"),
+  });
 
-  if (
+  add(
     topic.isPrivateMessage &&
-    currentUser?.can_send_private_messages &&
-    topicController
-  ) {
-    items.push({
+      currentUser?.can_send_private_messages &&
+      topicController,
+    {
       id: "topic:archive-pm",
-      label: topic.message_archived
-        ? i18n("command_center.actions.unarchive_pm")
-        : i18n("command_center.actions.archive_pm"),
+      label: i18n(
+        topic.message_archived
+          ? "command_center.actions.unarchive_pm"
+          : "command_center.actions.archive_pm"
+      ),
       icon: topic.message_archived ? "inbox" : "box-archive",
       shortcut: "a",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: ["archive", "inbox", "message", "pm"],
       perform: () => topicController.send("toggleArchiveMessage"),
-    });
-  }
+    }
+  );
 
-  if (currentUser?.user_option?.enable_defer && topicController) {
-    items.push({
-      id: "topic:defer",
-      label: i18n("command_center.actions.defer_topic"),
-      icon: "circle",
-      shortcut: "shift+u",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["defer", "unread", "later"],
-      perform: () => topicController.send("deferTopic"),
-    });
-  }
+  add(currentUser?.user_option?.enable_defer && topicController, {
+    id: "topic:defer",
+    label: i18n("command_center.actions.defer_topic"),
+    icon: "circle",
+    shortcut: "shift+u",
+    keywords: ["defer", "unread", "later"],
+    perform: () => topicController.send("deferTopic"),
+  });
 
-  if (details?.can_flag_topic && !topic.isPrivateMessage && topicController) {
-    items.push({
-      id: "topic:flag",
-      label: i18n("command_center.actions.flag_topic"),
-      icon: "flag",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["flag", "report", "moderate"],
-      perform: () => invokeTopicRouteAction("showFlagTopic"),
-    });
-  }
+  add(details?.can_flag_topic && !topic.isPrivateMessage && topicController, {
+    id: "topic:flag",
+    label: i18n("command_center.actions.flag_topic"),
+    icon: "flag",
+    keywords: ["flag", "report", "moderate"],
+    perform: () => invokeTopicRouteAction("showFlagTopic"),
+  });
 
-  if (
+  add(
     (siteSettings?.max_prints_per_hour_per_user ?? 1) > 0 &&
-    typeof topicController?.print === "function"
-  ) {
-    items.push({
+      typeof topicController?.print === "function",
+    {
       id: "topic:print",
       label: i18n("command_center.actions.print_topic"),
       icon: "file-lines",
       shortcut: "mod+p",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: ["print", "pdf", "export"],
       perform: () => topicController.print(),
-    });
-  }
+    }
+  );
 
-  items.push({
-    id: "topic:copy-link",
-    label: i18n("command_center.actions.copy_topic_link"),
-    icon: "link",
-    group: "contextual",
-    modes: ["default", "commands"],
-    keywords: ["copy", "url", "link", "share"],
-    perform: () => {
-      clipboardCopy(window.location.origin + getURL(topic.url));
-      a11y?.announce(i18n("command_center.copied_link"));
-    },
+  items.push(
+    buildCopyLinkAction({
+      id: "topic:copy-link",
+      label: i18n("command_center.actions.copy_topic_link"),
+      path: getURL(topic.url),
+      announcedKey: "command_center.copied_link",
+      keywords: ["share"],
+      a11y,
+    })
+  );
+
+  add(document.querySelector("#topic-footer-buttons button.share-and-invite"), {
+    id: "topic:share",
+    label: i18n("command_center.actions.share_topic"),
+    icon: "share",
+    shortcut: "shift+s",
+    keywords: ["share", "invite"],
+    perform: () =>
+      document
+        .querySelector("#topic-footer-buttons button.share-and-invite")
+        ?.click(),
   });
 
-  if (document.querySelector("#topic-footer-buttons button.share-and-invite")) {
-    items.push({
-      id: "topic:share",
-      label: i18n("command_center.actions.share_topic"),
-      icon: "share",
-      shortcut: "shift+s",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["share", "invite"],
-      perform: () =>
-        document
-          .querySelector("#topic-footer-buttons button.share-and-invite")
-          ?.click(),
-    });
-  }
-
-  if (currentUser && details?.updateNotifications) {
-    const currentLevel = details.notification_level;
-    items.push({
-      id: "topic:notifications",
-      label: i18n("command_center.actions.topic_notifications"),
-      icon: "bell",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["watch", "track", "mute", "notifications", "tracking"],
-      children: [
-        {
-          id: "topic:notify-watching",
-          label: i18n("command_center.actions.tracking_watching"),
-          icon: "discourse-bell-exclamation",
-          shortcut: "m w",
-          active: currentLevel === NotificationLevels.WATCHING,
-          perform: () =>
-            Promise.resolve(
-              details.updateNotifications(NotificationLevels.WATCHING)
-            ).catch(popupAjaxError),
-        },
-        {
-          id: "topic:notify-tracking",
-          label: i18n("command_center.actions.tracking_tracking"),
-          icon: "bell",
-          shortcut: "m t",
-          active: currentLevel === NotificationLevels.TRACKING,
-          perform: () =>
-            Promise.resolve(
-              details.updateNotifications(NotificationLevels.TRACKING)
-            ).catch(popupAjaxError),
-        },
-        {
-          id: "topic:notify-regular",
-          label: i18n("command_center.actions.tracking_regular"),
-          icon: "far-bell",
-          shortcut: "m r",
-          active: currentLevel === NotificationLevels.REGULAR,
-          perform: () =>
-            Promise.resolve(
-              details.updateNotifications(NotificationLevels.REGULAR)
-            ).catch(popupAjaxError),
-        },
-        {
-          id: "topic:notify-muted",
-          label: i18n("command_center.actions.tracking_muted"),
-          icon: "discourse-bell-slash",
-          shortcut: "m m",
-          active: currentLevel === NotificationLevels.MUTED,
-          perform: () =>
-            Promise.resolve(
-              details.updateNotifications(NotificationLevels.MUTED)
-            ).catch(popupAjaxError),
-        },
-      ],
-    });
-  }
+  add(currentUser && details?.updateNotifications, {
+    id: "topic:notifications",
+    label: i18n("command_center.actions.topic_notifications"),
+    icon: "bell",
+    keywords: ["watch", "track", "mute", "notifications", "tracking"],
+    children: buildNotificationLevelChildren(
+      "topic:notify",
+      details?.notification_level,
+      (level) =>
+        Promise.resolve(details.updateNotifications(level)).catch(
+          popupAjaxError
+        ),
+      { separator: "-", includeFirstPost: false, includeShortcuts: true }
+    ),
+  });
 
   if (topicController) {
-    if (topic.highest_post_number > 1) {
-      items.push({
-        id: "topic:jump-to-post",
-        label: i18n("command_center.actions.jump_to_post"),
-        icon: "hashtag",
-        shortcut: "#",
-        group: "contextual",
-        modes: ["default", "commands"],
-        submenuPlaceholder: i18n(
-          "command_center.actions.jump_to_post_placeholder"
-        ),
-        keywords: ["jump", "post", "number", "goto"],
-        getChildren: (query) => {
-          const trimmed = query.trim();
-          const match = trimmed.match(/^#?(\d+)$/);
-          if (match) {
-            const parsed = Number(match[1]);
-            const target = Math.max(
-              1,
-              Math.min(parsed, topic.highest_post_number || parsed)
-            );
-            return [
+    const jumpActions = [
+      [
+        "first",
+        {
+          id: "topic:first-post",
+          label: i18n("command_center.actions.jump_to_first_post"),
+          icon: "angles-up",
+          shortcut: "home",
+          keywords: ["top", "first", "start"],
+          perform: () => topicController.send("jumpTop"),
+        },
+      ],
+      ...(currentUser
+        ? [
+            [
+              "unread",
               {
-                id: `topic:jump-post:${target}`,
-                label: i18n("command_center.actions.jump_to_post_number", {
-                  number: target,
-                }),
-                icon: "hashtag",
-                matchAll: true,
-                preserveOrder: true,
-                perform: () => topicController.send("jumpToPost", target),
+                id: "topic:unread-post",
+                label: i18n("command_center.actions.jump_to_unread_post"),
+                icon: "arrow-down",
+                shortcut: "shift+l",
+                keywords: ["unread", "jump"],
+                perform: () => topicController.send("jumpUnread"),
               },
-            ];
-          }
+            ],
+          ]
+        : []),
+      [
+        "last",
+        {
+          id: "topic:last-post",
+          label: i18n("command_center.actions.jump_to_last_post"),
+          icon: "angles-down",
+          shortcut: "end",
+          keywords: ["bottom", "last", "end"],
+          perform: () =>
+            topic.highest_post_number
+              ? topicController.send("jumpToPost", topic.highest_post_number)
+              : topicController.send("jumpEnd"),
+        },
+      ],
+    ];
 
-          const quickJumps = [
+    add(topic.highest_post_number > 1, {
+      id: "topic:jump-to-post",
+      label: i18n("command_center.actions.jump_to_post"),
+      icon: "hashtag",
+      shortcut: "#",
+      submenuPlaceholder: i18n(
+        "command_center.actions.jump_to_post_placeholder"
+      ),
+      keywords: ["jump", "post", "number", "goto"],
+      getChildren: (query) => {
+        const match = query.trim().match(/^#?(\d+)$/);
+        if (match) {
+          const parsed = Number(match[1]);
+          const target = Math.max(
+            1,
+            Math.min(parsed, topic.highest_post_number || parsed)
+          );
+          return [
             {
-              id: "topic:jump-post:first",
-              label: i18n("command_center.actions.jump_to_first_post"),
-              icon: "angles-up",
-              shortcut: "home",
-              perform: () => topicController.send("jumpTop"),
-            },
-            {
-              id: "topic:jump-post:last",
-              label: i18n("command_center.actions.jump_to_last_post"),
-              icon: "angles-down",
-              shortcut: "end",
-              perform: () =>
-                topicController.send("jumpToPost", topic.highest_post_number),
-            },
-            {
-              id: "topic:jump-post:prompt",
-              label: i18n("command_center.actions.jump_to_post_prompt"),
+              id: `topic:jump-post:${target}`,
+              label: i18n("command_center.actions.jump_to_post_number", {
+                number: target,
+              }),
               icon: "hashtag",
-              perform: () => topicController.send("jumpToPostPrompt"),
+              matchAll: true,
+              preserveOrder: true,
+              perform: () => topicController.send("jumpToPost", target),
             },
           ];
+        }
 
-          if (currentUser) {
-            quickJumps.splice(1, 0, {
-              id: "topic:jump-post:unread",
-              label: i18n("command_center.actions.jump_to_unread_post"),
-              icon: "arrow-down",
-              shortcut: "shift+l",
-              perform: () => topicController.send("jumpUnread"),
-            });
-          }
-
-          return quickJumps;
-        },
-      });
-    }
-
-    items.push(
-      {
-        id: "topic:first-post",
-        label: i18n("command_center.actions.jump_to_first_post"),
-        icon: "angles-up",
-        shortcut: "home",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["top", "first", "start"],
-        perform: () => topicController.send("jumpTop"),
+        return [
+          ...jumpActions.map(([key, action]) => ({
+            id: `topic:jump-post:${key}`,
+            label: action.label,
+            icon: action.icon,
+            shortcut: action.shortcut,
+            perform: action.perform,
+          })),
+          {
+            id: "topic:jump-post:prompt",
+            label: i18n("command_center.actions.jump_to_post_prompt"),
+            icon: "hashtag",
+            perform: () => topicController.send("jumpToPostPrompt"),
+          },
+        ];
       },
-      {
-        id: "topic:last-post",
-        label: i18n("command_center.actions.jump_to_last_post"),
-        icon: "angles-down",
-        shortcut: "end",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["bottom", "last", "end"],
-        perform: () =>
-          topic.highest_post_number
-            ? topicController.send("jumpToPost", topic.highest_post_number)
-            : topicController.send("jumpEnd"),
-      }
-    );
-
-    if (currentUser) {
-      items.push({
-        id: "topic:unread-post",
-        label: i18n("command_center.actions.jump_to_unread_post"),
-        icon: "arrow-down",
-        shortcut: "shift+l",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["unread", "jump"],
-        perform: () => topicController.send("jumpUnread"),
-      });
-    }
-  }
-
-  if (context.site?.can_search !== false) {
-    items.push(
-      buildScopedSearchSubMenu({
-        id: "topic:search-in-topic",
-        label: i18n("command_center.actions.search_this_topic"),
-        placeholder: i18n(
-          "command_center.actions.search_this_topic_placeholder"
-        ),
-        searchQualifier: `topic:${topic.id}`,
-        fullSearchLabelKey: "command_center.actions.search_this_topic_all",
-        keywords: ["search", "topic", "find"],
-        context,
-        labelAsPost: true,
-      })
-    );
-  }
-
-  if (currentUser?.canSetTopicTimer && topicController) {
-    items.push({
-      id: "topic:timer",
-      label: i18n("command_center.actions.set_topic_timer"),
-      icon: "far-clock",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["timer", "schedule", "auto-close", "topic"],
-      perform: () => invokeTopicRouteAction("showTopicTimerModal"),
     });
+
+    items.push(...jumpActions.map(([, action]) => action));
   }
+
+  add(
+    context.site?.can_search !== false,
+    buildScopedSearchSubMenu({
+      id: "topic:search-in-topic",
+      label: i18n("command_center.actions.search_this_topic"),
+      placeholder: i18n("command_center.actions.search_this_topic_placeholder"),
+      searchQualifier: `topic:${topic.id}`,
+      fullSearchLabelKey: "command_center.actions.search_this_topic_all",
+      keywords: ["search", "topic", "find"],
+      context,
+      labelAsPost: true,
+    })
+  );
+
+  add(currentUser?.canSetTopicTimer && topicController, {
+    id: "topic:timer",
+    label: i18n("command_center.actions.set_topic_timer"),
+    icon: "far-clock",
+    keywords: ["timer", "schedule", "auto-close", "topic"],
+    perform: () => invokeTopicRouteAction("showTopicTimerModal"),
+  });
 
   if (
     (currentUser?.canManageTopic || details?.can_moderate_category) &&
     topicController
   ) {
-    if (details?.can_delete) {
-      items.push({
-        id: "topic:delete",
-        label: i18n("command_center.actions.delete_topic"),
-        icon: "trash-can",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["delete", "remove", "topic"],
-        perform: () => topicController.send("deleteTopic"),
-      });
-    } else if (details?.can_recover) {
-      items.push({
-        id: "topic:recover",
-        label: i18n("command_center.actions.recover_topic"),
-        icon: "arrow-rotate-left",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["recover", "undelete", "restore", "topic"],
-        perform: () => topicController.send("recoverTopic"),
-      });
-    }
+    add(details?.can_delete, {
+      id: "topic:delete",
+      label: i18n("command_center.actions.delete_topic"),
+      icon: "trash-can",
+      keywords: ["delete", "remove", "topic"],
+      perform: () => topicController.send("deleteTopic"),
+    });
+    add(!details?.can_delete && details?.can_recover, {
+      id: "topic:recover",
+      label: i18n("command_center.actions.recover_topic"),
+      icon: "arrow-rotate-left",
+      keywords: ["recover", "undelete", "restore", "topic"],
+      perform: () => topicController.send("recoverTopic"),
+    });
   }
 
   if (currentUser?.canManageTopic && topicController) {
-    if (details?.can_pin_unpin_topic && !topic.isPrivateMessage) {
-      items.push({
-        id: "topic:pin",
-        label: topic.pinned_at
-          ? i18n("command_center.actions.unpin_topic")
-          : i18n("command_center.actions.pin_topic"),
-        icon: "thumbtack",
-        shortcut: "shift+p",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["pin", "unpin", "banner"],
-        perform: () => invokeTopicRouteAction("showFeatureTopic"),
-      });
-    }
+    add(details?.can_pin_unpin_topic && !topic.isPrivateMessage, {
+      id: "topic:pin",
+      label: i18n(
+        topic.pinned_at
+          ? "command_center.actions.unpin_topic"
+          : "command_center.actions.pin_topic"
+      ),
+      icon: "thumbtack",
+      shortcut: "shift+p",
+      keywords: ["pin", "unpin", "banner"],
+      perform: () => invokeTopicRouteAction("showFeatureTopic"),
+    });
 
-    if (details?.can_close_topic) {
-      items.push({
-        id: "topic:close",
-        label: topic.closed
-          ? i18n("command_center.actions.open_topic")
-          : i18n("command_center.actions.close_topic"),
-        icon: topic.closed ? "unlock" : "lock",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["close", "open", "lock", "unlock"],
-        perform: () => topicController.send("toggleClosed"),
-      });
-    }
+    add(details?.can_close_topic, {
+      id: "topic:close",
+      label: i18n(
+        topic.closed
+          ? "command_center.actions.open_topic"
+          : "command_center.actions.close_topic"
+      ),
+      icon: topic.closed ? "unlock" : "lock",
+      keywords: ["close", "open", "lock", "unlock"],
+      perform: () => topicController.send("toggleClosed"),
+    });
 
-    if (details?.can_archive_topic && !topic.isPrivateMessage) {
-      items.push({
-        id: "topic:archive",
-        label: topic.archived
-          ? i18n("command_center.actions.unarchive_topic")
-          : i18n("command_center.actions.archive_topic"),
-        icon: "box-archive",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["archive", "unarchive"],
-        perform: () => topicController.send("toggleArchived"),
-      });
-    }
+    add(details?.can_archive_topic && !topic.isPrivateMessage, {
+      id: "topic:archive",
+      label: i18n(
+        topic.archived
+          ? "command_center.actions.unarchive_topic"
+          : "command_center.actions.archive_topic"
+      ),
+      icon: "box-archive",
+      keywords: ["archive", "unarchive"],
+      perform: () => topicController.send("toggleArchived"),
+    });
 
-    if (details?.can_toggle_topic_visibility) {
-      items.push({
-        id: "topic:visibility",
-        label: topic.visible
-          ? i18n("command_center.actions.make_unlisted")
-          : i18n("command_center.actions.make_listed"),
-        icon: topic.visible ? "eye-slash" : "eye",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["unlisted", "listed", "visibility"],
-        perform: () => topicController.send("toggleVisibility"),
-      });
-    }
+    add(details?.can_toggle_topic_visibility, {
+      id: "topic:visibility",
+      label: i18n(
+        topic.visible
+          ? "command_center.actions.make_unlisted"
+          : "command_center.actions.make_listed"
+      ),
+      icon: topic.visible ? "eye-slash" : "eye",
+      keywords: ["unlisted", "listed", "visibility"],
+      perform: () => topicController.send("toggleVisibility"),
+    });
 
-    if (details?.can_convert_topic) {
-      items.push({
-        id: "topic:convert",
-        label: topic.isPrivateMessage
-          ? i18n("command_center.actions.convert_to_public")
-          : i18n("command_center.actions.convert_to_pm"),
-        icon: topic.isPrivateMessage ? "comment" : "envelope",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["convert", "public", "private", "pm", "message"],
-        perform: () =>
-          topicController.send(
-            topic.isPrivateMessage
-              ? "convertToPublicTopic"
-              : "convertToPrivateMessage"
-          ),
-      });
-    }
+    add(details?.can_convert_topic, {
+      id: "topic:convert",
+      label: i18n(
+        topic.isPrivateMessage
+          ? "command_center.actions.convert_to_public"
+          : "command_center.actions.convert_to_pm"
+      ),
+      icon: topic.isPrivateMessage ? "comment" : "envelope",
+      keywords: ["convert", "public", "private", "pm", "message"],
+      perform: () =>
+        topicController.send(
+          topic.isPrivateMessage
+            ? "convertToPublicTopic"
+            : "convertToPrivateMessage"
+        ),
+    });
 
     items.push(
       {
         id: "topic:slow-mode",
         label: i18n("command_center.actions.slow_mode"),
         icon: "hourglass-start",
-        group: "contextual",
-        modes: ["default", "commands"],
         keywords: ["slow mode", "rate limit", "throttle"],
         perform: () => invokeTopicRouteAction("showTopicSlowModeUpdate"),
       },
@@ -853,8 +765,6 @@ function buildTopicActions(context) {
         id: "topic:reset-bump",
         label: i18n("command_center.actions.reset_bump_date"),
         icon: "anchor",
-        group: "contextual",
-        modes: ["default", "commands"],
         keywords: ["bump", "reset", "date"],
         perform: () => topicController.send("resetBumpDate"),
       }
@@ -866,8 +776,6 @@ function buildTopicActions(context) {
           id: "topic:change-timestamp",
           label: i18n("command_center.actions.change_timestamp"),
           icon: "calendar-days",
-          group: "contextual",
-          modes: ["default", "commands"],
           keywords: ["timestamp", "date", "time", "change"],
           perform: () => invokeTopicRouteAction("showChangeTimestamp"),
         },
@@ -876,8 +784,6 @@ function buildTopicActions(context) {
           label: i18n("command_center.actions.topic_moderation_history"),
           icon: "list",
           url: getURL(`/review?topic_id=${topic.id}&status=all`),
-          group: "contextual",
-          modes: ["default", "commands"],
           keywords: ["moderation", "history", "review", "flags", "log"],
         }
       );
@@ -891,74 +797,26 @@ function buildTopicActions(context) {
       const label =
         button?.translatedLabel || (button?.label ? i18n(button.label) : null);
 
-      if (button?.action && label) {
-        items.push({
-          id: `topic:extra:${label}`,
-          label,
-          icon: button.icon || "wrench",
-          group: "contextual",
-          modes: ["default", "commands"],
-          keywords: ["topic", "admin", label],
-          perform: () => button.action(),
-        });
-      }
-    }
-
-    if (document.querySelector(".toggle-admin-menu")) {
-      items.push({
-        id: "topic:admin-menu",
-        label: i18n("command_center.actions.open_topic_admin_menu"),
-        icon: "wrench",
-        shortcut: "shift+a",
-        group: "contextual",
-        modes: ["default", "commands"],
-        keywords: ["admin", "staff", "wrench"],
-        perform: () => document.querySelector(".toggle-admin-menu")?.click(),
+      add(button?.action && label, {
+        id: `topic:extra:${label}`,
+        label,
+        icon: button?.icon || "wrench",
+        keywords: ["topic", "admin", label],
+        perform: () => button.action(),
       });
     }
+
+    add(document.querySelector(".toggle-admin-menu"), {
+      id: "topic:admin-menu",
+      label: i18n("command_center.actions.open_topic_admin_menu"),
+      icon: "wrench",
+      shortcut: "shift+a",
+      keywords: ["admin", "staff", "wrench"],
+      perform: () => document.querySelector(".toggle-admin-menu")?.click(),
+    });
   }
 
   return items;
-}
-
-function buildNotificationLevelChildren(idPrefix, currentLevel, onSelect) {
-  return [
-    {
-      id: `${idPrefix}:watching`,
-      label: i18n("command_center.actions.tracking_watching"),
-      icon: "discourse-bell-exclamation",
-      active: currentLevel === NotificationLevels.WATCHING,
-      perform: () => onSelect(NotificationLevels.WATCHING),
-    },
-    {
-      id: `${idPrefix}:tracking`,
-      label: i18n("command_center.actions.tracking_tracking"),
-      icon: "bell",
-      active: currentLevel === NotificationLevels.TRACKING,
-      perform: () => onSelect(NotificationLevels.TRACKING),
-    },
-    {
-      id: `${idPrefix}:watching-first-post`,
-      label: i18n("command_center.actions.tracking_watching_first_post"),
-      icon: "discourse-bell-one",
-      active: currentLevel === NotificationLevels.WATCHING_FIRST_POST,
-      perform: () => onSelect(NotificationLevels.WATCHING_FIRST_POST),
-    },
-    {
-      id: `${idPrefix}:regular`,
-      label: i18n("command_center.actions.tracking_regular"),
-      icon: "far-bell",
-      active: currentLevel === NotificationLevels.REGULAR,
-      perform: () => onSelect(NotificationLevels.REGULAR),
-    },
-    {
-      id: `${idPrefix}:muted`,
-      label: i18n("command_center.actions.tracking_muted"),
-      icon: "discourse-bell-slash",
-      active: currentLevel === NotificationLevels.MUTED,
-      perform: () => onSelect(NotificationLevels.MUTED),
-    },
-  ];
 }
 
 function buildCategoryActions(context) {
@@ -982,8 +840,6 @@ function buildCategoryActions(context) {
       }),
       icon: "plus",
       shortcut: "c",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: Array.from(
         new Set(
           ["create", "new", "topic", category.name, targetCategory.name].filter(
@@ -1006,8 +862,6 @@ function buildCategoryActions(context) {
       id: `category:notifications:${category.id}`,
       label: i18n("command_center.actions.category_notifications"),
       icon: "bell",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: [
         "watch",
         "track",
@@ -1053,29 +907,24 @@ function buildCategoryActions(context) {
     sanitizeCommandUrl(category.url) ||
     (category.slug ? getURL(`/c/${category.slug}/${category.id}`) : null);
   if (categoryUrl) {
-    items.push({
-      id: `category:copy-link:${category.id}`,
-      label: i18n("command_center.actions.copy_category_link"),
-      icon: "link",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["copy", "url", "link", "category", category.name],
-      perform: () => {
-        clipboardCopy(window.location.origin + categoryUrl);
-        a11y?.announce(i18n("command_center.copied_category_link"));
-      },
-    });
+    items.push(
+      buildCopyLinkAction({
+        id: `category:copy-link:${category.id}`,
+        label: i18n("command_center.actions.copy_category_link"),
+        path: categoryUrl,
+        announcedKey: "command_center.copied_category_link",
+        keywords: ["category", category.name],
+        a11y,
+      })
+    );
   }
 
   if (currentUser?.admin || category.can_edit) {
-    const url = getURL(`/c/${Category.slugFor(category)}/edit`);
     items.push({
       id: `category:edit:${category.id}`,
       label: i18n("command_center.actions.edit_category"),
       icon: "wrench",
-      url,
-      group: "contextual",
-      modes: ["default", "commands"],
+      url: getURL(`/c/${Category.slugFor(category)}/edit`),
       keywords: ["edit", "category", "settings", category.name],
     });
   }
@@ -1105,8 +954,6 @@ function buildTagActions(context) {
       }),
       icon: "plus",
       shortcut: "c",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: ["create", "new", "topic", "tag", tag.name],
       perform: () => performCreateTopic(context),
     });
@@ -1117,8 +964,6 @@ function buildTagActions(context) {
       id: `tag:notifications:${tag.name}`,
       label: i18n("command_center.actions.tag_notifications"),
       icon: "bell",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: ["watch", "track", "mute", "notifications", "tag", tag.name],
       children: buildNotificationLevelChildren(
         `tag:notify:${tag.name}`,
@@ -1156,9 +1001,7 @@ function buildTagActions(context) {
         }),
         placeholder: i18n(
           "command_center.actions.search_this_tag_placeholder",
-          {
-            tag: tag.name,
-          }
+          { tag: tag.name }
         ),
         searchQualifier: `#${tag.name}`,
         fullSearchLabelKey: "command_center.actions.search_this_tag_all",
@@ -1171,18 +1014,16 @@ function buildTagActions(context) {
 
   const tagUrl = sanitizeCommandUrl(buildTagUrl(tag));
   if (tagUrl) {
-    items.push({
-      id: `tag:copy-link:${tag.name}`,
-      label: i18n("command_center.actions.copy_tag_link"),
-      icon: "link",
-      group: "contextual",
-      modes: ["default", "commands"],
-      keywords: ["copy", "url", "link", "tag", tag.name],
-      perform: () => {
-        clipboardCopy(window.location.origin + tagUrl);
-        a11y?.announce(i18n("command_center.copied_tag_link"));
-      },
-    });
+    items.push(
+      buildCopyLinkAction({
+        id: `tag:copy-link:${tag.name}`,
+        label: i18n("command_center.actions.copy_tag_link"),
+        path: tagUrl,
+        announcedKey: "command_center.copied_tag_link",
+        keywords: ["tag", tag.name],
+        a11y,
+      })
+    );
   }
 
   if (currentUser?.canEditTags && !additionalTags && tag.id != null && router) {
@@ -1190,8 +1031,6 @@ function buildTagActions(context) {
       id: `tag:edit:${tag.name}`,
       label: i18n("command_center.actions.edit_tag"),
       icon: "wrench",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: ["edit", "tag", "settings", tag.name],
       perform: () =>
         router.transitionTo(
@@ -1226,17 +1065,8 @@ function buildUserActions(context) {
         username: user.username,
       }),
       icon: "envelope",
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: ["message", "pm", "dm", user.username],
-      perform: () =>
-        composer.open({
-          action: Composer.PRIVATE_MESSAGE,
-          archetypeId: "private_message",
-          draftKey: composer.privateMessageDraftKey,
-          draftSequence: 0,
-          recipients: user.username,
-        }),
+      perform: () => composer.openNewMessage({ recipients: user.username }),
     });
   }
 
@@ -1246,8 +1076,6 @@ function buildUserActions(context) {
       label: i18n("command_center.actions.manage_user"),
       icon: "wrench",
       url: user.adminPath,
-      group: "contextual",
-      modes: ["default", "commands"],
       keywords: ["admin", "manage", "user", user.username],
     });
   }
@@ -1278,8 +1106,6 @@ function buildGlobalActions(context) {
       label: i18n("command_center.actions.create_topic"),
       icon: "plus",
       shortcut: "c",
-      group: "actions",
-      modes: ["default", "commands"],
       keywords: ["compose", "create", "new", "topic", "post"],
       perform: () => performCreateTopic(context),
     });
@@ -1290,8 +1116,6 @@ function buildGlobalActions(context) {
       id: "action:new-message",
       label: i18n("command_center.actions.new_message"),
       icon: "envelope",
-      group: "actions",
-      modes: ["default", "commands"],
       keywords: ["pm", "private message", "compose", "new"],
       perform: () => composer.openNewMessage({}),
     });
@@ -1302,8 +1126,6 @@ function buildGlobalActions(context) {
     label: i18n("command_center.actions.toggle_sidebar"),
     icon: "discourse-sidebar",
     shortcut: "=",
-    group: "actions",
-    modes: ["default", "commands"],
     keywords: ["sidebar", "navigation", "menu", "hamburger"],
     perform: () =>
       appEvents.trigger("header:keyboard-trigger", { type: "hamburger" }),
@@ -1318,8 +1140,6 @@ function buildGlobalActions(context) {
       label: i18n("command_center.actions.toggle_bulk_select"),
       icon: "list-check",
       shortcut: "shift+b",
-      group: "actions",
-      modes: ["default", "commands"],
       keywords: ["bulk", "select", "topics"],
       perform: () => keyboardShortcuts.toggleBulkSelect(),
     });
@@ -1350,21 +1170,16 @@ function buildGlobalActions(context) {
       },
     ];
 
-    items.push({
-      id: "action:color-mode",
-      label: i18n("command_center.actions.color_mode"),
-      icon: "circle-half-stroke",
-      group: "actions",
-      modes: ["default", "commands"],
-      keywords: ["theme", "dark", "light", "auto", "appearance", "color"],
-      children: colorChildren,
-    });
-
     items.push(
+      {
+        id: "action:color-mode",
+        label: i18n("command_center.actions.color_mode"),
+        icon: "circle-half-stroke",
+        keywords: ["theme", "dark", "light", "auto", "appearance", "color"],
+        children: colorChildren,
+      },
       ...colorChildren.map((child) => ({
         ...child,
-        group: "actions",
-        modes: ["default", "commands"],
         keywords: ["theme", "appearance", "color", child.label],
       }))
     );
@@ -1383,8 +1198,6 @@ function buildGlobalActions(context) {
         id: "action:switch-language",
         label: i18n("command_center.actions.switch_language"),
         icon: "globe",
-        group: "actions",
-        modes: ["default", "commands"],
         keywords: ["language", "locale", "translate"],
         children: locales.map((entry) => {
           const langLabel =
@@ -1430,12 +1243,12 @@ function buildGlobalActions(context) {
       const userStatus = owner?.lookup("service:user-status");
       items.push({
         id: "action:set-status",
-        label: currentUser.status
-          ? i18n("command_center.actions.edit_status")
-          : i18n("command_center.actions.set_status"),
+        label: i18n(
+          currentUser.status
+            ? "command_center.actions.edit_status"
+            : "command_center.actions.set_status"
+        ),
         icon: "far-face-smile",
-        group: "actions",
-        modes: ["default", "commands"],
         keywords: ["status", "emoji", "away", "mood"],
         perform: () =>
           modal.show(UserStatusModal, {
@@ -1454,8 +1267,6 @@ function buildGlobalActions(context) {
           id: "action:clear-status",
           label: i18n("command_center.actions.clear_status"),
           icon: "circle-xmark",
-          group: "actions",
-          modes: ["default", "commands"],
           keywords: ["status", "clear", "remove"],
           perform: () =>
             Promise.resolve(userStatus.clear()).catch(popupAjaxError),
@@ -1466,12 +1277,12 @@ function buildGlobalActions(context) {
     const inDnd = Boolean(currentUser.isInDoNotDisturb?.());
     items.push({
       id: "action:do-not-disturb",
-      label: inDnd
-        ? i18n("command_center.actions.resume_notifications")
-        : i18n("command_center.actions.pause_notifications"),
+      label: i18n(
+        inDnd
+          ? "command_center.actions.resume_notifications"
+          : "command_center.actions.pause_notifications"
+      ),
       icon: "discourse-dnd",
-      group: "actions",
-      modes: ["default", "commands"],
       keywords: ["dnd", "do not disturb", "pause", "mute", "notifications"],
       perform: () =>
         inDnd
@@ -1482,12 +1293,12 @@ function buildGlobalActions(context) {
     const presenceHidden = Boolean(currentUser.user_option?.hide_presence);
     items.push({
       id: "action:toggle-presence",
-      label: presenceHidden
-        ? i18n("command_center.actions.show_presence")
-        : i18n("command_center.actions.hide_presence"),
+      label: i18n(
+        presenceHidden
+          ? "command_center.actions.show_presence"
+          : "command_center.actions.hide_presence"
+      ),
       icon: presenceHidden ? "toggle-off" : "toggle-on",
-      group: "actions",
-      modes: ["default", "commands"],
       keywords: ["presence", "online", "offline", "status", "hide"],
       perform: async () => {
         currentUser.set("user_option.hide_presence", !presenceHidden);
@@ -1508,8 +1319,6 @@ function buildGlobalActions(context) {
         id: "action:mark-notifications-read",
         label: i18n("command_center.actions.mark_notifications_read"),
         icon: "check",
-        group: "actions",
-        modes: ["default", "commands"],
         keywords: ["notifications", "read", "clear", "dismiss"],
         perform: async () => {
           try {
@@ -1527,12 +1336,12 @@ function buildGlobalActions(context) {
     if (currentUser.can_post_anonymously || currentUser.is_anonymous) {
       items.push({
         id: "action:toggle-anonymous",
-        label: currentUser.is_anonymous
-          ? i18n("command_center.actions.switch_from_anon")
-          : i18n("command_center.actions.switch_to_anon"),
+        label: i18n(
+          currentUser.is_anonymous
+            ? "command_center.actions.switch_from_anon"
+            : "command_center.actions.switch_to_anon"
+        ),
         icon: currentUser.is_anonymous ? "ban" : "user-secret",
-        group: "actions",
-        modes: ["default", "commands"],
         keywords: ["anonymous", "anon", "incognito", "switch"],
         perform: async () => {
           try {
@@ -1552,8 +1361,6 @@ function buildGlobalActions(context) {
     label: i18n("command_center.actions.keyboard_shortcuts"),
     icon: "keyboard",
     shortcut: "?",
-    group: "actions",
-    modes: ["default", "commands"],
     keywords: ["help", "hotkeys", "shortcuts"],
     perform: () => modal.show(KeyboardShortcutsHelp),
   });
@@ -1564,8 +1371,6 @@ function buildGlobalActions(context) {
       label: i18n("command_center.actions.log_out"),
       icon: "right-from-bracket",
       shortcut: "shift+z shift+z",
-      group: "actions",
-      modes: ["default", "commands"],
       keywords: ["logout", "sign out"],
       perform: () => owner.lookup("route:application").send("logout"),
     });
@@ -1575,11 +1380,7 @@ function buildGlobalActions(context) {
 }
 
 function formatPopupShortcut(shortcut) {
-  if (!shortcut) {
-    return undefined;
-  }
-
-  return `mod+${shortcut.toLowerCase()}`;
+  return shortcut ? `mod+${shortcut.toLowerCase()}` : undefined;
 }
 
 function buildPopupMenuItem(option, { composer, resolveToolbarEvent }) {
@@ -1622,8 +1423,6 @@ function buildPopupMenuItem(option, { composer, resolveToolbarEvent }) {
       id: `composer:popup:${optionId}`,
       label,
       icon: resolvedIcon || "plus",
-      group: "composer",
-      modes: ["default", "commands"],
       keywords: ["composer", option.name, label].filter(Boolean),
       children,
     };
@@ -1642,8 +1441,6 @@ function buildPopupMenuItem(option, { composer, resolveToolbarEvent }) {
       typeof option.active === "function"
         ? Boolean(option.active({ state: resolveToolbarEvent()?.state || {} }))
         : undefined,
-    group: "composer",
-    modes: ["default", "commands"],
     keywords: ["composer", option.name, label].filter(Boolean),
     perform: () => {
       const event = resolveToolbarEvent();
@@ -1672,53 +1469,36 @@ function buildComposerActions(context) {
   }
 
   const items = [];
-
-  const addDiscardItem = () => {
-    const isEditing = Boolean(model.editingPost);
-    items.push({
-      id: "composer:discard",
-      label: i18n(
-        isEditing
-          ? "command_center.actions.discard_edit"
-          : "command_center.actions.discard_draft"
-      ),
-      icon: "trash-can",
-      group: "composer",
-      modes: ["default", "commands"],
-      keywords: [
-        "composer",
-        "discard",
-        "cancel",
-        "abandon",
-        "delete",
-        "close",
-        "draft",
-        ...(isEditing ? ["edit", "changes"] : []),
-      ],
-      perform: () =>
-        composer.cancelComposer
-          ? composer.cancelComposer()
-          : composer.cancel?.(),
-    });
+  const isEditing = Boolean(model.editingPost);
+  const discardItem = {
+    id: "composer:discard",
+    label: i18n(
+      isEditing
+        ? "command_center.actions.discard_edit"
+        : "command_center.actions.discard_draft"
+    ),
+    icon: "trash-can",
+    keywords: [
+      "composer",
+      "discard",
+      "cancel",
+      "abandon",
+      "delete",
+      "close",
+      "draft",
+      ...(isEditing ? ["edit", "changes"] : []),
+    ],
+    perform: () => composer.cancelComposer?.(),
   };
 
   const addSaveAndCloseItem = () => {
-    if (
-      model.anyDirty &&
-      (typeof composer.saveAndCloseComposer === "function" ||
-        typeof composer.saveAndClose === "function")
-    ) {
+    if (model.anyDirty && typeof composer.saveAndCloseComposer === "function") {
       items.push({
         id: "composer:save-and-close",
         label: i18n("command_center.actions.save_and_close_composer"),
         icon: "xmark",
-        group: "composer",
-        modes: ["default", "commands"],
         keywords: ["composer", "save", "close", "draft", "later"],
-        perform: () =>
-          composer.saveAndCloseComposer
-            ? composer.saveAndCloseComposer()
-            : composer.saveAndClose?.(),
+        perform: () => composer.saveAndCloseComposer(),
       });
     }
   };
@@ -1738,8 +1518,6 @@ function buildComposerActions(context) {
       ),
       icon: isFullscreen ? "discourse-compress" : "discourse-expand",
       shortcut: "shift+f11",
-      group: "composer",
-      modes: ["default", "commands"],
       keywords: [
         "composer",
         "fullscreen",
@@ -1768,8 +1546,6 @@ function buildComposerActions(context) {
       label: i18n("command_center.actions.resume_draft"),
       icon: "pencil",
       shortcut: "shift+c",
-      group: "composer",
-      modes: ["default", "commands"],
       keywords: [
         "composer",
         "draft",
@@ -1787,8 +1563,7 @@ function buildComposerActions(context) {
 
     addFullscreenItem();
     addSaveAndCloseItem();
-    addDiscardItem();
-
+    items.push(discardItem);
     return items;
   }
 
@@ -1802,8 +1577,6 @@ function buildComposerActions(context) {
       label: i18n("command_center.actions.insert_link"),
       icon: "link",
       shortcut: "mod+k",
-      group: "composer",
-      modes: ["default", "commands"],
       keywords: [
         "composer",
         "link",
@@ -1830,6 +1603,18 @@ function buildComposerActions(context) {
     });
   }
 
+  // Keep minimize and discard ahead of popup options so they stay inside the empty-query cap.
+  items.push(
+    {
+      id: "composer:minimize",
+      label: i18n("command_center.actions.minimize_composer"),
+      icon: "minus",
+      keywords: ["composer", "minimize", "collapse", "shrink", "hide", "draft"],
+      perform: () => composer.shrink?.(),
+    },
+    discardItem
+  );
+
   if (hasEditor) {
     for (const option of composer.popupMenuOptions || []) {
       const item = buildPopupMenuItem(option, {
@@ -1842,18 +1627,6 @@ function buildComposerActions(context) {
     }
   }
 
-  items.push({
-    id: "composer:minimize",
-    label: i18n("command_center.actions.minimize_composer"),
-    icon: "minus",
-    group: "composer",
-    modes: ["default", "commands"],
-    keywords: ["composer", "minimize", "collapse", "shrink", "hide", "draft"],
-    perform: () =>
-      composer.shrink ? composer.shrink() : composer.collapse?.(),
-  });
-
-  addDiscardItem();
   addSaveAndCloseItem();
 
   if (composer.allowPreview) {
@@ -1868,8 +1641,6 @@ function buildComposerActions(context) {
       id: "composer:toggle-preview",
       label: i18n(previewLabelKey),
       icon: "desktop",
-      group: "composer",
-      modes: ["default", "commands"],
       keywords: ["composer", "preview", "toggle", "hide", "show"],
       perform: () => composer.togglePreview?.(),
     });
@@ -1886,8 +1657,6 @@ function buildComposerActions(context) {
       id: "composer:upload-file",
       label: i18n("command_center.actions.upload_file"),
       icon: "upload",
-      group: "composer",
-      modes: ["default", "commands"],
       keywords: ["composer", "upload", "file", "image", "attach"],
       perform: () => document.getElementById("file-uploader")?.click(),
     });
@@ -1898,17 +1667,17 @@ function buildComposerActions(context) {
 
 export const actionsProvider = {
   id: "core-actions",
-  modes: ["default", "commands"],
+  modes: ACTION_MODES,
   priority: 5,
 
   getItems(_query, context) {
     return [
-      ...buildComposerActions(context),
-      ...buildTopicActions(context),
-      ...buildCategoryActions(context),
-      ...buildTagActions(context),
-      ...buildUserActions(context),
-      ...buildGlobalActions(context),
+      ...withGroup("composer", buildComposerActions(context)),
+      ...withGroup("contextual", buildTopicActions(context)),
+      ...withGroup("contextual", buildCategoryActions(context)),
+      ...withGroup("contextual", buildTagActions(context)),
+      ...withGroup("contextual", buildUserActions(context)),
+      ...withGroup("actions", buildGlobalActions(context)),
     ];
   },
 };

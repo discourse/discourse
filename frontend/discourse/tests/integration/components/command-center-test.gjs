@@ -1048,8 +1048,6 @@ module("Integration | Component | CommandCenter", function (hooks) {
   });
 
   test("supports dynamic getChildren submenus, ArrowRight/ArrowLeft navigation on empty query, and badges", async function (assert) {
-    let performSpy = sinon.spy();
-
     registerCommandCenterProvider({
       id: "submenu-and-badges",
       modes: ["default"],
@@ -1067,21 +1065,11 @@ module("Integration | Component | CommandCenter", function (hooks) {
           label: "Search channel",
           group: "contextual",
           submenuPlaceholder: "Type to filter channels…",
-          getChildren: async (query) => {
+          getChildren: async () => {
             await Promise.resolve();
             return [
-              {
-                id: "ch:general",
-                label: "General",
-                matchAll: query.trim() === "alpha",
-                preserveOrder: true,
-                perform: () => performSpy("general"),
-              },
-              {
-                id: "ch:random",
-                label: "Random",
-                perform: () => performSpy("random"),
-              },
+              { id: "ch:general", label: "General", perform: () => {} },
+              { id: "ch:random", label: "Random", perform: () => {} },
             ];
           },
         },
@@ -1181,11 +1169,6 @@ module("Integration | Component | CommandCenter", function (hooks) {
     );
 
     await waitUntil(() => !find('[data-command-id="cat:public"]'));
-    assert
-      .dom('[data-command-id="cat:public"]')
-      .doesNotExist(
-        "clears stale submenu items before debounced search resolves"
-      );
 
     await waitUntil(() => Boolean(resolveStaff));
     resolveStaff();

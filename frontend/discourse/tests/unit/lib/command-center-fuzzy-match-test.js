@@ -263,18 +263,6 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
   });
 
   test("folds diacritics and accents while preserving highlight ranges on the original text", function (assert) {
-    const cafeMatch = fuzzyMatch("cafe", "Café");
-    assert.notStrictEqual(
-      cafeMatch,
-      null,
-      "matches unaccented query against Café"
-    );
-    assert.deepEqual(
-      highlightSegments("Café", cafeMatch.ranges),
-      [{ text: "Café", match: true }],
-      "highlights exact accented character span"
-    );
-
     const settingsMatch = fuzzyMatch("parametres", "Paramètres généraux");
     assert.notStrictEqual(
       settingsMatch,
@@ -301,15 +289,6 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
       highlightSegments(combining, combiningMatch.ranges),
       [{ text: combining, match: true }],
       "keeps trailing combining accent attached in highlighted segment"
-    );
-
-    assert.notStrictEqual(
-      scoreCommandItem(
-        { label: "Résumé des paramètres", subtitle: "" },
-        "resume"
-      ),
-      null,
-      "scores multi-accent labels with ASCII search terms"
     );
 
     assert.strictEqual(

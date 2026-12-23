@@ -5,18 +5,16 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import { boardsBoardConfigureUrl, boardsBoardUrl } from "../lib/boards-urls.js";
 
-async function fetchBoardsJson(url, { sessionCache, cacheKey, signal } = {}) {
+async function fetchBoardsJson(
+  url,
+  { awaitAbortable, sessionCache, cacheKey, signal } = {}
+) {
   if (cacheKey && sessionCache?.has(cacheKey)) {
     return sessionCache.get(cacheKey);
   }
 
-  let request;
-  const onAbort = () => request?.abort?.();
-  signal?.addEventListener("abort", onAbort, { once: true });
-
   try {
-    request = ajax(url);
-    const response = await request;
+    const response = await awaitAbortable(ajax(url), signal);
     if (signal?.aborted || !response) {
       return [];
     }
@@ -28,8 +26,6 @@ async function fetchBoardsJson(url, { sessionCache, cacheKey, signal } = {}) {
     return boards;
   } catch {
     return [];
-  } finally {
-    signal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -143,8 +139,11 @@ export default {
   name: "boards-command-center",
 
   initialize(owner) {
+    if (!owner.lookup("service:site-settings").boards_enabled) {
+      return;
+    }
+
     withPluginApi((api) => {
-      const router = owner.lookup("service:router");
       const messageBus = owner.lookup("service:message-bus");
       const toasts = owner.lookup("service:toasts");
 
@@ -154,11 +153,7 @@ export default {
         priority: 11,
 
         getItems(_query, context) {
-          if (!context?.siteSettings?.boards_enabled) {
-            return [];
-          }
-
-          const { currentUser, routeName, topic } = context;
+          const { currentUser, modal, routeName, topic } = context;
           const groupLabel = i18n("boards.command_center.group");
           const items = [
             {
@@ -170,7 +165,6 @@ export default {
               groupLabel,
               modes: ["default", "commands"],
               keywords: ["boards", "kanban", "cards"],
-              perform: () => router.transitionTo("boards"),
             },
           ];
 
@@ -186,10 +180,11 @@ export default {
               ),
               keywords: ["board", "card", "add", "column", "topic"],
               getChildren: async (_subQuery, childContext, signal) => {
-                const sessionCache = childContext?.sessionCache;
+                const sessionCache = childContext.sessionCache;
                 const boards = await fetchBoardsJson(
                   `/boards/api/boards/available?topic_id=${topic.id}&allowed_permissions=edit,manage`,
                   {
+                    awaitAbortable: childContext.awaitAbortable,
                     sessionCache,
                     cacheKey: `boardsAvailable:${topic.id}`,
                     signal,
@@ -241,8 +236,7 @@ export default {
                               column,
                               topic,
                               messageBus,
-                              modal:
-                                context.modal || owner.lookup("service:modal"),
+                              modal,
                               toasts,
                               sessionCache,
                             }),
@@ -255,23 +249,16 @@ export default {
           if (routeName === "boardsBoard") {
             const board = owner.lookup("controller:boards-board")?.model?.board;
             if (board?.id && board?.can_manage) {
-              const configureUrl = getURL(boardsBoardConfigureUrl(board));
               items.push({
                 id: `boards:configure:${board.id}`,
                 label: i18n("boards.command_center.configure_board"),
                 icon: "gear",
-                url: configureUrl,
+                url: getURL(boardsBoardConfigureUrl(board)),
                 group: "contextual",
                 modes: ["default", "commands"],
                 keywords: ["board", "configure", "settings", board.name].filter(
                   Boolean
                 ),
-                perform: () =>
-                  router.transitionTo(
-                    "boardsBoardConfigure",
-                    board.slug,
-                    board.id
-                  ),
               });
             }
           }
@@ -287,26 +274,13 @@ export default {
         priority: 26,
 
         async getItems(query, context, signal) {
-          if (!context?.siteSettings?.boards_enabled) {
-            return [];
-          }
-
-          const trimmed = (query || "").trim();
-          if (
-            !trimmed ||
-            trimmed.startsWith("#") ||
-            trimmed.startsWith("@") ||
-            trimmed.startsWith(">")
-          ) {
-            return [];
-          }
-
-          const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
-          if (cleanTerm.length < 1) {
+          const cleanTerm = (query || "").trim();
+          if (!cleanTerm) {
             return [];
           }
 
           const boards = await fetchBoardsJson("/boards/api/boards.json", {
+            awaitAbortable: context.awaitAbortable,
             sessionCache: context.sessionCache,
             cacheKey: "boards",
             signal,
@@ -339,10 +313,7 @@ export default {
               keywords: ["board", title, board.slug].filter(Boolean),
             };
 
-            if (
-              !context?.scoreCommandItem ||
-              context.scoreCommandItem(item, cleanTerm)
-            ) {
+            if (context.scoreCommandItem(item, cleanTerm)) {
               items.push(item);
             }
           }

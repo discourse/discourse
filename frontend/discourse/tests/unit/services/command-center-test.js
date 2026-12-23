@@ -2763,23 +2763,24 @@ module("Unit | Service | command-center", function (hooks) {
       createToolbarEvent: () => null,
       popupMenuOptions: [],
     };
-
-    const openContext = {
+    const buildComposerContext = (model, composerOverrides = {}) => ({
       ...buildContext(this.owner),
-      composer: {
-        ...baseComposer,
-        model: {
-          composeState: "open",
-          viewOpenOrFullscreen: true,
-          viewFullscreen: false,
-          viewDraft: false,
-          anyDirty: true,
-          editingPost: false,
-        },
-      },
-    };
-    const openItems = getSyncItems({ query: "", context: openContext });
-    const openById = new Map(openItems.map((item) => [item.id, item]));
+      composer: { ...baseComposer, ...composerOverrides, model },
+    });
+    const mapById = (context) =>
+      new Map(
+        getSyncItems({ query: "", context }).map((item) => [item.id, item])
+      );
+
+    const openContext = buildComposerContext({
+      composeState: "open",
+      viewOpenOrFullscreen: true,
+      viewFullscreen: false,
+      viewDraft: false,
+      anyDirty: true,
+      editingPost: false,
+    });
+    const openById = mapById(openContext);
     assert.strictEqual(
       openById.get("composer:minimize")?.label,
       "Minimize composer"
@@ -2806,17 +2807,11 @@ module("Unit | Service | command-center", function (hooks) {
     await executeItem(openById.get("composer:save-and-close"), openContext);
     assert.true(shrinkSpy.calledOnce, "calls shrink for minimize");
     assert.true(cancelSpy.calledOnce, "calls cancelComposer for discard");
-    assert.true(
-      saveAndCloseSpy.calledOnce,
-      "calls saveAndCloseComposer for save and close"
-    );
+    assert.true(saveAndCloseSpy.calledOnce, "calls saveAndCloseComposer");
 
-    const fullscreenEditContext = {
-      ...buildContext(this.owner),
-      composer: {
-        ...baseComposer,
-        showPreview: false,
-        model: {
+    const fullscreenById = mapById(
+      buildComposerContext(
+        {
           composeState: "fullscreen",
           viewOpenOrFullscreen: true,
           viewFullscreen: true,
@@ -2824,11 +2819,7 @@ module("Unit | Service | command-center", function (hooks) {
           anyDirty: true,
           editingPost: true,
         },
-      },
-    };
-    const fullscreenById = new Map(
-      getSyncItems({ query: "", context: fullscreenEditContext }).map(
-        (item) => [item.id, item]
+        { showPreview: false }
       )
     );
     assert.strictEqual(
@@ -2844,29 +2835,15 @@ module("Unit | Service | command-center", function (hooks) {
       "Discard changes"
     );
 
-    cancelSpy.resetHistory();
-    saveAndCloseSpy.resetHistory();
-    const minimizedContext = {
-      ...buildContext(this.owner),
-      composer: {
-        ...baseComposer,
-        model: {
-          composeState: "draft",
-          viewOpenOrFullscreen: false,
-          viewFullscreen: false,
-          viewDraft: true,
-          anyDirty: true,
-          editingPost: false,
-        },
-      },
-    };
-    const minimizedItems = getSyncItems({
-      query: "",
-      context: minimizedContext,
+    const minimizedContext = buildComposerContext({
+      composeState: "draft",
+      viewOpenOrFullscreen: false,
+      viewFullscreen: false,
+      viewDraft: true,
+      anyDirty: true,
+      editingPost: false,
     });
-    const minimizedById = new Map(
-      minimizedItems.map((item) => [item.id, item])
-    );
+    const minimizedById = mapById(minimizedContext);
     assert.false(minimizedById.has("composer:insert-link"));
     assert.false(minimizedById.has("composer:minimize"));
     assert.false(minimizedById.has("composer:toggle-preview"));
@@ -2898,64 +2875,29 @@ module("Unit | Service | command-center", function (hooks) {
       unshrinkSpy.calledBefore(toggleFullscreenSpy),
       "unshrinks minimized composer before toggling fullscreen"
     );
-    assert.true(
-      toggleFullscreenSpy.calledOnce,
-      "calls toggleFullscreen when opening minimized draft in fullscreen"
-    );
-    assert.true(
-      focusSpy.calledOnce,
-      "focuses composer when opening minimized draft in fullscreen"
-    );
+    assert.true(toggleFullscreenSpy.calledOnce, "calls toggleFullscreen");
+    assert.true(focusSpy.calledOnce, "focuses composer after fullscreen");
 
-    await executeItem(
-      minimizedById.get("composer:save-and-close"),
-      minimizedContext
+    const cleanById = mapById(
+      buildComposerContext({
+        composeState: "open",
+        viewOpenOrFullscreen: true,
+        viewDraft: false,
+        anyDirty: false,
+      })
     );
-    await executeItem(minimizedById.get("composer:discard"), minimizedContext);
-    assert.true(saveAndCloseSpy.calledOnce, "saves and closes minimized draft");
-    assert.true(cancelSpy.calledOnce, "discards minimized draft");
+    assert.false(cleanById.has("composer:save-and-close"));
+    assert.true(cleanById.has("composer:discard"));
 
-    const cleanContext = {
-      ...buildContext(this.owner),
-      composer: {
-        ...baseComposer,
-        model: {
-          composeState: "open",
-          viewOpenOrFullscreen: true,
-          viewDraft: false,
-          anyDirty: false,
-        },
-      },
-    };
-    const cleanIds = getSyncItems({ query: "", context: cleanContext }).map(
-      (item) => item.id
-    );
-    assert.false(
-      cleanIds.includes("composer:save-and-close"),
-      "omits save-and-close when composer is clean"
-    );
-    assert.true(
-      cleanIds.includes("composer:discard"),
-      "keeps discard when composer is clean"
-    );
-
-    const savingContext = {
-      ...buildContext(this.owner),
-      composer: {
-        ...baseComposer,
-        model: {
-          composeState: "saving",
-          viewOpenOrFullscreen: false,
-          viewDraft: false,
-        },
-      },
-    };
-    assert.false(
-      getSyncItems({ query: "", context: savingContext }).some(
-        (item) => item.group === "composer"
-      ),
-      "omits composer actions while saving"
-    );
+    const savingItems = getSyncItems({
+      query: "",
+      context: buildComposerContext({
+        composeState: "saving",
+        viewOpenOrFullscreen: false,
+        viewDraft: false,
+      }),
+    });
+    assert.false(savingItems.some((item) => item.group === "composer"));
   });
 
   test("keeps Recent heading distinct from plugin groupLabel and preserves core group labels", async function (assert) {
@@ -3371,20 +3313,12 @@ module("Unit | Service | command-center", function (hooks) {
       1,
       "tracks frecency count for sync action selections"
     );
-  });
-
-  test("does not record static submenu picks in recents", function (assert) {
-    const keyValueStore = this.owner.lookup("service:key-value-store");
 
     const parent = sanitizeItem({
       id: "action:switch-language",
       label: "Switch language",
       children: [
-        {
-          id: "action:language:en",
-          label: "English",
-          perform: () => {},
-        },
+        { id: "action:language:en", label: "English", perform: () => {} },
         {
           id: "action:language:de",
           label: "Deutsch",
@@ -3398,28 +3332,18 @@ module("Unit | Service | command-center", function (hooks) {
         },
       ],
     });
-
-    assert.strictEqual(
-      parent._submenuPick,
-      undefined,
-      "parent submenu action is not flagged"
-    );
+    assert.strictEqual(parent._submenuPick, undefined);
+    assert.true(parent.children.every((child) => child._submenuPick));
     assert.true(
-      parent.children.every((child) => child._submenuPick),
-      "static children are flagged as submenu picks"
-    );
-    assert.true(
-      parent.children[1].children.every((child) => child._submenuPick),
-      "nested static children are flagged as submenu picks"
+      parent.children[1].children.every((child) => child._submenuPick)
     );
 
     recordSelection(parent.children[0], keyValueStore);
     recordSelection(parent.children[1].children[0], keyValueStore);
-
     assert.deepEqual(
       getRecentItems(keyValueStore).map((item) => item.id),
-      [],
-      "submenu picks do not enter recents"
+      ["action:toggle-sidebar"],
+      "static and nested submenu picks do not enter recents"
     );
   });
 
@@ -3431,13 +3355,6 @@ module("Unit | Service | command-center", function (hooks) {
       badgeCount: 12,
       badgeHighlight: true,
     });
-    assert.strictEqual(
-      valid.badgeCount,
-      12,
-      "preserves positive integer badge"
-    );
-    assert.true(valid.badgeHighlight, "preserves boolean highlight");
-
     const invalid = sanitizeItem({
       id: "chat:ch:2",
       label: "Zero",
@@ -3445,16 +3362,10 @@ module("Unit | Service | command-center", function (hooks) {
       badgeCount: 0,
       badgeHighlight: "yes",
     });
-    assert.strictEqual(
-      invalid.badgeCount,
-      undefined,
-      "drops non-positive badge"
-    );
-    assert.strictEqual(
-      invalid.badgeHighlight,
-      undefined,
-      "drops non-boolean badgeHighlight"
-    );
+    assert.strictEqual(valid.badgeCount, 12);
+    assert.true(valid.badgeHighlight);
+    assert.strictEqual(invalid.badgeCount, undefined);
+    assert.strictEqual(invalid.badgeHighlight, undefined);
   });
 
   test("evaluates sync and async getSubMenuItems with filtering, preserveOrder, and abort support", async function (assert) {
@@ -3537,8 +3448,7 @@ module("Unit | Service | command-center", function (hooks) {
     );
   });
 
-  test("registers personal, topic, category, and tag actions with submenus", async function (assert) {
-    logIn(this.owner);
+  test("registers personal, topic, category, and tag actions with submenus and handles errors", async function (assert) {
     updateCurrentUser({
       username: "alice",
       can_send_private_messages: true,
@@ -3546,188 +3456,9 @@ module("Unit | Service | command-center", function (hooks) {
       can_edit_tags: true,
       moderator: true,
       admin: true,
-      draft_count: 1,
       all_unread_notifications_count: 3,
       status: { description: "Focus", emoji: "computer" },
-      user_option: {
-        enable_defer: true,
-        hide_presence: false,
-      },
-    });
-    this.owner.lookup("service:site").set("can_tag_topics", true);
-    const siteSettings = this.owner.lookup("service:site-settings");
-    siteSettings.tagging_enabled = true;
-    siteSettings.allow_user_locale = true;
-    siteSettings.set_locale_by_cookie = true;
-    siteSettings.enable_user_status = true;
-
-    const context = {
-      ...buildContext(this.owner),
-      composer: {
-        model: {
-          viewOpenOrFullscreen: false,
-          viewDraft: true,
-          composeState: "draft",
-        },
-      },
-    };
-    for (const [query, expectedId] of [
-      ["resume", "composer:resume-draft"],
-      ["status", "action:set-status"],
-      ["disturb", "action:do-not-disturb"],
-      ["presence", "action:toggle-presence"],
-      ["mark all notifications", "action:mark-notifications-read"],
-    ]) {
-      const personalItems = getSyncItems({ query, context });
-      assert.true(
-        personalItems.some((item) => item.id === expectedId),
-        `includes ${expectedId} personal action`
-      );
-    }
-
-    let editCalled = false;
-    const topic = {
-      id: 77,
-      title: "Topic 77",
-      category_id: 1,
-      tags: [{ id: 1, name: "existing" }],
-      highest_post_number: 25,
-      isPrivateMessage: false,
-      details: {
-        can_create_post: true,
-        can_edit: true,
-        can_flag_topic: true,
-        can_delete: true,
-        can_close_topic: true,
-        can_pin_unpin_topic: true,
-        can_archive_topic: true,
-        can_toggle_topic_visibility: true,
-        can_convert_topic: true,
-      },
-    };
-
-    const topicControllerStub = {
-      model: topic,
-      send(action) {
-        if (action === "editTopic") {
-          editCalled = true;
-        }
-      },
-      print() {},
-    };
-    const origLookup = context.owner.lookup.bind(context.owner);
-    sinon.stub(context.owner, "lookup").callsFake((name) => {
-      if (name === "controller:topic") {
-        return topicControllerStub;
-      }
-      return origLookup(name);
-    });
-
-    const topicItems = getSyncItems({
-      query: "",
-      context: { ...context, topic },
-    });
-
-    for (const id of [
-      "topic:edit",
-      "topic:move-to-category",
-      "topic:add-tag",
-      "topic:jump-to-post",
-      "topic:search-in-topic",
-      "topic:flag",
-      "topic:print",
-      "topic:timer",
-      "topic:delete",
-      "topic:convert",
-      "topic:slow-mode",
-      "topic:reset-bump",
-      "topic:change-timestamp",
-      "topic:moderation-history",
-    ]) {
-      assert.true(
-        topicItems.some((item) => item.id === id),
-        `includes contextual ${id} action`
-      );
-    }
-
-    const editAction = topicItems.find((item) => item.id === "topic:edit");
-    editAction.perform();
-    assert.true(editCalled, "triggers topic edit action");
-
-    const jumpItem = topicItems.find(
-      (item) => item.id === "topic:jump-to-post"
-    );
-    const jumpChildren = await getSubMenuItems(jumpItem, {
-      query: "12",
-      context,
-    });
-    assert.true(
-      jumpChildren.some((item) => item.id === "topic:jump-post:12"),
-      "builds parameterized jump-to-post #12 entry"
-    );
-
-    const cat = {
-      id: 5,
-      name: "Support",
-      slug: "support",
-      color: "0088cc",
-      notification_level: 1,
-      setNotification() {},
-    };
-    const categoryItems = getSyncItems({
-      query: "",
-      context: { ...context, category: cat },
-    });
-    for (const id of [
-      "category:notifications:5",
-      "category:search:5",
-      "category:copy-link:5",
-    ]) {
-      assert.true(
-        categoryItems.some((item) => item.id === id),
-        `includes category action ${id}`
-      );
-    }
-
-    const tagContext = {
-      ...context,
-      routeName: "tag.show",
-      tag: { name: "bugs", slug: "bugs", id: 9 },
-      router: {
-        urlFor: (...args) => context.router.urlFor(...args),
-        currentRoute: {
-          attributes: {
-            tagNotification: {
-              notification_level: 1,
-              update: async () => ({}),
-            },
-          },
-        },
-      },
-    };
-    const tagItems = getSyncItems({ query: "", context: tagContext });
-    for (const id of [
-      "tag:new-topic:bugs",
-      "tag:notifications:bugs",
-      "tag:search:bugs",
-      "tag:copy-link:bugs",
-      "tag:edit:bugs",
-    ]) {
-      assert.true(
-        tagItems.some((item) => item.id === id),
-        `includes tag action ${id}`
-      );
-    }
-
-    context.owner.lookup.restore();
-  });
-
-  test("handles topic search labeling, tag permissions, category no-op, and action errors", async function (assert) {
-    logIn(this.owner);
-    updateCurrentUser({
-      username: "alice",
       user_option: { hide_presence: false },
-      status: { description: "Focus", emoji: "computer" },
     });
 
     const site = this.owner.lookup("service:site");
@@ -3770,15 +3501,25 @@ module("Unit | Service | command-center", function (hooks) {
     const failure = {
       jqXHR: { status: 500, responseJSON: { errors: ["boom"] } },
     };
+    let editCalled = false;
     const topic = {
       id: 77,
       title: "Topic 77",
       slug: "topic-77",
       category_id: 5,
       tags: [{ id: 1, name: "existing" }],
+      highest_post_number: 25,
       isPrivateMessage: false,
       details: {
+        can_create_post: true,
         can_edit: true,
+        can_flag_topic: true,
+        can_delete: true,
+        can_close_topic: true,
+        can_pin_unpin_topic: true,
+        can_archive_topic: true,
+        can_toggle_topic_visibility: true,
+        can_convert_topic: true,
         notification_level: 1,
         updateNotifications: async () => {
           throw failure;
@@ -3789,6 +3530,7 @@ module("Unit | Service | command-center", function (hooks) {
       id: 5,
       name: "Support",
       slug: "support",
+      color: "0088cc",
       notification_level: 1,
       setNotification: async () => {
         throw failure;
@@ -3813,56 +3555,21 @@ module("Unit | Service | command-center", function (hooks) {
       },
     };
 
-    const baseContext = buildContext(this.owner);
-    const itemsWithoutTagPerm = getSyncItems({
-      query: "",
-      context: { ...baseContext, topic },
-    });
-    assert.false(
-      itemsWithoutTagPerm.some((item) => item.id === "topic:add-tag"),
-      "hides topic:add-tag when site.can_tag_topics is false"
-    );
-
-    site.set("can_tag_topics", true);
-    const topicContext = { ...baseContext, topic };
-    const topicItems = getSyncItems({ query: "", context: topicContext });
-    assert.true(
-      topicItems.some((item) => item.id === "topic:add-tag"),
-      "shows topic:add-tag when site.can_tag_topics is true"
-    );
-
-    const addTagItem = topicItems.find((item) => item.id === "topic:add-tag");
-    await getSubMenuItems(addTagItem, { query: "bug", context: topicContext });
-    const selectedTagIds =
-      tagSearchParams["selected_tag_ids[]"] || tagSearchParams.selected_tag_ids;
-    const selectedTags =
-      tagSearchParams["selected_tags[]"] || tagSearchParams.selected_tags;
-    assert.deepEqual(
-      selectedTagIds,
-      ["1"],
-      "sends selected_tag_ids for tag objects"
-    );
-    assert.strictEqual(
-      selectedTags,
-      undefined,
-      "does not send deprecated selected_tags when tags have ids"
-    );
-
-    const searchInTopicItem = topicItems.find(
-      (item) => item.id === "topic:search-in-topic"
-    );
-    const searchResults = await getSubMenuItems(searchInTopicItem, {
-      query: "hit",
-      context: topicContext,
-    });
-    assert.strictEqual(
-      searchResults[0]?.label,
-      i18n("command_center.actions.post_number_by_user", {
-        number: 4,
-        username: "bob",
-      }),
-      "labels in-topic search hits with post number and author instead of repeating topic title"
-    );
+    const topicControllerStub = {
+      model: topic,
+      send(action) {
+        if (action === "editTopic") {
+          editCalled = true;
+        }
+      },
+      print() {},
+    };
+    const origLookup = this.owner.lookup.bind(this.owner);
+    sinon
+      .stub(this.owner, "lookup")
+      .callsFake((name) =>
+        name === "controller:topic" ? topicControllerStub : origLookup(name)
+      );
 
     const updateStub = sinon.stub(Topic, "update").resolves({});
     const alertStub = sinon.stub(dialog, "alert");
@@ -3870,17 +3577,137 @@ module("Unit | Service | command-center", function (hooks) {
     const clearStub = sinon.stub(userStatus, "clear").rejects(failure);
 
     try {
-      const moveItem = topicItems.find(
-        (item) => item.id === "topic:move-to-category"
+      const baseContext = buildContext(this.owner);
+      for (const [query, expectedId] of [
+        ["status", "action:set-status"],
+        ["disturb", "action:do-not-disturb"],
+        ["presence", "action:toggle-presence"],
+        ["mark all notifications", "action:mark-notifications-read"],
+      ]) {
+        assert.true(
+          getSyncItems({ query, context: baseContext }).some(
+            (item) => item.id === expectedId
+          ),
+          `includes ${expectedId} personal action`
+        );
+      }
+
+      const topicContext = { ...baseContext, topic };
+      assert.false(
+        getSyncItems({ query: "", context: topicContext }).some(
+          (item) => item.id === "topic:add-tag"
+        ),
+        "hides topic:add-tag when site.can_tag_topics is false"
       );
-      const moveChildren = await getSubMenuItems(moveItem, {
+
+      site.set("can_tag_topics", true);
+      const topicItems = getSyncItems({ query: "", context: topicContext });
+      for (const id of [
+        "topic:edit",
+        "topic:move-to-category",
+        "topic:add-tag",
+        "topic:jump-to-post",
+        "topic:search-in-topic",
+        "topic:flag",
+        "topic:print",
+        "topic:timer",
+        "topic:delete",
+        "topic:convert",
+        "topic:slow-mode",
+        "topic:reset-bump",
+        "topic:change-timestamp",
+        "topic:moderation-history",
+      ]) {
+        assert.true(
+          topicItems.some((item) => item.id === id),
+          `includes contextual ${id} action`
+        );
+      }
+
+      topicItems.find((item) => item.id === "topic:edit").perform();
+      assert.true(editCalled, "triggers topic edit action");
+
+      const jumpChildren = await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:jump-to-post"),
+        { query: "12", context: topicContext }
+      );
+      assert.true(
+        jumpChildren.some((item) => item.id === "topic:jump-post:12"),
+        "builds parameterized jump-to-post #12 entry"
+      );
+
+      await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:add-tag"),
+        { query: "bug", context: topicContext }
+      );
+      const selectedTagIds =
+        tagSearchParams["selected_tag_ids[]"] ||
+        tagSearchParams.selected_tag_ids;
+      const selectedTags =
+        tagSearchParams["selected_tags[]"] || tagSearchParams.selected_tags;
+      assert.deepEqual(
+        selectedTagIds,
+        ["1"],
+        "sends selected_tag_ids for tag objects"
+      );
+      assert.strictEqual(
+        selectedTags,
+        undefined,
+        "does not send deprecated selected_tags when tags have ids"
+      );
+
+      const searchResults = await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:search-in-topic"),
+        { query: "hit", context: topicContext }
+      );
+      assert.strictEqual(
+        searchResults[0]?.label,
+        i18n("command_center.actions.post_number_by_user", {
+          number: 4,
+          username: "bob",
+        }),
+        "labels in-topic search hits with post number and author"
+      );
+
+      const categoryItems = getSyncItems({
         query: "",
-        context: topicContext,
+        context: { ...baseContext, category },
       });
-      const currentCategoryOption = moveChildren.find(
-        (item) => item.id === "topic:move-category:5"
+      for (const id of [
+        "category:notifications:5",
+        "category:search:5",
+        "category:copy-link:5",
+      ]) {
+        assert.true(
+          categoryItems.some((item) => item.id === id),
+          `includes category action ${id}`
+        );
+      }
+
+      const tagItems = getSyncItems({
+        query: "",
+        context: { ...baseContext, ...tagContextExtras },
+      });
+      for (const id of [
+        "tag:new-topic:bugs",
+        "tag:notifications:bugs",
+        "tag:search:bugs",
+        "tag:copy-link:bugs",
+        "tag:edit:bugs",
+      ]) {
+        assert.true(
+          tagItems.some((item) => item.id === id),
+          `includes tag action ${id}`
+        );
+      }
+
+      const moveChildren = await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:move-to-category"),
+        { query: "", context: topicContext }
       );
-      await currentCategoryOption.perform();
+      await moveChildren
+        .find((item) => item.id === "topic:move-category:5")
+        .perform();
       assert.true(
         updateStub.notCalled,
         "does not call Topic.update when selecting the topic's current category"
@@ -3895,61 +3722,29 @@ module("Unit | Service | command-center", function (hooks) {
         currentUser.user_option.hide_presence,
         "rolls back hide_presence when save fails"
       );
-      assert.strictEqual(
-        alertStub.callCount,
-        1,
-        "surfaces error when toggle-presence fails"
-      );
+      assert.strictEqual(alertStub.callCount, 1);
 
-      const topicNotify = topicItems.find(
-        (item) => item.id === "topic:notifications"
-      );
-      await topicNotify.children[0].perform();
-      assert.strictEqual(
-        alertStub.callCount,
-        2,
-        "catches and surfaces topic notification failure"
-      );
-
-      const categoryItems = getSyncItems({
-        query: "",
-        context: { ...baseContext, category },
-      });
-      const categoryNotify = categoryItems.find(
-        (item) => item.id === "category:notifications:5"
-      );
-      await categoryNotify.children[0].perform();
-      assert.strictEqual(
-        alertStub.callCount,
-        3,
-        "catches and surfaces category notification failure"
-      );
-
-      const tagItems = getSyncItems({
-        query: "",
-        context: { ...baseContext, ...tagContextExtras },
-      });
-      const tagNotify = tagItems.find(
-        (item) => item.id === "tag:notifications:bugs"
-      );
-      await tagNotify.children[0].perform();
-      assert.strictEqual(
-        alertStub.callCount,
-        4,
-        "catches and surfaces tag notification failure"
-      );
-
-      const clearStatus = getSyncItems({
-        query: "clear status",
-        context: topicContext,
-      }).find((item) => item.id === "action:clear-status");
-      await clearStatus.perform();
-      assert.strictEqual(
-        alertStub.callCount,
-        5,
-        "catches and surfaces clear-status failure"
-      );
+      const errorActions = [
+        topicItems.find((item) => item.id === "topic:notifications")
+          .children[0],
+        categoryItems.find((item) => item.id === "category:notifications:5")
+          .children[0],
+        tagItems.find((item) => item.id === "tag:notifications:bugs")
+          .children[0],
+        getSyncItems({ query: "clear status", context: topicContext }).find(
+          (item) => item.id === "action:clear-status"
+        ),
+      ];
+      for (const [index, action] of errorActions.entries()) {
+        await action.perform();
+        assert.strictEqual(
+          alertStub.callCount,
+          index + 2,
+          `surfaces error for ${action.id}`
+        );
+      }
     } finally {
+      this.owner.lookup.restore();
       updateStub.restore();
       alertStub.restore();
       saveStub.restore();

@@ -7,6 +7,10 @@ export default {
   name: "discourse-data-explorer-command-center",
 
   initialize(owner) {
+    if (!owner.lookup("service:site-settings").data_explorer_enabled) {
+      return;
+    }
+
     withPluginApi((api) => {
       api.registerCommandCenterProvider({
         id: "data-explorer-actions",
@@ -14,10 +18,6 @@ export default {
         priority: 12,
 
         getItems(_query, context) {
-          if (!context?.siteSettings?.data_explorer_enabled) {
-            return [];
-          }
-
           const items = [];
 
           if (context.currentUser?.admin) {
@@ -71,49 +71,26 @@ export default {
         priority: 29,
 
         async getItems(query, context, signal) {
-          if (
-            !context?.siteSettings?.data_explorer_enabled ||
-            !context?.currentUser?.admin
-          ) {
+          if (!context.currentUser?.admin) {
             return [];
           }
 
-          const trimmed = (query || "").trim();
-          if (
-            !trimmed ||
-            trimmed.startsWith("#") ||
-            trimmed.startsWith("@") ||
-            trimmed.startsWith(">")
-          ) {
-            return [];
-          }
-
-          const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
+          const cleanTerm = (query || "").trim();
           const minLength = context.scope === "admin" ? 1 : 2;
-          if (cleanTerm.length < minLength) {
+          if (cleanTerm.length < minLength || /^[#@>]/.test(cleanTerm)) {
             return [];
           }
 
-          let request;
-          const onAbort = () => request?.abort?.();
-          signal?.addEventListener("abort", onAbort, { once: true });
-
-          let response;
-          try {
-            request = ajax("/api/data-explorer/queries", {
+          const response = await context.awaitAbortable(
+            ajax("/api/data-explorer/queries", {
               headers: { Accept: "application/vnd.api+json" },
               data: {
                 "filter[search]": cleanTerm,
                 "page[size]": 8,
               },
-            });
-            response = await request;
-          } catch {
-            return [];
-          } finally {
-            signal?.removeEventListener("abort", onAbort);
-          }
-
+            }),
+            signal
+          );
           if (signal?.aborted || !response) {
             return [];
           }

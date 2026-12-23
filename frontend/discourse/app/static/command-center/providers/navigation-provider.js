@@ -13,6 +13,7 @@ import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
 import { collectUserItems } from "discourse/static/command-center/providers/user-navigation";
 import {
   buildTagUrl,
+  normalizeUrl,
   sanitizeCommandUrl,
 } from "discourse/static/command-center/url-utils";
 import I18n, { i18n } from "discourse-i18n";
@@ -46,19 +47,6 @@ const PRIMARY_TOP_MENU_SET = new Set(PRIMARY_TOP_MENU_ORDER);
 function lookupTranslation(key) {
   const value = I18n.findTranslationWithFallback(key, {});
   return typeof value === "string" ? value : null;
-}
-
-function normalizeUrl(url) {
-  if (!url) {
-    return null;
-  }
-
-  const trimmed = url.trim();
-  if (trimmed === "/") {
-    return "/";
-  }
-
-  return trimmed.replace(/\/+$/, "");
 }
 
 function resolveLinkUrl(link, router) {
@@ -540,40 +528,40 @@ export function buildCategoryPrefix(category, parentCategory, context) {
   return {};
 }
 
+export function buildCategoryItemBase(category, categoriesById, context) {
+  const parentCategory =
+    category.parentCategory ||
+    (category.parent_category_id != null
+      ? categoriesById.get(category.parent_category_id)
+      : null);
+
+  return {
+    label: category.name,
+    subtitle: parentCategory?.name || i18n("command_center.subtitles.category"),
+    icon: "hashtag",
+    color: category.color,
+    ...buildCategoryPrefix(category, parentCategory, context),
+    keywords: [category.slug, parentCategory?.name, "category"].filter(Boolean),
+  };
+}
+
 function collectCategoryItems(context) {
-  const { site } = context;
-  const categories = site?.categories || [];
+  const categories = context.site?.categories || [];
   const categoriesById = new Map(
     categories
       .filter((category) => category?.id != null)
       .map((category) => [category.id, category])
   );
 
-  return categories.map((category) => {
-    const parentCategory =
-      category.parentCategory ||
-      (category.parent_category_id != null
-        ? categoriesById.get(category.parent_category_id)
-        : null);
-
-    return {
-      id: `category:${category.id}`,
-      label: category.name,
-      subtitle:
-        parentCategory?.name || i18n("command_center.subtitles.category"),
-      icon: "hashtag",
-      color: category.color,
-      ...buildCategoryPrefix(category, parentCategory, context),
-      url:
-        sanitizeCommandUrl(category.url) ||
-        getURL(`/c/${category.slug}/${category.id}`),
-      group: "categories",
-      modes: ["default", "entities"],
-      keywords: [category.slug, parentCategory?.name, "category"].filter(
-        Boolean
-      ),
-    };
-  });
+  return categories.map((category) => ({
+    id: `category:${category.id}`,
+    ...buildCategoryItemBase(category, categoriesById, context),
+    url:
+      sanitizeCommandUrl(category.url) ||
+      getURL(`/c/${category.slug}/${category.id}`),
+    group: "categories",
+    modes: ["default", "entities"],
+  }));
 }
 
 function collectTagItems(context) {

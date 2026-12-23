@@ -18,6 +18,7 @@ import {
 acceptance("Assign | Command center", function (needs) {
   let assignCalls;
   let unassignCalled;
+  let canShowAssignedTab;
 
   needs.settings({
     assign_enabled: true,
@@ -36,6 +37,7 @@ acceptance("Assign | Command center", function (needs) {
   needs.hooks.beforeEach(() => {
     assignCalls = [];
     unassignCalled = false;
+    canShowAssignedTab = true;
   });
 
   needs.pretender((server, helper) => {
@@ -50,26 +52,7 @@ acceptance("Assign | Command center", function (needs) {
               "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
           },
         ],
-        groups: [
-          {
-            id: 20,
-            name: "team",
-            full_name: "Core Team",
-            mentionable_level: 99,
-            messageable_level: 99,
-            is_group_user: true,
-          },
-        ],
-      })
-    );
-
-    server.get("/search/query", () =>
-      helper.response({
-        posts: [],
-        topics: [],
-        users: [],
-        categories: [],
-        tags: [],
+        groups: [{ id: 20, name: "team", full_name: "Core Team" }],
       })
     );
 
@@ -122,11 +105,16 @@ acceptance("Assign | Command center", function (needs) {
 
     server.get("/groups/discourse.json", () => {
       const json = cloneJSON(groupFixtures["/groups/discourse.json"]);
-      json.group.can_show_assigned_tab = true;
+      json.group.can_show_assigned_tab = canShowAssignedTab;
       json.group.can_see_members = true;
       return helper.response(json);
     });
   });
+
+  async function openAssignSubmenu() {
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="discourse-assign:assign-to"]');
+  }
 
   test("assigns and unassigns a topic via contextual submenu and actions", async function (assert) {
     await visit("/t/internationalization-localization/280");
@@ -169,8 +157,7 @@ acceptance("Assign | Command center", function (needs) {
       "preserves existing assignment note when assigning a user"
     );
 
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
-    await click('[data-command-id="discourse-assign:assign-to"]');
+    await openAssignSubmenu();
     await fillIn(".command-center__input", "carol");
     await waitUntil(() =>
       find('[data-command-id="discourse-assign:assign-user:carol"]')
@@ -182,8 +169,7 @@ acceptance("Assign | Command center", function (needs) {
       "does not re-submit PUT /assign/assign for the already-assigned user"
     );
 
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
-    await click('[data-command-id="discourse-assign:assign-to"]');
+    await openAssignSubmenu();
     await waitUntil(() =>
       find('[data-command-id="discourse-assign:assign-group:team"]')
     );
@@ -205,8 +191,7 @@ acceptance("Assign | Command center", function (needs) {
       "preserves existing assignment note when assigning a group"
     );
 
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
-    await click('[data-command-id="discourse-assign:assign-to"]');
+    await openAssignSubmenu();
     await waitUntil(() =>
       find('[data-command-id="discourse-assign:assign-group:team"]')
     );
@@ -264,32 +249,9 @@ acceptance("Assign | Command center", function (needs) {
         "links directly to group assigned topics"
       );
   });
-});
-
-acceptance("Assign | Command center - non-assignable group", function (needs) {
-  needs.settings({
-    assign_enabled: true,
-    enable_command_center: true,
-  });
-
-  needs.user({
-    id: 1,
-    username: "eviltrout",
-    admin: true,
-    can_assign: true,
-    can_assign_globally: true,
-  });
-
-  needs.pretender((server, helper) => {
-    server.get("/groups/discourse.json", () => {
-      const json = cloneJSON(groupFixtures["/groups/discourse.json"]);
-      json.group.can_show_assigned_tab = false;
-      json.group.can_see_members = true;
-      return helper.response(json);
-    });
-  });
 
   test("hides contextual View assigned topics action when group cannot show assigned tab", async function (assert) {
+    canShowAssignedTab = false;
     await visit("/g/discourse");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
 

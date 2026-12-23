@@ -431,10 +431,14 @@ export default class CommandCenter extends Component {
     return i18n(`command_center.scopes.${this.scope}`);
   }
 
+  get isDynamicSubMenu() {
+    return typeof this.activeSubMenu?.getChildren === "function";
+  }
+
   @cached
   get syncItems() {
     if (this.activeSubMenu) {
-      if (typeof this.activeSubMenu.getChildren === "function") {
+      if (this.isDynamicSubMenu) {
         return [];
       }
 
@@ -477,7 +481,7 @@ export default class CommandCenter extends Component {
   @cached
   get displayData() {
     const combined = this.activeSubMenu
-      ? typeof this.activeSubMenu.getChildren === "function"
+      ? this.isDynamicSubMenu
         ? this.subMenuItems
         : this.syncItems
       : [...this.syncItems, ...this.asyncItems];
@@ -585,9 +589,7 @@ export default class CommandCenter extends Component {
     this.#resetOrderLock();
 
     if (this.activeSubMenu) {
-      this.#asyncItemsByProvider.clear();
-      this.asyncItems = [];
-      if (typeof this.activeSubMenu.getChildren === "function") {
+      if (this.isDynamicSubMenu) {
         this.subMenuItems = [];
         this.#scheduleSubMenuSearch();
       } else {
@@ -719,26 +721,17 @@ export default class CommandCenter extends Component {
 
     if (hasSubmenu(item)) {
       event?.preventDefault?.();
-      this.#cancelAsyncSearch();
-      this.#asyncItemsByProvider.clear();
-      this.asyncItems = [];
-      this.subMenuItems = [];
-      this.#resetOrderLock();
-      const nextSubMenu = {
-        id: item.id,
-        label: item.label,
-        children: item.children || null,
-        getChildren: item.getChildren || null,
-        placeholder: item.submenuPlaceholder || null,
-      };
-      this.subMenuStack = [...this.subMenuStack, nextSubMenu];
-      this.query = "";
-      this.activeIndex = 0;
-      this.#selectedItemId = null;
-      if (typeof nextSubMenu.getChildren === "function") {
-        this.#runSubMenuSearch();
-      }
-      this.#focusInput();
+      this.subMenuStack = [
+        ...this.subMenuStack,
+        {
+          id: item.id,
+          label: item.label,
+          children: item.children || null,
+          getChildren: item.getChildren || null,
+          placeholder: item.submenuPlaceholder || null,
+        },
+      ];
+      this.clearQuery();
       return;
     }
 
@@ -867,23 +860,8 @@ export default class CommandCenter extends Component {
 
   @action
   popSubMenu() {
-    this.#cancelAsyncSearch();
     this.subMenuStack = this.subMenuStack.slice(0, -1);
-    this.query = "";
-    this.#asyncItemsByProvider.clear();
-    this.asyncItems = [];
-    this.subMenuItems = [];
-    this.activeIndex = 0;
-    this.#selectedItemId = null;
-    this.#resetOrderLock();
-
-    if (typeof this.activeSubMenu?.getChildren === "function") {
-      this.#runSubMenuSearch();
-    } else if (this.scope === "admin" && !this.activeSubMenu) {
-      this.#runAsyncSearch();
-    }
-
-    this.#focusInput();
+    this.clearQuery();
   }
 
   @action
@@ -897,7 +875,7 @@ export default class CommandCenter extends Component {
     this.#cancelAsyncSearch();
     this.#resetOrderLock();
 
-    if (typeof this.activeSubMenu?.getChildren === "function") {
+    if (this.isDynamicSubMenu) {
       this.#runSubMenuSearch();
     } else if (this.scope === "admin" && !this.activeSubMenu) {
       this.#runAsyncSearch();
@@ -1059,7 +1037,7 @@ export default class CommandCenter extends Component {
 
   async #runSubMenuSearch() {
     const subMenu = this.activeSubMenu;
-    if (this.isDestroying || typeof subMenu?.getChildren !== "function") {
+    if (this.isDestroying || !this.isDynamicSubMenu) {
       return;
     }
 

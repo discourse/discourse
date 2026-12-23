@@ -19,10 +19,12 @@ import {
 } from "discourse/static/command-center/providers/admin-provider";
 import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
 import {
+  awaitAbortable,
   entitySearchProvider,
   fullTextSearchProvider,
 } from "discourse/static/command-center/providers/search-provider";
 import {
+  normalizeUrl,
   sanitizeCommandUrl,
   sanitizeHexColor,
   sanitizeImageUrl,
@@ -136,19 +138,6 @@ function resolveQueryScope(trimmedQuery, explicitScope) {
   return null;
 }
 
-function normalizeUrl(url) {
-  if (!url) {
-    return null;
-  }
-
-  const trimmed = url.trim();
-  if (trimmed === "/") {
-    return "/";
-  }
-
-  return trimmed.replace(/\/+$/, "");
-}
-
 function recentsStoreKey(currentUser) {
   const siteScope = getURL("/") || "/";
   const userScope = currentUser?.id ? `u:${currentUser.id}` : "anon";
@@ -160,27 +149,21 @@ function readRecentsStore(keyValueStore, currentUser) {
 }
 
 function sanitizeBadgeFields(item) {
+  if (item.badgeCount == null && item.badgeHighlight == null) {
+    return item;
+  }
+
   const safeBadgeCount =
     typeof item.badgeCount === "number" &&
     Number.isFinite(item.badgeCount) &&
     item.badgeCount >= 1
       ? Math.floor(item.badgeCount)
       : undefined;
-  const safeBadgeHighlight =
-    safeBadgeCount && item.badgeHighlight ? true : undefined;
-
-  if (
-    item.badgeCount == null &&
-    item.badgeHighlight == null &&
-    safeBadgeCount === undefined
-  ) {
-    return item;
-  }
 
   return {
     ...item,
     badgeCount: safeBadgeCount,
-    badgeHighlight: safeBadgeHighlight,
+    badgeHighlight: safeBadgeCount && item.badgeHighlight ? true : undefined,
   };
 }
 
@@ -263,17 +246,6 @@ function sanitizePrefixFields(item) {
   };
 }
 
-// Submenu picks only render inside a submenu, so they must not enter recents.
-function markSubMenuPicks(items) {
-  return items.map((item) => ({
-    ...item,
-    _submenuPick: true,
-    ...(Array.isArray(item.children)
-      ? { children: markSubMenuPicks(item.children) }
-      : {}),
-  }));
-}
-
 export function sanitizeItem(item) {
   if (!item || typeof item !== "object") {
     return null;
@@ -281,52 +253,31 @@ export function sanitizeItem(item) {
 
   const hasChildrenArray = Array.isArray(item.children);
   const sanitizedChildren = hasChildrenArray
-    ? markSubMenuPicks(item.children.map(sanitizeItem).filter(Boolean))
+    ? item.children
+        .map(sanitizeItem)
+        .filter(Boolean)
+        .map((child) => ({ ...child, _submenuPick: true }))
     : item.children;
-
-  const hasGetChildren = typeof item.getChildren === "function";
-
-  if (
-    hasChildrenArray &&
-    sanitizedChildren.length === 0 &&
-    item.url == null &&
-    typeof item.perform !== "function" &&
-    !hasGetChildren
-  ) {
-    return null;
-  }
-
   const hasValidChildren = hasChildrenArray && sanitizedChildren.length > 0;
+  const hasGetChildren = typeof item.getChildren === "function";
   const hasPerform = typeof item.perform === "function";
+  const safeUrl =
+    item.url == null ? undefined : sanitizeCommandUrl(item.url) || undefined;
 
-  if (item.url == null) {
-    if (!hasChildrenArray) {
-      return sanitizePrefixFields(item);
+  if (!safeUrl && !hasPerform && !hasValidChildren && !hasGetChildren) {
+    if (item.url != null || hasChildrenArray) {
+      return null;
     }
-
-    return sanitizePrefixFields({
-      ...item,
-      children: hasValidChildren ? sanitizedChildren : undefined,
-    });
+    return sanitizePrefixFields(item);
   }
 
-  const safeUrl = sanitizeCommandUrl(item.url);
-  if (!safeUrl) {
-    if (hasPerform || hasValidChildren || hasGetChildren) {
-      return sanitizePrefixFields({
-        ...item,
-        url: undefined,
-        ...(hasChildrenArray
-          ? { children: hasValidChildren ? sanitizedChildren : undefined }
-          : {}),
-      });
-    }
-    return null;
+  if (item.url == null && !hasChildrenArray) {
+    return sanitizePrefixFields(item);
   }
 
   return sanitizePrefixFields({
     ...item,
-    url: safeUrl,
+    ...(item.url != null ? { url: safeUrl } : {}),
     ...(hasChildrenArray
       ? { children: hasValidChildren ? sanitizedChildren : undefined }
       : {}),
@@ -618,6 +569,7 @@ export function buildContext(owner, { composerToolbarEvent = null } = {}) {
     scope: null,
     a11y: owner?.lookup("service:a11y"),
     appEvents: owner?.lookup("service:app-events"),
+    awaitAbortable,
     composer,
     composerToolbarEvent:
       composerToolbarEvent ??
@@ -625,7 +577,7 @@ export function buildContext(owner, { composerToolbarEvent = null } = {}) {
         ? composer.createToolbarEvent?.() || null
         : null),
     currentUser: owner?.lookup("service:current-user"),
-    discovery: owner?.lookup("service:discovery"),
+    discovery,
     interfaceColor: owner?.lookup("service:interface-color"),
     keyboardShortcuts: owner?.lookup("service:keyboard-shortcuts"),
     keyValueStore: owner?.lookup("service:key-value-store"),
@@ -840,10 +792,7 @@ export function filterStaleAsyncItems(
       !item ||
       item.group === "search" ||
       !matchesScope(item, effectiveScope) ||
-      (isDefaultAdminBlocked &&
-        (item.group === "admin" ||
-          item.group === "reports" ||
-          item.group === "admin_settings"))
+      (isDefaultAdminBlocked && SCOPE_FALLBACK_GROUPS.admin.has(item.group))
     ) {
       continue;
     }
@@ -1157,7 +1106,7 @@ export async function getSubMenuItems(
     }
 
     const match = scoreCommandItem(baseItem, trimmed);
-    if (!match && !baseItem.matchAll && !baseItem.skipFilter) {
+    if (!match && !baseItem.matchAll) {
       continue;
     }
 
@@ -1238,26 +1187,20 @@ export function getRecentItems(keyValueStore, currentUser = null) {
   const store = readRecentsStore(keyValueStore, currentUser);
   return (store.recents || [])
     .map((recent) => {
-      if (recent.url != null) {
-        const safeUrl = sanitizeCommandUrl(recent.url);
-        if (!safeUrl) {
-          return null;
-        }
-        return {
-          ...recent,
-          url: safeUrl,
-          group: "recent",
-          modes: ["default"],
-        };
-      }
-
-      if (typeof recent.id !== "string" || !recent.id) {
+      const safeUrl =
+        recent.url != null ? sanitizeCommandUrl(recent.url) : null;
+      if (
+        recent.url != null
+          ? !safeUrl
+          : typeof recent.id !== "string" || !recent.id
+      ) {
         return null;
       }
 
       return {
-        id: recent.id,
-        lastUsedAt: recent.lastUsedAt,
+        ...(safeUrl
+          ? { ...recent, url: safeUrl }
+          : { id: recent.id, lastUsedAt: recent.lastUsedAt }),
         group: "recent",
         modes: ["default"],
       };

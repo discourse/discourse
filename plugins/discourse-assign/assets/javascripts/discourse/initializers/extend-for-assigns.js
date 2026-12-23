@@ -22,37 +22,24 @@ import {
 } from "../lib/url.js";
 import { extendTopicModel } from "../models/topic.js";
 
-async function fetchAssignData(url, data, signal) {
-  let request;
-  const onAbort = () => request?.abort?.();
-  signal?.addEventListener("abort", onAbort, { once: true });
-
-  try {
-    request = ajax(url, { data });
-    const response = await request;
-    return signal?.aborted ? null : response;
-  } catch {
-    return null;
-  } finally {
-    signal?.removeEventListener("abort", onAbort);
-  }
-}
-
-async function assignUserToTopic(taskActions, topic, user) {
-  if (topic.assigned_to_user?.username === user.username) {
+async function assignTopic(taskActions, topic, { user, group }) {
+  if (
+    (user && topic.assigned_to_user?.username === user.username) ||
+    (group && topic.assigned_to_group?.name === group.name)
+  ) {
     return;
   }
 
   try {
     await taskActions.putAssignment({
-      username: user.username,
+      ...(user ? { username: user.username } : { group_name: group.name }),
       targetId: topic.id,
       targetType: "Topic",
       note: topic.assignment_note,
       status: topic.assignment_status,
     });
-    topic.assigned_to_user = user;
-    topic.assigned_to_group = null;
+    topic.assigned_to_user = user || null;
+    topic.assigned_to_group = group || null;
   } catch (error) {
     popupAjaxError(error);
   }
@@ -691,20 +678,17 @@ export default {
       const taskActions = container.lookup("service:task-actions");
 
       api.registerCommandCenterProvider({
-        id: "discourse-assign-topic",
+        id: "discourse-assign",
         modes: ["default", "commands"],
         priority: 11,
 
         getItems(_query, context) {
+          const activeUser = context?.currentUser;
+          const items = [];
           const topic = context?.topic;
-          if (!topic?.id || !canAssignTopic(context)) {
-            return [];
-          }
 
-          const activeUser =
-            context?.currentUser || container.lookup("service:current-user");
-          const items = [
-            {
+          if (topic?.id && canAssignTopic(context)) {
+            items.push({
               id: "discourse-assign:assign-to",
               label: i18n("discourse_assign.command_center.assign_to"),
               icon: "user-plus",
@@ -714,17 +698,20 @@ export default {
                 "discourse_assign.command_center.assign_to_placeholder"
               ),
               keywords: ["assign", "delegate", "user", "group", "topic"],
-              getChildren: async (query, _childContext, signal) => {
+              getChildren: async (query, childContext, signal) => {
                 const term = (query || "").trim();
-                const response = await fetchAssignData(
-                  term ? "/assign/search" : "/assign/suggestions",
-                  {
-                    target_id: topic.id,
-                    target_type: "Topic",
-                    ...(term ? { term } : {}),
-                  },
-                  signal
-                );
+                const response = await childContext
+                  .awaitAbortable(
+                    ajax(term ? "/assign/search" : "/assign/suggestions", {
+                      data: {
+                        target_id: topic.id,
+                        target_type: "Topic",
+                        ...(term ? { term } : {}),
+                      },
+                    }),
+                    signal
+                  )
+                  .catch(() => null);
                 if (signal?.aborted || !response) {
                   return [];
                 }
@@ -739,17 +726,19 @@ export default {
                     continue;
                   }
 
-                  const imageUrl = candidate.avatar_template
-                    ? avatarUrl(candidate.avatar_template, "tiny")
-                    : null;
-
                   candidates.push({
                     id: `discourse-assign:assign-user:${candidate.username}`,
                     label: `@${candidate.username}`,
                     subtitle: candidate.name || undefined,
                     icon: "user-plus",
-                    ...(imageUrl
-                      ? { prefixType: "image", prefixValue: imageUrl }
+                    ...(candidate.avatar_template
+                      ? {
+                          prefixType: "image",
+                          prefixValue: avatarUrl(
+                            candidate.avatar_template,
+                            "tiny"
+                          ),
+                        }
                       : {}),
                     active:
                       topic.assigned_to_user?.username === candidate.username,
@@ -759,7 +748,7 @@ export default {
                       Boolean
                     ),
                     perform: () =>
-                      assignUserToTopic(taskActions, topic, candidate),
+                      assignTopic(taskActions, topic, { user: candidate }),
                   });
                 }
 
@@ -781,66 +770,77 @@ export default {
                     keywords: [group.name, group.full_name, "group"].filter(
                       Boolean
                     ),
-                    perform: async () => {
-                      if (topic.assigned_to_group?.name === group.name) {
-                        return;
-                      }
-
-                      try {
-                        await taskActions.putAssignment({
-                          group_name: group.name,
-                          targetId: topic.id,
-                          targetType: "Topic",
-                          note: topic.assignment_note,
-                          status: topic.assignment_status,
-                        });
-                        topic.assigned_to_user = null;
-                        topic.assigned_to_group = group;
-                      } catch (error) {
-                        popupAjaxError(error);
-                      }
-                    },
+                    perform: () => assignTopic(taskActions, topic, { group }),
                   });
                 }
 
                 return candidates;
               },
-            },
-          ];
-
-          if (
-            activeUser &&
-            topic.assigned_to_user?.username !== activeUser.username
-          ) {
-            items.push({
-              id: "discourse-assign:assign-to-me",
-              label: i18n("discourse_assign.command_center.assign_to_me"),
-              icon: "user-plus",
-              group: "contextual",
-              modes: ["default", "commands"],
-              keywords: ["assign", "me", "self", "claim", "topic"],
-              perform: () => assignUserToTopic(taskActions, topic, activeUser),
             });
+
+            if (
+              activeUser &&
+              topic.assigned_to_user?.username !== activeUser.username
+            ) {
+              items.push({
+                id: "discourse-assign:assign-to-me",
+                label: i18n("discourse_assign.command_center.assign_to_me"),
+                icon: "user-plus",
+                group: "contextual",
+                modes: ["default", "commands"],
+                keywords: ["assign", "me", "self", "claim", "topic"],
+                perform: () =>
+                  assignTopic(taskActions, topic, { user: activeUser }),
+              });
+            }
+
+            if (topic.assigned_to_user || topic.assigned_to_group) {
+              items.push({
+                id: "discourse-assign:unassign",
+                label: i18n("discourse_assign.command_center.unassign"),
+                icon: "user-xmark",
+                group: "contextual",
+                modes: ["default", "commands"],
+                keywords: ["unassign", "remove", "clear", "assignee", "topic"],
+                perform: async () => {
+                  try {
+                    await taskActions.unassign(topic.id, "Topic");
+                    topic.assigned_to_user = null;
+                    topic.assigned_to_group = null;
+                  } catch (error) {
+                    popupAjaxError(error);
+                  }
+                },
+              });
+            }
           }
 
-          if (topic.assigned_to_user || topic.assigned_to_group) {
-            items.push({
-              id: "discourse-assign:unassign",
-              label: i18n("discourse_assign.command_center.unassign"),
-              icon: "user-xmark",
-              group: "contextual",
-              modes: ["default", "commands"],
-              keywords: ["unassign", "remove", "clear", "assignee", "topic"],
-              perform: async () => {
-                try {
-                  await taskActions.unassign(topic.id, "Topic");
-                  topic.assigned_to_user = null;
-                  topic.assigned_to_group = null;
-                } catch (error) {
-                  popupAjaxError(error);
-                }
-              },
-            });
+          if (
+            activeUser?.can_assign_globally &&
+            context?.routeName?.startsWith("group.")
+          ) {
+            const group = container.lookup("controller:group")?.model;
+            if (
+              group?.name &&
+              group.can_show_assigned_tab &&
+              group.can_see_members
+            ) {
+              items.push({
+                id: `discourse-assign:group-assigned:${group.name}`,
+                label: i18n("discourse_assign.command_center.view_assigned"),
+                icon: "user-plus",
+                url: assignedToGroupPath(group),
+                group: "contextual",
+                modes: ["default", "commands"],
+                keywords: [
+                  "assigned",
+                  "tasks",
+                  "group",
+                  group.name,
+                  group.full_name,
+                ].filter(Boolean),
+              });
+            }
           }
 
           return items;
@@ -850,10 +850,7 @@ export default {
       api.registerValueTransformer(
         "command-center-entity-actions",
         ({ value, context }) => {
-          const activeUser =
-            context.context?.currentUser ||
-            container.lookup("service:current-user");
-          if (!activeUser?.can_assign_globally) {
+          if (!context.context?.currentUser?.can_assign_globally) {
             return value;
           }
 
@@ -876,50 +873,6 @@ export default {
           return value;
         }
       );
-
-      api.registerCommandCenterProvider({
-        id: "discourse-assign-group",
-        modes: ["default", "commands"],
-        priority: 12,
-
-        getItems(_query, context) {
-          const activeUser =
-            context?.currentUser || container.lookup("service:current-user");
-          if (
-            !activeUser?.can_assign_globally ||
-            !context?.routeName?.startsWith("group.")
-          ) {
-            return [];
-          }
-
-          const group = container.lookup("controller:group")?.model;
-          if (
-            !group?.name ||
-            !group.can_show_assigned_tab ||
-            !group.can_see_members
-          ) {
-            return [];
-          }
-
-          return [
-            {
-              id: `discourse-assign:group-assigned:${group.name}`,
-              label: i18n("discourse_assign.command_center.view_assigned"),
-              icon: "user-plus",
-              url: assignedToGroupPath(group),
-              group: "contextual",
-              modes: ["default", "commands"],
-              keywords: [
-                "assigned",
-                "tasks",
-                "group",
-                group.name,
-                group.full_name,
-              ].filter(Boolean),
-            },
-          ];
-        },
-      });
     });
   },
 };

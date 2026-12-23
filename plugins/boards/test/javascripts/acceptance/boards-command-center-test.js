@@ -7,7 +7,6 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
-import topicFixtures from "discourse/tests/fixtures/topic";
 import {
   acceptance,
   metaModifier,
@@ -50,7 +49,6 @@ acceptance("Boards | Command center", function (needs) {
           unicode_title: "Next",
           title: "Next",
           icon: "table-columns",
-          cards: [],
           topic_is_member: false,
         },
         {
@@ -58,7 +56,6 @@ acceptance("Boards | Command center", function (needs) {
           unicode_title: "In Progress",
           title: "In Progress",
           icon: "table-columns",
-          cards: [],
           topic_is_member: true,
           topic_card_id: 99,
         },
@@ -68,15 +65,7 @@ acceptance("Boards | Command center", function (needs) {
     server.get("/u/search/users", () =>
       helper.response({ users: [], groups: [] })
     );
-    server.get("/search/query", () =>
-      helper.response({
-        posts: [],
-        topics: [],
-        users: [],
-        categories: [],
-        tags: [],
-      })
-    );
+    server.get("/search/query", () => helper.response({}));
     server.get("/boards/api/boards.json", () =>
       helper.response({ boards: [roadmapBoard] })
     );
@@ -90,9 +79,6 @@ acceptance("Boards | Command center", function (needs) {
         board: roadmapBoard,
         columns: roadmapBoard.columns,
       })
-    );
-    server.get("/t/280.json", () =>
-      helper.response(topicFixtures["/t/280/1.json"])
     );
     server.put("/boards/api/boards/1/check-constraint-mismatches", (req) => {
       checkMismatchesCalls.push(req.requestBody);
