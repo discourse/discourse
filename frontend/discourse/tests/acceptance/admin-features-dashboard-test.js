@@ -89,6 +89,9 @@ acceptance("Admin - Dashboard feature, new navigation on", function (needs) {
       `${TAB}?range=custom&start_date=2026-03-01&end_date=2026-03-31`
     );
 
+    await waitUntil(() => requests().length === 1, {
+      timeoutMessage: "loads the range in the URL",
+    });
     assert.deepEqual(requests().at(-1), {
       start_date: "2026-03-01",
       end_date: "2026-03-31",
