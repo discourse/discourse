@@ -93,6 +93,29 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
       expect(result).to eq("Hello")
     end
 
+    it "rejects llm.truncate input over the character cap" do
+      script = <<~JS
+        function invoke(params) {
+          try {
+            return llm.truncate(params.text, 1);
+          } catch (e) {
+            return e.message;
+          }
+        }
+      JS
+
+      tool = create_tool(script: script)
+
+      stub_const(DiscourseAi::Agents::ToolRunner::Llm, :MAX_TRUNCATE_INPUT_CHARS, 11) do
+        expect(tool.runner({ "text" => "Hello World" }, llm: llm, bot_user: nil).invoke).to eq(
+          "Hello",
+        )
+        expect(tool.runner({ "text" => "Hello World!" }, llm: llm, bot_user: nil).invoke).to eq(
+          "llm.truncate accepts at most 11 characters",
+        )
+      end
+    end
+
     it "is able to run llm completions" do
       script = <<~JS
         function invoke(params) {

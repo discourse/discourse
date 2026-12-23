@@ -517,6 +517,48 @@ RSpec.describe GroupsController do
   end
 
   describe "#show" do
+    it "omits restricted tag notification defaults for a non-admin group owner" do
+      SiteSetting.tagging_enabled = true
+      visible_tag = Fabricate(:tag)
+      staff_tag = Fabricate(:tag)
+      private_category_tag = Fabricate(:tag)
+      hidden_synonym_of_visible = Fabricate(:tag, target_tag: visible_tag)
+      synonym_of_hidden = Fabricate(:tag, target_tag: staff_tag)
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [staff_tag, hidden_synonym_of_visible],
+      )
+      CategoryTagGroup.create!(
+        category: Fabricate(:private_category, group: Fabricate(:group)),
+        tag_group: Fabricate(:tag_group, tags: [private_category_tag]),
+      )
+      [
+        visible_tag,
+        staff_tag,
+        private_category_tag,
+        synonym_of_hidden,
+        hidden_synonym_of_visible,
+      ].each do |watched_tag|
+        GroupTagNotificationDefault.create!(
+          group:,
+          tag: watched_tag,
+          notification_level: NotificationLevels.all[:watching],
+        )
+      end
+      group.add_owner(user)
+      sign_in(user)
+
+      get "/g/#{group.name}.json"
+
+      expect(response.status).to eq(200)
+      tag_names =
+        response.parsed_body.dig("group", "watching_tags").map { |tag_data| tag_data["name"] }
+      expect(tag_names).to eq([visible_tag.name])
+    end
+
     it "does not send invalid stored icons to the group editor" do
       group.add_owner(user)
       sign_in(user)
@@ -1515,6 +1557,107 @@ RSpec.describe GroupsController do
       expect(TagUser.where(user:).pluck(:tag_id, :notification_level)).to eq(
         [[tag.id, NotificationLevels.all[:watching]]],
       )
+    end
+
+    context "with restricted tag notification defaults" do
+      fab!(:visible_tag, :tag)
+      fab!(:staff_tag, :tag)
+      fab!(:private_category_tag, :tag)
+      fab!(:hidden_synonym_of_visible) { Fabricate(:tag, target_tag: visible_tag) }
+      fab!(:synonym_of_hidden) { Fabricate(:tag, target_tag: staff_tag) }
+      fab!(:staff_only_group) do
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [staff_tag, hidden_synonym_of_visible],
+        )
+      end
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:private_category_tag_group) do
+        Fabricate(:tag_group, tags: [private_category_tag]).tap do |tag_group|
+          CategoryTagGroup.create!(category: private_category, tag_group:)
+        end
+      end
+      fab!(:member, :user)
+
+      before do
+        SiteSetting.tagging_enabled = true
+        group.add_owner(user)
+        group.add(member)
+        sign_in(user)
+      end
+
+      it "preserves restricted defaults and member preferences when an owner clears visible defaults" do
+        [
+          visible_tag,
+          staff_tag,
+          private_category_tag,
+          hidden_synonym_of_visible,
+        ].each do |watched_tag|
+          GroupTagNotificationDefault.create!(
+            group:,
+            tag: watched_tag,
+            notification_level: NotificationLevels.all[:watching],
+          )
+        end
+        [visible_tag, staff_tag, private_category_tag].each do |watched_tag|
+          TagUser.change(member.id, watched_tag.id, NotificationLevels.all[:watching])
+        end
+        TagUser.create!(
+          user: member,
+          tag: hidden_synonym_of_visible,
+          notification_level: NotificationLevels.all[:watching],
+        )
+
+        put "/groups/#{group.id}.json",
+            params: {
+              group: {
+                watching_tags: [""],
+              },
+              update_existing_users: "true",
+            }
+
+        expect(response.status).to eq(200)
+        expect(
+          group.reload.group_tag_notification_defaults.pluck(:tag_id, :notification_level),
+        ).to contain_exactly(
+          [staff_tag.id, NotificationLevels.all[:watching]],
+          [private_category_tag.id, NotificationLevels.all[:watching]],
+          [hidden_synonym_of_visible.id, NotificationLevels.all[:watching]],
+        )
+        expect(TagUser.where(user: member).pluck(:tag_id, :notification_level)).to contain_exactly(
+          [staff_tag.id, NotificationLevels.all[:watching]],
+          [private_category_tag.id, NotificationLevels.all[:watching]],
+          [hidden_synonym_of_visible.id, NotificationLevels.all[:watching]],
+        )
+      end
+
+      it "ignores restricted tag names and synonyms submitted by a non-admin owner" do
+        GroupTagNotificationDefault.create!(
+          group:,
+          tag: staff_tag,
+          notification_level: NotificationLevels.all[:watching],
+        )
+
+        put "/groups/#{group.id}.json",
+            params: {
+              group: {
+                watching_tags: [hidden_synonym_of_visible.name, synonym_of_hidden.name],
+                tracking_tags: [
+                  staff_tag.name,
+                  private_category_tag.name,
+                  hidden_synonym_of_visible.name,
+                ],
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(
+          group.reload.group_tag_notification_defaults.pluck(:tag_id, :notification_level),
+        ).to eq([[staff_tag.id, NotificationLevels.all[:watching]]])
+      end
     end
 
     context "with custom_fields" do

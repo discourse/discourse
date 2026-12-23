@@ -460,13 +460,13 @@ module(
       test("is named by its label", async function (assert) {
         await render(
           <template>
-            <DFutureDateInput @label="topic.slow_mode_update.enabled_until" />
+            <DFutureDateInput @label="topic.slow_mode_update.ends" />
           </template>
         );
 
         assert.strictEqual(
           accessibleName(dSelect(".future-date-input .d-select").combobox()),
-          i18n("topic.slow_mode_update.enabled_until")
+          i18n("topic.slow_mode_update.ends")
         );
       });
 
