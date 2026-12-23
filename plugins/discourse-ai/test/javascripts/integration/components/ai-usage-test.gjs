@@ -1,8 +1,10 @@
-import { click, fillIn, findAll, render } from "@ember/test-helpers";
+import Service from "@ember/service";
+import { click, fillIn, findAll, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import AiUsage from "discourse/plugins/discourse-ai/discourse/components/ai-usage";
 
@@ -88,6 +90,70 @@ module("Integration | Component | AiUsage", function (hooks) {
       ),
       [i18n("discourse_ai.usage.included_in_plan"), "$7.00", "$2.00"]
     );
+  });
+
+  test("filters by feature and model with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.owner.unregister("service:router");
+    this.owner.register(
+      "service:router",
+      class extends Service {
+        transitionTo() {}
+      }
+    );
+    const asked = [];
+    const everything = Promise.withResolvers();
+    pretender.get(
+      "/admin/plugins/discourse-ai/ai-usage-report.json",
+      ({ queryParams: { feature, model } }) => {
+        asked.push([feature, model]);
+        return feature || model
+          ? response({ summary: {}, users: [] })
+          : everything.promise;
+      }
+    );
+    const report = { features: [], models: [], summary: {}, users: [] };
+    const queryParams = { feature: "summarize", model: "3" };
+    const feature = ".ai-usage__feature-selector";
+    const model = ".ai-usage__model-selector";
+
+    const rendered = render(
+      <template>
+        <AiUsage @model={{report}} @queryParams={{queryParams}} />
+      </template>
+    );
+    await waitFor(model);
+
+    assert.dSelect(feature).hasLabel("summarize");
+    assert.dSelect(model).hasLabel("", "waits for the model's name");
+
+    everything.resolve(
+      response({
+        ...report,
+        features: [
+          { feature_name: "summarize" },
+          { feature_name: "translate" },
+        ],
+        models: [
+          { id: 3, llm: "First model" },
+          { id: 4, llm: "Second model" },
+        ],
+      })
+    );
+    await rendered;
+
+    assert.dom(dSelect(feature).combobox()).hasAria("label", "Feature");
+    assert.dom(dSelect(model).combobox()).hasAria("label", "Model");
+    assert.dSelect(model).hasLabel("First model");
+
+    await dSelect(feature).select("translate");
+    await dSelect(model).select("4");
+
+    assert.deepEqual(asked.at(-1), ["translate", "4"]);
+
+    await dSelect(feature).selectNone();
+
+    assert.deepEqual(asked.at(-1), [undefined, "4"]);
   });
 });
 

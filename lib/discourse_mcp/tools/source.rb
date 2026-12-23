@@ -54,17 +54,21 @@ module DiscourseMcp
 
       module_function
 
+      def root
+        Rails.root
+      end
+
       def available?
-        return true if @available && @availability_root == Rails.root
+        return true if @available && @availability_root == root
 
         @available =
           begin
-            Rails.root.join(".git").exist? &&
+            root.join(".git").exist? &&
               git("rev-parse", "--is-inside-work-tree").first.strip == "true"
           rescue ToolError
             false
           end
-        @availability_root = Rails.root
+        @availability_root = root
         @available
       end
 
@@ -77,7 +81,7 @@ module DiscourseMcp
           },
           "git",
           "-C",
-          Rails.root.to_s,
+          root.to_s,
           *arguments,
           pgroup: true,
         ) do |input, output, errors, process|
@@ -169,12 +173,12 @@ module DiscourseMcp
       def read(path, mode, revision)
         if mode == "working_tree"
           git("ls-files", "--error-unmatch", "--", path)
-          file = Rails.root.join(path)
+          file = root.join(path)
           unless file.file? && !file.symlink? &&
-                   file.realpath.to_s.start_with?(Rails.root.realpath.to_s + "/")
+                   file.realpath.to_s.start_with?(root.realpath.to_s + "/")
             raise ToolError, I18n.t("mcp.errors.source_path_unavailable")
           end
-          self.path(file.realpath.relative_path_from(Rails.root.realpath).to_s)
+          self.path(file.realpath.relative_path_from(root.realpath).to_s)
           raise ToolError, I18n.t("mcp.errors.source_too_large") if file.size > MAX_FILE_BYTES
           content = file.read(MAX_FILE_BYTES + 1)
           if content.bytesize > MAX_FILE_BYTES
@@ -350,11 +354,14 @@ module DiscourseMcp
             begin
               SourceSupport.path(path)
               if mode == "working_tree"
-                file = Rails.root.join(path)
-                if file.symlink? || !file.realpath.to_s.start_with?(Rails.root.realpath.to_s + "/")
+                file = SourceSupport.root.join(path)
+                if file.symlink? ||
+                     !file.realpath.to_s.start_with?(SourceSupport.root.realpath.to_s + "/")
                   next
                 end
-                SourceSupport.path(file.realpath.relative_path_from(Rails.root.realpath).to_s)
+                SourceSupport.path(
+                  file.realpath.relative_path_from(SourceSupport.root.realpath).to_s,
+                )
               end
             rescue ToolError, Errno::ENOENT
               next
