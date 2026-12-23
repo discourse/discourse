@@ -3346,11 +3346,12 @@ RSpec.describe SessionController do
           user.create_single_sign_on_record!(external_id: "666", last_payload: "")
         end
 
-        def login_with_email(email)
+        def login_with_email(email, moderator: nil)
           sso = get_sso("/a/")
           sso.external_id = "666"
           sso.email = email
           sso.require_activation = true
+          sso.moderator = moderator
 
           get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
         end
@@ -3372,10 +3373,28 @@ RSpec.describe SessionController do
         end
 
         it "keeps the approval when the new domain qualifies for automatic approval" do
-          login_with_email("sam@discourse.org")
+          login_with_email("sam@discourse.org ")
 
           expect(response).to redirect_to("/u/account-created")
           expect(user.reload).to have_attributes(email: "sam@discourse.org", approved: true)
+        end
+
+        it "keeps the approval when the user has been seen before" do
+          user.update!(last_seen_at: 1.day.ago)
+
+          login_with_email("sam@example.com")
+
+          expect(response).to redirect_to("/u/account-created")
+          expect(user.reload).to have_attributes(email: "sam@example.com", approved: true)
+        end
+
+        it "requires staff approval when the same login removes the user's staff role" do
+          user.update!(moderator: true)
+
+          login_with_email("sam@example.com", moderator: false)
+
+          expect(response.status).to eq(403)
+          expect(user.reload).to have_attributes(moderator: false, approved: false)
         end
       end
     end
