@@ -161,6 +161,9 @@ TopicStatusUpdater =
         post_type: Post.types[:small_action],
         silent: opts[:silent],
         action_code: status.action_code,
+        # Changing a topic's status doesn't require reply permission, but a
+        # custom message can contain the user's own text.
+        skip_guardian: opts[:message].blank?,
       }
     end
 

@@ -678,7 +678,6 @@ RSpec.describe TopicsBulkAction do
   shared_examples "moderating topics in bulk" do |action:|
     it "#{action}s topic when user can moderate" do
       Guardian.any_instance.expects(:can_moderate?).returns(true)
-      Guardian.any_instance.expects(:can_create?).returns(true)
 
       topic_ids = TopicsBulkAction.new(topic.user, [topic.id], type: action).perform!
 
