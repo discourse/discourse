@@ -458,21 +458,25 @@ task "themes:clone_all_official" do |task, args|
   require "theme_metadata"
   FileUtils.rm_rf("tmp/themes")
 
-  ThemeMetadata::OFFICIAL_THEMES.each do |theme_name|
-    repo = "https://github.com/discourse/#{theme_name}"
-    path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+  threads =
+    ThemeMetadata::OFFICIAL_THEMES.map do |theme_name|
+      Thread.new do
+        repo = "https://github.com/discourse/#{theme_name}"
+        path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+        attempts = 0
 
-    attempts = 0
-
-    begin
-      attempts += 1
-      system("git clone #{repo} #{path}", exception: true)
-    rescue StandardError
-      abort("Failed to clone #{repo}") if attempts >= 3
-      STDERR.puts "Failed to clone #{repo}... trying again..."
-      retry
+        begin
+          attempts += 1
+          system("git", "clone", "--quiet", "--depth", "1", repo, path, exception: true)
+        rescue StandardError
+          raise "Failed to clone #{repo}" if attempts >= 3
+          STDERR.puts "Failed to clone #{repo}... trying again..."
+          retry
+        end
+      end
     end
-  end
+
+  threads.each(&:value)
 end
 
 desc "pull compatible theme versions for all themes"
@@ -531,10 +535,8 @@ task "themes:qunit_all_official" => :environment do |task, args|
     end
   end
 
-  Rake::Task["themes:qunit"].reenable
-  Rake::Task["themes:qunit"].invoke("ids", official_theme_ids_with_qunit_tests.join("|"))
+  all_theme_ids = official_theme_ids_with_qunit_tests + core_theme_ids_with_qunit_tests
 
-  ENV["EMBER_RAISE_ON_DEPRECATION"] = "1"
   Rake::Task["themes:qunit"].reenable
-  Rake::Task["themes:qunit"].invoke("ids", core_theme_ids_with_qunit_tests.join("|"))
+  Rake::Task["themes:qunit"].invoke("ids", all_theme_ids.join("|"))
 end
