@@ -66,6 +66,13 @@ module("Integration | Component | AdminHome", function (hooks) {
     );
   });
 
+  test("the search box shows its keys", async function (assert) {
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".admin-home__search .d-shortcut").includesText("K");
+    assert.dom(".admin-home__search").hasAttribute("aria-keyshortcuts");
+  });
+
   test("Recent has the first six of Recent activity, without Home", async function (assert) {
     const pages = ["a", "b", "c", "d", "e", "f", "g"];
     const at = new Date().toISOString();

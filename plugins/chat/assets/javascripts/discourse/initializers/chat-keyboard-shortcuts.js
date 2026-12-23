@@ -631,7 +631,10 @@ export default {
         openQuickChannelSelector,
         {
           global: true,
-          context: () => !siteSettings.enable_command_center,
+          // In the admin the keys open its search.
+          context: () =>
+            !siteSettings.enable_command_center &&
+            !router.currentRouteName?.startsWith("admin"),
           ...(siteSettings.enable_command_center
             ? {}
             : {

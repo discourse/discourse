@@ -652,7 +652,12 @@ export default class KeyboardShortcutLib extends Service {
       return;
     }
 
+    // The whole admin has the search of its Home, also from a text field, but
+    // not where the keys insert a link.
+    const inAdmin = this.router.currentRouteName?.startsWith("admin");
     const target = event?.target;
+    const isAdminField =
+      inAdmin && target?.matches?.("input") && !target.closest(".d-modal");
     const isEditable =
       ["input", "textarea", "select"].includes(
         target?.tagName?.toLowerCase()
@@ -662,6 +667,7 @@ export default class KeyboardShortcutLib extends Service {
       !event?.altKey &&
       !this.commandCenter.isOpen &&
       isEditable &&
+      !isAdminField &&
       !applyValueTransformer("command-center-allow-in-editable", false, {
         event,
         target,
@@ -671,7 +677,7 @@ export default class KeyboardShortcutLib extends Service {
     }
 
     preventKeyboardEvent(event);
-    this.commandCenter.toggle();
+    this.commandCenter.toggle({ scope: inAdmin ? "admin" : null });
   }
 
   setTrackingToMuted() {

@@ -35,6 +35,14 @@ describe "Admin search" do
     expect(command_center).to have_item("admin:component:#{component.id}")
   end
 
+  it "opens with Cmd/Ctrl+K, as from Home's search box" do
+    visit "/admin/features/badges/badges"
+    expect(page).to have_css(".admin-badge-groupings")
+    send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "k"])
+    expect(command_center).to be_open
+    expect(page).to have_css(".command-center__scope-label", text: "Admin")
+  end
+
   it "opens a setting in All settings" do
     open_admin_search
 

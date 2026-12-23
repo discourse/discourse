@@ -283,6 +283,10 @@
     .d-button-label {
       @include ellipsis;
     }
+
+    .d-shortcut {
+      margin-left: auto;
+    }
   }
 
   &__problems {

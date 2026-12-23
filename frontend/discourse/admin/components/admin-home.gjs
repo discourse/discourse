@@ -15,6 +15,7 @@ import VersionCheck from "discourse/admin/models/version-check";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import DShortcut from "discourse/ui-kit/d-shortcut";
 import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
@@ -136,12 +137,17 @@ export default class AdminHome extends Component {
   <template>
     <div class="admin-home">
       <h1 class="sr-only">{{i18n "admin.new_navigation.home.title"}}</h1>
-      <DButton
-        class="admin-home__search"
-        @action={{this.openSearch}}
-        @icon="magnifying-glass"
-        @label="admin.new_navigation.home.search"
-      />
+      <DShortcut @keys="mod+k" as |shortcut|>
+        <DButton
+          aria-keyshortcuts={{shortcut.aria}}
+          class="admin-home__search"
+          @action={{this.openSearch}}
+          @icon="magnifying-glass"
+          @label="admin.new_navigation.home.search"
+        >
+          <shortcut.Kbd />
+        </DButton>
+      </DShortcut>
 
       <AdminHomeProblems />
 

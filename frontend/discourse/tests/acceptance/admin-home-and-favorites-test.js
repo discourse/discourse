@@ -1,4 +1,10 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  fillIn,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import {
@@ -7,7 +13,11 @@ import {
   stubAdminFeatureRequests,
 } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  metaModifier,
+} from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Home and Favorites", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
@@ -90,6 +100,28 @@ acceptance("Admin - Home and Favorites", function (needs) {
 
     assert.strictEqual(currentURL(), "/admin/all-settings?filter=logo");
     assert.dom(".admin-site-settings-filter-controls__input").hasValue("logo");
+  });
+
+  test("Cmd/Ctrl+K opens the admin's search, also from a text field", async function (assert) {
+    const scope = ".command-center__scope-label";
+    const press = (target) =>
+      triggerKeyEvent(target, "keydown", "K", metaModifier);
+
+    await visit("/admin/all-settings");
+    await press(document);
+    assert.dom(scope).hasText(i18n("command_center.scopes.admin"));
+
+    await press(document);
+    assert.dom(".command-center-modal").doesNotExist("the keys close it too");
+
+    await press(".admin-site-settings-filter-controls__input");
+    assert.dom(scope).exists();
+    await press(document);
+
+    await visit("/latest");
+    await press(document);
+    assert.dom(".command-center-modal").exists();
+    assert.dom(scope).doesNotExist("not limited to the admin elsewhere");
   });
 });
 
