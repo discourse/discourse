@@ -482,7 +482,6 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom('[data-command-id="topic:jump-post:5"]')
       .exists("offers parameterized jump to post #5");
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
-    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
 
     await click('[data-command-id="topic:notifications"]');
     assert

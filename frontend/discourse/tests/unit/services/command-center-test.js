@@ -3592,15 +3592,15 @@ module("Unit | Service | command-center", function (hooks) {
         );
       }
 
-      const topicContext = { ...baseContext, topic };
       assert.false(
-        getSyncItems({ query: "", context: topicContext }).some(
+        getSyncItems({ query: "", context: { ...baseContext, topic } }).some(
           (item) => item.id === "topic:add-tag"
         ),
         "hides topic:add-tag when site.can_tag_topics is false"
       );
 
       site.set("can_tag_topics", true);
+      const topicContext = { ...baseContext, topic };
       const topicItems = getSyncItems({ query: "", context: topicContext });
       for (const id of [
         "topic:edit",
