@@ -6,12 +6,13 @@ import { service } from "@ember/service";
 export default class ReviewBulkController extends Controller {
   @service router;
 
+  @tracked eligible_only = false;
   @tracked outcome = null;
   @tracked page = 1;
   @tracked score_type = null;
   @tracked summaryRefreshKey = 0;
 
-  queryParams = ["outcome", "score_type", "page"];
+  queryParams = ["eligible_only", "outcome", "score_type", "page"];
 
   @action
   applyFilter(patch) {
@@ -28,7 +29,11 @@ export default class ReviewBulkController extends Controller {
   }
 
   @action
-  refreshSummary() {
-    this.summaryRefreshKey++;
+  refreshAfterApply() {
+    if (this.eligible_only) {
+      this.router.refresh("review.bulk");
+    } else {
+      this.summaryRefreshKey++;
+    }
   }
 }

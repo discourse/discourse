@@ -339,7 +339,8 @@ module Discourse
   end
 
   # Raised when the site is archived (site_archived setting) and a write is
-  # attempted from an action not declared with `allow_when_archived`.
+  # attempted from an action not declared with `allow_when_archived` or
+  # `allow_in_readonly_mode`.
   class SiteArchived < StandardError
   end
 

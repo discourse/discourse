@@ -223,17 +223,23 @@ export default class AiReviewScanSummary extends Component {
                 @title={{this.scanLabel}}
               />
             {{/if}}
-            {{#if (and @showReasonFilter this.summary.score_types.length)}}
-              <ComboBox
-                class="ai-scan-summary__reason"
-                @content={{this.summary.score_types}}
-                @onChange={{this.selectScoreType}}
-                @options={{hash
-                  none="review.filters.score_type.all"
-                  filterable=true
-                }}
-                @value={{this.selectedScoreType}}
-              />
+            {{#if @showReasonFilter}}
+              <div class="ai-scan-summary__controls">
+                {{#if this.summary.score_types.length}}
+                  <ComboBox
+                    class="ai-scan-summary__reason"
+                    @content={{this.summary.score_types}}
+                    @disabled={{@reasonFilterDisabled}}
+                    @onChange={{this.selectScoreType}}
+                    @options={{hash
+                      none="review.filters.score_type.all"
+                      filterable=true
+                    }}
+                    @value={{this.selectedScoreType}}
+                  />
+                {{/if}}
+                {{yield}}
+              </div>
             {{/if}}
           </div>
 
@@ -252,11 +258,6 @@ export default class AiReviewScanSummary extends Component {
           {{/if}}
 
           <div class="ai-scan-summary__filters">
-            {{#if this.selectedScoreType}}
-              <span class="ai-scan-summary__scope">{{i18n
-                  "discourse_ai.review_scan.in_filter"
-                }}</span>
-            {{/if}}
             <DHorizontalOverflowNav
               @ariaLabel={{i18n "discourse_ai.review_scan.aria_label"}}
             >

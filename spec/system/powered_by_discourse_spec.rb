@@ -11,7 +11,9 @@ describe "Powered by Discourse" do
   it "does not appear on admin routes when enabled" do
     SiteSetting.enable_powered_by_discourse = true
 
-    visit "/admin"
+    sign_in(Fabricate(:admin))
+    dashboard = PageObjects::Pages::AdminDashboard.new.visit
+    expect(dashboard).to have_configure_button
     expect(page).not_to have_css(".powered-by-discourse")
   end
 

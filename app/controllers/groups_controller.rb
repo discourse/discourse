@@ -327,7 +327,8 @@ class GroupsController < ApplicationController
     render json: success_json.merge!(usernames: result[:usernames], emails: result[:emails])
   rescue GroupMemberAdder::EmailsNotAllowed,
          GroupMemberAdder::TooManyUsers,
-         GroupMemberAdder::AlreadyMembers => error
+         GroupMemberAdder::AlreadyMembers,
+         Invite::UserExists => error
     render_json_error(error.message)
   rescue RateLimiter::LimitExceeded => error
     render_json_error(
@@ -400,6 +401,7 @@ class GroupsController < ApplicationController
 
   def check_name
     group_name = params.require(:group_name)
+    raise Discourse::InvalidParameters.new(:group_name) if !group_name.is_a?(String)
     checker = UsernameCheckerService.new(allow_reserved_username: true)
     render json: checker.check_username(group_name, nil)
   end

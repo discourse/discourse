@@ -257,7 +257,7 @@ class DiscoursePoll::Poll
     return result if uncached_poll_ids.empty?
 
     where_clause = params[:option_digest] ? "AND po.digest = :option_digest" : ""
-    query = <<~SQL.gsub("/* where */", where_clause)
+    query = <<~SQL.gsub("/* where */") { where_clause }
       SELECT poll_id, digest, user_id,
              CASE int_rank WHEN 0 THEN 'Abstain' ELSE CAST(int_rank AS text) END AS rank
         FROM (
@@ -321,7 +321,7 @@ class DiscoursePoll::Poll
 
     poll =
       Poll.includes(:poll_options, :poll_votes, post: :topic).find_by(
-        post_id: post_id,
+        post_id: post.id,
         name: poll_name,
       )
     raise Discourse::InvalidParameters.new(:poll_name) unless poll

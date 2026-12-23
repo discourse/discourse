@@ -439,7 +439,7 @@ en:
         out_of_sequence: "Migration '%{name}' is out of sequence. The last migration for this theme had version number %{current} which is higher than the new migration"
         syntax_error: "Failed to run migration '%{name}' because it has a syntax error: %{error}"
         exceeded_memory_limit: "Migration '%{name}' failed because it exceeded the memory limit"
-        timed_out: "Migration '%{name}' timed out"
+        out_of_fuel: "Migration '%{name}' consumed all its fuel"
         no_exported_function: "Migration '%{name}' doesn't export a function to perform the migration"
         default_export_not_a_function: "Migration '%{name}' has a default export that's not a function. The default export must be the function that performs the migration"
         no_returned_value: "Migration '%{name}' didn't return any value (or returned null or undefined). It must return a Map object"
@@ -1140,6 +1140,7 @@ en:
               unable_to_update: "There was an error updating that topic."
               unable_to_tag: "There was an error tagging the topic."
               unable_to_unlist: "Sorry, you cannot create an unlisted topic."
+              featured_links_disabled: "Featured links are disabled on this site."
             featured_link:
               invalid: "is invalid. URL should include http:// or https://."
               not_allowed: "is not allowed in this category."
@@ -3354,6 +3355,7 @@ en:
     enable_auto_grid_images: "Automatically wraps images in [grid] tags when 3 or more images are uploaded in the composer."
     enable_composer_redesign: "Enable the redesigned composer."
     enable_new_reordering_controls: "Use the shared reordering controls on list settings, admin lists, the user directory columns and sidebar links, giving each one the same drag handle, move menu and keyboard support."
+    enable_new_select_controls: "Replace dropdowns with the new select controls as each kind of dropdown is converted."
     enable_main_outlet_grid_layout_change: "Place the composer inside the main layout grid so themes can position it in a grid column, and use a narrower sidebar."
     flaggable_user_profiles: "Let members flag profiles for moderator review and visitors report illegal content on public profiles when anonymous reporting is enabled."
     review_queue_consistent_answers: 'Use “Approve” and “Deny” for signups, queued posts, and reviews of published posts. Flags and review history show whether a problem was found.'
@@ -3753,6 +3755,7 @@ en:
       max_post_length: "Posts cannot be merged because the combined post length is more than allowed."
 
   move_posts:
+    first_post_is_whisper: "A whisper can't be the first post of a topic."
     new_topic_moderator_post:
       one: "A post was split to a new topic: %{topic_link}"
       other: "%{count} posts were split to a new topic: %{topic_link}"
@@ -6358,7 +6361,11 @@ en:
     required_tags_from_group:
       one: "You must include at least %{count} %{tag_group_name} tag. The tags in this group are: %{tags}."
       other: "You must include at least %{count} %{tag_group_name} tags. The tags in this group are: %{tags}."
+    required_tags_from_group_without_names:
+      one: "You must include at least %{count} %{tag_group_name} tag."
+      other: "You must include at least %{count} %{tag_group_name} tags."
     limited_to_one_tag_from_group: "The tags %{tags} cannot be used simultaneously. Please include only one of them."
+    limited_to_one_tag_from_group_without_names: "Some of the tags on this topic cannot be used simultaneously."
     invalid_target_tag: "cannot be a synonym of a synonym"
     synonyms_exist: "is not allowed while synonyms exist"
     user_not_permitted: "You're not allowed to tag topics"

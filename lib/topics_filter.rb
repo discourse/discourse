@@ -715,7 +715,13 @@ class TopicsFilter
 
     if values.delete("untagged")
       @scope =
-        @scope.where("NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id)")
+        @scope.where.not(
+          DiscourseTagging
+            .visible_topic_tags(@guardian)
+            .where("topic_tags.topic_id = topics.id")
+            .arel
+            .exists,
+        )
     end
 
     apply_custom_in_filters!(values)

@@ -202,6 +202,7 @@ en:
           assigns:
             one: "Are you sure? You have %{count} unread assign notification."
             other: "Are you sure? You have %{count} unread assign notifications."
+          assigns_capped: "Are you sure? You have %{count} unread assign notifications."
     user_menu:
       view_all_assigned: "view all assigned"
       tabs:

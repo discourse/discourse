@@ -223,13 +223,17 @@ class Topic < ActiveRecord::Base
   validate :title_edit_adds_words_needing_approval, on: :update, if: :title_changed?
 
   validates :featured_link, allow_nil: true, url: true
-  validate if: :featured_link do
+  validate if: -> { featured_link.present? && featured_link_changed? } do
     next if errors[:category_id].present?
-    if featured_link_changed? && !Guardian.new(user).can_edit_featured_link?(category_id)
+
+    if !SiteSetting.topic_featured_link_enabled
+      errors.add(:base, :featured_links_disabled)
+    elsif !user&.guardian&.can_edit_featured_link?(category_id)
       errors.add(:featured_link, :not_allowed)
+    else
+      normalize_featured_link
     end
   end
-  validate :normalize_featured_link, if: -> { featured_link.present? && featured_link_changed? }
 
   validates :external_id,
             allow_nil: true,
@@ -794,12 +798,18 @@ class Topic < ActiveRecord::Base
     # Remove muted tags
     muted_tag_ids = TagUser.lookup(user, :muted).pluck(:tag_id)
     unless muted_tag_ids.empty?
+      topic_tags = TopicTag.where("topic_tags.topic_id = topics.id")
+      excluded_tag_ids = (muted_tag_ids + DiscourseTagging.invisible_tag_ids(user.guardian)).uniq
       # If multiple tags per topic, include topics with tags that aren't muted,
       # and don't forget untagged topics.
       topics =
         topics.where(
-          "EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id AND tag_id NOT IN (?)) OR NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id)",
-          muted_tag_ids,
+          topic_tags
+            .where(tag_id: muted_tag_ids)
+            .arel
+            .exists
+            .not
+            .or(topic_tags.where.not(tag_id: excluded_tag_ids).arel.exists),
         )
     end
 
@@ -1349,7 +1359,10 @@ class Topic < ActiveRecord::Base
       topic_user = topic_allowed_users.find_by(user_id: user.id)
 
       if topic_user
-        topic_user.destroy
+        transaction do
+          Invite.cancel_pending_private_topic_grants(self, user) if private_message?
+          topic_user.destroy!
+        end
 
         if user.id == removed_by&.id
           add_small_action(removed_by, "user_left", user.username, skip_guardian: true)
@@ -2186,6 +2199,18 @@ class Topic < ActiveRecord::Base
       .group("date(topics.created_at)")
       .order("date(topics.created_at)")
       .count
+  end
+
+  def self.preload_category_topic_status(topics)
+    return if topics.empty?
+    category_topic_ids = Category.where(topic_id: topics.map(&:id)).pluck(:topic_id).to_set
+    topics.each do |topic|
+      topic.preload_category_topic_status(category_topic_ids.include?(topic.id))
+    end
+  end
+
+  def preload_category_topic_status(is_category_topic)
+    @is_category_topic = is_category_topic
   end
 
   def is_category_topic?

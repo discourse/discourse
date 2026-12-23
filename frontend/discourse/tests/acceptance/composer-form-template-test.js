@@ -3,6 +3,7 @@ import {
   currentURL,
   fillIn,
   find,
+  focus,
   settled,
   visit,
 } from "@ember/test-helpers";
@@ -17,7 +18,11 @@ import pretender, {
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
+
+const FORM_TEMPLATE_SELECT =
+  "[data-identifier='composer-form-template'][data-trigger]";
 
 const FORM_TEMPLATES = [
   {
@@ -297,6 +302,58 @@ acceptance("Composer Form Template", function (needs) {
       selectKit(".form-template-chooser").header().value(),
       "2"
     );
+    assert
+      .dom(".form-template-field__input[name='activity-date']")
+      .exists("it renders form template field");
+  });
+
+  test("picks a form template with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/");
+    await click("#create-topic");
+
+    assert.dSelect(FORM_TEMPLATE_SELECT).hasLabel("Testing");
+    assert
+      .dom(".form-template-field__input[name='full-name']")
+      .exists("the held template's form is shown");
+
+    const select = dSelect(FORM_TEMPLATE_SELECT);
+    await select.open();
+    assert
+      .dSelect(FORM_TEMPLATE_SELECT)
+      .hasOptions([2, 3, 4, 1], "the category's templates, by name");
+
+    await select.select(2);
+
+    assert
+      .dom(".form-template-field__input[name='activity-date']")
+      .exists("the picked template's form is shown");
+    assert
+      .dom(".form-template-field__input[name='full-name']")
+      .doesNotExist("in place of the other one");
+
+    await select.focus();
+    await select.search("");
+    await select.press("Backspace");
+    await focus("#reply-title");
+
+    assert
+      .dSelect(select)
+      .hasLabel("Another Test", "the picked template stays, not the first");
+    assert
+      .dom(select.combobox())
+      .hasAria("required", "true", "the field says a template is required");
+  });
+
+  test("the new select opens on the specified form template", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/");
+
+    const composer = this.owner.lookup("service:composer");
+    await composer.openNewTopic({ formTemplate: FORM_TEMPLATES[1] });
+    await settled();
+
+    assert.dSelect(FORM_TEMPLATE_SELECT).hasLabel("Another Test");
     assert
       .dom(".form-template-field__input[name='activity-date']")
       .exists("it renders form template field");

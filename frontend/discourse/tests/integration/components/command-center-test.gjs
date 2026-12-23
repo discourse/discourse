@@ -1204,6 +1204,29 @@ module("Integration | Component | CommandCenter", function (hooks) {
       "executes refreshed result once debounced submenu search resolves"
     );
   });
+
+  test("renders close button when @closeModal is provided", async function (assert) {
+    await render(<template><CommandCenter /></template>);
+
+    assert
+      .dom(".command-center__close")
+      .doesNotExist("omits close button when @closeModal is not provided");
+
+    const closeSpy = sinon.spy();
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__close")
+      .hasText(i18n("cancel"), "renders Cancel button when @closeModal exists");
+
+    await click(".command-center__close");
+    assert.true(
+      closeSpy.calledOnce,
+      "invokes @closeModal when Cancel button is clicked"
+    );
+  });
 });
 
 module("Integration | Component | CommandCenter | anonymous", function (hooks) {

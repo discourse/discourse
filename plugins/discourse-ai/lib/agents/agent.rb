@@ -134,6 +134,9 @@ module DiscourseAi
             Tools::GetCategory,
             Tools::ListUsers,
             Tools::GetCurrentUser,
+            Tools::ListBookmarks,
+            Tools::ListNotifications,
+            Tools::GetDraft,
             Tools::GetUser,
             Tools::GetUserSummary,
             Tools::ListUserPosts,
@@ -520,8 +523,13 @@ module DiscourseAi
         []
       end
 
+      def hidden_forced_tool_message(tool)
+        "The #{tool.name} tool is not available in this conversation. Do not call it. If the user asks for something that needs it, tell them it is not available here."
+      end
+
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
+        hidden_forced_tools = force_tool_use - available_tools
         # site context can be what the model needs to decide which tool to load
         context_tools = available_tools
         context.tool_discovery =
@@ -542,6 +550,7 @@ module DiscourseAi
           #{system_insts}
           #{available_tools.map { |tool| tool.system_message_for(context) }.compact_blank.join("\n")}
           #{unavailable_feature_messages(context).join("\n")}
+          #{hidden_forced_tools.map { |tool| hidden_forced_tool_message(tool) }.join("\n")}
           TEXT
 
         if (catalog = context.tool_discovery&.prompt_catalog.presence)

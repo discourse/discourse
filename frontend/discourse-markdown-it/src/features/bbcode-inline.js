@@ -1,5 +1,7 @@
 import { parseBBCodeTag } from "./bbcode-block.js";
 
+const ASTERISK = 0x2a;
+
 function closeTagPositions(state, closeTag) {
   let cache = state.bbcodeInlineCloseTags;
 
@@ -111,6 +113,7 @@ function tokenizeBBCode(state, silent, ruler) {
 
     state.delimiters.push({
       bbInfo: tagInfo,
+      pos,
       marker: "bb" + tagInfo.tag,
       open: !tagInfo.closing,
       close: !!tagInfo.closing,
@@ -121,6 +124,50 @@ function tokenizeBBCode(state, silent, ruler) {
 
     state.pos = pos + tagInfo.length;
     return true;
+  }
+}
+
+// In **[u]f[/u]**oo, markdown-it sees the closing bracket as punctuation.
+// Look through the tags only when the same run of asterisks wraps both
+// and there are no inner delimiters for those asterisks to pair with.
+function allowEmphasisAroundUnderline({ delimiters, src }) {
+  for (let i = 1; i < delimiters.length - 2; i++) {
+    const open = delimiters[i];
+    const close = delimiters[i + 1];
+    if (
+      open.bbInfo?.tag !== "u" ||
+      !open.open ||
+      close.bbInfo?.tag !== "u" ||
+      !close.close
+    ) {
+      continue;
+    }
+
+    const left = delimiters[i - 1];
+    const right = delimiters[i + 2];
+    if (
+      left.marker !== ASTERISK ||
+      right.marker !== ASTERISK ||
+      left.length !== right.length ||
+      left.token !== open.token - 1 ||
+      right.token !== close.token + 1 ||
+      (left.open && right.close)
+    ) {
+      continue;
+    }
+
+    const text = src.slice(open.pos + open.bbInfo.length, close.pos);
+    if (
+      (!left.open && !/^[\p{L}\p{N}]/u.test(text)) ||
+      (!right.close && !/[\p{L}\p{N}\p{M}]$/u.test(text))
+    ) {
+      continue;
+    }
+
+    for (let n = 0; n < left.length; n++) {
+      delimiters[i - 1 - n].open = true;
+      delimiters[i + 2 + n].close = true;
+    }
   }
 }
 
@@ -206,6 +253,11 @@ export function setup(helper) {
 
     md.inline.ruler.push("bbcode-inline", (state, silent) =>
       tokenizeBBCode(state, silent, ruler)
+    );
+    md.inline.ruler2.before(
+      "balance_pairs",
+      "bbcode-underline-emphasis",
+      allowEmphasisAroundUnderline
     );
     md.inline.ruler2.before("fragments_join", "bbcode-inline", processBBCode);
 

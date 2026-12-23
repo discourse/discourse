@@ -5666,6 +5666,42 @@ ALTER SEQUENCE public.discourse_rss_polling_rss_feeds_id_seq OWNED BY public.dis
 
 
 --
+-- Name: discourse_solved_category_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_solved_category_settings (
+    id bigint NOT NULL,
+    category_id integer NOT NULL,
+    enable_accepted_answers boolean DEFAULT false NOT NULL,
+    notify_on_staff_accept_solved boolean DEFAULT false NOT NULL,
+    empty_box_on_unsolved boolean DEFAULT false NOT NULL,
+    shared_issues_enabled boolean DEFAULT true NOT NULL,
+    auto_close_hours integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.discourse_solved_category_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.discourse_solved_category_settings_id_seq OWNED BY public.discourse_solved_category_settings.id;
+
+
+--
 -- Name: discourse_solved_shared_issues; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -8073,7 +8109,8 @@ CREATE TABLE public.invited_users (
     invite_id integer NOT NULL,
     redeemed_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    private_topic_grants_pending boolean DEFAULT false NOT NULL
 );
 
 
@@ -12415,7 +12452,8 @@ CREATE TABLE public.topic_invites (
     topic_id integer NOT NULL,
     invite_id integer NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    deferred_recipient_id integer
 );
 
 
@@ -14519,6 +14557,38 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: video_thumbnails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_thumbnails (
+    id bigint NOT NULL,
+    upload_id integer NOT NULL,
+    thumbnail_upload_id integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_thumbnails_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_thumbnails_id_seq OWNED BY public.video_thumbnails.id;
+
+
+--
 -- Name: watched_word_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -15719,6 +15789,13 @@ ALTER TABLE ONLY public.discourse_rss_polling_poll_attempts ALTER COLUMN id SET 
 --
 
 ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds ALTER COLUMN id SET DEFAULT nextval('public.discourse_rss_polling_rss_feeds_id_seq'::regclass);
+
+
+--
+-- Name: discourse_solved_category_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings ALTER COLUMN id SET DEFAULT nextval('public.discourse_solved_category_settings_id_seq'::regclass);
 
 
 --
@@ -17353,6 +17430,13 @@ ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_
 
 
 --
+-- Name: video_thumbnails id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails ALTER COLUMN id SET DEFAULT nextval('public.video_thumbnails_id_seq'::regclass);
+
+
+--
 -- Name: watched_word_groups id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -18535,6 +18619,14 @@ ALTER TABLE ONLY public.discourse_rss_polling_poll_attempts
 
 ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds
     ADD CONSTRAINT discourse_rss_polling_rss_feeds_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: discourse_solved_category_settings discourse_solved_category_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings
+    ADD CONSTRAINT discourse_solved_category_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -20471,6 +20563,14 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.user_search_data
     ADD CONSTRAINT users_search_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: video_thumbnails video_thumbnails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails
+    ADD CONSTRAINT video_thumbnails_pkey PRIMARY KEY (id);
 
 
 --
@@ -23306,6 +23406,13 @@ CREATE INDEX index_discourse_reactions_reactions_on_post_id ON public.discourse_
 --
 
 CREATE INDEX index_discourse_rss_polling_rss_feeds_on_user_id ON public.discourse_rss_polling_rss_feeds USING btree (user_id);
+
+
+--
+-- Name: index_discourse_solved_category_settings_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_discourse_solved_category_settings_on_category_id ON public.discourse_solved_category_settings USING btree (category_id);
 
 
 --
@@ -26900,6 +27007,20 @@ CREATE UNIQUE INDEX index_users_on_username_lower ON public.users USING btree (u
 
 
 --
+-- Name: index_video_thumbnails_on_thumbnail_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_thumbnail_upload_id ON public.video_thumbnails USING btree (thumbnail_upload_id);
+
+
+--
+-- Name: index_video_thumbnails_on_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_upload_id ON public.video_thumbnails USING btree (upload_id);
+
+
+--
 -- Name: index_watched_words_on_action_and_word; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27459,9 +27580,16 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261221082728'),
+('20261221081900'),
+('20261221064616'),
+('20261221064612'),
 ('20261218021026'),
 ('20261217174640'),
 ('20261217162113'),
+('20261216232543'),
+('20261216232540'),
+('20261216232537'),
 ('20261216225114'),
 ('20261216155718'),
 ('20261216114454'),
@@ -27472,6 +27600,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261215015105'),
 ('20261215012353'),
 ('20261214073423'),
+('20261211204529'),
 ('20261211184311'),
 ('20261210175707'),
 ('20261210170944'),
@@ -27538,6 +27667,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
+('20261112135110'),
 ('20261110093228'),
 ('20261110093224'),
 ('20261110080540'),

@@ -1334,6 +1334,14 @@ export default class CommandCenter extends Component {
             />
           {{/if}}
         </div>
+
+        {{#if @closeModal}}
+          <DButton
+            class="btn-transparent command-center__close"
+            @action={{@closeModal}}
+            @label="cancel"
+          />
+        {{/if}}
       </div>
 
       <div

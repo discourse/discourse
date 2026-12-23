@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,
@@ -107,6 +108,41 @@ acceptance("Group logs", function (needs) {
       requests.at(-1),
       { offset: "0" },
       "reset removes the action and both users"
+    );
+  });
+
+  test("searches for both users with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit(LOGS_URL);
+
+    const actor = dSelect("#group-logs-acting-user");
+    const target = dSelect("#group-logs-target-user");
+    assert
+      .dSelect("#group-logs-acting-user")
+      .hasAccessibleName(i18n("groups.manage.logs.acting_user"));
+    assert
+      .dSelect("#group-logs-target-user")
+      .hasAccessibleName(i18n("groups.manage.logs.target_user"));
+
+    await actor.search("Ali");
+    await actor.select(ACTOR.username);
+    await target.search("Bob");
+    await target.select(TARGET.username);
+    assert.deepEqual(
+      requests.at(-1),
+      {
+        offset: "0",
+        "filters[acting_user]": ACTOR.username,
+        "filters[target_user]": TARGET.username,
+      },
+      "filters by both users"
+    );
+
+    await actor.clear();
+    assert.deepEqual(
+      requests.at(-1),
+      { offset: "0", "filters[target_user]": TARGET.username },
+      "clearing a user drops it from the filters"
     );
   });
 

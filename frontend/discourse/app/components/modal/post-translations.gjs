@@ -13,6 +13,8 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DModal from "discourse/ui-kit/d-modal";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -64,6 +66,16 @@ export default class PostTranslationsModal extends Component {
       value,
       label: this.localeLabel(value),
     }));
+  }
+
+  /** The same locales for the language picker, which names them in both languages. */
+  get locales() {
+    return this.localeOptions.map(({ value }) => {
+      const locale = this.languageNameLookup.findLocale(value);
+      return selectOption(locale, {
+        label: `${locale.localized_name} (${value})`,
+      });
+    });
   }
 
   get canLocalizePost() {
@@ -236,19 +248,30 @@ export default class PostTranslationsModal extends Component {
                 as |field|
               >
                 <div class="post-translations-modal__language-control">
+                  {{! TODO (select-kit-replacement-cleanup): Keep only the recipe after rollout. }}
                   <field.Control
+                    @clearMode="button"
                     @includeNone={{true}}
-                    @nonePlaceholder={{i18n
-                      "post.localizations.post_language_selector.none"
+                    @labelField="label"
+                    @nonePlaceholder={{unless
+                      this.siteSettings.enable_new_select_controls
+                      (i18n "post.localizations.post_language_selector.none")
                     }}
-                    as |select|
-                  >
-                    {{#each this.localeOptions as |locale|}}
-                      <select.Option @value={{locale.value}}>
-                        {{locale.label}}
-                      </select.Option>
-                    {{/each}}
-                  </field.Control>
+                    @options={{this.localeOptions}}
+                    @recipe={{if
+                      this.siteSettings.enable_new_select_controls
+                      (component
+                        DSelectLocale
+                        locales=this.locales
+                        texts=(hash
+                          placeholder=(i18n
+                            "post.localizations.post_language_selector.none"
+                          )
+                        )
+                      )
+                    }}
+                    @valueField="value"
+                  />
                   <div
                     class={{dConcatClass
                       "post-translations-modal__language-actions"
@@ -305,19 +328,30 @@ export default class PostTranslationsModal extends Component {
               as |field|
             >
               <div class="post-translations-modal__language-control">
+                {{! TODO (select-kit-replacement-cleanup): Keep only the recipe after rollout. }}
                 <field.Control
+                  @clearMode="button"
                   @includeNone={{true}}
-                  @nonePlaceholder={{i18n
-                    "post.localizations.post_language_selector.none"
+                  @labelField="label"
+                  @nonePlaceholder={{unless
+                    this.siteSettings.enable_new_select_controls
+                    (i18n "post.localizations.post_language_selector.none")
                   }}
-                  as |select|
-                >
-                  {{#each this.localeOptions as |locale|}}
-                    <select.Option @value={{locale.value}}>
-                      {{locale.label}}
-                    </select.Option>
-                  {{/each}}
-                </field.Control>
+                  @options={{this.localeOptions}}
+                  @recipe={{if
+                    this.siteSettings.enable_new_select_controls
+                    (component
+                      DSelectLocale
+                      locales=this.locales
+                      texts=(hash
+                        placeholder=(i18n
+                          "post.localizations.post_language_selector.none"
+                        )
+                      )
+                    )
+                  }}
+                  @valueField="value"
+                />
                 <div
                   class={{dConcatClass
                     "post-translations-modal__language-actions"

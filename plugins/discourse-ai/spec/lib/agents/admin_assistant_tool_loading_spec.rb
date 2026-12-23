@@ -30,7 +30,6 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
         "load_discourse_website_page",
         "search_meta_discourse",
         "search_discourse_navigation",
-        "list_upcoming_changes",
       )
       expect(prompt.system_message_text).not_to include(appearance_tool.custom_system_message.strip)
     end
