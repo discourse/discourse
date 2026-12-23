@@ -16,41 +16,50 @@ after_initialize do
 end
 ```
 
-### Category rollout example
+### Category example
 
-The category rollout lives in a separate patch. It makes `Category` an `AclTarget` and declares `ACL_PERMISSIONS = Acl::Permissions.new(:moderate, :manage_private_space)`. Both ends are categories, and the roles keep their names across the link.
+`Category` is an `AclTarget` with `ACL_PERMISSIONS = Acl::Permissions.new(:moderate, :manage_private_spaces)`. Both ends are categories, and the roles keep their names across the link.
 
 ```ruby
 module Acl
   class CategoryParents
     PERMISSIONS = {
-      "moderate" => "moderate",
-      "manage_private_space" => "manage_private_space",
+      Category::ACL_PERMISSIONS.moderate => Category::ACL_PERMISSIONS.moderate,
+      Category::ACL_PERMISSIONS.manage_private_spaces =>
+        Category::ACL_PERMISSIONS.manage_private_spaces,
     }.freeze
+
+    def self.enabled?
+      SiteSetting.enable_category_moderation_acl
+    end
 
     def self.child_model = Category
 
     def self.parent_model = Category
 
     def self.parent_pairs
-      Category
-        .where.not(parent_category_id: nil)
-        .select("categories.id AS child_id, categories.parent_category_id AS parent_id")
+      Category.unscoped.select(
+        "categories.id AS child_id, categories.parent_category_id AS parent_id",
+      )
     end
   end
 end
 ```
 
-The generic implementation reads the plugin registry. The category patch adds the built-in provider alongside the plugin providers.
+Core providers are listed in `Acl::Inheritance.core_providers` and must define `enabled?`. Plugin providers come from the registry, which only returns those of enabled plugins, so they don't need it.
 
 ```ruby
 # Inside Acl::Inheritance
-DEFAULT_PROVIDERS = [CategoryParents].freeze
-
 def self.providers
-  DEFAULT_PROVIDERS + DiscoursePluginRegistry.acl_parent_providers
+  core_providers.select(&:enabled?) + DiscoursePluginRegistry.acl_parent_providers
+end
+
+def self.core_providers
+  [CategoryParents]
 end
 ```
+
+The hidden `enable_category_moderation_acl` site setting controls the category rollout and is off by default. While it is off, categories don't inherit or propagate grants, and stored category grants don't give anyone moderation access. Enable it in specs that cover category grants.
 
 ## How grants apply
 

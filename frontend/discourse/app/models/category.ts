@@ -161,10 +161,6 @@ type CategorySearchAnswer = CategorySearchResult & {
   familyKeys: CategoryFamilyKeys | undefined;
 };
 
-/**
- * Server payload fields and values assigned by core; plugins can augment this interface.
- * The required fields are missing only on a new category before its first `save()`.
- */
 /** A local grant on a category, as the admin editor reads and writes it. */
 export interface CategoryAclEntry {
   type: "group" | "user";
@@ -173,6 +169,10 @@ export interface CategoryAclEntry {
   apply_to_children?: boolean;
 }
 
+/**
+ * Server payload fields and values assigned by core; plugins can augment this interface.
+ * The required fields are missing only on a new category before its first `save()`.
+ */
 export interface CategoryFields {
   id: number;
   name: string;
