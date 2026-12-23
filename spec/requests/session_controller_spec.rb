@@ -5704,6 +5704,38 @@ RSpec.describe SessionController do
         end
       end
 
+      it "does not count second factor attempts by an IP-shaped username toward that IP" do
+        EmailToken.confirm(email_token.token)
+        ip_named_user = Fabricate(:user, username: "1.2.3.4", password: "myawesomepassword")
+
+        6.times do
+          post "/session.json",
+               params: {
+                 login: ip_named_user.username,
+                 password: "myawesomepassword",
+                 second_factor_token: "000000",
+                 second_factor_method: UserSecondFactor.methods[:totp],
+               },
+               env: {
+                 REMOTE_ADDR: "5.6.7.8",
+               }
+        end
+
+        post "/session.json",
+             params: {
+               login: user.username,
+               password: "myawesomepassword",
+               second_factor_token: "000000",
+               second_factor_method: UserSecondFactor.methods[:totp],
+             },
+             env: {
+               REMOTE_ADDR: "1.2.3.4",
+             }
+
+        expect(response.status).to eq(200)
+        expect(session[:current_user_id]).to eq(user.id)
+      end
+
       it "does not count wrong-password attempts toward the per-account second factor rate limit" do
         EmailToken.confirm(email_token.token)
         user_second_factor = Fabricate(:user_second_factor_totp, user: user)
