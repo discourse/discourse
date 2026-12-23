@@ -334,6 +334,11 @@
     }
   }
 
+  // nested editor has no preview, so it doesn't need the grid
+  #reply-control .form-template-field__composer .d-editor-container {
+    display: flex;
+  }
+
   // clean up selector once the uc- body class is no longer in the way
   .show-preview .d-editor-container.--markdown-editor-enabled {
     .d-editor-preview-wrapper {

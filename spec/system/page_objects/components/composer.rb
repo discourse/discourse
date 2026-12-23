@@ -382,6 +382,13 @@ module PageObjects
         page.has_css?(".form-template-field[data-field-type='#{field}']")
       end
 
+      def has_full_width_form_template_editor?
+        page.has_css?(".form-template-field__composer .d-editor-textarea-wrapper") do |editor|
+          field = editor.ancestor(".form-template-field")
+          editor.native.bounding_box["width"].round == field.native.bounding_box["width"].round
+        end
+      end
+
       def has_form_template_field_required_indicator?(field)
         page.has_css?(
           ".form-template-field[data-field-type='#{field}'] .form-template-field__required-indicator",
