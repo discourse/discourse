@@ -480,6 +480,8 @@ en:
         list_bookmarks: "List bookmarks"
         list_notifications: "List notifications"
         get_draft: "Get draft"
+        list_private_messages: "List personal messages"
+        read_private_message: "Read personal message"
         get_user: "Get user"
         get_user_summary: "Get user summary"
         list_user_posts: "List user posts"
@@ -1249,6 +1251,8 @@ en:
         discourse_bookmark_list: "List bookmarks"
         discourse_notification_list: "List notifications"
         discourse_get_draft: "Get draft"
+        discourse_list_private_messages: "List personal messages"
+        discourse_read_private_message: "Read personal message"
         mark_as_solved: "Mark as solved"
         search: "Search"
         tags: "List tags"
@@ -1364,6 +1368,8 @@ en:
         discourse_bookmark_list: "List your own bookmarks"
         discourse_notification_list: "List your own notifications"
         discourse_get_draft: "Read one of your own saved drafts"
+        discourse_list_private_messages: "List your own personal messages and those of your groups"
+        discourse_read_private_message: "Read a personal message you take part in"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
         tags: "List all tags on the forum"
@@ -1470,6 +1476,8 @@ en:
         discourse_bookmark_list: "Listed your bookmarks"
         discourse_notification_list: "Listed your notifications"
         discourse_get_draft: "Read your draft %{draft_key}"
+        discourse_list_private_messages: "Listed your personal messages"
+        discourse_read_private_message: "Read personal message %{topic_id}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
@@ -1834,6 +1842,12 @@ en:
       get_draft:
         errors:
           private_message_draft: "Drafts of personal messages are not available to the assistant."
+      list_private_messages:
+        errors:
+          not_allowed: "The assistant can list only your own personal messages and those of groups you belong to."
+      read_private_message:
+        errors:
+          too_large: "This personal message is too large to read in one result."
       list_reports:
         errors:
           not_allowed: "Only staff can list the site's reports."

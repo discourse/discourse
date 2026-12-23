@@ -24,17 +24,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          list!(arguments, user: request_context.user, guardian: request_context.guardian),
+        )
+      end
+
+      # members_only keeps to the user's own mailbox and groups they belong to, even
+      # for an admin who can open any mailbox
+      def self.list!(arguments, user:, guardian:, members_only: false)
         mailbox = arguments.fetch("mailbox", "inbox")
         page = arguments.fetch("page", 0)
         per_page = arguments.fetch("per_page", 30)
-        target = User.find_by_username(arguments["username"] || request_context.user.username)
-        guardian = request_context.guardian
+        target = User.find_by_username(arguments["username"] || user.username)
         if target.blank? || !guardian.can_see_private_messages?(target.id) ||
-             (%w[unread new].include?(mailbox) && target.id != request_context.user_id)
+             ((members_only || %w[unread new].include?(mailbox)) && target.id != user.id)
           raise Discourse::InvalidAccess
         end
 
-        group = group_for(arguments["group_name"], mailbox, guardian)
+        group = group_for(arguments["group_name"], mailbox, guardian, member: members_only && user)
         list = message_list(target, mailbox, group, page, per_page, guardian)
         topics = list.topics
         lookahead_page = (page + 1) * per_page
@@ -44,7 +51,7 @@ module DiscourseMcp
         topic_users =
           TopicUser.where(user_id: target.id, topic_id: topics.map(&:id)).index_by(&:topic_id)
 
-        ToolHelpers.text_and_structured(
+        {
           mailbox:,
           username: target.username,
           group_name: group&.name,
@@ -63,14 +70,21 @@ module DiscourseMcp
             per_page:,
             has_more:,
           },
-        )
+        }
       end
 
-      def self.group_for(group_name, mailbox, guardian)
+      def self.group_for(group_name, mailbox, guardian, member: nil)
         return if group_name.blank?
         raise ToolError, I18n.t("mcp.errors.group_mailbox_sent") if mailbox == "sent"
 
         group = Group.find_by("LOWER(name) = ?", group_name.downcase)
+        if member
+          # one answer for a missing group and a group the member is not in, so a
+          # hidden group's name stays hidden
+          if group.blank? || !GroupUser.exists?(group_id: group.id, user_id: member.id)
+            raise Discourse::InvalidAccess
+          end
+        end
         raise ToolError, I18n.t("mcp.errors.group_not_found") if group.blank?
         raise Discourse::InvalidAccess if !guardian.can_see_group_messages?(group)
         group
@@ -176,12 +190,25 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        topic = private_message_topic!(arguments.fetch("topic_id"), request_context.guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments, user: request_context.user, guardian: request_context.guardian),
+        )
+      end
+
+      # members_only reads only PMs the user takes part in, even for an admin who can
+      # open any PM
+      def self.read!(arguments, user:, guardian:, members_only: false)
+        topic =
+          private_message_topic!(
+            arguments.fetch("topic_id"),
+            guardian,
+            member: members_only && user,
+          )
         start_post_number = arguments.fetch("start_post_number", 1)
         post_limit = arguments.fetch("post_limit", 5)
         posts =
           Post
-            .secured(request_context.guardian)
+            .secured(guardian)
             .where(topic_id: topic.id, post_number: start_post_number..)
             .order(:post_number)
             .includes(:topic, :user)
@@ -189,9 +216,9 @@ module DiscourseMcp
             .to_a
         has_more = posts.length > post_limit
         posts = posts.first(post_limit)
-        topic_user = TopicUser.find_by(topic:, user: request_context.user)
+        topic_user = TopicUser.find_by(topic:, user:)
 
-        ToolHelpers.text_and_structured(
+        {
           topic_id: topic.id,
           slug: topic.slug,
           title: topic.title,
@@ -200,8 +227,8 @@ module DiscourseMcp
           posts_count: topic.posts_count,
           last_read_post_number: topic_user&.last_read_post_number,
           topic_archived: topic.archived,
-          message_archived: topic.message_archived?(request_context.user),
-          allowed_users: topic.allowed_users.map { |user| user_json(user) },
+          message_archived: topic.message_archived?(user),
+          allowed_users: topic.allowed_users.map { |allowed| user_json(allowed) },
           allowed_groups: topic.allowed_groups.map { |group| group_json(group) },
           posts: posts.map { |post| ToolHelpers.evidence_post_json(post, include_raw: true) },
           meta: {
@@ -209,16 +236,24 @@ module DiscourseMcp
             returned: posts.length,
             has_more:,
           },
-        )
+        }
       end
 
-      def self.private_message_topic!(topic_id, guardian)
+      # member: a user who must take part in the PM, directly or through a group
+      def self.private_message_topic!(topic_id, guardian, member: nil)
         topic = Topic.includes(:allowed_users, :allowed_groups).find_by(id: topic_id)
-        if topic.blank? || !topic.private_message? || !guardian.can_see?(topic)
+        if topic.blank? || !topic.private_message? || !guardian.can_see?(topic) ||
+             (member && !participant?(topic, member))
           raise ToolError, I18n.t("mcp.errors.private_message_not_found")
         end
         topic
       end
+
+      def self.participant?(topic, user)
+        topic.allowed_users.any? { |allowed| allowed.id == user.id } ||
+          topic.allowed_group_users.exists?(id: user.id)
+      end
+      private_class_method :participant?
 
       def self.user_json(user)
         { id: user.id, username: user.username, name: SiteSetting.enable_names? ? user.name : nil }
