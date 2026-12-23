@@ -13,7 +13,7 @@ module FileStore
       return unless is_relative?(url)
       source = contained_path(url, relative_base_url)
       return unless source && File.file?(source)
-      destination = source.sub(File.join(public_dir, relative_base_url), tombstone_dir)
+      destination = source.sub(File.join(public_dir, relative_base_url)) { tombstone_dir }
       dir = Pathname.new(destination).dirname
       FileUtils.mkdir_p(dir) unless Dir.exist?(dir)
       FileUtils.remove(destination) if File.exist?(destination)

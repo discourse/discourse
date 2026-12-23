@@ -179,6 +179,7 @@ module Chat
         object.blocks || [],
         each_serializer: Chat::BlockSerializer,
         user_id: object.user_id,
+        chat_channel: object.chat_channel,
         scope:,
         root: false,
       ).as_json
