@@ -105,6 +105,26 @@ module("Unit | Lib | admin IA feature route", function () {
     }
   });
 
+  test("a component's pages belong to Components, a theme's to Themes", function (assert) {
+    const itemOf = (name, attributes) => {
+      const page = route(name, {}, route("adminCustomizeThemes"));
+      return featureTabForRoute({ ...page, attributes }).item.id;
+    };
+
+    assert.strictEqual(
+      itemOf("adminCustomizeThemes.show", { component: true }),
+      "components"
+    );
+    assert.strictEqual(
+      itemOf("adminCustomizeThemes.show", { component: false }),
+      "themes"
+    );
+    assert.strictEqual(
+      itemOf("adminCustomizeThemes.edit", { model: { component: true } }),
+      "components"
+    );
+  });
+
   test("a tab with route models owns only those pages", function (assert) {
     const tabOf = (name, params) =>
       featureTabForRoute(route(name, params, route("adminWatchedWords")))?.tab

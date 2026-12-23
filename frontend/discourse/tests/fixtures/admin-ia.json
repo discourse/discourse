@@ -299,6 +299,10 @@
             "admin.config.components.keywords"
           ],
           "route": "adminConfig.customize.components",
+          "details": [
+            "adminCustomizeThemes"
+          ],
+          "detailsFor": "component",
           "hasSettings": false
         }
       ]

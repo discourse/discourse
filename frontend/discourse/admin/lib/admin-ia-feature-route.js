@@ -1,6 +1,7 @@
 // Spike: today's admin routes → the feature tab that owns them, for the
 // admin navigation. A tab's detail pages (`details`) have URLs under the
 // tab's; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
+import { get } from "@ember/object";
 import { adminIaForm, replacesPage } from "discourse/admin/lib/admin-ia-forms";
 import {
   adminIaSections,
@@ -58,7 +59,19 @@ function ownsByModels(tab, route) {
 }
 
 function isDetail(tab, route) {
-  return !!tab.details?.includes(route.name);
+  return !tab.detailsFor && !!tab.details?.includes(route.name);
+}
+
+// Two tabs can share their detail pages: a component's page is a theme's, and
+// its model says which it is (`detailsFor: component`).
+function isDetailByModel(tab, route, routeInfo) {
+  return (
+    !!tab.detailsFor &&
+    tab.details.includes(route.name) &&
+    routeInfos(routeInfo).some(({ attributes }) =>
+      get(attributes?.model ?? attributes ?? {}, tab.detailsFor)
+    )
+  );
 }
 
 export function featureTabUrl({ item, tab }) {
@@ -110,8 +123,8 @@ function pluginSettingsTab(route, sections) {
 }
 
 // The feature tab whose page (or one of its parents) is the given route. A
-// tab for the page's models (Sentiment's report) beats the tab the page is a
-// detail of (Reports).
+// tab for the page's models (Sentiment's report, a component) beats the tab
+// the page is a detail of otherwise (Reports, Themes).
 export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
   for (const route of routeInfos(routeInfo)) {
     const found =
@@ -124,6 +137,17 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
             tab,
             route,
             detail: false,
+          }
+      ) ??
+      eachTab(
+        sections,
+        (section, item, tab) =>
+          isDetailByModel(tab, route, routeInfo) && {
+            section,
+            item,
+            tab,
+            route,
+            detail: true,
           }
       ) ??
       eachTab(

@@ -6,7 +6,8 @@
 # and GET /admin/features/registry.json serves it.
 #
 # Tabs take the keys plugins' tabs take, plus `covers`/`details` (routes it
-# highlights), `requires_setting` (only while that setting is on) and
+# highlights; with `details_for`, only for models with that flag, as a
+# component's page is a theme's), `requires_setting` (only while that setting is on) and
 # `requires_user` (only for a current user with that flag). A tab shows the
 # settings placed on it with `admin_tab`. `keywords` lists translation keys of
 # `|`-separated words admin search also matches the tab and its feature by.
@@ -153,6 +154,9 @@ features:
       - id: components
         keywords: [admin.config.components.keywords]
         route: adminConfig.customize.components
+        details:
+          - adminCustomizeThemes
+        details_for: component
   - section: appearance
     item:
       id: setup-wizard
