@@ -24,8 +24,15 @@ module DiscourseEvents
 
         if !post.raw&.include?(url)
           post.event_zoom_link&.mark_for_destruction
-        elsif post.raw.match?(/zoom\.us/i) && post.event_zoom_link
-          post.raw = redact(post.raw, post)
+        elsif post.event_zoom_link
+          raw_event = Events::Parser.extract_events(post).first
+          if raw_event.nil?
+            post.event_zoom_link.mark_for_destruction
+          elsif raw_event[:"registration-form-id"].blank?
+            restore_invite!(post, raw_event, url)
+          elsif post.raw.match?(/zoom\.us/i)
+            post.raw = redact(post.raw, post)
+          end
         end
         nil
       end
@@ -43,22 +50,32 @@ module DiscourseEvents
         %i[location url].each do |field|
           changes[field] = replacement if ZoomUrlParser.zoom_url?(raw_event[field])
         end
-        rewriter =
-          BbcodeRewriter.new(
-            post.raw,
-            tag: "event",
-            selector: "div.discourse-post-event",
-            cook_options: {
-              topic_id: post.topic_id,
-              user_id: post.user_id,
-            },
-          )
         (post.event_zoom_link || post.build_event_zoom_link).value = link
-        post.raw = redact(rewriter.rewrite(changes), post)
+        post.raw = redact(rewrite_event(post, changes), post)
         # PostCreator cooks new posts after it assigns their post number.
         post.cooked = nil if post.new_record?
         redact_history!(post) if post.persisted?
         changes
+      end
+
+      def self.restore_invite!(post, raw_event, url)
+        link = post.event_zoom_link.value
+        changes = {}
+        %i[location url].each { |field| changes[field] = link if raw_event[field] == url }
+        post.raw = rewrite_event(post, changes) if changes.any?
+        post.event_zoom_link.mark_for_destruction
+      end
+
+      def self.rewrite_event(post, changes)
+        BbcodeRewriter.new(
+          post.raw,
+          tag: "event",
+          selector: "div.discourse-post-event",
+          cook_options: {
+            topic_id: post.topic_id,
+            user_id: post.user_id,
+          },
+        ).rewrite(changes)
       end
 
       def self.redact_history!(post)

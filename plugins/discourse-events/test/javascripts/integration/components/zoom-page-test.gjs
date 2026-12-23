@@ -207,6 +207,25 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
       );
   });
 
+  test("renders the external join link when the Zoom SDK is disabled without registration", async function (assert) {
+    this.siteSettings.livestream_zoom_enabled = false;
+    const event = this.topic.postStream.posts[0].event;
+    event.is_zoom_livestream = false;
+
+    await render(
+      <template><LivestreamZoomPage @topic={{this.topic}} /></template>
+    );
+
+    assert.dom(FRAME_SELECTOR).doesNotExist("the disabled SDK is never loaded");
+    assert
+      .dom("a.btn-primary")
+      .hasAttribute(
+        "href",
+        event.livestream_url,
+        "attendees can open the external invitation"
+      );
+  });
+
   test("hands the meeting a frame of its own to run in", async function (assert) {
     await render(
       <template><LivestreamZoomPage @topic={{this.topic}} /></template>

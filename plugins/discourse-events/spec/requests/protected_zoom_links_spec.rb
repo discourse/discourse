@@ -198,4 +198,30 @@ RSpec.describe "Protected Zoom links" do
     expect(post.post_revisions.count).to eq(2)
     expect_no_credentials(post.post_revisions.pluck(:modifications).to_json)
   end
+
+  it "restores the original invitation when the host removes the required form" do
+    SiteSetting.livestream_zoom_enabled = false
+    event_post
+
+    raw = event_post.raw.sub(%( registrationFormId="#{form.id}"), "")
+    event_post.revise(host, { raw: }, force_new_version: true)
+
+    event_post.reload
+    expect(event_post.event_zoom_link).to be_nil
+    expect(event_post.raw).to include(zoom_url)
+    expect(event_post.raw).not_to include("/t/-/#{event_post.topic_id}/zoom")
+    expect(event_post.cooked).to include(zoom_url)
+    expect(event_post.event.location).to eq(zoom_url)
+    expect(event_post.event.livestream_url).to eq(zoom_url)
+
+    get "#{event_path}.json"
+    expect(response).to have_http_status(:ok)
+    event = response.parsed_body.fetch("event")
+    expect(event).to include(
+      "is_zoom_livestream" => false,
+      "location" => zoom_url,
+      "livestream_url" => zoom_url,
+    )
+    expect(event).not_to have_key("zoom_registration_required")
+  end
 end
