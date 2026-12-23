@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -23,6 +23,7 @@ import { renderAvatar } from "discourse/ui-kit/helpers/d-user-avatar";
 import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { i18n } from "discourse-i18n";
 import { loadCategory } from "../lib/boards-categories.js";
+import { labelColorStyle, labelText } from "../lib/boards-labels.js";
 import { boardsBoardUrl, boardsCardUrl } from "../lib/boards-urls.js";
 import AutoLinkedText from "./auto-linked-text.gjs";
 import BoardsFloaterAssignModal from "./modal/boards-floater-assign.gjs";
@@ -68,6 +69,7 @@ const CardActionsMenu = <template>
 export default class BoardsCard extends Component {
   @service capabilities;
   @service currentUser;
+  @service("boards-label-display") labelDisplay;
   @service modal;
   @service siteSettings;
 
@@ -131,6 +133,23 @@ export default class BoardsCard extends Component {
     );
   }
 
+  get cardTagNames() {
+    if (this.isTopicCard) {
+      return this.topic?.tags || [];
+    }
+    return (this.args.card.tags || []).map((tag) =>
+      typeof tag === "string" ? tag : tag.name
+    );
+  }
+
+  @cached
+  get labels() {
+    const names = new Set(this.cardTagNames.map((name) => name.toLowerCase()));
+    return (this.args.board.labels || []).filter((label) =>
+      names.has(label.tag_name.toLowerCase())
+    );
+  }
+
   get visibleFloaterTags() {
     const tags = this.args.card.tags || [];
     if (!tags.length) {
@@ -138,9 +157,10 @@ export default class BoardsCard extends Component {
     }
 
     const columnTagNames = this.columnTagNames;
+    const labelledTagNames = this.args.board.labelledTagNames;
     return tags.filter((tag) => {
-      const name = typeof tag === "string" ? tag : tag.name;
-      return !columnTagNames.has(name?.toLowerCase());
+      const name = (typeof tag === "string" ? tag : tag.name)?.toLowerCase();
+      return !columnTagNames.has(name) && !labelledTagNames.has(name);
     });
   }
 
@@ -151,9 +171,11 @@ export default class BoardsCard extends Component {
       }
 
       const columnTagNames = this.columnTagNames;
-      const filtered = this.topic.tags.filter(
-        (tag) => !columnTagNames.has(tag.toLowerCase())
-      );
+      const labelledTagNames = this.args.board.labelledTagNames;
+      const filtered = this.topic.tags.filter((tag) => {
+        const name = tag.toLowerCase();
+        return !columnTagNames.has(name) && !labelledTagNames.has(name);
+      });
 
       return filtered.length ? renderTags(null, { tags: filtered }) : null;
     }
@@ -417,6 +439,7 @@ export default class BoardsCard extends Component {
     if (
       event.target.closest(".discourse-boards-card__actions-trigger") ||
       event.target.closest(".discourse-boards-card__assign-btn") ||
+      event.target.closest(".discourse-boards-card__labels") ||
       event.target.closest("[data-content]") ||
       event.target.closest("a")
     ) {
@@ -426,6 +449,19 @@ export default class BoardsCard extends Component {
       this.openTopicDetailModal();
     } else {
       this.openDetailModal();
+    }
+  }
+
+  @action
+  toggleLabels(event) {
+    event.stopPropagation();
+    this.labelDisplay.toggle();
+  }
+
+  @action
+  onLabelsKeydown(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.stopPropagation();
     }
   }
 
@@ -620,6 +656,44 @@ export default class BoardsCard extends Component {
           </DMenu>
         {{/if}}
       </div>
+
+      {{#if this.labels.length}}
+        <button
+          aria-expanded={{if this.labelDisplay.expanded "true" "false"}}
+          class={{dConcatClass
+            "discourse-boards-card__labels"
+            (unless
+              this.labelDisplay.expanded
+              "discourse-boards-card__labels--collapsed"
+            )
+          }}
+          title={{i18n
+            (if
+              this.labelDisplay.expanded
+              "boards.board.hide_label_names"
+              "boards.board.show_label_names"
+            )
+          }}
+          type="button"
+          {{on "click" this.toggleLabels}}
+          {{on "keydown" this.onLabelsKeydown}}
+        >
+          {{#each this.labels key="tag_name" as |label|}}
+            <span
+              class="discourse-boards-label"
+              style={{labelColorStyle label.color}}
+              title={{labelText label}}
+            >
+              <span
+                class={{dConcatClass
+                  "discourse-boards-label__text"
+                  (unless this.labelDisplay.expanded "sr-only")
+                }}
+              >{{labelText label}}</span>
+            </span>
+          {{/each}}
+        </button>
+      {{/if}}
 
       {{#if this.categoryId}}
         <div class="discourse-boards-card__category-row">

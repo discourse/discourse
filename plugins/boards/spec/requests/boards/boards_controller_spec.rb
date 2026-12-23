@@ -1528,4 +1528,301 @@ RSpec.describe Boards::Api::BoardsController do
       )
     end
   end
+
+  describe "labels" do
+    fab!(:board) do
+      Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+    end
+    fab!(:urgent) { Fabricate(:tag, name: "urgent") }
+    fab!(:blocked) { Fabricate(:tag, name: "blocked") }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      Fabricate(
+        :access_control_list_with_groups,
+        target: board,
+        permission: "view",
+        groups: [read_group],
+      )
+      Fabricate(
+        :access_control_list_with_groups,
+        target: board,
+        permission: "edit",
+        groups: [write_group],
+      )
+    end
+
+    def put_labels(labels)
+      put "/boards/api/boards/#{board.id}.json", params: { board: { labels: } }, as: :json
+    end
+
+    def stored_label(tag, color: "94C748", text: nil)
+      { "tag_id" => tag.id, "color" => color, "text" => text }
+    end
+
+    def fetched_labels
+      get "/boards/api/boards/#{board.id}.json"
+      response.parsed_body["board"]["labels"]
+    end
+
+    it "saves labels in order and returns them with their tag names" do
+      sign_in(manager)
+
+      put_labels(
+        [
+          { tag_id: blocked.id, color: "FCA700", text: "Waiting" },
+          { tag_id: urgent.id, color: "#F87168", text: "  " },
+        ],
+      )
+
+      expected = [
+        {
+          "tag_id" => blocked.id,
+          "tag_name" => "blocked",
+          "color" => "FCA700",
+          "text" => "Waiting",
+        },
+        { "tag_id" => urgent.id, "tag_name" => "urgent", "color" => "F87168", "text" => nil },
+      ]
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["board"]["labels"]).to eq(expected)
+      expect(fetched_labels).to eq(expected)
+    end
+
+    it "clears labels with an empty list and keeps them when the key is missing" do
+      board.update!(labels: [stored_label(urgent)])
+      sign_in(manager)
+
+      put "/boards/api/boards/#{board.id}.json", params: { board: { name: "Renamed" } }, as: :json
+      expect(response.status).to eq(200)
+      expect(board.reload.labels).to eq([stored_label(urgent)])
+
+      put_labels([])
+      expect(response.status).to eq(200)
+      expect(board.reload.labels).to eq([])
+    end
+
+    it "stores a synonym as its target tag" do
+      synonym = Fabricate(:tag, name: "asap", target_tag: urgent)
+      sign_in(manager)
+
+      put_labels([{ tag_id: synonym.id, color: "94C748", text: "" }])
+
+      expect(response.status).to eq(200)
+      expect(board.reload.labels).to eq([stored_label(urgent)])
+    end
+
+    it "ignores rows whose tag is unknown or blank" do
+      sign_in(manager)
+
+      put_labels(
+        [
+          { tag_id: Tag.maximum(:id) + 1, color: "94C748", text: "" },
+          { tag_id: nil, color: "94C748", text: "" },
+          { tag_id: "", color: "94C748", text: "" },
+          { color: "94C748", text: "" },
+          { tag_id: urgent.id, color: "94C748", text: "" },
+        ],
+      )
+
+      expect(response.status).to eq(200)
+      expect(board.reload.labels).to eq([stored_label(urgent)])
+    end
+
+    it "rejects more labels than the limit" do
+      board.update!(labels: [stored_label(urgent)])
+      sign_in(manager)
+      many_tags = Fabricate.times(Boards::Board::MAX_LABELS + 1, :tag)
+
+      put_labels(many_tags.map { |tag| { tag_id: tag.id, color: "94C748", text: "" } })
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"].join).to include(
+        I18n.t("boards.errors.too_many_labels", max: Boards::Board::MAX_LABELS),
+      )
+      expect(board.reload.labels).to eq([stored_label(urgent)])
+    end
+
+    it "accepts an index-keyed hash in index order" do
+      sign_in(manager)
+
+      put_labels(
+        {
+          "10" => {
+            tag_id: urgent.id,
+            color: "94C748",
+            text: "",
+          },
+          "2" => {
+            tag_id: blocked.id,
+            color: "94C748",
+            text: "",
+          },
+        },
+      )
+
+      expect(response.status).to eq(200)
+      expect(board.reload.labels).to eq([stored_label(blocked), stored_label(urgent)])
+    end
+
+    it "rejects malformed labels without changing the stored ones" do
+      board.update!(labels: [stored_label(urgent)])
+      sign_in(manager)
+
+      [
+        "urgent",
+        nil,
+        {},
+        { tag_id: blocked.id, color: "94C748", text: "" },
+        { "0" => "urgent" },
+        %w[urgent blocked],
+        [{ tag_id: blocked.id, color: "94C748", text: "" }, "urgent"],
+      ].each do |labels|
+        put_labels(labels)
+
+        expect(response.status).to eq(400), "expected a 400 for #{labels.inspect}"
+        expect(board.reload.labels).to eq([stored_label(urgent)])
+      end
+    end
+
+    it "rejects invalid labels with the validation message" do
+      sign_in(manager)
+
+      {
+        [{ tag_id: urgent.id, color: "red", text: "" }] =>
+          I18n.t("boards.errors.invalid_label_color"),
+        [
+          { tag_id: urgent.id, color: "94C748", text: "" },
+          { tag_id: urgent.id, color: "FCA700", text: "" },
+        ] =>
+          I18n.t("boards.errors.duplicate_label_tag"),
+        [{ tag_id: urgent.id, color: "94C748", text: "a" * 31 }] =>
+          I18n.t("boards.errors.label_text_too_long", count: Boards::Board::MAX_LABEL_TEXT_LENGTH),
+      }.each do |labels, message|
+        put_labels(labels)
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(message)
+        expect(board.reload.labels).to eq([])
+      end
+    end
+
+    it "rejects readers and writers" do
+      [reader, writer].each do |user|
+        sign_in(user)
+
+        put_labels([{ tag_id: urgent.id, color: "94C748", text: "" }])
+
+        expect(response.status).to eq(403)
+      end
+      expect(board.reload.labels).to eq([])
+    end
+
+    context "with a label on a tag hidden from non-staff" do
+      fab!(:secret) { Fabricate(:tag, name: "secret") }
+
+      before do
+        create_hidden_tags(["secret"])
+        board.update!(labels: [stored_label(secret, text: "Classified"), stored_label(urgent)])
+      end
+
+      it "leaves the hidden label out for a reader" do
+        sign_in(reader)
+
+        expect(fetched_labels.pluck("tag_name")).to eq(["urgent"])
+      end
+
+      it "keeps the hidden label's position when a manager who can't see it saves" do
+        sign_in(manager)
+
+        put_labels([{ tag_id: blocked.id, color: "FCA700", text: "" }])
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["board"]["labels"].pluck("tag_name")).to eq(["blocked"])
+        expect(board.reload.labels).to eq(
+          [stored_label(secret, text: "Classified"), stored_label(blocked, color: "FCA700")],
+        )
+      end
+
+      it "puts the hidden label at the end when the list is now shorter than its position" do
+        board.update!(labels: [stored_label(urgent), stored_label(blocked), stored_label(secret)])
+        sign_in(manager)
+
+        put_labels([{ tag_id: blocked.id, color: "94C748", text: "" }])
+
+        expect(response.status).to eq(200)
+        expect(board.reload.labels).to eq([stored_label(blocked), stored_label(secret)])
+      end
+
+      it "ignores a submitted hidden tag without revealing it" do
+        board.update!(labels: [])
+        sign_in(manager)
+
+        put_labels(
+          [
+            { tag_id: secret.id, color: "94C748", text: "" },
+            { tag_id: urgent.id, color: "94C748", text: "" },
+          ],
+        )
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["board"]["labels"].pluck("tag_name")).to eq(["urgent"])
+        expect(board.reload.labels).to eq([stored_label(urgent)])
+      end
+    end
+
+    context "when a labelled tag is deleted" do
+      before do
+        board.update!(labels: [stored_label(urgent), stored_label(blocked)])
+        urgent.destroy!
+        sign_in(manager)
+      end
+
+      it "leaves the label out" do
+        expect(fetched_labels.pluck("tag_name")).to eq(["blocked"])
+      end
+
+      it "drops the stored label when labels are saved" do
+        put_labels([{ tag_id: blocked.id, color: "FCA700", text: "" }])
+
+        expect(response.status).to eq(200)
+        expect(board.reload.labels).to eq([stored_label(blocked, color: "FCA700")])
+      end
+
+      it "still renames and archives the board" do
+        put "/boards/api/boards/#{board.id}.json", params: { board: { name: "Renamed" } }, as: :json
+        expect(response.status).to eq(200)
+
+        post "/boards/api/boards/#{board.id}/archive.json"
+        expect(response.status).to eq(200)
+        expect(board.reload).to be_archived
+      end
+    end
+
+    it "returns no labels when tagging is disabled" do
+      board.update!(labels: [stored_label(urgent)])
+      SiteSetting.tagging_enabled = false
+      sign_in(manager)
+
+      expect(fetched_labels).to eq([])
+    end
+
+    it "creates a board with labels" do
+      sign_in(manager)
+
+      post "/boards/api/boards.json",
+           params: {
+             board: {
+               name: "Labelled",
+               labels: [{ tag_id: urgent.id, color: "F87168", text: "Hot" }],
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(201)
+      expect(response.parsed_body["board"]["labels"]).to eq(
+        [{ "tag_id" => urgent.id, "tag_name" => "urgent", "color" => "F87168", "text" => "Hot" }],
+      )
+    end
+  end
 end

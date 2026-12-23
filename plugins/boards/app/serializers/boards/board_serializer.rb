@@ -26,6 +26,7 @@ module Boards
                :can_manage_acl_owner,
                :owners,
                :columns,
+               :labels,
                :acl
 
     def tag_ids
@@ -90,6 +91,16 @@ module Boards
     def columns
       object.columns.map do |column|
         ColumnSerializer.new(column, root: false, scope:, tag_name_map:).as_json
+      end
+    end
+
+    def labels
+      return [] unless SiteSetting.tagging_enabled
+
+      object.labels.filter_map do |label|
+        tag_name = tag_name_map[label["tag_id"]]
+        next if tag_name.nil?
+        { tag_id: label["tag_id"], tag_name:, color: label["color"], text: label["text"] }
       end
     end
 

@@ -84,6 +84,7 @@ module Boards
       if raw.key?("tag_names")
         raw["tag_ids"] = VisibleTagResolver.resolve_names!(raw.delete("tag_names"), guardian:)
       end
+      raw["labels"] = LabelResolver.resolve!(raw["labels"], guardian:, board:) if raw.key?("labels")
       board.assign_attributes(raw.except("columns", "acl", "owner_user_ids"))
       board.updated_by_id = guardian.user.id
 

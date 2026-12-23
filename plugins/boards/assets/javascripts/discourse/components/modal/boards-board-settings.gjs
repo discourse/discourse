@@ -1,25 +1,100 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import { cancel } from "@ember/runloop";
+import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
 import Form from "discourse/components/form";
+import DMenu from "discourse/float-kit/components/d-menu";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { slugify } from "discourse/lib/utilities";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DModal from "discourse/ui-kit/d-modal";
+import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import { buildDefaultBoardAcl } from "../../lib/boards-access-control.js";
 import { loadCategories } from "../../lib/boards-categories.js";
+import { PRESET_COLUMN_COLORS } from "../../lib/boards-column-helpers.js";
+import { labelColorStyle, labelText } from "../../lib/boards-labels.js";
 import BoardsAccessControlField from "../boards-access-control-field.gjs";
 import BoardsEditableTitle from "../boards-editable-title.gjs";
+import BoardsLabelTagChooser from "../boards-label-tag-chooser.js";
+
+const MAX_LABELS = 20;
+const MAX_LABEL_TEXT_LENGTH = 30;
+const LABEL_FIELDS = ["tag_name", "color", "text"];
+const INDEX_KEY = "@index";
+
+function labelName(label) {
+  return labelText(label) || i18n("boards.manage.labels_new");
+}
+
+function colorButtonLabel(label) {
+  return i18n("boards.manage.labels_choose_color", {
+    label: labelName(label),
+    color: label.color ? `#${label.color}` : "",
+  });
+}
+
+function tagPickerLabel(tagName) {
+  return tagName
+    ? i18n("boards.manage.labels_tag_selected", { tag: tagName })
+    : i18n("boards.manage.labels_pick_tag");
+}
+
+function numberedTitle(title, fieldName) {
+  const index = Number(fieldName.split(".")[1]);
+  return `${title} #${index + 1}`;
+}
+
+function otherLabels(labels, index) {
+  return labels.filter((_, otherIndex) => otherIndex !== index);
+}
+
+function otherTagIds(labels, index) {
+  return otherLabels(labels, index)
+    .map((label) => label.tag_id)
+    .filter(Boolean);
+}
+
+function selectedTags(label) {
+  return label.tag_name ? [{ id: label.tag_id, name: label.tag_name }] : [];
+}
+
+function labelsPayload(labels) {
+  return labels.map(({ tag_id, color, text }) => ({
+    tag_id,
+    color,
+    text: text || "",
+  }));
+}
+
+function usedColors(labels) {
+  return labels
+    .map((label) => label.color)
+    .filter((color) => isValidHex(color))
+    .map((color) => normalizeHex(color).toUpperCase());
+}
+
+function otherColors(labels, index) {
+  return usedColors(otherLabels(labels, index));
+}
+
+function nextLabelColor(labels) {
+  const used = usedColors(labels);
+  return (
+    PRESET_COLUMN_COLORS.find((color) => !used.includes(color)) ??
+    PRESET_COLUMN_COLORS[labels.length % PRESET_COLUMN_COLORS.length]
+  );
+}
 
 const CONSTRAINT_TYPE_OPTIONS = [
   {
@@ -55,6 +130,7 @@ const CARD_STYLE_OPTIONS = [
 ];
 
 export default class BoardsBoardSettings extends Component {
+  @service a11y;
   @service dialog;
   @service site;
   @service siteSettings;
@@ -76,7 +152,7 @@ export default class BoardsBoardSettings extends Component {
       acl: buildDefaultBoardAcl(this.site, this.siteSettings),
     };
 
-    return {
+    const formData = {
       name: board.name || "",
       slug: board.slug || "",
       description_raw: board.description_raw || "",
@@ -89,6 +165,17 @@ export default class BoardsBoardSettings extends Component {
       require_confirmation: board.require_confirmation ?? false,
       acl: board.acl,
     };
+
+    if (this.siteSettings.tagging_enabled) {
+      formData.labels = (board.labels || []).map((label) => ({
+        tag_id: label.tag_id,
+        tag_name: label.tag_name,
+        color: label.color,
+        text: label.text || "",
+      }));
+    }
+
+    return formData;
   }
 
   get isNew() {
@@ -139,6 +226,90 @@ export default class BoardsBoardSettings extends Component {
     const names = tags.map((t) => (typeof t === "string" ? t : t.name));
     set("tag_names", names);
     this._checkConstraints(null, names);
+  }
+
+  @action
+  onLabelTagChange(field, index, tags) {
+    const tag = tags?.[0];
+    this.formApi.set(`labels.${index}.tag_id`, tag?.id ?? null);
+    field.set(tag?.name ?? "");
+  }
+
+  @action
+  validateUniqueLabelTag(name, value, { data, addError }) {
+    const tagName = value?.toLowerCase();
+    if (!tagName) {
+      return;
+    }
+
+    const sameTagCount = data.labels.filter(
+      (label) => label.tag_name?.toLowerCase() === tagName
+    ).length;
+    if (sameTagCount > 1) {
+      addError(name, {
+        title: numberedTitle(i18n("boards.manage.labels_tag"), name),
+        message: i18n("boards.manage.labels_duplicate_tag"),
+      });
+    }
+  }
+
+  @action
+  addLabel(form, labels) {
+    form.addItemToCollection("labels", {
+      tag_id: null,
+      tag_name: "",
+      color: nextLabelColor(labels),
+      text: "",
+    });
+  }
+
+  @action
+  validateLabelColor(name, value, { addError }) {
+    if (value && !isValidHex(value)) {
+      addError(name, {
+        title: numberedTitle(i18n("boards.manage.labels_color"), name),
+        message: i18n("boards.manage.labels_invalid_color"),
+      });
+    }
+  }
+
+  @action
+  reorderLabels(move) {
+    this.replaceLabels([...move.proposedToItems]);
+  }
+
+  @action
+  removeLabel(label, index) {
+    const removedName = labelName(label);
+    const remainingLabels = otherLabels(this.formApi.get("labels"), index);
+    this.replaceLabels(remainingLabels);
+
+    if (remainingLabels.length === 0) {
+      this.a11y.announce(i18n("reorder.removed", { label: removedName }));
+      schedule("afterRender", () =>
+        document.querySelector(".discourse-boards-label-settings__add")?.focus()
+      );
+    }
+  }
+
+  replaceLabels(labels) {
+    this.formApi.get("labels").forEach((_, index) => {
+      LABEL_FIELDS.forEach((field) =>
+        this.formApi.removeError(`labels.${index}.${field}`)
+      );
+    });
+    this.formApi.set("labels", labels);
+  }
+
+  labelsChanged(labels) {
+    if (this.isNew) {
+      return labels.length > 0;
+    }
+
+    return (
+      JSON.stringify(labelsPayload(labels)) !==
+      JSON.stringify(labelsPayload(this.formData.labels))
+    );
   }
 
   @action
@@ -227,7 +398,12 @@ export default class BoardsBoardSettings extends Component {
         )
         .map((entry) => entry.id);
       const acl = aclEntries.filter((entry) => entry.permission !== "owner");
-      const boardData = { ...data, acl };
+      const { labels, ...settings } = data;
+      const boardData = { ...settings, acl };
+
+      if (labels && this.labelsChanged(labels)) {
+        boardData.labels = labelsPayload(labels);
+      }
 
       if (!this.isNew && this.args.model.board.can_manage_acl_owner) {
         boardData.owner_user_ids = ownerUserIds;
@@ -404,6 +580,160 @@ export default class BoardsBoardSettings extends Component {
               </form.Field>
 
             </form.Section>
+
+            {{#if this.siteSettings.tagging_enabled}}
+              <form.Section
+                class="discourse-boards-board-settings-modal__labels"
+                @subtitle={{i18n "boards.manage.labels_description"}}
+                @title={{i18n "boards.manage.labels"}}
+              >
+
+                {{#if data.labels.length}}
+                  <div class="discourse-boards-label-settings__wrapper">
+                    <div
+                      aria-hidden="true"
+                      class="discourse-boards-label-settings__titles"
+                    >
+                      <span
+                        class="discourse-boards-label-settings__color"
+                      >{{i18n "boards.manage.labels_color"}}</span>
+                      <span class="discourse-boards-label-settings__tag">{{i18n
+                          "boards.manage.labels_tag"
+                        }}</span>
+                      <span class="discourse-boards-label-settings__text">{{i18n
+                          "boards.manage.labels_text_optional"
+                        }}</span>
+                    </div>
+
+                    <DReorderableList
+                      class="discourse-boards-label-settings"
+                      @controls="manual"
+                      @items={{data.labels}}
+                      @key={{INDEX_KEY}}
+                      @label={{labelName}}
+                      @onMove={{this.reorderLabels}}
+                      @onRemove={{this.removeLabel}}
+                      @removeIcon="trash-can"
+                      @rowClass="discourse-boards-label-settings__row"
+                      @tag="ol"
+                    >
+                      <:row as |item controls|>
+                        <form.Object
+                          class="discourse-boards-label-settings__fields"
+                          @name={{concat "labels." controls.index}}
+                          as |row|
+                        >
+                          {{#if controls.handle}}
+                            <controls.handle
+                              class="discourse-boards-label-settings__handle"
+                            />
+                          {{/if}}
+
+                          <row.Field
+                            class="discourse-boards-label-settings__color"
+                            @collectionIndex={{controls.index}}
+                            @name="color"
+                            @showTitle={{false}}
+                            @title={{i18n "boards.manage.labels_color"}}
+                            @type="color"
+                            @validate={{this.validateLabelColor}}
+                            @validation="required"
+                            as |field|
+                          >
+                            <DMenu
+                              aria-describedby={{field.describedBy}}
+                              class="discourse-boards-label-settings__color-button"
+                              style={{labelColorStyle item.color}}
+                              @ariaLabel={{colorButtonLabel item}}
+                              @identifier="boards-label-color"
+                              @modalForMobile={{true}}
+                            >
+                              <:content>
+                                <field.Control
+                                  aria-label={{i18n
+                                    "boards.manage.labels_color"
+                                  }}
+                                  @colors={{PRESET_COLUMN_COLORS}}
+                                  @usedColors={{otherColors
+                                    data.labels
+                                    controls.index
+                                  }}
+                                />
+                              </:content>
+                            </DMenu>
+                          </row.Field>
+
+                          <row.Field
+                            class="discourse-boards-label-settings__tag"
+                            @collectionIndex={{controls.index}}
+                            @name="tag_name"
+                            @showTitle={{false}}
+                            @title={{i18n "boards.manage.labels_tag"}}
+                            @type="custom"
+                            @validate={{this.validateUniqueLabelTag}}
+                            @validation="required"
+                            as |field|
+                          >
+                            <field.Control>
+                              <BoardsLabelTagChooser
+                                @excludedTagIds={{otherTagIds
+                                  data.labels
+                                  controls.index
+                                }}
+                                @onChange={{fn
+                                  this.onLabelTagChange
+                                  field
+                                  controls.index
+                                }}
+                                @options={{hash
+                                  allowAny=false
+                                  headerAriaLabel=(tagPickerLabel item.tag_name)
+                                  maximum=1
+                                }}
+                                @value={{selectedTags item}}
+                              />
+                            </field.Control>
+                          </row.Field>
+
+                          <row.Field
+                            class="discourse-boards-label-settings__text"
+                            @collectionIndex={{controls.index}}
+                            @name="text"
+                            @showTitle={{false}}
+                            @title={{i18n "boards.manage.labels_text"}}
+                            @type="input"
+                            as |field|
+                          >
+                            <field.Control
+                              aria-label={{i18n
+                                "boards.manage.labels_text_optional"
+                              }}
+                              maxlength={{MAX_LABEL_TEXT_LENGTH}}
+                              placeholder={{item.tag_name}}
+                            />
+                          </row.Field>
+
+                          {{#if controls.remove}}
+                            <controls.remove
+                              class="discourse-boards-label-settings__remove"
+                            />
+                          {{/if}}
+                        </form.Object>
+                      </:row>
+                    </DReorderableList>
+                  </div>
+                {{/if}}
+
+                {{#if (lt data.labels.length MAX_LABELS)}}
+                  <form.Button
+                    class="discourse-boards-label-settings__add"
+                    @action={{fn this.addLabel form data.labels}}
+                    @icon="plus"
+                    @label="boards.manage.labels_add"
+                  />
+                {{/if}}
+              </form.Section>
+            {{/if}}
 
             {{#if this.showAdvanced}}
               <form.Section

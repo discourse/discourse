@@ -25,7 +25,8 @@ module Boards
     end
 
     def build_tag_name_map(*boards)
-      all_tag_ids = boards.flat_map { |b| b.tag_ids + b.columns.filter_map(&:tag_id) }.uniq
+      all_tag_ids =
+        boards.flat_map { |b| b.tag_ids + b.columns.filter_map(&:tag_id) + b.label_tag_ids }.uniq
       return {} if all_tag_ids.empty?
       Tag.visible(guardian).where(id: all_tag_ids).pluck(:id, :name).to_h
     end
@@ -69,6 +70,7 @@ module Boards
       {
         acl: AccessControlList::MAX_ENTRIES,
         owner_user_ids: AccessControlList::MAX_OWNERS,
+        labels: Boards::Board::MAX_LABELS,
       }.each do |key, maximum|
         value = board_params[key]
         size = value.respond_to?(:keys) ? value.keys.size : Array.wrap(value).size
@@ -78,6 +80,8 @@ module Boards
                 )
         end
       end
+
+      board_params[:labels] = label_rows(board_params[:labels]) if board_params.key?(:labels)
 
       board_params.permit(
         :name,
@@ -102,7 +106,21 @@ module Boards
           move_to_assigned
           move_to_status
         ],
+        labels: %i[tag_id color text],
       )
+    end
+
+    def label_rows(labels)
+      if labels.is_a?(ActionController::Parameters) && labels.keys.any? &&
+           labels.keys.all?(/\A\d+\z/)
+        labels = labels.keys.sort_by(&:to_i).map { |key| labels[key] }
+      end
+
+      if !labels.is_a?(Array) || !labels.all?(ActionController::Parameters)
+        raise Discourse::InvalidParameters.new(:labels)
+      end
+
+      labels
     end
   end
 end
