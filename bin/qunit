@@ -420,7 +420,17 @@ class QunitRunner
         server_pid =
           Process.spawn(
             server_env,
-            File.join(rails_root, "bin", "pitchfork"),
+            "bundle",
+            "exec",
+            "puma",
+            "-e",
+            @rails_env || "test",
+            "-b",
+            "tcp://127.0.0.1:#{@rails_port}",
+            "-t",
+            "4:#{puma_max_threads}",
+            "--silent",
+            chdir: rails_root,
             pgroup: true,
             out: log_path,
             err: %i[child out],
@@ -489,7 +499,10 @@ class QunitRunner
     pid_path = File.join(rails_root, "tmp/pids", "test_server_#{server_port}.pid")
     env = {
       "RAILS_ENV" => @rails_env || "test",
+      "RACK_ENV" => @rails_env || "test",
+      "DISCOURSE_TEST_DB_POOL" => (puma_max_threads + 2).to_s,
       "SKIP_ENFORCE_HOSTNAME" => "1",
+      "DISCOURSE_SKIP_EAGER_LOAD" => "1",
       "UNICORN_PID_PATH" => pid_path,
       "UNICORN_PORT" => server_port.to_s,
       "UNICORN_SIDEKIQS" => "0",
@@ -510,7 +523,7 @@ class QunitRunner
       puts "[dry-run] skipping Rails server warm-up"
       return
     end
-    uri = URI("http://localhost:#{port}/srv/status")
+    uri = URI("http://127.0.0.1:#{port}/srv/status")
     puts "Warming up Rails server"
 
     deadline = Time.now + 60
@@ -522,7 +535,7 @@ class QunitRunner
            Net::HTTPBadResponse,
            EOFError
       if Time.now <= deadline
-        sleep 1
+        sleep 0.1
         retry
       end
 
@@ -548,6 +561,10 @@ class QunitRunner
       chdir: rails_root,
       exception: true,
     )
+  end
+
+  def puma_max_threads
+    present_string(@parallel).to_i.clamp(8, 16)
   end
 
   def build_theme_test_pages(query)

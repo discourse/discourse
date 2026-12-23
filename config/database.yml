@@ -41,7 +41,7 @@ test:
   adapter: postgresql
   database: <%= test_db %>
   min_messages: warning
-  pool: 2
+  pool: <%= ENV["DISCOURSE_TEST_DB_POOL"] || 2 %>
   reaping_frequency: 0
   checkout_timeout: <%= ENV["CHECKOUT_TIMEOUT"] || 5 %>
   host_names:
