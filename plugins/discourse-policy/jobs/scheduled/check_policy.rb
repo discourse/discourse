@@ -13,6 +13,7 @@ module Jobs
           JOIN topics t ON t.id = p.topic_id
          WHERE t.deleted_at IS NULL
            AND p.deleted_at IS NULL
+           AND NOT p.wiki
            AND t.archetype = 'regular'
            AND (
              (reminder = 'weekly' AND last_reminded_at < :weekly)
@@ -49,6 +50,8 @@ module Jobs
         end
 
         PostPolicy
+          .joins(:post)
+          .where(posts: { wiki: false })
           .where("next_renew_at < ?", Time.zone.now)
           .find_each do |policy|
             policy
@@ -74,7 +77,9 @@ module Jobs
         UPDATE policy_users pu
            SET expired_at = :now
           FROM post_policies pp
+          JOIN posts p ON p.id = pp.post_id
          WHERE pp.id = pu.post_policy_id
+           AND NOT p.wiki
            AND pp.renew_start IS NULL
            AND (pp.renew_days  IS NOT NULL OR pp.renew_interval IS NOT NULL)
            AND pu.accepted_at IS NOT NULL

@@ -13,8 +13,9 @@ RSpec.describe "AI bot conversation creation" do
     ).tap(&:ensure_user!)
   end
 
+  include_context "with AI bot enabled"
+
   before do
-    enable_current_plugin
     toggle_enabled_bots(bots: [llm_model])
     SiteSetting.ai_bot_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
     SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:staff]

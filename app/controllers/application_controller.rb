@@ -698,7 +698,7 @@ class ApplicationController < ActionController::Base
 
   def rate_limit_second_factor_by_account!(user)
     return if params[:second_factor_token].blank? || user.blank?
-    RateLimiter.new(nil, "second-factor-min-#{user.username}", 6, 1.minute).performed!
+    RateLimiter.new(user, "second-factor-min", 6, 1.minute, apply_limit_to_staff: true).performed!
   end
 
   # This method is intended to be a no-op.
@@ -804,23 +804,8 @@ class ApplicationController < ActionController::Base
     false
   end
 
-  def mini_profiler_flamegraph_request?
-    return false if !mini_profiler_enabled?
-
-    mini_profiler_matches_action?("flamegraph") ||
-      mini_profiler_matches_action?("async-flamegraph") ||
-      request.referer.to_s.match?(/pp=async-flamegraph/)
-  end
-
   def authorize_mini_profiler
     MINI_PROFILER_CLASS.authorize_request if mini_profiler_enabled?
-  end
-
-  def mini_profiler_matches_action?(action)
-    profile_parameter = Regexp.escape(MINI_PROFILER_CLASS.config.profile_parameter)
-
-    request.query_string.match?(/#{profile_parameter}=#{Regexp.escape(action)}/) ||
-      request.get_header("HTTP_X_RACK_MINI_PROFILER") == action
   end
 
   def check_xhr

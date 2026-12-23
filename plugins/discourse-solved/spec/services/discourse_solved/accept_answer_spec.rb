@@ -222,7 +222,7 @@ RSpec.describe DiscourseSolved::AcceptAnswer do
       context "when notify_on_staff_accept_solved is enabled" do
         before do
           category.notify_on_staff_accept_solved = true
-          category.save_custom_fields
+          category.save!
         end
 
         context "when a staff member accepts on behalf of the topic owner" do
@@ -268,7 +268,7 @@ RSpec.describe DiscourseSolved::AcceptAnswer do
       context "when notify_on_staff_accept_solved is disabled" do
         before do
           category.notify_on_staff_accept_solved = false
-          category.save_custom_fields
+          category.save!
         end
 
         it "does not notify the topic owner" do

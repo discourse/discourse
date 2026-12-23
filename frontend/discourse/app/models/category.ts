@@ -91,8 +91,8 @@ export type CategoryEditableLocalization = Omit<CategoryLocalization, "id"> & {
   category_id?: number;
 };
 
-/** Metadata published by a category type, including type-specific additions. */
-export interface CategoryTypeMetadata {
+/** Describes a category type, including type-specific additions. */
+export interface CategoryTypeSummary {
   id: string;
   name: string;
   title: string;
@@ -101,8 +101,12 @@ export interface CategoryTypeMetadata {
   description?: string;
   icon?: string | null;
   svg_icon?: string | null;
-  configuration_schema: Record<string, Record<string, unknown>[]>;
   [key: string]: unknown;
+}
+
+/** A category type with the schema for its create and edit forms. */
+export interface CategoryTypeMetadata extends CategoryTypeSummary {
+  configuration_schema: Record<string, Record<string, unknown>[]>;
 }
 
 type CategorySearchOptions = {

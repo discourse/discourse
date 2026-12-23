@@ -8,7 +8,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
 
   before do
     SiteSetting.solved_enabled = true
-    support_category.custom_fields[DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD] = "true"
+    support_category.enable_accepted_answers = true
     support_category.save!
   end
 
@@ -44,9 +44,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
     it "accepts multiple categories in a comma-separated string" do
       sign_in(admin)
       other_support_category = Fabricate(:category)
-      other_support_category.custom_fields[
-        DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD
-      ] = "true"
+      other_support_category.enable_accepted_answers = true
       other_support_category.save!
 
       get "/admin/plugins/solved/dashboard-support.json",

@@ -96,15 +96,19 @@ module Email
       # Ideally we would parse general markdown into plain text, but that is almost an intractable problem.
       url_prefix = Discourse.base_url
       @message.parts[0].body =
-        @message.parts[0].body.to_s.gsub(
-          %r{<a class="attachment" href="(/uploads/default/[^"]+)">([^<]*)</a>},
-          '[\2|attachment](' + url_prefix + '\1)',
-        )
+        @message.parts[0]
+          .body
+          .to_s
+          .gsub(%r{<a class="attachment" href="(/uploads/default/[^"]+)">([^<]*)</a>}) do
+            "[#{Regexp.last_match(2)}|attachment](#{url_prefix}#{Regexp.last_match(1)})"
+          end
       @message.parts[0].body =
-        @message.parts[0].body.to_s.gsub(
-          %r{<img src="(/uploads/default/[^"]+)"([^>]*)>},
-          "![](" + url_prefix + '\1)',
-        )
+        @message.parts[0]
+          .body
+          .to_s
+          .gsub(%r{<img src="(/uploads/default/[^"]+)"([^>]*)>}) do
+            "![](#{url_prefix}#{Regexp.last_match(1)})"
+          end
 
       @message.text_part.content_type = "text/plain; charset=UTF-8"
       user_id = @user&.id
@@ -202,7 +206,7 @@ module Email
       email_log.topic_id = topic_id if topic_id.present?
 
       if reply_key.present?
-        @message.header["Reply-To"] = header_value("Reply-To").gsub!("%{reply_key}", reply_key)
+        @message.header["Reply-To"] = header_value("Reply-To").gsub!("%{reply_key}") { reply_key }
         @message.header[Email::MessageBuilder::ALLOW_REPLY_BY_EMAIL_HEADER] = nil
       end
 
@@ -243,7 +247,7 @@ module Email
           if value&.include?("%{reply_key}")
             # Delete old header first or else the same header will be added twice
             @message.header[key] = nil
-            @message.header[key] = value.gsub!("%{reply_key}", reply_key) if reply_key.present?
+            @message.header[key] = value.gsub!("%{reply_key}") { reply_key } if reply_key.present?
           end
         end
 
@@ -577,7 +581,7 @@ module Email
     end
 
     def self.bounce_address(bounce_key)
-      SiteSetting.reply_by_email_address.sub("%{reply_key}", "verp-#{bounce_key}")
+      SiteSetting.reply_by_email_address.sub("%{reply_key}") { "verp-#{bounce_key}" }
     end
 
     ##
