@@ -369,6 +369,17 @@ indexes. It does not validate global boot metadata, external plugin
 revisions or browser coverage. `reused_seconds` sums recorded group times
 across workers and cannot predict wall-clock savings.
 
+### Cached plugin registries
+
+A warm registry can return a cached result without running the integrations
+that populated it. To record that dependency, put `# test-impact: registry lookup`
+directly above the Ruby lookup method. The plugin scan records its path and
+definition line. When a backend change reaches the plugin directly or through
+the plugin dependency graph, shadow selection includes tests that called
+the lookup, even across plugins.
+This leaves application caches intact. Older maps need a new plugin scan to
+pick up these markers.
+
 ### Comparing replacement and conservative merging
 
 The report keeps two comparisons against the same full recording. `drift`

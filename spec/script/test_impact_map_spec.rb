@@ -282,6 +282,77 @@ RSpec.describe TestImpact::Map do
     end
   end
 
+  describe "cached plugin registries" do
+    let(:recording) do
+      Dir.mktmpdir do |dir|
+        registry = "plugins/one/lib/registry.rb"
+        FileUtils.mkdir_p(File.join(dir, File.dirname(registry)))
+        FileUtils.mkdir_p(File.join(dir, "plugins/provider"))
+        File.write(File.join(dir, "plugins/provider/plugin.rb"), "module Provider\nend")
+        File.write(
+          File.join(dir, "plugins/one/plugin.rb"),
+          "module One\nend\nProvider::Tools.register",
+        )
+        File.write(File.join(dir, registry), <<~RUBY)
+          # test-impact: registry lookup
+          def entries
+            @entries ||= discover
+          end
+
+          def other
+          end
+        RUBY
+        path = File.join(dir, "tests.gz")
+        Zlib::GzipWriter.open(path) do |gz|
+          gz.puts(JSON.generate(TestImpact::PluginDependencies.scan(dir)))
+          gz.puts(
+            JSON.generate(spec: "plugins/two/spec/warm_spec.rb", files: { registry => [[2, 4]] }),
+          )
+          gz.puts(JSON.generate(spec: "spec/other_spec.rb", files: { registry => [[6, 7]] }))
+          gz.puts(
+            JSON.generate(
+              spec: "spec/cold_spec.rb",
+              files: {
+                "plugins/one/lib/build.rb" => [[1, 3]],
+              },
+            ),
+          )
+        end
+        described_class.build([path])
+      end
+    end
+
+    it "adds warm callers alongside direct coverage only when enabled" do
+      changes = TestImpact::Diff.parse(diff("plugins/one/lib/build.rb", "@@ -2 +2 @@"))
+      expect(recording.select(changes).specs).to contain_exactly("spec/cold_spec.rb")
+      expect(recording.select(changes, include_registry_lookups: true).specs).to contain_exactly(
+        "spec/cold_spec.rb",
+        "plugins/two/spec/warm_spec.rb",
+      )
+    end
+
+    it "includes warm callers when an upstream provider changes" do
+      changes = [TestImpact::Diff::Change.new(new_path: "plugins/provider/lib/tool.rb")]
+      expect(recording.select(changes).specs).not_to include("plugins/two/spec/warm_spec.rb")
+      expect(recording.select(changes, include_registry_lookups: true).specs).to include(
+        "plugins/two/spec/warm_spec.rb",
+      )
+    end
+
+    it "ignores browser, test and unrelated plugin changes" do
+      changes =
+        %w[
+          plugins/one/assets/panel.js
+          plugins/one/assets/item.scss
+          plugins/one/spec/item_spec.rb
+          plugins/two/lib/build.rb
+        ].map { |path| TestImpact::Diff::Change.new(new_path: path) }
+      expect(recording.select(changes, include_registry_lookups: true).specs).not_to include(
+        "plugins/two/spec/warm_spec.rb",
+      )
+    end
+  end
+
   describe "browser and plugin dependencies" do
     let(:map) do
       Dir.mktmpdir("test-impact") do |dir|

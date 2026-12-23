@@ -74,11 +74,13 @@ module DiscourseAi
           false
         end
 
+        # test-impact: registry lookup
         def system_agents
           sync_external_registry!
           @system_agents ||= builtin_system_agents
         end
 
+        # test-impact: registry lookup
         def system_agents_by_id
           @system_agents_by_id ||= system_agents.invert
         end
@@ -91,11 +93,13 @@ module DiscourseAi
           "DiscourseAi::Agents::Tools::#{normalized_name}".safe_constantize
         end
 
+        # test-impact: registry lookup
         def external_tool_by_name(name)
           sync_external_registry!
           @external_tools_by_name[name]
         end
 
+        # test-impact: registry lookup
         def external_tools
           sync_external_registry!
           @external_tools_by_name.values

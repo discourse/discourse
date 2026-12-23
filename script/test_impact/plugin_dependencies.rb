@@ -19,6 +19,7 @@ module TestImpact
       end
 
       consumers = Hash.new { |hash, name| hash[name] = Set.new }
+      lookups = Hash.new { |hash, name| hash[name] = Set.new }
       backend = Hash.new { |hash, name| hash[name] = Set.new }
       browser = Hash.new { |hash, name| hash[name] = Set.new }
       plugins.each do |path|
@@ -29,6 +30,11 @@ module TestImpact
         Dir.glob(pattern, base: root) do |file|
           next if file.include?("/vendor/") || file.include?("/node_modules/")
           source = File.read(File.join(root, file))
+          if file.end_with?(".rb") && source.include?("# test-impact: registry lookup")
+            source.scan(/^[ \t]*# test-impact: registry lookup\n[ \t]*def /) do
+              lookups[name] << [file, Regexp.last_match.pre_match.count("\n") + 2]
+            end
+          end
           references = Set.new
           source.scan(REFERENCE) do |plugin, namespace, setting|
             provider = plugin || providers[namespace || setting]
@@ -53,6 +59,7 @@ module TestImpact
       end
       {
         "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
+        "registry_lookups" => lookups.transform_values { |methods| methods.to_a.sort },
         "backend_references" => backend.transform_values { |files| files.to_a.sort },
         "browser_references" => browser.transform_values { |files| files.to_a.sort },
       }

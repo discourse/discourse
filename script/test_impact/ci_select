@@ -53,6 +53,7 @@ def select_jobs(options)
       scope_system: shadow,
       scope_backend: shadow,
       scope_stylesheets: shadow,
+      include_registry_lookups: shadow,
     )
   names = options[:empty_jobs] ? TestImpact::Job::PRECHECK : [options.fetch(:job)]
   names.to_h do |name|
