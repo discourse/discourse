@@ -119,16 +119,15 @@ class DiscourseConnect < DiscourseConnectBase
 
   def lookup_or_create_user_unsafe(ip_address, context:)
     sso_record = SingleSignOnRecord.find_by(external_id: external_id)
-    existing_user = sso_record&.user || find_user_by_email
-
-    return existing_user if context == :login && existing_user&.suspended?
 
     if sso_record && (user = sso_record.user)
       sso_record.last_payload = unsigned_payload
     else
-      user = match_email_or_create_user(ip_address)
+      user = match_email_or_create_user(ip_address, context:)
       sso_record = user.single_sign_on_record
     end
+
+    return user if refused_login?(user, context:)
 
     user.skip_username_watched_words_validation = true
 
@@ -249,15 +248,15 @@ class DiscourseConnect < DiscourseConnectBase
     end
   end
 
-  def find_user_by_email
-    User.find_by_email(email) if !require_activation
+  def refused_login?(user, context:)
+    context == :login && user.suspended?
   end
 
-  def match_email_or_create_user(ip_address)
+  def match_email_or_create_user(ip_address, context:)
     # Use a mutex here to counter SSO requests that are sent at the same time with
     # the same email payload
     DistributedMutex.synchronize("discourse_single_sign_on_#{email}") do
-      user = find_user_by_email
+      user = User.find_by_email(email) if !require_activation
 
       if !user
         raise Discourse::SiteArchived if SiteSetting.site_archived
@@ -303,7 +302,7 @@ class DiscourseConnect < DiscourseConnectBase
         end
       end
 
-      if user
+      if !refused_login?(user, context:)
         if sso_record = user.single_sign_on_record
           sso_record.last_payload = unsigned_payload
           sso_record.external_id = external_id
