@@ -53,7 +53,7 @@ RSpec.describe DiscourseDataExplorer::AgentTools do
     expect(tool(get_query, admin, { id: query.id }).invoke).to include(sql: query.sql)
     expect(tool(get_query, member, { id: query.id }).invoke[:status]).to eq("error")
 
-    # query results are admin data, so other readers of a public topic must not see them
+    # query results are only for readers the query allows, not everyone in a public topic
     public_topic =
       DiscourseAi::Agents::BotContext.new(user: admin, topic: Fabricate(:topic), messages: [])
     expect([get_query, run_query].map { it.available_for_context?(public_topic) }).to eq(

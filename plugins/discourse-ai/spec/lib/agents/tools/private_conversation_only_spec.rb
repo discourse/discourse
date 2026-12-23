@@ -49,6 +49,28 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
     )
   end
 
+  it "looks up the audience once while choosing tools, and again when a tool runs" do
+    tools = [
+      DiscourseAi::Agents::Tools::ListReports,
+      DiscourseAi::Agents::Tools::ListThemes,
+      DiscourseAi::Agents::Tools::ListWebhooks,
+    ]
+    one_tool_context = private_conversation_context(admin)
+    context = private_conversation_context(admin)
+
+    one_tool = track_sql_queries { tools.first.available_for_context?(one_tool_context) }
+    visible = nil
+    all_tools = track_sql_queries { visible = tools.map { it.available_for_context?(context) } }
+    expect(visible).to eq([true, true, true])
+    expect(all_tools.size).to eq(one_tool.size)
+
+    TopicAllowedUser.create!(topic_id: context.topic_id, user: Fabricate(:user))
+    expect(list_reports(context).invoke).to eq(
+      status: "error",
+      error: I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"),
+    )
+  end
+
   it "hides every shared tool that is not a forum read from an admin in a public topic" do
     public_context =
       DiscourseAi::Agents::BotContext.new(
