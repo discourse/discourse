@@ -28,23 +28,15 @@ class PostAnalyzer
   end
 
   def self.embedded_media_keys(fragment)
-    containers =
-      embedded_media(fragment).map do |node|
-        node = node.parent if node.parent&.name == "picture"
-        node.ancestors.find { |parent| parent.name == "a" && parent.classes.include?("onebox") } ||
-          node
-      end
+    doc = fragment.dup
+    COSMETIC_MEDIA_ATTRIBUTES.each { |name| doc.css("[#{name}]").remove_attr(name) }
 
-    keys =
-      containers.uniq.to_h do |container|
-        key_node = container.dup
-        key_node
-          .xpath("descendant-or-self::*")
-          .each do |element|
-            COSMETIC_MEDIA_ATTRIBUTES.each { |attribute| element.remove_attribute(attribute) }
-          end
-        [container, key_node.to_html]
+    containers =
+      embedded_media(doc).map do |node|
+        node = node.parent if node.parent&.name == "picture"
+        node.at_xpath("ancestor::a[contains(concat(' ', @class, ' '), ' onebox ')][1]") || node
       end
+    keys = containers.uniq.to_h { |container| [container, container.to_html] }
 
     containers.map { |container| keys[container] }
   end
