@@ -222,6 +222,9 @@ module DiscourseAi
               ),
           )
 
+        context.shared_conversation =
+          !DiscourseAi::Agents::McpAppSetup.private_conversation?(context)
+
         @prompt = @bot.agent.craft_prompt(context, llm: context_llm)
         # This endpoint supports caller-owned tool execution. We replace agent tools so every
         # emitted tool call can be completed through the resume protocol.
