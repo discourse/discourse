@@ -209,6 +209,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       pmSchemaList: ProsemirrorSchemaList,
       pmCommands: ProsemirrorCommands,
       getContext: () => ({
+        currentUser: this.currentUser,
         placeholder: this.args.placeholder,
         topicId: this.args.topicId,
         categoryId: this.args.categoryId,
