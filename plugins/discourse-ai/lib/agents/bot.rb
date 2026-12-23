@@ -184,7 +184,7 @@ module DiscourseAi
         ongoing_chain = true
         raw_context = []
 
-        user = context.user
+        user = context.requester
 
         llm_kwargs = llm_args.dup
         llm_kwargs[:user] = user
@@ -658,7 +658,7 @@ module DiscourseAi
               llm_model_id: @model&.id,
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
-              visibility_user_id: context.guardian&.user&.id || context.user&.id,
+              visibility_user_id: context.visibility_guardian&.user&.id || context.requester&.id,
               whisper: !!context.whisper_reply,
             },
           )

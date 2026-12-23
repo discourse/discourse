@@ -26,15 +26,7 @@ module DiscourseAi
           guardian = context.guardian || context.user.guardian
           return if guardian.user&.id != context.user.id || !guardian.can_create_category?
 
-          member_ids = FindCategory.conversation_member_ids(context)
-          return unless member_ids&.size == 2 && member_ids.include?(context.user.id)
-
-          other_id = member_ids.find { |id| id != context.user.id }
-          if other_id == Discourse::SYSTEM_USER_ID ||
-               AiAgent.with_llm_replies.with_user.exists?(user_id: other_id) ||
-               LlmModel.with_user.exists?(user_id: other_id)
-            guardian
-          end
+          guardian if McpAppSetup.private_conversation?(context)
         end
 
         def invoke
