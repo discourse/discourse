@@ -946,10 +946,14 @@ module DiscourseAi
         persist_failure_evidence(reply_post, context&.partial_raw_context, previous_custom_prompts)
         nil
       rescue => e
+        error_message =
+          if e.is_a?(LlmQuotaUsage::QuotaExceededError)
+            I18n.t("discourse_ai.ai_bot.reply_error", details: e.message)
+          else
+            I18n.t("discourse_ai.ai_bot.unexpected_reply_error")
+          end
         if !reply_post && context&.partial_raw_context.present?
-          details = e.message.to_s
-          failure_reply =
-            "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{I18n.t("discourse_ai.ai_bot.reply_error", details: details)}"
+          failure_reply = "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{error_message}"
           reply_post =
             PostCreator.create!(
               bot.bot_user,
@@ -963,9 +967,7 @@ module DiscourseAi
         end
         if reply_post
           reply = original_reply_raw if existing_reply_post && reply.blank?
-          details = e.message.to_s
-          reply =
-            "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{I18n.t("discourse_ai.ai_bot.reply_error", details: details)}"
+          reply = "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{error_message}"
           reply_post.revise(
             bot.bot_user,
             { raw: reply },

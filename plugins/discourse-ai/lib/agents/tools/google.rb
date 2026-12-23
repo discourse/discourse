@@ -49,14 +49,11 @@ module DiscourseAi
           query = "#{options[:base_query]} #{query}" if options[:base_query].present?
 
           escaped_query = CGI.escape(query)
-          uri =
-            URI(
-              "#{SiteSetting.ai_google_custom_search_url}?key=#{api_key}&cx=#{cx}&q=#{escaped_query}&num=10",
-            )
+          uri = URI("#{SiteSetting.ai_google_custom_search_url}?cx=#{cx}&q=#{escaped_query}&num=10")
 
           return ERROR_MESSAGE if !FinalDestination.new(uri.to_s).validate_uri
 
-          body = FinalDestination::HTTP.get_response(uri).body
+          body = FinalDestination::HTTP.get_response(uri, { "X-Goog-Api-Key" => api_key }).body
 
           parse_search_json(body, escaped_query)
         rescue URI::Error,

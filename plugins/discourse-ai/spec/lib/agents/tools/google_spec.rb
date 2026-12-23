@@ -15,14 +15,19 @@ RSpec.describe DiscourseAi::Agents::Tools::Google do
   end
 
   describe "#process" do
-    it "uses the configured endpoint" do
+    it "sends the API key in a header to the configured endpoint" do
       SiteSetting.ai_google_custom_search_url = "https://search.example.com/customsearch/v1"
       json_text = { searchInformation: { totalResults: "0" } }.to_json
 
       stub_request(
         :get,
-        "https://search.example.com/customsearch/v1?cx=cx&key=abc&num=10&q=some%20search%20term",
-      ).to_return(status: 200, body: json_text, headers: {})
+        "https://search.example.com/customsearch/v1?cx=cx&num=10&q=some%20search%20term",
+      ).with(headers: { "X-Goog-Api-Key" => "abc" }).to_return(
+        status: 200,
+        body: json_text,
+        headers: {
+        },
+      )
 
       search.invoke(&progress_blk)
 
@@ -110,7 +115,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Google do
       stub =
         stub_request(
           :get,
-          "https://www.googleapis.com/customsearch/v1?cx=cx&key=abc&num=10&q=site:discourse.org%20some%20search%20term",
+          "https://www.googleapis.com/customsearch/v1?cx=cx&num=10&q=site:discourse.org%20some%20search%20term",
         ).to_return(status: 200, body: json_text, headers: {})
 
       search.invoke(&progress_blk)
@@ -144,7 +149,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Google do
 
       stub_request(
         :get,
-        "https://www.googleapis.com/customsearch/v1?cx=cx&key=abc&num=10&q=some%20search%20term",
+        "https://www.googleapis.com/customsearch/v1?cx=cx&num=10&q=some%20search%20term",
       ).to_return(status: 200, body: json_text, headers: {})
 
       info = search.invoke(&progress_blk).to_json
