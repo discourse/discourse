@@ -21,6 +21,10 @@ const EXPLORE_LIMIT = 3;
 
 const homeKey = (name) => `admin.new_navigation.home.${name}`;
 
+const WHATS_NEW_TAB = "what-s-new";
+
+const updatesUrl = (tabId) => `/admin/features/updates/${tabId}`;
+
 // A card for one of Updates' tabs (What's new, Upcoming changes), if this
 // staff member can open it.
 function updatesCard(user, tabId, key, icon) {
@@ -29,7 +33,7 @@ function updatesCard(user, tabId, key, icon) {
     return;
   }
   return {
-    url: `/admin/features/updates/${tabId}`,
+    url: updatesUrl(tabId),
     title: i18n(homeKey(`${key}.title`)),
     description: i18n(homeKey(`${key}.description`)),
     icon,
@@ -65,6 +69,9 @@ export default class AdminHome extends Component {
       user: this.currentUser,
       visits: this.adminFeaturesHistory.visits,
       favorites: this.adminFeaturesFavorites,
+      linked: this.standingPages
+        .filter((page) => !page.external)
+        .map((page) => page.url),
       router: this.router,
     });
   }
@@ -77,20 +84,12 @@ export default class AdminHome extends Component {
     }).slice(0, EXPLORE_LIMIT);
   }
 
-  // Always last in Explore.
-  get standingCards() {
-    const whatsNew = updatesCard(
-      this.currentUser,
-      "what-s-new",
-      "whats_new",
-      "gift"
-    );
-    if (whatsNew && this.updateStatus) {
-      whatsNew.meta = this.updateStatus.message;
-    }
+  // Always last in Explore, so never in Recent.
+  @cached
+  get standingPages() {
     const hostedSupport = findAdminIaFeature("support", this.currentUser);
     return [
-      whatsNew,
+      updatesCard(this.currentUser, WHATS_NEW_TAB, "whats_new", "gift"),
       updatesCard(
         this.currentUser,
         "upcoming-changes",
@@ -108,6 +107,14 @@ export default class AdminHome extends Component {
         icon: "circle-question",
       },
     ].filter(Boolean);
+  }
+
+  // Apart from the pages, so Recent stays put when the version loads.
+  get standingCards() {
+    const meta = this.updateStatus?.message;
+    return this.standingPages.map((page) =>
+      meta && page.url === updatesUrl(WHATS_NEW_TAB) ? { ...page, meta } : page
+    );
   }
 
   get updateStatus() {

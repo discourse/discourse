@@ -115,7 +115,7 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasAttribute("href", "/admin/history");
   });
 
-  test("Recent has no pages of cards and none the sidebar links to", async function (assert) {
+  test("Recent has no pages of cards and none the sidebar or Explore always links to", async function (assert) {
     const at = new Date().toISOString();
     pretender.get("/admin/features/favorites.json", () =>
       response({
@@ -140,6 +140,10 @@ module("Integration | Component | AdminHome", function (hooks) {
           "/admin/features/badges/badges",
           "/admin/all-settings?filter=title",
           "/admin/all-settings?filter=logo",
+          "/admin/features/updates/what-s-new",
+          "/admin/whats-new",
+          "/admin/features/updates/upcoming-changes",
+          "/admin/config/upcoming-changes?filter=chat",
         ].map((url) => ({ url, title: url, icon: "gear", at })),
       })
     );

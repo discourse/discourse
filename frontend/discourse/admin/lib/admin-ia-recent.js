@@ -20,14 +20,16 @@ function tabKey(url, router) {
 
 /**
  * The pages in Home's Recent: the ones used most lately that take some
- * finding, so none the sidebar links to (a favorite) and no pages of cards.
+ * finding, so none that the sidebar (a favorite) or Home links to and no pages
+ * of cards.
  *
- * @param {{ user: Object, visits: Array<Object>, favorites: Object, router: Object }} options
- *   `favorites` is the admin-features-favorites service
+ * @param {{ user: Object, visits: Array<Object>, favorites: Object, linked: Array<string>, router: Object }} options
+ *   `favorites` is the admin-features-favorites service, `linked` the admin
+ *   URLs Home always has a card for
  * @returns {Array<Object>} pages for AdminFeatureTile
  */
-export function recentOnHome({ user, visits, favorites, router }) {
-  const links = newNavigationSections({
+export function recentOnHome({ user, visits, favorites, linked, router }) {
+  const sidebar = newNavigationSections({
     router,
     moderator: !user.admin,
     favorites,
@@ -35,6 +37,7 @@ export function recentOnHome({ user, visits, favorites, router }) {
     .flatMap((section) => section.links)
     .map((link) => link.href)
     .filter(Boolean);
+  const links = [...sidebar, ...linked];
   const urls = new Set(links);
   // A filtered view in Favorites stands for itself only.
   const whole = links.filter((url) => !url.includes("?"));
