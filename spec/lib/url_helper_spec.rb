@@ -167,7 +167,7 @@ RSpec.describe UrlHelper do
       long_url = "https://#{"a" * 2_000}.com"
       expect do UrlHelper.normalized_encode(long_url) end.to raise_error(
         ArgumentError,
-        "URL is too long (#{long_url.length} characters): #{long_url.truncate(UrlHelper::MAX_URL_LENGTH)}",
+        "URL is too long (#{long_url.length} characters)",
       )
     end
 

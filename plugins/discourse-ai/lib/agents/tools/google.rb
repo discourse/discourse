@@ -42,17 +42,21 @@ module DiscourseAi
           query = "#{options[:base_query]} #{query}" if options[:base_query].present?
 
           escaped_query = CGI.escape(query)
+<<<<<<< refs/backport/target
           uri =
             URI(
               "https://www.googleapis.com/customsearch/v1?key=#{api_key}&cx=#{cx}&q=#{escaped_query}&num=10",
             )
+=======
+          uri = URI("#{SiteSetting.ai_google_custom_search_url}?cx=#{cx}&q=#{escaped_query}&num=10")
+>>>>>>> refs/backport/source
 
           body = Net::HTTP.get(uri)
 
 <<<<<<< refs/backport/target
           parse_search_json(body, escaped_query, llm)
 =======
-          body = FinalDestination::HTTP.get_response(uri).body
+          body = FinalDestination::HTTP.get_response(uri, { "X-Goog-Api-Key" => api_key }).body
 
           parse_search_json(body, escaped_query)
         rescue URI::Error,
