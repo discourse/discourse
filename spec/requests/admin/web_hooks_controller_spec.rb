@@ -134,6 +134,32 @@ RSpec.describe Admin::WebHooksController do
 
         expect(response_body["errors"]).to be_present
       end
+
+      it "does not create a webhook to an internal IP named as the site S3 CDN URL" do
+        SiteSetting.enable_s3_uploads = true
+        SiteSetting.s3_cdn_url = "http://127.0.0.1"
+        FinalDestination::SSRFDetector.stubs(:lookup_ips).returns(["127.0.0.1"])
+
+        post "/admin/api/web_hooks.json",
+             params: {
+               web_hook: {
+                 payload_url: "http://127.0.0.1:8080",
+                 content_type: 1,
+                 secret: "a_secret_for_webhooks",
+                 wildcard_web_hook: false,
+                 active: true,
+                 verify_certificate: true,
+                 web_hook_event_type_ids: [WebHookEventType::TYPES[:topic_created]],
+                 group_ids: [],
+                 category_ids: [],
+               },
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("webhooks.payload_url.blocked_or_internal"),
+        )
+      end
     end
 
     shared_examples "webhook creation not allowed" do
