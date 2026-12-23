@@ -28,7 +28,7 @@ describe DiscourseAi::Agents::Tools::ReadSource do
   end
 
   before do
-    Rails.stubs(:root).returns(@root)
+    DiscourseMcp::Tools::SourceSupport.stubs(:root).returns(@root)
     Discourse.stubs(:git_version).returns(@revision)
   end
 
