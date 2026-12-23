@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import cappedCount from "discourse/lib/capped-count";
+import cappedCount, { cappedCountText } from "discourse/lib/capped-count";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
@@ -124,9 +124,9 @@ export default class Notifications extends Component {
           }}
           class="badge-notification unread-notifications"
           href="#"
-          title={{i18n
+          title={{cappedCountText
             "notifications.tooltip.regular"
-            (hash count=this.currentUser.all_unread_notifications_count)
+            this.currentUser.all_unread_notifications_count
           }}
         >
           {{cappedCount this.currentUser.all_unread_notifications_count}}
