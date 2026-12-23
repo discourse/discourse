@@ -15,7 +15,7 @@ module DiscourseAi
         module ClassMethods
           def available_for_context?(context)
             # the role check is cheaper, and the audience lookup runs several queries
-            super && McpAppSetup.private_conversation?(context)
+            super && !!context&.private_conversation_for_tools?
           end
         end
 
