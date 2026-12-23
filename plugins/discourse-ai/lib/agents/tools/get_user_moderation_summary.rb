@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetUserModerationSummary < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_user_moderation_summary"
 
         def self.signature

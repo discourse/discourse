@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListReports < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_reports"
 
         def self.signature

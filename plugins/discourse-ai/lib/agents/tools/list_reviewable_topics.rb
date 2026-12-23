@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListReviewableTopics < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_reviewable_topics"
 
         def self.signature
