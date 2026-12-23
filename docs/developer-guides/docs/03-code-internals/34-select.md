@@ -936,7 +936,8 @@ modal.
 
 ## Testing
 
-Tests drive a select through its helpers, not through its markup.
+Tests drive a select through its helpers, not through its markup. QUnit tests and system specs
+use the same names, so a test reads the same in both.
 
 In QUnit, import the driver, `dSelect`, from `discourse/tests/helpers/ui-kit/select/d-select-helper`.
 The checks, `assert.dSelect()`, need no import. Pass the driver to the checks, so the target is
@@ -948,73 +949,78 @@ await select.selectByName("Bug");
 assert.dSelect(select).hasValue("bug");
 ```
 
+In system specs, build the page object with `PageObjects::Components::UiKit::DSelect.at(selector)`
+or `.by_identifier(identifier)`.
+
 A target can be a selector, an element or an identifier, and both helpers work on a
 `DSelectList` too. A target that matches more than one select fails, so narrow it to the one the
-test means. `byIdentifier` accepts a `within` scope for that:
-`dSelect.byIdentifier("my-select", { within: ".my-form" })`.
+test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
+`dSelect.byIdentifier("my-select", { within: ".my-form" })`, `by_identifier("my-select", within: ".my-form")`.
 
-| Task                                | Driver                                                                                                                                                                                               |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                                                                                                                                            |
-| Type in or paste into the search    | `search(text)`, `paste(text)`                                                                                                                                                                        |
-| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                                                                                                                  |
-| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                                                                                                                                 |
-| Remove a held value                 | `remove(value)`, `removeByName(name)`                                                                                                                                                                |
-| Press keys in the select            | `press(key)`                                                                                                                                                                                         |
-| Read the held value and name        | `value()`, `name()`                                                                                                                                                                                  |
-| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                                                                                                                       |
-| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                                                                                                                              |
-| Read a message                      | `message(kind)`                                                                                                                                                                                      |
-| Read the group headers              | `groupHeaders()`                                                                                                                                                                                     |
-| Wait for a load or an update        | `waitForMessage(kind)`, `waitForLoadingList()`, `waitForPendingUpdate()`                                                                                                                             |
-| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `labelElement()`, `optionElement(value)`, `optionElements()`, `createOptionElement()`, `optionDescriptionElement(value)`, `chipElement(value)` |
-| Reach a part of the open list       | `panelElement()`, `listHeaderElement()`, `footerElement()`                                                                                                                                           |
-| Reach an icon for a raw check       | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                                                                                                                        |
+| Task                                  | QUnit driver                                                                                                                                                                                         | System spec                                                                                                                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open, close, clear, focus             | `open()`, `close()`, `clear()`, `focus()`                                                                                                                                                            | `open`, `close`, `clear`, `focus`                                                                                                                                                               |
+| Type in or paste into the search      | `search(text)`, `paste(text)`                                                                                                                                                                        | `search(text)`, `paste(text)`                                                                                                                                                                   |
+| Pick by value, label, text or place   | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                                                                                                                  | `select(value)`, `select_by_name(name)`, `select_by_text(text)`, `select_by_index(index)`                                                                                                       |
+| Pick the none or create row           | `selectNone()`, `selectCreate(text)`                                                                                                                                                                 | `select_none`, `select_create(text)`                                                                                                                                                            |
+| Remove a held value                   | `remove(value)`, `removeByName(name)`                                                                                                                                                                | `remove(value)`, `remove_by_name(name)`                                                                                                                                                         |
+| Press keys in the select              | `press(key)`                                                                                                                                                                                         | `press(*keys)`                                                                                                                                                                                  |
+| Read the held value and name          | `value()`, `name()`                                                                                                                                                                                  | `value`, `name`                                                                                                                                                                                 |
+| Read the typed text and shown text    | `query()`, `placeholder()`, `accessibleName()`                                                                                                                                                       | `query`, `placeholder`, `accessible_name`                                                                                                                                                       |
+| Read the listed rows and the chips    | `options()`, `option(value)`, `chips()`                                                                                                                                                              | `options`, `option(value)`, `chips`                                                                                                                                                             |
+| Read a message                        | `message(kind)`                                                                                                                                                                                      | `message(kind)`                                                                                                                                                                                 |
+| Read the group headers                | `groupHeaders()`                                                                                                                                                                                     | `group_headers`                                                                                                                                                                                 |
+| Wait for a load, an update or a close | `waitForMessage(kind)`, `waitForLoadingList()`, `waitForPendingUpdate()`, `waitForClose()`                                                                                                           | the checks wait                                                                                                                                                                                 |
+| Reach an element for a raw check      | `root()`, `combobox()`, `searchField()`, `listbox()`, `labelElement()`, `optionElement(value)`, `optionElements()`, `createOptionElement()`, `optionDescriptionElement(value)`, `chipElement(value)` | `root`, `combobox`, `search_field`, `listbox`, `label_element`, `option_element(value)`, `option_elements`, `create_option_element`, `option_description_element(value)`, `chip_element(value)` |
+| Reach a part of the open list         | `panelElement()`, `listHeaderElement()`, `footerElement()`                                                                                                                                           | `panel_element`, `list_header_element`, `footer_element`                                                                                                                                        |
+| Reach an icon for a raw check         | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                                                                                                                        | `caret_element`, `icon_element`, `option_icon_element(value)`                                                                                                                                   |
 
-| Check                        | `assert.dSelect()`                                                                                                                      |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The held selection           | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                                     |
-| Shown text                   | `hasPlaceholder`, `hasAccessibleName`                                                                                                   |
-| Open, closed, disabled       | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         |
-| Single or multiple           | `isSingle`, `isMultiple`                                                                                                                |
-| The trigger                  | `hasCaret(icon)`, `hasNoCaret`, `hasIcon(icon)`, `hasNoIcon`, `hasCaption(text)`, `hasNoCaption`                                        |
-| The clear button             | `hasClear`, `hasNoClear`                                                                                                                |
-| The held chips               | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` |
-| The hidden chip count        | `hasMoreChips(text)`, `hasNoMoreChips`                                                                                                  |
-| The search field             | `hasSearchField`, `hasNoSearchField`                                                                                                    |
-| The listbox                  | `hasListbox`, `hasNoListbox`                                                                                                            |
-| A listed row                 | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          |
-| A row's state                | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              |
-| A row's description          | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    |
-| A row's icon                 | `hasOptionIcon(value, icon)`, `hasNoOptionIcon(value)`                                                                                  |
-| The whole list, in order     | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
-| The none and create rows     | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 |
-| Messages                     | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          |
-| Loading and updates          | `hasLoadingList`, `hasNoLoadingList`, `hasPendingUpdate`, `hasNoPendingUpdate`                                                          |
-| Group headers                | `hasGroupHeaders(texts)`, `hasNoGroupHeaders`                                                                                           |
-| The list's header and footer | `hasListHeader`, `hasNoListHeader`, `hasFooter`, `hasNoFooter`                                                                          |
-| Dividers                     | `hasDividerBefore`, `hasDividerAfter`, `hasDividersBefore(values)`, `hasNoDividers`, and `hasNo` forms of the first two                 |
+| Check                        | `assert.dSelect()`                                                                                                                      | System spec                                                                                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The held selection           | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                                     | `have_value`, `have_name`, `have_label`, `have_no_selection`                                                                                                      |
+| Shown text                   | `hasPlaceholder`, `hasAccessibleName`                                                                                                   | `have_placeholder`, `have_accessible_name`                                                                                                                        |
+| Open, closed, disabled       | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         | `be_open`, `be_closed`, `be_disabled`, `be_enabled`                                                                                                               |
+| Single or multiple           | `isSingle`, `isMultiple`                                                                                                                | `be_single`, `be_multiple`                                                                                                                                        |
+| The trigger                  | `hasCaret(icon)`, `hasNoCaret`, `hasIcon(icon)`, `hasNoIcon`, `hasCaption(text)`, `hasNoCaption`                                        | `have_caret(icon)`, `have_no_caret`, `have_icon(icon)`, `have_no_icon`, `have_caption(text)`, `have_no_caption`                                                   |
+| The clear button             | `hasClear`, `hasNoClear`                                                                                                                | `have_clear`, `have_no_clear`                                                                                                                                     |
+| The held chips               | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` | `have_chips(*values)`, `have_chip_names(*names)`, `have_chip`, `have_no_chip`, `have_chip_name`, `have_no_chip_name`, `have_locked_value`, `have_no_locked_value` |
+| The hidden chip count        | `hasMoreChips(text)`, `hasNoMoreChips`                                                                                                  | `have_more_chips(text)`, `have_no_more_chips`                                                                                                                     |
+| The search field             | `hasSearchField`, `hasNoSearchField`                                                                                                    | `have_search_field`, `have_no_search_field`                                                                                                                       |
+| The listbox                  | `hasListbox`, `hasNoListbox`                                                                                                            | `have_listbox`, `have_no_listbox`                                                                                                                                 |
+| A listed row                 | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          | `have_option`, `have_no_option`, `have_option_name`, `have_no_option_name`                                                                                        |
+| A row's state                | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              | `have_selected_option`, `have_selected_option_name`, `have_disabled_option`, `have_active_option`, and their `have_no_` forms                                     |
+| A row's description          | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    | `have_option_description(value, text)`, `have_no_option_description(value)`                                                                                       |
+| A row's icon                 | `hasOptionIcon(value, icon)`, `hasNoOptionIcon(value)`                                                                                  | `have_option_icon(value, icon)`, `have_no_option_icon(value)`                                                                                                     |
+| The whole list, in order     | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                | `have_options(*values)`, `have_option_labels(*labels)`, `have_option_names(*names)`                                                                               |
+| The none and create rows     | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 | `have_none_option(label)`, `have_no_none_option`, `have_create_option(text)`, `have_no_create_option`                                                             |
+| Messages                     | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          | `have_message(kind, text)`, `have_no_message(kind)`                                                                                                               |
+| Loading and updates          | `hasLoadingList`, `hasNoLoadingList`, `hasPendingUpdate`, `hasNoPendingUpdate`                                                          | `have_loading_list`, `have_no_loading_list`, `have_pending_update`, `have_no_pending_update`                                                                      |
+| Group headers                | `hasGroupHeaders(texts)`, `hasNoGroupHeaders`                                                                                           | `have_group_headers(*texts)`, `have_no_group_headers`                                                                                                             |
+| The list's header and footer | `hasListHeader`, `hasNoListHeader`, `hasFooter`, `hasNoFooter`                                                                          | `have_list_header`, `have_no_list_header`, `have_footer`, `have_no_footer`                                                                                        |
+| Dividers                     | `hasDividerBefore`, `hasDividerAfter`, `hasDividersBefore(values)`, `hasNoDividers`, and `hasNo` forms of the first two                 | `have_divider_before`, `have_divider_after`, `have_dividers_before(*values)`, `have_no_dividers`, and `have_no_` forms of the first three                         |
 
-A check for something that is there or not, such as a row or the clear button, has a negative
-form. A check that states a whole value, such as the held value, the label or the whole list, has
-none: check for the value you expect. `hasLabel` fails on a multi-select, which holds chips
-instead of one label. `hasOptionLabels` compares the text each row shows, and `hasOptionNames`
-the name it carries, which leaves out what a custom row adds around it.
+Each check means the same in both layers. A check for something that is there or not, such as a
+row or the clear button, has a negative form in both. A check that states a whole value, such as
+the held value, the label or the whole list, has its negative form only in system specs, where a
+negated matcher would wait out the timeout. In QUnit, check for the value you expect.
+`hasLabel` and `have_label` fail on a multi-select, which holds chips instead of one label.
+`hasOptionLabels` compares the text each row shows, and `hasOptionNames` the name it carries,
+which leaves out what a custom row adds around it.
 
-Each check returns the checker, so checks on one select can chain:
+In QUnit, each check returns the checker, so checks on one select can chain:
 `assert.dSelect(select).hasValue(1).hasNoClear()`. Chain them when the chain fits on one line;
 a longer chain takes more lines than separate checks.
 
 An icon is checked by its name, such as `globe`. The trigger's icon is the select's own `@icon`, or
 else the held option's icon or glyph. A glyph counts by the icon inside it, and an image glyph has
 no name. `option(value)` also reads a row's `icon`, and the icon that marks a held row as
-`selectedIcon`. `hasCaret` without an icon only looks for the caret. The hidden chip count is
-checked as it reads, such as `+2`.
+`selectedIcon` (`selected_icon` in system specs). `hasCaret` without an icon only looks for the
+caret. The hidden chip count is checked as it reads, such as `+2`.
 
 The label of the none row and the text of the create row are optional. Without them, the check
 only looks for the row. A locked value's chip is marked locked, and its remove control can't be
-pressed. `hasLockedValue` checks both. `remove` and `removeByName` fail on a locked value instead
-of pressing a control a user can't press.
+pressed. `hasLockedValue` and `have_locked_value` check both. `remove`, `removeByName` and
+`remove_by_name` fail on a locked value instead of pressing a control a user can't press.
 
 Actions open the select when they need its list, so `select` and `remove` work on a closed one.
 `search` and `paste` type into a closed typeahead without clicking it, and open a select whose
@@ -1022,49 +1028,54 @@ search field is in its list first. Checks and reads of the rows need an open sel
 closed one, so open it first. A negative check can't pass because the list is closed.
 
 The open list shows a message for an empty result, a limit, a hint, an error or a load. Its kind
-is one of `empty`, `limit`, `minChars`, `typeHint`, `moreResults`, `error` and `loading`. The text
-is optional in `hasMessage`, and an error's text leaves out its retry button. A message that shows
-while a load is pending can't be checked after the select settles, because settling waits for the
-load. `waitForMessage` waits for it instead.
+is one of `empty`, `limit`, `minChars`, `typeHint`, `moreResults`, `error` and `loading`, written
+`:min_chars`, `:type_hint` and `:more_results` in system specs. The text is optional in
+`hasMessage`, and an error's text leaves out its retry button. A message that shows while a load
+is pending can't be checked after the select settles, because settling waits for the load. In
+QUnit, `waitForMessage` waits for it instead.
 
 While the results load, placeholder rows stand in for them, which `hasLoadingList` checks. While
 an update from `control.update` runs, the trigger shows a spinner in place of its caret, which
 `hasPendingUpdate` checks. A list shows no spinner, so the update checks fail there. Settling waits
-for the load or the update, so start it without awaiting it, then wait with `waitForLoadingList`
-or `waitForPendingUpdate`.
+for the load or the update. In QUnit, start it without awaiting it, then wait with
+`waitForLoadingList` or `waitForPendingUpdate`.
 
 A divider only sits between two rows. `hasDividerBefore` and `hasDividerAfter` check one side of
 a row, and fail for a row that isn't listed. `hasDividersBefore` names the row below each divider,
 in order, so it also says there are no others. Group headers are checked and read by the text they
 show, which a `:groupHeader` block can change.
 
-`search` and `paste` wait for the select to settle. To check what it shows before it answers, pass
-`{ settle: false }`: the text goes into a search field that is already there, and the promise
-resolves once the select has rendered, without waiting for its timers or requests. The text goes in
-before the call returns, so a check made before awaiting sees what the select did at once. `paste`
-resolves with its event, and `defaultPrevented` on it says whether the select took the paste. Say at
-the call why the test must not settle.
+In QUnit, `search` and `paste` wait for the select to settle. To check what it shows before it
+answers, pass `{ settle: false }`: the text goes into a search field that is already there, and
+the promise resolves once the select has rendered, without waiting for its timers or requests.
+The text goes in before the call returns, so a check made before awaiting sees what the select did
+at once. `paste` resolves with its event, and `defaultPrevented` on it says whether the select
+took the paste. Say at the call why the test must not settle. System specs need no such option,
+because they never wait for the app to settle.
 
-A windowed list mounts only the rows in view. Lists render every row in tests unless a test turns
-windowing on. On a windowed list, a check that needs every row (an absence, the whole list, a
-divider or a group header) fails until a search narrows it.
+A windowed list mounts only the rows in view. In QUnit, where lists render every row unless a
+test turns windowing on, a check that needs every row (an absence, the whole list, a divider or a
+group header) fails on a windowed list until a search narrows it. In system specs, `have_options`,
+`have_option_labels` and the divider and group header checks scroll through the list instead.
 
 For a check the helpers don't cover, such as an ARIA attribute, focus or a row's own markup, pass
-one of those elements to `assert.dom()`. `root` is the select's outer element. `combobox` is the
-element with the combobox role, for checks on what assistive technology reaches, such as its ARIA
-attributes or focus. `searchField` is the field a search types into, for its value or for raw
-input events. On a typeahead the two are the same input; on a button select or a list they are
-not. `labelElement` shows the held label: a typeahead's input, or the trigger's value or
-placeholder. Like `hasLabel`, it fails on a multi-select. `optionElement` is one listed row,
-and `optionElements` all of them, in order. `createOptionElement` is the row that creates a value
-from the search, found by its kind, since a recipe may give the created value its own key.
+one of those elements to `assert.dom()` or to a Capybara matcher. `root` is the select's outer
+element. `combobox` is the element with the combobox role, for checks on what assistive technology
+reaches, such as its ARIA attributes or focus. `searchField` is the field a search types into, for
+its value or for raw input events. On a typeahead the two are the same input; on a button select
+or a list they are not. `labelElement` shows the held label: a typeahead's input, or the trigger's
+value or placeholder. Like `hasLabel`, it fails on a multi-select. `optionElement` is one listed
+row and `optionElements` all of them, in order. `createOptionElement` is the row that creates a
+value from the search, found by its kind, since a recipe may give the created value its own key.
 `optionDescriptionElement` is a row's description, and `chipElement` one held chip. The icon reads
 return the caret, the trigger's icon or one row's icon, for a check on its turn, size or image.
 `panelElement` is the open list, or a list itself. `listHeaderElement` and `footerElement` hold
 what the call site gives the `:listHeader` and `:footer` blocks. Each fails when its element is
 missing.
 
-Reads return what is on the page now, without waiting, so check through the assertions.
+Reads return what is on the page now, without waiting, so check through the assertions and
+matchers. In a system spec, write the negative form (`to have_no_option`, `to be_closed`), never
+`not_to have_option`: the negated form waits the whole Capybara timeout before it passes.
 
 A lint rule stops tests outside the select's own suites from naming the class of any select part.
 In a test that uses these helpers, it also stops lookups by the option role. Reach the part through
