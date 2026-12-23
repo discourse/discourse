@@ -20,6 +20,8 @@ export default class AssignableInteractionFields extends Component {
   @action
   onChangeAssignableLevel(level) {
     this.args.outletArgs.model.set("assignable_level", level);
+    // Only the simplified group form passes its form, which then knows of the change.
+    this.args.outletArgs.form?.set("assignable_level", level);
   }
 
   <template>

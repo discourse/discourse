@@ -10,15 +10,17 @@ const FORM = ".group-form .form-kit";
 
 acceptance("Group form - new group", function (needs) {
   let createdWith;
+  let takenSlugs;
 
   needs.user();
   needs.settings({ enable_simplified_group_creation: true });
   needs.hooks.beforeEach(function () {
     createdWith = null;
+    takenSlugs = ["taken"];
   });
   needs.pretender((server, helper) => {
     server.get("/groups/check-name", (request) => {
-      const available = request.queryParams.group_name !== "taken";
+      const available = !takenSlugs.includes(request.queryParams.group_name);
       return helper.response({ available });
     });
     server.post("/admin/groups", (request) => {
@@ -155,6 +157,21 @@ acceptance("Group form - new group", function (needs) {
     assert.strictEqual(createdWith, null, "nothing is sent to the server");
   });
 
+  test("checks a slug again after it was not available", async function (assert) {
+    await visit("/g/custom/new");
+    await formKit(FORM).field("name").fillIn("taken");
+
+    assert.dom(".group-form__slug-tip.bad").exists("the slug is taken");
+
+    takenSlugs = [];
+    await formKit(FORM).field("name").fillIn("other");
+    await formKit(FORM).field("name").fillIn("taken");
+
+    assert
+      .dom(".group-form__slug-tip.good")
+      .exists("the slug is available once the other group gave it up");
+  });
+
   test("requires a group slug", async function (assert) {
     await visit("/g/custom/new");
     await click(".group-form__advanced-toggle");
@@ -215,6 +232,25 @@ acceptance("Group form - new group", function (needs) {
     assert.strictEqual(createdWith.full_name, "", "sends no name");
     assert.strictEqual(createdWith.name, "design-team", "sends the slug");
     assert.strictEqual(currentURL(), "/g/design-team", "goes to the new group");
+  });
+
+  test("creates a group after the group name was cleared", async function (assert) {
+    await visit("/g/custom/new");
+    await formKit(FORM).field("name").fillIn("design-team");
+    await formKit(FORM).field("full_name").fillIn("Design team");
+    await formKit(FORM).field("full_name").fillIn("");
+    await click("#save-group");
+
+    assert.strictEqual(createdWith.full_name, "", "sends no name");
+    assert.strictEqual(createdWith.name, "design-team", "keeps the slug");
+  });
+
+  test("has a submit button in the form, for the Enter key", async function (assert) {
+    await visit("/g/custom/new");
+    await formKit(FORM).field("name").fillIn("design-team");
+    await click(`${FORM} button[type='submit']`);
+
+    assert.strictEqual(createdWith.name, "design-team", "creates the group");
   });
 
   test("sends the advanced settings", async function (assert) {

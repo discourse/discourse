@@ -94,7 +94,7 @@ export default class GroupForm extends Component {
     flair_color: "",
   };
 
-  #slugChecks = new Map();
+  #pendingSlugChecks = new Map();
 
   get tabs() {
     return [GENERAL_TAB, ...ADVANCED_TABS].map((tab) => ({
@@ -226,14 +226,16 @@ export default class GroupForm extends Component {
     });
   }
 
+  // A check is shared only while it runs, so that a slug can be tried again.
   #checkSlug(slug) {
-    if (!this.#slugChecks.has(slug)) {
+    if (!this.#pendingSlugChecks.has(slug)) {
       const check = Group.checkName(slug);
-      check.catch(() => this.#slugChecks.delete(slug));
-      this.#slugChecks.set(slug, check);
+      const forget = () => this.#pendingSlugChecks.delete(slug);
+      check.then(forget, forget);
+      this.#pendingSlugChecks.set(slug, check);
     }
 
-    return this.#slugChecks.get(slug);
+    return this.#pendingSlugChecks.get(slug);
   }
 
   #flairProperties(data) {
@@ -253,7 +255,7 @@ export default class GroupForm extends Component {
 
   #groupProperties(data) {
     return {
-      full_name: data.full_name.trim(),
+      full_name: (data.full_name ?? "").trim(),
       name: data.name,
       bio_raw: data.bio_raw,
       ownerUsernames: data.owner_usernames.join(","),
@@ -364,6 +366,9 @@ export default class GroupForm extends Component {
             </form.Alert>
           {{/if}}
         {{/let}}
+
+        {{! The visible button is outside the form, so this one lets Enter submit. }}
+        <button hidden type="submit"></button>
       </Form>
 
       <DFloatingControlBar
