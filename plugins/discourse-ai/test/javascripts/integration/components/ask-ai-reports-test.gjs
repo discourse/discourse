@@ -430,11 +430,11 @@ module("Integration | Component | AskAiReports", function (hooks) {
       </template>
     );
     assert
-      .dom(".ask-ai-reports [role=alert]")
+      .dom(".ask-ai-reports [role=alert] p")
       .hasText(i18n("admin.dashboard.ask_ai.reports.load_failed"));
 
     pretender.get(endpoint, () => response({ reports: [] }));
-    await click(".ask-ai-reports [role=alert] + .btn");
+    await click(".ask-ai-reports [role=alert] button");
 
     assert.dom(".ask-ai-reports [role=alert]").doesNotExist();
     assert
