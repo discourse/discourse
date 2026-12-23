@@ -219,13 +219,14 @@ export default class AdminDashboardPage extends Component {
       endDate,
     });
     this.#sectionRequests.set(sectionId, request);
-    this.#updateSection(sectionId, { loading: true, error: false });
+    this.#updateSection(sectionId, { loading: true });
 
     try {
       const { data } = await request;
       if (request === this.#sectionRequests.get(sectionId)) {
         this.#updateSection(sectionId, {
           data,
+          error: false,
           loaded: true,
           loading: false,
           stale: false,
@@ -245,7 +246,6 @@ export default class AdminDashboardPage extends Component {
   async refreshSection(sectionId) {
     this.#updateSection(sectionId, {
       loading: false,
-      error: false,
       stale: true,
     });
     await this.loadSection(sectionId);

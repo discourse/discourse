@@ -4127,6 +4127,7 @@ en:
         regular:
           one: "%{count} unseen notification"
           other: "%{count} unseen notifications"
+        regular_capped: "%{count} unseen notifications"
         message:
           one: "%{count} unread message"
           other: "%{count} unread messages"
@@ -4187,12 +4188,15 @@ en:
           default:
             one: "Are you sure? You have %{count} important notification."
             other: "Are you sure? You have %{count} important notifications."
+          default_capped: "Are you sure? You have %{count} important notifications."
           bookmarks:
             one: "Are you sure? You have %{count} unread bookmark reminder."
             other: "Are you sure? You have %{count} unread bookmark reminders."
+          bookmarks_capped: "Are you sure? You have %{count} unread bookmark reminders."
           messages:
             one: "Are you sure? You have %{count} unread personal message."
             other: "Are you sure? You have %{count} unread personal messages."
+          messages_capped: "Are you sure? You have %{count} unread personal messages."
         dismiss: "Dismiss"
         cancel: "Cancel"
 
@@ -4414,6 +4418,7 @@ en:
       view_all_bookmarks: "view all bookmarks"
       view_all_messages: "view all personal messages"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "All notifications"
         replies: "Replies"
         replies_with_unread:

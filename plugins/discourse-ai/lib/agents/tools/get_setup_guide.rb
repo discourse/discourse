@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetSetupGuide < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_setup_guide"
 
         def self.signature

@@ -5,13 +5,13 @@ describe DiscourseAi::Agents::Tools::GetDraft do
 
   before { enable_current_plugin }
 
-  def private_context
-    topic = Fabricate(:private_message_topic, user:, recipient: Discourse.system_user)
-    DiscourseAi::Agents::BotContext.new(user:, topic:, messages: [])
-  end
-
-  def tool_for(draft_key, context: private_context)
-    described_class.new({ draft_key: }, bot_user: Discourse.system_user, llm: nil, context:)
+  def tool_for(draft_key)
+    described_class.new(
+      { draft_key: },
+      bot_user: Discourse.system_user,
+      llm: nil,
+      context: private_conversation_context(user),
+    )
   end
 
   it "reads the requester's own draft but not a private message draft" do
@@ -32,17 +32,6 @@ describe DiscourseAi::Agents::Tools::GetDraft do
     expect(tool_for("pm_draft").invoke).to eq(
       status: "error",
       error: I18n.t("discourse_ai.ai_bot.get_draft.errors.private_message_draft"),
-    )
-  end
-
-  it "refuses in a public topic, where other people would read the draft" do
-    public_context =
-      DiscourseAi::Agents::BotContext.new(user:, topic: Fabricate(:topic, user:), messages: [])
-
-    expect(described_class.available_for_context?(public_context)).to eq(false)
-    expect(tool_for(Draft::NEW_TOPIC, context: public_context).invoke).to eq(
-      status: "error",
-      error: I18n.t("discourse_ai.ai_bot.get_draft.errors.private_conversation_required"),
     )
   end
 end
