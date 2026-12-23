@@ -19,7 +19,7 @@ class BasicPostSerializer < ApplicationSerializer
   end
 
   def cooked_hidden
-    object.hidden && !scope.is_staff?
+    object.hidden && !scope.can_moderate_hidden_post?(object)
   end
 
   def include_cooked_hidden?

@@ -480,8 +480,14 @@ module PostGuardian
       is_category_group_moderator?(category)
   end
 
+  # Moderators see a hidden post's content and history as if it weren't hidden.
+  # Individually hidden revisions are covered by can_view_hidden_post_revisions?
+  def can_moderate_hidden_post?(post)
+    is_staff? || is_category_group_moderator?(post_topic_including_deleted(post)&.category)
+  end
+
   def can_see_hidden_post?(post)
-    return true if can_see_all_hidden_posts?
+    return true if can_see_all_hidden_posts? || can_moderate_hidden_post?(post)
     # TODO (martin) Remove this when granular_anonymous_and_logged_in_groups_permissions is
     # permanent, as the check is covered inside guardian.in_any_groups? for anon
     return false if anonymous? && !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
