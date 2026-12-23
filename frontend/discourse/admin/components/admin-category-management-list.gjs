@@ -18,6 +18,7 @@ import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const PAGE_SIZE = 50;
@@ -52,6 +53,7 @@ const parentBadges = (category) => category.badge_chain.slice(0, -1);
  */
 export default class AdminCategoryManagementList extends Component {
   @service router;
+  @service siteSettings;
 
   @tracked categories = [];
   @tracked loading = true;
@@ -91,6 +93,16 @@ export default class AdminCategoryManagementList extends Component {
       !this.visibilityFilter &&
       this.categories.length === 0
     );
+  }
+
+  get typeOptions() {
+    return [
+      {
+        id: ALL_TYPES,
+        name: i18n("admin.config.category_management.all_types"),
+      },
+      ...this.args.types,
+    ];
   }
 
   get isAllTypes() {
@@ -227,21 +239,42 @@ export default class AdminCategoryManagementList extends Component {
       >
         <:additionalFilters>
           {{#if @types.length}}
-            <DNativeSelect
-              aria-label={{i18n "admin.config.category_management.type_filter"}}
-              class="d-filter-controls__dropdown admin-category-management-list__type-filter"
-              @includeNone={{false}}
-              @onChange={{@onChangeType}}
-              @value={{@categoryType.id}}
-              as |select|
-            >
-              <select.Option @value={{ALL_TYPES}}>
-                {{i18n "admin.config.category_management.all_types"}}
-              </select.Option>
-              {{#each @types as |type|}}
-                <select.Option @value={{type.id}}>{{type.name}}</select.Option>
-              {{/each}}
-            </DNativeSelect>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="d-filter-controls__dropdown admin-category-management-list__type-filter"
+                @clearMode="never"
+                @onChange={{@onChangeType}}
+                @options={{this.typeOptions}}
+                @texts={{hash
+                  ariaLabel=(i18n
+                    "admin.config.category_management.type_filter"
+                  )
+                }}
+                @value={{@categoryType.id}}
+                @variant="static"
+              />
+            {{else}}
+              <DNativeSelect
+                aria-label={{i18n
+                  "admin.config.category_management.type_filter"
+                }}
+                class="d-filter-controls__dropdown admin-category-management-list__type-filter"
+                @includeNone={{false}}
+                @onChange={{@onChangeType}}
+                @value={{@categoryType.id}}
+                as |select|
+              >
+                <select.Option @value={{ALL_TYPES}}>
+                  {{i18n "admin.config.category_management.all_types"}}
+                </select.Option>
+                {{#each @types as |type|}}
+                  <select.Option
+                    @value={{type.id}}
+                  >{{type.name}}</select.Option>
+                {{/each}}
+              </DNativeSelect>
+            {{/if}}
           {{/if}}
         </:additionalFilters>
 

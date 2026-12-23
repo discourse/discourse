@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const SUPPORT = {
   id: "support",
@@ -56,6 +57,29 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
     assert.dom(type).hasValue("support");
 
     await select(type, "all");
+    assert.deepEqual(changes, [{ type: null }], "All is no filter");
+  });
+
+  test("the type filter with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.owner.lookup("service:site").set("category_types", [SUPPORT]);
+    const queryParams = { type: "support" };
+    const changes = [];
+    const onChange = (params) => changes.push(params);
+
+    await render(
+      <template>
+        <AdminFeatureCategories
+          @onChangeQueryParams={{onChange}}
+          @queryParams={{queryParams}}
+        />
+      </template>
+    );
+
+    const type = dSelect(".admin-category-management-list__type-filter");
+    assert.dSelect(type).hasValue("support");
+
+    await type.select("all");
     assert.deepEqual(changes, [{ type: null }], "All is no filter");
   });
 
