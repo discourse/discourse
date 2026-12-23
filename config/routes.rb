@@ -179,7 +179,6 @@ Discourse::Application.routes.draw do
       get "schema/:setting_name" => "admin#index"
       get "features/registry" => "feature_pages#registry"
       get "features/setup" => "feature_pages#setup", :constraints => AdminConstraint.new
-      get "features/explore" => "feature_pages#explore"
       get "feature-summaries/:feature_id" => "feature_summaries#show"
       get "features/history" => "feature_pages#history"
       post "features/history" => "feature_pages#record_visit"
@@ -190,7 +189,6 @@ Discourse::Application.routes.draw do
       delete "features/favorites" => "feature_pages#remove_favorite"
       constraints ->(request) { request.format.html? } do
         get "all-settings" => "feature_pages#index"
-        get "explore" => "feature_pages#index"
         get "history" => "feature_pages#index"
         get "recent-changes" => "feature_pages#index"
         get "features" => "feature_pages#index"

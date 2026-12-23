@@ -1,124 +1,68 @@
-import { tabUrl } from "discourse/admin/lib/admin-ia-destination";
-import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
-import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
+import { recentOnHome } from "discourse/admin/components/admin-history";
 import {
-  adminIaSections,
-  visibleAdminIaSections,
-} from "discourse/admin/lib/admin-ia-registry";
-import { ajax } from "discourse/lib/ajax";
-import { withoutPrefix } from "discourse/lib/get-url";
-import { i18n } from "discourse-i18n";
+  featurePath,
+  featureTabForRoute,
+} from "discourse/admin/lib/admin-ia-feature-route";
+import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { adminIaHiddenItems } from "discourse/admin/lib/admin-ia-sections";
+import getURL from "discourse/lib/get-url";
+import { hashString } from "discourse/lib/hash";
 
-const MAX_NEW_FEATURES = 6;
-
-function featureForSetting(setting) {
-  for (const section of adminIaSections()) {
-    for (const item of section.items.filter((i) => !i.shortcut)) {
-      if (toggleSettingFor(item.id) === setting) {
-        return { name: item.name, icon: item.icon, url: featurePath(item.id) };
-      }
-      const tab = item.tabs?.find(
-        (t) => toggleSettingFor(item.id, t.id) === setting
-      );
-      if (tab) {
-        return {
-          name: `${item.name} › ${tab.name}`,
-          icon: item.icon,
-          url: featurePath(item.id, tab.id),
-        };
-      }
-    }
-  }
+// The date of the most recent Sunday (UTC, so everyone has the same week).
+function latestSunday(now) {
+  const date = new Date(now);
+  date.setUTCDate(date.getUTCDate() - date.getUTCDay());
+  return date.toISOString().slice(0, 10);
 }
 
-const key = (name) => `admin.new_navigation.explore.${name}`;
-
-const PAGES = {
-  setup_wizard: () => ({
-    url: "/wizard",
-    icon: "wand-magic",
-    title: i18n(key("setup_wizard.title")),
-    description: i18n(key("setup_wizard.description")),
-  }),
-  searches_without_results: ({ terms }) => ({
-    url: "/admin/logs/search_logs",
-    icon: "magnifying-glass",
-    title: i18n(key("searches_without_results.title")),
-    description: terms.map((term) => `“${term}”`).join(", "),
-  }),
-  feature_off: ({ setting }) => {
-    const feature = featureForSetting(setting);
-    return (
-      feature && {
-        url: feature.url,
-        icon: feature.icon,
-        title: i18n(key("feature_off.title"), { name: feature.name }),
-        description: i18n(key("feature_off.description")),
-      }
-    );
-  },
-};
-
-// Explore tiles from the server's rule-based suggestions. Unknown
-// kinds and settings the registry doesn't place are skipped.
-export function explorePages(suggestions) {
-  return suggestions
-    .map((suggestion) => PAGES[suggestion.kind]?.(suggestion))
-    .filter(Boolean);
+// Spreads a hash over all 32 bits (MurmurHash3's last step), as hashString
+// alone would keep much of one week's order in the next.
+/* eslint-disable no-bitwise */
+function scatter(hash) {
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
 }
 
-// The server's suggestions; none when they can't load, so Explore still shows
-// new features.
-export async function loadExploreSuggestions() {
-  try {
-    return (await ajax("/admin/features/explore.json")).suggestions;
-  } catch {
-    return [];
-  }
-}
+const weeklyRank = (id, week) => scatter(hashString(id) ^ scatter(week));
+/* eslint-enable no-bitwise */
 
-// Whether one of the feature's pages is among `visits`, wherever its tabs open.
-function opened(item, visits, router) {
-  const pages = [
-    featurePath(item.id),
-    ...item.tabs.map((tab) => tabUrl(item, tab, router)),
-  ]
-    .filter(Boolean)
-    .map(withoutPrefix);
-  return visits.some(({ url }) => {
-    const path = url.split("?")[0];
-    return pages.some((page) => path === page || path.startsWith(`${page}/`));
-  });
-}
-
-// Features marked new (`is_new`) that this staff member can use and hasn't
-// opened in the 30 days their history covers.
-function newFeaturePages({ user, visits, router }) {
-  return visibleAdminIaSections(user)
-    .flatMap((section) => section.items)
-    .filter(
-      (item) => item.isNew && !item.shortcut && !opened(item, visits, router)
-    )
-    .map((item) => ({
-      url: featurePath(item.id),
-      title: item.name,
-      icon: item.icon,
-      description: item.description,
-    }));
+// The feature an admin page belongs to, wherever its tabs open.
+function featureIdFor(url, router) {
+  const route = router.recognize(getURL(url));
+  return (
+    (route && featureTabForRoute(route)?.item.id) ??
+    url.match(/^\/admin\/features\/[^/?]+\/([^/?]+)/)?.[1]
+  );
 }
 
 /**
- * What Explore lists, first to last: the server's suggestions (see
- * Admin::FeaturePagesController#explore), then new features not opened yet. Home
- * shows the first few.
+ * The features Home's Explore picks from, first ones first: every one with a
+ * card that `user` can open, without those in Recent, in a random order that
+ * holds from Sunday to Saturday.
  *
- * @param {Array<Object>} suggestions
- * @param {{ user: Object, visits: Array<Object>, router: Object }} viewer
+ * @param {{ user: Object, visits: Array<Object>, router: Object, now?: number }} options
  * @returns {Array<Object>} pages for AdminFeatureTile
  */
-export function exploreList(suggestions, viewer) {
-  return [
-    ...explorePages(suggestions),
-    ...newFeaturePages(viewer).slice(0, MAX_NEW_FEATURES),
+export function explorePages({ user, visits, router, now = Date.now() }) {
+  const week = hashString(latestSunday(now));
+  const excluded = [
+    ...adminIaHiddenItems(),
+    ...recentOnHome(visits).map(({ url }) => featureIdFor(url, router)),
   ];
+
+  return visibleAdminIaSections(user)
+    .flatMap((section) => section.items)
+    .filter(
+      (item) =>
+        !item.shortcut && item.tabs.length && !excluded.includes(item.id)
+    )
+    .sort((a, b) => weeklyRank(a.id, week) - weeklyRank(b.id, week))
+    .map((item) => ({
+      id: item.id,
+      url: featurePath(item.id),
+      icon: item.icon,
+      title: item.name,
+      description: item.description,
+    }));
 }

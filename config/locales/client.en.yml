@@ -8274,7 +8274,6 @@ en:
             other: "%{count} problems"
           recent: "Recent"
           explore: "Explore"
-          discourse: "Discourse"
           search: "Search admin or run an action…"
           view_all: "View all"
           support: "Support"
@@ -8286,11 +8285,6 @@ en:
           upcoming_changes:
             title: "Upcoming changes"
             description: "Changes coming to your site, and when."
-        explore_page:
-          title: "Explore"
-          description: "Features you haven't tried yet and suggestions for your site."
-          empty: "Nothing to suggest right now."
-          all_features: "Browse all features"
         load_error:
           title: "This page couldn't load"
           retry: "Try again"
@@ -8301,15 +8295,6 @@ en:
         setup_wizard:
           description: "Answer a few questions about your site's name, audience and look. Your current settings are filled in, so you only change what you want."
           open: "Open setup wizard"
-        explore:
-          setup_wizard:
-            title: "Finish setting up your site"
-            description: "A few steps in the setup wizard are still open."
-          searches_without_results:
-            title: "Searches with no results this week"
-          feature_off:
-            title: "Try %{name}"
-            description: "Popular on other communities, and off here."
         history:
           title: "History"
           page_meta:
@@ -8318,6 +8303,7 @@ en:
           description: "The admin pages you use most, over the last 30 days. Only you can see this."
           filter_placeholder: "Filter history"
           clear: "Clear history"
+          no_match: "No pages match."
           empty: "No pages yet. Pages you open in the admin show up here for 30 days, only for you."
         recent_changes:
           title: "Recent changes"

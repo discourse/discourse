@@ -117,10 +117,7 @@ function featurePage(
 }
 
 function otherPages(user) {
-  const pages = [
-    ["history", "/admin/history", "clock-rotate-left"],
-    ["explore_page", "/admin/explore", "lightbulb"],
-  ];
+  const pages = [["history", "/admin/history", "clock-rotate-left"]];
   if (user?.admin) {
     pages.push(
       ["recent_changes", "/admin/recent-changes", "list-check"],

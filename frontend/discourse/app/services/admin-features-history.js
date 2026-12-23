@@ -13,27 +13,25 @@ export default class AdminFeaturesHistory extends Service {
   @service currentUser;
 
   @tracked visits = [];
+  @tracked loaded = false;
 
   #loading;
 
+  // Once per visit to the site; after a failure the next call asks again.
   load() {
-    this.#loading ??= Promise.all([
-      ajax(URL),
-      // the admin bundle keeps which pages moderators can open
-      loadAdminModule("lib/admin-ia-moderation"),
-    ])
-      .then(
-        ([result, { canOpenAdminPage }]) =>
-          (this.visits = result.visits
-            .filter((visit) => canOpenAdminPage(visit.url, this.currentUser))
-            .map((visit) => ({ ...visit, at: Date.parse(visit.at) })))
-      )
-      .catch(() => (this.#loading = null));
+    this.#loading ??= this.#fetch().catch((error) => {
+      this.#loading = null;
+      throw error;
+    });
     return this.#loading;
   }
 
   async record({ url, title, icon }) {
-    await this.load();
+    try {
+      await this.load();
+    } catch {
+      // The visit still counts.
+    }
     if (this.visits.at(-1)?.url === url) {
       return;
     }
@@ -57,5 +55,17 @@ export default class AdminFeaturesHistory extends Service {
       this.visits = previous;
       popupAjaxError(error);
     }
+  }
+
+  async #fetch() {
+    const [{ visits }, { canOpenAdminPage }] = await Promise.all([
+      ajax(URL),
+      // the admin bundle keeps which pages moderators can open
+      loadAdminModule("lib/admin-ia-moderation"),
+    ]);
+    this.visits = visits
+      .filter((visit) => canOpenAdminPage(visit.url, this.currentUser))
+      .map((visit) => ({ ...visit, at: Date.parse(visit.at) }));
+    this.loaded = true;
   }
 }

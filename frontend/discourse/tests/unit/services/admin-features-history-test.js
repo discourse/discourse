@@ -34,4 +34,15 @@ module("Unit | Service | admin-features-history", function (hooks) {
 
     assert.deepEqual(this.history.visits, VISITS, "restored");
   });
+
+  test("records a visit when the earlier ones can't load", async function (assert) {
+    pretender.get("/admin/features/history.json", () => response(500, {}));
+    pretender.post("/admin/features/history.json", () => response({}));
+    this.history.visits = [];
+
+    await this.history.record({ url: "/admin/badges", title: "Badges" });
+
+    assert.strictEqual(this.history.visits.length, 1);
+    assert.false(this.history.loaded);
+  });
 });

@@ -1,4 +1,4 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, visit, waitUntil } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
@@ -99,7 +99,9 @@ acceptance("Admin - Dashboard feature, new navigation on", function (needs) {
     await click(".d-date-range-picker__preset");
 
     assert.strictEqual(currentURL(), `${TAB}?range=last_7_days`);
-    assert.strictEqual(requests().length, 2, "loads the new range");
+    await waitUntil(() => requests().length === 2, {
+      timeoutMessage: "loads the new range",
+    });
 
     await click(".db-date-range__trigger");
     await click(".d-date-range-picker__preset:nth-child(2)");

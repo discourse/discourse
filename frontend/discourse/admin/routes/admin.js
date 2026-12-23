@@ -31,6 +31,7 @@ export default class AdminRoute extends DiscourseRoute {
 
   @tracked initialSidebarState;
 
+  #searchKeysBound = false;
   #watchingRoutes = false;
   #tabChosenByKeyboard = false;
 
@@ -119,6 +120,7 @@ export default class AdminRoute extends DiscourseRoute {
       this.router.on("routeWillChange", this.#followRedirect);
       this.router.on("routeDidChange", this.#keepTabFocus);
       this.router.on("routeDidChange", this.#recordVisit);
+      this.#bindSearchKeys();
     }
 
     this.keyboardShortcuts.addShortcut(
@@ -162,6 +164,37 @@ export default class AdminRoute extends DiscourseRoute {
     event.preventDefault();
     event.stopPropagation();
     this.modal.show(AdminSearchModal);
+  }
+
+  // The keys on Home's search box, for the whole admin. They stay bound: outside
+  // the admin they do what they did before.
+  #bindSearchKeys() {
+    if (this.#searchKeysBound) {
+      return;
+    }
+    this.#searchKeysBound = true;
+    this.keyboardShortcuts.addShortcut(
+      `${PLATFORM_KEY_MODIFIER}+k`,
+      (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.adminSidebarStateManager.toggleSearch();
+      },
+      { global: true, context: (event) => this.#keysOpenSearch(event.target) }
+    );
+  }
+
+  // Not where the keys insert a link, or in another dialog's fields.
+  #keysOpenSearch(target) {
+    if (!this.router.currentRouteName?.startsWith("admin")) {
+      return false;
+    }
+    if (this.adminSidebarStateManager.searchOpen) {
+      return true;
+    }
+    return target.matches?.("input")
+      ? !target.closest(".d-modal")
+      : !target.closest?.("textarea, select, [contenteditable='true']");
   }
 
   #redirectFor(url) {

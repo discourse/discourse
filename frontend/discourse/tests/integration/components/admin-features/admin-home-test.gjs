@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
@@ -40,10 +40,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
   hooks.afterEach(() => resetAdminFeatures());
 
-  test("shows search, problems, Recent, Explore and Discourse in order", async function (assert) {
-    pretender.get("/admin/features/explore.json", () =>
-      response({ suggestions: [{ kind: "setup_wizard" }] })
-    );
+  test("shows search, problems, Recent and Explore in order", async function (assert) {
     pretender.post("/admin/dashboard/problems.json", () =>
       response({ problems: [problem(1)] })
     );
@@ -55,14 +52,20 @@ module("Integration | Component | AdminHome", function (hooks) {
       ".admin-home__problems",
       "[data-group='recent']",
       "[data-group='explore']",
-      "[data-group='discourse']",
     ];
     assert.deepEqual(
       [...document.querySelectorAll(blocks.join(","))].map((el) =>
         blocks.findIndex((selector) => el.matches(selector))
       ),
-      [0, 1, 2, 3, 4]
+      [0, 1, 2, 3]
     );
+  });
+
+  test("the search box shows its keys", async function (assert) {
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".admin-home__search .d-shortcut").includesText("K");
+    assert.dom(".admin-home__search").hasAttribute("aria-keyshortcuts");
   });
 
   test("Recent has the first six of Recent activity, without Home", async function (assert) {
@@ -108,31 +111,31 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasText(i18n("admin.new_navigation.history.empty"));
   });
 
-  test("Explore has the first three of its page, or isn't there", async function (assert) {
-    await render(<template><AdminHome /></template>);
-    assert.dom("[data-group='explore']").doesNotExist("nothing to suggest");
-    assert.dom("[data-group='discourse']").exists();
+  test("leaves Recent out when it can't load", async function (assert) {
+    pretender.get("/admin/features/history.json", () => response(500, {}));
 
-    pretender.get("/admin/features/explore.json", () =>
-      response({
-        suggestions: [
-          { kind: "setup_wizard" },
-          { kind: "searches_without_results", terms: ["kittens"] },
-          { kind: "feature_off", setting: "enable_badges" },
-          { kind: "feature_off", setting: "enable_google_oauth2_logins" },
-        ],
-      })
+    await render(<template><AdminHome /></template>);
+
+    assert.dom("[data-group='recent']").doesNotExist();
+    assert.dom("[data-group='explore']").exists();
+  });
+
+  test("Explore has three features, then the standing cards", async function (assert) {
+    await render(<template><AdminHome /></template>);
+    const first = hrefs("explore").slice(0, 3);
+
+    assert.true(
+      first.every((href) => href.startsWith("/admin/features/")),
+      first.join()
     );
-    await render(<template><AdminHome /></template>);
-
-    assert.deepEqual(hrefs("explore"), [
-      "/wizard",
-      "/admin/logs/search_logs",
-      featurePath("badges"),
+    assert.deepEqual(hrefs("explore").slice(3), [
+      featurePath("updates", "what-s-new"),
+      featurePath("updates", "upcoming-changes"),
+      "https://meta.discourse.org",
     ]);
     assert
       .dom("[data-group='explore'] h2 a")
-      .hasAttribute("href", "/admin/explore");
+      .hasAttribute("href", "/admin/features");
   });
 
   test("shows how many problems there are, with a link to them", async function (assert) {
@@ -155,16 +158,11 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.dom(".admin-home__problems").doesNotExist();
   });
 
-  test("Discourse has What's new, Upcoming changes and Support", async function (assert) {
+  test("Support opens Meta in a new tab", async function (assert) {
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(hrefs("discourse"), [
-      featurePath("updates", "what-s-new"),
-      featurePath("updates", "upcoming-changes"),
-      "https://meta.discourse.org",
-    ]);
     assert
-      .dom("[data-group='discourse'] .admin-feature-tile:last-child")
+      .dom("[data-group='explore'] .admin-feature-tile:last-child")
       .hasAttribute("target", "_blank")
       .includesText(i18n("admin.new_navigation.home.support_community"));
   });
@@ -180,7 +178,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     await render(<template><AdminHome /></template>);
 
-    assert.strictEqual(hrefs("discourse").at(-1), featurePath("support"));
+    assert.strictEqual(hrefs("explore").at(-1), featurePath("support"));
   });
 
   test("moderators get only the cards they can open", async function (assert) {
@@ -193,11 +191,11 @@ module("Integration | Component | AdminHome", function (hooks) {
     pretender.get("/admin/features/history.json", () =>
       response({
         visits: [
-          ["users", "all-users"],
-          ["badges", "badges"],
-        ].map(([feature, tab]) => ({
-          url: featurePath(feature, tab),
-          title: tab,
+          featurePath("users", "all-users"),
+          featurePath("badges", "badges"),
+        ].map((url) => ({
+          url,
+          title: url,
           icon: "gear",
           at,
         })),
@@ -212,16 +210,5 @@ module("Integration | Component | AdminHome", function (hooks) {
       "not a page only admins can open"
     );
     assert.verifySteps([], "no version check for moderators");
-  });
-
-  test("search opens the command center's admin scope", async function (assert) {
-    this.owner.lookup("service:site-settings").enable_command_center = true;
-    this.owner.lookup("service:command-center").open = (options) =>
-      assert.step(`open ${options.scope}`);
-
-    await render(<template><AdminHome /></template>);
-    await click(".admin-home__search");
-
-    assert.verifySteps(["open admin"]);
   });
 });

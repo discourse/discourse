@@ -3,12 +3,9 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import { historyPages } from "discourse/admin/components/admin-history";
+import { recentOnHome } from "discourse/admin/components/admin-history";
 import AdminHomeProblems from "discourse/admin/components/admin-home-problems";
-import {
-  exploreList,
-  loadExploreSuggestions,
-} from "discourse/admin/lib/admin-ia-explore";
+import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { versionStatus } from "discourse/admin/lib/version-status";
@@ -16,12 +13,11 @@ import VersionCheck from "discourse/admin/models/version-check";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import DShortcut from "discourse/ui-kit/d-shortcut";
 import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
-// Two rows of three, and one.
-const RECENT_LIMIT = 6;
 const EXPLORE_LIMIT = 3;
 
 const homeKey = (name) => `admin.new_navigation.home.${name}`;
@@ -48,26 +44,21 @@ function updatesCard(user, tabId, key, icon) {
   };
 }
 
-// The admin Home: search, problems that need attention, the pages used
-// most lately, the first of Explore's suggestions, then the Discourse cards
-// (what's new, upcoming changes and support).
+// The admin Home: search, problems that need attention, the pages used most
+// lately, then three features to explore this week with what's new, upcoming
+// changes and support after them.
 export default class AdminHome extends Component {
   @service adminFeaturesHistory;
   @service adminSidebarStateManager;
-  @service commandCenter;
   @service currentUser;
-  @service modal;
   @service router;
 
-  @tracked historyLoaded = false;
-
   @tracked exploreLoaded = false;
-  @tracked suggestions = [];
 
   @tracked versionCheck = null;
 
   recentUrl = getURL("/admin/history");
-  exploreUrl = getURL("/admin/explore");
+  featuresUrl = getURL("/admin/features");
 
   constructor() {
     super(...arguments);
@@ -75,22 +66,20 @@ export default class AdminHome extends Component {
     this.#loadVersion();
   }
 
-  // Recent activity's list, without Home itself.
   get recent() {
-    return historyPages(
-      this.adminFeaturesHistory.visits.filter(({ url }) => url !== "/admin")
-    ).slice(0, RECENT_LIMIT);
+    return recentOnHome(this.adminFeaturesHistory.visits);
   }
 
   get explore() {
-    return exploreList(this.suggestions, {
+    return explorePages({
       user: this.currentUser,
       visits: this.adminFeaturesHistory.visits,
       router: this.router,
     }).slice(0, EXPLORE_LIMIT);
   }
 
-  get discourseCards() {
+  // Always last in Explore.
+  get standingCards() {
     const whatsNew = updatesCard(
       this.currentUser,
       "what-s-new",
@@ -128,20 +117,17 @@ export default class AdminHome extends Component {
 
   @action
   openSearch() {
-    if (this.commandCenter.enabled) {
-      this.commandCenter.open({ scope: "admin" });
-    } else {
-      this.modal.show(this.adminSidebarStateManager.modals.adminSearch);
-    }
+    this.adminSidebarStateManager.toggleSearch();
   }
 
   // Each section waits for what's above it, so no card moves as you reach for
   // it.
   async #loadCards() {
-    const suggestions = loadExploreSuggestions();
-    await this.adminFeaturesHistory.load();
-    this.historyLoaded = true;
-    this.suggestions = await suggestions;
+    try {
+      await this.adminFeaturesHistory.load();
+    } catch {
+      // No Recent then; Recent activity says why it can't load.
+    }
     this.exploreLoaded = true;
   }
 
@@ -162,16 +148,21 @@ export default class AdminHome extends Component {
   <template>
     <div class="admin-home">
       <h1 class="sr-only">{{i18n "admin.new_navigation.home.title"}}</h1>
-      <DButton
-        class="admin-home__search"
-        @action={{this.openSearch}}
-        @icon="magnifying-glass"
-        @label="admin.new_navigation.home.search"
-      />
+      <DShortcut @keys="mod+k" as |shortcut|>
+        <DButton
+          aria-keyshortcuts={{shortcut.aria}}
+          class="admin-home__search"
+          @action={{this.openSearch}}
+          @icon="magnifying-glass"
+          @label="admin.new_navigation.home.search"
+        >
+          <shortcut.Kbd />
+        </DButton>
+      </DShortcut>
 
       <AdminHomeProblems />
 
-      {{#if this.historyLoaded}}
+      {{#if this.adminFeaturesHistory.loaded}}
         <section class="admin-home__group" data-group="recent">
           <h2 class="admin-home__group-title"><a href={{this.recentUrl}}>{{i18n
                 "admin.new_navigation.home.recent"
@@ -191,25 +182,15 @@ export default class AdminHome extends Component {
       {{/if}}
 
       {{#if this.exploreLoaded}}
-        {{#if this.explore.length}}
-          <section class="admin-home__group" data-group="explore">
-            <h2 class="admin-home__group-title"><a
-                href={{this.exploreUrl}}
-              >{{i18n "admin.new_navigation.home.explore"}}</a></h2>
-            <div class="admin-feature-grid">
-              {{#each this.explore as |page|}}
-                <AdminFeatureTile @page={{page}} />
-              {{/each}}
-            </div>
-          </section>
-        {{/if}}
-
-        <section class="admin-home__group" data-group="discourse">
-          <h2 class="admin-home__group-title">{{i18n
-              "admin.new_navigation.home.discourse"
-            }}</h2>
+        <section class="admin-home__group" data-group="explore">
+          <h2 class="admin-home__group-title"><a
+              href={{this.featuresUrl}}
+            >{{i18n "admin.new_navigation.home.explore"}}</a></h2>
           <div class="admin-feature-grid">
-            {{#each this.discourseCards as |page|}}
+            {{#each this.explore as |page|}}
+              <AdminFeatureTile @page={{page}} />
+            {{/each}}
+            {{#each this.standingCards as |page|}}
               <AdminFeatureTile @page={{page}} />
             {{/each}}
           </div>

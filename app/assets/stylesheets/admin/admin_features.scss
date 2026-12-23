@@ -1,5 +1,10 @@
 @use "lib/viewport";
 
+// The filter on History and Watched words (DFilterInput).
+.admin-nav-filter {
+  max-width: 24em;
+}
+
 // All features, section and feature pages of the new admin navigation.
 .admin-features {
   display: flex;
@@ -485,6 +490,7 @@
   border-radius: var(--d-border-radius-large);
   background: var(--secondary);
   color: var(--primary);
+  overflow-wrap: anywhere;
 
   &:hover,
   &:focus-visible {
@@ -500,7 +506,6 @@
 
   &__title {
     min-width: 0;
-    overflow-wrap: anywhere;
     font-weight: bold;
     color: var(--primary);
   }
@@ -534,6 +539,10 @@
 
     .d-button-label {
       @include ellipsis;
+    }
+
+    .d-shortcut {
+      margin-left: auto;
     }
   }
 
@@ -580,16 +589,6 @@
   }
 }
 
-.admin-explore {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-
-  &__all {
-    align-self: flex-start;
-  }
-}
-
 .admin-history {
   display: flex;
   flex-direction: column;
@@ -599,13 +598,6 @@
     display: flex;
     gap: 0.5em;
     align-items: center;
-  }
-
-  // Shrinks, so the button beside it stays on a phone's screen
-  &__filter {
-    margin: 0;
-    min-width: 0;
-    max-width: 24em;
   }
 
   &__pages {

@@ -1,13 +1,19 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, triggerKeyEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { tabSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  metaModifier,
+} from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
 const HOME_REQUESTS = /^\/admin\/(features\/|version_check)/;
 
 const ROOT = ".sidebar-section[data-section-name='admin-root']";
+
+const pressSearchKeys = (target = document) =>
+  triggerKeyEvent(target, "keydown", "K", metaModifier);
 
 const requestedPaths = () =>
   pretender.handledRequests.map((request) => request.url.split("?")[0]);
@@ -93,7 +99,7 @@ acceptance("Admin - Home, new navigation on", function (needs) {
     assert
       .dom("[data-group='recent'] h2 a")
       .hasAttribute("href", "/admin/history");
-    assert.dom("[data-group='discourse'] .admin-feature-tile").exists();
+    assert.dom("[data-group='explore'] .admin-feature-tile").exists();
     assert
       .dom(`${ROOT} [data-link-name='admin_home']`)
       .hasText(i18n("admin.new_navigation.home.title"));
@@ -111,6 +117,68 @@ acceptance("Admin - Home, new navigation on", function (needs) {
     );
     assert.dom(".db-main").exists("shows the dashboard");
     assert.dom(".admin-home").doesNotExist();
+  });
+});
+
+acceptance("Admin - search keys", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true, enable_command_center: true });
+  homeData(needs);
+
+  const scope = ".command-center__scope-label";
+
+  test("Cmd/Ctrl+K opens the admin's search, also from a text field", async function (assert) {
+    await visit("/admin/history");
+    await pressSearchKeys();
+    assert.dom(scope).hasText(i18n("command_center.scopes.admin"));
+
+    await pressSearchKeys(".command-center-modal input");
+    assert.dom(".command-center-modal").doesNotExist("the keys close it too");
+
+    await pressSearchKeys(".admin-history__filter");
+    assert.dom(scope).exists();
+    await pressSearchKeys();
+
+    await visit("/latest");
+    await pressSearchKeys();
+    assert.dom(".command-center-modal").exists();
+    assert.dom(scope).doesNotExist("not limited to the admin elsewhere");
+  });
+});
+
+acceptance("Admin - search keys, command center off", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  homeData(needs);
+
+  test("Cmd/Ctrl+K and Home's search box open the admin's own search", async function (assert) {
+    await visit("/admin");
+    await pressSearchKeys();
+    assert.dom(".admin-search-modal").exists();
+    await pressSearchKeys();
+
+    await click(".admin-home__search");
+    assert.dom(".admin-search-modal").exists();
+
+    await pressSearchKeys(".admin-search__input-field");
+    assert.dom(".admin-search-modal").doesNotExist();
+
+    await visit("/latest");
+    await pressSearchKeys();
+    assert.dom(".admin-search-modal").doesNotExist("only in the admin");
+  });
+});
+
+acceptance("Admin - search keys, new navigation off", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ enable_command_center: true });
+
+  test("Cmd/Ctrl+K opens the whole command center, as before", async function (assert) {
+    await visit("/admin");
+    await pressSearchKeys();
+
+    assert.dom(".command-center-modal").exists();
+    assert.dom(".command-center__scope-label").doesNotExist();
   });
 });
 
