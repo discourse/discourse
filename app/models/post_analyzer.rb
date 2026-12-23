@@ -9,37 +9,47 @@ class PostAnalyzer
 
   COSMETIC_MEDIA_ATTRIBUTES = %w[alt role title width height]
 
-  def self.embedded_media(fragment)
-    doc = fragment.dup
+  def self.extract_embedded_media!(doc)
     doc.css("aside.onebox, .elided").remove
 
     rendered =
-      doc
-        .css("img, video, audio, .video-placeholder-container")
+      %w[img video audio .video-placeholder-container]
+        .flat_map { |selector| doc.css(selector).to_a }
+        .uniq
         .reject { |node| node.classes.intersect?(Post.allowed_image_classes) }
     pending =
       doc.css("a.onebox").select { |link| link.at_css("img").nil? && media_onebox?(link["href"]) }
 
     rendered + pending
   end
+  private_class_method :extract_embedded_media!
 
   def self.embedded_media_count(fragment)
-    embedded_media(fragment).size
+    extract_embedded_media!(fragment.dup).size
   end
 
   def self.embedded_media_keys(fragment)
     doc = fragment.dup
-    COSMETIC_MEDIA_ATTRIBUTES.each { |name| doc.css("[#{name}]").remove_attr(name) }
+    media = extract_embedded_media!(doc)
+    COSMETIC_MEDIA_ATTRIBUTES.each { |name| doc.xpath("descendant::*[@#{name}]").remove_attr(name) }
 
-    containers =
-      embedded_media(doc).map do |node|
-        node = node.parent if node.parent&.name == "picture"
-        node.at_xpath("ancestor::a[contains(concat(' ', @class, ' '), ' onebox ')][1]") || node
+    keys = {}
+    doc
+      .css("picture, video, audio, .video-placeholder-container, a.onebox")
+      .each do |container|
+        next if keys.key?(container)
+
+        key = media_key(container)
+        container.xpath("descendant-or-self::*").each { |node| keys[node] = key }
       end
-    keys = containers.uniq.to_h { |container| [container, container.to_html] }
 
-    containers.map { |container| keys[container] }
+    media.map { |node| keys[node] ||= media_key(node) }
   end
+
+  def self.media_key(node)
+    Digest::SHA256.hexdigest(node.to_html)
+  end
+  private_class_method :media_key
 
   def self.media_onebox?(url)
     return false if url.blank?

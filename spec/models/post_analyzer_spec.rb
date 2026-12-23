@@ -281,20 +281,31 @@ RSpec.describe PostAnalyzer do
   end
 
   describe ".embedded_media_keys" do
-    it "shares one key between media in the same container" do
-      fragment = Nokogiri::HTML5.fragment(<<~HTML)
-        <picture><img src="/a.png" alt="a"><img src="/b.png"></picture>
-        <a class="onebox" href="https://example.com"><img src="/c.png"><img src="/d.png"></a>
-        <img src="/e.png" width="10">
-      HTML
+    def media_keys(html)
+      described_class.embedded_media_keys(Nokogiri::HTML5.fragment(html))
+    end
 
-      keys = described_class.embedded_media_keys(fragment)
+    it "keys media by its outermost container" do
+      picture_key, other_picture_key, video_key, nested_image_key = media_keys(<<~HTML)
+          <picture><img src="/a.png"><img src="/b.png"></picture>
+          <video src="/c.mp4"><img src="/d.png"></video>
+        HTML
 
-      picture = '<picture><img src="/a.png"><img src="/b.png"></picture>'
-      onebox =
-        '<a class="onebox" href="https://example.com"><img src="/c.png"><img src="/d.png"></a>'
-      expect(keys).to eq([picture, picture, onebox, onebox, '<img src="/e.png">'])
-      expect(keys.uniq(&:object_id).size).to eq(3)
+      expect(picture_key).to eq(other_picture_key)
+      expect(video_key).to eq(nested_image_key)
+      expect(picture_key).not_to eq(video_key)
+    end
+
+    it "changes the key when a surrounding onebox link changes" do
+      svg_link = %(<svg><a class="other\tonebox" href="%s"><video src="/a.mp4"></video></a></svg>)
+
+      expect(media_keys(svg_link % "/old")).not_to eq(media_keys(svg_link % "/new"))
+    end
+
+    it "ignores cosmetic attributes" do
+      expect(media_keys('<img src="/a.png" alt="a" width="1">')).to eq(
+        media_keys('<img src="/a.png" title="b">'),
+      )
     end
   end
 
