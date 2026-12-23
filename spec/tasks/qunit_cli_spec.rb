@@ -148,6 +148,30 @@ describe "bin/qunit" do
     expect(targets.index(other_plugin_name)).to be < targets.index(plugin_name)
   end
 
+  it "splits large plugin suites across partitions when running in parallel" do
+    15.times do |i|
+      FileUtils.touch(
+        Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-#{i}-test.js"),
+      )
+    end
+
+    result = run("--target", "plugins", "--parallel", "8")
+    expect(result.status).to eq(0)
+    expect(result.env["QUNIT_PARALLEL"]).to eq("8")
+    expect(result.env["PLUGIN_TEST_SPLITS"].split(",")).to include("#{other_plugin_name}:2")
+    expect(result.env["PLUGIN_TEST_SPLITS"]).not_to include(plugin_name)
+  end
+
+  it "prioritizes and splits plugins with acceptance tests" do
+    acceptance_dir = Rails.root.join("plugins", other_plugin_name, "test/javascripts/acceptance")
+    FileUtils.mkdir_p(acceptance_dir)
+    4.times { |i| FileUtils.touch(acceptance_dir.join("flow-#{i}-test.js")) }
+
+    result = run("--target", "plugins", "--parallel", "8")
+    expect(result.status).to eq(0)
+    expect(result.env["PLUGIN_TEST_SPLITS"].split(",")).to include("#{other_plugin_name}:2")
+  end
+
   it "allows running tests for multiple plugins" do
     result = run("--target", "chat,discourse-local-dates")
     expect(result.status).to eq(0)
