@@ -220,6 +220,11 @@
         padding-block: 0 var(--space-2);
         border-top: none;
 
+        // Lines up with its control below it, not with the names on the left.
+        .setting-label {
+          margin-left: 0;
+        }
+
         .setting-label h3 {
           margin-top: 0;
           margin-bottom: var(--space-1);

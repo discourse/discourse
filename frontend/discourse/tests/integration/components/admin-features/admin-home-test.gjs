@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
@@ -235,6 +235,36 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasText(i18n("admin.new_navigation.home.problems", { count: 2 }))
       .hasAttribute("href", "/admin/features/problem-checks/problems");
     assert.verifySteps([]);
+  });
+
+  test("the cards wait for the problems above them", async function (assert) {
+    let sendProblems;
+    pretender.get(
+      "/admin/dashboard.json",
+      () =>
+        new Promise((resolve) => {
+          sendProblems = () => resolve(response({ problems: [problem(1)] }));
+        })
+    );
+
+    render(<template><AdminHome /></template>);
+    await waitUntil(() => sendProblems);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.dom(".admin-feature-tile").doesNotExist();
+
+    sendProblems();
+    await settled();
+    assert.dom(".admin-home__problems").exists();
+    assert.dom("[data-group='explore']").exists();
+  });
+
+  test("shows its cards when the problems can't load", async function (assert) {
+    pretender.get("/admin/dashboard.json", () => response(500, {}));
+
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".admin-home__problems").doesNotExist();
+    assert.dom("[data-group='explore']").exists();
   });
 
   test("says nothing about problems when there are none", async function (assert) {

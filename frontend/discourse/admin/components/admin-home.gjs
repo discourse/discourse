@@ -3,16 +3,17 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import AdminHomeProblems from "discourse/admin/components/admin-home-problems";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { recentOnHome } from "discourse/admin/lib/admin-ia-recent";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { versionStatus } from "discourse/admin/lib/version-status";
+import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import VersionCheck from "discourse/admin/models/version-check";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DShortcut from "discourse/ui-kit/d-shortcut";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
@@ -52,10 +53,13 @@ export default class AdminHome extends Component {
 
   @tracked pagesLoaded = false;
 
+  @tracked problemCount = 0;
+
   @tracked versionCheck = null;
 
   recentUrl = getURL("/admin/history");
   featuresUrl = getURL("/admin/features");
+  problemsUrl = getURL("/admin/features/problem-checks/problems");
 
   constructor() {
     super(...arguments);
@@ -135,8 +139,15 @@ export default class AdminHome extends Component {
     await Promise.allSettled([
       this.adminFeaturesHistory.load(),
       this.adminFeaturesFavorites.load(),
+      this.loadProblemCount(),
     ]);
     this.pagesLoaded = true;
+  }
+
+  // The stored problems, without running the checks. Problem checks says why
+  // they can't load.
+  async loadProblemCount() {
+    this.problemCount = (await AdminDashboard.fetch()).problems?.length ?? 0;
   }
 
   // Updates owns the version; Home's What's new card says if it's current.
@@ -168,7 +179,12 @@ export default class AdminHome extends Component {
         </DButton>
       </DShortcut>
 
-      <AdminHomeProblems />
+      {{#if (and this.pagesLoaded this.problemCount)}}
+        <a class="admin-home__problems" href={{this.problemsUrl}}>
+          {{dIcon "triangle-exclamation"}}
+          {{i18n "admin.new_navigation.home.problems" count=this.problemCount}}
+        </a>
+      {{/if}}
 
       {{#if (and this.pagesLoaded this.recent.length)}}
         <section class="admin-home__group" data-group="recent">
