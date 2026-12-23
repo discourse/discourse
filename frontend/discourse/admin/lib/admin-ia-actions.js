@@ -139,8 +139,8 @@ function pageUrl(tab, router) {
 }
 
 // The admin pages outside the features: Recent activity (its Recent views
-// and, for admins, Recent changes tabs) and Explore; All features and All
-// settings for admins.
+// and, for admins, Recent changes tabs); All features and All settings for
+// admins.
 function otherPages(user) {
   const t = (key) => i18n(`admin.new_navigation.${key}`);
   const activity = t("recent_activity.title");
@@ -152,7 +152,6 @@ function otherPages(user) {
       "clock-rotate-left",
       [t("recent_activity.views"), t("history.title")],
     ],
-    ["explore", t("explore_page.title"), "/admin/explore", "lightbulb", []],
   ];
   if (user?.admin) {
     pages.push(

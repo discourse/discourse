@@ -347,3 +347,5 @@ redirects:
   to: /admin/features/themes/themes/:theme_id/:target/:field_name/edit
 - from: /admin/features/management
   to: /admin/features/members
+- from: /admin/explore
+  to: /admin/features

@@ -541,7 +541,6 @@ export default function () {
 
     this.route("adminDashboard", { path: "/dashboard", resetNamespace: true });
     this.route("adminHistory", { path: "/history", resetNamespace: true });
-    this.route("adminExplore", { path: "/explore", resetNamespace: true });
     this.route("adminAllSettings", {
       path: "/all-settings",
       resetNamespace: true,

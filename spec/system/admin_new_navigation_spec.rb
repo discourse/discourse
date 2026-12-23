@@ -168,11 +168,8 @@ describe "Admin new navigation" do
     expect(page).to have_css("[data-group='explore'] .admin-feature-tile", count: 6)
     picks = all("[data-group='explore'] .admin-feature-tile__title").first(3).map(&:text)
 
-    visit "/admin/explore"
-    expect(page).to have_css(".admin-explore .admin-feature-tile__title", text: picks.first)
-    expect(all(".admin-explore .admin-feature-tile__title").first(3).map(&:text)).to eq(picks)
-    first(".admin-explore .admin-feature-tile").click
-    expect(page).to have_no_css(".admin-explore")
+    first("[data-group='explore'] .admin-feature-tile").click
+    expect(page).to have_no_css(".admin-home")
 
     visit "/admin"
     expect(page).to have_css("[data-group='recent'] .admin-feature-tile")
