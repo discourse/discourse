@@ -227,6 +227,12 @@ export function toggleSettingFor(itemId) {
   return item?.toggleSetting ?? item?.upcomingChange;
 }
 
+// A feature that declares what its switch can't be turned on without: settings
+// to fill in, or another feature that has to be on.
+export function needsSetupFirst(item) {
+  return Boolean(item.setupSettings || item.setupFeature);
+}
+
 const itemValues = (key) => [
   ...new Set(
     allItems()

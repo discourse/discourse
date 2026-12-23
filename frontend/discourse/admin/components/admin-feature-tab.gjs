@@ -1,10 +1,14 @@
 import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminFeatureSetup from "discourse/admin/components/admin-feature-setup";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import { adminTabKind } from "discourse/admin/lib/admin-ia-destination";
 import {
   adminIaForm,
+  setupGroup,
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
 import { pageClassNamesFor } from "discourse/admin/lib/admin-page-class-names";
@@ -72,7 +76,15 @@ export default class AdminFeatureTab extends Component {
 
   // Under an embedded page, an untitled card wouldn't say whose settings
   // these are.
+  @cached
   get formGroups() {
+    const { item, tab } = this.args;
+    if (tab.setup) {
+      return [
+        setupGroup(item, { titled: !tab.setupOnly }),
+        ...(this.form?.groups ?? []),
+      ];
+    }
     if (this.form?.groups || !this.embeddedPage) {
       return this.form?.groups;
     }
@@ -83,6 +95,11 @@ export default class AdminFeatureTab extends Component {
         settings: this.formNames,
       },
     ];
+  }
+
+  // What it needs is another feature, so there's nothing to fill in.
+  get setupWithoutSettings() {
+    return this.args.tab.setup && !this.args.item.setupSettings;
   }
 
   get legacyCount() {
@@ -157,6 +174,21 @@ export default class AdminFeatureTab extends Component {
             name=@tab.name
           }}
         />
+      {{/if}}
+
+      {{#if this.setupWithoutSettings}}
+        <div class="admin-feature-tab__page-embed --form">
+          <AdminConfigAreaCard
+            class="admin-settings-form__card"
+            data-group="setup"
+            @heading={{unless
+              @tab.setupOnly
+              "admin.new_navigation.settings_form.groups.setup"
+            }}
+          >
+            <:content><AdminFeatureSetup @item={{@item}} /></:content>
+          </AdminConfigAreaCard>
+        </div>
       {{/if}}
 
       {{#if this.shownSettings.length}}

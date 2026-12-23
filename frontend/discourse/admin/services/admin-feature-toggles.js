@@ -83,10 +83,10 @@ export default class AdminFeatureToggles extends Service {
     }
   }
 
-  // Saving settings can give a switch that needs setup what it was missing
-  // (a login provider's credentials), so it asks again.
+  // Saving settings can give a switch what it was missing (a login provider's
+  // credentials), or take it away, so it asks again.
   recheckSetup() {
-    if (Object.keys(this.needsSetupReasons).length) {
+    if (Object.keys(this.values).length) {
       return this.#loadNeedsSetup();
     }
   }
@@ -101,6 +101,11 @@ export default class AdminFeatureToggles extends Service {
   // The reason a switch that's off can't be turned on yet, or undefined.
   needsSetup(setting) {
     return this.isOn(setting) ? undefined : this.needsSetupReasons[setting];
+  }
+
+  // On, with everything it needs still there.
+  isSetUp(setting) {
+    return this.isOn(setting) && !this.needsSetupReasons[setting];
   }
 
   has(setting) {
@@ -151,15 +156,15 @@ export default class AdminFeatureToggles extends Service {
   }
 
   async #loadNeedsSetup() {
-    const off = Object.keys(this.values).filter(
-      (name) => !this.values[name] && !this.#changes.has(name)
+    const settings = Object.keys(this.values).filter(
+      (name) => !this.#changes.has(name)
     );
-    if (!off.length) {
+    if (!settings.length) {
       return;
     }
     try {
       const result = await ajax("/admin/features/setup.json", {
-        data: { settings: off },
+        data: { settings },
       });
       this.needsSetupReasons = result.needs_setup;
     } catch {
@@ -184,11 +189,9 @@ export default class AdminFeatureToggles extends Service {
       }
       this.adminSiteSettingStore.switched(setting, value);
       this.session.requiresRefresh = true;
-      if (!value) {
-        // Turning one off can leave it unable to come back on (e.g. a
-        // dependency that was removed while it ran).
-        await this.#loadNeedsSetup();
-      }
+      // It may be what another feature needs, or be unable to come back on
+      // (e.g. a dependency that was removed while it ran).
+      await this.#loadNeedsSetup();
     } catch (error) {
       this.values = { ...this.values, [setting]: previous };
       popupAjaxError(error);

@@ -776,6 +776,10 @@ class Plugin::Instance
   #   - section: spaces            # an admin IA section id
   #     after: tags                # or `before:`; last if neither
   #     item: { id: polls, icon: chart-bar, plugin: poll, toggle_setting: poll_enabled }
+  #                                # what the switch can't be turned on without
+  #                                # leads the first tab in a Set up card:
+  #                                # `setup_settings: []`, or `setup_feature:`,
+  #                                # a feature that has to be on first;
   #                                # a shortcut to a tab takes a `status_setting`
   #                                # instead: its card says Off, the tab switches it;
   #                                # `stats: true` shows its summary's numbers above its

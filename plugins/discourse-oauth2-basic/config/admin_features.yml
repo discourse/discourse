@@ -9,17 +9,18 @@ features:
     icon: lock
     plugin: discourse-oauth2-basic
     toggle_setting: oauth2_enabled
+    setup_settings:
+    - oauth2_client_id
+    - oauth2_authorize_url
+    - oauth2_token_url
   tabs:
   - id: settings
     groups:
     - id: credentials
       settings:
-      - oauth2_client_id
       - oauth2_client_secret
     - id: provider
       settings:
-      - oauth2_authorize_url
-      - oauth2_token_url
       - oauth2_user_json_url
       - oauth2_scope
     - id: login_button

@@ -9,13 +9,14 @@ features:
     icon: fab-amazon
     plugin: discourse-login-with-amazon
     toggle_setting: enable_login_with_amazon
+    setup_settings:
+    - login_with_amazon_client_id
+    - login_with_amazon_client_secret
   tabs:
   - id: settings
     groups:
     - id: credentials
       settings:
-      - login_with_amazon_client_id
-      - login_with_amazon_client_secret
       - login_with_amazon_scope
     - id: accounts
       settings:

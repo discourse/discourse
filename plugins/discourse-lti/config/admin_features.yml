@@ -9,15 +9,14 @@ features:
     icon: graduation-cap
     plugin: discourse-lti
     toggle_setting: lti_enabled
+    setup_settings:
+    - lti_authorization_endpoint
+    - lti_platform_issuer_id
+    - lti_platform_public_key
+    - lti_client_ids
   tabs:
   - id: settings
     groups:
-    - id: provider
-      settings:
-      - lti_authorization_endpoint
-      - lti_platform_issuer_id
-      - lti_platform_public_key
-      - lti_client_ids
     - id: accounts
       settings:
       - lti_email_verified

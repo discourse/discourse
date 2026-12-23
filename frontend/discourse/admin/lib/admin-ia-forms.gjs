@@ -149,6 +149,18 @@ const GROUP_COMPONENTS = {
   "about-contact-information": AdminConfigAreasAboutContactInformation,
 };
 
+// The card that leads a feature's first tab with what its switch can't be
+// turned on without. Its tab says so if there's nothing else on it.
+export const setupGroup = (item, { titled = true, component } = {}) => ({
+  id: "setup",
+  heading: titled
+    ? "admin.new_navigation.settings_form.groups.setup"
+    : undefined,
+  settings: item.setupSettings ?? [],
+  setupOf: item,
+  component,
+});
+
 const group = ({ id, settings, component, description, required }) => ({
   id,
   heading: `admin.new_navigation.settings_form.groups.${id}`,

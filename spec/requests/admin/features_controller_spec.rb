@@ -29,6 +29,15 @@ RSpec.describe Admin::FeaturesController do
       expect(needs_setup("enable_google_oauth2_logins")).to eq({})
     end
 
+    it "says when a switch that is on has lost what it needs" do
+      SiteSetting.google_oauth2_client_id = "id"
+      SiteSetting.google_oauth2_client_secret = "secret"
+      SiteSetting.enable_google_oauth2_logins = true
+      SiteSetting.google_oauth2_client_secret = ""
+
+      expect(needs_setup("enable_google_oauth2_logins").keys).to eq(["enable_google_oauth2_logins"])
+    end
+
     it "doesn't register the site with Discourse ID to find out" do
       DiscourseId::Register.expects(:call).never
 

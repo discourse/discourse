@@ -9,6 +9,7 @@ import {
   tabUrl,
 } from "discourse/admin/lib/admin-ia-destination";
 import { shortcutPath } from "discourse/admin/lib/admin-ia-registry";
+import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import DPill from "discourse/ui-kit/d-pill";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -28,6 +29,7 @@ function showTabs(tabs) {
  * and lists the others, or with `@tab` one of the feature's tabs.
  */
 export default class AdminFeatureCard extends Component {
+  @service adminFeatureToggles;
   @service currentUser;
   @service router;
 
@@ -38,8 +40,17 @@ export default class AdminFeatureCard extends Component {
     return this.args.tab ?? this.args.item;
   }
 
+  // Once a feature is on and set up, a tab that only sets it up isn't where
+  // you're going.
   get opens() {
-    return this.args.tab ?? firstTab(this.args.item);
+    const { item, tab } = this.args;
+    const first = firstTab(item);
+    if (tab || !first?.setupOnly || !item.tabs[1]) {
+      return tab ?? first;
+    }
+    return this.adminFeatureToggles.isSetUp(toggleSettingFor(item.id))
+      ? item.tabs[1]
+      : first;
   }
 
   // Shortcuts go to their canonical item. A tab that is a page elsewhere (a

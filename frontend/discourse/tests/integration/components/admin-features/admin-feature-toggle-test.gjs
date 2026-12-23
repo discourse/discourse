@@ -160,12 +160,13 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
       </template>
     );
 
-    assert.dom(".d-toggle-switch__checkbox").isDisabled();
-    assert.dom(".admin-feature-toggle__state").doesNotExist();
+    assert.dom(".d-toggle-switch").doesNotExist("instead of the switch");
     assert
       .dom(".admin-feature-toggle__setup")
       .hasText(i18n("admin.new_navigation.toggle.needs_setup"))
-      .hasAttribute("href", "/admin/setup-here")
+      .hasAttribute("href", "/admin/setup-here");
+    assert
+      .dom(".admin-feature-toggle__setup .d-pill")
       .hasAttribute("title", "Set the client ID first.");
   });
 

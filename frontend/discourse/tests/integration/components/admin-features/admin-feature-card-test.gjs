@@ -2,7 +2,10 @@ import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureCard from "discourse/admin/components/admin-feature-card";
 import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
-import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  addAdminFeature,
+  stubSiteSettings,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -179,6 +182,47 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       i18n("admin.new_navigation.card.lives_in", {
         section: "Member experience",
       })
+    );
+  });
+
+  test("skips a tab that only sets the feature up once it's on and set up", async function (assert) {
+    this.currentUser.admin = true;
+    addAdminFeature({
+      section: "ai",
+      item: {
+        id: "foo",
+        name: "Foo",
+        toggleSetting: "foo_enabled",
+        setupFeature: "badges",
+      },
+      tabs: [{ id: "setup" }, { id: "list", name: "List" }],
+    });
+    const item = findAdminIaItem("ai", "foo");
+    assert.strictEqual(
+      item.tabs[0].name,
+      i18n("admin.new_navigation.tab.setup_name")
+    );
+    const opens = async (value, needs_setup) => {
+      stubSiteSettings([{ setting: "foo_enabled", value, type: "bool" }]);
+      pretender.get("/admin/features/setup.json", () =>
+        response({ needs_setup })
+      );
+      const toggles = this.owner.lookup("service:admin-feature-toggles");
+      await toggles.load();
+      toggles.saved("foo_enabled", value);
+      await toggles.recheckSetup();
+      await render(<template><AdminFeatureCard @item={{item}} /></template>);
+      return document
+        .querySelector(".admin-feature-card__link")
+        .getAttribute("href");
+    };
+
+    assert.strictEqual(await opens(false, {}), "/admin/features/foo/setup");
+    assert.strictEqual(await opens(true, {}), "/admin/features/foo/list");
+    assert.strictEqual(
+      await opens(true, { foo_enabled: "Turn Badges on." }),
+      "/admin/features/foo/setup",
+      "it lost what it needs"
     );
   });
 

@@ -1,5 +1,11 @@
 // Choice settings whose options must be created elsewhere first.
 const CREATE_CHOICE_LINKS = {
+  ai_default_llm_model: {
+    route: "adminPlugins.show.discourse-ai-llms.new",
+    query: {},
+    labelKey: "discourse_ai.features.setup.add_llm",
+    descriptionKey: "discourse_ai.features.setup.no_llms",
+  },
   ai_reviewable_action_decision_model: {
     route: "adminPlugins.show.discourse-ai-models.new",
     query: { type: "decision" },
