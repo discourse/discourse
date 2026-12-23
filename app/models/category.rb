@@ -1015,6 +1015,8 @@ class Category < ActiveRecord::Base
 
   def apply_permissions
     if @permissions
+      # Concurrent replacements would each miss the other's rows and leave both sets.
+      Category.lock.where(id:).pick(:id) if persisted?
       category_groups.destroy_all
       @permissions.each do |group_id, permission_type|
         category_groups.build(group_id: group_id, permission_type: permission_type)

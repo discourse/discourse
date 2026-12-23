@@ -63,10 +63,11 @@ module Categories
     model :category
     policy :can_manage_category
     policy :attributes_allowed
-    step :resolve_permissions
-    step :snapshot
 
     transaction do
+      step :lock_category
+      step :resolve_permissions
+      step :snapshot
       step :update_category
       policy :visibility_unchanged
       policy :reach_preserved
@@ -89,6 +90,12 @@ module Categories
       allowed = [*ATTRIBUTES, :permissions]
       submitted_keys.present? && (submitted_keys - allowed).empty? &&
         (submitted_keys - [:permissions]).all? { |key| attributes.key?(key) }
+    end
+
+    # Hidden groups are carried over from what is saved now, so nobody may change
+    # them between reading and writing.
+    def lock_category(category:)
+      category.lock!
     end
 
     # Fills context[:new_permissions] with the full replacement, or leaves it nil
