@@ -276,4 +276,23 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert.true(errorToast.calledOnce);
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
+
+  // parity: themes.components.delete.last
+  test("deleting the last component offers to install one", async function (assert) {
+    pretender.get("/admin/config/customize/components", () =>
+      response({
+        components: [{ id: 1, name: "Air", parent_themes: [], enabled: true }],
+        has_more: false,
+      })
+    );
+    pretender.delete("/admin/themes/1", () => response({}));
+
+    await visit("/admin/config/customize/components");
+    await click(".admin-config-components__more-actions");
+    await click(".admin-config-components__delete");
+    await click(".dialog-footer .btn-danger");
+
+    assert.dom(".admin-config-components__component-row").doesNotExist();
+    assert.dom(".admin-config-area-empty-list").exists();
+  });
 });

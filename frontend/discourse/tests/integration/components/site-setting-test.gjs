@@ -1094,6 +1094,43 @@ module("Integration | Component | SiteSetting", function (hooks) {
       .exists();
   });
 
+  // parity: settings.json-schema.edit
+  test("a setting edited in a modal waits to be saved", async function (assert) {
+    const saved = captureSave("test_json");
+    await renderSetting({
+      setting: "test_json",
+      value: "[]",
+      default: "[]",
+      type: "string",
+      json_schema: { type: "array", items: { type: "string" } },
+    });
+    await click(".setting-value-edit-button");
+    const { model } = getOwner(this).lookup("service:modal").activeModal.opts;
+    assert.strictEqual(model.value, "[]");
+    model.updateValue('["one"]');
+    await settled();
+
+    assert.deepEqual(saved, {}, "nothing is saved yet");
+    await click(".setting-controls__ok");
+    assert.strictEqual(saved.test_json, '["one"]');
+  });
+
+  // parity: settings.save.failed
+  test("a save that fails without a reason shows an error", async function (assert) {
+    sinon.stub(console, "error");
+    pretender.put("/admin/site_settings/test_setting", () => response(500, ""));
+    await renderSetting({
+      setting: "test_setting",
+      value: "old",
+      type: "string",
+    });
+    await fillIn(".setting input", "new");
+    await click(".setting-controls__ok");
+
+    assert.dom(".validation-error").includesText(i18n("generic_error"));
+    assert.dom(".setting input").hasValue("new");
+  });
+
   // parity: settings.form-kit-rows.history
   test("horizontal rows show history after the first successful save and after saving a reset", async function (assert) {
     const setting = SiteSetting.create({

@@ -125,4 +125,35 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
 
     assert.dom(".dialog-body").includesText("Not there");
   });
+
+  // parity: welcome-banner.themes.load-failed
+  test("the rest can be edited when the themes can't be loaded", async function (assert) {
+    pretender.get("/admin/config/welcome-banner/themes-with-setting.json", () =>
+      response(500, { errors: ["No themes today"] })
+    );
+    await render(
+      <template><AdminWelcomeBannerForm /><DialogHolder /></template>
+    );
+
+    assert.dom(".dialog-body").includesText("No themes today");
+    assert
+      .form()
+      .field("headerNewMembers")
+      .hasValue("Default js.welcome_banner.header.new_members");
+  });
+
+  // parity: welcome-banner.image.remove
+  test("removing the image saves an empty one", async function (assert) {
+    this.siteSettings.welcome_banner_image = "/images/banner.png";
+    await render(<template><AdminWelcomeBannerForm /></template>);
+    await click(".file-uploader__controls .btn-danger");
+    await formKit().submit();
+
+    assert.deepEqual(
+      this.requests
+        .filter(({ url }) => url.startsWith("/admin/site_settings/"))
+        .map(({ url, body }) => `${url} ${body}`),
+      ["/admin/site_settings/welcome_banner_image welcome_banner_image="]
+    );
+  });
 });
