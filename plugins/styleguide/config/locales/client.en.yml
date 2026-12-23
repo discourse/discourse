@@ -123,6 +123,7 @@ en:
           group_dropdown_description: "Switches between groups on a group's page. Select-kit opens the picked group's page; DSelectGroup leaves navigation to the page."
           flair_chooser_description: "Picks the group whose flair shows on the user's avatar. The new control is a plain DSelect with the flair drawn in each row."
           form_template_chooser_description: "Picks the form templates a category offers in the composer."
+          user_notifications_dropdown_description: "Mutes or ignores another user from their profile. Ignoring needs a real account, so only Normal and Muted are offered here."
           notifications_filter_description: "Filters the notifications list by read state. The new control is a plain DSelect with a static trigger."
           period_chooser_description: "Picks a period for reports and the users directory."
           timezone_input_description: "Picks a time zone. DSelectTimezone also shows each zone's current time and can suggest the device's own."
@@ -134,6 +135,7 @@ en:
           combo_box_description: "The general single select. The new control is a plain DSelect."
           multi_select_description: "The general multi select. The new control is DSelect with @multiple."
           dropdown_select_box_description: "A button that opens a list of choices. The new control is DSelect with the button variant."
+          list_setting_description: "Edits a site setting that holds a list of values, adding new ones as you type."
         select:
           title: "Select"
           views:
