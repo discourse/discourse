@@ -51,4 +51,31 @@ module("Integration | Component | EmailGroupUserField", function (hooks) {
     assert.strictEqual(params.include_groups, "true");
     assert.deepEqual(field.metadata.value, ["team", "someone@example.com"]);
   });
+
+  test("with the new select controls, binds a picked user to its id", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [{ id: 7, username: "sam", avatar_template: "/a/{size}.png" }],
+        groups: [{ id: 41, name: "team", full_name: "The team" }],
+      })
+    );
+    const field = {
+      component: "email_group_user",
+      metadata: trackedObject({ value: undefined }),
+    };
+
+    await render(
+      <template>
+        <DaEmailGroupUserField @field={{field}} @label="a label" />
+      </template>
+    );
+    const recipients = dSelect(".email-group-user-field .d-select");
+    await recipients.search("sam");
+    await recipients.selectByName("sam");
+    await recipients.search("te");
+    await recipients.selectByName("team");
+
+    assert.deepEqual(field.metadata.selected_user_ids, [7, 0]);
+  });
 });
