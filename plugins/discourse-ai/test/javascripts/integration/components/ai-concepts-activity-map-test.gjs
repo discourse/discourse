@@ -1,4 +1,10 @@
-import { click, render, triggerEvent } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  findAll,
+  render,
+  triggerEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -29,11 +35,23 @@ const people = (offset, limit) =>
     reads: 5,
   }));
 
+function buildSampleData() {
+  return {
+    concepts: [
+      concept(1, "Setup", null, 100),
+      concept(2, "Wifi", 1, 70),
+      concept(3, "Zigbee", null, 40),
+    ],
+    neighbors: [{ a: 2, b: 3, similarity: 0.42 }],
+    group_views: false,
+  };
+}
+
 module("Integration | Component | AiConceptsActivityMap", function (hooks) {
   setupRenderingTest(hooks);
   hooks.afterEach(() => setPrefix(""));
 
-  test("draws concepts, ranks leaves and shows details for the selected concept", async function (assert) {
+  test("renders treemap nodes, ranks leaves, and shows details for the selected concept", async function (assert) {
     const PARTICIPANTS = 100;
     let pageRequest;
 
@@ -54,7 +72,9 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       if (query.concept_id) {
         return response({
           top_topics: {
-            views: [{ id: 9, title: "Hub drops Wi-Fi", url: "/t/hub/9" }],
+            views: [
+              { id: 9, title: "Hub drops Wi-Fi", url: "/t/hub/9", views: 42 },
+            ],
             posts: [],
           },
           participants: people(0, 60),
@@ -71,15 +91,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       handler
     );
 
-    const data = {
-      concepts: [
-        concept(1, "Setup", null, 100),
-        concept(2, "Wifi", 1, 70),
-        concept(3, "Zigbee", null, 40),
-      ],
-      neighbors: [{ a: 2, b: 3, similarity: 0.4 }],
-      group_views: false,
-    };
+    const data = buildSampleData();
     const filterParams = { start_date: "2026-11-01", end_date: "2026-12-01" };
 
     setPrefix("/forum");
@@ -93,38 +105,24 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       </template>
     );
 
-    assert.dom(".ai-concepts-activity__node").exists({ count: 3 });
-
-    const viewWidth = () =>
-      Number(
-        document
-          .querySelector(".ai-concepts-activity__svg")
-          .getAttribute("viewBox")
-          .split(" ")[2]
-      );
-    const initialWidth = viewWidth();
-    await triggerEvent(".ai-concepts-activity__svg", "wheel", { deltaY: -200 });
-    assert.strictEqual(
-      viewWidth(),
-      initialWidth,
-      "plain scrolling doesn't zoom"
-    );
-    await triggerEvent(".ai-concepts-activity__svg", "wheel", {
-      deltaY: -200,
-      ctrlKey: true,
-    });
-    assert.true(viewWidth() < initialWidth, "ctrl + scroll zooms in");
-    await click(".ai-concepts-activity__controls button:last-child");
+    assert
+      .dom(".ai-concepts-activity__node")
+      .exists({ count: 3 }, "renders parent group and child/top-level tiles");
+    assert
+      .dom(".ai-concepts-activity__group[data-concept-id='1']")
+      .exists("renders Setup as a group container");
     assert
       .dom(".ai-concepts-activity__link")
       .doesNotExist("neighbor links only show for the selected concept");
     assert
-      .dom(".ai-concepts-activity__rank-name")
+      .dom(".ai-concepts-activity__rank-item")
       .exists({ count: 2 }, "only leaf concepts are ranked");
 
-    await click(".ai-concepts-activity__rank-name");
+    await click(".ai-concepts-activity__rank-item");
 
-    assert.dom(".ai-concepts-activity__details").includesText("Wifi");
+    assert
+      .dom(".ai-concepts-activity__details")
+      .includesText("Wifi", "shows selected concept details in sidebar");
     assert
       .dom(".ai-concepts-activity__details a[href*='/filter']")
       .hasAttribute(
@@ -132,54 +130,138 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
         "/forum/filter?q=concept%3Awifi",
         "respects the subfolder"
       );
-
-    const zigbee = ".ai-concepts-activity__node[data-concept-id='3']";
-    await triggerEvent(zigbee, "pointerdown", { clientX: 10, clientY: 10 });
-    await triggerEvent(zigbee, "pointerup", { clientX: 60, clientY: 40 });
-    await click(zigbee);
     assert
-      .dom(".ai-concepts-activity__details")
-      .includesText("Wifi", "releasing a pan over a donut doesn't select it");
-
-    await triggerEvent(".ai-concepts-activity__svg", "pointerleave");
+      .dom(".ai-concepts-activity__topics")
+      .includesText("Hub drops Wi-Fi", "shows top topic title");
     assert
-      .dom(".ai-concepts-activity__details")
-      .exists("leaving the canvas keeps the selection");
-    assert.dom(".ai-concepts-activity__topics").includesText("Hub drops Wi-Fi");
+      .dom(".ai-concepts-activity__topic-metric")
+      .hasText("42", "shows formatted top topic metric");
     assert
       .dom(".ai-concepts-activity__node.--related")
-      .exists("neighbor is highlighted");
-    assert.dom(".ai-concepts-activity__link").exists({ count: 1 });
+      .exists("highlights neighbor concept on the treemap");
+    assert
+      .dom(".ai-concepts-activity__link")
+      .exists({ count: 1 }, "draws neighbor link overlay when selected");
+    assert
+      .dom(".ai-concepts-activity__details")
+      .includesText("42%", "shows neighbor similarity percentage");
 
     assert
       .dom(".ai-concepts-activity__details")
-      .includesText("Top participants");
+      .includesText("Top participants", "shows participants section");
     assert
       .dom(".ai-concepts-activity__participant-badge .d-icon-reply")
       .exists({ count: 1 }, "posts take precedence");
     assert
       .dom(".ai-concepts-activity__participant-badge .d-icon-heart")
       .exists({ count: 1 }, "then reactions");
-    assert.dom(".ai-concepts-activity__participant-badge .d-icon-eye").exists();
+    assert
+      .dom(".ai-concepts-activity__participant-badge .d-icon-eye")
+      .exists("then reads");
 
-    const avatars = () =>
-      document.querySelectorAll(
-        ".ai-concepts-activity__participant:not(.--more)"
-      ).length;
-    const initial = avatars();
+    const countAvatars = () =>
+      findAll(".ai-concepts-activity__participant:not(.--more)").length;
+    const initial = countAvatars();
     assert.true(initial > 0, "shows avatars");
     assert.true(initial < PARTICIPANTS, "starts with a few rows");
     assert
       .dom(".ai-concepts-activity__more")
-      .hasText(`+${PARTICIPANTS - initial}`);
+      .hasText(
+        `+${PARTICIPANTS - initial}`,
+        "shows remaining participant count"
+      );
 
     await click(".ai-concepts-activity__more");
 
-    assert.true(avatars() > initial, "shows more rows");
+    assert.true(countAvatars() > initial, "shows more rows");
     assert.true(
       Number(pageRequest?.participants_offset) >= 60,
       "fetches the next page"
     );
+
+    await click(".ai-concepts-activity__back-btn");
+    assert
+      .dom(".ai-concepts-activity__ranking")
+      .exists("returns to top concepts list");
+  });
+
+  test("zooms into a group and navigates back with breadcrumbs", async function (assert) {
+    const data = buildSampleData();
+
+    await render(
+      <template>
+        <AiConceptsActivityMap @data={{data}} @metric="views" />
+      </template>
+    );
+
+    assert
+      .dom(".ai-concepts-activity__breadcrumbs")
+      .doesNotExist("breadcrumbs are hidden at root");
+
+    await click(".ai-concepts-activity__zoom-btn");
+
+    assert
+      .dom(".ai-concepts-activity__breadcrumbs")
+      .includesText("Setup", "shows zoomed group in breadcrumbs");
+    assert
+      .dom(".ai-concepts-activity__node")
+      .exists({ count: 1 }, "renders only children of the focused group");
+    assert
+      .dom(".ai-concepts-activity__node[data-concept-id='2']")
+      .exists("renders child concept Wifi");
+
+    await click(".ai-concepts-activity__breadcrumb-link");
+
+    assert
+      .dom(".ai-concepts-activity__breadcrumbs")
+      .doesNotExist("returns to root view");
+    assert
+      .dom(".ai-concepts-activity__node")
+      .exists({ count: 3 }, "restores all concepts");
+  });
+
+  test("filters concepts and shows hover tooltip", async function (assert) {
+    const data = buildSampleData();
+
+    await render(
+      <template>
+        <AiConceptsActivityMap @data={{data}} @metric="views" />
+      </template>
+    );
+
+    await fillIn(".ai-concepts-activity__filter input", "zig");
+
+    assert
+      .dom(".ai-concepts-activity__rank-item")
+      .exists({ count: 1 }, "filters ranking list");
+    assert
+      .dom(".ai-concepts-activity__node[data-concept-id='2']")
+      .hasClass("--dimmed", "dims non-matching treemap tiles");
+    assert
+      .dom(".ai-concepts-activity__node[data-concept-id='3']")
+      .doesNotHaveClass("--dimmed", "keeps matching tile visible");
+
+    await triggerEvent(
+      ".ai-concepts-activity__node[data-concept-id='3']",
+      "pointerenter",
+      { clientX: 80, clientY: 80, pointerType: "mouse" }
+    );
+
+    assert
+      .dom(".ai-concepts-activity__tooltip")
+      .includesText("Zigbee", "shows tooltip on pointer enter");
+    assert
+      .dom(".ai-concepts-activity__tooltip")
+      .includesText("40", "shows metric in tooltip");
+
+    await triggerEvent(
+      ".ai-concepts-activity__node[data-concept-id='3']",
+      "pointerleave"
+    );
+
+    assert
+      .dom(".ai-concepts-activity__tooltip")
+      .doesNotExist("hides tooltip on pointer leave");
   });
 
   test("builds dashboard identifiers from the set filters", function (assert) {

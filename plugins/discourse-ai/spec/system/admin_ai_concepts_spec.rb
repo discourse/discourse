@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin AI concepts" do
+  include ThemeScreenshotMarker
+
   fab!(:admin)
   fab!(:vector_def, :cloudflare_embedding_def)
 
@@ -298,5 +300,222 @@ describe "Admin AI concepts" do
     expect(page).to have_css(
       ".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}'][aria-pressed='true']",
     )
+  end
+
+  it "explores the concept activity treemap, details inspector, and group zoom" do
+    SiteSetting.inferred_concepts_enabled = true
+    model_name = DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment)
+    participants = [admin] + Array.new(3) { Fabricate(:user) }
+
+    groups_data = [
+      {
+        name: "Community platform migration",
+        children: [
+          {
+            name: "Content localization",
+            views: 1706,
+            topics: ["Planning multi-locale topic URLs", "Fallback strategy for translated titles"],
+            sentiment: {
+              positive: 0.85,
+              neutral: 0.1,
+              negative: 0.05,
+            },
+          },
+          {
+            name: "Forum taxonomy restructuring",
+            views: 940,
+            topics: ["Mapping legacy boards to categories"],
+            sentiment: {
+              positive: 0.2,
+              neutral: 0.65,
+              negative: 0.15,
+            },
+          },
+          {
+            name: "Sandbox to production promotion",
+            views: 680,
+            topics: ["Checklist for theme staging cutover"],
+            sentiment: {
+              positive: 0.1,
+              neutral: 0.2,
+              negative: 0.7,
+            },
+          },
+        ],
+      },
+      {
+        name: "AI & automation",
+        children: [
+          {
+            name: "AI agent content disclosure",
+            views: 910,
+            topics: ["Labeling automated replies clearly"],
+            sentiment: {
+              positive: 0.15,
+              neutral: 0.15,
+              negative: 0.7,
+            },
+          },
+          {
+            name: "AI-generated solicitation spam",
+            views: 718,
+            topics: ["Detecting promotional drafts early"],
+            sentiment: {
+              positive: 0.05,
+              neutral: 0.1,
+              negative: 0.85,
+            },
+          },
+          {
+            name: "LLM provider configuration",
+            views: 520,
+            topics: ["Tuning fallback models under rate limits"],
+            sentiment: {
+              positive: 0.78,
+              neutral: 0.17,
+              negative: 0.05,
+            },
+          },
+        ],
+      },
+      {
+        name: "Client & mobile experience",
+        children: [
+          {
+            name: "Mobile tab bar navigation",
+            views: 548,
+            topics: ["Improving thumb reach for composer action"],
+            sentiment: {
+              positive: 0.8,
+              neutral: 0.15,
+              negative: 0.05,
+            },
+          },
+          {
+            name: "Native client UX pattern design",
+            views: 512,
+            topics: ["Consistent pull-to-refresh gestures"],
+            sentiment: {
+              positive: 0.3,
+              neutral: 0.55,
+              negative: 0.15,
+            },
+          },
+          {
+            name: "Desktop PWA navigation",
+            views: 408,
+            topics: ["Handling back button history cleanly"],
+            sentiment: {
+              positive: 0.72,
+              neutral: 0.2,
+              negative: 0.08,
+            },
+          },
+        ],
+      },
+    ]
+
+    standalone_data = [
+      {
+        name: "WebRTC voice/video rooms",
+        views: 488,
+        topics: ["Echo cancellation tips for browser calls"],
+        sentiment: {
+          positive: 0.82,
+          neutral: 0.13,
+          negative: 0.05,
+        },
+      },
+      {
+        name: "Docker self-hosting",
+        views: 467,
+        topics: ["Upgrading Postgres cleanly with launcher"],
+        sentiment: {
+          positive: 0.25,
+          neutral: 0.6,
+          negative: 0.15,
+        },
+      },
+      {
+        name: "Gamification leaderboard",
+        views: 414,
+        topics: ["Balancing point weights for helpful replies"],
+        sentiment: {
+          positive: 0.76,
+          neutral: 0.18,
+          negative: 0.06,
+        },
+      },
+      {
+        name: "Cloudflare integration",
+        views: 406,
+        topics: ["Cache rules for anonymous topic lists"],
+        sentiment: {
+          positive: 0.12,
+          neutral: 0.2,
+          negative: 0.68,
+        },
+      },
+    ]
+
+    seed_concept_activity =
+      lambda do |entry, parent: nil|
+        concept = Fabricate(:inferred_concept, name: entry[:name], parent: parent, status: :active)
+        entry[:topics].each_with_index do |title, topic_index|
+          topic = Fabricate(:topic, title: title)
+          InferredConceptTopic.create!(
+            inferred_concept: concept,
+            topic: topic,
+            relevance: 0.9,
+            primary: true,
+          )
+          TopicViewStat.create!(
+            topic_id: topic.id,
+            viewed_at: Time.zone.today,
+            anonymous_views: 5,
+            logged_in_views: (entry[:views] / entry[:topics].size) + (topic_index.zero? ? 1 : 0),
+          )
+          participants.each do |participant|
+            created_post = Fabricate(:post, topic: topic, user: participant)
+            ClassificationResult.create!(
+              target: created_post,
+              classification_type: "sentiment",
+              model_used: model_name,
+              classification: entry[:sentiment],
+            )
+          end
+        end
+        concept
+      end
+
+    groups_data.each do |group_entry|
+      parent_concept = Fabricate(:inferred_concept, name: group_entry[:name], status: :active)
+      group_entry[:children].each do |child_entry|
+        seed_concept_activity.call(child_entry, parent: parent_concept)
+      end
+    end
+    standalone_data.each { |entry| seed_concept_activity.call(entry) }
+
+    visit "/admin/reports/concept_activity"
+
+    expect(page).to have_css(".ai-concepts-activity__group", count: 3)
+    expect(page).to have_css(".ai-concepts-activity__tile")
+    expect(page).to have_css(".ai-concepts-activity__ranking")
+    expect(page).to have_css(".ai-concepts-activity__rank-item")
+    screenshot_marker(label: "ai-concept-activity-treemap", only: :desktop)
+
+    first(".ai-concepts-activity__rank-item").click
+
+    expect(page).to have_css(".ai-concepts-activity__details")
+    expect(page).to have_css(".ai-concepts-activity__topics")
+    expect(page).to have_css(".ai-concepts-activity__participants")
+    expect(page).to have_css(".ai-concepts-activity__sentiment-bar")
+    screenshot_marker(label: "ai-concept-activity-details", only: :desktop)
+
+    find(".ai-concepts-activity__back-btn").click
+    first(".ai-concepts-activity__zoom-btn").click
+
+    expect(page).to have_css(".ai-concepts-activity__breadcrumbs")
+    screenshot_marker(label: "ai-concept-activity-zoomed", only: :desktop)
   end
 end
