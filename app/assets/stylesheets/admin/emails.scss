@@ -140,6 +140,13 @@
   max-width: 100%;
 }
 
+// On phones each label sits above its field
+.email-preview .inline-form > label {
+  @include viewport.until(sm) {
+    flex-basis: 100%;
+  }
+}
+
 .email-preview {
   &__subject,
   &__template-notice,

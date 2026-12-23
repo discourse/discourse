@@ -705,6 +705,15 @@
   vertical-align: middle;
 }
 
+// The settings follow at the tab's own gap
+.admin-feature-tag-groups .tag-groups-container {
+  padding-bottom: 0;
+
+  .tag-groups-sidebar ul li:last-child {
+    margin-bottom: 0;
+  }
+}
+
 // On phones the list is narrow only beside a group's form
 .admin-feature-tag-groups .tag-groups-sidebar:only-child {
   @include viewport.until(md) {
