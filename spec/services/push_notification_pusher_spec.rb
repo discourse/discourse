@@ -361,7 +361,7 @@ RSpec.describe PushNotificationPusher do
 
     it "defers endpoints on other ports or without TLS on trusted hosts to a background job" do
       create_untrusted_subscription("https://fcm.googleapis.com:81/fcm/send/endpoint")
-      create_untrusted_subscription("http://fcm.googleapis.com/fcm/send/endpoint")
+      create_untrusted_subscription("http://fcm.googleapis.com:443/fcm/send/endpoint")
       WebPush.expects(:payload_send).never
 
       expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
