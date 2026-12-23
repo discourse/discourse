@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { escapeExpression } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -153,7 +154,7 @@ export default class UserMcpAuthorizations extends Component {
   revoke(authorization) {
     this.dialog.confirm({
       message: i18n("user.mcp_authorizations.revoke_confirm", {
-        name: authorization.client_name,
+        name: escapeExpression(authorization.client_name),
       }),
       didConfirm: async () => {
         try {

@@ -87,7 +87,7 @@ class PostAlerter
   end
 
   def self.push_notification(user, payload, keep_excerpt: false)
-    return if user.do_not_disturb?
+    return if !user.active? || user.do_not_disturb?
 
     # This DiscourseEvent needs to be independent of the push_notification_filters for some use cases.
     # If the subscriber of this event wants to filter usage by push_notification_filters as well,

@@ -165,6 +165,8 @@ Discourse::Application.routes.draw do
            :constraints => ImpersonatorConstraint.new
 
     namespace :admin, constraints: StaffConstraint.new do
+      get "" => "dashboard#show",
+          :constraints => ->(request) { request.format.html? && !request.xhr? }
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
@@ -428,6 +430,9 @@ Discourse::Application.routes.draw do
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new
+      get "dashboard/sections/traffic/cards" => "dashboard#traffic_cards",
+          :constraints => AdminConstraint.new
+      get "dashboard/sections/:section_id" => "dashboard#section"
       put "dashboard/configuration" => "dashboard#update_configuration",
           :constraints => AdminConstraint.new
       put "dashboard/sections/:section_id/settings/:setting_key" =>
@@ -2169,6 +2174,12 @@ Discourse::Application.routes.draw do
       get "/test_net_http_timeouts" => "test_requests#test_net_http_timeouts"
       get "/test_net_http_headers" => "test_requests#test_net_http_headers"
       get "/test_postgres_readonly" => "test_requests#test_postgres_readonly"
+      get "/test_csp_svg" => "test_requests#test_csp_svg"
+      get "/test_csp_svg_with_policy" => "test_requests#test_csp_svg_with_policy"
+      get "/test_csp_file" => "test_requests#test_csp_file"
+      get "/test_csp_text" => "test_requests#test_csp_text"
+      get "/test_csp_hijacked_svg" => "test_requests#test_csp_hijacked_svg"
+      get "/test_csp_hijacked_file" => "test_requests#test_csp_hijacked_file"
     end
 
     namespace :api do

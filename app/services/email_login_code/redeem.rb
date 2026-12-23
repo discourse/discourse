@@ -2,6 +2,7 @@
 
 class EmailLoginCode::Redeem
   include Service::Base
+  include EmailLoginCode::DeferredPrivateTopicGrants
 
   params base_class: EmailLoginCode::Verify::Contract do
     attribute :user_fields
@@ -51,14 +52,13 @@ class EmailLoginCode::Redeem
   lock(:email) do
     transaction do
       step :consume_code
+      only_if(:verified_primary_email_for_active_user?) { step :complete_private_topic_grants }
       model :user, :ensure_user
+      only_if(:user_requires_activation?) { step :activate_user }
     end
   end
 
-  only_if(:user_requires_activation?) do
-    step :activate_user
-    step :send_welcome_message
-  end
+  only_if(:welcome_message_pending?) { step :send_welcome_message }
 
   private
 
@@ -137,10 +137,20 @@ class EmailLoginCode::Redeem
     existing_user.present? || params.username.present?
   end
 
-  def consume_code(login_code:)
+  def consume_code(login_code:, existing_user:, params:)
+    if existing_user
+      existing_user.lock!
+      if !User.real.where(id: existing_user.id, staged: false).with_email(params.email).exists?
+        fail!("email no longer belongs to user")
+      end
+    end
     # consume! is atomic; if it lost a race with a concurrent redemption the
     # code is already spent, so this redemption must not log anyone in.
     fail!("code already redeemed") unless login_code.consume!
+  end
+
+  def complete_private_topic_grants(existing_user:, params:)
+    complete_private_topic_grants_for_verified_email(existing_user:, params:)
   end
 
   def ensure_user(existing_user:, login_code:, params:, ip_address:, options:)
@@ -162,8 +172,14 @@ class EmailLoginCode::Redeem
     !user.active?
   end
 
-  def activate_user(user:, params:)
-    user.activate(params.email)
+  def activate_user(user:, existing_user:, params:)
+    user.activate(params.email, invalidate_unverified_password: true)
+    fail!("activation failed") if !user.active?
+    if existing_user.blank? && params.password.present? && !user.has_password?
+      user.password = params.password
+      user.save!
+    end
+    user.send_welcome_message = true
   end
 
   def send_welcome_message(user:)
@@ -172,5 +188,9 @@ class EmailLoginCode::Redeem
     return if !user.guardian.can_access_forum?
 
     user.enqueue_welcome_message("welcome_user")
+  end
+
+  def welcome_message_pending?(user:)
+    user.send_welcome_message
   end
 end

@@ -1745,6 +1745,8 @@ en:
     categories:
       categories_label: "Categories"
       subcategories_label: "Subcategories"
+      filter_by_categories_label: "Filter by: categories"
+      filter_by_subcategories_label: "Filter by: subcategories"
       no_subcategories: "No subcategories"
       remove_filter: "Remove filter"
       plus_more_count:
@@ -1752,6 +1754,7 @@ en:
         other: "+%{count} more"
       view_all: "View all"
       category: "Category"
+      categories: "Categories"
       category_list: "Display category list"
       page_layout: "Categories page layout"
       reorder:
@@ -3278,6 +3281,8 @@ en:
       confirm_title: Continue to %{site_name}
       logging_in_as: Logging in as %{email}
       confirm_button: Finish Login
+      password_removal_explanation: "An earlier signup for your email address included a password but was never activated. To protect your account, continuing will remove that password so nobody else can use it. You can keep signing in by email."
+      confirm_password_removal: "Continue without this password"
 
     code_login:
       login_title: "Log in with a code"
@@ -4119,6 +4124,7 @@ en:
         regular:
           one: "%{count} unseen notification"
           other: "%{count} unseen notifications"
+        regular_capped: "%{count} unseen notifications"
         message:
           one: "%{count} unread message"
           other: "%{count} unread messages"
@@ -4179,12 +4185,15 @@ en:
           default:
             one: "Are you sure? You have %{count} important notification."
             other: "Are you sure? You have %{count} important notifications."
+          default_capped: "Are you sure? You have %{count} important notifications."
           bookmarks:
             one: "Are you sure? You have %{count} unread bookmark reminder."
             other: "Are you sure? You have %{count} unread bookmark reminders."
+          bookmarks_capped: "Are you sure? You have %{count} unread bookmark reminders."
           messages:
             one: "Are you sure? You have %{count} unread personal message."
             other: "Are you sure? You have %{count} unread personal messages."
+          messages_capped: "Are you sure? You have %{count} unread personal messages."
         dismiss: "Dismiss"
         cancel: "Cancel"
 
@@ -4406,6 +4415,7 @@ en:
       view_all_bookmarks: "view all bookmarks"
       view_all_messages: "view all personal messages"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "All notifications"
         replies: "Replies"
         replies_with_unread:
@@ -5722,6 +5732,11 @@ en:
 
     category:
       none: "(no category)"
+      select_with_subcategories: "%{category} and all subcategories"
+      select_with_subcategories_count:
+        one: "%{category} (%{count} topic) and all subcategories"
+        other: "%{category} (%{count} topics) and all subcategories"
+      read_only_description: "This category is read-only so you cannot choose it for this topic"
       all: "All categories"
       choose: "Category…"
       edit: "Edit"
@@ -6496,14 +6511,36 @@ en:
       selector_tags: "Tags"
       selector_no_tags: "No tags"
       selector_remove_filter: "Remove filter"
+      filter_by_tags_label: "Filter by: tags"
       tags: "Tags"
+      tag: "Tag"
+      tag_groups_label: "Tag groups"
+      tag_group_label: "Tag group"
+      tag_count_hidden:
+        one: "%{count} topic"
+        other: "%{count} topics"
+      tag_count_badge: "x%{count}"
       choose_for_topic: "Optional tags…"
       choose_for_topic_required:
-        one: "select at least %{count} tag…"
-        other: "select at least %{count} tags…"
+        one: "Select at least %{count} tag…"
+        other: "Select at least %{count} tags…"
       choose_for_topic_required_group:
-        one: "select %{count} tag from '%{name}'…"
-        other: "select %{count} tags from '%{name}'…"
+        one: "Select %{count} tag from '%{name}'…"
+        other: "Select %{count} tags from '%{name}'…"
+      choose_more_required_group:
+        one: "Select %{count} more tag from '%{name}'…"
+        other: "Select %{count} more tags from '%{name}'…"
+      choose_more_required:
+        one: "Select at least %{count} more tag…"
+        other: "Select at least %{count} more tags…"
+      add_more_tags: "Add more tags…"
+      required_tags_progress:
+        one: "%{selected} of %{count} required tag selected"
+        other: "%{selected} of %{count} required tags selected"
+      max_tags_reached:
+        one: "You can only select %{count} tag. Remove one to add another."
+        other: "You can only select %{count} tags. Remove one to add another."
+      filter_to_narrow_tags: "Showing the top tags. Type to search all of them."
       info: "Show tag info"
       default_info: "This tag isn't restricted to any categories, and has no synonyms."
       staff_info: "To add restrictions, put this tag in a <a href=%{basePath}/tag_groups>tag group</a>."
@@ -8212,7 +8249,10 @@ en:
         not_found_error: Sorry, this report doesn’t exist
         custom_date_range: Custom date range
         loading: "Loading dashboard…"
+        loading_section: "Loading %{section}…"
         fetch_error: "Couldn't load the dashboard. Try refreshing the page."
+        section_fetch_error: "Couldn't load %{section}."
+        retry_section: "Retry"
         stable: "stable"
 
         sections:
@@ -8495,7 +8535,6 @@ en:
             previous_period: "vs previous period"
 
         site_traffic:
-          fetch_error: "Couldn't load site traffic. Try refreshing the page."
           headline:
             last_7_days:
               one: "%{formatted_count} pageview in the last 7 days"
@@ -8537,15 +8576,15 @@ en:
           top_countries:
             title: "Top countries"
             empty: "No country data for this period."
-            error: "Couldn't load top countries. Try refreshing the page."
+            error: "Couldn't load top countries."
           top_referrers:
             title: "Top referrers"
             empty: "No referrer data for this period."
-            error: "Couldn't load top referrers. Try refreshing the page."
+            error: "Couldn't load top referrers."
           top_entry_urls:
             title: "Top entry URLs"
             empty: "No entry URL data for this period."
-            error: "Couldn't load top entry URLs. Try refreshing the page."
+            error: "Couldn't load top entry URLs."
           series:
             logged_in: "Logged in"
             anonymous: "Anonymous"

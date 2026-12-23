@@ -354,4 +354,23 @@ RSpec.describe Onebox::Engine::AllowlistedGenericOnebox do
       end
     end
   end
+
+  describe "#to_html" do
+    it "ignores page metadata for layout_class and link" do
+      url = "https://example.com/article"
+      stub_request(:get, url).to_return(body: <<~HTML)
+        <html><head>
+          <meta property="og:title" content="Article Title">
+          <meta property="og:link" content="https://spoofed.example.com/other">
+          <meta name="twitter:layout_class" content="injected-class">
+        </head></html>
+      HTML
+
+      aside = Nokogiri::HTML5.fragment(described_class.new(url).to_html).at_css("aside")
+
+      expect(aside["class"]).to eq("onebox allowlistedgeneric")
+      expect(aside["data-onebox-src"]).to eq(url)
+      expect(aside.css("a").map { |anchor| anchor["href"] }.uniq).to eq([url])
+    end
+  end
 end

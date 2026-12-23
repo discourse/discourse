@@ -82,6 +82,7 @@ import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-ret
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
+import { resetTagSourceCache } from "discourse/lib/tag-source";
 import {
   resetHighestReadCache,
   setTopicList,
@@ -95,6 +96,7 @@ import {
 } from "discourse/lib/user-presence";
 import { resetUserSearchCache } from "discourse/lib/user-search";
 import { destroyUserStatuses } from "discourse/lib/user-status-on-autocomplete";
+import Category from "discourse/models/category";
 import { resetComposerCustomizations } from "discourse/models/composer";
 import { clearAuthMethods } from "discourse/models/login-method";
 import { clearNavItems } from "discourse/models/nav-item";
@@ -251,6 +253,8 @@ export function testCleanup(app) {
   resetCustomPostMessageCallbacks();
   resetUserSearchCache();
   resetCategoryTagSearchCache();
+  resetTagSourceCache();
+  Category.clearAsyncSearchCache();
   destroyUserStatuses();
   resetHighestReadCache();
   resetCardClickListenerSelector();
