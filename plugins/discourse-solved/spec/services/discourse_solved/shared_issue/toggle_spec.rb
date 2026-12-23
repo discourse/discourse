@@ -11,8 +11,9 @@ RSpec.describe DiscourseSolved::SharedIssue::Toggle do
     fab!(:author, :user)
     fab!(:acting_user, :user)
     fab!(:category) do
-      Fabricate(:category).tap do |c|
-        c.upsert_custom_fields(DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD => "true")
+      Fabricate(:category).tap do |cat|
+        cat.enable_accepted_answers = true
+        cat.save!
       end
     end
     fab!(:topic) { Fabricate(:topic_with_op, category:, user: author) }

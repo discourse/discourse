@@ -205,7 +205,8 @@ class FinalDestination
       return if redirects == 0
 
       # https redirect, so just cache that whole new domain is https
-      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
+      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri) &&
+           old_uri.hostname == @uri.hostname
         FinalDestination.cache_https_domain(@uri.hostname)
       end
 
@@ -359,7 +360,8 @@ class FinalDestination
       @limit -= 1
 
       # https redirect, so just cache that whole new domain is https
-      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
+      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri) &&
+           old_uri.hostname == @uri.hostname
         FinalDestination.cache_https_domain(@uri.hostname)
       end
       return resolve

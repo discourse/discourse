@@ -45,6 +45,27 @@ class TagHashtagDataSource
   end
   private_class_method :tag_to_hashtag_item
 
+  def self.find_by_ids(guardian, ids)
+    DiscourseTagging
+      .filter_visible(Tag.where(id: ids), guardian)
+      .map { |tag| tag_to_hashtag_item(tag, guardian) }
+  end
+
+  def self.visible_ids_for_group_sets(ids:, group_id_sets:)
+    return [] if ids.blank?
+
+    scope = Tag.where(id: ids)
+    group_id_sets.each do |group_ids|
+      permitted =
+        DiscourseTagging.visible_tags_for_groups(
+          group_ids: (group_ids + [Group::AUTO_GROUPS[:everyone]]).uniq,
+          category_ids: Category.readable_by_groups(group_ids).select(:id),
+        )
+      scope = scope.where(id: permitted.select(:id))
+    end
+    scope.pluck(:id)
+  end
+
   def self.lookup(guardian, slugs)
     DiscourseTagging
       .filter_visible(Tag.where_name(slugs), guardian)

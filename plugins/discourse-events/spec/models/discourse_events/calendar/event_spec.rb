@@ -34,6 +34,24 @@ describe DiscourseEvents::Calendar::Event do
     expect(DiscourseEvents::Calendar::Event.find_by(post_id: post.id)).not_to be_present
   end
 
+  it "does not create events for whispers when a topic becomes a calendar" do
+    SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+    first_post = create_post(raw: "Team plans")
+    create_post(
+      topic: first_post.topic,
+      user: Fabricate(:admin, refresh_auto_groups: true),
+      raw: 'Secret staff note [date="2018-06-05"]',
+      post_type: Post.types[:whisper],
+    )
+    public_post = create_post(topic: first_post.topic, raw: 'Lunch [date="2018-06-05"]')
+
+    first_post.revise(first_post.user, raw: "[calendar]\n[/calendar]\nTeam plans")
+
+    expect(
+      DiscourseEvents::Calendar::Event.where(topic_id: first_post.topic_id).pluck(:post_id),
+    ).to contain_exactly(public_post.id)
+  end
+
   it "works with no time date" do
     raw = %{Rome [date="2018-06-05"] [date="2018-06-11"]}
     post = create_post(raw: raw, topic: calendar_post.topic)

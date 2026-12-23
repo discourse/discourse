@@ -607,6 +607,16 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(agents[ai_agent.id]).not_to have_key("automatic_image_tools")
     end
 
+    it "marks shared tools that are turned off on the site as unavailable" do
+      allow(DiscourseMcp::Tools::SourceSupport).to receive(:available?).and_return(false)
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      catalog_tools = response.parsed_body.dig("meta", "tools").index_by { |tool| tool["id"] }
+      expect(catalog_tools.fetch("GetSourceVersion")["unavailable"]).to eq(true)
+      expect(catalog_tools.fetch("ListReports")).not_to have_key("unavailable")
+    end
+
     it "offers uploaded document search in the tool catalog" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
