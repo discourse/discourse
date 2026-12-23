@@ -1,6 +1,10 @@
 inherit_gem:
   rubocop-discourse: stree-compat.yml
 
+# Core's own cops, until they move into rubocop-discourse.
+require:
+  - ./spec/rubocop/cop/discourse/ui_kit/no_d_select_markup_in_specs.rb
+
 inherit_mode:
   merge:
     - Exclude
@@ -110,3 +114,14 @@ Rails/FilePath:
 
 Style/RedundantSelf:
   Enabled: true
+
+Discourse/UiKit/NoDSelectMarkupInSpecs:
+  Enabled: true
+  Include:
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
+    - "themes/*/spec/**/*"
+  Exclude:
+    # The page object maps the markup.
+    - "spec/system/page_objects/components/ui_kit/d_select.rb"
+    - "spec/rubocop/**/*"

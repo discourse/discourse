@@ -4,6 +4,8 @@ require_relative "page_objects/components/live_sidebar"
 require_relative "../support/live_fake_media"
 
 describe "Live rooms" do
+  with_select_controls(false)
+
   let(:live_sidebar) { PageObjects::Components::LiveSidebar.new }
 
   def click_room_page_widget_mode_button

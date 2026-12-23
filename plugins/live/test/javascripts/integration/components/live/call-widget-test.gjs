@@ -139,6 +139,17 @@ class RouterStub extends Service {
   transitionTo() {}
 }
 
+/** Runs `callback` as on Safari before 17.4, which has no `Promise.withResolvers`. */
+async function withoutPromiseWithResolvers(callback) {
+  const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  delete Promise.withResolvers;
+  try {
+    await callback();
+  } finally {
+    Object.defineProperty(Promise, "withResolvers", descriptor);
+  }
+}
+
 module("Integration | Component | live/call-widget", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -174,6 +185,14 @@ module("Integration | Component | live/call-widget", function (hooks) {
         ],
       },
     ];
+  });
+
+  test("renders the call controls on browsers without Promise.withResolvers", async function (assert) {
+    await withoutPromiseWithResolvers(() =>
+      render(<template><LiveCallWidget /></template>)
+    );
+
+    assert.dom(".live-call-controls__mic-combo").exists();
   });
 
   test("offers the agent invitation in the widget room menu", async function (assert) {
