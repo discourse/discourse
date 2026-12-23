@@ -368,7 +368,7 @@ table.group-reports {
 
   &__metadata-fields {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: var(--space-4);
   }
 
@@ -378,15 +378,14 @@ table.group-reports {
     align-items: flex-start;
     gap: var(--space-2);
 
-    @include viewport.from(md) {
-      flex-direction: row;
-      align-items: center;
-    }
-
     .select-kit.multi-select {
       @include viewport.until(md) {
         width: min(22.5rem, 100%);
       }
+    }
+
+    .d-select {
+      max-width: var(--form-kit-max-input);
     }
   }
 
