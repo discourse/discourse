@@ -22,13 +22,10 @@ export default class DashboardSiteAdvice extends Component {
   /** @type {{ id: number, message: string } | null} */
   @tracked ignoreError = null;
 
-  // The most urgent first; `@limit` keeps that many (Home).
   get sortedProblems() {
-    return [...this.args.problems]
-      .sort(
-        (a, b) => compare(a?.priority, b?.priority) || compare(a?.id, b?.id)
-      )
-      .slice(0, this.args.limit);
+    return [...this.args.problems].sort(
+      (a, b) => compare(a?.priority, b?.priority) || compare(a?.id, b?.id)
+    );
   }
 
   get title() {
@@ -65,20 +62,14 @@ export default class DashboardSiteAdvice extends Component {
       <section class="db-site-advice">
         <div class="db-site-advice__header">
           <h3>{{this.title}}</h3>
-          {{#if @viewAllUrl}}
-            <a class="db-site-advice__view-all" href={{@viewAllUrl}}>{{i18n
-                "admin.new_navigation.home.view_all"
-              }}</a>
-          {{else}}
-            <DButton
-              class="btn-transparent btn-small"
-              data-test-site-advice-refresh="true"
-              @action={{this.refresh}}
-              @icon="arrows-rotate"
-              @isLoading={{this.refreshing}}
-              @label="admin.dashboard.refresh_problems"
-            />
-          {{/if}}
+          <DButton
+            class="btn-transparent btn-small"
+            data-test-site-advice-refresh="true"
+            @action={{this.refresh}}
+            @icon="arrows-rotate"
+            @isLoading={{this.refreshing}}
+            @label="admin.dashboard.refresh_problems"
+          />
         </div>
 
         <ul class="db-site-advice__list">

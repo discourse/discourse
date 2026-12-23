@@ -8205,6 +8205,9 @@ en:
           remove: "Remove from Favorites"
         home:
           title: "Home"
+          problems:
+            one: "%{count} problem"
+            other: "%{count} problems"
           recent: "Recent"
           explore: "Explore"
           search: "Search admin or run an action…"

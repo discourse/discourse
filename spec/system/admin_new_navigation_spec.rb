@@ -163,17 +163,15 @@ describe "Admin new navigation" do
     expect(AdminNotice.problem.count).to eq(1)
   end
 
-  it "shows problems on Home, where they can be dismissed" do
+  it "says how many problems there are on Home, and opens them" do
     ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
     Fabricate(:admin_notice, identifier: "host_names", priority: "low")
 
     visit "/admin"
-    find("[data-test-site-advice-problem]", text: "default localhost hostname").find(
-      "[data-test-site-advice-ignore]",
-    ).click
+    find(".admin-home__problems", text: "1 problem").click
 
-    expect(page).to have_no_css(".db-site-advice")
-    expect(AdminNotice.problem.count).to eq(0)
+    expect(page).to have_current_path("/admin/features/problem-checks/problems")
+    expect(page).to have_css("[data-test-site-advice-problem]", text: "localhost hostname")
   end
 
   it "switches a feature off from its card, once confirmed" do

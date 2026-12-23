@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
@@ -48,7 +48,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     const blocks = [
       ".admin-home__search",
-      ".db-site-advice",
+      ".admin-home__problems",
       "[data-group='recent']",
       "[data-group='explore']",
       "[data-group='discourse']",
@@ -131,32 +131,24 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasAttribute("href", "/admin/explore");
   });
 
-  test("shows the three most urgent problems, with a link to them all", async function (assert) {
+  test("shows how many problems there are, with a link to them", async function (assert) {
     pretender.post("/admin/dashboard/problems.json", () =>
-      response({
-        problems: [problem(1), problem(2), problem(3), problem(4, "high")],
-      })
+      response({ problems: [problem(1), problem(2, "high")] })
     );
-    pretender.delete("/admin/admin_notices/4", () => response({}));
 
     await render(<template><AdminHome /></template>);
 
-    const shown = () =>
-      [...document.querySelectorAll("[data-test-site-advice-problem]")].map(
-        (el) => el.dataset.testSiteAdviceProblem
-      );
-    assert.deepEqual(shown(), ["4", "1", "2"]);
     assert
-      .dom(".db-site-advice h3")
-      .hasText(i18n("admin.dashboard.site_advice.title", { count: 4 }));
-    assert
-      .dom(".db-site-advice__view-all")
+      .dom(".admin-home__problems")
+      .hasText(i18n("admin.new_navigation.home.problems", { count: 2 }))
       .hasAttribute("href", "/admin/features/problem-checks/problems");
+  });
 
-    await click(
-      "[data-test-site-advice-problem='4'] [data-test-site-advice-ignore]"
-    );
-    assert.deepEqual(shown(), ["1", "2", "3"], "the next one takes its place");
+  test("says nothing about problems when there are none", async function (assert) {
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".admin-home__search").exists();
+    assert.dom(".admin-home__problems").doesNotExist();
   });
 
   test("Discourse has What's new, Upcoming changes and Support", async function (assert) {

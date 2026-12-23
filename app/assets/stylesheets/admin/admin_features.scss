@@ -285,9 +285,41 @@
     }
   }
 
+  &__problems {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: var(--space-2);
+    margin-top: calc(-1 * var(--space-4));
+    padding: var(--space-1) var(--space-3);
+    background: var(--danger-low);
+    border-radius: 1em;
+
+    &,
+    &:visited,
+    &:hover,
+    .d-icon {
+      color: var(--danger);
+    }
+
+    &:hover {
+      background: var(--danger-low-mid);
+    }
+  }
+
   &__group-title {
     font-size: var(--font-up-1);
     margin: 0 0 var(--space-3);
+
+    a,
+    a:visited,
+    a:hover {
+      color: var(--primary);
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
   }
 
   &__empty {
