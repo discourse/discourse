@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Solved with tags" do
+  with_select_controls(false)
+
   fab!(:user)
   fab!(:replier, :user)
   fab!(:tag)
