@@ -12,7 +12,7 @@ describe "UiKit | DSelect page object by value" do
     sign_in(admin)
   end
 
-  it "drives selects by value and by name, scoped to each select, across the examples" do
+  it "drives the selects in the start group by value and by name" do
     expect {
       PageObjects::Components::UiKit::DSelect.by_identifier("sg-x'] , [data-content")
     }.to raise_error(ArgumentError, /unsafe DSelect identifier/)
@@ -243,7 +243,9 @@ describe "UiKit | DSelect page object by value" do
       static.root,
     )
     expect(static).to have_no_value("mentions")
+  end
 
+  it "drives the selects in the selection group by value and by name" do
     visit "/styleguide/molecules/select?group=selection"
     clearable = select_at("sg-clearable")
     expect(clearable).to have_value("303")
@@ -296,7 +298,9 @@ describe "UiKit | DSelect page object by value" do
     expect(maximum).to have_disabled_option("12")
     expect(maximum).to have_message(:limit, I18n.t("js.d_select.maximum", count: 3))
     maximum.close
+  end
 
+  it "drives the selects in the showcases group by value and by name" do
     visit "/styleguide/molecules/select?group=showcases"
     bag = select_at("sg-ride-bag")
     bag.open
@@ -349,7 +353,9 @@ describe "UiKit | DSelect page object by value" do
     expect(elements.option_values.size).to eq(118)
     elements.select_by_index(2)
     expect(elements).to have_value("N")
+  end
 
+  it "drives the selects in the data group by value and by name" do
     visit "/styleguide/molecules/select?group=data"
     later = select_at("sg-async-update")
     expect(later).to have_no_pending_update
@@ -386,7 +392,9 @@ describe "UiKit | DSelect page object by value" do
     expect(form.field("mountain")).to have_value("etna")
     form.field("mountains").select("Zugspitze")
     expect(form.field("mountains")).to have_value("mont-blanc,zugspitze")
+  end
 
+  it "drives the selects in the content group by value and by name" do
     visit "/styleguide/molecules/select?group=content"
     divided = select_at("sg-dividers-on")
     divided.open
@@ -442,7 +450,9 @@ describe "UiKit | DSelect page object by value" do
     icons.close
     expect(select_at("sg-chip-icons")).to have_no_icon
     expect { select_at("sg-chip-icons").label_element }.to raise_error(ArgumentError, /chips/)
+  end
 
+  it "drives the selects in the appearance group by value and by name" do
     visit "/styleguide/molecules/select?group=appearance"
     caret = select_at("sg-caret")
     expect(caret).to have_caret
@@ -459,7 +469,9 @@ describe "UiKit | DSelect page object by value" do
       expect(fixed.has_icon?("star")).to eq(false)
       expect(fixed.has_no_icon?).to eq(false)
     end
+  end
 
+  it "drives the selects in the list group by value and by name" do
     visit "/styleguide/molecules/select?group=list"
     loading = PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-loading']")
     expect(loading).to have_loading_list
