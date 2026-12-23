@@ -48,6 +48,13 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
     instance.content = element;
     this.instance = instance;
     this.options = options ?? {};
+    this.teardown();
+
+    // A closing float keeps its place. The action that closed it can resize its trigger, and
+    // following that from a resize observer makes the browser report a loop.
+    if (instance.closing) {
+      return;
+    }
 
     if (this.options.autoUpdate) {
       this.cleanup = autoUpdate(
