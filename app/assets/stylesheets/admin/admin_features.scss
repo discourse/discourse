@@ -413,10 +413,22 @@
   }
 
   // A period with its dates fits a phone, as on the users directory
-  .period-chooser-header h2.selected-name {
+  .period-chooser {
     @include viewport.until(sm) {
-      font-size: var(--font-up-1);
+      max-width: 100%;
     }
+
+    .period-chooser-header h2.selected-name {
+      @include viewport.until(sm) {
+        max-width: calc(100% - 2.5rem);
+        font-size: var(--font-up-1);
+      }
+    }
+  }
+
+  // A list's introduction can hold a URL
+  .d-page-subheader__description {
+    overflow-wrap: anywhere;
   }
 
   // Nothing sits beside the tab's list, so on phones it takes the full width
