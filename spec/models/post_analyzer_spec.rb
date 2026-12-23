@@ -296,6 +296,12 @@ RSpec.describe PostAnalyzer do
       expect(picture_key).not_to eq(video_key)
     end
 
+    it "ignores a picture that is not the direct parent of its media" do
+      linked_image = '<picture><a href="/gallery"><img src="/a.png"> %s</a></picture>'
+
+      expect(media_keys(linked_image % "Bird")).to eq(media_keys(linked_image % "Oiseau"))
+    end
+
     it "changes the key when a surrounding onebox link changes" do
       svg_link = %(<svg><a class="other\tonebox" href="%s"><video src="/a.mp4"></video></a></svg>)
 
