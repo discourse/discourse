@@ -92,6 +92,66 @@ acceptance("Admin - favorites, new navigation on", function (needs) {
   });
 });
 
+acceptance("Admin Sidebar - highlighted favorite", function (needs) {
+  const tab = (path) => `/admin/features/${path}`;
+  const link = (path) => `admin_ia_favorite_${tab(path)}`;
+  const favorites = [
+    ["Community", "community"],
+    ["Moderation", "moderation"],
+    ["Branding", "appearance/branding"],
+    ["Branding › Fonts", "appearance/branding/fonts"],
+    ["Interface & layout", "appearance/interface-and-layout/settings"],
+    ["About your site › Legal", "site/about-your-site/legal?x=1"],
+  ];
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  favoritesServer(needs, {
+    pages: favorites.map(([title, path]) => ({
+      title,
+      url: tab(path),
+      icon: "gear",
+    })),
+  });
+
+  const highlighted = () =>
+    [...document.querySelectorAll(".sidebar-section-link.active")].map(
+      (el) => el.dataset.linkName
+    );
+
+  test("is the most specific one the page is in", async function (assert) {
+    for (const [url, expected, message] of [
+      ["appearance/branding/fonts", link("appearance/branding/fonts"), "a tab"],
+      [
+        "appearance/branding/mobile",
+        link("appearance/branding"),
+        "its feature's other tab",
+      ],
+      [
+        "moderation/moderation/flags",
+        link("moderation"),
+        "a section before its group",
+      ],
+      ["community", link("community"), "the page itself"],
+      [
+        "appearance/interface-and-layout/navigation",
+        link("appearance/interface-and-layout/settings"),
+        "a tab named after its feature stands for all of it",
+      ],
+      [
+        "site/about-your-site/legal",
+        "admin_ia_section_site",
+        "not a filtered view",
+      ],
+    ]) {
+      await visit(tab(url));
+      assert.deepEqual(highlighted(), [expected], `${message}: ${url}`);
+    }
+
+    await visit("/admin");
+    assert.deepEqual(highlighted(), ["admin_home"]);
+  });
+});
+
 acceptance("Admin Sidebar - Favorites, new navigation on", function (needs) {
   needs.user({ admin: true });
   needs.settings({ admin_new_navigation: true });

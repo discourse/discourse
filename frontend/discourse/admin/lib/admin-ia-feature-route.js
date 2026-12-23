@@ -179,3 +179,26 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
   }
   return pluginSettingsTab(routeInfo, sections);
 }
+
+/**
+ * The feature and tab a route shows, wherever the tab's page is. `tabId` is
+ * missing on a feature's own URL, and `detail` is set on a page under the tab
+ * (a report, a user).
+ *
+ * @param {Object} routeInfo
+ * @returns {{ itemId: string, tabId: string|undefined, detail: boolean }|undefined}
+ */
+export function featurePageOf(routeInfo) {
+  if (routeInfo.name.startsWith("adminFeatures.item")) {
+    const params = { ...routeInfo.parent?.params, ...routeInfo.params };
+    return { itemId: params.item_id, tabId: params.tab_id, detail: false };
+  }
+  const found = featureTabForRoute(routeInfo);
+  return (
+    found && {
+      itemId: found.item.id,
+      tabId: found.tab.id,
+      detail: Boolean(found.detail),
+    }
+  );
+}

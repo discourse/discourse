@@ -1,4 +1,5 @@
 // The admin sidebar's entry to the new admin navigation's pages.
+import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { featureRouteModels } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaGroups } from "discourse/admin/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/admin/lib/admin-ia-i18n";
@@ -13,6 +14,7 @@ import {
 } from "discourse/admin/lib/admin-ia-plugin-features";
 import { tabEnabled } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaHiddenItems } from "discourse/admin/lib/admin-ia-sections";
+import { activeFavoriteUrl } from "discourse/admin/lib/sidebar/admin-active-favorite";
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 import { i18n } from "discourse-i18n";
@@ -348,9 +350,10 @@ const withoutQuery = (url) => url.split(/[?#]/)[0].replace(/\/queue$/, "");
 
 /**
  * The Favorites section: the pages this staff member starred, in their order,
- * each removable on hover. Its header action stars the current page.
+ * each removable on hover, lit when it's `activeUrl()`. Its header action stars
+ * the current page.
  */
-export function favoritesSection(favorites) {
+export function favoritesSection(favorites, activeUrl) {
   return {
     name: "favorites",
     text: i18n("admin.new_navigation.sidebar.favorites"),
@@ -368,6 +371,7 @@ export function favoritesSection(favorites) {
       href: page.url,
       text: page.title,
       icon: page.icon,
+      currentWhen: () => activeUrl() === page.url,
       // Review keeps its pending count as a favorite (seeded for admins).
       reviewCount: withoutQuery(page.url) === REVIEW_URL,
       hoverType: "icon",
@@ -380,6 +384,21 @@ export function favoritesSection(favorites) {
     })),
   };
 }
+
+// A page that's in Favorites is lit there, not where else it is.
+const unlessFavorite = (section, activeUrl) =>
+  section && {
+    ...section,
+    links: section.links.map((link) => ({
+      ...link,
+      currentWhen: () =>
+        activeUrl()
+          ? false
+          : typeof link.currentWhen === "function"
+            ? link.currentWhen()
+            : link.currentWhen,
+    })),
+  };
 
 /**
  * The new navigation's sections of the admin sidebar: the pinned root, then
@@ -397,11 +416,22 @@ export function newNavigationSections(
   { adminFeaturesFavorites, currentUser, router }
 ) {
   const moderator = !currentUser.admin;
+  const active = createCache(() =>
+    activeFavoriteUrl(
+      adminFeaturesFavorites.pages,
+      router,
+      activeSectionId(router.currentRoute)
+    )
+  );
+  const activeUrl = () => getValue(active);
   return [
-    pinnedRootSection(root, { moderator, router }),
-    favoritesSection(adminFeaturesFavorites),
-    featuresSection({ router, moderator }),
-    otherSection({ extraLinks: pluginRootLinks(root), moderator }),
+    unlessFavorite(pinnedRootSection(root, { moderator, router }), activeUrl),
+    favoritesSection(adminFeaturesFavorites, activeUrl),
+    unlessFavorite(featuresSection({ router, moderator }), activeUrl),
+    unlessFavorite(
+      otherSection({ extraLinks: pluginRootLinks(root), moderator }),
+      activeUrl
+    ),
   ].filter(Boolean);
 }
 

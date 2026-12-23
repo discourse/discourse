@@ -1,5 +1,5 @@
 import { historyPages } from "discourse/admin/components/admin-history";
-import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
+import { featurePageOf } from "discourse/admin/lib/admin-ia-feature-route";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { newNavigationSections } from "discourse/admin/lib/sidebar/admin-new-navigation";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
@@ -20,14 +20,13 @@ const urlOf = (link, router) =>
 // the tab (a report, a user).
 function tabKey(url, router, user) {
   const route = router.recognize(getURL(url));
-  if (route?.name.startsWith("adminFeatures.item")) {
-    const params = { ...route.parent?.params, ...route.params };
-    const tab =
-      params.tab_id ?? findAdminIaFeature(params.item_id, user)?.tabs[0]?.id;
-    return `${params.item_id}/${tab}`;
+  const page = route && featurePageOf(route);
+  if (!page || page.detail) {
+    return null;
   }
-  const found = route && featureTabForRoute(route);
-  return found && !found.detail ? `${found.item.id}/${found.tab.id}` : null;
+  const tabId =
+    page.tabId ?? findAdminIaFeature(page.itemId, user)?.tabs[0]?.id;
+  return `${page.itemId}/${tabId}`;
 }
 
 /**
