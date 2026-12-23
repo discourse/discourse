@@ -244,6 +244,18 @@
     }
   }
 
+  // On phones a list's rows start where the rest of the tab does.
+  @include viewport.until(sm) {
+    .row.setting > .form-kit.--horizontal {
+      padding-inline-start: 0;
+    }
+  }
+
+  // A purpose-built form is as wide as the simple forms on its sibling tabs.
+  &__page-embed.--form {
+    max-width: var(--admin-content-max-width);
+  }
+
   // A plugin page a tab opens is also a page of its own and renders its
   // subheader's title, which the feature's header already shows. Hide the
   // title, keep the actions and the description.
