@@ -11,13 +11,6 @@ class ProblemCheck::GroupEmailCredentials < ProblemCheck
   self.perform_every = 30.minutes
   self.targets = -> { Group.with_smtp_configured.pluck(:name) }
 
-  def self.cleanup_trackers
-    return super if targets.call.present?
-
-    ProblemCheckTracker.where(identifier:).destroy_all
-    AdminNotice.problem.where(identifier:).delete_all
-  end
-
   def call
     if group = Group.with_smtp_configured.find_by(name: target)
       return no_problem if !SiteSetting.enable_smtp
@@ -40,7 +33,7 @@ class ProblemCheck::GroupEmailCredentials < ProblemCheck
   private
 
   def translation_data(group)
-    { group_name: group.name, group_full_name: group.full_name }
+    { group_name: group.name, group_full_name: ERB::Util.html_escape(group.full_name) }
   end
 
   def try_validate(group, &blk)

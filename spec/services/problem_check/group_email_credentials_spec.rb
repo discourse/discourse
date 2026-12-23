@@ -57,31 +57,29 @@ RSpec.describe ProblemCheck::GroupEmailCredentials do
     end
   end
 
-  describe ".cleanup_trackers" do
-    it "deletes trackers and admin notices when no group has SMTP configured" do
-      tracker =
-        ProblemCheckTracker.create!(identifier: "group_email_credentials", target: smtp_group.name)
-      tracker.problem!(
-        details: {
-          group_name: smtp_group.name,
-          group_full_name: smtp_group.full_name,
-          error: "bad credentials",
-        },
-      )
-      Fabricate(
-        :admin_notice,
-        identifier: "group_email_credentials",
-        details: {
-          target: "deleted_group",
-        },
-      )
-      smtp_group.update!(smtp_enabled: false)
+  describe "#run" do
+    let(:target) { smtp_group.name }
 
-      expect { described_class.cleanup_trackers }.to change {
-        ProblemCheckTracker.where(identifier: "group_email_credentials").count
-      }.from(1).to(0).and change {
-              AdminNotice.problem.where(identifier: "group_email_credentials").count
-            }.from(2).to(0)
+    before { SiteSetting.enable_smtp = true }
+
+    it "escapes HTML in the group's full name in the created admin notice" do
+      smtp_group.update!(
+        full_name:
+          %(</a><a href="https://evil.example/fix?x=1&y=2" class="btn btn-primary">R&D & <Support></a><a>),
+      )
+      EmailSettingsValidator.stubs(:validate_smtp).raises(
+        Net::SMTPAuthenticationError.new("bad credentials"),
+      )
+
+      check.run
+
+      notice = AdminNotice.problem.find_by!(identifier: "group_email_credentials")
+      fragment = Nokogiri::HTML5.fragment(notice.message)
+
+      expect(fragment.css("a").map { |link| link["href"] }).to eq(
+        ["/g/#{smtp_group.name}/manage/email"],
+      )
+      expect(fragment.css("a").sole.text).to eq(smtp_group.full_name)
     end
   end
 end
