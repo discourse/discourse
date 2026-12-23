@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListWebhookDeliveries < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_webhook_events"
         # delivery bodies can hold private messages, so the agent gets metadata only
         CONTENT_FIELDS = %i[include_content confirm_sensitive_content content_limit].freeze
@@ -23,7 +25,7 @@ module DiscourseAi
 
         def invoke
           # only the requester can authorize this, never the bot's own account
-          mcp_operation.list!(mcp_arguments, guardian: Guardian.new(context.user))
+          mcp_operation.list!(mcp_arguments, guardian: context.user.guardian)
         rescue Discourse::InvalidAccess
           error_response(I18n.t("discourse_ai.ai_bot.webhooks.errors.not_allowed"))
         rescue DiscourseMcp::ToolError => e

@@ -206,6 +206,8 @@ module DiscourseAi
               "excerpt" => result["content"] || result["blurb"],
             )
           end
+      ensure
+        runner&.dispose
       end
     end
   end

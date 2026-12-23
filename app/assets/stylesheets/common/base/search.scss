@@ -442,7 +442,7 @@
   .blurb {
     font-size: var(--font-0);
     line-height: var(--line-height-large);
-    color: var(--primary-medium);
+    color: var(--token-color-text-subtle);
 
     .date {
       color: var(--primary-high);
@@ -465,7 +465,7 @@
   }
 
   a.search-link.visited .topic-title {
-    color: var(--primary-medium);
+    color: var(--title-color--read);
   }
 
   .search-link {

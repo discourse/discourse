@@ -47,8 +47,13 @@ class LiveWebrtcStub extends Service {
   @tracked deafened = false;
   @tracked localVideoKind = null;
   @tracked pttEnabled = false;
+  @tracked subtitlesEnabled = false;
+  @tracked subtitlesLoading = false;
+  @tracked subtitlesProgress = null;
+  @tracked captions = [];
 
   screenShareSupported = false;
+  subtitlesAvailable = false;
   watchingCalls = [];
   videoStreams = new Map();
   leaveCalls = [];
@@ -96,6 +101,12 @@ class LiveWebrtcStub extends Service {
 
   isRecordingLocally() {
     return false;
+  }
+
+  captionsFor(roomId) {
+    return this.captions.filter(
+      (caption) => Number(caption.roomId) === Number(roomId)
+    );
   }
 
   remoteStreamFor(roomId, userId) {
@@ -690,5 +701,30 @@ module("Integration | Component | live/call-widget", function (hooks) {
         i18n("live.video.camera_on"),
         "drops the shortcut hint from the title without a keyboard"
       );
+  });
+
+  test("renders compact captions capped at two lines when subtitles are enabled", async function (assert) {
+    this.liveWebrtc.subtitlesAvailable = true;
+    this.liveWebrtc.subtitlesEnabled = true;
+    const now = Date.now();
+    this.liveWebrtc.captions = [
+      { id: 1, roomId: 1, username: "alice", text: "First line", at: now },
+      { id: 2, roomId: 1, username: "bob", text: "Second line", at: now },
+      { id: 3, roomId: 1, username: "carol", text: "Third line", at: now },
+    ];
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(".live-call-widget .live-captions.--compact")
+      .exists("renders the compact caption overlay inside the widget");
+    assert
+      .dom(".live-call-widget .live-captions__line")
+      .exists({ count: 2 }, "caps widget captions at two visible lines");
+    assert
+      .dom(".live-call-widget .live-captions")
+      .doesNotIncludeText("First line", "drops the oldest line")
+      .includesText("Second line")
+      .includesText("Third line");
   });
 });
