@@ -149,8 +149,9 @@ describe DiscourseSolved::GuardianExtensions do
 
   describe "shared issues" do
     fab!(:support_category) do
-      Fabricate(:category_with_definition).tap do |c|
-        c.upsert_custom_fields(DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD => "true")
+      Fabricate(:category_with_definition).tap do |cat|
+        cat.enable_accepted_answers = true
+        cat.save!
       end
     end
     fab!(:support_topic) { Fabricate(:topic_with_op, category: support_category, user: other_user) }

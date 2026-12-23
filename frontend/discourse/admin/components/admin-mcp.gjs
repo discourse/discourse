@@ -22,7 +22,7 @@ import { AUTO_GROUPS } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import legacyPickOne from "discourse/lib/legacy-pick-one";
-import { clipboardCopy } from "discourse/lib/utilities";
+import { clipboardCopy, escapeExpression } from "discourse/lib/utilities";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -837,7 +837,7 @@ export default class AdminMcp extends Component {
     if (blocked) {
       this.dialog.confirm({
         message: i18n("admin.config.mcp.confirm_block_client", {
-          name: client.name,
+          name: escapeExpression(client.name),
         }),
         didConfirm: updateBlock,
       });
@@ -869,7 +869,7 @@ export default class AdminMcp extends Component {
   revokeAuthorization(authorization) {
     this.dialog.confirm({
       message: i18n("admin.config.mcp.confirm_revoke_authorization", {
-        name: authorization.client_name,
+        name: escapeExpression(authorization.client_name),
       }),
       didConfirm: async () => {
         try {

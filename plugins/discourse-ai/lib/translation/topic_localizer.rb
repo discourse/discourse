@@ -5,12 +5,7 @@ module DiscourseAi
     class TopicLocalizer
       include LocalizableQuota
 
-      def self.localize(
-        topic,
-        target_locale = I18n.locale,
-        topic_title_llm_model: nil,
-        post_raw_llm_model: nil
-      )
+      def self.localize(topic, target_locale = I18n.locale, topic_title_llm_model: nil)
         if topic.blank? || target_locale.blank? ||
              LocaleNormalizer.is_same?(topic.locale, target_locale)
           return
@@ -25,31 +20,19 @@ module DiscourseAi
             topic:,
             llm_model: topic_title_llm_model,
           ).translate
-        translated_excerpt = nil
 
-        translated_excerpt =
-          PostRawTranslator.new(
-            text: topic.excerpt,
-            target_locale:,
-            topic:,
-            llm_model: post_raw_llm_model,
-          ).translate if topic.excerpt.present?
-
+        # Localized excerpts are derived from the translated first post (see
+        # PostLocalizer and Jobs::ProcessLocalizedCooked), never translated on
+        # their own: the post pipeline already translates that same text. Topic
+        # lists and the crawl view fall back to the source excerpt until one
+        # exists.
         localization =
           TopicLocalization.find_or_initialize_by(topic_id: topic.id, locale: target_locale)
 
         localization.title = translated_title
         localization.fancy_title = Topic.fancy_title(translated_title)
-        localization.excerpt =
-          if translated_excerpt.present?
-            Post.excerpt(
-              PrettyText.cook(translated_excerpt),
-              SiteSetting.topic_excerpt_maxlength,
-              strip_links: true,
-              strip_images: true,
-            )
-          end
         localization.localizer_user_id = Discourse.system_user.id
+        localization.excerpt = derived_excerpt(topic, target_locale) if localization.excerpt.blank?
         localization.save!
         localization
       end
@@ -57,6 +40,24 @@ module DiscourseAi
       def self.model_name
         "topic"
       end
+
+      # Mirrors TopicLocalizationCreator: the excerpt only exists once the first
+      # post's translation does, and hidden first posts must not expose one.
+      def self.derived_excerpt(topic, target_locale)
+        first_post = topic.first_post
+        return if !first_post || topic.first_post_hidden?
+
+        post_localization = first_post.localizations.find_by(locale: target_locale)
+        return if post_localization.blank?
+
+        Post.excerpt(
+          post_localization.cooked,
+          SiteSetting.topic_excerpt_maxlength,
+          strip_links: true,
+          strip_images: true,
+        )
+      end
+      private_class_method :derived_excerpt
     end
   end
 end
