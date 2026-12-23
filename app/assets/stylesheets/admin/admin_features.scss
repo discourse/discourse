@@ -233,6 +233,7 @@
   border-radius: var(--d-border-radius-large);
   background: var(--secondary);
   color: var(--primary);
+  overflow-wrap: anywhere;
 
   &:hover,
   &:focus-visible {
@@ -248,7 +249,6 @@
 
   &__title {
     min-width: 0;
-    overflow-wrap: anywhere;
     font-weight: bold;
     color: var(--primary);
   }

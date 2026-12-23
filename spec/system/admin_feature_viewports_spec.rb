@@ -150,7 +150,9 @@ RSpec.describe "Admin feature pages at three viewports" do
     Fabricate(:user_field, name: word * 2)
     Fabricate(:badge, name: "The badge for people who answer the most questions every single week")
     SiteSetting.set_and_log(:site_description, "https://example.com/#{word * 3}", admin)
+    2.times { SearchLog.create!(term: word * 2, search_type: 1, ip_address: "192.0.2.1") }
     lists = {
+      "/admin" => "[data-group='explore']",
       "/admin/features/categories/categories" => ".admin-list__row",
       "/admin/features/tags/tags" => ".admin-feature-tag-groups__group",
       "/admin/features/user-fields/user-fields" => ".d-table__row",
