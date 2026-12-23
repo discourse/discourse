@@ -458,20 +458,43 @@ task "themes:clone_all_official" do |task, args|
   require "theme_metadata"
   FileUtils.rm_rf("tmp/themes")
 
-  ThemeMetadata::OFFICIAL_THEMES.each do |theme_name|
-    repo = "https://github.com/discourse/#{theme_name}"
-    path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+  failures = Queue.new
+  threads =
+    ThemeMetadata::OFFICIAL_THEMES.map do |theme_name|
+      Thread.new do
+        repo = "https://github.com/discourse/#{theme_name}"
+        path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+        attempts = 0
 
-    attempts = 0
-
-    begin
-      attempts += 1
-      system("git clone #{repo} #{path}", exception: true)
-    rescue StandardError
-      abort("Failed to clone #{repo}") if attempts >= 3
-      STDERR.puts "Failed to clone #{repo}... trying again..."
-      retry
+        begin
+          attempts += 1
+          system(
+            "git",
+            "clone",
+            "--quiet",
+            "--depth",
+            "1",
+            "--no-single-branch",
+            repo,
+            path,
+            exception: true,
+          )
+        rescue StandardError
+          if attempts >= 3
+            failures << repo
+          else
+            STDERR.puts "Failed to clone #{repo}... trying again..."
+            retry
+          end
+        end
+      end
     end
+
+  threads.each(&:join)
+  if !failures.empty?
+    failed_repos = []
+    failed_repos << failures.pop until failures.empty?
+    abort("Failed to clone #{failed_repos.join(", ")}")
   end
 end
 
