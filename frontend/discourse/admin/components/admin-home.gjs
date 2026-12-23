@@ -3,9 +3,9 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import { historyPages } from "discourse/admin/components/admin-history";
+import { recentOnHome } from "discourse/admin/components/admin-history";
 import AdminHomeProblems from "discourse/admin/components/admin-home-problems";
-import { loadExplorePages } from "discourse/admin/lib/admin-ia-explore";
+import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
@@ -17,8 +17,6 @@ import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
-// Two rows of three, and one.
-const RECENT_LIMIT = 6;
 const EXPLORE_LIMIT = 3;
 
 const homeKey = (name) => `admin.new_navigation.home.${name}`;
@@ -45,8 +43,8 @@ export default class AdminHome extends Component {
   @service adminFeaturesHistory;
   @service commandCenter;
   @service currentUser;
+  @service router;
 
-  @tracked explore = [];
   @tracked exploreLoaded = false;
 
   @tracked versionCheck = null;
@@ -60,11 +58,16 @@ export default class AdminHome extends Component {
     this.loadVersion();
   }
 
-  // Recent activity's list, without Home itself.
   get recent() {
-    return historyPages(
-      this.adminFeaturesHistory.visits.filter(({ url }) => url !== "/admin")
-    ).slice(0, RECENT_LIMIT);
+    return recentOnHome(this.adminFeaturesHistory.visits);
+  }
+
+  get explore() {
+    return explorePages({
+      user: this.currentUser,
+      visits: this.adminFeaturesHistory.visits,
+      router: this.router,
+    }).slice(0, EXPLORE_LIMIT);
   }
 
   // Always last in Explore.
@@ -112,13 +115,11 @@ export default class AdminHome extends Component {
   // Each section waits for what's above it, so no card moves as you reach for
   // it.
   async loadCards() {
-    const explore = loadExplorePages(this.currentUser).catch(() => []);
     try {
       await this.adminFeaturesHistory.load();
     } catch {
       // No Recent then; Recent activity says why it can't load.
     }
-    this.explore = (await explore).slice(0, EXPLORE_LIMIT);
     this.exploreLoaded = true;
   }
 

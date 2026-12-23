@@ -4,14 +4,16 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
-import { loadExplorePages } from "discourse/admin/lib/admin-ia-explore";
+import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
-// Spike: the Explore page: every feature that's off or not used yet (Home shows
-// the first three), then a way to browse them all.
+// Spike: the Explore page: the features outside Home's Recent in this week's
+// order (Home shows the first three), then a way to browse them by section.
 export default class AdminExplore extends Component {
+  @service adminFeaturesHistory;
   @service currentUser;
+  @service router;
 
   @tracked pages = null;
 
@@ -19,7 +21,16 @@ export default class AdminExplore extends Component {
 
   @action
   async load() {
-    this.pages = await loadExplorePages(this.currentUser);
+    try {
+      await this.adminFeaturesHistory.load();
+    } catch {
+      // Recent activity says why it can't load.
+    }
+    this.pages = explorePages({
+      user: this.currentUser,
+      visits: this.adminFeaturesHistory.visits,
+      router: this.router,
+    });
   }
 
   <template>

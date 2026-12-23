@@ -8228,7 +8228,7 @@ en:
           changes: "Recent changes"
         explore_page:
           title: "Explore"
-          description: "Features that are off, or that your site doesn't use yet. The order changes every Sunday."
+          description: "Features you haven't opened lately, in a new order every Sunday."
           empty: "Nothing to suggest right now."
           all_features: "Browse all features"
         load_error:

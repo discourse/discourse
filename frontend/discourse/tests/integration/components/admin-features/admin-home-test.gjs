@@ -43,9 +43,6 @@ module("Integration | Component | AdminHome", function (hooks) {
   });
 
   test("shows search, problems, Recent and Explore in order", async function (assert) {
-    pretender.get("/admin/features/explore.json", () =>
-      response({ features: ["badges"] })
-    );
     pretender.post("/admin/dashboard/problems.json", () =>
       response({ problems: [problem(1)] })
     );
@@ -125,28 +122,15 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.dom("[data-group='explore']").exists();
   });
 
-  test("Explore has the first three of its page, then the standing cards", async function (assert) {
+  test("Explore has three features, then the standing cards", async function (assert) {
     await render(<template><AdminHome /></template>);
-    assert.deepEqual(hrefs("explore"), STANDING, "nothing to suggest");
+    const first = hrefs("explore").slice(0, 3);
 
-    pretender.get("/admin/features/explore.json", () =>
-      response({
-        features: [
-          "webhooks",
-          "badges",
-          "emoji-and-reactions/gifs",
-          "google-login",
-        ],
-      })
+    assert.true(
+      first.every((href) => href.startsWith("/admin/features/")),
+      first.join()
     );
-    await render(<template><AdminHome /></template>);
-
-    assert.deepEqual(hrefs("explore"), [
-      "/admin/features/webhooks/settings",
-      "/admin/features/badges/badges",
-      "/admin/features/emoji-and-reactions/gifs",
-      ...STANDING,
-    ]);
+    assert.deepEqual(hrefs("explore").slice(3), STANDING);
     assert
       .dom("[data-group='explore'] h2 a")
       .hasAttribute("href", "/admin/explore");

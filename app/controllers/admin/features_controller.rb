@@ -1,12 +1,6 @@
 # frozen_string_literal: true
 
-# Spike: what Explore lists, and which features can't be switched on yet.
 class Admin::FeaturesController < Admin::StaffController
-  # Only admins can switch features on or set them up.
-  def explore
-    render json: { features: current_user.admin? ? AdminUnusedFeatures.this_week : [] }
-  end
-
   # Which of these feature switches can't be turned
   # on yet, and why: their setting's own validation (a validator or a
   # `validate_<name>` check) refuses `true`, e.g. a login provider without

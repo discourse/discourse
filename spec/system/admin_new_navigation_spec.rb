@@ -163,14 +163,23 @@ describe "Admin new navigation" do
     expect(AdminNotice.problem.count).to eq(1)
   end
 
-  it "shows this week's first three unused features on Home, and all of them on Explore" do
+  it "replaces a feature in Home's Explore once it's in Recent" do
     visit "/admin"
     expect(page).to have_css("[data-group='explore'] .admin-feature-tile", count: 6)
     picks = all("[data-group='explore'] .admin-feature-tile__title").first(3).map(&:text)
 
-    find("[data-group='explore'] h2 a").click
-    expect(page).to have_css(".admin-explore .admin-feature-tile", minimum: 4)
+    visit "/admin/explore"
+    expect(page).to have_css(".admin-explore .admin-feature-tile__title", text: picks.first)
     expect(all(".admin-explore .admin-feature-tile__title").first(3).map(&:text)).to eq(picks)
+    first(".admin-explore .admin-feature-tile").click
+    expect(page).to have_no_css(".admin-explore")
+
+    visit "/admin"
+    expect(page).to have_css("[data-group='recent'] .admin-feature-tile")
+    expect(page).to have_css("[data-group='explore'] .admin-feature-tile", count: 6)
+    expect(all("[data-group='explore'] .admin-feature-tile__title").first(2).map(&:text)).to eq(
+      picks.drop(1),
+    )
   end
 
   it "says how many problems there are on Home, and opens them" do
