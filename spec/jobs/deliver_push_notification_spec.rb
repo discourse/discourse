@@ -89,7 +89,7 @@ RSpec.describe Jobs::DeliverPushNotification do
     end
 
     it "does not deliver to a deactivated user" do
-      Fabricate(:bound_push_subscription, user: user)
+      Fabricate(:push_subscription, user: user)
       user.update!(active: false, last_seen_at: 10.minutes.ago)
 
       PushNotificationPusher.expects(:push).never
