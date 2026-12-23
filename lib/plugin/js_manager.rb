@@ -152,7 +152,9 @@ module Plugin
       map_dir = "#{base_output_dir}/map/plugins"
 
       entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
-      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      if Rails.env.local? && !production_build? && !skip_build_tests?
+        entrypoints["test"] = "test/javascripts"
+      end
 
       tree = {}
       entrypoints_config = {}
@@ -329,6 +331,10 @@ module Plugin
 
     def production_build?
       Rails.env.production? || ENV["EMBER_ENV"] == "production"
+    end
+
+    def skip_build_tests?
+      ENV["DISCOURSE_SKIP_BUILD_TESTS"] == "1" && ENV["FORCE_BUILD_TESTS"].to_s.empty?
     end
 
     def compress_to_brotli(path)
