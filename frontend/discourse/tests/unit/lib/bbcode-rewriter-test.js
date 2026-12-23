@@ -118,6 +118,18 @@ module("Unit | Utility | BBCode rewriter", function () {
     assert.strictEqual(candidates[0]?.opening, opening);
   });
 
+  test("finds a tag after a quoted value that is reopened before it closes", function (assert) {
+    const candidates = scanBBCodeTags(
+      "[event name=«A] [event name=«B»]",
+      "event"
+    );
+
+    assert.deepEqual(
+      candidates.map(({ opening }) => opening),
+      ["[event name=«A]", "[event name=«B»]"]
+    );
+  });
+
   test("recognizes long valid opening tags", function (assert) {
     const opening = `[event name="${"x".repeat(9000)}"]`;
     const candidates = scanBBCodeTags(opening, "event");
