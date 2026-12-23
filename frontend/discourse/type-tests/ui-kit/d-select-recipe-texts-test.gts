@@ -2,6 +2,9 @@ import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
+import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
+import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
+import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
 import type { SelectTexts } from "discourse/ui-kit/select/select-engine";
 
 declare const texts: SelectTexts;
@@ -11,6 +14,13 @@ declare const onChange: (value: unknown) => void;
 const Test = <template>
   <DSelectCategory @onChange={{onChange}} @texts={{texts}} />
   <DSelectCategoryFilter @texts={{hash placeholder="anywhere"}} />
+  <DSelectTag @texts={{hash placeholder="Topic tags…"}} />
+  <DSelectTagFilter @texts={{texts}} />
+  <DSelectTagGroup @texts={{texts}} />
+  <DSelectTagFilter @multiple={{true}} @texts={{texts}} />
+
+  {{! @glint-expect-error - a call site sets texts, not a recipe layer }}
+  <DSelectTag @kindTexts={{texts}} />
 </template>;
 
 // A misspelled key fails on every component, and a recipe's own key only works on that recipe.
@@ -30,6 +40,21 @@ const Keys = <template>
   {{! @glint-expect-error - not a category text }}
   <DSelectCategory @onChange={{onChange}} @texts={{hash familyFootr="x"}} />
   <DSelectCategoryFilter @texts={{hash removeFilter="x" noSubcategories="y"}} />
+  {{! @glint-expect-error - a tag filter text }}
+  <DSelectCategoryFilter @texts={{hash noTags="x"}} />
+
+  <DSelectTag
+    @texts={{hash addMoreTags="x" requiredTagGroup="y" tagCount="z"}}
+  />
+  {{! @glint-expect-error - a tag filter text }}
+  <DSelectTag @texts={{hash noTags="x"}} />
+  <DSelectTagFilter
+    @texts={{hash noTags="x" addMoreTags="y" removeFilter="z"}}
+  />
+  {{! @glint-expect-error - a category filter text }}
+  <DSelectTagFilter @texts={{hash noSubcategories="x"}} />
+  {{! @glint-expect-error - a tag filter text }}
+  <DSelectTagGroup @texts={{hash noTags="x"}} />
 </template>;
 
 export default [Test, Keys];
