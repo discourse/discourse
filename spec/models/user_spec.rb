@@ -3510,11 +3510,6 @@ RSpec.describe User do
       user.update!(approved_by: Fabricate(:admin))
       expect(user).not_to be_auto_approved
     end
-
-    it "is false for staff approved by the system user" do
-      user.grant_admin!
-      expect(user).not_to be_auto_approved
-    end
   end
 
   describe "#revoke_approval!" do

@@ -1601,7 +1601,7 @@ class User < ActiveRecord::Base
   end
 
   def auto_approved?
-    approved? && !staff? && (approved_by_id.blank? || approved_by_id == Discourse::SYSTEM_USER_ID)
+    approved? && (approved_by_id.blank? || approved_by_id == Discourse::SYSTEM_USER_ID)
   end
 
   def revoke_approval!
