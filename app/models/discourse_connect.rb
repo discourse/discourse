@@ -345,13 +345,24 @@ class DiscourseConnect < DiscourseConnectBase
     end
   end
 
+  def staff_after_login?(user)
+    (admin.nil? ? user.admin? : admin) || (moderator.nil? ? user.moderator? : moderator)
+  end
+
   def change_external_attributes_and_override(sso_record, user)
     @email_changed = false
 
     if SiteSetting.auth_overrides_email && email.present? && user.email != Email.downcase(email)
+      address_changed = user.email != Email.downcase(email.strip)
       user.email = email
       user.active = false if require_activation
       @email_changed = true
+
+      if address_changed && SiteSetting.must_approve_users? && !user.active? &&
+           !user.seen_before? && !staff_after_login?(user) && user.auto_approved? &&
+           !EmailValidator.can_auto_approve_user?(email.strip)
+        user.assign_attributes(approved: false, approved_by: nil, approved_at: nil)
+      end
     end
 
     if SiteSetting.auth_overrides_username? && username.present?
