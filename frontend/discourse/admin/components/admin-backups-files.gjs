@@ -85,7 +85,9 @@ export default class AdminBackupsFiles extends Component {
             <th class="d-table__header-cell">{{i18n
                 "admin.backups.columns.filename"
               }}</th>
-            <th class="backup-size">{{i18n "admin.backups.columns.size"}}</th>
+            <th class="d-table__header-cell">{{i18n
+                "admin.backups.columns.size"
+              }}</th>
             <th class="d-table__header-cell"></th>
           </tr>
         </thead>

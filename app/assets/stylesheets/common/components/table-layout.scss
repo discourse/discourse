@@ -195,19 +195,19 @@
 }
 
 // On phones the row's buttons sit on top of this cell: its text wraps around
-// a float of their size (one button, or two; a list whose one button has a
-// longer label sets its width).
+// a float of about their size (one button, or two; a list whose buttons have
+// longer labels sets its width), with room for longer translations.
 .d-table__row:has(> .d-table__cell.--controls .btn) {
   @include viewport.until(md) {
     > .d-table__cell.--overview::before {
       content: "";
       float: right;
-      width: var(--d-table-controls-width, 4.5em);
+      width: var(--d-table-controls-width, 6.5em);
       height: 1.6em;
     }
 
     &:has(.btn ~ .btn) > .d-table__cell.--overview::before {
-      width: 7.25em;
+      width: var(--d-table-controls-width, 7.25em);
     }
   }
 }

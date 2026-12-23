@@ -186,6 +186,14 @@
   display: block;
 }
 
+.screened-emails {
+  --d-table-controls-width: 7em;
+}
+
+.screened-ip-addresses {
+  --d-table-controls-width: 9.25em;
+}
+
 .screened-ip-controls {
   display: flex;
   flex-wrap: wrap;
