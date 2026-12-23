@@ -53,14 +53,12 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
   kindTexts: SelectTexts = {
     ariaLabel: (_values, context) =>
       context.multiple
-        ? i18n("form_template_chooser.label_multiple")
-        : i18n("form_template_chooser.label"),
+        ? i18n("select_form_template.label_multiple")
+        : i18n("select_form_template.label"),
     placeholder: (_values, context) =>
-      context.multiple
-        ? i18n("form_template_chooser.select_template")
-        : undefined,
+      context.multiple ? i18n("select_form_template.placeholder") : undefined,
     noResults: () =>
-      this.options.length ? undefined : i18n("form_template_chooser.none_yet"),
+      this.options.length ? undefined : i18n("select_form_template.none_yet"),
   };
 
   @tracked private _formTemplates: FormTemplatePayload[] = [];

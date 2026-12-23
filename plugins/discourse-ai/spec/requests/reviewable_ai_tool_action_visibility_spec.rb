@@ -15,7 +15,7 @@ RSpec.describe "Reviewable AI tool action visibility" do
     Fabricate(:category_moderation_group, category:, group:)
   end
 
-  def create_approval(post, whisper: false)
+  def create_approval(post, whisper: false, reviewable_by_moderator: true)
     action =
       AiToolAction.create!(
         tool_name: "close_topic",
@@ -33,7 +33,7 @@ RSpec.describe "Reviewable AI tool action visibility" do
       ReviewableAiToolAction.needs_review!(
         target: action,
         created_by: Discourse.system_user,
-        reviewable_by_moderator: true,
+        reviewable_by_moderator:,
         payload: {
           whisper:,
         },
@@ -50,6 +50,7 @@ RSpec.describe "Reviewable AI tool action visibility" do
     regular = create_approval(Fabricate(:post, topic:))
     create_approval(Fabricate(:post, topic:, post_type: Post.types[:whisper]))
     create_approval(Fabricate(:post, topic:), whisper: true)
+    create_approval(Fabricate(:post, topic:), reviewable_by_moderator: false)
     sign_in(category_moderator)
 
     get "/review.json", params: { type: "ReviewableAiToolAction" }

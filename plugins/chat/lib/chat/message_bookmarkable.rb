@@ -39,7 +39,10 @@ module Chat
     end
 
     def self.search_query(bookmarks, query, ts_query, &bookmarkable_search)
-      bookmarkable_search.call(bookmarks, "chat_messages.message ILIKE ?")
+      bookmarkable_search.call(
+        bookmarks,
+        ActiveRecord::Base.sanitize_sql_array(["chat_messages.message ILIKE ?", query]),
+      )
     end
 
     def self.validate_before_create(guardian, bookmarkable)

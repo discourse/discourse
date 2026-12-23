@@ -236,12 +236,7 @@ module DiscourseAi
     end
 
     def self.credits_available_for_topic_localization?
-      credits_available_for_agent_ids?(
-        [
-          SiteSetting.ai_translation_topic_title_translator_agent,
-          SiteSetting.ai_translation_post_raw_translator_agent,
-        ],
-      )
+      credits_available_for_agent_ids?([SiteSetting.ai_translation_topic_title_translator_agent])
     end
 
     def self.credits_available_for_category_localization?
