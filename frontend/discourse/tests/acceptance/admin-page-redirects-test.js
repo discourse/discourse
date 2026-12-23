@@ -1,4 +1,4 @@
-import { currentURL, visit } from "@ember/test-helpers";
+import { currentURL, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -27,6 +27,7 @@ async function transitionTo(...args) {
   } catch {
     // A redirected transition is aborted.
   }
+  await settled();
 }
 
 acceptance("Admin - old page URLs, new navigation on", function (needs) {
