@@ -225,6 +225,7 @@ const ADMIN_IA_FORMS = {
   "setup-wizard/design-wizard": {
     component: <template>
       <LinkCard
+        @description="design_wizard.launch_description"
         @heading="admin.new_navigation.registry.tabs.setup_wizard.design_wizard.name"
       ><AdminDesignWizardLaunch /></LinkCard>
     </template>,

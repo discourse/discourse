@@ -14,6 +14,7 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasThemes extends Component {
+  @service currentUser;
   @service modal;
   @service router;
   @service toasts;
@@ -96,6 +97,13 @@ export default class AdminConfigAreasThemes extends Component {
     </DPageSubheader>
     <ThemesGrid @openInstallModal={{this.installModal}} @themes={{@themes}} />
 
-    <AdminDesignWizardLaunch class="admin-config-area-themes__design-wizard" />
+    {{#if this.currentUser.can_run_design_wizard}}
+      <div class="admin-config-area-themes__design-wizard">
+        <AdminDesignWizardLaunch />
+        <span class="admin-config-area-themes__design-wizard-description">
+          {{i18n "design_wizard.launch_description"}}
+        </span>
+      </div>
+    {{/if}}
   </template>
 }

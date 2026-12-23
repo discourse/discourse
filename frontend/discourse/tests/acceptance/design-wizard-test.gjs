@@ -18,9 +18,10 @@ import { CONCORD_THEME_ID } from "discourse/lib/theme-selector";
 import DiscourseURL from "discourse/lib/url";
 import DesignWizardService from "discourse/services/design-wizard";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const THEMES_URL = "/admin/features/themes/themes";
-const LAUNCH_BUTTON = ".admin-design-wizard-launch__button";
+const LAUNCH_BUTTON = ".admin-design-wizard-launch";
 
 const designWizardData = () => ({
   themes: [
@@ -212,6 +213,9 @@ acceptance("Design wizard - admin launch", function (needs) {
   // parity: appearance.pbc.design-wizard-launch
   test("Setup wizard's Design wizard tab starts the wizard in place", async function (assert) {
     await visit("/admin/features/setup-wizard/design-wizard");
+    assert
+      .dom(".admin-feature-link-card .admin-config-area-card__description")
+      .hasText(i18n("design_wizard.launch_description"));
     await click(LAUNCH_BUTTON);
 
     assert.dom(".design-wizard__theme-card").exists();
