@@ -553,6 +553,24 @@ RSpec.describe "Blog publication", type: :request do
       expect(response.body).to include(publication.url)
     end
 
+    it "shows usernames on articles, listings and author pages when names are disabled" do
+      co_author = Fabricate(:user, name: "Bea Coauthor")
+      update_blog_metadata(publication, admin, co_authors: co_author.username)
+      publish_blog_draft(publication, admin)
+      SiteSetting.enable_names = false
+
+      [publication.url, "https://blog.example.com/"].each do |url|
+        get url
+        links = Nokogiri.HTML5(response.body).css('a[href*="/author/"]')
+        expect(links.map(&:text)).to eq([admin.username, co_author.username])
+        expect(response.body).not_to include(admin.name, co_author.name)
+      end
+
+      get "https://blog.example.com/author/#{co_author.username}"
+      expect(Nokogiri.HTML5(response.body).at_css("h1").text).to eq(co_author.username)
+      expect(response.body).not_to include(admin.name, co_author.name)
+    end
+
     it "credits a group as the author and gives it an author page" do
       team = Fabricate(:group, name: "team", full_name: "Discourse Team", bio_raw: "We **ship**.")
       update_blog_metadata(publication, admin, author: "team")

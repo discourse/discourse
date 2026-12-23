@@ -96,6 +96,17 @@ RSpec.describe "Blog anonymous response caching", type: :request do
     expect(Nokogiri.HTML5(response.body).title).to eq(blog.name)
   end
 
+  it "stops serving cached names when names are disabled" do
+    get publication.url
+    expect(cache_state).to eq("store")
+    expect(response.body).to include(admin.name)
+
+    SiteSetting.enable_names = false
+    get publication.url
+    expect(cache_state).to eq("store")
+    expect(response.body).not_to include(admin.name)
+  end
+
   it "stops serving cached pages when anonymous blog access is disabled" do
     get publication.url
     expect(cache_state).to eq("store")

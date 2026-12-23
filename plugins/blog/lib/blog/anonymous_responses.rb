@@ -20,7 +20,7 @@ module Blog
 
       # The versioned blog stops a process with stale in-memory configuration filling current entries.
       request.env[KEYED_BLOG_ENV] = blog.cache_key_with_version
-      "#{Discourse.redis.get(GENERATION_KEY)}:#{request.env[KEYED_BLOG_ENV]}"
+      "#{Discourse.redis.get(GENERATION_KEY)}:#{request.env[KEYED_BLOG_ENV]}:#{SiteSetting.enable_names?}"
     end
 
     # Core picks the key before routing, which can resolve a path differently, so only store

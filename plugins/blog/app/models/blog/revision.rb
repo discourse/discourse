@@ -36,6 +36,7 @@ module ::Blog
 
     def self.author_name(author)
       return author.full_name.presence || author.name if author.is_a?(Group)
+      return author&.username if !SiteSetting.enable_names?
       author&.name.presence || author&.username
     end
 
@@ -104,9 +105,12 @@ module ::Blog
       users ||= User.where(id: credited_user_ids).index_by(&:id)
       co_authors =
         Array(data["co_authors"]).map { |credit| [users[credit["user_id"]], credit["name"]] }
-      [author(owner, users, groups), *co_authors].select do |credited, _|
-        credited.is_a?(Group) || credited&.human?
-      end
+      credits =
+        [author(owner, users, groups), *co_authors].select do |credited, _|
+          credited.is_a?(Group) || credited&.human?
+        end
+      return credits if SiteSetting.enable_names?
+      credits.map { |credited, _| [credited, Revision.author_name(credited)] }
     end
 
     def cooked

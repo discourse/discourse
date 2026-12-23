@@ -125,6 +125,24 @@ RSpec.describe "Blog editorial workflow", type: :request do
     expect(response.headers["Cache-Control"]).to include("no-store")
   end
 
+  it "previews a contributor's co-authors by username when names are disabled" do
+    co_author = Fabricate(:user, name: "Bea Coauthor")
+    SiteSetting.enable_names = false
+    sign_in(writer)
+    put "/blog-editor/publications/#{topic.id}.json",
+        params: {
+          publication: {
+            co_authors: co_author.username,
+          },
+        }
+    expect(response.status).to eq(200)
+
+    get "/blog-editor/preview/#{topic.id}"
+    links = Nokogiri.HTML5(response.body).css('a[href*="/author/"]')
+    expect(links.map(&:text)).to eq([writer.username, co_author.username])
+    expect(response.body).not_to include(writer.name, co_author.name)
+  end
+
   it "publishes the scheduled approved revision exactly once even after a newer submission" do
     freeze_time
     publication = Blog::Publication.for_topic(topic)
