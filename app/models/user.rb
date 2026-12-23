@@ -823,8 +823,12 @@ class User < ActiveRecord::Base
   end
 
   def bump_last_seen_notification!
-    newest_id = notification_feed.counts.newest_id
-    return false if !newest_id || newest_id <= seen_notification_id.to_i
+    newest_id =
+      notification_feed
+        .notifications
+        .where("notifications.id > ?", seen_notification_id.to_i)
+        .maximum(:id)
+    return false if !newest_id
 
     self
       .class
