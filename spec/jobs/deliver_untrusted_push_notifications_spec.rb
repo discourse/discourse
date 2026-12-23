@@ -86,6 +86,17 @@ RSpec.describe Jobs::DeliverUntrustedPushNotifications do
       expect(delivered).to be_empty
     end
 
+    it "skips notifications for users deactivated while they were queued" do
+      delivered = track_deliveries
+      described_class.add(user_id: user.id, message: message)
+      described_class.add(user_id: other_user.id, message: message)
+      user.update!(active: false)
+
+      described_class.new.execute({})
+
+      expect(delivered).to contain_exactly("https://push.example.org/other")
+    end
+
     it "keeps draining after a delivery fails" do
       delivered = []
       WebPush
