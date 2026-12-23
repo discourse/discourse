@@ -12,9 +12,12 @@ import { ajax } from "discourse/lib/ajax";
 export default class AdminFeatureProblems extends Component {
   @tracked problems = null;
 
+  // The checks run every few minutes; only refreshing runs them again.
   @action
   async load() {
-    const { problems } = await AdminDashboard.fetchProblems();
+    const { problems } = await (this.problems
+      ? AdminDashboard.fetchProblems()
+      : AdminDashboard.fetch());
     this.problems = problems ?? [];
   }
 

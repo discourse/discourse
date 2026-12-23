@@ -37,13 +37,11 @@ module("Integration | Component | AdminHome", function (hooks) {
       .lookup("service:current-user")
       .setProperties({ admin: true, moderator: false, staff: true });
     pretender.get("/admin/version_check.json", () => response({}));
-    pretender.post("/admin/dashboard/problems.json", () =>
-      response({ problems: [] })
-    );
+    pretender.get("/admin/dashboard.json", () => response({ problems: [] }));
   });
 
   test("shows search, problems, Recent and Explore in order", async function (assert) {
-    pretender.post("/admin/dashboard/problems.json", () =>
+    pretender.get("/admin/dashboard.json", () =>
       response({ problems: [problem(1)] })
     );
 
@@ -136,8 +134,12 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasAttribute("href", "/admin/features");
   });
 
-  test("shows how many problems there are, with a link to them", async function (assert) {
-    pretender.post("/admin/dashboard/problems.json", () =>
+  test("shows how many problems there are, without running the checks", async function (assert) {
+    pretender.post("/admin/dashboard/problems.json", () => {
+      assert.step("runs the checks");
+      return response({ problems: [] });
+    });
+    pretender.get("/admin/dashboard.json", () =>
       response({ problems: [problem(1), problem(2, "high")] })
     );
 
@@ -147,6 +149,7 @@ module("Integration | Component | AdminHome", function (hooks) {
       .dom(".admin-home__problems")
       .hasText(i18n("admin.new_navigation.home.problems", { count: 2 }))
       .hasAttribute("href", "/admin/features/problem-checks/problems");
+    assert.verifySteps([]);
   });
 
   test("says nothing about problems when there are none", async function (assert) {

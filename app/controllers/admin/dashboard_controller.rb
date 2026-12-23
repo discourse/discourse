@@ -229,7 +229,11 @@ class Admin::DashboardController < Admin::StaffController
   def dashboard_sections_payload
     sections = AdminDashboardSectionConfiguration.sections
     visible = sections.filter_map { |section| { id: section[:id] } if section[:visible] }
-    data = { sections: visible, layout: dashboard_layout(visible.pluck(:id)) }
+    data = {
+      sections: visible,
+      problems: serialized_problems,
+      layout: dashboard_layout(visible.pluck(:id)),
+    }
     data[:configuration] = { sections: } if current_user.admin?
     data
   end

@@ -30,7 +30,7 @@ export default interface AdminDashboard extends AdminDashboardFields {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export default class AdminDashboard extends EmberObject {
-  /** Fetch the section order without computing reports. */
+  /** Fetch the section order and site advice without computing reports. */
   static async fetch(): Promise<AdminDashboard> {
     const json = await ajax<AdminDashboardFields>("/admin/dashboard.json");
     const model = AdminDashboard.create();
@@ -39,6 +39,7 @@ export default class AdminDashboard extends EmberObject {
       sections: json.sections,
       configuration: json.configuration,
       layout: json.layout,
+      problems: json.problems,
     });
 
     return model;
