@@ -14,6 +14,9 @@ function problems(needs, state) {
     state.ignored = [];
   });
   needs.pretender((server, helper) => {
+    server.get("/admin/dashboard.json", () =>
+      helper.response({ problems: state.problems })
+    );
     server.post("/admin/dashboard/problems.json", () =>
       helper.response({ problems: state.problems })
     );

@@ -20,7 +20,7 @@ export default class AdminHomeProblems extends Component {
 
   async #load() {
     try {
-      this.count = (await AdminDashboard.fetchProblems()).problems?.length ?? 0;
+      this.count = (await AdminDashboard.fetch()).problems?.length ?? 0;
     } catch {
       // Problem checks says why they can't load.
     }
