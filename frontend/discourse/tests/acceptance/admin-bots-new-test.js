@@ -250,7 +250,7 @@ acceptance("Admin - New bot", function (needs) {
         "back returns to Bots"
       );
     assert.deepEqual(
-      formKit(FORM).field("trust_level").options(),
+      await formKit(FORM).field("trust_level").options(),
       ["0", "1", "2", "3", "4"],
       "all five trust levels are available"
     );

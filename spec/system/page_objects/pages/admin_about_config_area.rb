@@ -12,9 +12,12 @@ module PageObjects
       end
 
       def select_locale(locale)
-        find(
-          ".admin-config-area-about__locale-selector-dropdown option[value='#{locale}']",
-        ).select_option
+        selector = ".admin-config-area-about__locale-selector-dropdown"
+        if SiteSetting.enable_new_select_controls
+          PageObjects::Components::UiKit::DSelect.at("#{selector}.d-select").select(locale)
+        else
+          find("#{selector} option[value='#{locale}']").select_option
+        end
       end
 
       def save_changes

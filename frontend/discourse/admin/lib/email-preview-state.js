@@ -108,6 +108,11 @@ export default class EmailPreviewState {
     }));
   }
 
+  /** The theme for the new select, which holds the default theme as `null` rather than "". */
+  get themeValue() {
+    return this.themeId || null;
+  }
+
   get #previewParams() {
     return {
       username: this.username,

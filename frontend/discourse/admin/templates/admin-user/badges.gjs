@@ -9,6 +9,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -35,13 +36,27 @@ export default <template>
         >
           <form class="form-horizontal">
             <div class="control-group">
-              <label>{{i18n "admin.badges.badge"}}</label>
-              <ComboBox
-                @content={{@controller.badgeOptions}}
-                @onChange={{fn (mut @controller.selectedBadgeId)}}
-                @options={{hash filterable=true}}
-                @value={{@controller.selectedBadgeId}}
-              />
+              <label id="admin-user-badges-grant-label">{{i18n
+                  "admin.badges.badge"
+                }}</label>
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelectBadge
+                  @ariaLabelledBy="admin-user-badges-grant-label"
+                  @descriptions={{true}}
+                  @identifier="admin-user-badges-grant"
+                  @onChange={{fn (mut @controller.selectedBadgeId)}}
+                  @options={{@controller.availableBadges}}
+                  @value={{@controller.selectedBadgeId}}
+                />
+              {{else}}
+                <ComboBox
+                  @content={{@controller.badgeOptions}}
+                  @onChange={{fn (mut @controller.selectedBadgeId)}}
+                  @options={{hash filterable=true}}
+                  @value={{@controller.selectedBadgeId}}
+                />
+              {{/if}}
             </div>
             <div class="control-group">
               <label>{{i18n "admin.badges.reason"}}</label>

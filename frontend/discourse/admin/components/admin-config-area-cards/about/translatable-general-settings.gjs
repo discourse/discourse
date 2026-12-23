@@ -8,6 +8,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 const LOCALIZATIONS_URL = "/admin/config/about/localizations.json";
@@ -112,19 +113,33 @@ export default class AdminConfigAreasAboutTranslatableGeneralSettings extends Co
         @subtitle={{this.localeHelpText}}
         @title={{i18n "admin.config_areas.about.locale_selector.title"}}
       >
-        <DNativeSelect
-          class="admin-config-area-about__locale-selector-dropdown"
-          @includeNone={{false}}
-          @onChange={{this.selectLocale}}
-          @value={{this.selectedLocale}}
-          as |select|
-        >
-          {{#each this.availableLocales as |locale|}}
-            <select.Option
-              @value={{locale.value}}
-            >{{locale.name}}</select.Option>
-          {{/each}}
-        </DNativeSelect>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelectLocale
+            class="admin-config-area-about__locale-selector-dropdown"
+            @clearMode="never"
+            @locales={{this.availableLocales}}
+            @onChange={{this.selectLocale}}
+            @texts={{hash
+              ariaLabel=(i18n "admin.config_areas.about.locale_selector.title")
+            }}
+            @value={{this.selectedLocale}}
+          />
+        {{else}}
+          <DNativeSelect
+            class="admin-config-area-about__locale-selector-dropdown"
+            @includeNone={{false}}
+            @onChange={{this.selectLocale}}
+            @value={{this.selectedLocale}}
+            as |select|
+          >
+            {{#each this.availableLocales as |locale|}}
+              <select.Option
+                @value={{locale.value}}
+              >{{locale.name}}</select.Option>
+            {{/each}}
+          </DNativeSelect>
+        {{/if}}
       </@form.Container>
     {{/if}}
 

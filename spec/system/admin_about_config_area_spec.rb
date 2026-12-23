@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin About Config Area Page" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:image_upload)
 
@@ -258,6 +260,28 @@ describe "Admin About Config Area Page" do
       expect(SiteSetting.about_page_extra_groups_show_description).to eq(false)
       expect(SiteSetting.about_page_hidden_groups).to eq(extra_group_2.id.to_s)
     end
+
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      it "can saves its fields to their corresponding site settings" do
+        config_area.visit
+
+        config_area.group_listing_section.groups_input.select("extra3")
+        config_area.group_listing_section.initial_members_input.fill_in("3")
+        config_area.group_listing_section.order_input.select("alphabetically")
+        config_area.group_listing_section.show_description_input.uncheck
+        expect(config_area.group_listing_section.show_description_input.value).to eq(false)
+
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
+
+        expect(SiteSetting.about_page_extra_groups).to include(extra_group_3.id.to_s)
+        expect(SiteSetting.about_page_extra_groups_initial_members).to eq(3)
+        expect(SiteSetting.about_page_extra_groups_order).to eq("alphabetically")
+        expect(SiteSetting.about_page_extra_groups_show_description).to eq(false)
+      end
+    end
   end
 
   describe "localized about content" do
@@ -305,6 +329,27 @@ describe "Admin About Config Area Page" do
       expect(about_page).to have_header_title("日本語コミュニティ")
       expect(about_page).to have_short_description("日本語の概要")
       expect(about_page).to have_extended_description("日本語の 詳細 説明")
+    end
+
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      it "saves the translations of the locale picked" do
+        config_area.visit
+        config_area.select_locale("ja")
+
+        translation = config_area.translation_section
+        translation.community_name_input.fill_in("日本語コミュニティ")
+        translation.community_summary_input.fill_in("日本語の概要")
+        translation.save_translation
+        expect(translation).to have_saved_successfully
+
+        page.refresh
+        config_area.select_locale("ja")
+
+        expect(translation.community_name_input.value).to eq("日本語コミュニティ")
+        expect(translation.community_summary_input.value).to eq("日本語の概要")
+      end
     end
 
     it "prevents clearing a required default field and lets admins clear a translated field" do

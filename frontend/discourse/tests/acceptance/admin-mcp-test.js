@@ -13,6 +13,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,
@@ -1735,4 +1736,20 @@ acceptance("Admin - MCP", function (needs) {
       assert.dom(`${table} tbody tr`).exists({ count: listed });
     });
   }
+
+  test("adds group access for a picked group with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/config/mcp/access/new");
+
+    const groups = dSelect(".admin-mcp__access-form .d-select-group");
+    await groups.open();
+    assert
+      .dSelect(groups)
+      .hasNoOption(1, "a group that already has access isn't offered");
+    assert.dSelect(groups).hasOption(2);
+    await groups.selectByName("Moderators");
+    await click(".admin-mcp__access-form .btn-primary");
+
+    assert.strictEqual(savedAccessRule.groupId, "2");
+  });
 });

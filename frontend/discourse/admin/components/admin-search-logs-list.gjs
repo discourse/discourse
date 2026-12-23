@@ -5,6 +5,8 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
 
 // Search terms with their period and type filters: today's
@@ -39,14 +41,28 @@ export default class AdminSearchLogsList extends Component {
   }
 
   <template>
-    <div class="admin-title">
-      <PeriodChooser @onChange={{@onChangePeriod}} @period={{@period}} />
-      <ComboBox
-        class="search-logs-filter"
-        @content={{this.searchTypeOptions}}
-        @onChange={{@onChangeSearchType}}
-        @value={{@searchType}}
-      />
+    <div class="admin-title search-logs-title">
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelectPeriod @onChange={{@onChangePeriod}} @value={{@period}} />
+        <DSelect
+          class="search-logs-filter"
+          @clearMode="never"
+          @onChange={{@onChangeSearchType}}
+          @options={{this.searchTypeOptions}}
+          @texts={{hash ariaLabel=(i18n "admin.logs.search_logs.search_type")}}
+          @value={{@searchType}}
+          @variant="static"
+        />
+      {{else}}
+        <PeriodChooser @onChange={{@onChangePeriod}} @period={{@period}} />
+        <ComboBox
+          class="search-logs-filter"
+          @content={{this.searchTypeOptions}}
+          @onChange={{@onChangeSearchType}}
+          @value={{@searchType}}
+        />
+      {{/if}}
     </div>
 
     <DConditionalLoadingSpinner @condition={{@loading}}>

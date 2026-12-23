@@ -65,13 +65,10 @@ export default class ReviewableSettings extends Component {
             @validation="required"
             as |field|
           >
-            <field.Control as |select|>
-              {{#each @settings.reviewable_priorities as |priority|}}
-                <select.Option @value={{priority.id}}>
-                  {{priority.name}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @options={{@settings.reviewable_priorities}}
+              @variant="static"
+            />
           </form.Field>
         {{/each}}
       </form.Section>

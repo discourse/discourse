@@ -66,6 +66,12 @@
       margin-left: 0;
     }
 
+    // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
+    &:has(> .d-select.--multiple) {
+      max-width: var(--form-kit-max-input);
+    }
+
+    .d-select,
     .select-kit {
       min-width: 100px;
       width: inherit;
@@ -174,6 +180,22 @@
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+}
+
+// Outside `.admin-user` because the select's list opens elsewhere in the page.
+.trust-level-option {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+
+  &__level {
+    margin-inline-start: auto;
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1);
+    font-weight: normal;
+    white-space: nowrap;
+  }
 }
 
 .admin-users-list {
@@ -334,6 +356,7 @@
       width: 100%;
     }
 
+    .d-select,
     .select-kit {
       width: 100%;
     }

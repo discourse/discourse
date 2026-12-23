@@ -1,12 +1,16 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import UserChooser from "discourse/select-kit/components/user-chooser";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasAboutContactInformation extends Component {
   @service site;
+  @service siteSettings;
 
   @action
   setContactUsername(usernames, { set, name }) {
@@ -76,11 +80,25 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
       as |field|
     >
       <field.Control>
-        <UserChooser
-          @onChange={{field.set}}
-          @options={{hash maximum=1}}
-          @value={{field.value}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelectUser
+            @clearMode="button"
+            @describedBy={{field.describedBy}}
+            @disabled={{field.disabled}}
+            @id={{field.id}}
+            @invalid={{if field.error true false}}
+            @onChange={{legacyPickOne field.set}}
+            @texts={{hash ariaLabel=field.title}}
+            @value={{field.value}}
+          />
+        {{else}}
+          <UserChooser
+            @onChange={{field.set}}
+            @options={{hash maximum=1}}
+            @value={{field.value}}
+          />
+        {{/if}}
       </field.Control>
     </@form.Field>
 
@@ -95,12 +113,26 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
       as |field|
     >
       <field.Control>
-        <GroupChooser
-          @content={{this.site.groups}}
-          @onChange={{field.set}}
-          @options={{hash maximum=1}}
-          @value={{field.value}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelectGroup
+            @clearMode="button"
+            @describedBy={{field.describedBy}}
+            @disabled={{field.disabled}}
+            @id={{field.id}}
+            @invalid={{if field.error true false}}
+            @onChange={{legacyPickOne field.set}}
+            @texts={{hash ariaLabel=field.title}}
+            @value={{field.value}}
+          />
+        {{else}}
+          <GroupChooser
+            @content={{this.site.groups}}
+            @onChange={{field.set}}
+            @options={{hash maximum=1}}
+            @value={{field.value}}
+          />
+        {{/if}}
       </field.Control>
     </@form.Field>
   </template>

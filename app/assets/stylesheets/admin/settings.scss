@@ -198,7 +198,8 @@
         width: 95%;
       }
 
-      .select-kit {
+      .select-kit,
+      .d-select-category.--multiple {
         width: 100% !important; // Needs !important to override hard-coded value
 
         @media (max-width: $mobile-breakpoint) {
@@ -303,6 +304,27 @@
   }
 }
 
+// Drawn in the select's portaled panel, outside `.settings`.
+.file-types-list {
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.4em;
+  }
+
+  &__label {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+  }
+}
+
 .color-list {
   &__add {
     display: flex;
@@ -322,7 +344,8 @@
 
   .form-kit__control-input,
   .form-kit__control-textarea,
-  .select-kit-header {
+  .select-kit-header,
+  .d-select__trigger {
     color: var(--primary-medium);
     background: var(--d-input-bg-color--disabled);
   }

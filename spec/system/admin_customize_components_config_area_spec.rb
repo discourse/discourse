@@ -109,16 +109,16 @@ describe "Admin Customize Themes Config Area Page" do
         remote_component_with_update.id,
       )
 
-      config_area.status_selector.select("used")
+      config_area.select_status("used")
       expect(config_area).to have_exact_components(enabled_component.id, remote_component.id)
 
-      config_area.status_selector.select("unused")
+      config_area.select_status("unused")
       expect(config_area).to have_exact_components(
         disabled_component.id,
         remote_component_with_update.id,
       )
 
-      config_area.status_selector.select("updates_available")
+      config_area.select_status("updates_available")
       expect(config_area).to have_exact_components(remote_component_with_update.id)
     end
 

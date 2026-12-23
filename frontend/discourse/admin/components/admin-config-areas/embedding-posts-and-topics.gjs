@@ -5,11 +5,14 @@ import { isEmpty } from "@ember/utils";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import UserChooser from "discourse/select-kit/components/user-chooser";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 
 // The embedding posts and topics form, for the `@embedding` the tab loaded.
 export default class EmbeddingPostsAndTopics extends Component {
+  @service siteSettings;
   @service toasts;
 
   get formData() {
@@ -61,12 +64,26 @@ export default class EmbeddingPostsAndTopics extends Component {
             as |field|
           >
             <field.Control>
-              <UserChooser
-                class="admin-embedding-posts-and-topics-form__embed_by_username"
-                @onChange={{field.set}}
-                @options={{hash maximum=1 excludeCurrentUser=false}}
-                @value={{field.value}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectUser
+                  class="admin-embedding-posts-and-topics-form__embed_by_username"
+                  @describedBy={{field.describedBy}}
+                  @disabled={{field.disabled}}
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @onChange={{legacyPickOne field.set}}
+                  @texts={{hash ariaLabel=field.title}}
+                  @value={{field.value}}
+                />
+              {{else}}
+                <UserChooser
+                  class="admin-embedding-posts-and-topics-form__embed_by_username"
+                  @onChange={{field.set}}
+                  @options={{hash maximum=1 excludeCurrentUser=false}}
+                  @value={{field.value}}
+                />
+              {{/if}}
             </field.Control>
           </form.Field>
           <form.Field

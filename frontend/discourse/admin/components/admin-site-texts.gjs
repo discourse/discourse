@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
@@ -17,6 +18,9 @@ import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 const isOn = (value) => [true, "true"].includes(value);
@@ -77,6 +81,13 @@ export default class AdminSiteTexts extends Component {
 
   get availableThemes() {
     return this.extras.themes ?? [];
+  }
+
+  /** The themes, named with their id because several can share a name. */
+  get themeOptions() {
+    return this.availableThemes.map((theme) =>
+      selectOption(theme, { label: `${theme.name} #${theme.id}` })
+    );
   }
 
   get siteTexts() {
@@ -308,17 +319,28 @@ export default class AdminSiteTexts extends Component {
             <label id="site-text-language-label">{{i18n
                 "admin.site_text.locale"
               }}</label>
-            <ComboBox
-              class="locale-search"
-              @content={{this.availableLocales}}
-              @onChange={{this.updateLocale}}
-              @options={{hash
-                filterable=true
-                headerAriaLabel=(i18n "admin.site_text.locale")
-              }}
-              @value={{this.resolvedLocale}}
-              @valueProperty="value"
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectLocale
+                class="locale-search"
+                @ariaLabelledBy="site-text-language-label"
+                @clearMode="never"
+                @onChange={{this.updateLocale}}
+                @value={{this.resolvedLocale}}
+              />
+            {{else}}
+              <ComboBox
+                class="locale-search"
+                @content={{this.availableLocales}}
+                @onChange={{this.updateLocale}}
+                @options={{hash
+                  filterable=true
+                  headerAriaLabel=(i18n "admin.site_text.locale")
+                }}
+                @value={{this.resolvedLocale}}
+                @valueProperty="value"
+              />
+            {{/if}}
           </div>
         </:inlineFilters>
         <:additionalFilters>
@@ -372,20 +394,59 @@ export default class AdminSiteTexts extends Component {
             @label="filter_controls.reset"
           />
           <div class="site-texts__theme">
-            <label>{{i18n "admin.site_text.theme"}}</label>
-            <SiteTextThemeSelector
-              class="theme-search"
-              @content={{this.availableThemes}}
-              @onChange={{this.updateTheme}}
-              @options={{hash
-                filterable=true
-                castInteger=true
-                clearable=true
-                none="admin.site_text.all_themes"
-                headerAriaLabel=(i18n "admin.site_text.theme")
-              }}
-              @value={{this.themeId}}
-            />
+            <label id="site-text-theme-label">
+              {{~i18n "admin.site_text.theme"~}}
+            </label>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="theme-search"
+                @ariaLabelledBy="site-text-theme-label"
+                @noneOption={{true}}
+                @onChange={{this.updateTheme}}
+                @options={{this.themeOptions}}
+                @texts={{hash noneLabel=(i18n "admin.site_text.all_themes")}}
+                @value={{this.themeId}}
+              >
+                <:option as |option|>
+                  <span class="site-text-theme-option">
+                    <span class="site-text-theme-option__name">
+                      {{~option.record.name~}}
+                    </span>
+                    {{#if option.value}}
+                      {{#if (eq option.record.enabled false)}}
+                        <span class="site-text-theme-option__disabled">
+                          {{i18n "admin.site_text.theme_disabled"}}
+                        </span>
+                      {{/if}}
+                      <span
+                        aria-hidden="true"
+                        class="site-text-theme-option__id"
+                      >
+                        {{~concat "#" option.value~}}
+                      </span>
+                      <span class="sr-only">
+                        {{i18n "admin.site_text.theme_id" id=option.value}}
+                      </span>
+                    {{/if}}
+                  </span>
+                </:option>
+              </DSelect>
+            {{else}}
+              <SiteTextThemeSelector
+                class="theme-search"
+                @content={{this.availableThemes}}
+                @onChange={{this.updateTheme}}
+                @options={{hash
+                  filterable=true
+                  castInteger=true
+                  clearable=true
+                  none="admin.site_text.all_themes"
+                  headerAriaLabel=(i18n "admin.site_text.theme")
+                }}
+                @value={{this.themeId}}
+              />
+            {{/if}}
           </div>
         </:additionalFilters>
       </DFilterControls>

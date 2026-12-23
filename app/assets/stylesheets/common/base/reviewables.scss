@@ -234,7 +234,8 @@
       margin: 0 0 0.5em 0;
     }
 
-    .category-chooser {
+    .category-chooser,
+    .d-select-category {
       width: 100%;
     }
   }
@@ -617,6 +618,12 @@
       margin: 0;
     }
 
+    .d-select-tag {
+      margin: 0;
+      min-width: 0;
+      max-width: 100%;
+    }
+
     .reviewable-input-text {
       width: 100%;
       margin-bottom: 0;
@@ -636,7 +643,8 @@
   }
 
   .category-id {
-    .category-chooser {
+    .category-chooser,
+    .d-select-category {
       height: 100%;
     }
   }

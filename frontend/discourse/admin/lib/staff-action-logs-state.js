@@ -12,6 +12,8 @@ import { i18n } from "discourse-i18n";
 // through `onFiltersChange`) and the Logs & screening feature tab.
 export default class StaffActionLogsState extends EmberObject {
   @service modal;
+  // eslint-disable-next-line discourse/no-unused-services -- the list picks its select with it
+  @service siteSettings;
   @service store;
 
   /** @type {((filters: object) => void) | null} */
