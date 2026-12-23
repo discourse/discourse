@@ -1,5 +1,6 @@
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AdminSiteTexts from "discourse/admin/components/admin-site-texts";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -89,5 +90,16 @@ module("Integration | Component | AdminSiteTexts", function (hooks) {
     await click(".d-filter-controls__toggle-filters");
     await click("#toggle-untranslated");
     assert.deepEqual(changes, [{ untranslated: true }]);
+  });
+
+  test("a failed search says so", async function (assert) {
+    pretender.get("/admin/customize/site_texts", () => response(500, {}));
+    const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
+    const queryParams = {};
+    await render(
+      <template><AdminSiteTexts @queryParams={{queryParams}} /></template>
+    );
+
+    assert.true(alert.calledOnce);
   });
 });
