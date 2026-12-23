@@ -92,7 +92,8 @@ RSpec.describe "Admin access with everything on" do
   # parity: everything-on.access.sidebar-pages.non-staff
   it "hides every page from users and anonymous visitors except the Data Explorer shell" do
     pages = staff_pages + admin_only_pages
-    expected = pages.index_with(404)
+    # The dashboard's route has no staff constraint, so its controller refuses instead.
+    expected = pages.index_with(404).merge("/admin" => 403)
     # The Data Explorer engine route renders the app shell before its admin check.
     data_explorer = "/admin/plugins/discourse-data-explorer"
     expected[data_explorer] = 200 if expected.key?(data_explorer)

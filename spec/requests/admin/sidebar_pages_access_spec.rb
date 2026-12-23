@@ -33,7 +33,10 @@ RSpec.describe "Admin sidebar pages access" do
   # parity: access.pages.non-staff
   it "hides every page from users and anonymous visitors" do
     pages = staff_pages + admin_only_pages
-    expect(statuses(user, pages)).to eq(pages.index_with(404))
-    expect(statuses(nil, pages)).to eq(pages.index_with(404))
+    # The dashboard's route has no staff constraint, so its controller refuses instead.
+    expected = pages.index_with(404).merge("/admin" => 403)
+
+    expect(statuses(user, pages)).to eq(expected)
+    expect(statuses(nil, pages)).to eq(expected)
   end
 end
