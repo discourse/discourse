@@ -3,7 +3,6 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
@@ -42,7 +41,7 @@ export default class LiveVoiceSettingsModal extends Component {
   @tracked outputWithheld = false;
 
   /** Settles at the first device listing, so a select asked before it waits instead of reading an empty list. */
-  #firstListing = promiseWithResolvers();
+  #firstListing = Promise.withResolvers();
 
   #previewStream = null;
   #previewContext = null;

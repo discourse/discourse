@@ -4,7 +4,6 @@ import { action } from "@ember/object";
 import Service, { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
-import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import { waitForClosedKeyboard } from "discourse/lib/wait-for-keyboard";
 import { CLOSE_INITIATED_BY_MODAL_SHOW } from "discourse/ui-kit/d-modal";
 
@@ -64,7 +63,7 @@ export default class ModalService extends Service {
       promise,
       resolve: resolveShowPromise,
       reject: rejectShowPromise,
-    } = promiseWithResolvers();
+    } = Promise.withResolvers();
 
     this.opts = opts ??= {};
     const activeModal = {

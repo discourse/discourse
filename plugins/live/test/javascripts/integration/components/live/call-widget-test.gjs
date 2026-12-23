@@ -11,6 +11,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { formatShortcut } from "discourse/lib/shortcut-format";
+import { polyfillPromiseWithResolvers } from "discourse/polyfills";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
@@ -139,10 +140,14 @@ class RouterStub extends Service {
   transitionTo() {}
 }
 
-/** Runs `callback` as on Safari before 17.4, which has no `Promise.withResolvers`. */
-async function withoutPromiseWithResolvers(callback) {
+/**
+ * Runs `callback` as on Safari before 17.4, where core's polyfill supplies
+ * `Promise.withResolvers` in place of a native method.
+ */
+async function withPolyfilledPromiseWithResolvers(callback) {
   const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
   delete Promise.withResolvers;
+  polyfillPromiseWithResolvers();
   try {
     await callback();
   } finally {
@@ -187,8 +192,8 @@ module("Integration | Component | live/call-widget", function (hooks) {
     ];
   });
 
-  test("renders the call controls on browsers without Promise.withResolvers", async function (assert) {
-    await withoutPromiseWithResolvers(() =>
+  test("renders the call controls on browsers without a native Promise.withResolvers", async function (assert) {
+    await withPolyfilledPromiseWithResolvers(() =>
       render(<template><LiveCallWidget /></template>)
     );
 

@@ -4,7 +4,6 @@ import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
 import { isEmpty } from "@ember/utils";
 import Form from "discourse/components/form";
-import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import Category from "discourse/models/category";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import { i18n } from "discourse-i18n";
@@ -138,7 +137,7 @@ export default class ParamInputForm extends Component {
 
   promiseNormalizations = [];
 
-  #formLoad = promiseWithResolvers();
+  #formLoad = Promise.withResolvers();
 
   constructor() {
     super(...arguments);

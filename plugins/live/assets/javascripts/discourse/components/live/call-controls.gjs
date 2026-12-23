@@ -7,7 +7,6 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import DButton from "discourse/ui-kit/d-button";
 import DComboButton from "discourse/ui-kit/d-combo-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
@@ -66,8 +65,8 @@ export default class LiveCallControls extends Component {
   @tracked videoInputWithheld = false;
 
   /** Settle at the first listing of each kind, so a select asked before it waits instead of reading an empty list. */
-  #audioListing = promiseWithResolvers();
-  #videoListing = promiseWithResolvers();
+  #audioListing = Promise.withResolvers();
+  #videoListing = Promise.withResolvers();
 
   #onDeviceChange = () => {
     this.#listAudioDevices();

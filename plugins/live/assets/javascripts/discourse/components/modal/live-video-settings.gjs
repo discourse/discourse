@@ -6,7 +6,6 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
@@ -38,7 +37,7 @@ export default class LiveVideoSettingsModal extends Component {
   #previewEpoch = 0;
 
   /** Settles at the first device listing, so a select asked before it waits instead of reading an empty list. */
-  #firstListing = promiseWithResolvers();
+  #firstListing = Promise.withResolvers();
 
   #onDeviceChange = () => this.refreshDevices();
   @tracked _devicesListed = false;

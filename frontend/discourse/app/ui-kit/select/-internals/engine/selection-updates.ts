@@ -1,7 +1,6 @@
 import { isDestroying } from "@ember/destroyable";
 import { waitForPromise } from "@ember/test-waiters";
 import { makeArray } from "discourse/lib/helpers";
-import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import type {
   default as SelectEngine,
   SelectUpdateScope,
@@ -54,7 +53,7 @@ export class UpdateRecord {
    */
   constructor(key: string, scope: (record: UpdateRecord) => SelectUpdateScope) {
     this.keys = new Set([key]);
-    const { promise, resolve } = promiseWithResolvers();
+    const { promise, resolve } = Promise.withResolvers<void>();
     this.done = promise;
     this.#resolve = resolve;
     this.scope = scope(this);
