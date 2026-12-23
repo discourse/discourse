@@ -136,12 +136,17 @@ module Plugin
         raise "Cannot fork Plugin::JsManager for parallel compilation because AssetProcessor is already booted."
       end
 
-      parallel_count = [Etc.nprocessors, 4].min
+      parallel_count = [Etc.nprocessors, 12].min
       AssetProcessor.timeout = 120_000
+      AssetProcessor.load_or_build_processor_source
 
-      Parallel.each(Discourse.plugins, in_processes: parallel_count) do |plugin|
-        compile_js_bundle(plugin)
-      end
+      # Start larger plugins first so big suites do not run alone at the end.
+      plugins =
+        Discourse.plugins.sort_by do |plugin|
+          -Dir.glob("#{plugin.directory}/{assets,admin/assets,test}/javascripts/**/*").size
+        end
+
+      Parallel.each(plugins, in_processes: parallel_count) { |plugin| compile_js_bundle(plugin) }
 
       log "Finished initial compilation of plugins in #{(Time.now - start).round(2)}s"
     end
@@ -152,7 +157,9 @@ module Plugin
       map_dir = "#{base_output_dir}/map/plugins"
 
       entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
-      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      if Rails.env.local? && !production_build? && !skip_build_tests?
+        entrypoints["test"] = "test/javascripts"
+      end
 
       tree = {}
       entrypoints_config = {}
@@ -329,6 +336,10 @@ module Plugin
 
     def production_build?
       Rails.env.production? || ENV["EMBER_ENV"] == "production"
+    end
+
+    def skip_build_tests?
+      ENV["DISCOURSE_SKIP_BUILD_TESTS"] == "1"
     end
 
     def compress_to_brotli(path)
