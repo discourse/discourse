@@ -29,6 +29,55 @@ RSpec.describe DiscourseAi::Agents::Tools::Google do
       expect(info).to_not include("oops")
     end
 
+    it "returns the generic error when the request URL is too long" do
+      search =
+        described_class.new(
+          { query: "a" * UrlHelper::MAX_URL_LENGTH },
+          bot_user: bot_user,
+          llm: llm,
+        )
+
+      expect(search.invoke(&progress_blk)).to eq(described_class::ERROR_MESSAGE)
+    end
+
+    it "returns the generic error when the response is not JSON" do
+      stub_request(:get, %r{\Ahttps://www\.googleapis\.com/customsearch/v1}).to_return(
+        status: 502,
+        body: "<html>Bad gateway</html>",
+      )
+
+      expect(search.invoke(&progress_blk)).to eq(described_class::ERROR_MESSAGE)
+    end
+
+    it "returns the generic error when the response is malformed" do
+      stub_request(:get, %r{\Ahttps://www\.googleapis\.com/customsearch/v1}).to_raise(
+        Net::HTTPBadResponse.new("wrong status line"),
+      )
+
+      messages =
+        track_log_messages do
+          expect(search.invoke(&progress_blk)).to eq(described_class::ERROR_MESSAGE)
+        end
+
+      expect(messages.warnings).to contain_exactly(
+        "Google Custom Search failed: Net::HTTPBadResponse",
+      )
+    end
+
+    it "logs only the code of an error response" do
+      stub_request(:get, %r{\Ahttps://www\.googleapis\.com/customsearch/v1}).to_return(
+        { body: { error: { code: 403, message: "Permission denied" } }.to_json },
+        { body: { error: { code: 429, message: "Quota exceeded" } }.to_json },
+      )
+
+      messages = track_log_messages { 2.times { search.invoke(&progress_blk) } }
+
+      expect(messages.warnings).to contain_exactly(
+        "Google Custom Search returned an error: 403",
+        "Google Custom Search is Rate Limited: 429",
+      )
+    end
+
     it "supports base_query" do
       base_query = "site:discourse.org"
 
