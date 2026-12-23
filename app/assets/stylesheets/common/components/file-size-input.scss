@@ -4,6 +4,9 @@
   .file-size-input {
     flex: 1;
     margin-bottom: 0;
+
+    // An input's default width leaves no room for the unit on phones
+    min-width: 0;
   }
 
   .file-size-unit-selector {

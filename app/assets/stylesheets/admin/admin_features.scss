@@ -798,11 +798,6 @@
     overflow-wrap: anywhere;
   }
 
-  // An input's default width leaves no room for the unit on phones
-  .file-size-picker .file-size-input {
-    min-width: 0;
-  }
-
   .form-kit__field.--not-in-effect {
     .form-kit__container-title,
     .form-kit__control-checkbox-label {
