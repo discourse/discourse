@@ -132,7 +132,8 @@ class UserUpdater
       if attributes[:profile_background_upload_url] == "" ||
            !guardian.can_upload_profile_header?(user)
         user_profile.profile_background_upload_id = nil
-      elsif upload = Upload.get_from_url(attributes[:profile_background_upload_url])
+      elsif (upload = Upload.get_from_url(attributes[:profile_background_upload_url])) &&
+            guardian.can_see_upload?(upload)
         user_profile.profile_background_upload_id = upload.id
       end
     end
@@ -141,7 +142,8 @@ class UserUpdater
       if attributes[:card_background_upload_url] == "" ||
            !guardian.can_upload_user_card_background?(user)
         user_profile.card_background_upload_id = nil
-      elsif upload = Upload.get_from_url(attributes[:card_background_upload_url])
+      elsif (upload = Upload.get_from_url(attributes[:card_background_upload_url])) &&
+            guardian.can_see_upload?(upload)
         user_profile.card_background_upload_id = upload.id
       end
     end

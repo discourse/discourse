@@ -250,6 +250,8 @@ RSpec.describe UploadSecurity do
       describe "when the upload is first used for a post in a secure context that is later deleted" do
         it "returns false" do
           create_secure_post_reference
+          upload.update!(secure: true)
+          upload.user.user_profile.update!(bio_raw: "![image](#{upload.short_url})")
           post_in_secure_context.trash!
           CustomEmoji.create(name: "meme", upload: upload)
 
@@ -321,14 +323,6 @@ RSpec.describe UploadSecurity do
         it "returns false" do
           user = Fabricate(:user)
           user.user_profile.update!(card_background_upload: upload)
-          create_secure_post_reference
-          expect(security.should_be_secure?).to eq(false)
-        end
-      end
-
-      describe "when the upload is first used for a user profile bio" do
-        it "returns false" do
-          Fabricate(:user).user_profile.update!(bio_raw: "![image](#{upload.short_url})")
           create_secure_post_reference
           expect(security.should_be_secure?).to eq(false)
         end
