@@ -9,6 +9,7 @@ import { extractErrorInfo, popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { INPUT_DELAY } from "discourse/lib/environment";
+import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
 
@@ -327,13 +328,7 @@ export default class DAsyncContent<T> extends Component<
     signal: AbortSignal,
     delay: number
   ): Promise<T> {
-    let resolve!: (value: T | PromiseLike<T>) => void;
-    let reject!: (reason?: unknown) => void;
-
-    const promise = new Promise<T>((resolveFn, rejectFn) => {
-      resolve = resolveFn;
-      reject = rejectFn;
-    });
+    const { promise, resolve, reject } = promiseWithResolvers<T>();
 
     this.#pendingResolve = resolve;
     this.#pendingReject = reject;

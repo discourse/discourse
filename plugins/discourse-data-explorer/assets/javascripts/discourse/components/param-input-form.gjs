@@ -4,6 +4,7 @@ import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
 import { isEmpty } from "@ember/utils";
 import Form from "discourse/components/form";
+import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
 import Category from "discourse/models/category";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import { i18n } from "discourse-i18n";
@@ -137,9 +138,7 @@ export default class ParamInputForm extends Component {
 
   promiseNormalizations = [];
 
-  formLoaded = new Promise((res) => {
-    this.__form_load_callback = res;
-  });
+  #formLoad = promiseWithResolvers();
 
   constructor() {
     super(...arguments);
@@ -213,7 +212,7 @@ export default class ParamInputForm extends Component {
 
   @action
   async addError(identifier, message) {
-    await this.formLoaded;
+    await this.#formLoad.promise;
     this.form.addError(identifier, {
       title: identifier,
       message,
@@ -448,7 +447,7 @@ export default class ParamInputForm extends Component {
 
   @action
   onRegisterApi(form) {
-    this.__form_load_callback();
+    this.#formLoad.resolve();
     this.form = form;
   }
 

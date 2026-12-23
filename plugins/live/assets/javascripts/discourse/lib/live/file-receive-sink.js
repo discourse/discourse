@@ -1,3 +1,5 @@
+import promiseWithResolvers from "discourse/lib/promise-with-resolvers";
+
 // Origin-private temporary files only. Never fall back to whole-file RAM.
 export const SAVE_GRACE_MS = 30_000;
 // Extra grace per byte, assuming a conservative 16 MiB/s browser copy, so a
@@ -11,14 +13,12 @@ const NAMESPACE = /^(\d{13})-[0-9a-f-]{36}$/;
 // writable stream is open. Age alone cannot distinguish an orphan from a file
 // another tab is still offering for Save.
 async function acquireLease(locks, namespace, ifAvailable = false) {
-  let release;
-  let acquired;
-  let failed;
-  const held = new Promise((resolve) => (release = resolve));
-  const ready = new Promise((resolve, reject) => {
-    acquired = resolve;
-    failed = reject;
-  });
+  const { promise: held, resolve: release } = promiseWithResolvers();
+  const {
+    promise: ready,
+    resolve: acquired,
+    reject: failed,
+  } = promiseWithResolvers();
   const request = locks.request(
     `${STORAGE_DIRECTORY}:${namespace}`,
     { mode: "exclusive", ifAvailable },
