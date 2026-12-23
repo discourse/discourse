@@ -8257,6 +8257,7 @@ en:
             your_organization: "Your organization"
         problems:
           empty: "Nothing needs your attention right now."
+          no_checks: "No checks have run yet."
         toggle:
           label: "Turn %{name} on or off"
           state_on: "On"

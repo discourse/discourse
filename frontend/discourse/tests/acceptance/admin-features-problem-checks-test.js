@@ -79,6 +79,16 @@ acceptance(
         .hasText("Watch", "the list reloads after ignoring");
     });
 
+    test("the Checks tab says when none have run", async function (assert) {
+      state.checks = [];
+
+      await visit(TAB);
+
+      assert
+        .dom(".admin-feature-tab .admin-config-area-empty-list")
+        .hasText("No checks have run yet.");
+    });
+
     test("today's problem checks URL opens the tab", async function (assert) {
       await visit("/admin/problem-checks");
 

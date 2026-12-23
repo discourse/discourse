@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import ProblemChecksList from "discourse/admin/components/admin-config-areas/problem-checks-list";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { ajax } from "discourse/lib/ajax";
@@ -23,10 +24,16 @@ export default class AdminFeatureProblemChecks extends Component {
       @loaded={{this.problemChecks}}
       as |reload|
     >
-      <ProblemChecksList
-        @onChange={{reload}}
-        @problemChecks={{this.problemChecks}}
-      />
+      {{#if this.problemChecks.length}}
+        <ProblemChecksList
+          @onChange={{reload}}
+          @problemChecks={{this.problemChecks}}
+        />
+      {{else}}
+        <AdminConfigAreaEmptyList
+          @emptyLabel="admin.new_navigation.problems.no_checks"
+        />
+      {{/if}}
     </AdminLoadedContent>
   </template>
 }
