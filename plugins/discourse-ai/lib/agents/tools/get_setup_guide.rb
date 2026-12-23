@@ -25,7 +25,7 @@ module DiscourseAi
           # MCP limits parts of the snapshot by OAuth scope; an admin can read all of them.
           result =
             mcp_operation.read!(
-              guardian: Guardian.new(context.user),
+              guardian: context.user.guardian,
               themes: true,
               categories: true,
               topics: true,

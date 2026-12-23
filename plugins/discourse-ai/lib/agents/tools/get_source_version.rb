@@ -22,7 +22,7 @@ module DiscourseAi
 
         def invoke
           # only the requester can authorize this, never the bot's own account
-          { source: mcp_operation.read!(guardian: Guardian.new(context.user)) }
+          { source: mcp_operation.read!(guardian: context.user.guardian) }
         rescue Discourse::InvalidAccess
           error_response(I18n.t("discourse_ai.ai_bot.get_source_version.errors.not_allowed"))
         rescue DiscourseMcp::ToolError => e

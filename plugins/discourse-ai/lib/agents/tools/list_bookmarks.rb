@@ -21,7 +21,7 @@ module DiscourseAi
           # private message reads need their own decision
           mcp_operation.list!(
             mcp_arguments,
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             private_messages: false,
           )
         rescue DiscourseMcp::ToolError => e
