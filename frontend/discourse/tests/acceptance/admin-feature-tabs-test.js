@@ -1,4 +1,4 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, focus, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { cloneJSON } from "discourse/lib/object";
@@ -44,6 +44,16 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
 
     await click(".admin-feature-item__tab[data-tab-id='mobile'] a");
     assert.strictEqual(currentURL(), adminFeatureUrl("logo", "mobile"));
+  });
+
+  test("a tab chosen by keyboard keeps the focus", async function (assert) {
+    await visit(adminFeatureUrl("logo", "logo"));
+
+    const mobile = ".admin-feature-item__tab[data-tab-id='mobile'] a";
+    await focus(mobile);
+    await click(mobile);
+
+    assert.dom(mobile).isFocused();
   });
 
   test("Appearance shows its cards under Themes, Branding and Interface and layout", async function (assert) {

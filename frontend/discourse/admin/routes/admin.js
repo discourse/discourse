@@ -15,6 +15,8 @@ import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 
+const TAB_LINK = ".admin-feature-item__tab a";
+
 export default class AdminRoute extends DiscourseRoute {
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
@@ -25,6 +27,8 @@ export default class AdminRoute extends DiscourseRoute {
   @service commandCenter;
 
   @tracked initialSidebarState;
+
+  #tabChosenByKeyboard = false;
 
   get #usesNewNavigation() {
     return this.currentUser?.staff;
@@ -47,6 +51,8 @@ export default class AdminRoute extends DiscourseRoute {
       this.adminFeaturesFavorites.load();
       this.adminFeaturesHistory.load();
     }
+    this.router.on("routeWillChange", this, this.noteTabFocus);
+    this.router.on("routeDidChange", this, this.keepTabFocus);
     this.router.on("routeDidChange", this, this.recordVisit);
     this.router.on("routeDidChange", this, this.redirectToOwnPage);
     this.keyboardShortcuts.addShortcut(
@@ -67,6 +73,8 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   deactivate(transition) {
+    this.router.off("routeWillChange", this, this.noteTabFocus);
+    this.router.off("routeDidChange", this, this.keepTabFocus);
     this.router.off("routeDidChange", this, this.recordVisit);
     this.router.off("routeDidChange", this, this.redirectToOwnPage);
     this.controllerFor("application").set("showTop", true);
@@ -78,6 +86,28 @@ export default class AdminRoute extends DiscourseRoute {
     if (!transition?.to.name.startsWith("admin")) {
       this.adminSidebarStateManager.stopForcingAdminSidebar();
     }
+  }
+
+  noteTabFocus() {
+    this.#tabChosenByKeyboard = !!document.activeElement?.matches(
+      `${TAB_LINK}:focus-visible`
+    );
+  }
+
+  // Links lose focus once their page opens, and a plugin's page brings its own
+  // copy of the tabs. Someone choosing tabs by keyboard stays on the tabs
+  // instead of starting over at the top of the page.
+  keepTabFocus(transition) {
+    if (!this.#tabChosenByKeyboard || transition.isAborted) {
+      return;
+    }
+    next(() => {
+      if (document.activeElement === document.body) {
+        document
+          .querySelector(".admin-feature-item__tab.active a")
+          ?.focus({ preventScroll: true });
+      }
+    });
   }
 
   // Spike: today's page for a tab that embeds it opens inside the tab; for
