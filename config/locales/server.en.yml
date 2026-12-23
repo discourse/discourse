@@ -2508,7 +2508,7 @@ en:
     custom_homepage_crawler_route: "Route shown to web crawlers when a custom homepage is enabled."
     post_menu: "Configure the visibility and order of default post menu items. Additional items added by plugins or themes are managed separately and won’t appear in this list."
     post_menu_hidden_items: "The menu items to hide by default in the post menu unless an expansion ellipsis is clicked on. Additional items added by plugins or themes are managed separately and won’t appear in this list."
-    share_links: "Determine which items appear on the share dialog, and in what order."
+    share_links: "Determine which items appear on the share dialog, and in what order. Social media links are only available on public topics in public communities."
     allow_username_in_share_links: "Allow usernames to be included in share links. This is useful to reward badges based on unique visitors."
     site_contact_username: "A valid staff username to send all automated messages from. If left blank the default System account will be used."
     site_contact_group_name: "The group that gets invited to all automatically sent personal messages."
@@ -3327,8 +3327,8 @@ en:
     gravatar_base_url: "Specify the URL for accessing the Gravatar provider's API. This setting is critical for converting email addresses into Gravatar URLs where avatar images are stored."
     gravatar_login_url: "URL relative to {{setting:gravatar_base_url}}, which provides the user with the login to the Gravatar service."
 
-    share_quote_buttons: "Determine which items appear in the quote sharing widget, and in what order."
-    share_quote_visibility: "Determine when to show quote sharing buttons: never, to anonymous users only or all users. "
+    share_quote_buttons: "Determine which items appear in the quote sharing widget, and in what order. Quote sharing is only available in public topics in public communities."
+    share_quote_visibility: "Determine when to show quote sharing buttons: never, to anonymous users only or all users. Quote sharing is only available in public topics in public communities."
 
     allow_changing_staged_user_tracking: "Allow a staged user's category and tag notification preferences to be changed by an admin user."
     use_email_for_username_and_name_suggestions: "Use the first part of email addresses for username and name suggestions. Warning: This can make it easier for bad actors to discover the email address of your members (because many people use common email providers like `gmail.com`)."

@@ -63,18 +63,30 @@ export default class ShareTopicModal extends Component {
     return longDateNoYear(new Date(date));
   }
 
-  get sources() {
-    const privateContext =
-      this.siteSettings.login_required ||
+  get isPrivateContext() {
+    return (
       this.topic?.isPrivateMessage ||
       this.topic?.invisible ||
-      this.topic?.category?.read_restricted;
+      this.topic?.category?.read_restricted
+    );
+  }
 
-    return Sharing.activeSources(this.siteSettings.share_links, privateContext);
+  get sources() {
+    const loginRequired = this.siteSettings.login_required;
+
+    return Sharing.activeSources(
+      this.siteSettings.share_links,
+      loginRequired || this.isPrivateContext,
+      loginRequired
+    );
   }
 
   @action
   share(source) {
+    if (source.disabled) {
+      return;
+    }
+
     Sharing.shareSource(source, {
       title: this.topic.title,
       url: this.url,

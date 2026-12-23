@@ -407,6 +407,7 @@ en:
       facebook: "Share on Facebook"
       email: "Send via email"
       url: "Copy and share URL"
+      private_context: "Sharing to social platforms is not permitted for private content."
 
     word_connector:
       comma: ", "
