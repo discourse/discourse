@@ -12,11 +12,6 @@ on:
       - stable
       - release/*
   workflow_dispatch:
-    inputs:
-      js_deprecation_report:
-        description: "Publish a combined JavaScript deprecation report"
-        default: false
-        type: boolean
 
 concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.workflow }}-${{ github.ref }}
@@ -26,17 +21,81 @@ permissions:
   contents: read
 
 env:
-  PUBLISH_JS_DEPRECATION_REPORT: ${{ inputs.js_deprecation_report && '1' || '' }}
+  # Sparse checkout rules for jobs that don't need every file. The `changes` job uses the same rules to skip them.
+  # pnpm needs the package.json of every workspace package.
+  CORE_FILES: |
+    /*
+    !/plugins/*/*
+    /plugins/*/package.json
+  CORE_BACKEND_FILES: |
+    /*
+    !/plugins/*/*
+    /plugins/*/package.json
+    !/spec/system/**/*_spec.rb
+    !/spec/tasks/qunit_cli_spec.rb
+    !/frontend/discourse/admin/**
+    !/frontend/discourse/app/**
+    !/frontend/discourse/dialog-holder/**
+    !/frontend/discourse/float-kit/**
+    !/frontend/discourse/select-kit/**
+    !/frontend/discourse/tests/**
+    !/frontend/discourse/truth-helpers/**
+    !/frontend/discourse/type-tests/**
+    /frontend/discourse/admin/routes/admin-route-map.js
+    /frontend/discourse/app/deprecation-workflow.*
+    /frontend/discourse/app/loader.*
+    /frontend/discourse/app/lib/avatar-utils.*
+    /frontend/discourse/app/lib/case-converter.*
+    /frontend/discourse/app/lib/constants.*
+    /frontend/discourse/app/lib/escape.*
+    /frontend/discourse/app/lib/get-url.*
+    /frontend/discourse/app/lib/object.*
+    /frontend/discourse/app/routes/app-route-map.js
+    /frontend/discourse/app/static/command-center/providers/user-navigation.js
+    /frontend/discourse/app/static/markdown-it/features.*
+    /frontend/discourse/tests/fixtures/*-parity.json
 
 jobs:
-  build:
+  changes:
+    name: analyze changes
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
-    name: ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
-    runs-on: ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
-    container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.changes.outputs.core }}
+      core_backend: ${{ steps.changes.outputs.core_backend }}
+
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          sparse-checkout: .github
+
+      - name: Check which jobs use the changed files
+        id: changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          check() {
+            matches=$(git diff --name-only --no-renames -z HEAD^1 HEAD | git sparse-checkout check-rules -z --no-cone --rules-file <(echo "$2") | wc -c)
+            if (( matches == 0 )); then
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::No changes to files used by the $1 tests, so they are skipped."
+            fi
+          }
+
+          check core "$CORE_FILES"
+          check core_backend "$CORE_BACKEND_FILES"
+
+  core:
+    needs: changes
+    if: needs.changes.outputs.core != 'false'
+    runs-on: &runs-on ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
+    container: &container
       image: discourse/discourse_test:release
       options: --tmpfs /tmp:exec,mode=1777,size=4g
-    services:
+    services: &services
       minio:
         image: ${{ matrix.core_shard && 'bitnami/minio@sha256:50cec18ac4184af4671a78aedd5554942c8ae105d51a465fa82037949046da01' || '' }}
         env:
@@ -44,18 +103,18 @@ jobs:
           MINIO_ROOT_PASSWORD: minioadmin
           MINIO_DEFAULT_BUCKETS: discoursetest
           MINIO_DOMAIN: minio.local
-    timeout-minutes: >-
+    timeout-minutes: &timeout >-
       ${{
         matrix.build_type == 'system' && matrix.target != 'chat' && matrix.target != 'themes'
         && 30
         || 20
       }}
 
-    defaults:
+    defaults: &defaults
       run:
         shell: bash
 
-    env:
+    env: &env
       RAILS_ENV: test
       RUBY_YJIT_ENABLE: "1"
       PGUSER: discourse
@@ -79,40 +138,25 @@ jobs:
       fail-fast: false
 
       matrix:
+        # Without a `name`, this job shows as `core (frontend)` etc, or as `core` when skipped
+        tests: [frontend, system 1/2, system 2/2]
         include:
-          - target: core
-            build_type: backend
-            runner: cdck-linux-16-core
-          - target: core
+          - tests: frontend
+            files: CORE_FILES
+            target: core
             build_type: frontend
-          - target: core-1
+          - tests: system 1/2
+            files: CORE_FILES
+            target: core-1
             build_type: system
-            label: core (1/2)
             core_shard: 1
-          - target: core-2
+          - tests: system 2/2
+            files: CORE_FILES
+            target: core-2
             build_type: system
-            label: core (2/2)
             core_shard: 2
-          - target: plugins
-            build_type: backend
-            runner: cdck-linux-16-core
-          - target: plugins
-            build_type: frontend
-            label: plugins and themes
-          - target: core-plugins
-            build_type: system
-            label: plugins (core)
-            runner: cdck-linux-16-core
-          - target: chat
-            build_type: system
-            label: plugins (chat)
-          - target: official-plugins
-            build_type: system
-            label: plugins (official)
-          - target: themes
-            build_type: system
 
-    steps:
+    steps: &steps
       - name: Set working directory owner
         run: chown root:root .
 
@@ -134,6 +178,8 @@ jobs:
         timeout-minutes: 5
         with:
           fetch-depth: 1
+          sparse-checkout: ${{ env[matrix.files] }}
+          sparse-checkout-cone-mode: false
         env:
           # Fail stalled fetches so checkout retries them
           GIT_HTTP_LOW_SPEED_LIMIT: 1000
@@ -269,7 +315,7 @@ jobs:
               fi
 
           - name: Check Annotations
-            if: matrix.build_type == 'backend'
+            if: matrix.build_type == 'backend' && matrix.target == 'plugins'
             env:
               LOAD_PLUGINS: ""
               RAILS_DB: discourse_checks
@@ -277,19 +323,15 @@ jobs:
               DISCOURSE_REDIS_PORT: "6381"
             run: |
               redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-              directories=""
-              if [ "${{ matrix.target }}" = "core" ]; then
-                directories="app/models"
-              else
-                directories="$(script/list_bundled_plugins | xargs -I{} find {} -type d -path '*/app/models' -maxdepth 3)"
-              fi
+              directories="app/models
+              $(script/list_bundled_plugins | xargs -I{} find {} -type d -path '*/app/models' -maxdepth 3)"
 
               # annotate:clean runs index setup + annotaterb in a temporary postgres so it
               # doesn't pollute the rspec test DB.
               MODEL_DIR="$(echo "${directories}" | tr '\n' ',')" bin/rake annotate:clean
 
               if [ ! -z "$(git status --porcelain ${directories})" ]; then
-                echo "Core annotations are not up to date. To resolve, run:"
+                echo "Annotations are not up to date. To resolve, run:"
                 echo "  bin/rake annotate:clean"
                 echo
                 echo "Or manually apply the diff printed below:"
@@ -299,8 +341,9 @@ jobs:
               fi
 
           - name: Check structure dump
-            if: matrix.build_type == 'backend' && matrix.target == 'core'
+            if: matrix.build_type == 'backend' && matrix.target == 'plugins'
             env:
+              LOAD_PLUGINS: "0"
               RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11001"
               DISCOURSE_REDIS_PORT: "6382"
@@ -349,6 +392,13 @@ jobs:
       - name: Core QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
         run: QUNIT_WRITE_EXECUTION_FILE=1 bin/rake qunit:test
+
+      - name: QUnit CLI RSpec
+        if: matrix.build_type == 'frontend' && matrix.target == 'core'
+        env:
+          # The specs check the default options
+          QUNIT_PARALLEL: ""
+        run: bin/rspec spec/tasks/qunit_cli_spec.rb
 
       - name: Asset Processor Tests
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
@@ -423,24 +473,6 @@ jobs:
           CHECKOUT_TIMEOUT: 10
         run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose tmp/themes/*/spec/system themes/*/spec/system
 
-      - name: Prepare JS deprecation reports
-        if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
-        run: |
-          # Replace stale results even when a rerun produces no report files.
-          if ! compgen -G 'tmp/deprecation-reports/*.json' > /dev/null; then
-            mkdir -p tmp/deprecation-reports
-            printf '%s\n' '{"format":1,"files":[],"unresolved":[]}' > "tmp/deprecation-reports/${DEPRECATION_REPORT_GROUP}-empty.json"
-          fi
-
-      - name: Upload JS deprecation reports
-        uses: actions/upload-artifact@v7
-        if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
-        with:
-          name: deprecation-reports-${{ matrix.build_type }}-${{ matrix.target }}
-          overwrite: true
-          if-no-files-found: error
-          path: tmp/deprecation-reports/*.json
-
       - name: Upload failed system test artifacts
         uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'system'
@@ -474,79 +506,62 @@ jobs:
           name: flaky-test-reports-${{ matrix.build_type }}-${{ matrix.target }}
           path: tmp/turbo_rspec_flaky_tests-${{ matrix.build_type }}-${{ matrix.target }}-${{ job.check_run_id }}.json
 
-  deprecation-report:
-    name: JS deprecation report
-    if: ${{ !cancelled() && inputs.js_deprecation_report && needs.build.result != 'skipped' }}
-    runs-on: ubuntu-latest
-    needs: build
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Check for JS deprecation reports
-        id: check-artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          artifact_ids=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100" --jq '.artifacts[] | select(.name | startswith("deprecation-reports-")) | .id')
-          if [ -n "$artifact_ids" ]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          fi
+  core-backend:
+    needs: changes
+    if: needs.changes.outputs.core_backend != 'false'
+    # Shows as `core (backend)`, or as `core` when skipped
+    name: core
+    runs-on: *runs-on
+    container: *container
+    services: *services
+    timeout-minutes: *timeout
+    defaults: *defaults
+    env: *env
 
-      - uses: actions/checkout@v7
-        if: steps.check-artifacts.outputs.exists == 'true'
-        with:
-          fetch-depth: 1
+    strategy:
+      matrix:
+        tests: [backend]
+        include:
+          - tests: backend
+            target: core
+            build_type: backend
+            files: CORE_BACKEND_FILES
+            runner: cdck-linux-16-core
 
-      - uses: actions/download-artifact@v8
-        if: steps.check-artifacts.outputs.exists == 'true'
-        with:
-          pattern: deprecation-reports-*
-          path: tmp/deprecation-report-parts
-          merge-multiple: true
+    steps: *steps
 
-      - name: Build combined JS deprecation report
-        if: steps.check-artifacts.outputs.exists == 'true'
-        run: node frontend/discourse/lib/deprecation-report-cli.js merge tmp/js-deprecation-report.json tmp/deprecation-report-parts/*.json
+  plugins:
+    if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
+    name: ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
+    runs-on: *runs-on
+    container: *container
+    services: *services
+    timeout-minutes: *timeout
+    defaults: *defaults
+    env: *env
 
-      - name: Upload combined JS deprecation report
-        uses: actions/upload-artifact@v7
-        if: steps.check-artifacts.outputs.exists == 'true'
-        with:
-          name: js-deprecation-report
-          path: tmp/js-deprecation-report.json
-          overwrite: true
+    strategy:
+      fail-fast: false
 
-  merge:
-    if: github.event_name == 'push' && github.repository == 'discourse/discourse' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Check for artifacts to merge
-        id: check-artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          names=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100" --jq '.artifacts[].name')
-          if echo "$names" | grep -q '^failed-system-test-artifacts-'; then
-            echo "has_failed_system=true" >> "$GITHUB_OUTPUT"
-          fi
-          if echo "$names" | grep -q '^flaky-test-reports-'; then
-            echo "has_flaky=true" >> "$GITHUB_OUTPUT"
-          fi
+      matrix:
+        include:
+          - target: plugins
+            build_type: backend
+            runner: cdck-linux-16-core
+          - target: plugins
+            build_type: frontend
+            label: plugins and themes
+          - target: core-plugins
+            build_type: system
+            label: plugins (core)
+            runner: cdck-linux-16-core
+          - target: chat
+            build_type: system
+            label: plugins (chat)
+          - target: official-plugins
+            build_type: system
+            label: plugins (official)
+          - target: themes
+            build_type: system
 
-      - name: Merge failed system test artifacts
-        if: steps.check-artifacts.outputs.has_failed_system == 'true'
-        uses: actions/upload-artifact/merge@v7
-        with:
-          name: failed-system-test-artifacts
-          pattern: failed-system-test-artifacts-*
-          delete-merged: true
-
-      - name: Merge flaky test reports
-        if: steps.check-artifacts.outputs.has_flaky == 'true'
-        uses: actions/upload-artifact/merge@v7
-        with:
-          name: flaky-test-reports
-          pattern: flaky-test-reports-*
-          delete-merged: true
+    steps: *steps

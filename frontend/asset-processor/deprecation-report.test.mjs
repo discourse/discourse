@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SourceMapGenerator } from "source-map-js";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import deprecationReport from "../discourse/lib/deprecation-report.js";
 
 const {
@@ -17,11 +17,18 @@ const {
 let temporaryDirectory;
 
 afterEach(() => {
+  vi.restoreAllMocks();
   if (temporaryDirectory) {
     fs.rmSync(temporaryDirectory, { recursive: true, force: true });
     temporaryDirectory = null;
   }
 });
+
+function stubExistingFiles(...files) {
+  vi.spyOn(fs, "existsSync").mockImplementation((file) =>
+    files.some((existing) => file.endsWith(`/${existing}`))
+  );
+}
 
 function addSource(generator, generatedLine, source, originalLine, code) {
   generator.addMapping({
@@ -36,6 +43,10 @@ function addSource(generator, generatedLine, source, originalLine, code) {
 }
 
 test("builds an actionable compact report from browser stacks", () => {
+  stubExistingFiles(
+    "plugins/poll/assets/javascripts/discourse/components/poll.gjs",
+    "plugins/poll/test/javascripts/component/poll-test.gjs"
+  );
   temporaryDirectory = fs.mkdtempSync(
     path.join(os.tmpdir(), "discourse-deprecation-report-")
   );
@@ -218,6 +229,9 @@ test.each([1, 2])(
 );
 
 test("resolves plugin admin source maps to the admin JavaScript directory", () => {
+  stubExistingFiles(
+    "plugins/automation/admin/assets/javascripts/admin/components/automation-enabled-toggle.gjs"
+  );
   temporaryDirectory = fs.mkdtempSync(
     path.join(os.tmpdir(), "discourse-deprecation-report-")
   );

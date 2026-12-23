@@ -223,12 +223,7 @@ class Reporter extends TapReporter {
     if (process.env.GITHUB_ACTIONS && process.env.GITHUB_STEP_SUMMARY) {
       fs.appendFileSync(
         process.env.GITHUB_STEP_SUMMARY,
-        `${renderReportSummary(report.document, {
-          reportLocation:
-            process.env.PUBLISH_JS_DEPRECATION_REPORT === "1"
-              ? "the `js-deprecation-report` artifact"
-              : undefined,
-        })}\n`
+        `${renderReportSummary(report.document)}\n`
       );
     }
   }

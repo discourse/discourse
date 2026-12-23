@@ -47,7 +47,7 @@ def core_tree_hash
     env = { "GIT_INDEX_FILE" => f.path }
 
     # Remove all files from the index, then add only JS_SOURCE_PATHS
-    system(env, "git", "rm", "-r", "--cached", ".", "--quiet", exception: true)
+    system(env, "git", "rm", "-r", "--cached", "--sparse", ".", "--quiet", exception: true)
     system(env, "git", "add", *JS_SOURCE_PATHS, exception: true)
 
     capture(env, "git", "write-tree").strip
