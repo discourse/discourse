@@ -202,6 +202,14 @@ export const RECIPE_TEXT_KEYS: ReadonlySet<string> = new Set([
   "familyFooter",
   "removeFilter",
   "noSubcategories",
+  "requiredTagGroup",
+  "requiredTagGroupRemaining",
+  "minimumPlaceholder",
+  "minimumRemaining",
+  "addMoreTags",
+  "tagCountBadge",
+  "tagCount",
+  "noTags",
 ]);
 
 /** Whether a key is one of the engine's own texts. */

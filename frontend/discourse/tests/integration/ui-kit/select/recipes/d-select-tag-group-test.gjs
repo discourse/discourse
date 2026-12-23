@@ -1,0 +1,357 @@
+import { tracked } from "@glimmer/tracking";
+import { render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import sinon from "sinon";
+import { resetTagSourceCache } from "discourse/lib/tag-source";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
+import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
+import { i18n } from "discourse-i18n";
+
+/** Stubs tag group search, recording each request's query params. */
+function stubGroupSearch() {
+  const requests = [];
+  pretender.get("/tag_groups/filter/search", (request) => {
+    requests.push(request.queryParams);
+    return response({
+      results: [
+        { name: "Kind", tags: [] },
+        { name: "Area", tags: [] },
+      ],
+    });
+  });
+  return requests;
+}
+
+module(
+  "Integration | ui-kit | select | recipes | DSelectTagGroup",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("a multiple group picker can still cap its selection", async function (assert) {
+      this.siteSettings.max_tag_search_results = 5;
+      pretender.get("/tag_groups/filter/search", () =>
+        response({
+          results: [
+            { name: "Area", tags: [] },
+            { name: "Kind", tags: [] },
+          ],
+        })
+      );
+      await render(
+        <template>
+          <DSelectTagGroup
+            @maximum={{1}}
+            @multiple={{true}}
+            @value={{array "Area"}}
+          />
+        </template>
+      );
+      const select = dSelect();
+      await select.open();
+      assert
+        .dSelect(select)
+        .hasMessage(
+          "limit",
+          undefined,
+          "the multiple-selection cap is reached"
+        );
+      assert.true(
+        select.options().find((option) => option.label === "Kind").disabled,
+        "another group cannot be added"
+      );
+    });
+
+    module("names and classes", function (nestedHooks) {
+      nestedHooks.beforeEach(function () {
+        this.siteSettings.tagging_enabled = true;
+        this.siteSettings.max_tag_search_results = 5;
+        pretender.get("/tag_groups/filter/search", () =>
+          response({
+            results: [
+              { name: "Kind", tags: [] },
+              { name: "Area", tags: [] },
+            ],
+          })
+        );
+      });
+
+      test("names in, names out", async function (assert) {
+        const onChange = sinon.spy();
+        const held = ["Area"];
+
+        await render(
+          <template>
+            <DSelectTagGroup
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @value={{held}}
+            />
+          </template>
+        );
+
+        await dSelect().selectByText("Kind");
+
+        assert.deepEqual(onChange.lastCall.args[0], ["Area", "Kind"]);
+      });
+
+      test("a held group stays listed, marked selected", async function (assert) {
+        const held = ["Area"];
+
+        await render(
+          <template>
+            <DSelectTagGroup @multiple={{true}} @value={{held}} />
+          </template>
+        );
+        const select = dSelect();
+        await select.open();
+
+        const options = select.options();
+        const area = options.find((option) => option.label === "Area");
+        assert.notStrictEqual(area, undefined, "the held group is listed");
+        assert.true(area?.selected);
+        assert.false(
+          options.find((option) => option.label === "Kind").selected
+        );
+      });
+
+      test("single mode emits one name, with or without @multiple", async function (assert) {
+        const cases = [
+          { name: "@multiple false", multiple: false, value: "Area" },
+          { name: "without @multiple", multiple: undefined, value: undefined },
+        ];
+
+        for (const variant of cases) {
+          const onChange = sinon.spy();
+
+          await render(
+            <template>
+              <DSelectTagGroup
+                @multiple={{variant.multiple}}
+                @onChange={{onChange}}
+                @value={{variant.value}}
+              />
+            </template>
+          );
+          await dSelect().selectByText("Kind");
+
+          assert.strictEqual(
+            onChange.lastCall.args[0],
+            "Kind",
+            `${variant.name}: emits one name`
+          );
+        }
+      });
+
+      test("suppressFooter: no footer region without a caller footer", async function (assert) {
+        await render(
+          <template><DSelectTagGroup @multiple={{true}} /></template>
+        );
+        const select = dSelect();
+        await select.open();
+
+        assert.dSelect(select).hasOptionName("Kind", "the panel is open");
+        assert
+          .dSelect(select)
+          .hasNoFooter("no empty footer region below the list");
+      });
+
+      test("held names that search does not return still show by name", async function (assert) {
+        const held = ["Retired"];
+
+        await render(
+          <template>
+            <div class="multiple-host">
+              <DSelectTagGroup @multiple={{true}} @value={{held}} />
+            </div>
+            <div class="single-host">
+              <DSelectTagGroup @multiple={{false}} @value="Retired" />
+            </div>
+          </template>
+        );
+
+        assert
+          .dom(dSelect(".multiple-host .d-select").chipElement("Retired"))
+          .includesText("Retired")
+          .doesNotIncludeText("Unknown item");
+        assert.dSelect(".single-host .d-select").hasLabel("Retired");
+      });
+    });
+
+    module("default names", function (nestedHooks) {
+      nestedHooks.beforeEach(function () {
+        this.siteSettings.tagging_enabled = true;
+        this.siteSettings.max_tag_search_results = 5;
+      });
+
+      test("a picker is named Tag group or Tag groups by how many groups it holds", async function (assert) {
+        const cases = [
+          {
+            name: "a single picker",
+            multiple: undefined,
+            maximum: undefined,
+            label: i18n("tagging.tag_group_label"),
+          },
+          {
+            name: "a multiple picker",
+            multiple: true,
+            maximum: undefined,
+            label: i18n("tagging.tag_groups_label"),
+          },
+          {
+            name: "a multiple picker that holds one group",
+            multiple: true,
+            maximum: 1,
+            label: i18n("tagging.tag_group_label"),
+          },
+        ];
+
+        for (const variant of cases) {
+          await render(
+            <template>
+              <DSelectTagGroup
+                @maximum={{variant.maximum}}
+                @multiple={{variant.multiple}}
+              />
+            </template>
+          );
+
+          assert
+            .dSelect()
+            .hasAccessibleName(
+              variant.label,
+              `${variant.name} is named ${variant.label}`
+            );
+        }
+      });
+    });
+
+    module("texts", function () {
+      test("the placeholder defaults to the select's own, and @texts or an extension replaces it", async function (assert) {
+        stubGroupSearch();
+        extendSelects((value) =>
+          value.forIdentifier("custom-groups", (spec) =>
+            spec.config(() => ({ texts: { placeholder: "Any group" } }))
+          )
+        );
+
+        await render(
+          <template>
+            <div class="default"><DSelectTagGroup @multiple={{true}} /></div>
+            <div class="call-site"><DSelectTagGroup
+                @multiple={{true}}
+                @texts={{hash placeholder="Pick groups"}}
+              /></div>
+            <div class="custom"><DSelectTagGroup
+                @identifier="custom-groups"
+                @multiple={{true}}
+              /></div>
+          </template>
+        );
+
+        assert
+          .dSelect(".default .d-select")
+          .hasPlaceholder(i18n("d_select.add_placeholder"));
+        assert.dSelect(".call-site .d-select").hasPlaceholder("Pick groups");
+        assert.dSelect(".custom .d-select").hasPlaceholder("Any group");
+      });
+    });
+
+    module("local items and blocks", function (nestedHooks) {
+      nestedHooks.beforeEach(function () {
+        resetTagSourceCache();
+        this.site.set("can_create_tag", true);
+        this.siteSettings.max_tags_per_topic = 5;
+        this.siteSettings.max_tag_search_results = 5;
+        this.siteSettings.max_tag_length = 30;
+        this.siteSettings.force_lowercase_tags = true;
+        pretender.get("/tags/filter/search", () =>
+          response({
+            results: [
+              {
+                id: 1,
+                name: "戦略",
+                original_name: "strategy",
+                text: "戦略",
+                count: 9,
+              },
+              { id: 2, name: "other", text: "other" },
+              { id: 3, name: "除外", original_name: "excluded", text: "除外" },
+            ],
+          })
+        );
+      });
+
+      test("group single selection clears to null and forwards blocks and identity", async function (assert) {
+        const value = tracked("Local area");
+        pretender.get("/tag_groups/filter/search", () =>
+          response({
+            results: [{ name: "Local area" }, { name: "Local kind" }],
+          })
+        );
+        const onChange = (next) => {
+          value.value = next;
+        };
+        await render(
+          <template>
+            <DSelectTagGroup
+              @id="groups-field"
+              @identifier="groups"
+              @instanceContext={{hash field="groups"}}
+              @multiple={{false}}
+              @onChange={{onChange}}
+              @texts={{hash ariaLabel="Groups"}}
+              @value={{value.value}}
+              @variant="button"
+            >
+              <:selection as |option|>
+                <span class="custom-selection">Selected
+                  {{option.record.name}}</span>
+              </:selection>
+              <:option as |option|>
+                <span class="custom-item {{if option.label 'has-option'}}">Pick
+                  {{option.record.name}}</span>
+              </:option>
+              <:footer>
+                <span class="custom-footer">Footer</span>
+              </:footer>
+            </DSelectTagGroup>
+          </template>
+        );
+        assert.dom("#groups-field").hasAttribute(
+          "aria-label",
+          i18n("d_select.label_with_value", {
+            label: "Groups",
+            value: "Local area",
+          }),
+          "id, label and held value reach the control"
+        );
+        assert
+          .dom(".custom-selection")
+          .hasText("Selected Local area", "selection block is forwarded");
+        await dSelect().open();
+        assert
+          .dom(".custom-item")
+          .exists({ count: 2 }, "item blocks are forwarded");
+        assert
+          .dom(".custom-item.has-option")
+          .exists(
+            { count: 2 },
+            "the option block receives each row's resolved option"
+          );
+        assert
+          .dom(".custom-footer")
+          .hasText("Footer", "footer block is forwarded");
+        await dSelect().close();
+        await dSelect().press("Backspace");
+        assert.strictEqual(
+          value.value,
+          null,
+          "single group clearing emits null"
+        );
+      });
+    });
+  }
+);

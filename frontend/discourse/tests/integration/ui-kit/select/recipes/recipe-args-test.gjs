@@ -1,7 +1,9 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import { resetTagSourceCache } from "discourse/lib/tag-source";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
@@ -15,6 +17,9 @@ import {
 } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
+import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
+import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
+import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
 
 const IDENTIFIER = "recipe-args";
 const CONTENT_CLASS = "call-site-list-class";
@@ -54,6 +59,35 @@ const RECIPES = [
     single: true,
     field: false,
     value: () => Site.current().categories[0],
+  },
+  {
+    name: "DSelectTag",
+    component: DSelectTag,
+    // Known ids and a differently cased name: the lock must reach the id the tag is held by.
+    values: () => [
+      { id: 5, name: "JavaScript" },
+      { id: 6, name: "ruby" },
+    ],
+    locked: () => ["javascript"],
+    key: (tag) => tag.name,
+    lockedKey: "JavaScript",
+  },
+  {
+    name: "DSelectTagFilter",
+    component: DSelectTagFilter,
+    field: false,
+    values: () => [
+      { id: 1, name: "JavaScript" },
+      { id: 2, name: "ruby" },
+    ],
+    locked: () => ["JavaScript"],
+    key: (tag) => tag.name,
+    lockedKey: "JavaScript",
+  },
+  {
+    name: "DSelectTagGroup",
+    component: DSelectTagGroup,
+    values: () => ["Languages", "Frameworks"],
   },
 ];
 
@@ -258,6 +292,16 @@ module(
   "Integration | ui-kit | select | recipes | shared arguments",
   function (hooks) {
     setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      resetTagSourceCache();
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 7, name: "elixir", text: "elixir" }] })
+      );
+      pretender.get("/tag_groups/filter/search", () =>
+        response({ results: [{ id: 8, name: "Editors" }] })
+      );
+    });
 
     test("every form field argument has a probe", function (assert) {
       assert.deepEqual(
