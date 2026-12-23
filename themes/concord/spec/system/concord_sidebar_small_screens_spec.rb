@@ -289,6 +289,8 @@ RSpec.describe "Concord sidebar" do
       expect(panel).to have_css(
         ".concord-user-panel .sidebar-footer-actions .test-sidebar-footer-action",
       )
+      expect(page).to have_css(".test-sidebar-footer-action", count: 1, visible: :all)
+      expect(page).to have_no_css(".sidebar-footer-wrapper", visible: :all)
       expect(panel).to have_no_css(".concord-user-panel__me", visible: :visible)
       expect(panel).to have_no_css(".concord-user-panel__notifications", visible: :visible)
     end

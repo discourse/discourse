@@ -482,11 +482,9 @@ body.concord-backed-channel
     background: var(--d-sidebar-background);
   }
 
-  // The slide-in panel's own footer, like the sidebar's. The user panel's
-  // job is done by the avatar in the header row, except for signing in and
-  // any sidebar-footer-actions connectors.
+  // The user panel's job is done by the avatar in the header row, except for
+  // signing in and any sidebar-footer-actions connectors.
   .sidebar-hamburger-dropdown {
-    .sidebar-footer-wrapper,
     .concord-user-panel__row:has(.concord-user-panel__me),
     .concord-user-panel:has(.concord-user-panel__me):not(
         :has(.sidebar-footer-actions > *)
@@ -739,6 +737,7 @@ body.concord-backed-channel
   }
 
   &__actions {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -775,12 +774,6 @@ body.concord-backed-channel
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-}
-
-// Core's footer moves out of the way of the user panel; its keyboard
-// shortcut and colour scheme buttons are reachable elsewhere.
-.sidebar-wrapper .sidebar-footer-wrapper {
-  display: none;
 }
 
 // The user menu normally hangs off the header, so it's absolutely placed.

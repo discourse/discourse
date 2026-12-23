@@ -252,7 +252,8 @@ RSpec.describe "Concord sidebar" do
 
       panel = find(".concord-user-panel")
       expect(panel).to have_css(".sidebar-footer-actions .test-sidebar-footer-action")
-      expect(page).to have_no_css(".sidebar-footer-wrapper", visible: :visible)
+      expect(page).to have_css(".test-sidebar-footer-action", count: 1, visible: :all)
+      expect(page).to have_no_css(".sidebar-footer-wrapper", visible: :all)
       row_bottom, actions_top = page.evaluate_script(<<~JS)
         [
           document.querySelector(".concord-user-panel__row").getBoundingClientRect().bottom,
@@ -267,6 +268,8 @@ RSpec.describe "Concord sidebar" do
       panel = find(".concord-user-panel")
       expect(panel).to have_css(".concord-user-panel__login")
       expect(panel).to have_css(".sidebar-footer-actions .test-sidebar-footer-action")
+      expect(page).to have_css(".test-sidebar-footer-action", count: 1, visible: :all)
+      expect(page).to have_no_css(".sidebar-footer-wrapper", visible: :all)
       row_bottom, actions_top = page.evaluate_script(<<~JS)
         [
           document.querySelector(".concord-user-panel__row").getBoundingClientRect().bottom,
