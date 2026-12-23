@@ -26,6 +26,8 @@ export const EVENT_ATTRIBUTES = {
   showLocalTime: { default: null },
   allowedGroups: { default: null },
   recurrence: { default: null },
+  recurringTopicMode: { default: null },
+  recurringTopicModeResetOnSuccessor: { default: null },
   recurrenceUntil: { default: null },
   chatEnabled: { default: null },
   livestream: { default: null },

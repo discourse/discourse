@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import PostEventBuilder from "discourse/plugins/discourse-events/discourse/components/modal/post-event-builder";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
@@ -228,6 +229,306 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       "2026-09-30 22:15 +02:00",
       "the end remains anchored to the event timezone"
     );
+  });
+
+  test("inherited recurring topic behavior displays the site default as the selected option", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode = "reuse_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+
+    await renderAdvanced(eventWith({ recurrence: "every_week" }));
+
+    assert
+      .dom('[data-name="recurringTopicMode"] select option:checked')
+      .hasText("Use site default (Reuse this topic)");
+  });
+
+  test("authorized users can override recurring topic behavior and return to the site default", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode =
+      "create_next_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "reuse_topic",
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom('[data-name="recurringTopicMode"] select')
+      .hasValue("reuse_topic");
+    assert
+      .dom('[data-name="recurringTopicMode"] select')
+      .includesText(
+        "Use site default (Create a new topic for each occurrence)",
+        "the inherited option explains the current site default"
+      );
+
+    await formKit().field("recurringTopicMode").select("create_next_topic");
+
+    assert.strictEqual(
+      event.recurringTopicMode,
+      "create_next_topic",
+      "an explicit override is stored on the Event"
+    );
+
+    await formKit().field("recurringTopicMode").select(NO_VALUE_OPTION);
+
+    assert.strictEqual(
+      event.recurringTopicMode,
+      null,
+      "returning to the site default removes the explicit override"
+    );
+  });
+
+  test("authorized users can return an explicit create-next override to the site default after the next occurrence", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: false,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeResetOnSuccessor"] input[type="checkbox"]'
+      )
+      .isNotChecked("the override carries forward by default");
+
+    await click(
+      '[data-name="recurringTopicModeResetOnSuccessor"] input[type="checkbox"]'
+    );
+
+    assert.true(
+      event.recurringTopicModeResetOnSuccessor,
+      "checking the option requests inheritance on the successor"
+    );
+  });
+
+  test("persistent overrides always show notification enabled and locked on", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "reuse_topic",
+      recurring_topic_mode_notify_on_site_default_change: true,
+      recurring_topic_mode_overridden_by_id: this.user.id,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isChecked("persistent overrides always notify their owner");
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isDisabled("persistent override notifications cannot be disabled");
+  });
+
+  test("the override owner can opt out for a temporary override", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+      recurring_topic_mode_notify_on_site_default_change: true,
+      recurring_topic_mode_overridden_by_id: this.user.id,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isChecked();
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isNotDisabled("the recorded override owner may change the preference");
+
+    await click(
+      '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+    );
+
+    assert.false(
+      event.recurringTopicModeNotifyOnSiteDefaultChange,
+      "the owner's opt-out is stored on the Event"
+    );
+  });
+
+  test("another editor cannot change a temporary override notification preference", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+      recurring_topic_mode_notify_on_site_default_change: true,
+      recurring_topic_mode_overridden_by_id: 999,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isChecked();
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isDisabled("only the recorded override owner may opt out");
+  });
+
+  test("making a temporary override persistent forces notifications back on", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+      recurring_topic_mode_notify_on_site_default_change: false,
+      recurring_topic_mode_overridden_by_id: this.user.id,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isNotChecked();
+
+    await click(
+      '[data-name="recurringTopicModeResetOnSuccessor"] input[type="checkbox"]'
+    );
+
+    assert.false(event.recurringTopicModeResetOnSuccessor);
+    assert.true(
+      event.recurringTopicModeNotifyOnSiteDefaultChange,
+      "persistent overrides are forced back to notifying"
+    );
+  });
+
+  test("users outside the reset groups cannot change reset-on-successor", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      false
+    );
+
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_week",
+        recurring_topic_mode: "create_next_topic",
+      })
+    );
+
+    assert
+      .dom('[data-name="recurringTopicModeResetOnSuccessor"]')
+      .doesNotExist("the reset control is not editable");
+  });
+
+  test("users without override permission see the effective inherited recurring topic behavior", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode =
+      "create_next_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      false
+    );
+
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_week",
+      })
+    );
+
+    assert
+      .dom('[data-name="recurringTopicMode"]')
+      .doesNotExist("there is no editable selector");
+    assert
+      .dom(".recurring-topic-mode-readonly")
+      .includesText(
+        "Create a new topic for each occurrence",
+        "the effective site-default behavior is still visible"
+      );
+  });
+
+  test("users without override permission see an existing explicit recurring topic override", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode =
+      "create_next_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      false
+    );
+
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_week",
+        recurring_topic_mode: "reuse_topic",
+      })
+    );
+
+    assert
+      .dom(".recurring-topic-mode-readonly")
+      .includesText(
+        "Reuse this topic",
+        "the displayed behavior comes from the Event override, not the site default"
+      );
   });
 
   test("recurrence end keeps the picked day in the event timezone", async function (assert) {

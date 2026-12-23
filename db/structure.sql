@@ -5432,7 +5432,11 @@ CREATE TABLE public.discourse_post_event_events (
     livestream_onebox_policy text,
     recording_onebox text,
     recording_onebox_url text,
-    recording_onebox_policy text
+    recording_onebox_policy text,
+    recurring_topic_mode character varying,
+    recurring_topic_mode_reset_on_successor boolean DEFAULT false NOT NULL,
+    recurring_topic_mode_overridden_by_id bigint,
+    recurring_topic_mode_notify_on_site_default_change boolean DEFAULT true NOT NULL
 );
 
 
@@ -21603,6 +21607,13 @@ CREATE INDEX idx_on_mcp_oauth_authorization_id_d749d8a9de ON public.mcp_oauth_au
 
 
 --
+-- Name: idx_on_recurring_topic_mode_overridden_by_id_11cd9451e5; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_recurring_topic_mode_overridden_by_id_11cd9451e5 ON public.discourse_post_event_events USING btree (recurring_topic_mode_overridden_by_id);
+
+
+--
 -- Name: idx_on_sidebar_section_id_locale_271bd8ee1c; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27584,6 +27595,10 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261221081900'),
 ('20261221064616'),
 ('20261221064612'),
+('20261220153500'),
+('20261220153000'),
+('20261220150000'),
+('20261220125300'),
 ('20261218021026'),
 ('20261217174640'),
 ('20261217162113'),

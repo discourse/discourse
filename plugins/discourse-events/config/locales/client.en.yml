@@ -621,6 +621,19 @@ en:
             after: "after"
         recurrence_until:
           label: "Until (includes this date)"
+        recurring_topic_mode:
+          label: "Recurring topic behavior"
+          description: "Choose whether this recurring event follows the site default, stays in this topic, or creates a new topic for each occurrence."
+          use_site_default: "Use site default (%{mode})"
+          readonly: "Current behavior: %{mode}"
+          reuse_topic: "Reuse this topic"
+          create_next_topic: "Create a new topic for each occurrence"
+        recurring_topic_mode_reset_on_successor:
+          label: "Use site default after the next occurrence"
+          description: "The next successor topic will inherit the site-wide recurring topic behavior instead of carrying forward this Event’s override."
+        recurring_topic_mode_notify_on_site_default_change:
+          label: "Notify me when the site default changes"
+          description: "Controls notifications to the person who set this override. The original event author is notified separately."
         recurrence:
           label: "Recurrence"
           none: "No recurrence"

@@ -15,6 +15,7 @@ require_relative "lib/discourse_events/configuration/event_custom_fields_validat
 require_relative "lib/discourse_events/configuration/first_day_of_week"
 require_relative "lib/discourse_events/configuration/upcoming_events_default_view"
 require_relative "lib/discourse_events/configuration/recurring_topic_mode"
+require_relative "lib/discourse_events/site_setting_extension"
 
 enabled_site_setting :discourse_events_enabled
 
@@ -249,6 +250,8 @@ register_html_builder("server:before-head-close", &event_schema_markup)
 register_html_builder("server:before-head-close-crawler", &event_schema_markup)
 
 after_initialize do
+  reloadable_patch { SiteSetting.singleton_class.prepend DiscourseEvents::SiteSettingExtension }
+
   reloadable_patch { UserOption.prepend DiscourseEvents::UserOptionExtension }
   register_editable_user_option(:event_reminder_preference)
   add_to_serializer(:user_option, :event_reminder_preference) { object.event_reminder_preference }
@@ -308,11 +311,21 @@ after_initialize do
 
   # DISCOURSE POST EVENT
 
+  add_to_serializer(:current_user, :can_override_discourse_post_event_recurring_topic_mode) do
+    scope.can_override_discourse_post_event_recurring_topic_mode?
+  end
+
+  add_to_serializer(
+    :current_user,
+    :can_reset_discourse_post_event_recurring_topic_mode_on_successor,
+  ) { scope.can_reset_discourse_post_event_recurring_topic_mode_on_successor? }
+
   require_relative "app/jobs/regular/discourse_post_event_bulk_invite"
   reloadable_patch do
     %w[
       jobs/regular/discourse_post_event/bump_topic
       jobs/regular/discourse_post_event/send_reminder
+      jobs/regular/discourse_post_event/notify_recurring_topic_mode_changed
       jobs/regular/discourse_post_event/warm_event_onebox
       jobs/regular/discourse_post_event/warm_livestream_onebox
       jobs/regular/discourse_post_event/warm_recording_onebox
@@ -323,6 +336,16 @@ after_initialize do
       load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
     end
   end
+  on(
+    :discourse_post_event_recurring_topic_mode_changed_by_user,
+  ) do |previous_value, new_value, _user|
+    Jobs.enqueue(
+      :discourse_post_event_notify_recurring_topic_mode_changed,
+      previous_value: previous_value,
+      new_value: new_value,
+    )
+  end
+
   require_relative "lib/discourse_events/events/chat_channel_sync"
   require_relative "lib/discourse_events/events/email_renderer"
   require_relative "lib/discourse_events/events/excerpt"

@@ -287,13 +287,24 @@ module DiscourseEvents
       )
         return if next_occurrence.nil?
 
-        successor_raw =
-          rewriter.rewrite(
-            "start" => format_date(next_occurrence[:starts_at]),
-            "end" =>
-              formatted_end(next_occurrence[:ends_at], starts_at: next_occurrence[:starts_at]),
-            "hosts" => successor_hostnames.presence&.join(","),
+        successor_attributes = {
+          "start" => format_date(next_occurrence[:starts_at]),
+          "end" => formatted_end(next_occurrence[:ends_at], starts_at: next_occurrence[:starts_at]),
+          "hosts" => successor_hostnames.presence&.join(","),
+        }
+
+        if event.recurring_topic_mode_reset_on_successor
+          successor_attributes.merge!(
+            "recurring-topic-mode" => nil,
+            "recurringTopicMode" => nil,
+            "recurring-topic-mode-reset-on-successor" => nil,
+            "recurringTopicModeResetOnSuccessor" => nil,
+            "recurring-topic-mode-notify-on-site-default-change" => nil,
+            "recurringTopicModeNotifyOnSiteDefaultChange" => nil,
           )
+        end
+
+        successor_raw = rewriter.rewrite(successor_attributes)
 
         # Replace only the previous rollover's generated introduction.
         # Leave any user-authored content untouched.
@@ -337,6 +348,15 @@ module DiscourseEvents
           rendering_user_id:,
           generated_length_overhead:,
         )
+
+        successor_event = context[:successor_post].event
+        if successor_event.recurring_topic_mode.present?
+          successor_event.update_column(
+            :recurring_topic_mode_overridden_by_id,
+            event.recurring_topic_mode_overridden_by_id,
+          )
+        end
+
         context[:successor_topic] = context[:successor_post].topic
       end
 

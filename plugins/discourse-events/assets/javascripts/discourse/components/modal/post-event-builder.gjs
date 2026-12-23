@@ -56,13 +56,14 @@ export default class PostEventBuilder extends Component {
   @tracked previousMaxAttendees = this.event.maxAttendees || null;
   @tracked attendanceMode = this.#initAttendanceMode();
   @tracked urlRevealed = !!this.event.url;
-
   // FormKit clones @data once on mount and treats it as immutable. Reading
   // tracked event properties from a getter would invalidate this on every
   // mirror-write and reinitialize the form (losing focus mid-keystroke).
   // Snapshot once at construction; refresh only when toggleAdvanced enters
   // the advanced screen.
   @tracked formData = this.#snapshotFormData();
+
+  initialRecurringTopicMode = this.event.recurringTopicMode;
 
   get showTime() {
     return !this.allDay;
@@ -204,6 +205,64 @@ export default class PostEventBuilder extends Component {
     return this.event.reminders?.length >= MAX_REMINDERS;
   }
 
+  get siteDefaultRecurringTopicMode() {
+    return (
+      this.siteSettings.discourse_post_event_recurring_topic_mode ||
+      "reuse_topic"
+    );
+  }
+
+  get effectiveRecurringTopicMode() {
+    return this.event.recurringTopicMode || this.siteDefaultRecurringTopicMode;
+  }
+
+  get effectiveRecurringTopicModeLabel() {
+    return i18n(
+      `discourse_post_event.builder_modal.recurring_topic_mode.${this.effectiveRecurringTopicMode}`
+    );
+  }
+
+  get siteDefaultRecurringTopicModeLabel() {
+    return i18n(
+      "discourse_post_event.builder_modal.recurring_topic_mode.use_site_default",
+      {
+        mode: i18n(
+          `discourse_post_event.builder_modal.recurring_topic_mode.${this.siteDefaultRecurringTopicMode}`
+        ),
+      }
+    );
+  }
+
+  get canOverrideRecurringTopicMode() {
+    return !!this.currentUser
+      ?.can_override_discourse_post_event_recurring_topic_mode;
+  }
+
+  get canResetRecurringTopicModeOnSuccessor() {
+    return !!this.currentUser
+      ?.can_reset_discourse_post_event_recurring_topic_mode_on_successor;
+  }
+
+  get showRecurringTopicModeResetOnSuccessor() {
+    return (
+      this.canResetRecurringTopicModeOnSuccessor &&
+      this.event.recurrence &&
+      this.event.recurringTopicMode === "create_next_topic"
+    );
+  }
+
+  get showRecurringTopicModeNotificationPreference() {
+    return !!this.event.recurrence && !!this.event.recurringTopicMode;
+  }
+
+  get canChangeRecurringTopicModeNotificationPreference() {
+    return (
+      !!this.event.recurringTopicModeResetOnSuccessor &&
+      (this.event.recurringTopicMode !== this.initialRecurringTopicMode ||
+        this.event.recurringTopicModeOverriddenById === this.currentUser?.id)
+    );
+  }
+
   get showChat() {
     // As of June 2025, chat channel creation is only available to admins and moderators
     return (
@@ -238,6 +297,11 @@ export default class PostEventBuilder extends Component {
       endsAt: this.endsAt,
       reminders: this.event.reminders ?? [],
       recurrence: this.event.recurrence ?? null,
+      recurringTopicMode: this.event.recurringTopicMode ?? null,
+      recurringTopicModeResetOnSuccessor:
+        !!this.event.recurringTopicModeResetOnSuccessor,
+      recurringTopicModeNotifyOnSiteDefaultChange:
+        this.event.recurringTopicModeNotifyOnSiteDefaultChange !== false,
       recurrenceUntil: this.event.recurrenceUntil ?? null,
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
@@ -344,6 +408,34 @@ export default class PostEventBuilder extends Component {
   }
 
   @action
+  handleRecurringTopicModeChange(value, { set }) {
+    const recurringTopicMode = value || null;
+    set("recurringTopicMode", recurringTopicMode);
+    this.event.recurringTopicMode = recurringTopicMode;
+
+    if (recurringTopicMode !== "create_next_topic") {
+      set("recurringTopicModeResetOnSuccessor", false);
+      this.event.recurringTopicModeResetOnSuccessor = false;
+
+      set("recurringTopicModeNotifyOnSiteDefaultChange", true);
+      this.event.recurringTopicModeNotifyOnSiteDefaultChange = true;
+    }
+  }
+
+  @action
+  handleRecurringTopicModeResetOnSuccessorChange(value, { set }) {
+    this.syncFieldToEvent("recurringTopicModeResetOnSuccessor", value, { set });
+
+    if (!value) {
+      this.syncFieldToEvent(
+        "recurringTopicModeNotifyOnSiteDefaultChange",
+        true,
+        { set }
+      );
+    }
+  }
+
+  @action
   handleImageChange(value, { set }) {
     set("imageUpload", value?.url ?? null);
     this.event.imageUpload = value ?? null;
@@ -411,6 +503,11 @@ export default class PostEventBuilder extends Component {
     this.event.url = state.url;
     this.event.recordingUrl = state.recording;
     this.event.recurrence = state.recurrence;
+    this.event.recurringTopicMode = state.recurringTopicMode;
+    this.event.recurringTopicModeResetOnSuccessor =
+      state.recurringTopicModeResetOnSuccessor;
+    this.event.recurringTopicModeNotifyOnSiteDefaultChange =
+      state.recurringTopicModeNotifyOnSiteDefaultChange;
     this.event.recurrenceUntil = state.recurrenceUntil;
     this.event.reminders = state.reminders;
     this.event.rawInvitees = state.allowedGroups
@@ -705,6 +802,11 @@ export default class PostEventBuilder extends Component {
       rawInvitees: this.event.rawInvitees ?? [],
       hosts: (this.event.hosts ?? []).map((host) => host.username),
       recurrence: this.event.recurrence ?? null,
+      recurringTopicMode: this.event.recurringTopicMode ?? null,
+      recurringTopicModeResetOnSuccessor:
+        !!this.event.recurringTopicModeResetOnSuccessor,
+      recurringTopicModeNotifyOnSiteDefaultChange:
+        this.event.recurringTopicModeNotifyOnSiteDefaultChange !== false,
       imageUpload: this.event.imageUpload?.url ?? null,
       timezone: this.event.timezone ?? null,
       reminders: (this.event.reminders ?? []).map((r) => ({ ...r })),
@@ -1302,6 +1404,93 @@ export default class PostEventBuilder extends Component {
                       @onChange={{this.setRecurrenceUntil}}
                     />
                   </form.Container>
+
+                  {{#if this.canOverrideRecurringTopicMode}}
+                    <form.Field
+                      @description={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.description"
+                      }}
+                      @format="full"
+                      @name="recurringTopicMode"
+                      @onSet={{this.handleRecurringTopicModeChange}}
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.label"
+                      }}
+                      @type="select"
+                      as |field|
+                    >
+                      <field.Control
+                        @nonePlaceholder={{this.siteDefaultRecurringTopicModeLabel}}
+                        as |select|
+                      >
+                        <select.Option @value="reuse_topic">
+                          {{i18n
+                            "discourse_post_event.builder_modal.recurring_topic_mode.reuse_topic"
+                          }}
+                        </select.Option>
+                        <select.Option @value="create_next_topic">
+                          {{i18n
+                            "discourse_post_event.builder_modal.recurring_topic_mode.create_next_topic"
+                          }}
+                        </select.Option>
+                      </field.Control>
+                    </form.Field>
+                  {{else}}
+                    <form.Container
+                      class="recurring-topic-mode-readonly"
+                      @format="full"
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.label"
+                      }}
+                    >
+                      {{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.readonly"
+                        mode=this.effectiveRecurringTopicModeLabel
+                      }}
+                    </form.Container>
+                  {{/if}}
+
+                  {{#if this.showRecurringTopicModeResetOnSuccessor}}
+                    <form.Field
+                      @description={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_reset_on_successor.description"
+                      }}
+                      @format="full"
+                      @name="recurringTopicModeResetOnSuccessor"
+                      @onSet={{this.handleRecurringTopicModeResetOnSuccessorChange}}
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_reset_on_successor.label"
+                      }}
+                      @type="checkbox"
+                      as |field|
+                    >
+                      <field.Control />
+                    </form.Field>
+                  {{/if}}
+
+                  {{#if this.showRecurringTopicModeNotificationPreference}}
+                    <form.Field
+                      @description={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_notify_on_site_default_change.description"
+                      }}
+                      @disabled={{not
+                        this.canChangeRecurringTopicModeNotificationPreference
+                      }}
+                      @format="full"
+                      @name="recurringTopicModeNotifyOnSiteDefaultChange"
+                      @onSet={{fn
+                        this.syncFieldToEvent
+                        "recurringTopicModeNotifyOnSiteDefaultChange"
+                      }}
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_notify_on_site_default_change.label"
+                      }}
+                      @type="checkbox"
+                      as |field|
+                    >
+                      <field.Control />
+                    </form.Field>
+                  {{/if}}
                 {{/if}}
 
                 {{#if this.showChat}}

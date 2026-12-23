@@ -63,6 +63,23 @@ module DiscourseEvents
           end
         end
 
+        if !can_override_recurring_topic_mode?(extracted_event)
+          add_error("acting_user_not_allowed_to_override_recurring_topic_mode")
+          return
+        end
+
+        if !can_reset_recurring_topic_mode_on_successor?(extracted_event)
+          add_error("acting_user_not_allowed_to_reset_recurring_topic_mode_on_successor")
+          return
+        end
+
+        if !can_change_recurring_topic_mode_notification_preference?(extracted_event)
+          add_error(
+            "acting_user_not_allowed_to_change_recurring_topic_mode_notification_preference",
+          )
+          return
+        end
+
         if !can_establish_recurrence?(extracted_event, attributes)
           add_error("acting_user_not_allowed_to_establish_recurring_topic")
           return
@@ -147,6 +164,39 @@ module DiscourseEvents
           add_error("invalid_recurrence", recurrences: RRuleConfigurator::RECURRENCES.join(", "))
         end
 
+        recurring_topic_mode = extracted_event[:"recurring-topic-mode"]
+        if recurring_topic_mode.present? &&
+             !DiscourseEvents::Configuration::RecurringTopicMode.valid_value?(recurring_topic_mode)
+          modes =
+            DiscourseEvents::Configuration::RecurringTopicMode
+              .values
+              .map { |mode| mode[:value] }
+              .join(", ")
+          add_error("invalid_recurring_topic_mode", modes:)
+        end
+
+        recurring_topic_mode_reset_on_successor =
+          extracted_event[:"recurring-topic-mode-reset-on-successor"]
+
+        if recurring_topic_mode_reset_on_successor.present? &&
+             !%w[true false].include?(recurring_topic_mode_reset_on_successor)
+          add_error("invalid_recurring_topic_mode_reset_on_successor")
+        elsif recurring_topic_mode_reset_on_successor == "true" &&
+              recurring_topic_mode != "create_next_topic"
+          add_error("recurring_topic_mode_reset_requires_create_next_topic")
+        end
+
+        recurring_topic_mode_notify_on_site_default_change =
+          extracted_event[:"recurring-topic-mode-notify-on-site-default-change"]
+
+        if recurring_topic_mode_notify_on_site_default_change.present? &&
+             !%w[true false].include?(recurring_topic_mode_notify_on_site_default_change)
+          add_error("invalid_recurring_topic_mode_notify_on_site_default_change")
+        elsif recurring_topic_mode_notify_on_site_default_change == "false" &&
+              recurring_topic_mode_reset_on_successor != "true"
+          add_error("recurring_topic_mode_notification_opt_out_requires_reset_on_successor")
+        end
+
         add_error("invalid_url") if !Parser.valid_url?(extracted_event[:url])
         add_error("invalid_recording_url") if !Parser.valid_web_url?(extracted_event[:recording])
       end
@@ -169,25 +219,91 @@ module DiscourseEvents
         @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.#{key}", **args))
       end
 
+      def can_override_recurring_topic_mode?(event)
+        return true if @authorization_user.is_system_user?
+
+        proposed_mode = event[:"recurring-topic-mode"].presence
+        existing_mode = @post.event&.recurring_topic_mode.presence
+
+        # Permission is only needed when this specific setting changes.
+        return true if proposed_mode == existing_mode
+
+        @authorization_user.guardian.can_override_discourse_post_event_recurring_topic_mode?
+      end
+
+      def can_reset_recurring_topic_mode_on_successor?(event)
+        return true if @authorization_user.is_system_user?
+
+        proposed_reset = event[:"recurring-topic-mode-reset-on-successor"] == "true"
+        existing_reset = @post.event&.recurring_topic_mode_reset_on_successor || false
+
+        # Permission is only needed when this specific setting changes.
+        return true if proposed_reset == existing_reset
+
+        @authorization_user.guardian.can_reset_discourse_post_event_recurring_topic_mode_on_successor?
+      end
+
+      def can_change_recurring_topic_mode_notification_preference?(event)
+        return true if @authorization_user.is_system_user?
+
+        existing = @post.event
+        existing_preference =
+          (
+            if existing&.recurring_topic_mode_notify_on_site_default_change.nil?
+              true
+            else
+              existing.recurring_topic_mode_notify_on_site_default_change
+            end
+          )
+
+        proposed_preference =
+          event[:"recurring-topic-mode-notify-on-site-default-change"] != "false"
+
+        # Ownership only matters when this preference itself changes.
+        return true if proposed_preference == existing_preference
+
+        proposed_mode = event[:"recurring-topic-mode"].presence
+        existing_mode = existing&.recurring_topic_mode.presence
+
+        # Establishing or changing the override makes this actor the new
+        # provenance owner in the same save.
+        return true if proposed_mode != existing_mode
+
+        existing&.recurring_topic_mode_overridden_by_id == @authorization_user.id
+      end
+
       def can_establish_recurrence?(event, attributes)
-        return true if SiteSetting.discourse_post_event_recurring_topic_mode != "create_next_topic"
+        proposed_recurring_topic_mode =
+          event[:"recurring-topic-mode"].presence ||
+            SiteSetting.discourse_post_event_recurring_topic_mode
+
+        return true if proposed_recurring_topic_mode != "create_next_topic"
         return true if event[:recurrence].blank?
         return true if @authorization_user.is_system_user?
 
         existing = @post.event
 
         if existing&.recurrence.present?
-          # Established series retain their authorization while active,
-          # including while their final occurrence awaits completion.
-          return true if !existing.expired? || existing.event_dates.pending.exists?
+          existing_recurring_topic_mode = existing.effective_recurring_topic_mode
+
+          # Established successor-topic series retain their authorization while
+          # active, including while their final occurrence awaits completion.
+          # Switching an existing reuse-topic series to successor topics is a
+          # new authorization boundary and must be checked below.
+          if existing_recurring_topic_mode == "create_next_topic" &&
+               (!existing.expired? || existing.event_dates.pending.exists?)
+            return true
+          end
 
           # Editing historical content must not require topic-create
-          # permission, but changing a completed series' schedule does.
+          # permission, but changing a completed series' schedule or changing
+          # it from reuse-topic to successor-topic behaviour does.
           proposed_start = parse_date { attributes.starts_at }
           proposed_end = parse_date { attributes.ends_at }
           proposed_until = parse_date { attributes.recurrence_until }
 
-          if existing.recurrence == event[:recurrence] &&
+          if existing_recurring_topic_mode == proposed_recurring_topic_mode &&
+               existing.recurrence == event[:recurrence] &&
                existing.original_starts_at == proposed_start &&
                existing.original_ends_at == proposed_end &&
                existing.recurrence_until == proposed_until &&

@@ -225,6 +225,20 @@ describe Post do
             expect(post.event.name).to eq("foo bar")
           end
 
+          it "persists valid recurringTopicMode values" do
+            DiscourseEvents::Configuration::RecurringTopicMode.values.each do |mode|
+              value = mode[:value]
+
+              post =
+                create_post_with_event(
+                  user,
+                  "recurrence=\"every_week\" recurringTopicMode=\"#{value}\"",
+                ).reload
+
+              expect(post.event.recurring_topic_mode).to eq(value)
+            end
+          end
+
           it "works with url attribute" do
             url = "https://www.discourse.org"
 
@@ -619,6 +633,25 @@ describe Post do
 
             expect(post.event.persisted?).to eq(true)
             expect(post.event.raw_invitees).to match_array(allowed.map(&:name))
+          end
+        end
+
+        context "when recurring topic mode is invalid" do
+          it "raises an error" do
+            modes =
+              DiscourseEvents::Configuration::RecurringTopicMode
+                .values
+                .map { |mode| mode[:value] }
+                .join(", ")
+
+            expect do
+              create_post_with_event(user, 'recurrence="every_week" recurringTopicMode="banana"')
+            end.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.invalid_recurring_topic_mode",
+                modes:,
+              ),
+            )
           end
         end
 

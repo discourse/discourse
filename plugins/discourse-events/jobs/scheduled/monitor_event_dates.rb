@@ -97,7 +97,7 @@ module Jobs
           was_recurring = event.recurring?
           create_successor_topic =
             was_recurring && event.post.topic.archetype == Archetype.default &&
-              SiteSetting.discourse_post_event_recurring_topic_mode == "create_next_topic"
+              event.effective_recurring_topic_mode == "create_next_topic"
 
           if create_successor_topic &&
                !DiscourseEvents::Events::Event::CreateSuccessorTopic.rollover_allowed?(event)
