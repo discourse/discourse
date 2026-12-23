@@ -130,6 +130,22 @@ RSpec.describe DiscourseAi::Mcp::Client do
         I18n.t("discourse_ai.mcp_servers.errors.repeated_tool_list_cursor"),
       )
     end
+
+    it "keeps only hash tool entries on classic protocol versions" do
+      stub_request(:post, server.url).to_return(
+        status: 200,
+        body: {
+          jsonrpc: "2.0",
+          result: {
+            tools: [nil, "bad_name", 123, ["nested"], { name: "search" }],
+          },
+        }.to_json,
+      )
+
+      client = described_class.new(server, protocol_version: described_class::PROTOCOL_VERSION)
+
+      expect(client.list_tools).to eq([{ "name" => "search" }])
+    end
   end
 
   describe "network failures" do

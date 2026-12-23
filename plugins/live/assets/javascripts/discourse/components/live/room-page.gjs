@@ -438,33 +438,6 @@ export default class LiveRoomPage extends Component {
     return this.chatVisible || this.chatClosing;
   }
 
-  get transcriptAvailable() {
-    return this.liveWebrtc.subtitlesAvailable;
-  }
-
-  get transcribing() {
-    return this.liveWebrtc.isTranscribingRoom(this.room.id);
-  }
-
-  get transcriptToggleTitle() {
-    return this.transcribing
-      ? i18n("live.transcript.stop")
-      : i18n("live.transcript.start");
-  }
-
-  get transcriptDraftable() {
-    return (
-      this.liveWebrtc.transcriptEntries.length > 0 &&
-      Number(this.liveWebrtc.transcriptEntriesRoomId) === Number(this.room.id)
-    );
-  }
-
-  get transcriptDraftLabel() {
-    return this.transcribing
-      ? i18n("live.transcript.stop_and_open")
-      : i18n("live.transcript.draft_topic");
-  }
-
   get canDiagnoseConnection() {
     return this.liveWebrtc.canDiagnoseConnection(this.room?.id);
   }
@@ -728,18 +701,6 @@ export default class LiveRoomPage extends Component {
   dockAndClose(closeMenu) {
     closeMenu?.();
     this.dockRoom();
-  }
-
-  @action
-  toggleTranscriptFromMenu(closeMenu) {
-    closeMenu?.();
-    this.liveWebrtc.toggleTranscriptRecording(this.room.id);
-  }
-
-  @action
-  draftTranscriptTopic(closeMenu) {
-    closeMenu?.();
-    this.liveWebrtc.openTranscriptDraft();
   }
 
   @action
@@ -1132,39 +1093,6 @@ export default class LiveRoomPage extends Component {
                           @label="live.invite.menu"
                         />
                       </dropdown.item>
-                    {{/if}}
-                    {{#if this.transcriptAvailable}}
-                      <dropdown.item>
-                        <DButton
-                          class={{dConcatClass
-                            "btn-transparent live-room-page__transcript-toggle"
-                            (if this.transcribing "--recording")
-                          }}
-                          @action={{fn
-                            this.toggleTranscriptFromMenu
-                            roomMenu.close
-                          }}
-                          @icon={{if
-                            this.transcribing
-                            "stop"
-                            "closed-captioning"
-                          }}
-                          @translatedLabel={{this.transcriptToggleTitle}}
-                        />
-                      </dropdown.item>
-                      {{#if this.transcriptDraftable}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent live-room-page__transcript-draft"
-                            @action={{fn
-                              this.draftTranscriptTopic
-                              roomMenu.close
-                            }}
-                            @icon="far-file-lines"
-                            @translatedLabel={{this.transcriptDraftLabel}}
-                          />
-                        </dropdown.item>
-                      {{/if}}
                     {{/if}}
                     {{#if this.canDiagnoseConnection}}
                       <dropdown.item>

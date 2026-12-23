@@ -23,6 +23,9 @@ class ReviewableQueuedPostSerializer < ReviewableSerializer
   def attributes
     data = super
     data[:payload]&.delete("raw_email") unless scope&.can_view_raw_emails?
+    if data.dig(:payload, "tags").is_a?(Array)
+      data[:payload]["tags"] = object.visible_tag_names(scope)
+    end
     data
   end
 

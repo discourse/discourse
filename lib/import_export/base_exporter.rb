@@ -182,10 +182,9 @@ module ImportExport
               h
             end
 
-          attributes[:raw] = attributes[:raw].gsub(
-            'src="/uploads',
-            "src=\"#{Discourse.base_url_no_prefix}/uploads",
-          )
+          attributes[:raw] = attributes[:raw].gsub('src="/uploads') do
+            "src=\"#{Discourse.base_url_no_prefix}/uploads"
+          end
 
           topic_data[:posts] << attributes
         end

@@ -3714,6 +3714,24 @@ RSpec.describe Email::Receiver do
       MD
       end
 
+      it "preserves backslash replacement sequences literally in inline HTML images" do
+        SiteSetting.incoming_email_prefer_html = true
+        raw_email = email(:inline_image).sub('alt="内嵌图片 1"') { 'alt="img\\\'"' }
+
+        expect { Email::Receiver.new(raw_email).process! }.to change { topic.posts.count }
+
+        post = topic.posts.last
+        upload = post.uploads.last
+
+        expect(post.raw).to eq(<<~MD.chomp)
+      **Before**
+
+      <img src="#{upload.short_url}" alt="img\\'">
+
+      *After*
+      MD
+      end
+
       it "gracefully handles malformed images in HTML part" do
         expect { process(:inline_image_2) }.to change { topic.posts.count }
 
