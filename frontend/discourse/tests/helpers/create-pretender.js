@@ -175,10 +175,8 @@ export function applyDefaultHandlers() {
     response({ site_settings: [] })
   );
   pretender.get("/admin/features/explore.json", () =>
-    response({ suggestions: [], rotated_out: [] })
+    response({ features: [] })
   );
-  pretender.post("/admin/features/explore/seen.json", () => response({}));
-  pretender.post("/admin/features/explore/clicked.json", () => response({}));
   // ...and which of those that are off can't be turned on yet.
   pretender.get("/admin/features/setup.json", () =>
     response({ needs_setup: {} })

@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
@@ -44,7 +44,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
   test("shows search, problems, Recent and Explore in order", async function (assert) {
     pretender.get("/admin/features/explore.json", () =>
-      response({ suggestions: [{ kind: "setup_wizard" }] })
+      response({ features: ["badges"] })
     );
     pretender.post("/admin/dashboard/problems.json", () =>
       response({ problems: [problem(1)] })
@@ -131,22 +131,18 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     pretender.get("/admin/features/explore.json", () =>
       response({
-        suggestions: [
-          { kind: "setup_wizard" },
-          { kind: "feature", setting: "enable_badges", reason: "likes" },
-          { kind: "feature", setting: "enable_gifs", reason: "likes" },
-          {
-            kind: "feature",
-            setting: "enable_google_oauth2_logins",
-            reason: "likes",
-          },
+        features: [
+          "webhooks",
+          "badges",
+          "emoji-and-reactions/gifs",
+          "google-login",
         ],
       })
     );
     await render(<template><AdminHome /></template>);
 
     assert.deepEqual(hrefs("explore"), [
-      "/wizard",
+      "/admin/features/webhooks/settings",
       "/admin/features/badges/badges",
       "/admin/features/emoji-and-reactions/gifs",
       ...STANDING,
@@ -154,28 +150,6 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert
       .dom("[data-group='explore'] h2 a")
       .hasAttribute("href", "/admin/explore");
-  });
-
-  test("counts the suggestions it shows as seen, and the ones opened as clicked", async function (assert) {
-    pretender.get("/admin/features/explore.json", () =>
-      response({ suggestions: [{ kind: "setup_wizard" }] })
-    );
-    for (const action of ["seen", "clicked"]) {
-      pretender.post(`/admin/features/explore/${action}.json`, (request) => {
-        assert.step(`${action} ${decodeURIComponent(request.requestBody)}`);
-        return response({});
-      });
-    }
-
-    await render(<template><AdminHome /></template>);
-    assert.verifySteps(["seen suggestions[]=setup_wizard"]);
-
-    const tile = document.querySelector(
-      "[data-group='explore'] .admin-feature-tile"
-    );
-    tile.addEventListener("click", (event) => event.preventDefault());
-    await click(tile);
-    assert.verifySteps(["clicked suggestion=setup_wizard"]);
   });
 
   test("shows how many problems there are, with a link to them", async function (assert) {

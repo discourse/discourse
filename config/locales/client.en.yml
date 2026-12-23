@@ -8228,7 +8228,7 @@ en:
           changes: "Recent changes"
         explore_page:
           title: "Explore"
-          description: "Features you haven't tried yet and suggestions for your site."
+          description: "Features that are off, or that your site doesn't use yet. The order changes every Sunday."
           empty: "Nothing to suggest right now."
           all_features: "Browse all features"
         load_error:
@@ -8254,25 +8254,6 @@ en:
         setup_wizard:
           description: "Answer a few questions about your site's name, audience and look. Your current settings are filled in, so you only change what you want."
           open: "Open setup wizard"
-        explore:
-          setup_wizard:
-            title: "Finish setting up your site"
-            description: "A few steps in the setup wizard are still open."
-          feature:
-            title: "Try %{name}"
-            support_category: "Members can mark the answer to a question in %{name}."
-            staff:
-              one: "Your team has %{count} person to share topics out to."
-              other: "Your team has %{count} people to share topics out to."
-            active_members:
-              one: "%{count} member was active this week."
-              other: "%{count} members were active this week."
-            likes:
-              one: "Members gave %{count} like in the last 30 days."
-              other: "Members gave %{count} likes in the last 30 days."
-            new_members:
-              one: "%{count} person joined in the last 30 days."
-              other: "%{count} people joined in the last 30 days."
         history:
           title: "History"
           page_meta:

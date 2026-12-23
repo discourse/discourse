@@ -163,24 +163,14 @@ describe "Admin new navigation" do
     expect(AdminNotice.problem.count).to eq(1)
   end
 
-  it "drops a suggestion from Home once it's in Recent, and remembers the click" do
-    SiteSetting.enable_badges = false
-    stub_const(AdminFeatureSuggestions, "MIN_NEW_MEMBERS", 0) do
-      visit "/admin"
-      find("[data-group='explore'] a[href='/admin/features/badges/badges']").click
-      expect(page).to have_current_path("/admin/features/badges/badges")
+  it "shows this week's first three unused features on Home, and all of them on Explore" do
+    visit "/admin"
+    expect(page).to have_css("[data-group='explore'] .admin-feature-tile", count: 6)
+    picks = all("[data-group='explore'] .admin-feature-tile__title").first(3).map(&:text)
 
-      visit "/admin"
-      expect(page).to have_css("[data-group='recent'] a[href^='/admin/features/badges']")
-      expect(page).to have_css(
-        "[data-group='explore'] a[href='/admin/features/updates/what-s-new']",
-      )
-      expect(page).to have_no_css("[data-group='explore'] a[href='/admin/features/badges/badges']")
-      expect(AdminExploreImpression.find_by(user: admin, suggestion: "badges")).to have_attributes(
-        seen_count: 1,
-        clicked_at: be_present,
-      )
-    end
+    find("[data-group='explore'] h2 a").click
+    expect(page).to have_css(".admin-explore .admin-feature-tile", minimum: 4)
+    expect(all(".admin-explore .admin-feature-tile__title").first(3).map(&:text)).to eq(picks)
   end
 
   it "says how many problems there are on Home, and opens them" do

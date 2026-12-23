@@ -4,19 +4,14 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
-import {
-  loadExplorePages,
-  recordExploreClick,
-} from "discourse/admin/lib/admin-ia-explore";
+import { loadExplorePages } from "discourse/admin/lib/admin-ia-explore";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
-// Spike: the Explore page (Home shows its first three): finishing the setup and
-// features to try, then a way to browse them all.
+// Spike: the Explore page: every feature that's off or not used yet (Home shows
+// the first three), then a way to browse them all.
 export default class AdminExplore extends Component {
-  @service adminFeaturesHistory;
   @service currentUser;
-  @service router;
 
   @tracked pages = null;
 
@@ -24,11 +19,7 @@ export default class AdminExplore extends Component {
 
   @action
   async load() {
-    this.pages = await loadExplorePages({
-      user: this.currentUser,
-      history: this.adminFeaturesHistory,
-      router: this.router,
-    });
+    this.pages = await loadExplorePages(this.currentUser);
   }
 
   <template>
@@ -37,10 +28,7 @@ export default class AdminExplore extends Component {
         {{#if this.pages.length}}
           <div class="admin-feature-grid">
             {{#each this.pages as |page|}}
-              <AdminFeatureTile
-                @page={{page}}
-                {{on "click" (fn recordExploreClick page)}}
-              />
+              <AdminFeatureTile @page={{page}} />
             {{/each}}
           </div>
         {{else}}

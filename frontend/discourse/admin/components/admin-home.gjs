@@ -3,12 +3,9 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import { recentOnHome } from "discourse/admin/components/admin-history";
+import { historyPages } from "discourse/admin/components/admin-history";
 import AdminHomeProblems from "discourse/admin/components/admin-home-problems";
-import {
-  loadExplorePages,
-  recordExploreClick,
-} from "discourse/admin/lib/admin-ia-explore";
+import { loadExplorePages } from "discourse/admin/lib/admin-ia-explore";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
@@ -20,6 +17,8 @@ import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
+// Two rows of three, and one.
+const RECENT_LIMIT = 6;
 const EXPLORE_LIMIT = 3;
 
 const homeKey = (name) => `admin.new_navigation.home.${name}`;
@@ -40,13 +39,12 @@ function updatesCard(user, tabId, key, icon) {
 }
 
 // Spike: the admin Home: search, problems that need attention, the pages used
-// most lately, then the first of Explore's suggestions with what's new,
+// most lately, then this week's features from Explore with what's new,
 // upcoming changes and support after them.
 export default class AdminHome extends Component {
   @service adminFeaturesHistory;
   @service commandCenter;
   @service currentUser;
-  @service router;
 
   @tracked explore = [];
   @tracked exploreLoaded = false;
@@ -62,8 +60,11 @@ export default class AdminHome extends Component {
     this.loadVersion();
   }
 
+  // Recent activity's list, without Home itself.
   get recent() {
-    return recentOnHome(this.adminFeaturesHistory.visits);
+    return historyPages(
+      this.adminFeaturesHistory.visits.filter(({ url }) => url !== "/admin")
+    ).slice(0, RECENT_LIMIT);
   }
 
   // Always last in Explore.
@@ -111,12 +112,13 @@ export default class AdminHome extends Component {
   // Each section waits for what's above it, so no card moves as you reach for
   // it.
   async loadCards() {
-    this.explore = await loadExplorePages({
-      user: this.currentUser,
-      history: this.adminFeaturesHistory,
-      router: this.router,
-      limit: EXPLORE_LIMIT,
-    });
+    const explore = loadExplorePages(this.currentUser).catch(() => []);
+    try {
+      await this.adminFeaturesHistory.load();
+    } catch {
+      // No Recent then; Recent activity says why it can't load.
+    }
+    this.explore = (await explore).slice(0, EXPLORE_LIMIT);
     this.exploreLoaded = true;
   }
 
@@ -177,10 +179,7 @@ export default class AdminHome extends Component {
               }}</a></h2>
           <div class="admin-feature-grid">
             {{#each this.explore as |page|}}
-              <AdminFeatureTile
-                @page={{page}}
-                {{on "click" (fn recordExploreClick page)}}
-              />
+              <AdminFeatureTile @page={{page}} />
             {{/each}}
             {{#each this.standingCards as |page|}}
               <AdminFeatureTile @page={{page}} />

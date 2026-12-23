@@ -419,40 +419,6 @@ ALTER SEQUENCE public.admin_dashboard_sections_id_seq OWNED BY public.admin_dash
 
 
 --
--- Name: admin_explore_impressions; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.admin_explore_impressions (
-    id bigint NOT NULL,
-    user_id integer NOT NULL,
-    suggestion character varying(100) NOT NULL,
-    seen_count integer DEFAULT 0 NOT NULL,
-    clicked_at timestamp(6) without time zone,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
-);
-
-
---
--- Name: admin_explore_impressions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.admin_explore_impressions_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: admin_explore_impressions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.admin_explore_impressions_id_seq OWNED BY public.admin_explore_impressions.id;
-
-
---
 -- Name: admin_favorite_pages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14985,13 +14951,6 @@ ALTER TABLE ONLY public.admin_dashboard_sections ALTER COLUMN id SET DEFAULT nex
 
 
 --
--- Name: admin_explore_impressions id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.admin_explore_impressions ALTER COLUMN id SET DEFAULT nextval('public.admin_explore_impressions_id_seq'::regclass);
-
-
---
 -- Name: admin_favorite_pages id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17655,14 +17614,6 @@ ALTER TABLE ONLY public.admin_dashboard_reports
 
 ALTER TABLE ONLY public.admin_dashboard_sections
     ADD CONSTRAINT admin_dashboard_sections_pkey PRIMARY KEY (id);
-
-
---
--- Name: admin_explore_impressions admin_explore_impressions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.admin_explore_impressions
-    ADD CONSTRAINT admin_explore_impressions_pkey PRIMARY KEY (id);
 
 
 --
@@ -22161,13 +22112,6 @@ CREATE UNIQUE INDEX index_admin_dashboard_reports_on_source_and_identifier ON pu
 --
 
 CREATE UNIQUE INDEX index_admin_dashboard_sections_on_section_id ON public.admin_dashboard_sections USING btree (section_id);
-
-
---
--- Name: index_admin_explore_impressions_on_user_id_and_suggestion; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_admin_explore_impressions_on_user_id_and_suggestion ON public.admin_explore_impressions USING btree (user_id, suggestion);
 
 
 --
@@ -27749,7 +27693,6 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
-('20261223024500'),
 ('20261222153000'),
 ('20261221082728'),
 ('20261221081900'),

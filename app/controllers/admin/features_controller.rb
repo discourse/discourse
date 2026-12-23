@@ -1,27 +1,10 @@
 # frozen_string_literal: true
 
-# Spike: Explore's suggestions, and which of them this staff member has seen
-# enough of. Only admins can set up the site or switch features on.
+# Spike: what Explore lists, and which features can't be switched on yet.
 class Admin::FeaturesController < Admin::StaffController
-  MAX_SEEN = 50
-
+  # Only admins can switch features on or set them up.
   def explore
-    render json: {
-             suggestions: current_user.admin? ? [setup_wizard, *features].compact : [],
-             rotated_out:
-               AdminExploreImpression.where(user: current_user).rotated_out.pluck(:suggestion),
-           }
-  end
-
-  def explore_seen
-    suggestions = Array(params.require(:suggestions)).first(MAX_SEEN).map { _1.to_s.first(100) }
-    AdminExploreImpression.seen!(current_user, suggestions)
-    render json: success_json
-  end
-
-  def explore_clicked
-    AdminExploreImpression.clicked!(current_user, params.require(:suggestion).to_s)
-    render json: success_json
+    render json: { features: current_user.admin? ? AdminUnusedFeatures.this_week : [] }
   end
 
   # Which of these feature switches can't be turned
@@ -41,15 +24,5 @@ class Admin::FeaturesController < Admin::StaffController
       end
 
     render json: { needs_setup: needs_setup.to_h }
-  end
-
-  private
-
-  def setup_wizard
-    { kind: "setup_wizard" } if Wizard.user_requires_completion?(current_user)
-  end
-
-  def features
-    AdminFeatureSuggestions.all.map { { kind: "feature", **_1 } }
   end
 end

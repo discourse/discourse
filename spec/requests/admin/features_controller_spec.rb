@@ -4,56 +4,28 @@ RSpec.describe Admin::FeaturesController do
   fab!(:admin)
   fab!(:moderator)
 
-  def suggestions
-    get "/admin/features/explore.json"
-    response.parsed_body["suggestions"]
-  end
-
-  def kinds = suggestions.map { _1["kind"] }
-
   before { sign_in(admin) }
 
   describe "#explore" do
-    it "gives moderators no setup or features to switch on" do
-      Wizard.stubs(:user_requires_completion?).returns(true)
+    def features
+      get "/admin/features/explore.json"
+      response.parsed_body["features"]
+    end
+
+    it "lists features that are off or unused in this week's order" do
+      expect(features).to be_present
+      expect(features).to eq(AdminUnusedFeatures.this_week)
+    end
+
+    it "is empty for moderators, who can't switch features on" do
       sign_in(moderator)
-      expect(suggestions).to eq([])
+      expect(features).to eq([])
     end
 
     it "is not found for regular users" do
       sign_in(Fabricate(:user))
       get "/admin/features/explore.json"
       expect(response.status).to eq(404)
-    end
-
-    it "suggests the setup wizard while it needs finishing" do
-      Wizard.stubs(:user_requires_completion?).returns(true)
-      expect(kinds).to include("setup_wizard")
-    end
-
-    it "suggests features the site has a use for" do
-      SiteSetting.enable_badges = false
-      stub_const(AdminFeatureSuggestions, "MIN_NEW_MEMBERS", 1) do
-        expect(suggestions).to include(
-          include("kind" => "feature", "setting" => "enable_badges", "reason" => "new_members"),
-        )
-      end
-    end
-
-    it "says which suggestions this staff member has seen enough of" do
-      freeze_time
-      sign_in(moderator)
-      5.times { post "/admin/features/explore/seen.json", params: { suggestions: %w[live boards] } }
-      post "/admin/features/explore/clicked.json", params: { suggestion: "live" }
-      expect(response.status).to eq(200)
-
-      freeze_time(25.hours.from_now)
-      get "/admin/features/explore.json"
-      expect(response.parsed_body["rotated_out"]).to eq(["boards"])
-
-      sign_in(admin)
-      get "/admin/features/explore.json"
-      expect(response.parsed_body["rotated_out"]).to eq([])
     end
   end
 

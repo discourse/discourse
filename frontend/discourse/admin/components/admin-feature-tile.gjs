@@ -8,7 +8,6 @@ const AdminFeatureTile = <template>
     href={{getURL @page.url}}
     rel={{if @page.external "noopener noreferrer"}}
     target={{if @page.external "_blank"}}
-    ...attributes
   >
     <span class="admin-feature-tile__header">
       <span class="admin-feature-tile__icon">{{dIcon @page.icon}}</span>
