@@ -9,13 +9,14 @@ features:
     icon: fab-microsoft
     plugin: discourse-microsoft-auth
     toggle_setting: microsoft_auth_enabled
+    setup_settings:
+    - microsoft_auth_client_id
+    - microsoft_auth_client_secret
   tabs:
   - id: settings
     groups:
     - id: credentials
       settings:
-      - microsoft_auth_client_id
-      - microsoft_auth_client_secret
       - microsoft_auth_tenant_id
     - id: accounts
       settings:

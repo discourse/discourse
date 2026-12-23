@@ -1,13 +1,15 @@
-import { render } from "@ember/test-helpers";
+import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
 import { THRESHOLDS } from "discourse/admin/components/admin-heat-presets";
 import {
+  findAdminIaFeature,
   findAdminIaItem,
   tabSettings,
 } from "discourse/admin/lib/admin-ia-registry";
 import { setPrefix } from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -135,6 +137,71 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .dom("[data-group='accounts']")
       .includesText(i18n("admin.new_navigation.settings_form.groups.accounts"))
       .includesText(i18n("admin.new_navigation.tab.coming_soon_body"));
+  });
+
+  test("a Set up card has what the switch needs, and the switch", async function (assert) {
+    this.owner.lookup("service:current-user").set("admin", true);
+    const item = findAdminIaFeature("google-login").item;
+    const [tab] = item.tabs;
+    const settings = {
+      common: [...item.setupSettings, "google_oauth2_prompt"],
+    };
+    let ready = false;
+    stubSiteSettings([
+      { setting: "enable_google_oauth2_logins", value: false, type: "bool" },
+      ...settings.common.map((name) => ({
+        setting: name,
+        value: "",
+        type: "string",
+      })),
+    ]);
+    pretender.get("/admin/features/setup.json", () =>
+      response({
+        needs_setup: ready
+          ? {}
+          : { enable_google_oauth2_logins: "Set the ID." },
+      })
+    );
+    const titled = { ...tab, setupOnly: false };
+    const untitled = { ...tab, setupOnly: true };
+
+    await render(
+      <template>
+        <AdminFeatureTab
+          @item={{item}}
+          @settings={{settings}}
+          @tab={{titled}}
+        />
+      </template>
+    );
+    assert
+      .dom("[data-group='setup'] .admin-config-area-card__title")
+      .hasText(i18n("admin.new_navigation.settings_form.groups.setup"));
+    assert.dom("[data-group='setup'] [data-name]").exists({ count: 2 });
+    assert.dom("[data-name='google_oauth2_prompt']").exists();
+    assert.dom("[data-group='setup'] .d-toggle-switch__checkbox").isDisabled();
+    assert
+      .dom(".admin-feature-setup__missing")
+      .hasText(i18n("admin.new_navigation.toggle.fill_in_first"));
+
+    ready = true;
+    await this.owner.lookup("service:admin-feature-toggles").recheckSetup();
+    await settled();
+    assert.dom("[data-group='setup'] .d-toggle-switch__checkbox").isEnabled();
+    assert.dom(".admin-feature-setup__missing").doesNotExist();
+
+    await render(
+      <template>
+        <AdminFeatureTab
+          @item={{item}}
+          @settings={{settings}}
+          @tab={{untitled}}
+        />
+      </template>
+    );
+    assert
+      .dom("[data-group='setup'] .admin-config-area-card__title")
+      .doesNotExist("its tab is called Set up");
   });
 
   test("an Overview tab shows the feature's summary", async function (assert) {

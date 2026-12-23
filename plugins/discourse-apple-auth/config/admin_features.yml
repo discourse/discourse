@@ -9,15 +9,13 @@ features:
     icon: fab-apple
     plugin: discourse-apple-auth
     toggle_setting: sign_in_with_apple_enabled
+    setup_settings:
+    - apple_client_id
+    - apple_team_id
+    - apple_key_id
+    - apple_pem
   tabs:
   - id: settings
-    groups:
-    - id: credentials
-      settings:
-      - apple_client_id
-      - apple_team_id
-      - apple_key_id
-      - apple_pem
 redirects:
 - from: /admin/plugins/discourse-apple-auth
   to: /admin/features/apple-login/settings

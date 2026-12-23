@@ -3,6 +3,7 @@ import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
+import { setupGroup } from "discourse/admin/lib/admin-ia-forms";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
@@ -43,7 +44,14 @@ const SIMPLE_FORM_MODULES = [
 ];
 
 // Settings whose choices may not exist yet: their card offers to create one.
-const MISSING_CHOICES_SETTINGS = ["ai_embeddings_selected_model"];
+const MISSING_CHOICES_SETTINGS = [
+  "ai_default_llm_model",
+  "ai_embeddings_selected_model",
+];
+const componentFor = (settings) =>
+  settings.some((name) => MISSING_CHOICES_SETTINGS.includes(name))
+    ? AiMissingChoicesFields
+    : undefined;
 
 export default class AdminPluginsShowDiscourseAiFeaturesEditController extends Controller {
   @service adminFeatureToggles;
@@ -137,17 +145,26 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
       return;
     }
     const toggle = this.headerSwitch;
-    const groups = (editor.settingGroups ?? []).map((group) => ({
-      id: group.key,
-      heading: group.titleKey,
-      description: group.descriptionKey,
-      settings: group.settings.filter((name) => name !== toggle),
-      component: group.settings.some((name) =>
-        MISSING_CHOICES_SETTINGS.includes(name)
-      )
-        ? AiMissingChoicesFields
-        : undefined,
-    }));
+    const item = currentFeatureTrail({
+      currentUser: this.currentUser,
+      router: this.router,
+    })?.item;
+    const setup = item?.setupSettings ?? [];
+    const groups = (editor.settingGroups ?? []).map((group) => {
+      const settings = group.settings.filter(
+        (name) => name !== toggle && !setup.includes(name)
+      );
+      return {
+        id: group.key,
+        heading: group.titleKey,
+        description: group.descriptionKey,
+        settings,
+        component: componentFor(settings),
+      };
+    });
+    if (setup.length) {
+      groups.unshift(setupGroup(item, { component: componentFor(setup) }));
+    }
     const names = groups.flatMap((group) => group.settings);
     return names.length ? { groups, names } : undefined;
   }

@@ -239,6 +239,43 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(lone_buttons).to eq([])
   end
 
+  # A switch its own validation can refuse says "Needs setup" instead, so the
+  # feature has to have a Set up card.
+  it "declares what a switch can't be turned on without" do
+    # Off by default in a mode that needs nothing.
+    exceptions = %w[enable_discourse_id ai_discord_search_enabled]
+    validated =
+      [
+        Rails.root.join("config/site_settings.yml"),
+        *Dir[Rails.root.join("plugins/*/config/settings.yml")],
+      ].flat_map { settings_in(_1) }
+        .filter_map { |name, opts| name if opts.is_a?(Hash) && opts["validator"] }
+    items =
+      [AdminFeatures.core, *plugins.map { _1[:declared] }].flat_map do |declared|
+        (declared[:features] || []).map { _1[:item] }
+      end
+    undeclared =
+      items.filter_map do |item|
+        switch = item[:toggle_setting]
+        next if validated.exclude?(switch) || exceptions.include?(switch)
+        switch if !item[:setup_settings] && !item[:setup_feature]
+      end
+    required =
+      Discourse
+        .authenticators
+        .reject { exceptions.include?(_1.enable_setting.to_s) }
+        .to_h { [_1.enable_setting.to_s, _1.required_settings.map(&:to_s).sort] }
+    differing =
+      items.filter_map do |item|
+        switch = item[:toggle_setting]
+        next if required[switch].blank? || validated.exclude?(switch)
+        switch if item[:setup_settings]&.sort != required[switch]
+      end
+
+    expect(undeclared).to eq([])
+    expect(differing).to eq([])
+  end
+
   # A setting without `admin_tab` shows only in All settings' "No other home".
   # A tab's `groups:` make it a simple form (admin-ia-forms.gjs). A group with
   # its own component may also edit hidden settings (About's cards).

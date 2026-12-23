@@ -8,6 +8,7 @@ import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import "discourse/admin/lib/setting-field-types";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminFeatureSetup from "discourse/admin/components/admin-feature-setup";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminSettingsFormField, {
   fieldName,
@@ -68,7 +69,8 @@ function toWire(setting, value) {
  * @param {{ id: string, heading: string, description?: string,
  *   settings: string[], component?: Component, required?: string[] }[]}
  *   [groups] - cards by translation key; settings not in a group go in a last
- *   card without a title. `required` settings aren't saved while empty.
+ *   card without a title. `required` settings aren't saved while empty. A
+ *   feature's Set up card (`setupOf`, the feature) ends with its switch.
  *
  * The block renders after the cards, in their column: more cards that aren't
  * settings (they aren't saved with them).
@@ -242,6 +244,12 @@ export default class AdminSettingsForm extends Component {
                 {{#each card.settings as |setting|}}
                   <AdminSettingsFormField @form={{form}} @setting={{setting}} />
                 {{/each}}
+              {{/if}}
+              {{#if card.setupOf}}
+                <AdminFeatureSetup
+                  @item={{card.setupOf}}
+                  @settings={{card.settings}}
+                />
               {{/if}}
             </:content>
           </AdminConfigAreaCard>

@@ -4,11 +4,16 @@ import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favor
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import {
+  featureUrl,
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
 import { tabLinkParams } from "discourse/admin/lib/admin-ia-forms";
-import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
+import {
+  needsSetupFirst,
+  toggleSettingFor,
+} from "discourse/lib/admin-ia-sections";
+import getURL from "discourse/lib/get-url";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -73,7 +78,11 @@ const AdminFeatureItemHeader = <template>
         and the switch loads its state once. }}
       {{#let (toggleSettingFor @item.id) as |setting|}}
         {{#if setting}}
-          <AdminFeatureToggle @name={{@item.name}} @setting={{setting}} />
+          <AdminFeatureToggle
+            @name={{@item.name}}
+            @setting={{setting}}
+            @setupUrl={{if (needsSetupFirst @item) (getURL (featureUrl @item))}}
+          />
         {{/if}}
       {{/let}}
     </:actions>

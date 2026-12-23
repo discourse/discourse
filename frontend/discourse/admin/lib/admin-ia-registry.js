@@ -23,6 +23,7 @@ import {
   adminIaCoreSections,
   adminIaHiddenItems,
   findFeatureIn,
+  needsSetupFirst,
   settingAllows,
 } from "discourse/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
@@ -156,6 +157,27 @@ function withAdvancedTab(item) {
   return { ...item, tabs: [...tabs, advanced] };
 }
 
+// A feature that needs setup before its switch can be turned on has a Set up
+// card leading its first tab. A tab with nothing else is named after it.
+function withSetupTab(item) {
+  const [first, ...rest] = item.tabs ?? [];
+  if (!first || !needsSetupFirst(item) || first.route) {
+    return item;
+  }
+  const own = [item.toggleSetting, ...(item.setupSettings ?? [])];
+  const { common = [], form = [], advanced = [] } = tabSettings(item, first);
+  const setupOnly = [...common, ...form, ...advanced].every((name) =>
+    own.includes(name)
+  );
+  const name = setupOnly
+    ? i18n("admin.new_navigation.tab.setup_name")
+    : first.name;
+  return {
+    ...item,
+    tabs: [{ ...first, name, setup: true, setupOnly }, ...rest],
+  };
+}
+
 export function adminIaSections() {
   const sections = adminIaCoreSections().map((section) => {
     const items = section.items
@@ -168,7 +190,9 @@ export function adminIaSections() {
 
     return {
       ...localizeAdminIaSection(section),
-      items: items.map((item) => localizeAdminIaItem(item, sectionName)),
+      items: items
+        .map((item) => localizeAdminIaItem(item, sectionName))
+        .map(withSetupTab),
     };
   });
   return withModeratorShortcuts(withoutDeadShortcuts(sections));

@@ -105,6 +105,8 @@ features:
     icon: diagram-project
     plugin: discourse-ai
     toggle_setting: ai_embeddings_enabled
+    setup_settings:
+    - ai_embeddings_selected_model
   tabs:
   - id: settings
     route: adminPlugins.show.discourse-ai-features.edit
@@ -182,7 +184,9 @@ features:
     is_new: true
     plugin: discourse-ai
     toggle_setting: inferred_concepts_enabled
+    setup_feature: embeddings
   tabs:
+  - id: setup
   - id: concepts
     route: adminPlugins.show.discourse-ai-concepts
     route_models:
@@ -229,6 +233,8 @@ features:
     icon: wand-magic-sparkles
     plugin: discourse-ai
     toggle_setting: ai_helper_enabled
+    setup_settings:
+    - ai_default_llm_model
   tabs:
   - id: settings
     route: adminPlugins.show.discourse-ai-features.edit
@@ -245,6 +251,8 @@ features:
     icon: image
     plugin: discourse-ai
     toggle_setting: ai_post_image_captions_enabled
+    setup_settings:
+    - ai_default_llm_model
   tabs:
   - id: settings
     route: adminPlugins.show.discourse-ai-features.edit
@@ -261,6 +269,8 @@ features:
     icon: list-ul
     plugin: discourse-ai
     toggle_setting: ai_summarization_enabled
+    setup_settings:
+    - ai_default_llm_model
   tabs:
   - id: settings
     route: adminPlugins.show.discourse-ai-features.edit

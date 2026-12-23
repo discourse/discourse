@@ -427,51 +427,44 @@ features:
       id: discord-login
       icon: fab-discord
       toggle_setting: enable_discord_logins
+      setup_settings:
+        - discord_client_id
+        - discord_secret
     tabs:
       - id: settings
         covers:
           - adminConfig.login.authenticators
-        groups:
-          - id: credentials
-            settings:
-              - discord_client_id
-              - discord_secret
   - section: social-logins
     item:
       id: facebook-login
       icon: fab-facebook
       toggle_setting: enable_facebook_logins
+      setup_settings:
+        - facebook_app_id
+        - facebook_app_secret
     tabs:
       - id: settings
-        groups:
-          - id: credentials
-            settings:
-              - facebook_app_id
-              - facebook_app_secret
   - section: social-logins
     item:
       id: github-login
       icon: fab-github
       toggle_setting: enable_github_logins
+      setup_settings:
+        - github_client_id
+        - github_client_secret
     tabs:
       - id: settings
-        groups:
-          - id: credentials
-            settings:
-              - github_client_id
-              - github_client_secret
   - section: social-logins
     item:
       id: google-login
       icon: fab-google
       toggle_setting: enable_google_oauth2_logins
+      setup_settings:
+        - google_oauth2_client_id
+        - google_oauth2_client_secret
     tabs:
       - id: settings
         groups:
-          - id: credentials
-            settings:
-              - google_oauth2_client_id
-              - google_oauth2_client_secret
           - id: hosted_domain
             settings:
               - google_oauth2_hd
@@ -484,30 +477,29 @@ features:
       id: linkedin-login
       icon: fab-linkedin-in
       toggle_setting: enable_linkedin_oidc_logins
+      setup_settings:
+        - linkedin_oidc_client_id
+        - linkedin_oidc_client_secret
     tabs:
       - id: settings
-        groups:
-          - id: credentials
-            settings:
-              - linkedin_oidc_client_id
-              - linkedin_oidc_client_secret
   - section: social-logins
     item:
       id: twitter-login
       icon: fab-twitter
       toggle_setting: enable_twitter_logins
+      setup_settings:
+        - twitter_consumer_key
+        - twitter_consumer_secret
     tabs:
       - id: settings
-        groups:
-          - id: credentials
-            settings:
-              - twitter_consumer_key
-              - twitter_consumer_secret
   - section: single-sign-on
     item:
       id: discourseconnect
       icon: key
       toggle_setting: enable_discourse_connect
+      setup_settings:
+        - discourse_connect_url
+        - discourse_connect_secret
     tabs:
       - id: settings
         covers:
@@ -515,8 +507,6 @@ features:
         groups:
           - id: discourse_connect_client
             settings:
-              - discourse_connect_url
-              - discourse_connect_secret
               - discourse_connect_overrides_groups
           - id: discourse_connect_provider
             settings:
