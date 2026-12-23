@@ -2441,6 +2441,16 @@ RSpec.describe CategoriesController do
           expect(UserHistory.where(category_id: child.id).pluck(:subject)).to be_present
         end
 
+        it "only logs the changed setting when permissions are not submitted" do
+          put url, params: { color: "00ff00" }, as: :json
+
+          expect(response.status).to eq(200)
+          expect(permissions_for(child)).to eq(group.id => full)
+          expect(UserHistory.where(category_id: child.id).pluck(:subject)).to contain_exactly(
+            "color",
+          )
+        end
+
         it "rejects groups the parent does not grant" do
           stranger = Fabricate(:group)
 
