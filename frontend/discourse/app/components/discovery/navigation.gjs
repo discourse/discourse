@@ -39,6 +39,15 @@ export default class DiscoveryNavigation extends Component {
     return this.router.currentRoute.queryParams.f === TRACKED_QUERY_PARAM_VALUE;
   }
 
+  get isPrivateWithoutWritableCategory() {
+    const { category } = this.args;
+
+    return (
+      category?.read_restricted &&
+      !category.descendants.some((descendant) => descendant.canCreateTopic)
+    );
+  }
+
   get canCreateTopic() {
     let value = this.currentUser?.can_create_topic ?? false;
 
@@ -46,7 +55,7 @@ export default class DiscoveryNavigation extends Component {
       value &&
       this.args.createTopicDisabled &&
       (this.siteSettings.hide_disabled_create_topic_button ||
-        this.args.category?.read_restricted)
+        this.isPrivateWithoutWritableCategory)
     ) {
       value = false;
     }

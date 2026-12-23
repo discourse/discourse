@@ -18,6 +18,7 @@ acceptance(
         "/c/private-read-only/9",
         "/c/private-writable/10",
         "/c/private-parent/11",
+        "/c/private-grandparent/13",
       ].forEach((path) => {
         server.get(`${path}/l/latest.json`, () => {
           return helper.response(
@@ -67,6 +68,29 @@ acceptance(
           slug: "writable-child",
           permission: 1,
           parent_category_id: 11,
+        },
+        {
+          id: 13,
+          name: "private grandparent",
+          slug: "private-grandparent",
+          permission: null,
+          read_restricted: true,
+        },
+        {
+          id: 14,
+          name: "read only child",
+          slug: "read-only-child",
+          permission: null,
+          read_restricted: true,
+          parent_category_id: 13,
+        },
+        {
+          id: 15,
+          name: "writable grandchild",
+          slug: "writable-grandchild",
+          permission: 1,
+          read_restricted: true,
+          parent_category_id: 14,
         },
       ],
     });
@@ -118,6 +142,24 @@ acceptance(
       this.siteSettings.default_subcategory_on_read_only_category = true;
 
       await visit("/c/private-parent");
+
+      assert.dom("#create-topic").exists();
+    });
+
+    test("shows the button on private read-only categories with a writable subcategory when default_subcategory_on_read_only_category is disabled", async function (assert) {
+      this.siteSettings.hide_disabled_create_topic_button = false;
+      this.siteSettings.default_subcategory_on_read_only_category = false;
+
+      await visit("/c/private-parent");
+
+      assert.dom("#create-topic").exists();
+    });
+
+    test("shows the button on private read-only categories with a writable nested subcategory", async function (assert) {
+      this.siteSettings.hide_disabled_create_topic_button = false;
+      this.siteSettings.default_subcategory_on_read_only_category = false;
+
+      await visit("/c/private-grandparent");
 
       assert.dom("#create-topic").exists();
     });
