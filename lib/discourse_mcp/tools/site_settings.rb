@@ -201,7 +201,11 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        SiteSettingSupport.ensure_admin!(request_context.guardian)
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
+        SiteSettingSupport.ensure_admin!(guardian)
         offset = arguments.fetch("offset", 0)
         limit = arguments.fetch("limit", 100)
         requested_names = Array(arguments["names"]).to_set
@@ -216,7 +220,7 @@ module DiscourseMcp
         end
         page = rows.slice(offset, limit) || []
         has_more = offset + page.length < rows.length
-        ToolHelpers.text_and_structured(
+        {
           site_settings: page.map { |setting| SiteSettingSupport.project(setting) },
           meta: {
             offset:,
@@ -227,7 +231,7 @@ module DiscourseMcp
             has_more:,
             next_offset: has_more ? offset + page.length : nil,
           },
-        )
+        }
       end
     end
 
