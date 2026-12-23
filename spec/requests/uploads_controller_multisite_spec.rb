@@ -91,6 +91,38 @@ RSpec.describe UploadsController, type: %i[multisite request] do
       end
     end
 
+    it "keeps the user signed in after repeated requests for uploads from a different site" do
+      sign_in(user)
+      SiteSetting.prevent_anons_from_downloading_files = true
+      RateLimiter.enable
+
+      (Auth::DefaultCurrentUserProvider::COOKIE_ATTEMPTS_PER_MIN + 1).times do
+        get("/uploads/second/#{"0" * 40}.mp3")
+      end
+
+      get("/session/current.json")
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "returns 403 for a secure upload from a different site where the user id has access" do
+      SiteSetting.authorized_extensions = "pdf"
+      member = Fabricate(:user, id: 1_000_000)
+      sign_in(member)
+
+      test_multisite_connection("second") do
+        post = Fabricate(:private_message_post, recipient: Fabricate(:user, id: member.id))
+        upload =
+          UploadCreator.new(file_from_fixtures("small.pdf", "pdf"), "small.pdf").create_for(
+            post.user_id,
+          )
+        enable_secure_uploads
+        upload.update!(secure: true, access_control_post: post)
+
+        get("/uploads/second/#{upload.sha1}.#{upload.extension}")
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
     context "when requesting an upload from a different site as anonymous (anon on target site)" do
       before do
         RailsMultisite::ConnectionManagement.with_connection("second") do
