@@ -124,7 +124,11 @@ module DiscourseAi
         if posts.blank?
           { args: search_args, rows: [], instruction: "nothing was found, expand your search" }
         else
-          hidden_tags = DiscourseTagging.hidden_tag_names if SiteSetting.tagging_enabled
+          if SiteSetting.tagging_enabled
+            tags = posts.flat_map { |post| post.topic.tags.to_a }
+            visible_ids = DiscourseTagging.visible_tag_ids(tags, Guardian.new)
+            hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
+          end
           format_results(posts, args: search_args, result_style: result_style) do |post|
             format_row(
               topic: post.topic,
@@ -156,8 +160,12 @@ module DiscourseAi
         }
 
         if SiteSetting.tagging_enabled
-          hidden_tags ||= DiscourseTagging.hidden_tag_names
-          tag_names = visible_tag_names(topic.tags, hidden_tags)
+          tag_names =
+            if hidden_tags
+              visible_tag_names(topic.tags, hidden_tags)
+            else
+              topic.visible_tags(Guardian.new).map(&:name).presence&.join(", ")
+            end
           row[:tags] = tag_names if tag_names
         end
 
