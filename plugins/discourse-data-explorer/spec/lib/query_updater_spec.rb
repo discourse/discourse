@@ -21,4 +21,24 @@ describe DiscourseDataExplorer::QueryUpdater do
     expect(query.reload.sql).to eq("SELECT 2 AS value")
     expect(DiscourseDataExplorer::QueryResultCache.read(query.id, user, {})).to include(cached)
   end
+
+  it "records a version for the user who changed the definition" do
+    query = Fabricate(:query)
+    user = Fabricate(:admin)
+
+    described_class.update(query:, query_params: { sql: "SELECT 2 AS value" }, user:)
+
+    expect(query.versions.order(:version_number).last).to have_attributes(
+      sql: "SELECT 2 AS value",
+      user:,
+    )
+  end
+
+  it "records no version when the definition is unchanged" do
+    query = Fabricate(:query)
+
+    expect { described_class.update(query:, query_params: {}, group_ids: []) }.not_to change {
+      query.versions.count
+    }
+  end
 end

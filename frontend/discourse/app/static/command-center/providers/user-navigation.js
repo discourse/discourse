@@ -37,6 +37,7 @@ const ACTIVITY_LINKS = [
     route: "userActivity.index",
     label: "user.filters.all",
     icon: "bars-staggered",
+    shortcut: "g p",
   },
   {
     name: "activity-topics",
@@ -61,6 +62,9 @@ const ACTIVITY_LINKS = [
     route: "userActivity.drafts",
     label: "drafts.label",
     icon: "pencil",
+    shortcut: "g d",
+    badgeCount: ({ currentUser }) =>
+      currentUser?.draft_count > 0 ? currentUser.draft_count : undefined,
   },
   {
     name: "activity-pending",
@@ -83,6 +87,7 @@ const ACTIVITY_LINKS = [
     route: "userActivity.bookmarks",
     label: "user_action_groups.3",
     icon: "bookmark",
+    shortcut: "g b",
   },
 ];
 
@@ -262,6 +267,7 @@ function messageLinks({ owner }) {
       route: "userPrivateMessages.user.index",
       label: "categories.latest",
       icon: "envelope",
+      shortcut: "g m",
     },
     {
       name: "messages-sent",
@@ -348,11 +354,17 @@ function userItemForLink(link, sectionName, title, context) {
     typeof link.text === "function"
       ? link.text(context)
       : link.text || i18n(link.label);
+  const badgeCount =
+    typeof link.badgeCount === "function"
+      ? link.badgeCount(context)
+      : link.badgeCount;
   return {
     id: `user-nav:${sectionName}:${link.name}`,
     label: title ? `${title} › ${text}` : text,
     subtitle: title || i18n("command_center.groups.user"),
     icon: link.icon || "user",
+    ...(link.shortcut ? { shortcut: link.shortcut } : {}),
+    ...(badgeCount ? { badgeCount } : {}),
     url,
     group: "user",
     modes: ["default"],

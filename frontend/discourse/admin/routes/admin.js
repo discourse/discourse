@@ -24,6 +24,7 @@ export default class AdminRoute extends DiscourseRoute {
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
   @service adminSidebarStateManager;
+  @service commandCenter;
   @service currentUser;
   @service keyboardShortcuts;
   @service modal;
@@ -176,6 +177,11 @@ export default class AdminRoute extends DiscourseRoute {
   showAdminSearchModal(event) {
     event.preventDefault();
     event.stopPropagation();
+    if (this.siteSettings.enable_command_center) {
+      this.commandCenter.open({ scope: "admin" });
+      return;
+    }
+
     this.modal.show(AdminSearchModal);
   }
 

@@ -6,9 +6,12 @@ const userLinks = new Map();
  * Registers a command center provider. Replaces any existing provider with the same `id`.
  *
  * Returned items may set `prioritized: true` to lift their group ahead of
- * standard groups and boost their ranking in the current context, and may set
+ * standard groups and boost their ranking in the current context, set
  * `prefixType` (`"icon" | "emoji" | "image" | "text" | "square"`), `prefixValue`,
- * `prefixColor`, `prefixBadge`, and `prefixActive` for rich prefix rendering.
+ * `prefixColor`, `prefixBadge`, and `prefixActive` for rich prefix rendering,
+ * set `badgeCount` and `badgeHighlight` for numeric status badges, and define
+ * `children` or `getChildren(query, context, signal)` (plus optional
+ * `submenuPlaceholder`) for static or dynamic submenus.
  *
  * @param {object} provider
  * @param {string} provider.id
