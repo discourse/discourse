@@ -357,6 +357,105 @@ Without an `ariaLabel` text or `@ariaLabelledBy`, a topic picker is named "Topic
 or "Message" or "Messages" for messages. Its field invites a title, URL or ID, since a topic is
 found only by searching.
 
+## Permission recipe
+
+**`DSelectPermission`** (kind `select-permission`) picks one permission from a short list, as a
+static select. `@options` takes the permissions as records `{ id, name, description? }` or as
+options; each is described by its record's `description` unless the caller's settings give
+another. `@value` and `@onChange` use the permission's id. With `@onRemove`, a Remove action
+option follows the permissions after a divider; picking it closes the list and calls
+`@onRemove` instead of changing the value. A permission picker is named "Permission" unless the
+call site names it; the access control names each row's picker after its grantee.
+
+## Locale recipe
+
+**`DSelectLocale`** (kind `select-locale`) picks one or several of the site's locales, held by
+code such as `pt_BR`. It lists `available_locales`, or the `@locales` a call site passes to offer
+fewer (only the allowed interface languages, for example). Those can be wrapped with
+`selectOption(record, { disabled: true })` to show a locale that can't be picked. Each locale is named in the interface
+language (`localized_name`, "Brazilian Portuguese"), and a row adds the language's own name below
+it (`native_name`, "Português (BR)") when the two differ. Only that own name carries the
+locale's language tag (`lang="pt-BR"`), so a screen reader that follows `lang` reads each name in
+its own language. The held value and the chips show the interface-language name. A search matches
+either name, ignoring accents. `@value` and `@onChange` use the codes, an array when
+`@multiple`. `@noneOption` adds a first row that holds `null`, labelled with `texts.noneLabel`. It
+is a typeahead, because the list is long; a call site can pass `@variant` and `@icon`, as the
+composer's translation language button does. A locale picker is named "Language", or "Languages"
+when it holds several, unless the call site names it.
+
+## Badge recipe
+
+**`DSelectBadge`** (kind `select-badge`) picks one badge from a list the caller already holds.
+`@options` takes badge records (or options of them), `@value` and `@onChange` use the badge's id,
+and `@noneOption` emits `null`. Each badge shows its uploaded image, or else its icon, before its
+name, in the list and in the trigger; class-style icon names such as `fa-certificate` are
+converted. The recipe draws both in its own `:option` and `:selection` blocks, because the select
+has no notion of an image, inside the shared `d-select__glyph` (see
+[Custom option content](../../../../../../docs/developer-guides/docs/03-code-internals/34-select.md#custom-option-content)). Like any `:selection` block, the glyph is hidden while a typeahead
+trigger is focused. Unlike other recipes, it takes no `:option` or `:selection` block from the
+call site: drawing every badge the same way is what the recipe is for.
+
+`@descriptions` adds each badge's description under its name in the list, for pickers where the
+name alone doesn't say what is being granted. Descriptions may hold markup, so the recipe reads
+them as plain text without loading or running anything in them, and cuts one longer than 200
+characters short (the server allows 500).
+
+## Color palette recipe
+
+**`DSelectColorPalette`** (kind `select-color-palette`) picks a color palette. `@palettes` takes
+the palettes as the server sends them, `{ id, name, colors, is_dark }`. `@value` and `@onChange`
+use the palette's id, or `null` for the none option.
+
+- Each option shows the palette's preview, its name and a strip of four colors: background, text,
+  accent and selected. A palette lacking one of them gets no strip, never a shorter one, so the
+  squares line up across palettes. The field shows a smaller preview and the strip.
+- A list holding both light and dark palettes is grouped under "Light" and "Dark", light first.
+  A palette that is neither, such as "Theme default", leads without a heading.
+- `@activeIds` names the palettes in use. They show an "Active" description whatever the field
+  holds, so a pick not yet saved doesn't move it.
+
+The picker is named "Color palette" unless the caller's texts name it.
+
+**`DSelectColorPaletteList`** is the same picker as a single `DSelectList` that stays open. It
+takes `@palettes`, `@activeIds`, `@value` and `@onChange` as the field does, and shows the same
+rows, grouping and "Active" descriptions. `@hideSelected` leaves the held palette out, for a
+page that shows it elsewhere. The new palette modal does that: it draws the held palette with
+`PaletteOption`, the recipe's row component, whose optional `@badge` shows "Active".
+
+## Time zone recipe
+
+**`DSelectTimezone`** (kind `select-timezone`) picks a time zone. `@value` and `@onChange` use the
+zone's IANA name, such as `Europe/Lisbon`, or `null` when the field is emptied. With `@multiple`
+they use an array of names, and `@maximum` limits how many it holds.
+
+- Zones are named "City, Country", with the country the browser's locale data gives as the
+  zone's own. Each row shows the zone's common name, its current time and its offset, with a
+  Tomorrow or Yesterday badge when its date differs from the device's. The times refresh each
+  time the list opens.
+- Only modern zone names are offered. A held legacy alias still resolves and shows.
+- Zones are grouped by region. The device's zone leads under its own heading unless it's the one held,
+  its region comes next, and UTC comes last. `@suggestDevice={{false}}` lists it like any other,
+  for a zone that is somebody else's.
+- A search matches the city, the country, the zone's name and its common name, word by word, and
+  offsets such as "utc-3" or "+5:30". "gmt" also finds UTC.
+- The closed field shows the offset beside the name. A chip shows only the name.
+
+The picker is named "Time zone" unless the caller's texts name it.
+
+## Font recipe
+
+**`DSelectFont`** (kind `select-font`) picks a font. `@fonts` takes the fonts as a font setting
+lists them, `{ value, name }`, and `@value` and `@onChange` use the font's key, such as
+`times_new_roman`.
+
+- The fonts are listed by name, each drawn in its own typeface through its `body-font-*` class.
+  The stylesheet gives a font's body and heading classes the same family, so one class serves
+  both settings.
+- The held font's class sits on the root, so the closed field and the input share one typeface
+  and nothing shifts when the input takes focus.
+
+The picker is named "Font" unless the caller's texts name it.
+
 ## Recipe config
 
 A variant that only changes configuration, such as a chooser used by advanced search, is the same
@@ -432,6 +531,9 @@ engine keys through `@kindTexts`.
 | `DSelectTopic`, `DSelectTopicList` | `ariaLabel` | `select_topic.topic` while it holds at most one, otherwise `select_topic.topics`; `select_topic.message` / `messages` for messages | |
 | | `placeholder` (`DSelectTopic`), `searchPlaceholder` | `select_topic.search_placeholder`, or `select_topic.message_search_placeholder` for messages | |
 | | `unresolved` | `select_topic.unresolved` | `id` |
+| `DSelectLocale` | `ariaLabel` | `select_locale.language` while it holds at most one, otherwise `select_locale.languages` | |
+| `DSelectPermission` | `ariaLabel` | `select_permission.permission`; a row of grantees passes `access_control.manage.grantee_permission` | |
+| | `removeLabel`, `removeDescription` | `access_control.manage.access_permission_remove`, `access_control.manage.access_permission_remove_description` | |
 
 `DSelectTagFilter` also takes `DSelectTag`'s keys, under its own. The tag picker's placeholder
 wrappers are described under [Tag recipes](#tag-recipes).
