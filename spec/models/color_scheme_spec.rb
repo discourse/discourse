@@ -99,6 +99,19 @@ RSpec.describe ColorScheme do
     end
   end
 
+  describe ".base_color_schemes" do
+    it "builds every built-in palette without querying the database" do
+      schemes = nil
+      queries = track_sql_queries { schemes = described_class.base_color_schemes }
+
+      expect(queries).to be_empty
+      expect(schemes.map(&:id)).to match_array(described_class::NAMES_TO_ID_MAP.values)
+
+      dark = schemes.find { |scheme| scheme.id == described_class::NAMES_TO_ID_MAP["Dark"] }
+      expect(dark.colors_hashes).to include({ name: "primary", hex: "dddddd" })
+    end
+  end
+
   describe "is_dark?" do
     it "works as expected" do
       scheme = ColorScheme.create_from_base(name: "Tester")

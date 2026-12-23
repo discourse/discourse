@@ -1,0 +1,30 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import DSelect from "discourse/ui-kit/select/d-select";
+import { i18n } from "discourse-i18n";
+import { SPACECRAFT } from "../../../../../lib/select-fixtures.js";
+
+export default class ClearableSelectExample extends Component {
+  @tracked value = 303;
+
+  @action
+  onChange(value) {
+    this.value = value;
+  }
+
+  <template>
+    <DSelect
+      @clearMode="button"
+      @identifier="sg-clearable"
+      @onChange={{this.onChange}}
+      @options={{SPACECRAFT}}
+      @texts={{hash
+        placeholder=(i18n
+          "styleguide.sections.select.placeholders.choose_spacecraft"
+        )
+      }}
+      @value={{this.value}}
+    />
+  </template>
+}

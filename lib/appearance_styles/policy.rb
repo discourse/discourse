@@ -259,7 +259,7 @@ module AppearanceStyles
     end
 
     def scope_selector(selector, state = nil, page = nil)
-      body = page ? BODY_SCOPE.sub("body", "body#{PAGES.fetch(page)}") : BODY_SCOPE
+      body = page ? BODY_SCOPE.sub("body") { "body#{PAGES.fetch(page)}" } : BODY_SCOPE
       pseudo = state && STATES.fetch(state)
       selector
         .split(",")

@@ -1612,7 +1612,7 @@ module Email
             # try to inline images
             if attachment.content_type&.start_with?("image/")
               if raw[attachment.url]
-                raw.sub!(attachment.url, upload.url)
+                raw.sub!(attachment.url) { upload.url }
 
                 InlineUploads.match_img(
                   raw,
@@ -1620,10 +1620,10 @@ module Email
                     upload.url => upload,
                   },
                 ) do |match, src, replacement, _|
-                  raw = raw.sub(match, replacement) if src == upload.url
+                  raw = raw.sub(match) { replacement } if src == upload.url
                 end
               elsif raw[/\[image:[^\]]*\]/i]
-                raw.sub!(/\[image:[^\]]*\]/i, UploadMarkdown.new(upload).to_markdown)
+                raw.sub!(/\[image:[^\]]*\]/i) { UploadMarkdown.new(upload).to_markdown }
               elsif !is_duplicate[upload.id, upload_sha, attachment]
                 added_attachments << upload
               end

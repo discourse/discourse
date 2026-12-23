@@ -293,8 +293,9 @@ module CookedProcessorMixin
   end
 
   def add_blocked_hotlinked_image_placeholder!(el)
+    src = el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR]
     el.name = "a"
-    el.set_attribute("href", el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR])
+    el.set_attribute("href", src) if PrettyText.safe_media_url?(src.to_s)
     el.set_attribute("class", "blocked-hotlinked-placeholder")
     el.set_attribute("title", I18n.t("post.image_placeholder.blocked_hotlinked_title"))
     el << "<svg class=\"fa d-icon d-icon-link svg-icon\" aria-hidden=\"true\"><use href=\"#link\"></use></svg>"
@@ -306,7 +307,7 @@ module CookedProcessorMixin
   def add_blocked_hotlinked_media_placeholder!(el, src)
     placeholder = Nokogiri::XML::Node.new("a", el.document)
     placeholder.name = "a"
-    placeholder.set_attribute("href", src)
+    placeholder.set_attribute("href", src) if PrettyText.safe_media_url?(src.to_s)
     placeholder.set_attribute("class", "blocked-hotlinked-placeholder")
     placeholder.set_attribute("title", I18n.t("post.media_placeholder.blocked_hotlinked_title"))
     placeholder << "<svg class=\"fa d-icon d-icon-link svg-icon\" aria-hidden=\"true\"><use href=\"#link\"></use></svg>"

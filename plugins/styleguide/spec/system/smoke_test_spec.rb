@@ -121,6 +121,7 @@ RSpec.describe "Styleguide Smoke Test" do
         title: "Roving focus",
         body: ".roving-demo__toolbar[role='toolbar'] button",
       },
+      { href: "/molecules/select", title: "Select", body: ".select-examples__control .d-select" },
       {
         href: "/molecules/signup-cta",
         title: "Signup CTA",
@@ -256,6 +257,68 @@ RSpec.describe "Styleguide Smoke Test" do
   before do
     SiteSetting.styleguide_enabled = true
     sign_in(admin)
+  end
+
+  # One tour of the select page. It confirms each group renders with working selects, and sets
+  # the screenshot markers; behaviour is covered by the QUnit suites.
+  it "tours the select examples" do
+    visit "/styleguide/molecules/select?group=start"
+    expect(styleguide).to have_heading("Select")
+    screenshot_marker(label: "styleguide-select")
+    status = PageObjects::Components::UiKit::DSelect.by_identifier("sg-default")
+    status.select("draft")
+    expect(status).to have_label("Draft")
+    screenshot_marker(label: "styleguide-select-open", only: :desktop)
+    input = status.search_field
+    selected_length = -> { page.evaluate_script(<<~JS, input) }
+      arguments[0].selectionEnd - arguments[0].selectionStart
+    JS
+
+    find(".styleguide-contents .d-page-header__title").click # blur to a resting, filled field
+    input.click
+    expect(status).to be_open
+    expect(selected_length.call).to eq("Draft".length)
+
+    visit "/styleguide/molecules/select?group=data"
+    large_list = PageObjects::Components::UiKit::DSelect.by_identifier("sg-large-list")
+    large_list.open
+    expect(large_list).to have_option("1")
+    screenshot_marker(label: "styleguide-select-large-window", only: :desktop)
+    large_list.close
+    error = PageObjects::Components::UiKit::DSelect.by_identifier("sg-error")
+    error.open_trigger
+    using_wait_time(5) { expect(error).to have_message(:error) }
+    screenshot_marker(label: "styleguide-select-error", only: :desktop)
+
+    visit "/styleguide/molecules/select?group=content"
+    screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
+    grouped = PageObjects::Components::UiKit::DSelect.by_identifier("sg-grouped")
+    grouped.open
+    expect(grouped).to have_option("mont-blanc")
+    expect(grouped.group_headers.size).to be >= 2
+    screenshot_marker(label: "styleguide-select-grouped", only: :desktop)
+    grouped.close
+
+    visit "/styleguide/molecules/select?group=selection"
+    maximum = PageObjects::Components::UiKit::DSelect.by_identifier("sg-maximum")
+    maximum.open
+    expect(maximum).to have_disabled_option("2")
+    screenshot_marker(label: "styleguide-select-maximum", only: :desktop)
+    maximum.close
+
+    visit "/styleguide/molecules/select?group=appearance"
+    icon_only = PageObjects::Components::UiKit::DSelect.by_identifier("sg-icon-only")
+    icon_only.open_trigger
+    screenshot_marker(label: "styleguide-select-icon-only", only: :desktop)
+    icon_only.select("right")
+    expect(page).to have_css(".select-examples__aligned[data-alignment='right']")
+
+    visit "/styleguide/molecules/select?group=showcases"
+    screenshot_marker(label: "styleguide-select-pickers", only: :desktop)
+    colors = PageObjects::Components::UiKit::DSelect.by_identifier("sg-frame-colors")
+    colors.open_trigger
+    expect(colors).to have_listbox
+    screenshot_marker(label: "styleguide-select-colors", only: :desktop)
   end
 
   # this test will check if the index page is rendering correctly and also ensures that all component pages are
