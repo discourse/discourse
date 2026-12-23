@@ -280,6 +280,24 @@ RSpec.describe PostAnalyzer do
     end
   end
 
+  describe ".embedded_media_keys" do
+    it "shares one key between media in the same container" do
+      fragment = Nokogiri::HTML5.fragment(<<~HTML)
+        <picture><img src="/a.png" alt="a"><img src="/b.png"></picture>
+        <a class="onebox" href="https://example.com"><img src="/c.png"><img src="/d.png"></a>
+        <img src="/e.png" width="10">
+      HTML
+
+      keys = described_class.embedded_media_keys(fragment)
+
+      picture = '<picture><img src="/a.png"><img src="/b.png"></picture>'
+      onebox =
+        '<a class="onebox" href="https://example.com"><img src="/c.png"><img src="/d.png"></a>'
+      expect(keys).to eq([picture, picture, onebox, onebox, '<img src="/e.png">'])
+      expect(keys.uniq(&:object_id).size).to eq(3)
+    end
+  end
+
   describe "link_count" do
     let(:raw_post_one_link_md) { "[sherlock](http://www.bbc.co.uk/programmes/b018ttws)" }
     let(:raw_post_two_links_html) do
