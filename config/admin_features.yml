@@ -6,8 +6,9 @@
 # Edit it directly; AdminFeatures.core loads it.
 #
 # Tabs take the keys plugins' tabs take, plus `covers`/`details` (routes it
-# highlights), `requires_setting` (only while that setting is on) and
-# `requires_user` (only for a current user with that flag). A tab
+# highlights; with `details_for`, only for models with that flag, as a
+# component's page is a theme's), `requires_setting` (only while that setting
+# is on) and `requires_user` (only for a current user with that flag). A tab
 # shows the settings placed on it with `admin_tab` in site_settings.yml.
 # `toggle_setting` names the setting that switches a feature or tab on.
 # `link_card` shows a card with a button to a page outside the admin (`href`,
@@ -105,6 +106,9 @@ features:
     - adminCustomizeThemes
   - id: components
     route: adminConfig.customize.components
+    details:
+    - adminCustomizeThemes
+    details_for: component
   - id: theme-site-settings
     route: adminConfig.customize.themeSiteSettings
 - section: appearance

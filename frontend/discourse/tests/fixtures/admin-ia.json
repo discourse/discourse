@@ -204,7 +204,11 @@
         },
         {
           "id": "components",
-          "route": "adminConfig.customize.components"
+          "route": "adminConfig.customize.components",
+          "details": [
+            "adminCustomizeThemes"
+          ],
+          "detailsFor": "component"
         },
         {
           "id": "theme-site-settings",

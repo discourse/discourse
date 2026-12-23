@@ -1,4 +1,4 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, focus, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
@@ -204,6 +204,16 @@ acceptance("Admin - features, new navigation on", function (needs) {
       "/admin/features/appearance/branding/fonts"
     );
     assert.true(document.title.startsWith("Fonts - Branding - "));
+  });
+
+  test("a tab chosen by keyboard keeps the focus", async function (assert) {
+    await visit("/admin/features/appearance/branding/logo");
+
+    const fonts = ".admin-feature-item__tab[data-tab-id='fonts'] a";
+    await focus(fonts);
+    await click(fonts);
+
+    assert.dom(fonts).isFocused();
   });
 
   test("a page under a tab is titled by the tab, unless it has its own title", async function (assert) {

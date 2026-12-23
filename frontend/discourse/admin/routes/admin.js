@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { schedule } from "@ember/runloop";
+import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminSearchModal from "discourse/admin/components/modal/admin-search";
 import { currentFeatureTrail } from "discourse/admin/lib/admin-ia-feature-trail";
@@ -17,6 +17,8 @@ import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 
+const TAB_LINK = ".admin-feature-item__tab a";
+
 export default class AdminRoute extends DiscourseRoute {
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
@@ -30,6 +32,29 @@ export default class AdminRoute extends DiscourseRoute {
   @tracked initialSidebarState;
 
   #watchingRoutes = false;
+  #tabChosenByKeyboard = false;
+
+  #noteTabFocus = () => {
+    this.#tabChosenByKeyboard = !!document.activeElement?.matches(
+      `${TAB_LINK}:focus-visible`
+    );
+  };
+
+  // Links lose focus once their page opens, and a plugin's page brings its own
+  // copy of the tabs. Someone choosing tabs by keyboard stays on the tabs
+  // instead of starting over at the top of the page.
+  #keepTabFocus = (transition) => {
+    if (!this.#tabChosenByKeyboard || transition.isAborted) {
+      return;
+    }
+    next(() => {
+      if (document.activeElement === document.body) {
+        document
+          .querySelector(".admin-feature-item__tab.active a")
+          ?.focus({ preventScroll: true });
+      }
+    });
+  };
 
   // An old admin URL whose page now lives on a feature tab opens the tab, for
   // admins: moderators may not be served every old page the map lists.
@@ -90,7 +115,9 @@ export default class AdminRoute extends DiscourseRoute {
     if (this.#newNavigation) {
       this.adminFeaturesFavorites.load();
       this.#watchingRoutes = true;
+      this.router.on("routeWillChange", this.#noteTabFocus);
       this.router.on("routeWillChange", this.#followRedirect);
+      this.router.on("routeDidChange", this.#keepTabFocus);
       this.router.on("routeDidChange", this.#recordVisit);
     }
 
@@ -114,7 +141,9 @@ export default class AdminRoute extends DiscourseRoute {
   deactivate(transition) {
     if (this.#watchingRoutes) {
       this.#watchingRoutes = false;
+      this.router.off("routeWillChange", this.#noteTabFocus);
       this.router.off("routeWillChange", this.#followRedirect);
+      this.router.off("routeDidChange", this.#keepTabFocus);
       this.router.off("routeDidChange", this.#recordVisit);
     }
 

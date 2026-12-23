@@ -31,7 +31,10 @@ export default class AdminFeatureToggles extends Service {
         );
         return this.#loadNeedsSetup();
       })
-      .catch(popupAjaxError);
+      .catch((error) => {
+        this.#loading = null;
+        popupAjaxError(error);
+      });
     return this.#loading;
   }
 
