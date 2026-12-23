@@ -1,6 +1,8 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -10,6 +12,9 @@ acceptance("Admin - Color palettes", function (needs) {
   let deleted;
 
   needs.user({ admin: true });
+  needs.site({
+    user_themes: [{ theme_id: 1, name: "Foundation", default: true }],
+  });
   needs.hooks.beforeEach(() => {
     deleted = false;
     defaultTheme = { id: 1, name: "Foundation", color_scheme_id: 8 };
@@ -79,5 +84,27 @@ acceptance("Admin - Color palettes", function (needs) {
     await visit("/admin/config/colors/99");
 
     assert.strictEqual(currentURL(), "/admin/config/colors");
+  });
+
+  // parity: color-palettes.show.save.refused
+  test("a refused name says why and keeps editing", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+    pretender.get("/admin/config/colors/7", () =>
+      response({ id: 7, name: "Ocean", colors: [], is_base: false })
+    );
+    pretender.put("/admin/color_schemes/7.json", () =>
+      response(422, { errors: ["Name is taken"] })
+    );
+    await visit("/admin/config/colors/7");
+    await click(".admin-config-color-palettes__edit-name");
+    await formKit().field("name").fillIn("Forest");
+    await click(".admin-config-color-palettes__save-name");
+
+    assert.true(
+      errorToast.lastCall.args[0].data.message.includes("Name is taken")
+    );
+    assert.form().field("name").hasValue("Forest");
   });
 });

@@ -194,6 +194,18 @@ acceptance("Admin | Form templates | pages", function (needs) {
     assert.strictEqual(currentURL(), EDIT);
   });
 
+  // parity: form-templates.preview.refused
+  test("a template that can't be previewed says why", async function (assert) {
+    pretender.get(`${LIST}/preview.json`, () =>
+      response(422, { errors: ["Ids are missing"] })
+    );
+    await visit(EDIT);
+    await click(".form-templates__preview-button");
+
+    assert.dom(".dialog-body").includesText("Ids are missing");
+    assert.dom(".form-template-form-preview-modal").doesNotExist();
+  });
+
   // parity: form-templates.translations.delete
   test("deletes a translation after a confirmation", async function (assert) {
     await visit(TRANSLATIONS);
