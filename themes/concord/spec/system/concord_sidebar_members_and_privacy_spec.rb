@@ -220,6 +220,65 @@ RSpec.describe "Concord sidebar" do
       expect(page).to have_css(".concord-user-panel .concord-user-panel__signup")
     end
 
+    it "renders sidebar-footer-actions connectors in the user panel" do
+      component = Fabricate(:theme, component: true)
+      Fabricate(
+        :theme_field,
+        theme: component,
+        type_id: ThemeField.types[:js],
+        target_id: Theme.targets[:extra_js],
+        name: "discourse/api-initializers/test-sidebar-footer-action.gjs",
+        value: <<~GJS,
+          import { apiInitializer } from "discourse/lib/api";
+
+          export default apiInitializer((api) => {
+            api.renderInOutlet(
+              "sidebar-footer-actions",
+              <template>
+                <button
+                  class="btn-flat sidebar-footer-actions-button test-sidebar-footer-action"
+                  type="button"
+                >
+                  Custom action
+                </button>
+              </template>
+            );
+          });
+        GJS
+      )
+      theme.add_relative_theme!(:child, component)
+
+      visit("/latest")
+
+      panel = find(".concord-user-panel")
+      expect(panel).to have_css(".sidebar-footer-actions .test-sidebar-footer-action")
+      expect(page).to have_css(".test-sidebar-footer-action", count: 1, visible: :all)
+      expect(page).to have_no_css(".sidebar-footer-wrapper", visible: :all)
+      row_bottom, actions_top = page.evaluate_script(<<~JS)
+        [
+          document.querySelector(".concord-user-panel__row").getBoundingClientRect().bottom,
+          document.querySelector(".concord-user-panel .sidebar-footer-actions").getBoundingClientRect().top,
+        ]
+      JS
+      expect(actions_top).to be >= row_bottom
+
+      Capybara.reset_sessions!
+      visit("/latest")
+
+      panel = find(".concord-user-panel")
+      expect(panel).to have_css(".concord-user-panel__login")
+      expect(panel).to have_css(".sidebar-footer-actions .test-sidebar-footer-action")
+      expect(page).to have_css(".test-sidebar-footer-action", count: 1, visible: :all)
+      expect(page).to have_no_css(".sidebar-footer-wrapper", visible: :all)
+      row_bottom, actions_top = page.evaluate_script(<<~JS)
+        [
+          document.querySelector(".concord-user-panel__row").getBoundingClientRect().bottom,
+          document.querySelector(".concord-user-panel .sidebar-footer-actions").getBoundingClientRect().top,
+        ]
+      JS
+      expect(actions_top).to be >= row_bottom
+    end
+
     it "has no member list when signed out" do
       Capybara.reset_sessions!
       visit("/c/#{category.slug}/#{category.id}")

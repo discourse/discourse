@@ -1,3 +1,24 @@
+@use "lib/viewport";
+
+.db-skeleton__support {
+  .db-skeleton__section-wrapper {
+    min-block-size: 28rem;
+    justify-content: space-between;
+
+    @container dashboard-section (width < 52rem) {
+      min-block-size: 38.5rem;
+    }
+
+    @container dashboard-section (width < 34rem) {
+      min-block-size: 43rem;
+    }
+
+    @include viewport.until(sm) {
+      min-block-size: 60.5rem;
+    }
+  }
+}
+
 // Styles for the Support section of the redesigned admin dashboard. Layout
 // primitives (.db-section__*, .db-delta, .db-pill, .db-whos-posting__*) are
 // owned by core; only Support-specific rules live here.
@@ -116,6 +137,11 @@ $db-bar-height: var(--space-2);
   gap: var(--space-3);
   container-type: inline-size;
   container-name: db-support-response;
+
+  .db-section__row-block-header {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
 
   &__bars {
     display: grid;
