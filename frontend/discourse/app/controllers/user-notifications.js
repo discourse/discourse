@@ -7,6 +7,7 @@ import { trustHTML } from "@ember/template";
 import curryComponent from "ember-curry-component";
 import DismissNotificationConfirmationModal from "discourse/components/modal/dismiss-notification-confirmation";
 import { ajax } from "discourse/lib/ajax";
+import { cappedCountText } from "discourse/lib/capped-count";
 import getURL from "discourse/lib/get-url";
 import { iconHTML } from "discourse/lib/icon-library";
 import UserMenuNotificationItem from "discourse/lib/user-menu/notification-item";
@@ -93,11 +94,9 @@ export default class UserNotificationsController extends Controller {
     if (this.currentUser.unread_high_priority_notifications > 0) {
       this.modal.show(DismissNotificationConfirmationModal, {
         model: {
-          confirmationMessage: i18n(
+          confirmationMessage: cappedCountText(
             "notifications.dismiss_confirmation.body.default",
-            {
-              count: this.currentUser.unread_high_priority_notifications,
-            }
+            this.currentUser.unread_high_priority_notifications
           ),
           dismissNotifications: () => this.markRead(),
         },
