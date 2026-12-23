@@ -2922,7 +2922,7 @@ RSpec.describe PostsController do
         expect(cooked.at_css("style")).to be_nil
       end
 
-      it "does not persist the class or ID of an allowed iframe from oEmbed" do
+      it "does not persist the class, ID or style of an allowed iframe from oEmbed" do
         Jobs.run_immediately!
         url = "https://attacker.example.com/onebox"
         iframe_source = "https://www.youtube.com/embed/dQw4w9WgXcQ"
@@ -2939,7 +2939,7 @@ RSpec.describe PostsController do
             title: "Attacker onebox",
             type: "rich",
             html:
-              "<iframe src=\"#{iframe_source}\" class=\"dialog-container\" id=\"reply-control\"></iframe>",
+              "<iframe src=\"#{iframe_source}\" class=\"dialog-container\" id=\"reply-control\" style=\"position: fixed\"></iframe>",
           }.to_json,
         )
 
@@ -2951,6 +2951,7 @@ RSpec.describe PostsController do
         expect(iframe["src"]).to eq(iframe_source)
         expect(iframe["class"]).to be_nil
         expect(iframe["id"]).to be_nil
+        expect(iframe["style"]).to be_nil
       end
 
       it "does not persist a backslash-bypassed wildcard iframe origin from oEmbed" do
