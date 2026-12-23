@@ -21,8 +21,7 @@ module TestSetup
 
     previous_default_theme_id = SiteSetting.default_theme_id
     previous_hostname = SiteSetting.force_hostname
-    SiteSetting.provider.clear
-    SiteSetting.refresh!
+    SiteSetting.provider.reset!
 
     if type == :system
       SiteSetting.force_hostname = Capybara.server_host
@@ -34,22 +33,6 @@ module TestSetup
     elsif type == :system || SiteSetting.force_hostname != previous_hostname
       Theme.clear_cache!
     end
-
-    # Set some standard overrides for tests. Some for performance, some to make the tests easier,
-    # and some because their default was changed, and we didn't want to refactor all the relevant specs.
-    {
-      s3_upload_bucket: "bucket",
-      min_post_length: 5,
-      min_first_post_length: 5,
-      min_personal_message_post_length: 10,
-      download_remote_images_to_local: false,
-      unique_posts_mins: 0,
-      max_consecutive_replies: 0,
-      allow_uncategorized_topics: true,
-    }.each { |k, v| SiteSetting.set(k, v) }
-
-    # very expensive IO operations
-    SiteSetting.automatically_download_gravatars = false
 
     Discourse.clear_readonly!
     Sidekiq::Worker.clear_all
