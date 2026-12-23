@@ -20,7 +20,6 @@ module DiscourseWorkflows
           "discourse_workflows_executions",
           SiteSetting.discourse_workflows_max_executions_per_minute,
           1.minute,
-          global: true,
         )
       end
 
