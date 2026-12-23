@@ -97,7 +97,7 @@ module Onebox
             end
           end
 
-          if to - from > MAX_LINES && !one_liner #if exceed the MAX_LINES limit correct unless range was produced by one_liner which it expand setting will allow exceeding the line limit
+          if to - from > MAX_LINES #if exceed the MAX_LINES limit correct
             truncated = true
             to = from + MAX_LINES - 1
           end
@@ -208,23 +208,17 @@ module Onebox
               @truncated = cr[:truncated]
               range_provided = cr[:range_provided]
               @cr_results = cr
-              selected_lines = Onebox::Helpers.slice_lines(contents, from:, to:)
-
-              if range_provided #if a range provided (single line or more)
-                if SHOW_LINE_NUMBER
-                  lines_result = line_number_helper(selected_lines, from, selected_one_liner) #print code with prefix line numbers in case range provided
-                  contents = lines_result[:output]
-                  @selected_lines_array = lines_result[:array]
-                else
-                  contents = selected_lines.join
-                end
-              else
-                contents = selected_lines.join
-              end
+              contents = Onebox::Helpers.slice_lines(contents, from:, to:).join
 
               if contents.length > MAX_CHARS #truncate content chars to limits
-                contents = contents[0..MAX_CHARS]
+                contents = contents[0, MAX_CHARS]
                 @truncated = true
+              end
+
+              if range_provided && SHOW_LINE_NUMBER #if a range provided (single line or more)
+                lines_result = line_number_helper(contents.lines, from, selected_one_liner) #print code with prefix line numbers in case range provided
+                contents = lines_result[:output]
+                @selected_lines_array = lines_result[:array]
               end
 
               @raw = contents
