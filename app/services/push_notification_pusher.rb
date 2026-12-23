@@ -65,23 +65,7 @@ class PushNotificationPusher
     uri = URI.parse(subscription.parsed_data["endpoint"].to_s)
     return false if !uri.is_a?(URI::HTTPS) || uri.port != URI::HTTPS.default_port
 
-<<<<<<< refs/backport/target
-    host = uri.host&.downcase
-    return false if host.blank?
-
-=======
-<<<<<<< refs/backport/target
->>>>>>> refs/backport/source
-    SiteSetting
-      .push_notification_trusted_hosts
-      .split("|")
-      .any? { |trusted_host| host == trusted_host || host.end_with?(".#{trusted_host}") }
-<<<<<<< refs/backport/target
-=======
-  rescue JSON::ParserError
-=======
-    HostnameNormalizer.any_within?(uri.host, SiteSetting.push_notification_trusted_hosts_map)
->>>>>>> refs/backport/source
+    HostnameNormalizer.any_within?(uri.host, SiteSetting.push_notification_trusted_hosts.split("|"))
   rescue JSON::ParserError, URI::InvalidURIError
     false
   end
