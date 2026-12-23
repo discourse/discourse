@@ -1,5 +1,6 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const PALETTE = {
@@ -115,6 +116,15 @@ acceptance("Admin - Color palettes feature, list in the tab", function (needs) {
     assert.dom(".admin-feature-tab .color-palette").exists({ count: 1 });
     assert.dom(".admin-feature-tab .create-new-palette").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
+
+  test("a palette that doesn't exist opens the tab, also as the first page", async function (assert) {
+    pretender.get("/admin/config/colors/99", () => response(404, {}));
+
+    await visit("/admin/config/colors/99");
+
+    assert.strictEqual(currentURL(), TAB_URL);
+    assert.dom(".color-palette").exists({ count: 1 });
   });
 
   test("a palette opens under the tab, and back is the tab", async function (assert) {

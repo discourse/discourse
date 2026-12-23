@@ -1,6 +1,15 @@
 import { currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { withPluginApi } from "discourse/lib/plugin-api";
+import {
+  addAdminFeature,
+  adminFeatureUrl,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+
+const PluginActions = <template>
+  <@actions.Primary class="test-plugin-action" @translatedLabel="Export" />
+</template>;
 
 acceptance("Admin - Plugins feature, new navigation on", function (needs) {
   needs.user({ admin: true });
@@ -28,6 +37,9 @@ acceptance("Admin - Plugins feature, new navigation on", function (needs) {
         adminTabSettings: {},
       })
     );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({ site_settings: [] })
+    );
   });
 
   test("the Plugins tab lists the installed plugins", async function (assert) {
@@ -51,5 +63,21 @@ acceptance("Admin - Plugins feature, new navigation on", function (needs) {
       "/admin/features/advanced/plugins/settings"
     );
     assert.dom(".admin-plugins-list").exists();
+  });
+
+  test("a plugin's header actions are on its feature's tabs", async function (assert) {
+    withPluginApi((api) =>
+      api.registerPluginHeaderActionComponent("test-plugin", PluginActions)
+    );
+    addAdminFeature({
+      section: "community",
+      item: { id: "polls", name: "Polls", icon: "gear" },
+      tabs: [{ id: "settings", name: "Settings", settings: ["title"] }],
+    });
+
+    await visit(adminFeatureUrl("polls", "settings"));
+
+    assert.dom(".admin-feature-tab[data-tab-id='settings']").exists();
+    assert.dom(".test-plugin-action").exists({ count: 1 });
   });
 });

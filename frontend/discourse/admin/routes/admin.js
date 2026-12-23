@@ -32,6 +32,7 @@ export default class AdminRoute extends DiscourseRoute {
   @tracked initialSidebarState;
 
   #searchKeysBound = false;
+  #followingRedirects = false;
   #watchingRoutes = false;
   #tabChosenByKeyboard = false;
 
@@ -108,7 +109,15 @@ export default class AdminRoute extends DiscourseRoute {
       return Promise.all([
         loadAdminFeatureData(),
         loadAdminNewNavigation(),
-      ]).then(() => this.#followRedirect(transition));
+      ]).then(() => {
+        // From here on, as a page that doesn't exist sends its visitor on
+        // before the admin has activated.
+        if (!this.#followingRedirects) {
+          this.#followingRedirects = true;
+          this.router.on("routeWillChange", this.#followRedirect);
+        }
+        this.#followRedirect(transition);
+      });
     }
   }
 
@@ -117,7 +126,6 @@ export default class AdminRoute extends DiscourseRoute {
       this.adminFeaturesFavorites.load();
       this.#watchingRoutes = true;
       this.router.on("routeWillChange", this.#noteTabFocus);
-      this.router.on("routeWillChange", this.#followRedirect);
       this.router.on("routeDidChange", this.#keepTabFocus);
       this.router.on("routeDidChange", this.#recordVisit);
       this.#bindSearchKeys();
@@ -144,9 +152,13 @@ export default class AdminRoute extends DiscourseRoute {
     if (this.#watchingRoutes) {
       this.#watchingRoutes = false;
       this.router.off("routeWillChange", this.#noteTabFocus);
-      this.router.off("routeWillChange", this.#followRedirect);
       this.router.off("routeDidChange", this.#keepTabFocus);
       this.router.off("routeDidChange", this.#recordVisit);
+    }
+
+    if (this.#followingRedirects) {
+      this.#followingRedirects = false;
+      this.router.off("routeWillChange", this.#followRedirect);
     }
 
     this.controllerFor("application").set("showTop", true);
