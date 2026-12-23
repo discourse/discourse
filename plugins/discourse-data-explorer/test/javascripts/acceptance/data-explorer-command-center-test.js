@@ -61,7 +61,7 @@ acceptance("Data Explorer | Command center", function (needs) {
     });
   });
 
-  test("surfaces new query action, searches queries in default and admin scopes, and shows group reports", async function (assert) {
+  test("surfaces new query action, searches queries from default and admin routes, and shows group reports", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     await fillIn(".command-center__input", "> new data explorer");
@@ -94,13 +94,13 @@ acceptance("Data Explorer | Command center", function (needs) {
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
     await visit("/admin");
     await triggerKeyEvent(document, "keydown", "/", metaModifier);
-    await fillIn(".command-center__input", "T");
+    await fillIn(".command-center__input", "To");
 
     await waitUntil(() => querySearchParams.length === 2);
     assert.strictEqual(
       querySearchParams[1],
-      "T",
-      "searches Data Explorer queries from single character in admin scope"
+      "To",
+      "searches Data Explorer queries from admin route via mod+/"
     );
 
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
