@@ -1620,6 +1620,34 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
 
         expect(response).not_to have_http_status(:ok)
       end
+
+      it "ignores a user_id supplied through the update_agents scope" do
+        bot = ai_agent.create_user!
+        api_key = Fabricate(:api_key, user: admin, created_by: admin)
+        ApiKeyScope.create!(
+          resource: "ai",
+          action: "update_agents",
+          api_key_id: api_key.id,
+          allowed_parameters: {
+            "id" => [ai_agent.id.to_s],
+          },
+        )
+
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                user_id: admin_2.id,
+              },
+            },
+            headers: {
+              "Api-Key" => api_key.key,
+              "Api-Username" => admin.username,
+            },
+            as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(ai_agent.reload.user_id).to eq(bot.id)
+      end
     end
 
     it "logs spam model changes made through the configured agent" do
