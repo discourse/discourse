@@ -7,7 +7,6 @@ class SiteSerializer < ApplicationSerializer
     :default_archetype,
     :notification_types,
     :post_types,
-    :user_tips,
     :trust_levels,
     :groups,
     :filters,
@@ -214,14 +213,6 @@ class SiteSerializer < ApplicationSerializer
 
   def post_types
     Post.types
-  end
-
-  def user_tips
-    User.user_tips
-  end
-
-  def include_user_tips?
-    SiteSetting.enable_user_tips
   end
 
   def filters

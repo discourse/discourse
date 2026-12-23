@@ -97,7 +97,7 @@ RSpec.describe Jobs::CheckUpcomingChanges do
               impact_type: "other",
               impact_role: "developers",
             },
-            enable_user_tips: {
+            enable_user_status: {
               impact: "feature,all_members",
               status: :alpha,
               impact_type: "feature",
@@ -118,7 +118,7 @@ RSpec.describe Jobs::CheckUpcomingChanges do
       context "when changes are newly added" do
         before do
           UpcomingChangeEvent.where(
-            upcoming_change_name: %i[enable_upload_debug_mode enable_user_tips],
+            upcoming_change_name: %i[enable_upload_debug_mode enable_user_status],
           ).delete_all
         end
 
@@ -128,7 +128,7 @@ RSpec.describe Jobs::CheckUpcomingChanges do
             expect(logger.infos.join("\n")).to include(
               "Added upcoming change 'enable_upload_debug_mode'",
             )
-            expect(logger.infos.join("\n")).to include("Added upcoming change 'enable_user_tips'")
+            expect(logger.infos.join("\n")).to include("Added upcoming change 'enable_user_status'")
           end
         end
       end
@@ -221,7 +221,7 @@ RSpec.describe Jobs::CheckUpcomingChanges do
               impact_type: "other",
               impact_role: "developers",
             },
-            enable_user_tips: {
+            enable_user_status: {
               impact: "feature,all_members",
               status: :beta,
               impact_type: "feature",

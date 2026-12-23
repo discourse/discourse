@@ -162,7 +162,6 @@ export interface UserOption {
   oldest_search_log_date?: string | null;
   push_notification_level?: string;
   redirected_to_top?: { reason: string | null; period: string | number } | null;
-  seen_popups?: number[] | null;
   send_shortcut?: string;
   should_be_redirected_to_top?: boolean;
   show_original_content?: boolean;
@@ -653,7 +652,6 @@ let userOptionFields = [
   "notification_level_when_replying",
   "notify_on_linked_posts",
   "push_notification_level",
-  "seen_popups",
   "send_shortcut",
   "automatically_translate",
   "show_original_content",

@@ -209,7 +209,6 @@ export interface SiteFields {
   default_archetype?: string;
   notification_types?: Record<string, number>;
   post_types?: Record<string, number>;
-  user_tips?: Record<string, number>;
   /** Built by `create` from the server's `trust_levels`, which it removes. */
   trustLevels?: TrustLevel[];
   groups: SiteGroup[];

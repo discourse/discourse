@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import BasicTopicList from "discourse/components/basic-topic-list";
-import UserTip from "discourse/components/user-tip";
 import { i18n } from "discourse-i18n";
 
 export default class SuggestedTopics extends Component {
@@ -23,14 +22,6 @@ export default class SuggestedTopics extends Component {
       id="suggested-topics"
       role="complementary"
     >
-      <UserTip
-        @contentText={{i18n "user_tips.suggested_topics.content"}}
-        @id="suggested_topics"
-        @placement="top-start"
-        @priority={{700}}
-        @titleText={{i18n "user_tips.suggested_topics.title"}}
-      />
-
       <h3 class="more-topics__list-title" id="suggested-topics-title">
         {{this.suggestedTitle}}
       </h3>

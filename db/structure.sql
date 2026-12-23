@@ -14078,7 +14078,6 @@ CREATE TABLE public.user_options (
     bookmark_auto_delete_preference integer DEFAULT 3 NOT NULL,
     ignore_channel_wide_mention boolean,
     chat_email_frequency integer DEFAULT 1 NOT NULL,
-    seen_popups integer[],
     policy_email_frequency integer DEFAULT 0 NOT NULL,
     chat_header_indicator_preference integer DEFAULT 0 NOT NULL,
     sidebar_link_to_filtered_list boolean DEFAULT false NOT NULL,
@@ -27637,6 +27636,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223222552'),
 ('20261222132154'),
 ('20261221082728'),
 ('20261221081900'),

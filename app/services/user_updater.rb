@@ -27,7 +27,6 @@ class UserUpdater
     :sidebar_category_ids,
     :sidebar_tag_names,
     :theme_ids,
-    :seen_popups,
     :understood_languages,
     :hidden_composer_toolbar_buttons,
     *CATEGORY_IDS.keys,
@@ -70,7 +69,6 @@ class UserUpdater
     title_count_mode
     timezone
     skip_new_user_tips
-    seen_popups
     default_calendar
     bookmark_auto_delete_preference
     sidebar_link_to_filtered_list
@@ -247,10 +245,6 @@ class UserUpdater
       end
     end
 
-    if attributes.key?(:skip_new_user_tips) && user.user_option.skip_new_user_tips
-      user.user_option.seen_popups = [-1]
-    end
-
     # automatically disable digests when mailing_list_mode is enabled
     user.user_option.email_digests = false if user.user_option.mailing_list_mode
 
@@ -412,7 +406,7 @@ class UserUpdater
     end
 
     ARRAY_LIST_ATTR.each do |attr|
-      next if (values = attributes[attr]).nil? || (attr == :seen_popups && values == "")
+      next if (values = attributes[attr]).nil?
 
       if !values.is_a?(Array) || values.size > MAX_LIST_SIZE
         raise Discourse::InvalidParameters.new(attr)

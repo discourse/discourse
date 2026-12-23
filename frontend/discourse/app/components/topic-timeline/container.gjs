@@ -10,7 +10,6 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import { actionDescriptionHtml } from "discourse/components/post-action-description";
 import TopicAdminMenu from "discourse/components/topic-admin-menu";
 import TopicContentLanguagePreferences from "discourse/components/topic-content-language-preferences";
-import UserTip from "discourse/components/user-tip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import topicFeaturedLink from "discourse/helpers/topic-featured-link";
 import { bind, debounce } from "discourse/lib/decorators";
@@ -610,16 +609,6 @@ export default class TopicTimelineScrollArea extends Component {
     {{/if}}
 
     {{#if this.displayTimeLineScrollArea}}
-      <UserTip
-        @contentText={{i18n "user_tips.topic_timeline.content"}}
-        @id="topic_timeline"
-        @placement="left"
-        @portalOutletSelector=".timeline-scrollarea-wrapper"
-        @priority={{900}}
-        @titleText={{i18n "user_tips.topic_timeline.title"}}
-        @triggerSelector=".timeline-scrollarea"
-      />
-
       <div class="timeline-scrollarea-wrapper">
         <div class="timeline-date-wrapper">
           <a
