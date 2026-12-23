@@ -2743,6 +2743,221 @@ module("Unit | Service | command-center", function (hooks) {
     }
   });
 
+  test("exposes minimize, discard, save-and-close, and toggle actions for open and minimized composer states", async function (assert) {
+    const shrinkSpy = sinon.spy();
+    const unshrinkSpy = sinon.spy();
+    const focusSpy = sinon.spy();
+    const cancelSpy = sinon.spy();
+    const saveAndCloseSpy = sinon.spy();
+    const toggleFullscreenSpy = sinon.spy();
+    const baseComposer = {
+      allowPreview: true,
+      showPreview: true,
+      shrink: shrinkSpy,
+      unshrink: unshrinkSpy,
+      focusComposer: focusSpy,
+      cancelComposer: cancelSpy,
+      saveAndCloseComposer: saveAndCloseSpy,
+      toggleFullscreen: toggleFullscreenSpy,
+      togglePreview: () => {},
+      createToolbarEvent: () => null,
+      popupMenuOptions: [],
+    };
+
+    const openContext = {
+      ...buildContext(this.owner),
+      composer: {
+        ...baseComposer,
+        model: {
+          composeState: "open",
+          viewOpenOrFullscreen: true,
+          viewFullscreen: false,
+          viewDraft: false,
+          anyDirty: true,
+          editingPost: false,
+        },
+      },
+    };
+    const openItems = getSyncItems({ query: "", context: openContext });
+    const openById = new Map(openItems.map((item) => [item.id, item]));
+    assert.strictEqual(
+      openById.get("composer:minimize")?.label,
+      "Minimize composer"
+    );
+    assert.strictEqual(
+      openById.get("composer:discard")?.label,
+      "Discard draft"
+    );
+    assert.strictEqual(
+      openById.get("composer:save-and-close")?.label,
+      "Save draft and close"
+    );
+    assert.strictEqual(
+      openById.get("composer:toggle-preview")?.label,
+      "Hide preview"
+    );
+    assert.strictEqual(
+      openById.get("composer:toggle-fullscreen")?.label,
+      "Enter fullscreen composer"
+    );
+
+    await executeItem(openById.get("composer:minimize"), openContext);
+    await executeItem(openById.get("composer:discard"), openContext);
+    await executeItem(openById.get("composer:save-and-close"), openContext);
+    assert.true(shrinkSpy.calledOnce, "calls shrink for minimize");
+    assert.true(cancelSpy.calledOnce, "calls cancelComposer for discard");
+    assert.true(
+      saveAndCloseSpy.calledOnce,
+      "calls saveAndCloseComposer for save and close"
+    );
+
+    const fullscreenEditContext = {
+      ...buildContext(this.owner),
+      composer: {
+        ...baseComposer,
+        showPreview: false,
+        model: {
+          composeState: "fullscreen",
+          viewOpenOrFullscreen: true,
+          viewFullscreen: true,
+          viewDraft: false,
+          anyDirty: true,
+          editingPost: true,
+        },
+      },
+    };
+    const fullscreenById = new Map(
+      getSyncItems({ query: "", context: fullscreenEditContext }).map(
+        (item) => [item.id, item]
+      )
+    );
+    assert.strictEqual(
+      fullscreenById.get("composer:toggle-fullscreen")?.label,
+      "Exit fullscreen composer"
+    );
+    assert.strictEqual(
+      fullscreenById.get("composer:toggle-preview")?.label,
+      "Show preview"
+    );
+    assert.strictEqual(
+      fullscreenById.get("composer:discard")?.label,
+      "Discard changes"
+    );
+
+    cancelSpy.resetHistory();
+    saveAndCloseSpy.resetHistory();
+    const minimizedContext = {
+      ...buildContext(this.owner),
+      composer: {
+        ...baseComposer,
+        model: {
+          composeState: "draft",
+          viewOpenOrFullscreen: false,
+          viewFullscreen: false,
+          viewDraft: true,
+          anyDirty: true,
+          editingPost: false,
+        },
+      },
+    };
+    const minimizedItems = getSyncItems({
+      query: "",
+      context: minimizedContext,
+    });
+    const minimizedById = new Map(
+      minimizedItems.map((item) => [item.id, item])
+    );
+    assert.false(minimizedById.has("composer:insert-link"));
+    assert.false(minimizedById.has("composer:minimize"));
+    assert.false(minimizedById.has("composer:toggle-preview"));
+    assert.strictEqual(
+      minimizedById.get("composer:resume-draft")?.group,
+      "composer"
+    );
+    assert.strictEqual(
+      minimizedById.get("composer:toggle-fullscreen")?.label,
+      "Enter fullscreen composer"
+    );
+    assert.true(minimizedById.has("composer:save-and-close"));
+    assert.true(minimizedById.has("composer:discard"));
+
+    await executeItem(
+      minimizedById.get("composer:resume-draft"),
+      minimizedContext
+    );
+    assert.true(unshrinkSpy.calledOnce, "calls unshrink when resuming draft");
+    assert.true(focusSpy.calledOnce, "focuses composer when resuming draft");
+
+    unshrinkSpy.resetHistory();
+    focusSpy.resetHistory();
+    await executeItem(
+      minimizedById.get("composer:toggle-fullscreen"),
+      minimizedContext
+    );
+    assert.true(
+      unshrinkSpy.calledBefore(toggleFullscreenSpy),
+      "unshrinks minimized composer before toggling fullscreen"
+    );
+    assert.true(
+      toggleFullscreenSpy.calledOnce,
+      "calls toggleFullscreen when opening minimized draft in fullscreen"
+    );
+    assert.true(
+      focusSpy.calledOnce,
+      "focuses composer when opening minimized draft in fullscreen"
+    );
+
+    await executeItem(
+      minimizedById.get("composer:save-and-close"),
+      minimizedContext
+    );
+    await executeItem(minimizedById.get("composer:discard"), minimizedContext);
+    assert.true(saveAndCloseSpy.calledOnce, "saves and closes minimized draft");
+    assert.true(cancelSpy.calledOnce, "discards minimized draft");
+
+    const cleanContext = {
+      ...buildContext(this.owner),
+      composer: {
+        ...baseComposer,
+        model: {
+          composeState: "open",
+          viewOpenOrFullscreen: true,
+          viewDraft: false,
+          anyDirty: false,
+        },
+      },
+    };
+    const cleanIds = getSyncItems({ query: "", context: cleanContext }).map(
+      (item) => item.id
+    );
+    assert.false(
+      cleanIds.includes("composer:save-and-close"),
+      "omits save-and-close when composer is clean"
+    );
+    assert.true(
+      cleanIds.includes("composer:discard"),
+      "keeps discard when composer is clean"
+    );
+
+    const savingContext = {
+      ...buildContext(this.owner),
+      composer: {
+        ...baseComposer,
+        model: {
+          composeState: "saving",
+          viewOpenOrFullscreen: false,
+          viewDraft: false,
+        },
+      },
+    };
+    assert.false(
+      getSyncItems({ query: "", context: savingContext }).some(
+        (item) => item.group === "composer"
+      ),
+      "omits composer actions while saving"
+    );
+  });
+
   test("keeps Recent heading distinct from plugin groupLabel and preserves core group labels", async function (assert) {
     sinon.stub(DiscourseURL, "routeTo");
 
@@ -3348,10 +3563,16 @@ module("Unit | Service | command-center", function (hooks) {
 
     const context = {
       ...buildContext(this.owner),
-      composer: { model: { viewOpenOrFullscreen: false } },
+      composer: {
+        model: {
+          viewOpenOrFullscreen: false,
+          viewDraft: true,
+          composeState: "draft",
+        },
+      },
     };
     for (const [query, expectedId] of [
-      ["resume", "action:resume-draft"],
+      ["resume", "composer:resume-draft"],
       ["status", "action:set-status"],
       ["disturb", "action:do-not-disturb"],
       ["presence", "action:toggle-presence"],

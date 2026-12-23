@@ -741,6 +741,136 @@ acceptance("Command Center - Enabled", function (needs) {
       );
   });
 
+  test("minimizes, resumes, toggles fullscreen, and discards composer from Command Center", async function (assert) {
+    await visit("/latest");
+    await click("#create-topic");
+    await fillIn(".d-editor-input", "Draft body");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:minimize"]')
+      .exists("shows Minimize composer when composer is open");
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:discard"]')
+      .exists("shows Discard draft when composer is open");
+
+    await click('[data-command-id="composer:minimize"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes modal after minimizing composer");
+    assert
+      .dom("#reply-control.draft")
+      .exists("minimizes composer to draft state");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    const minimizedGroups = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.strictEqual(
+      minimizedGroups[0],
+      "composer",
+      "places Composer group first when composer is minimized"
+    );
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:resume-draft"]')
+      .exists("shows Resume draft while minimized");
+    assert
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:toggle-fullscreen"]'
+      )
+      .exists("shows Enter fullscreen composer while minimized");
+    assert
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:save-and-close"]'
+      )
+      .exists("shows Save draft and close while minimized");
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:discard"]')
+      .exists("shows Discard draft while minimized");
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:insert-link"]')
+      .doesNotExist("hides Insert link while minimized");
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:minimize"]')
+      .doesNotExist("hides Minimize composer while minimized");
+
+    await click('[data-command-id="composer:toggle-fullscreen"]');
+    assert
+      .dom("#reply-control.fullscreen")
+      .exists("opens minimized composer directly in fullscreen");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    await fillIn(".command-center__input", "exit fullscreen");
+    assert
+      .dom('[data-command-id="composer:toggle-fullscreen"]')
+      .includesText(
+        "Exit fullscreen composer",
+        "shows Exit fullscreen composer label while fullscreen"
+      );
+    await click('[data-command-id="composer:toggle-fullscreen"]');
+    assert
+      .dom("#reply-control.open")
+      .exists("exits fullscreen back to open state");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    await click('[data-command-id="composer:minimize"]');
+    assert
+      .dom("#reply-control.draft")
+      .exists("minimizes composer again before resuming");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="composer:resume-draft"]');
+    assert
+      .dom("#reply-control.open")
+      .exists("resumes minimized composer back to open state");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    await click('[data-command-id="composer:discard"]');
+    assert
+      .dom(".discard-draft-modal")
+      .exists("opens discard confirmation modal from open composer");
+    await click(".discard-draft-modal__discard-btn");
+    assert
+      .dom("#reply-control.open")
+      .doesNotExist("closes open composer after confirming discard");
+    assert
+      .dom("#reply-control.draft")
+      .doesNotExist("does not leave minimized composer after discard");
+
+    await click("#create-topic");
+    await fillIn(".d-editor-input", "Minimized draft");
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    await click('[data-command-id="composer:minimize"]');
+    assert
+      .dom("#reply-control.draft")
+      .exists("minimizes second draft before discarding");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="composer:discard"]');
+    assert
+      .dom(".discard-draft-modal")
+      .exists("opens discard confirmation modal from minimized composer");
+    await click(".discard-draft-modal__discard-btn");
+    assert
+      .dom("#reply-control.draft")
+      .doesNotExist("discards minimized composer after confirmation");
+  });
+
   test("renders g* shortcut hints, prefix filtering, and topic submenus", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);

@@ -1297,20 +1297,6 @@ function buildGlobalActions(context) {
     });
   }
 
-  if (composer?.model && !composer.model.viewOpenOrFullscreen) {
-    items.push({
-      id: "action:resume-draft",
-      label: i18n("command_center.actions.resume_draft"),
-      icon: "pencil",
-      shortcut: "shift+c",
-      group: "actions",
-      modes: ["default", "commands"],
-      keywords: ["composer", "draft", "resume", "open"],
-      perform: () =>
-        composer.unshrink ? composer.unshrink() : composer.focusComposer?.(),
-    });
-  }
-
   items.push({
     id: "action:toggle-sidebar",
     label: i18n("command_center.actions.toggle_sidebar"),
@@ -1671,16 +1657,144 @@ function buildPopupMenuItem(option, { composer, resolveToolbarEvent }) {
 }
 
 function buildComposerActions(context) {
-  const { composer, currentUser, modal } = context;
-  if (!composer?.model?.viewOpenOrFullscreen) {
+  const { composer, currentUser, modal, site } = context;
+  const model = composer?.model;
+  if (!model) {
     return [];
+  }
+
+  const isOpen = Boolean(model.viewOpenOrFullscreen);
+  const isMinimized =
+    !isOpen && (Boolean(model.viewDraft) || model.composeState === "draft");
+
+  if (!isOpen && !isMinimized) {
+    return [];
+  }
+
+  const items = [];
+
+  const addDiscardItem = () => {
+    const isEditing = Boolean(model.editingPost);
+    items.push({
+      id: "composer:discard",
+      label: i18n(
+        isEditing
+          ? "command_center.actions.discard_edit"
+          : "command_center.actions.discard_draft"
+      ),
+      icon: "trash-can",
+      group: "composer",
+      modes: ["default", "commands"],
+      keywords: [
+        "composer",
+        "discard",
+        "cancel",
+        "abandon",
+        "delete",
+        "close",
+        "draft",
+        ...(isEditing ? ["edit", "changes"] : []),
+      ],
+      perform: () =>
+        composer.cancelComposer
+          ? composer.cancelComposer()
+          : composer.cancel?.(),
+    });
+  };
+
+  const addSaveAndCloseItem = () => {
+    if (
+      model.anyDirty &&
+      (typeof composer.saveAndCloseComposer === "function" ||
+        typeof composer.saveAndClose === "function")
+    ) {
+      items.push({
+        id: "composer:save-and-close",
+        label: i18n("command_center.actions.save_and_close_composer"),
+        icon: "xmark",
+        group: "composer",
+        modes: ["default", "commands"],
+        keywords: ["composer", "save", "close", "draft", "later"],
+        perform: () =>
+          composer.saveAndCloseComposer
+            ? composer.saveAndCloseComposer()
+            : composer.saveAndClose?.(),
+      });
+    }
+  };
+
+  const addFullscreenItem = () => {
+    if (site?.mobileView || composer.disableTextarea) {
+      return;
+    }
+
+    const isFullscreen = isOpen && Boolean(model.viewFullscreen);
+    items.push({
+      id: "composer:toggle-fullscreen",
+      label: i18n(
+        isFullscreen
+          ? "command_center.actions.exit_fullscreen"
+          : "command_center.actions.enter_fullscreen"
+      ),
+      icon: isFullscreen ? "discourse-compress" : "discourse-expand",
+      shortcut: "shift+f11",
+      group: "composer",
+      modes: ["default", "commands"],
+      keywords: [
+        "composer",
+        "fullscreen",
+        "toggle",
+        "expand",
+        "collapse",
+        "maximize",
+        "exit",
+        ...(isMinimized ? ["draft", "open", "resume"] : []),
+      ],
+      perform: () => {
+        if (isMinimized) {
+          composer.unshrink?.();
+        }
+        composer.toggleFullscreen?.();
+        if (isMinimized) {
+          return composer.focusComposer?.();
+        }
+      },
+    });
+  };
+
+  if (isMinimized) {
+    items.push({
+      id: "composer:resume-draft",
+      label: i18n("command_center.actions.resume_draft"),
+      icon: "pencil",
+      shortcut: "shift+c",
+      group: "composer",
+      modes: ["default", "commands"],
+      keywords: [
+        "composer",
+        "draft",
+        "resume",
+        "open",
+        "expand",
+        "unminimize",
+        "edit",
+      ],
+      perform: () => {
+        composer.unshrink?.();
+        return composer.focusComposer?.();
+      },
+    });
+
+    addFullscreenItem();
+    addSaveAndCloseItem();
+    addDiscardItem();
+
+    return items;
   }
 
   const resolveToolbarEvent = () =>
     context.composerToolbarEvent || composer.createToolbarEvent?.() || null;
   const hasEditor = Boolean(resolveToolbarEvent());
-
-  const items = [];
 
   if (hasEditor && currentUser && currentUser.link_posting_access !== "none") {
     items.push({
@@ -1728,28 +1842,40 @@ function buildComposerActions(context) {
     }
   }
 
+  items.push({
+    id: "composer:minimize",
+    label: i18n("command_center.actions.minimize_composer"),
+    icon: "minus",
+    group: "composer",
+    modes: ["default", "commands"],
+    keywords: ["composer", "minimize", "collapse", "shrink", "hide", "draft"],
+    perform: () =>
+      composer.shrink ? composer.shrink() : composer.collapse?.(),
+  });
+
+  addDiscardItem();
+  addSaveAndCloseItem();
+
   if (composer.allowPreview) {
+    const previewLabelKey =
+      composer.showPreview === true
+        ? "command_center.actions.hide_preview"
+        : composer.showPreview === false
+          ? "command_center.actions.show_preview"
+          : "command_center.actions.toggle_preview";
+
     items.push({
       id: "composer:toggle-preview",
-      label: i18n("command_center.actions.toggle_preview"),
+      label: i18n(previewLabelKey),
       icon: "desktop",
       group: "composer",
       modes: ["default", "commands"],
-      keywords: ["composer", "preview", "hide", "show"],
-      perform: () => composer.togglePreview(),
+      keywords: ["composer", "preview", "toggle", "hide", "show"],
+      perform: () => composer.togglePreview?.(),
     });
   }
 
-  items.push({
-    id: "composer:toggle-fullscreen",
-    label: i18n("command_center.actions.toggle_fullscreen"),
-    icon: "up-right-and-down-left-from-center",
-    shortcut: "shift+f11",
-    group: "composer",
-    modes: ["default", "commands"],
-    keywords: ["composer", "fullscreen", "expand", "collapse"],
-    perform: () => composer.toggleFullscreen(),
-  });
+  addFullscreenItem();
 
   if (
     hasEditor &&
