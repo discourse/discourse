@@ -14,6 +14,17 @@ const CAMERA_QUALITY = ".live-video-settings__camera-quality-select";
 const SCREEN_QUALITY = ".live-video-settings__screen-quality-select";
 const SCREEN_CONTENT = ".live-video-settings__screen-content-select";
 
+/** Runs `callback` as on Safari before 17.4, which has no `Promise.withResolvers`. */
+async function withoutPromiseWithResolvers(callback) {
+  const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  delete Promise.withResolvers;
+  try {
+    await callback();
+  } finally {
+    Object.defineProperty(Promise, "withResolvers", descriptor);
+  }
+}
+
 class LiveWebrtcStub extends Service {
   @tracked videoInputDeviceId = "system_default";
   @tracked cameraQuality = "standard";
@@ -89,6 +100,14 @@ module("Integration | Component | LiveVideoSettingsModal", function (hooks) {
     sinon
       .stub(navigator.mediaDevices, "getUserMedia")
       .resolves(new MediaStream());
+  });
+
+  test("renders on browsers without Promise.withResolvers", async function (assert) {
+    await withoutPromiseWithResolvers(() =>
+      render(<template><LiveVideoSettingsModal @inline={{true}} /></template>)
+    );
+
+    assert.dom(CAMERA).exists();
   });
 
   test("switches the camera when one is picked", async function (assert) {

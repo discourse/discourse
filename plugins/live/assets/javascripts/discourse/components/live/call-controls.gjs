@@ -19,6 +19,7 @@ import {
   isAiMode,
   NOISE_SUPPRESSION_MODES,
 } from "../../lib/live/audio-processing.js";
+import deferred from "../../lib/live/deferred.js";
 import {
   enumerateAudioDevices,
   enumerateVideoDevices,
@@ -32,6 +33,7 @@ import {
   noiseSuppressionModeOption,
 } from "../../lib/live/ns-engines.js";
 import { queuePosition } from "../../lib/live/speak-queue.js";
+import LiveCaptionSettingsModal from "../modal/live-caption-settings.gjs";
 import LiveVideoSettingsModal from "../modal/live-video-settings.gjs";
 import LiveVoiceSettingsModal from "../modal/live-voice-settings.gjs";
 import LiveCallSubmenu from "./call-submenu.gjs";
@@ -64,8 +66,8 @@ export default class LiveCallControls extends Component {
   @tracked videoInputWithheld = false;
 
   /** Settle at the first listing of each kind, so a select asked before it waits instead of reading an empty list. */
-  #audioListing = Promise.withResolvers();
-  #videoListing = Promise.withResolvers();
+  #audioListing = deferred();
+  #videoListing = deferred();
 
   #onDeviceChange = () => {
     this.#listAudioDevices();
@@ -247,6 +249,39 @@ export default class LiveCallControls extends Component {
       : i18n("live.video.screen_share_start");
   }
 
+  get subtitlesAvailable() {
+    return this.liveWebrtc.subtitlesAvailable;
+  }
+
+  get captionsTitle() {
+    return this.liveWebrtc.subtitlesEnabled
+      ? i18n("live.caption_settings.turn_off")
+      : i18n("live.caption_settings.turn_on");
+  }
+
+  get transcribing() {
+    return this.liveWebrtc.isTranscribingRoom(this.room?.id);
+  }
+
+  get transcriptToggleTitle() {
+    return this.transcribing
+      ? i18n("live.transcript.stop")
+      : i18n("live.transcript.start");
+  }
+
+  get transcriptDraftable() {
+    return (
+      this.liveWebrtc.transcriptEntries?.length > 0 &&
+      Number(this.liveWebrtc.transcriptEntriesRoomId) === Number(this.room?.id)
+    );
+  }
+
+  get transcriptDraftLabel() {
+    return this.transcribing
+      ? i18n("live.transcript.stop_and_open")
+      : i18n("live.transcript.draft_topic");
+  }
+
   get deafenTitle() {
     return this.liveWebrtc.deafened
       ? i18n("live.room.deafen_off")
@@ -333,6 +368,29 @@ export default class LiveCallControls extends Component {
   @action
   toggleScreenShare() {
     this.liveWebrtc.toggleScreenShare();
+  }
+
+  @action
+  toggleSubtitles() {
+    this.liveWebrtc.toggleSubtitles();
+  }
+
+  @action
+  toggleTranscript(closeMenu) {
+    closeMenu?.();
+    this.liveWebrtc.toggleTranscriptRecording(this.room.id);
+  }
+
+  @action
+  draftTranscriptTopic(closeMenu) {
+    closeMenu?.();
+    this.liveWebrtc.openTranscriptDraft();
+  }
+
+  @action
+  async openCaptionSettings(closeMenu) {
+    await closeMenu?.();
+    this.modal.show(LiveCaptionSettingsModal);
   }
 
   @action
@@ -935,6 +993,75 @@ export default class LiveCallControls extends Component {
         {{dIcon "display"}}
         <span aria-hidden="true">&#8203;</span>
       </button>
+    {{/if}}
+    {{#if this.subtitlesAvailable}}
+      <DComboButton
+        class="live-call-controls__combo live-call-controls__captions-combo"
+        @btnTypeClass="btn-default"
+        @hasMenu={{true}}
+        as |combo|
+      >
+        <combo.Button
+          class={{dConcatClass
+            "live-call-controls__combo-main"
+            (if this.liveWebrtc.subtitlesEnabled "--active")
+          }}
+          @action={{this.toggleSubtitles}}
+          @icon={{if
+            this.liveWebrtc.subtitlesEnabled
+            "closed-captioning"
+            "far-closed-captioning"
+          }}
+          @translatedAriaLabel={{this.captionsTitle}}
+          @translatedTitle={{this.captionsTitle}}
+        />
+        <combo.Menu
+          class={{dConcatClass
+            "live-call-controls__combo-caret"
+            (if this.transcribing "--recording")
+          }}
+          @ariaLabel={{i18n "live.room.captions_options"}}
+          @icon="angle-down"
+          @identifier="live-captions-menu"
+          @modalForMobile={{true}}
+          @placement="top-end"
+          @title={{i18n "live.room.captions_options"}}
+          as |captionsMenu|
+        >
+          <DDropdownMenu as |dropdown|>
+            <dropdown.item>
+              <DButton
+                class={{dConcatClass
+                  "btn-transparent live-call-controls__transcript-toggle"
+                  (if this.transcribing "--recording")
+                }}
+                @action={{fn this.toggleTranscript captionsMenu.close}}
+                @icon={{if this.transcribing "stop" "far-file-lines"}}
+                @translatedLabel={{this.transcriptToggleTitle}}
+              />
+            </dropdown.item>
+            {{#if this.transcriptDraftable}}
+              <dropdown.item>
+                <DButton
+                  class="btn-transparent live-call-controls__transcript-draft"
+                  @action={{fn this.draftTranscriptTopic captionsMenu.close}}
+                  @icon="up-right-from-square"
+                  @translatedLabel={{this.transcriptDraftLabel}}
+                />
+              </dropdown.item>
+            {{/if}}
+            <dropdown.divider />
+            <dropdown.item>
+              <DButton
+                class="btn-transparent"
+                @action={{fn this.openCaptionSettings captionsMenu.close}}
+                @icon="sliders"
+                @label="live.caption_settings.title"
+              />
+            </dropdown.item>
+          </DDropdownMenu>
+        </combo.Menu>
+      </DComboButton>
     {{/if}}
   </template>
 }

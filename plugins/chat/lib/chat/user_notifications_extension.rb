@@ -30,15 +30,21 @@ module Chat
       @preferences_path = "#{Discourse.base_url}/my/preferences/emails"
       @unsubscribe_link = UnsubscribeKey.create_url_for(user, "chat_summary")
 
-      build_summary_for(user)
+      locale = user_locale(user)
 
-      build_email(
-        user.email,
-        from_alias: chat_summary_from_alias,
-        subject: chat_summary_subject(@grouped_channels, @grouped_dms, @grouped_threads, @count),
-        add_unsubscribe_link: true,
-        unsubscribe_url: @unsubscribe_link,
-      )
+      I18n.with_locale(locale) do
+        build_summary_for(user)
+
+        build_email(
+          user.email,
+          from_alias: chat_summary_from_alias,
+          subject: chat_summary_subject(@grouped_channels, @grouped_dms, @grouped_threads, @count),
+          add_unsubscribe_link: true,
+          unsubscribe_url: @unsubscribe_link,
+          locale:,
+          recipient_user: user,
+        )
+      end
     end
 
     private

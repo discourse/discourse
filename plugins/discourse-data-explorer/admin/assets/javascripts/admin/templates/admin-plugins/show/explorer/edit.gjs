@@ -10,6 +10,7 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
 import DTextField from "discourse/ui-kit/d-text-field";
 import DTextarea from "discourse/ui-kit/d-textarea";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 import CodeView from "discourse/plugins/discourse-data-explorer/discourse/components/code-view";
@@ -157,7 +158,14 @@ export default class QueriesEdit extends Component {
             @onRegenerate={{@controller.regenerate}}
             @regenerateDisabled={{@controller.regenerateDisabled}}
             @value={{@controller.aiPrompt}}
-          />
+          >
+            {{#if @controller.previewing}}
+              <span class="query-ai-prompt__notice">
+                {{dIcon "triangle-exclamation"}}
+                {{i18n "explorer.unsaved_result_notice"}}
+              </span>
+            {{/if}}
+          </QueryAiPrompt>
         {{else}}
           <div class="query-editor {{if @controller.hideSchema 'no-schema'}}">
             <div class="query-editor__header">
@@ -265,7 +273,7 @@ export default class QueriesEdit extends Component {
             />
           {{/if}}
           <QueryResultDownloadButtons
-            @content={{@controller.results}}
+            @content={{unless @controller.previewing @controller.results}}
             @includeQueryExport={{true}}
             @query={{@controller.model}}
           />

@@ -771,6 +771,27 @@ RSpec.describe PostCreator do
       expect(topic.last_posted_at).to eq_time(first.created_at)
       expect(topic.highest_staff_post_number).to eq(3)
     end
+
+    it "skips minimum post length for whispers and admins" do
+      SiteSetting.min_post_length = 20
+      SiteSetting.body_min_entropy = 7
+      moderator = Fabricate(:moderator)
+
+      whisper_creator =
+        PostCreator.new(moderator, topic_id: topic.id, post_type: Post.types[:whisper], raw: "ok")
+      whisper = whisper_creator.create
+      expect(whisper_creator.errors).to be_empty
+      expect(whisper).to be_persisted
+
+      regular_creator = PostCreator.new(moderator, topic_id: topic.id, raw: "ok")
+      regular_creator.create
+      expect(regular_creator.errors).to be_present
+
+      admin_creator = PostCreator.new(admin, topic_id: topic.id, raw: "👍")
+      admin_post = admin_creator.create
+      expect(admin_creator.errors).to be_empty
+      expect(admin_post).to be_persisted
+    end
   end
 
   describe "silent" do

@@ -523,6 +523,14 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       include_examples "reporting tool script errors to the model", custom_output: "streamCustomRaw"
     end
 
+    it "disposes the custom tool once the tool call finishes" do
+      DiscourseAi::Agents::Tools::Custom.any_instance.expects(:dispose).once
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "done"]) do
+        playground.reply_to(Fabricate(:post, raw: "Can you use the custom tool?"))
+      end
+    end
+
     it "uses custom tool in conversation" do
       ai_agent.update!(show_thinking: true)
       agent_klass = AiAgent.all_agents.find { |p| p.name == ai_agent.name }
