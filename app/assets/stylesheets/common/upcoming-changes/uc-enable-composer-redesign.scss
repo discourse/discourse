@@ -2,11 +2,23 @@
 @use "lib/viewport";
 
 :where(.uc-enable-composer-redesign) {
+  // Keep the focus outline visible without letting long titles overflow.
+  #reply-control .reply-to .action-title {
+    min-width: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+  }
+
   // flat to match the rest of the bar, aligned to the content gutter
   #reply-control .reply-to .composer-actions-trigger {
     padding-inline-start: 0;
     background: transparent;
     border-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--d-input-focused-color);
+      outline-offset: 2px;
+    }
 
     .d-button-label {
       font-weight: 600;
@@ -67,7 +79,7 @@
   }
 
   .category-input,
-  .user-selector {
+  :where(#reply-control) .user-selector {
     border-right: 1px solid var(--primary-low);
 
     @include viewport.until(sm) {
@@ -82,21 +94,50 @@
 
     @include viewport.until(sm) {
       flex-grow: 0 !important;
-    }
 
-    @include viewport.until(sm) {
       .select-kit {
         .formatted-selection {
           display: none !important;
         }
       }
+
+      .d-select__placeholder,
+      .d-select__caret {
+        display: none;
+      }
+
+      .d-select__chips {
+        width: auto;
+      }
+
+      .d-select__chips-more {
+        padding: 0;
+        background: transparent;
+        color: var(--primary-medium);
+      }
+    }
+
+    .d-select__trigger {
+      border: 0;
+      border-radius: 0;
+      gap: var(--space-1);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    .d-select__leading-icon {
+      color: var(--primary-low-mid);
+      font-size: var(--font-down-1-rem);
+    }
+
+    .d-select.has-selection .d-select__leading-icon {
+      color: var(--tertiary);
     }
 
     .select-kit-header-wrapper {
       gap: var(--space-1);
 
       .formatted-selection {
-        color: var(--primary-medium);
+        color: var(--token-color-text-subtle);
       }
 
       .d-icon-plus {
@@ -131,7 +172,7 @@
 
   .category-input,
   .tags-input,
-  .user-selector {
+  :where(#reply-control) .user-selector {
     margin: 0 !important;
     max-width: unset !important;
     width: 50% !important;
@@ -150,7 +191,9 @@
     }
 
     .select-kit.combo-box .select-kit-header,
-    .select-kit.multi-select .multi-select-header {
+    .select-kit.multi-select .multi-select-header,
+    .d-select.d-select-category,
+    .d-select.d-select-user {
       border: 0;
       padding: var(--space-3) var(--space-4);
       border-radius: 0;
@@ -187,7 +230,7 @@
       flex-basis: unset !important;
 
       &::placeholder {
-        color: var(--primary-medium);
+        color: var(--token-color-text-subtle);
       }
 
       &:focus {
@@ -322,6 +365,11 @@
     .d-editor-preview-wrapper {
       grid-area: preview;
     }
+  }
+
+  // nested editor has no preview, so it doesn't need the grid
+  #reply-control .form-template-field__composer .d-editor-container {
+    display: flex;
   }
 
   // clean up selector once the uc- body class is no longer in the way

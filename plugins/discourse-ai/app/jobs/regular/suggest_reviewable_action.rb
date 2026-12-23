@@ -51,17 +51,23 @@ module Jobs
 
       id = args[:reviewable_id]
       DistributedMutex.synchronize("ai-review-#{id}", validity: 5.minutes) do
-        assess(Reviewable.find_by(id:), args[:rescan_id])
+        assess(Reviewable.find_by(id:), args[:rescan_id], args[:unavailable_for])
       end
     end
 
     private
 
-    def assess(reviewable, rescan_id)
+    def assess(reviewable, rescan_id, unavailable_for)
       return unless reviewable&.pending? && Policy.ready?(reviewable)
       existing = reviewable.ai_reviewable_suggestion
       if rescan_id
-        return unless existing&.id == rescan_id && existing.assessment[:outcome] == "uncertain"
+        return unless existing&.id == rescan_id
+        if unavailable_for
+          admin = User.find_by(id: unavailable_for, admin: true)
+          return unless admin && Policy.new(reviewable, admin.guardian).unavailable?
+        else
+          return unless existing.assessment[:outcome] == "uncertain"
+        end
       elsif existing && !existing.stale_for?(reviewable)
         return
       end
@@ -134,7 +140,13 @@ module Jobs
     end
 
     def available_actions(reviewable)
-      reviewable.actions_for(Discourse.system_user.guardian).to_a.index_by(&:action_name)
+      actions = reviewable.actions_for(Discourse.system_user.guardian).to_a.index_by(&:action_name)
+      # moderators cannot take system-only actions
+      if reviewable.is_a?(ReviewableFlaggedPost) && reviewable.post &&
+           reviewable.ignore_restricted_to_system?
+        actions.delete("post-ignore_and_do_nothing")
+      end
+      actions
     end
 
     def build_questions(mode, actions)

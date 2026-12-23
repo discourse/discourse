@@ -323,6 +323,40 @@ describe Chat::Message do
   end
 
   describe ".cook" do
+    context "with hotlinked media blocked" do
+      before { SiteSetting.block_hotlinked_media = true }
+
+      it "blocks protocol-relative media" do
+        cooked = described_class.cook(<<~MD)
+            ![alt text|audio](//evil.example/audio.mp3)
+
+            ![alt text](//evil.example/image.png)
+
+            ![alt text|audio](https://example.com/audio.mp3)
+          MD
+
+        expect(cooked).not_to have_tag("[src^='//']")
+        expect(cooked).to have_tag(
+          "audio source",
+          with: {
+            PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/audio.mp3",
+          },
+        )
+        expect(cooked).to have_tag(
+          "img",
+          with: {
+            PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/image.png",
+          },
+        )
+        expect(cooked).to have_tag(
+          "audio source",
+          with: {
+            PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "https://example.com/audio.mp3",
+          },
+        )
+      end
+    end
+
     context "with a /me command" do
       it "renders the action with the author's username" do
         cooked = described_class.cook("/me waves", author_username: "ducks")
@@ -1051,22 +1085,103 @@ describe Chat::Message do
         SiteSetting.suppress_secured_categories_from_admin = true
       end
 
-      it "keeps the same hashtags the user has permission to after rebake" do
+      it "keeps the same hashtags visible to the channel audience after rebake" do
         group.add(chat_message.user)
-        chat_message.chat_channel.add(chat_message.user)
+        private_channel = Fabricate(:category_channel, chatable: secure_category)
+        private_channel.add(chat_message.user)
+        private_message =
+          Fabricate(:chat_message, chat_channel: private_channel, user: chat_message.user)
 
+        update_message!(
+          private_message,
+          user: chat_message.user,
+          text:
+            "this is the message ##{category.slug} ##{secure_category.slug} ##{private_channel.slug}",
+        )
+
+        expect(private_message.reload.cooked).to include(secure_category.name)
+
+        private_message.rebake!
+
+        expect(private_message.reload.cooked).to include(secure_category.name)
+
+        chat_message.chat_channel.add(chat_message.user)
         update_message!(
           chat_message,
           user: chat_message.user,
-          text:
-            "this is the message ##{category.slug} ##{secure_category.slug} ##{chat_message.chat_channel.slug}",
+          text: "public channel ##{category.slug} ##{secure_category.slug}",
         )
 
-        expect(chat_message.reload.cooked).to include(secure_category.name)
+        expect(chat_message.reload.cooked).to include(category.name)
+        expect(chat_message.reload.cooked).not_to include(secure_category.name)
+      end
 
-        chat_message.rebake!
+      it "keeps restricted categories, hidden tags, and private channels raw in automated system messages to public channels" do
+        SiteSetting.tagging_enabled = true
+        hidden_tag = Fabricate(:tag, name: "internal-tag")
+        Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [hidden_tag])
+        private_channel = Fabricate(:category_channel, chatable: secure_category, slug: "team-chat")
 
-        expect(chat_message.reload.cooked).to include(secure_category.name)
+        message =
+          Chat::CreateMessage.call(
+            guardian: Discourse.system_user.guardian,
+            params: {
+              chat_channel_id: chat_message.chat_channel.id,
+              message:
+                "Check ##{category.slug} ##{secure_category.slug} ##{hidden_tag.name} ##{private_channel.slug}",
+            },
+          ).message_instance
+
+        expect(message.cooked).to include(category.name)
+        expect(message.cooked).not_to include(
+          secure_category.name,
+          %(data-slug="#{hidden_tag.name}"),
+          private_channel.name,
+        )
+      end
+
+      it "resolves a restricted channel's own hashtag even when chat_allowed_groups requires trust level 1" do
+        SiteSetting.chat_allowed_groups = [
+          Group::AUTO_GROUPS[:admins],
+          Group::AUTO_GROUPS[:moderators],
+          Group::AUTO_GROUPS[:trust_level_1],
+        ].join("|")
+        other_group = Fabricate(:group)
+        other_category = Fabricate(:private_category, group: other_group)
+        private_channel = Fabricate(:category_channel, chatable: secure_category, slug: "team-chat")
+        member =
+          Fabricate(:user, trust_level: TrustLevel[1], groups: [group], refresh_auto_groups: true)
+        private_channel.add(member)
+
+        message =
+          Chat::CreateMessage.call(
+            guardian: member.guardian,
+            params: {
+              chat_channel_id: private_channel.id,
+              message: "See ##{private_channel.slug}::channel and ##{other_category.slug}",
+            },
+          ).message_instance
+
+        expect(message.cooked).to include(private_channel.name)
+        expect(message.cooked).not_to include(other_category.name)
+      end
+
+      it "intersects participant permissions inside direct message channels" do
+        admin = Fabricate(:admin)
+        member = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+        dm_channel = Fabricate(:direct_message_channel, users: [admin, member])
+
+        message =
+          Chat::CreateMessage.call(
+            guardian: admin.guardian,
+            params: {
+              chat_channel_id: dm_channel.id,
+              message: "DM check ##{category.slug} ##{secure_category.slug}",
+            },
+          ).message_instance
+
+        expect(message.cooked).to include(category.name)
+        expect(message.cooked).not_to include(secure_category.name)
       end
     end
   end

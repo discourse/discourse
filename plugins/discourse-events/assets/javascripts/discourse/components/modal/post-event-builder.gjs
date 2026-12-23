@@ -144,6 +144,7 @@ export default class PostEventBuilder extends Component {
       endsAt: this.endsAt,
       recurrence: this.event.recurrence,
       recurrenceUntil: this.event.recurrenceUntil,
+      timezone: this.event.timezone,
     });
   }
 
@@ -582,18 +583,18 @@ export default class PostEventBuilder extends Component {
   @action
   setNewTimezone(newTz) {
     const until = this.recurrenceUntil;
+    // Without a timezone the event is read as UTC.
+    const tz = newTz || "UTC";
     this.event.timezone = newTz;
     this.event.startsAt = moment.tz(
       this.startsAt.format("YYYY-MM-DDTHH:mm"),
-      newTz
+      tz
     );
     this.event.endsAt = this.endsAt
-      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), newTz)
+      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), tz)
       : null;
-    this.startsAt = moment(this.event.startsAt).tz(newTz);
-    this.endsAt = this.event.endsAt
-      ? moment(this.event.endsAt).tz(newTz)
-      : null;
+    this.startsAt = moment(this.event.startsAt).tz(tz);
+    this.endsAt = this.event.endsAt ? moment(this.event.endsAt).tz(tz) : null;
     this.setRecurrenceUntil(until);
   }
 

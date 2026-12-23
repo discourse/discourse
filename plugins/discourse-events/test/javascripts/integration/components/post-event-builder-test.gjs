@@ -255,6 +255,30 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       .hasValue("2026-06-15", "a timezone change keeps the day");
   });
 
+  test("a timezone picked after removing one keeps the start time", async function (assert) {
+    let savedStartsAt;
+    await renderAdvanced(
+      eventWith({
+        starts_at: "2026-09-30T20:15:00",
+        ends_at: "2026-09-30T22:15:00",
+        timezone: "Europe/Madrid",
+      }),
+      { onUpdate: (startsAt) => (savedStartsAt = startsAt) }
+    );
+
+    const timezoneInput = selectKit('[data-name="timezone"] .timezone-input');
+    await timezoneInput.expand();
+    await timezoneInput.selectNoneRow();
+    await timezoneInput.expand();
+    await timezoneInput.selectRowByValue("Europe/London");
+    await click(".btn-primary");
+
+    assert.strictEqual(
+      savedStartsAt.format("YYYY-MM-DD HH:mm Z"),
+      "2026-09-30 20:15 +01:00"
+    );
+  });
+
   test("typed custom field survives a compact-screen edit in between", async function (assert) {
     this.siteSettings.discourse_post_event_allowed_custom_fields = "test1";
 

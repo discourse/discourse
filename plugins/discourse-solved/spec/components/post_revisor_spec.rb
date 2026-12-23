@@ -7,10 +7,13 @@ describe PostRevisor do
   fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
 
   fab!(:category_solved) do
-    category = Fabricate(:category_with_definition)
-    category.upsert_custom_fields("enable_accepted_answers" => "true")
-    category
+    Fabricate(:category_with_definition).tap do |cat|
+      cat.enable_accepted_answers = true
+      cat.save!
+    end
   end
+
+  before { DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache }
 
   it "refreshes post stream when topic category changes to a solved category" do
     topic = Fabricate(:topic, category: Fabricate(:category_with_definition))
@@ -49,8 +52,9 @@ describe PostRevisor do
 
     it "keeps the answer when category changes to another solved category" do
       another_solved =
-        Fabricate(:category_with_definition).tap do |c|
-          c.upsert_custom_fields("enable_accepted_answers" => "true")
+        Fabricate(:category_with_definition).tap do |cat|
+          cat.enable_accepted_answers = true
+          cat.save!
         end
 
       DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache

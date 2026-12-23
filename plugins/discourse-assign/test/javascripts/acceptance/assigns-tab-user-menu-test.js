@@ -136,7 +136,7 @@ acceptance("user menu", function (needs) {
       .exists("assigns tab has the user-plus icon");
     assert
       .dom("#user-menu-button-assign-list .badge-notification")
-      .hasText("173", "assigns tab has a count badge");
+      .hasText("99+", "assigns tab has a count badge");
 
     updateCurrentUser({
       grouped_unread_notifications: {},
@@ -254,12 +254,12 @@ acceptance("user menu", function (needs) {
 
     await click(".notifications-dismiss");
     assert.false(markRead, "mark-read request isn't sent");
-    assert
-      .dom(".dismiss-notification-confirmation .d-modal__body")
-      .hasText(
-        i18n("notifications.dismiss_confirmation.body.assigns", { count: 173 }),
-        "dismiss confirmation modal is shown"
-      );
+    assert.dom(".dismiss-notification-confirmation .d-modal__body").hasText(
+      i18n("notifications.dismiss_confirmation.body.assigns_capped", {
+        count: "99+",
+      }),
+      "dismiss confirmation modal is shown"
+    );
 
     await click(".d-modal__footer .btn-primary");
     assert.true(markRead, "mark-read request is sent");

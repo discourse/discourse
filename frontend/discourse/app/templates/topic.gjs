@@ -59,8 +59,8 @@ export default <template>
 
   <DiscourseTopic
     @enteredAt={{@controller.enteredAt}}
-    @hasScrolled={{@controller.hasScrolled}}
     @multiSelect={{@controller.multiSelect}}
+    @setHasScrolled={{fn (mut @controller.hasScrolled)}}
     @topic={{@controller.model}}
   >
     <TopicSkipLinks
@@ -599,19 +599,22 @@ export default <template>
                                 <div class="post-body">
                                   <DCookText @rawText={{pending.raw}} />
                                 </div>
+                                <div class="reviewable-actions">
+                                  <PluginOutlet
+                                    @name="topic-additional-reviewable-actions"
+                                    @outletArgs={{lazyHash pending=pending}}
+                                  />
+                                  <DButton
+                                    class="btn-danger"
+                                    @action={{fn
+                                      @controller.deletePending
+                                      pending
+                                    }}
+                                    @icon="trash-can"
+                                    @label="review.delete"
+                                  />
+                                </div>
                               </div>
-                            </div>
-                            <div class="reviewable-actions">
-                              <PluginOutlet
-                                @name="topic-additional-reviewable-actions"
-                                @outletArgs={{lazyHash pending=pending}}
-                              />
-                              <DButton
-                                class="btn-danger"
-                                @action={{fn @controller.deletePending pending}}
-                                @icon="trash-can"
-                                @label="review.delete"
-                              />
                             </div>
                           </div>
                         {{/each}}

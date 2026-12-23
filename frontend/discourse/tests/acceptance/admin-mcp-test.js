@@ -11,6 +11,7 @@ import { test } from "qunit";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,
@@ -32,6 +33,8 @@ acceptance("Admin - MCP", function (needs) {
   let clientRequests;
   let savedPrimitiveIds;
   let editableClient;
+  let clientName;
+  let authorizationClientName;
 
   needs.user({ admin: true });
   needs.hooks.beforeEach(() => {
@@ -39,6 +42,8 @@ acceptance("Admin - MCP", function (needs) {
     emergencyBlockRequests = [];
     refreshClientRequests = [];
     setupComplete = true;
+    clientName = "Example client";
+    authorizationClientName = "Example assistant";
     activityMetrics = {
       tool_calls: 2,
       failed_tool_calls: 1,
@@ -262,7 +267,7 @@ acceptance("Admin - MCP", function (needs) {
           {
             id: 19,
             username: "sam",
-            client_name: "Example assistant",
+            client_name: authorizationClientName,
             client_id: "example-client",
             scopes: ["mcp:content:read"],
             status: "access_removed",
@@ -313,7 +318,7 @@ acceptance("Admin - MCP", function (needs) {
           {
             id: 7,
             client_id: "https://client.example.com/oauth/client.json",
-            name: "Example client",
+            name: clientName,
             registration_type: "cimd",
             trust_state: "approved",
             blocked: false,
@@ -1024,6 +1029,44 @@ acceptance("Admin - MCP", function (needs) {
       .hasText(refreshedClientName, "the refreshed metadata updates the row");
   });
 
+  test("escapes HTML in client names in block and revoke confirmations", async function (assert) {
+    clientName = '<b class="injected">Example & client</b>';
+    authorizationClientName = '<b class="injected">Example & assistant</b>';
+
+    await visit("/admin/config/mcp/clients");
+    await click(
+      ".admin-mcp__table tbody tr:first-child .admin-mcp__toggle-client-block"
+    );
+
+    assert
+      .dom(".dialog-body .injected")
+      .doesNotExist("HTML in the client name is not rendered when blocking");
+    assert.dom(".dialog-body").includesText(
+      i18n("admin.config.mcp.confirm_block_client", {
+        name: clientName,
+      }),
+      "the literal client name is shown in the block confirmation"
+    );
+
+    await click(".dialog-footer .btn-default");
+    await visit("/admin/config/mcp/authorizations");
+    await click(
+      ".admin-mcp__authorizations-table tbody tr:first-child .btn-danger"
+    );
+
+    assert
+      .dom(".dialog-body .injected")
+      .doesNotExist(
+        "HTML in the client name is not rendered when revoking an authorization"
+      );
+    assert.dom(".dialog-body").includesText(
+      i18n("admin.config.mcp.confirm_revoke_authorization", {
+        name: authorizationClientName,
+      }),
+      "the literal client name is shown in the revoke confirmation"
+    );
+  });
+
   test("filters clients and authorizations on the server", async function (assert) {
     await visit("/admin/config/mcp/clients");
     await fillIn(".admin-mcp__table-filter input", "older");
@@ -1522,5 +1565,21 @@ acceptance("Admin - MCP", function (needs) {
       "/admin/config/mcp/access",
       "restoring the saved value allows navigation without a dirty-form warning"
     );
+  });
+
+  test("adds group access for a picked group with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/config/mcp/access/new");
+
+    const groups = dSelect(".admin-mcp__access-form .d-select-group");
+    await groups.open();
+    assert
+      .dSelect(groups)
+      .hasNoOption(1, "a group that already has access isn't offered");
+    assert.dSelect(groups).hasOption(2);
+    await groups.selectByName("Moderators");
+    await click(".admin-mcp__access-form .btn-primary");
+
+    assert.strictEqual(savedAccessRule.groupId, "2");
   });
 });

@@ -15,6 +15,14 @@ export default class TrustLevel {
     return i18n(`trust_levels.names.${this._key}`);
   }
 
+  /**
+   * The name as a label of its own, rather than inside a sentence. Not called `title`, which a
+   * select-kit component would show instead of the name property its call site asks for.
+   */
+  get displayName(): string {
+    return i18n(`trust_levels.titles.${this._key}`);
+  }
+
   @computed
   get detailedName(): string {
     return i18n("trust_levels.detailed_name", {

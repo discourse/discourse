@@ -1,14 +1,15 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat } from "@ember/helper";
+import { concat, uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { underscore } from "@ember/string";
 import { actionModalClassMap } from "discourse/components/reviewable/item";
 import { ajax } from "discourse/lib/ajax";
-import { extractError } from "discourse/lib/ajax-error";
+import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -17,6 +18,7 @@ import AiReviewAssessment, {
   assessmentScores,
   suggestedActionLabel,
 } from "./ai-review-assessment.gjs";
+import AiReviewRescanBanner from "./ai-review-rescan-banner.gjs";
 
 const PENDING = "pending";
 const APPLYING = "applying";
@@ -119,6 +121,21 @@ class Row {
       return i18n(`discourse_ai.review_bulk.blocked.${this.blockedReason}`);
     }
   }
+
+  matchesSelection(previous) {
+    return (
+      this.selectable &&
+      previous?.checked &&
+      this.action.server_action === previous.action.server_action &&
+      this.action.destructive === previous.action.destructive &&
+      this.suggestion.assessment.action_name ===
+        previous.suggestion.assessment.action_name &&
+      this.suggestion.assessment.outcome ===
+        previous.suggestion.assessment.outcome &&
+      this.suggestion.assessment.lifts_silence ===
+        previous.suggestion.assessment.lifts_silence
+    );
+  }
 }
 
 export default class AiReviewBulk extends Component {
@@ -127,7 +144,11 @@ export default class AiReviewBulk extends Component {
   @service router;
 
   @tracked applying = false;
+  @tracked refreshing = false;
+  @tracked rescanRefreshKey = 0;
 
+  #confirming = false;
+  #refreshPending = false;
   #rowStates = new Map();
 
   @cached
@@ -168,9 +189,15 @@ export default class AiReviewBulk extends Component {
   get applyDisabled() {
     return (
       this.applying ||
+      this.refreshing ||
       this.selectedRows.length === 0 ||
       Boolean(this.conflictingUsers)
     );
+  }
+
+  @action
+  toggleEligibleOnly() {
+    this.args.onFilter({ eligible_only: !this.args.eligibleOnly });
   }
 
   @action
@@ -185,7 +212,7 @@ export default class AiReviewBulk extends Component {
   }
 
   @action
-  confirmApply() {
+  async confirmApply() {
     if (this.applyDisabled) {
       return;
     }
@@ -217,7 +244,10 @@ export default class AiReviewBulk extends Component {
       .sort((a, b) => Number(b.destructive) - Number(a.destructive));
     const key = destructive > 0 ? "confirm_destructive" : "confirm";
 
-    this.dialog[destructive > 0 ? "deleteConfirm" : "confirm"]({
+    this.#confirming = true;
+    const confirmed = await this.dialog[
+      destructive > 0 ? "deleteConfirm" : "confirm"
+    ]({
       bodyComponent: BulkConfirmBody,
       bodyComponentModel: {
         summary: i18n(`${p}.${key}`, { count: rows.length, destructive }),
@@ -227,14 +257,57 @@ export default class AiReviewBulk extends Component {
         blocksEmailIp:
           blocked && i18n(`${p}.confirm_blocks_email_ip`, { users: blocked }),
       },
-      didConfirm: () => this.#apply(rows),
     });
+    this.#confirming = false;
+    if (this.isDestroying) {
+      return;
+    }
+    if (confirmed) {
+      await this.#apply(rows);
+    }
+    if (this.isDestroying) {
+      return;
+    }
+    if (this.#refreshPending) {
+      this.#refreshPending = false;
+      await this.rescanComplete();
+    } else if (confirmed) {
+      this.args.onApplied?.();
+    }
   }
 
   @action
   refresh() {
+    this.rescanRefreshKey++;
     this.#rowStates.clear();
     this.router.refresh("review.bulk");
+  }
+
+  @action
+  async rescanComplete() {
+    if (this.applying || this.#confirming) {
+      this.#refreshPending = true;
+      return;
+    }
+    const url = this.router.currentURL;
+    const previous = new Map(this.rows.map((row) => [row.key, row]));
+    this.refreshing = true;
+    try {
+      await this.router.refresh("review.bulk");
+      if (!this.isDestroying && this.router.currentURL === url) {
+        for (const row of this.rows) {
+          if (row.matchesSelection(previous.get(row.key))) {
+            row.selected = true;
+          }
+        }
+      }
+    } catch (error) {
+      if (error.name !== "TransitionAborted") {
+        popupAjaxError(error);
+      }
+    } finally {
+      this.refreshing = false;
+    }
   }
 
   async #apply(rows) {
@@ -252,10 +325,6 @@ export default class AiReviewBulk extends Component {
       }
     } finally {
       this.applying = false;
-    }
-
-    if (!this.isDestroying) {
-      this.args.onApplied?.();
     }
   }
 
@@ -308,42 +377,59 @@ export default class AiReviewBulk extends Component {
   }
 
   <template>
+    {{yield (hash refresh=this.refresh applying=this.applying)}}
     <div class="ai-review-bulk">
+      {{#if (and this.currentUser.admin @canRescan)}}
+        <AiReviewRescanBanner
+          @disabled={{this.applying}}
+          @onComplete={{this.rescanComplete}}
+          @refreshKey={{this.rescanRefreshKey}}
+        />
+      {{/if}}
       <div class="ai-review-bulk__header">
-        <label class="ai-review-bulk__selection">
-          <input
-            aria-label={{i18n "discourse_ai.review_bulk.select_all"}}
-            checked={{this.allSelected}}
-            class="ai-review-bulk__select-all"
-            disabled={{or this.applying (not this.selectableRows.length)}}
-            type="checkbox"
-            {{on "change" this.toggleAll}}
-          />
-          {{i18n "discourse_ai.review_bulk.select_all"}}
-        </label>
-        <div class="ai-review-bulk__controls">
-          <DButton
-            class="btn-default ai-review-bulk__refresh"
-            @action={{this.refresh}}
-            @disabled={{this.applying}}
-            @icon="arrows-rotate"
-            @label="discourse_ai.review_bulk.refresh"
-          />
-          <DButton
-            class="btn-primary ai-review-bulk__apply"
-            @action={{this.confirmApply}}
-            @disabled={{this.applyDisabled}}
-            @icon="discourse-sparkles"
-            @isLoading={{this.applying}}
-            @translatedLabel={{if
-              this.selectedRows.length
-              (i18n
-                "discourse_ai.review_bulk.apply" count=this.selectedRows.length
-              )
-              (i18n "discourse_ai.review_bulk.apply_selected")
-            }}
-          />
+        <div class="ai-review-bulk__selection">
+          <label class="checkbox-label ai-review-bulk__select-all-label">
+            <input
+              checked={{this.allSelected}}
+              class="ai-review-bulk__select-all"
+              disabled={{or this.applying (not this.selectableRows.length)}}
+              type="checkbox"
+              {{on "change" this.toggleAll}}
+            />
+            {{i18n "discourse_ai.review_bulk.select_all"}}
+          </label>
+          <div class="ai-review-bulk__eligibility">
+            {{#let (uniqueId) as |toggleId|}}
+              <DToggleSwitch
+                class="ai-review-bulk__eligible-only"
+                disabled={{this.applying}}
+                id={{toggleId}}
+                @state={{@eligibleOnly}}
+                {{on "click" this.toggleEligibleOnly}}
+              />
+              <label
+                class="checkbox-label ai-review-bulk__eligible-label"
+                for={{toggleId}}
+              >
+                {{i18n "discourse_ai.review_bulk.eligible_only"}}
+              </label>
+            {{/let}}
+          </div>
         </div>
+        <DButton
+          class="btn-primary ai-review-bulk__apply"
+          @action={{this.confirmApply}}
+          @disabled={{this.applyDisabled}}
+          @icon="discourse-sparkles"
+          @isLoading={{this.applying}}
+          @translatedLabel={{if
+            this.selectedRows.length
+            (i18n
+              "discourse_ai.review_bulk.apply" count=this.selectedRows.length
+            )
+            (i18n "discourse_ai.review_bulk.apply_selected")
+          }}
+        />
       </div>
 
       {{#if this.rows.length}}
@@ -504,7 +590,11 @@ export default class AiReviewBulk extends Component {
       {{else}}
         <div class="no-review ai-review-bulk__empty">
           {{dIcon "discourse-sparkles"}}
-          {{i18n "discourse_ai.review_bulk.none"}}
+          {{#if @eligibleOnly}}
+            {{i18n "discourse_ai.review_bulk.none_eligible"}}
+          {{else}}
+            {{i18n "discourse_ai.review_bulk.none"}}
+          {{/if}}
         </div>
       {{/if}}
     </div>

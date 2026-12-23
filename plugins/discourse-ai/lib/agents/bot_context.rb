@@ -26,7 +26,6 @@ module DiscourseAi
                     :temporal_context,
                     :user_language,
                     :bypass_response_format,
-                    :skip_forced_tools,
                     :mcp_state,
                     :guardian,
                     :forum_read_guardian,
@@ -81,7 +80,6 @@ module DiscourseAi
         inferred_concepts: [],
         format_dates: false,
         bypass_response_format: false,
-        skip_forced_tools: false,
         guardian: nil,
         forum_read_guardian: nil,
         server_owned_tools: true,
@@ -118,7 +116,6 @@ module DiscourseAi
         @cancel_manager = cancel_manager
 
         @bypass_response_format = bypass_response_format
-        @skip_forced_tools = skip_forced_tools
         @mcp_state = {}
 
         @guardian = guardian
@@ -229,6 +226,16 @@ module DiscourseAi
 
       def private_message?
         @private_message
+      end
+
+      # Tool selection asks this once for each tool, so the answer is kept until the user,
+      # topic or channel changes. A new reader is caught by the check again in invoke.
+      def private_conversation_for_tools?
+        key = [user&.id, topic_id, channel_id, private_message]
+        if @private_conversation_for_tools&.first != key
+          @private_conversation_for_tools = [key, McpAppSetup.private_conversation?(self)]
+        end
+        @private_conversation_for_tools.last
       end
 
       def username

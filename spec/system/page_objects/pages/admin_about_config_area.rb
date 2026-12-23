@@ -8,9 +8,10 @@ module PageObjects
       end
 
       def select_locale(locale)
-        find(
-          ".admin-config-area-about__locale-selector-dropdown option[value='#{locale}']",
-        ).select_option
+        PageObjects::Components::FormKit
+          .new(".admin-config-area-about__locale-form")
+          .field("locale")
+          .select(locale)
       end
 
       def general_settings_section
