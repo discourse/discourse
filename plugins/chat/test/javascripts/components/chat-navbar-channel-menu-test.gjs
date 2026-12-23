@@ -42,7 +42,7 @@ module("Component | ChatNavbar | ChannelMenu", function (hooks) {
     );
 
     assert.dom(".c-navbar__channel-menu-trigger").doesNotExist();
-    assert.dom(".c-navbar__pins-btn").exists();
+    assert.dom(".c-navbar__pins-btn").doesNotExist();
     await click(".c-navbar__foo-btn");
 
     assert.true(this.triggered, "the action is called");
@@ -82,6 +82,6 @@ module("Component | ChatNavbar | ChannelMenu", function (hooks) {
       <template><ChatNavbarChannelMenu @channel={{this.channel}} /></template>
     );
 
-    assert.dom(".c-navbar__pins-btn").doesNotExist();
+    assert.dom(".c-navbar__foo-btn").doesNotExist();
   });
 });

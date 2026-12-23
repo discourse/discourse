@@ -75,6 +75,7 @@ export default class ChatDrawerRoutesChannel extends Component {
                 @name="chat-channel-navbar-actions"
                 @outletArgs={{lazyHash channel=@model.channel}}
               />
+              <a.PinnedMessagesButton @channel={{@model.channel}} />
               <a.ChannelMenu @channel={{@model.channel}} />
               {{! Don't add new buttons directly to this header: add them to
               ChannelMenu, which groups them in the More menu on mobile. Threads

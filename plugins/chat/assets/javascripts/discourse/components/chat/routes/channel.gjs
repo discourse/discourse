@@ -43,6 +43,7 @@ const ChannelActions = <template>
       <a.ThreadsListButton @channel={{@channel}} />
       <a.ChannelMenu @channel={{@channel}} />
     {{else}}
+      <a.PinnedMessagesButton @channel={{@channel}} />
       <a.ChannelMenu @channel={{@channel}} />
       <a.ThreadsListButton @channel={{@channel}} />
     {{/if}}

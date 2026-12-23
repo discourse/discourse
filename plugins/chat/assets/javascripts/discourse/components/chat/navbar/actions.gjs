@@ -7,6 +7,7 @@ import Filter from "./filter.gjs";
 import FullPageButton from "./full-page-button.gjs";
 import NewChannelButton from "./new-channel-button.gjs";
 import OpenDrawerButton from "./open-drawer-button.gjs";
+import PinnedMessagesButton from "./pinned-messages-button.gjs";
 import ThreadSettingsButton from "./thread-settings-button.gjs";
 import ThreadTrackingDropdown from "./thread-tracking-dropdown.gjs";
 import ThreadsListButton from "./threads-list-button.gjs";
@@ -24,6 +25,7 @@ const ChatNavbarActions = <template>
         ClosePinsButton=ClosePinsButton
         ThreadSettingsButton=ThreadSettingsButton
         ThreadsListButton=ThreadsListButton
+        PinnedMessagesButton=PinnedMessagesButton
         CloseDrawerButton=CloseDrawerButton
         ToggleDrawerButton=ToggleDrawerButton
         FullPageButton=FullPageButton

@@ -27,7 +27,7 @@ export default class ChatNavbarChannelMenu extends Component {
         id: "pins",
         icon: "thumbtack",
         label: "chat.pinned_messages.title",
-        displayed: () => channel.hasPinnedMessages,
+        displayed: () => this.site.mobileView && channel.hasPinnedMessages,
         active: () => this.chatStateManager.isPinnedMessagesPaneOpen,
         action: () =>
           this.router.transitionTo(
