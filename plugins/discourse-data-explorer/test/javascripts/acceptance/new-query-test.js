@@ -114,7 +114,7 @@ acceptance("New Query", function (needs) {
   test("renders the manual create form and transitions on submit", async function (assert) {
     await visit("/admin/plugins/discourse-data-explorer/queries");
 
-    await click(".d-page-subheader .btn-primary");
+    await click(".d-page-subheader__actions .btn-primary");
     assert.strictEqual(
       currentURL(),
       "/admin/plugins/discourse-data-explorer/queries/new"

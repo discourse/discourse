@@ -67,6 +67,7 @@ module("Integration | Component | AdminFeatureBackups", function (hooks) {
     await render(<template><AdminFeatureBackups @tab="backups" /></template>);
 
     assert.dom(".admin-backups__cancel").isEnabled();
+    await click(".d-page-actions__more");
     assert.dom(".admin-backups__rollback").isDisabled();
     assert.dom(".admin-backups__toggle-read-only").isDisabled();
     assert.dom(".admin-backups__toggle-site-archived").isDisabled();

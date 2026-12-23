@@ -13,8 +13,7 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-// Today's backup files list. `@embedded` (a feature tab): no title, and the
-// backup operations sit beside the upload button.
+// Today's backup files list, with the backup operations.
 export default class AdminBackupsFiles extends Component {
   @service adminBackups;
   @service siteSettings;
@@ -48,22 +47,23 @@ export default class AdminBackupsFiles extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @titleLabel={{unless @embedded (i18n "admin.backups.files_title")}}
-    >
+    <DPageSubheader @hideActions={{not this.siteSettings.enable_backups}}>
       <:actions as |actions|>
-        {{#if (and @embedded this.siteSettings.enable_backups)}}
-          <AdminBackupsActions @actions={{actions}} @backups={{this.status}} />
-        {{/if}}
         <actions.Wrapped as |wrapped|>
-          {{#if this.siteSettings.enable_backups}}
-            <UppyBackupUploader
-              class={{wrapped.buttonClass}}
-              @uppyUpload={{this.adminBackups.uppyUpload}}
-            />
-          {{/if}}
+          <UppyBackupUploader
+            class={{wrapped.buttonClass}}
+            @uppyUpload={{this.adminBackups.uppyUpload}}
+          />
         </actions.Wrapped>
+        <AdminBackupsActions @actions={{actions}} @backups={{this.status}} />
       </:actions>
+      <:moreActions as |actions|>
+        <AdminBackupsActions
+          @actions={{actions}}
+          @backups={{this.status}}
+          @more={{true}}
+        />
+      </:moreActions>
     </DPageSubheader>
 
     {{#if this.status.restoreDisabled}}

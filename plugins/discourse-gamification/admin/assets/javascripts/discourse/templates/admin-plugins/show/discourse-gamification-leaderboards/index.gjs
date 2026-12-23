@@ -23,17 +23,17 @@ export default <template>
       @titleLabel={{i18n "gamification.leaderboard.title"}}
     >
       <:actions as |actions|>
+        <actions.Default
+          class="leaderboard-admin__btn-recalculate"
+          @action={{@controller.recalculateScores}}
+          @label="gamification.recalculate"
+        />
+
         <actions.Primary
           class="leaderboard-admin__btn-new"
           @icon="plus"
           @label="gamification.leaderboard.new"
           @route="adminPlugins.show.discourse-gamification-leaderboards.new"
-        />
-
-        <actions.Default
-          class="leaderboard-admin__btn-recalculate"
-          @action={{@controller.recalculateScores}}
-          @label="gamification.recalculate"
         />
       </:actions>
     </DPageSubheader>

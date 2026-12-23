@@ -245,12 +245,6 @@ export default class AiToolListEditor extends Component {
         @titleLabel={{i18n "discourse_ai.tools.short_title"}}
       >
         <:actions as |actions|>
-          <actions.Default
-            class="ai-tool-list-editor__import-button"
-            @action={{this.importTool}}
-            @icon="upload"
-            @label="discourse_ai.tools.import"
-          />
           {{#if this.hasAnyItems}}
             <actions.Default
               class="ai-tool-list-editor__new-mcp-button"
@@ -338,6 +332,14 @@ export default class AiToolListEditor extends Component {
             </actions.Wrapped>
           {{/if}}
         </:actions>
+        <:moreActions as |actions|>
+          <actions.Default
+            class="ai-tool-list-editor__import-button"
+            @action={{this.importTool}}
+            @icon="upload"
+            @label="discourse_ai.tools.import"
+          />
+        </:moreActions>
       </DPageSubheader>
 
       {{#if this.hasAnyItems}}

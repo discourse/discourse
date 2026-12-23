@@ -66,6 +66,14 @@ export default class AdminFeatureWatchedWords extends Component {
               @state={{this.state}}
             />
           </:actions>
+          <:moreActions as |actions|>
+            <AdminWatchedWordsActions
+              @actionKey={{@actionKey}}
+              @actions={{actions}}
+              @more={{true}}
+              @state={{this.state}}
+            />
+          </:moreActions>
         </DPageSubheader>
         <DFilterInput
           class="no-blur"

@@ -74,6 +74,7 @@ acceptance("Admin - Backups", function (needs) {
   // parity: backups.rollback.refused
   test("a refused rollback says why", async function (assert) {
     await visit("/admin/backups");
+    await click(".d-page-actions__more");
     await click(".admin-backups__rollback");
     assert.deepEqual(requests, [], "nothing is rolled back yet");
     await click(".dialog-footer .btn-primary");
@@ -151,6 +152,7 @@ acceptance("Admin - Backups", function (needs) {
     });
 
     await visit("/admin/backups");
+    await click(".d-page-actions__more");
     await click(button);
     assert
       .dom(".dialog-body")
@@ -159,6 +161,7 @@ acceptance("Admin - Backups", function (needs) {
 
     await click(".dialog-footer .btn-primary");
     assert.verifySteps(["site_archived=true"]);
+    await click(".d-page-actions__more");
     assert
       .dom(button)
       .hasText(i18n("admin.backups.site_archived.disable.label"));
@@ -179,11 +182,14 @@ acceptance("Admin - Backups", function (needs) {
       ["site-archived", "site_archived"],
     ]) {
       const button = `.admin-backups__toggle-${name}`;
+      await click(".d-page-actions__more");
       await click(button);
       await click(".dialog-footer .btn-primary");
       assert.dom(".dialog-body").includesText("Not now");
       await click(".dialog-footer .btn-primary");
+      await click(".d-page-actions__more");
       assert.dom(button).hasText(i18n(`admin.backups.${key}.enable.label`));
+      await click(".d-page-actions__more");
     }
   });
 

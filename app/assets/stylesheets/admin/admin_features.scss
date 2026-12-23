@@ -420,6 +420,11 @@
   margin-bottom: var(--space-2);
 }
 
+// The open tab's actions line up with the header's own.
+.admin-feature-item__tab-actions {
+  display: contents;
+}
+
 .admin-feature-toggle {
   display: flex;
   align-items: center;

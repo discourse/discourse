@@ -159,9 +159,15 @@ acceptance("List Queries", function (needs) {
 
   async function importFile(content) {
     await visit("/admin/plugins/discourse-data-explorer/queries");
-    await triggerEvent(".d-page-subheader input[type='file']", "change", {
-      files: [new File([content], "query.json", { type: "application/json" })],
-    });
+    await triggerEvent(
+      ".d-page-subheader__actions input[type='file']",
+      "change",
+      {
+        files: [
+          new File([content], "query.json", { type: "application/json" }),
+        ],
+      }
+    );
   }
 
   // parity: plugin-data-explorer.browse-queries.import

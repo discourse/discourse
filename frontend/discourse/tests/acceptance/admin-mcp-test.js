@@ -783,7 +783,7 @@ acceptance("Admin - MCP", function (needs) {
 
   test("adds group access on a dedicated page", async function (assert) {
     await visit("/admin/config/mcp/access");
-    await click(".admin-mcp__access-section .btn-primary");
+    await click(".d-page-subheader__actions .btn-primary");
 
     assert.strictEqual(
       currentURL(),

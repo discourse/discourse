@@ -73,10 +73,10 @@ acceptance("Admin - Config areas - Themes", function (needs) {
 
     await visit("/admin/config/customize/themes");
     assert
-      .dom(".d-page-subheader .my-custom-button")
+      .dom(".d-page-subheader__actions .my-custom-button")
       .exists("the custom button is rendered in the subheader actions list");
     assert
-      .dom(".d-page-subheader .btn")
+      .dom(".d-page-subheader__actions .btn")
       .exists(
         { count: 1 },
         "the default button is replaced by the custom button"

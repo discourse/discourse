@@ -10,6 +10,7 @@ export default <template>
         @model.item.plugin
       }}
       @item={{@model.item}}
+      @takesTabActions={{true}}
     />
 
     {{#each (array @model) key="key" as |model|}}

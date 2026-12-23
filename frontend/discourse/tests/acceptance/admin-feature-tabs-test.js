@@ -177,7 +177,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       currentURL(),
       adminFeatureUrl("categories", "categories")
     );
-    assert.dom(".admin-feature-tab .admin-feature-categories__new").exists();
+    assert.dom(".d-page-header .admin-feature-categories__new").exists();
     assert.dom(".admin-feature-tab .admin-category-management-list").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
   });

@@ -58,6 +58,13 @@ export default class AdminFeatureBackups extends Component {
                 @backups={{this.adminBackups.status}}
               />
             </:actions>
+            <:moreActions as |actions|>
+              <AdminBackupsActions
+                @actions={{actions}}
+                @backups={{this.adminBackups.status}}
+                @more={{true}}
+              />
+            </:moreActions>
           </DPageSubheader>
         {{/if}}
         <AdminBackupsLogs
@@ -65,10 +72,7 @@ export default class AdminFeatureBackups extends Component {
           @status={{this.adminBackups.status}}
         />
       {{else}}
-        <AdminBackupsFiles
-          @embedded={{true}}
-          @restoreSettingsUrl={{this.restoreSettingsUrl}}
-        />
+        <AdminBackupsFiles @restoreSettingsUrl={{this.restoreSettingsUrl}} />
       {{/if}}
     </AdminLoadedContent>
   </template>

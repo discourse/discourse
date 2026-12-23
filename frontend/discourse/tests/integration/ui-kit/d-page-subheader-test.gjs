@@ -5,6 +5,7 @@ import {
   render,
   rerender,
   resetOnerror,
+  settled,
   setupOnerror,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -290,6 +291,58 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
     await click(".edit-groupings-btn");
     assert.true(actionCalled);
   });
+
+  test("more actions are in a menu before the others", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Danger class="clear-all" @translatedLabel="Clear all" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-actions__more + .add").exists();
+    assert.dom(".clear-all").doesNotExist();
+
+    await click(".d-page-actions__more");
+    assert.dom(".dropdown-menu .clear-all").exists();
+  });
+
+  test("a page header takes the actions unless they stay in place", async function (assert) {
+    const service = this.owner.lookup("service:page-header-actions");
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <DPageSubheader @descriptionLabel="About">
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+        <DPageSubheader @actionsInPlace={{true}}>
+          <:actions as |actions|>
+            <actions.Default class="view" @translatedLabel="View" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    service.slot = find(".header");
+    await settled();
+
+    assert.dom(".header .add").exists();
+    assert.dom(".add").exists({ count: 1 });
+    assert.dom(".d-page-subheader__description").hasText("About");
+    assert.dom(".d-page-subheader .view").exists();
+
+    service.slot = null;
+    await settled();
+    assert.dom(".d-page-subheader .add").exists();
+  });
 });
 
 module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
@@ -362,6 +415,30 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
 
     assert.verifySteps(["closed"]);
     assert.dom(".d-page-subheader-mobile-actions-trigger").isFocused();
+  });
+
+  test("the mobile menu ends with the more actions", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Danger @translatedLabel="Clear all" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-actions__more").doesNotExist("there's one menu");
+    await click(".d-page-subheader-mobile-actions-trigger");
+    assert
+      .dom(".d-page-subheader__mobile-actions .dropdown-menu__item")
+      .exists({ count: 2 });
+    assert
+      .dom(".d-page-subheader__mobile-actions .dropdown-menu__item:last-child")
+      .hasText("Clear all");
   });
 
   test("a single action stays a button on mobile", async function (assert) {

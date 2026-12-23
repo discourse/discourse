@@ -29,15 +29,17 @@ module("Integration | Component | AdminFeatureWatchedWords", function (hooks) {
       <template><AdminFeatureWatchedWords @actionKey="block" /></template>
     );
 
+    assert.dom(".d-page-subheader__actions .watched-words-uploader").exists();
+    assert.dom(".d-page-subheader__actions .watched-word-test").exists();
+
+    await click(".d-page-actions__more");
     assert
-      .dom(".d-page-subheader__actions .download-link")
+      .dom(".dropdown-menu .download-link")
       .hasAttribute(
         "href",
         "/admin/customize/watched_words/action/block/download"
       );
-    assert.dom(".d-page-subheader__actions .watched-words-uploader").exists();
-    assert.dom(".d-page-subheader__actions .watched-word-test").exists();
-    assert.dom(".d-page-subheader__actions .clear-all").exists();
+    assert.dom(".dropdown-menu .clear-all").exists();
   });
 
   test("keeps the search filter in the tab's query params", async function (assert) {

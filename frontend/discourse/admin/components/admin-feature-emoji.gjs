@@ -10,14 +10,14 @@ export default class AdminFeatureEmoji extends Component {
   <template>
     <DPageSubheader>
       <:actions as |actions|>
-        {{#if this.adminEmojis.emojis.length}}
-          <actions.Primary @label="admin.emoji.add" @route="adminEmojiNew" />
-        {{/if}}
         <actions.Default
           class="admin-emoji__import"
           @label="admin.emoji.import"
           @route="adminEmojiImport"
         />
+        {{#if this.adminEmojis.emojis.length}}
+          <actions.Primary @label="admin.emoji.add" @route="adminEmojiNew" />
+        {{/if}}
       </:actions>
     </DPageSubheader>
     <EmojisList />

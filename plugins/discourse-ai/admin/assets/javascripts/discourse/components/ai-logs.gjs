@@ -734,15 +734,15 @@ export default class AiLogs extends Component {
         @titleLabel={{i18n "discourse_ai.logs.short_title"}}
       >
         <:actions as |actions|>
-          <actions.Primary
-            @action={{this.configureRetention}}
-            @icon="clock"
-            @label="discourse_ai.logs.retention.configure"
-          />
           <actions.Default
             @action={{this.refresh}}
             @icon="arrows-rotate"
             @label="discourse_ai.logs.refresh"
+          />
+          <actions.Primary
+            @action={{this.configureRetention}}
+            @icon="clock"
+            @label="discourse_ai.logs.retention.configure"
           />
         </:actions>
       </DPageSubheader>

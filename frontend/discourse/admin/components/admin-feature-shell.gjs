@@ -60,6 +60,7 @@ export default class AdminFeatureShell extends Component {
           @item={{this.feature.item}}
           @section={{this.feature.section}}
           @shouldDisplay={{if this.feature.ownPage true}}
+          @takesTabActions={{this.feature.ownPage}}
         />
         {{#if this.showDetailCrumbs}}
           <div class="admin-detail-page__breadcrumbs">

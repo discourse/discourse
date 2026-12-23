@@ -159,6 +159,7 @@ module("Integration | Component | AiAgentListEditor", function (hooks) {
     chooseFile('{"agent":{"name":"Imported"}}');
     await this.renderAgents([{ id: 1, name: "Helper" }]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor("[data-agent-id='2']");
 
@@ -183,6 +184,7 @@ module("Integration | Component | AiAgentListEditor", function (hooks) {
       { id: 1, name: "Helper", description: "Old text" },
     ]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor(".dialog-body");
 
@@ -212,6 +214,7 @@ module("Integration | Component | AiAgentListEditor", function (hooks) {
     chooseFile('{"agent":{"name":"Lead"}}');
     await this.renderAgents([{ id: 1, name: "Helper" }]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor(".dialog-body");
 
@@ -233,6 +236,7 @@ module("Integration | Component | AiAgentListEditor", function (hooks) {
     chooseFile('{"agent":{"name":"Imported"}}');
     await this.renderAgents([{ id: 1, name: "Helper" }]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor(".dialog-body");
 
@@ -245,6 +249,7 @@ module("Integration | Component | AiAgentListEditor", function (hooks) {
     chooseFile("name: Helper");
     await this.renderAgents([{ id: 1, name: "Helper" }]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor(".dialog-body");
     await settled();

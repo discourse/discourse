@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { assert } from "@ember/debug";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import type PageHeaderActions from "discourse/services/page-header-actions";
 import type { DPageActions } from "discourse/ui-kit/d-page-action-button";
 import DPageActionsBar from "discourse/ui-kit/d-page-actions";
 import dElement from "discourse/ui-kit/helpers/d-element";
@@ -28,15 +30,33 @@ interface DPageSubheaderSignature {
      * with nothing to show renders nothing.
      */
     hideActions?: boolean;
+
+    /**
+     * Keeps the actions here when the page header takes them, for actions on
+     * part of the page (a list's view) rather than all of it.
+     */
+    actionsInPlace?: boolean;
   };
 
   Blocks: {
-    /** The actions. On mobile, two or more collapse into a menu. */
+    /**
+     * The actions, the main one last. They show in the page header when it
+     * takes them. On mobile, two or more collapse into a menu.
+     */
     actions: [actions: DPageActions];
+
+    /** The less used actions, always in a menu. */
+    moreActions: [actions: DPageActions];
   };
 }
 
 export default class DPageSubheader extends Component<DPageSubheaderSignature> {
+  @service declare pageHeaderActions: PageHeaderActions;
+
+  get headerSlot() {
+    return this.args.actionsInPlace ? null : this.pageHeaderActions.slot;
+  }
+
   /**
    * The element the title renders as. A subheader nested under another heading
    * needs to continue that heading structure rather than restart it at `h2`.
@@ -55,49 +75,76 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
   }
 
   <template>
-    {{#let (and (has-block "actions") (not @hideActions)) as |showsActions|}}
-      {{#if (or @titleLabel showsActions @descriptionLabel)}}
-        <div class="d-page-subheader">
-          {{#if (or @titleLabel showsActions)}}
-            <div class="d-page-subheader__title-row">
-              {{#if @titleLabel}}
-                <this.titleTag class="d-page-subheader__title">
-                  {{#if @titleUrl}}
-                    <a class="d-page-subheader__title-link" href={{@titleUrl}}>
-                      {{@titleLabel}}
-                    </a>
-                  {{else}}
-                    {{@titleLabel}}
-                  {{/if}}
-                </this.titleTag>
-              {{/if}}
-              {{#if showsActions}}
-                <DPageActionsBar
-                  class="d-page-subheader__actions"
-                  @identifier="d-page-subheader-mobile-actions"
-                  @menuClass="d-page-subheader__mobile-actions"
-                  @mobile="menu"
-                  as |actions|
-                >
-                  {{yield actions to="actions"}}
-                </DPageActionsBar>
-              {{/if}}
-            </div>
-          {{/if}}
-
-          {{#if @descriptionLabel}}
-            <p class="d-page-subheader__description">
-              {{trustHTML @descriptionLabel}}
-              {{#if @learnMoreUrl}}
-                <span class="d-page-subheader__learn-more">
-                  {{trustHTML
-                    (i18n "learn_more_with_link" url=@learnMoreUrl)
-                  }}</span>
-              {{/if}}
-            </p>
-          {{/if}}
-        </div>
+    {{#let (and (has-block "actions") (not @hideActions)) as |hasActions|}}
+      {{#if (and hasActions this.headerSlot)}}
+        {{#in-element this.headerSlot insertBefore=null}}
+          <DPageActionsBar
+            class="d-page-subheader__actions"
+            @hasMore={{has-block "moreActions"}}
+            @identifier="d-page-subheader-mobile-actions"
+            @menuClass="d-page-subheader__mobile-actions"
+            @mobile="menu"
+          >
+            <:default as |actions|>{{yield actions to="actions"}}</:default>
+            <:more as |actions|>{{yield actions to="moreActions"}}</:more>
+          </DPageActionsBar>
+        {{/in-element}}
       {{/if}}
+
+      {{#let (and hasActions (not this.headerSlot)) as |showsActions|}}
+        {{#if (or @titleLabel showsActions @descriptionLabel)}}
+          <div class="d-page-subheader">
+            {{#if (or @titleLabel showsActions)}}
+              <div class="d-page-subheader__title-row">
+                {{#if @titleLabel}}
+                  <this.titleTag class="d-page-subheader__title">
+                    {{#if @titleUrl}}
+                      <a
+                        class="d-page-subheader__title-link"
+                        href={{@titleUrl}}
+                      >
+                        {{@titleLabel}}
+                      </a>
+                    {{else}}
+                      {{@titleLabel}}
+                    {{/if}}
+                  </this.titleTag>
+                {{/if}}
+                {{#if showsActions}}
+                  <DPageActionsBar
+                    class="d-page-subheader__actions"
+                    @hasMore={{has-block "moreActions"}}
+                    @identifier="d-page-subheader-mobile-actions"
+                    @menuClass="d-page-subheader__mobile-actions"
+                    @mobile="menu"
+                  >
+                    <:default as |actions|>{{yield
+                        actions
+                        to="actions"
+                      }}</:default>
+                    <:more as |actions|>{{yield
+                        actions
+                        to="moreActions"
+                      }}</:more>
+                  </DPageActionsBar>
+                {{/if}}
+              </div>
+            {{/if}}
+
+            {{#if @descriptionLabel}}
+              <p class="d-page-subheader__description">
+                {{trustHTML @descriptionLabel}}
+                {{#if @learnMoreUrl}}
+                  <span class="d-page-subheader__learn-more">
+                    {{trustHTML
+                      (i18n "learn_more_with_link" url=@learnMoreUrl)
+                    }}</span>
+                {{/if}}
+              </p>
+            {{/if}}
+          </div>
+        {{/if}}
+      {{/let}}
     {{/let}}
   </template>
 }

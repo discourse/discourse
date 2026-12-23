@@ -35,18 +35,27 @@ interface DPageActionsBarSignature {
 
     /** The class of the menu's list. */
     menuClass?: string;
+
+    /** Whether to show the `more` block. */
+    hasMore?: boolean;
   };
 
   Element: HTMLDivElement;
 
   Blocks: {
     default: [actions: DPageActions];
+
+    /**
+     * The less used actions. They sit in a menu before the others, or at the
+     * end of the mobile menu.
+     */
+    more: [actions: DPageActions];
   };
 }
 
 /**
- * The actions of a page header or subheader. A menu never holds a single
- * action: on mobile, a lone action stays a button.
+ * The actions of a page header or subheader. On mobile, a lone action stays a
+ * button rather than collapse into a menu.
  */
 export default class DPageActionsBar extends Component<DPageActionsBarSignature> {
   @service declare site: Site;
@@ -82,50 +91,65 @@ export default class DPageActionsBar extends Component<DPageActionsBarSignature>
   }
 
   <template>
-    {{#if this.collapsed}}
-      <div ...attributes>
-        <DMenu
-          class="btn-small btn-default"
-          @icon="ellipsis-vertical"
-          @identifier={{@identifier}}
-          @onRegisterApi={{this.registerMenu}}
-          @title={{i18n "more_options"}}
+    {{#let
+      (hash
+        Primary=(component DefaultActionListItem closeMenu=this.closeMenu)
+        Default=(component DefaultActionListItem closeMenu=this.closeMenu)
+        Danger=(component DangerActionListItem closeMenu=this.closeMenu)
+        Wrapped=WrappedActionListItem
+      )
+      as |items|
+    }}
+      {{#if this.collapsed}}
+        <div ...attributes>
+          <DMenu
+            class="btn-small btn-default"
+            @icon="ellipsis-vertical"
+            @identifier={{@identifier}}
+            @onRegisterApi={{this.registerMenu}}
+            @title={{i18n "more_options"}}
+          >
+            <:content>
+              <DDropdownMenu class={{@menuClass}}>
+                {{yield items}}
+                {{#if @hasMore}}
+                  {{yield items to="more"}}
+                {{/if}}
+              </DDropdownMenu>
+            </:content>
+          </DMenu>
+        </div>
+      {{else}}
+        <div
+          class={{if this.iconsOnly "--icons-only"}}
+          ...attributes
+          {{this.countActions}}
         >
-          <:content>
-            <DDropdownMenu class={{@menuClass}}>
-              {{yield
-                (hash
-                  Primary=(component
-                    DefaultActionListItem closeMenu=this.closeMenu
-                  )
-                  Default=(component
-                    DefaultActionListItem closeMenu=this.closeMenu
-                  )
-                  Danger=(component
-                    DangerActionListItem closeMenu=this.closeMenu
-                  )
-                  Wrapped=WrappedActionListItem
-                )
-              }}
-            </DDropdownMenu>
-          </:content>
-        </DMenu>
-      </div>
-    {{else}}
-      <div
-        class={{if this.iconsOnly "--icons-only"}}
-        ...attributes
-        {{this.countActions}}
-      >
-        {{yield
-          (hash
-            Primary=(component PrimaryButton iconOnly=this.iconsOnly)
-            Default=(component DefaultButton iconOnly=this.iconsOnly)
-            Danger=(component DangerButton iconOnly=this.iconsOnly)
-            Wrapped=WrappedButton
-          )
-        }}
-      </div>
-    {{/if}}
+          {{#if @hasMore}}
+            <DMenu
+              class="btn-small btn-default d-page-actions__more"
+              @icon="ellipsis"
+              @identifier="d-page-more-actions"
+              @onRegisterApi={{this.registerMenu}}
+              @title={{i18n "more_options"}}
+            >
+              <:content>
+                <DDropdownMenu>
+                  {{yield items to="more"}}
+                </DDropdownMenu>
+              </:content>
+            </DMenu>
+          {{/if}}
+          {{yield
+            (hash
+              Primary=(component PrimaryButton iconOnly=this.iconsOnly)
+              Default=(component DefaultButton iconOnly=this.iconsOnly)
+              Danger=(component DangerButton iconOnly=this.iconsOnly)
+              Wrapped=WrappedButton
+            )
+          }}
+        </div>
+      {{/if}}
+    {{/let}}
   </template>
 }

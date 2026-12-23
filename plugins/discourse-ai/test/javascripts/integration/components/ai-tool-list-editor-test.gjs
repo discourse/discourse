@@ -186,6 +186,7 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
     chooseFile('{"ai_tool":{"tool_name":"imported"}}');
     await this.renderTools([{ id: 1, name: "Weather" }]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor("[data-tool-id='2']");
 
@@ -210,6 +211,7 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
       { id: 1, name: "Weather", description: "Old text" },
     ]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor(".dialog-body");
 
@@ -237,6 +239,7 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
     chooseFile('{"ai_tool":{"tool_name":"broken"}}');
     await this.renderTools([{ id: 1, name: "Weather" }]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor(".dialog-body");
 
@@ -249,6 +252,7 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
     chooseFile("name: Weather");
     await this.renderTools([{ id: 1, name: "Weather" }]);
 
+    await click(".d-page-actions__more");
     await click(IMPORT_BUTTON);
     await waitFor(".dialog-body");
 

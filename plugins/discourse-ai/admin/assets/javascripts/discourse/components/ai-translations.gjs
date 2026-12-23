@@ -487,6 +487,7 @@ export default class AiTranslations extends Component {
   <template>
     <div class="ai-translations admin-detail">
       <DPageSubheader
+        @actionsInPlace={{true}}
         @descriptionLabel={{i18n "discourse_ai.translations.description"}}
         @learnMoreUrl="https://meta.discourse.org/t/-/370969"
         @titleLabel={{i18n "discourse_ai.translations.title"}}

@@ -19,11 +19,6 @@ export default <template>
   <div class="admin-detail">
     <DPageSubheader @titleLabel={{i18n "explorer.queries"}}>
       <:actions as |actions|>
-        <actions.Primary
-          @icon="plus"
-          @label="explorer.new_query"
-          @route="adminPlugins.show.explorer.new"
-        />
         <actions.Wrapped>
           <DPickFilesButton
             class="d-page-action-button btn-small"
@@ -34,6 +29,11 @@ export default <template>
             @showButton="true"
           />
         </actions.Wrapped>
+        <actions.Primary
+          @icon="plus"
+          @label="explorer.new_query"
+          @route="adminPlugins.show.explorer.new"
+        />
       </:actions>
     </DPageSubheader>
 

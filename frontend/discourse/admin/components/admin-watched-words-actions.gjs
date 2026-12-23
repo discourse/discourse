@@ -9,8 +9,8 @@ import { attachmentDownloadStrategy } from "discourse/lib/download-strategy";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
-// A watched word action's page actions: download, upload, test and clear
-// its words. `@actions` are DPageSubheader's, `@state` a WatchedWordsState.
+// A watched word action's page actions: test and upload its words or, with
+// `@more`, download and clear them. `@actions` are DPageSubheader's, `@state` a WatchedWordsState.
 export default class AdminWatchedWordsActions extends Component {
   @service dialog;
   @service modal;
@@ -77,28 +77,31 @@ export default class AdminWatchedWordsActions extends Component {
   }
 
   <template>
-    <@actions.Default
-      class="download-link"
-      @action={{this.downloadAction}}
-      @href={{this.downloadLink}}
-      @label="admin.watched_words.download"
-    />
-    <@actions.Wrapped as |wrapped|>
-      <WatchedWordUploader
-        @actionKey={{@actionKey}}
-        @buttonClass={{wrapped.buttonClass}}
-        @done={{this.uploadComplete}}
+    {{#if @more}}
+      <@actions.Default
+        class="download-link"
+        @action={{this.downloadAction}}
+        @href={{this.downloadLink}}
+        @label="admin.watched_words.download"
       />
-    </@actions.Wrapped>
-    <@actions.Default
-      class="watched-word-test"
-      @action={{this.test}}
-      @label="admin.watched_words.test.button_label"
-    />
-    <@actions.Danger
-      class="clear-all"
-      @action={{this.clearAll}}
-      @label="admin.watched_words.clear_all"
-    />
+      <@actions.Danger
+        class="clear-all"
+        @action={{this.clearAll}}
+        @label="admin.watched_words.clear_all"
+      />
+    {{else}}
+      <@actions.Default
+        class="watched-word-test"
+        @action={{this.test}}
+        @label="admin.watched_words.test.button_label"
+      />
+      <@actions.Wrapped as |wrapped|>
+        <WatchedWordUploader
+          @actionKey={{@actionKey}}
+          @buttonClass={{wrapped.buttonClass}}
+          @done={{this.uploadComplete}}
+        />
+      </@actions.Wrapped>
+    {{/if}}
   </template>
 }

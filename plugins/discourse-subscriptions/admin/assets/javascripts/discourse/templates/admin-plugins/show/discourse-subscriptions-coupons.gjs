@@ -1,5 +1,6 @@
 import { Input } from "@ember/component";
 import DButton from "discourse/ui-kit/d-button";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 import CreateCouponForm from "discourse/plugins/discourse-subscriptions/discourse/components/create-coupon-form";
 import SubscriptionsStripeUnconfigured from "../../../components/subscriptions-stripe-unconfigured.gjs";
@@ -8,6 +9,17 @@ export default <template>
   {{#if @controller.model.unconfigured}}
     <SubscriptionsStripeUnconfigured />
   {{else}}
+    <DPageSubheader @hideActions={{@controller.creating}}>
+      <:actions as |actions|>
+        <actions.Primary
+          class="create-coupon"
+          @action={{@controller.openCreateForm}}
+          @icon="plus"
+          @label="discourse_subscriptions.admin.coupons.create"
+        />
+      </:actions>
+    </DPageSubheader>
+
     {{#if @controller.model}}
       <table class="table discourse-patrons-table">
         <thead>
@@ -44,16 +56,6 @@ export default <template>
         </tbody>
       </table>
     {{/if}}
-
-    {{#unless @controller.creating}}
-      <DButton
-        class="btn btn-icon btn-primary create-coupon"
-        @action={{@controller.openCreateForm}}
-        @icon="plus"
-        @label="discourse_subscriptions.admin.coupons.create"
-        @title="discourse_subscriptions.admin.coupons.create"
-      />
-    {{/unless}}
 
     {{#if @controller.creating}}
       <CreateCouponForm

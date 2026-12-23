@@ -75,20 +75,20 @@ export default class AdminFeatureUsers extends Component {
     <div class="admin-feature-users">
       <DPageSubheader>
         <:actions as |actions|>
-          {{#if this.currentUser.can_invite_to_forum}}
-            <actions.Primary
-              class="admin-users__header-send-invites"
-              @action={{this.sendInvites}}
-              @label="admin.invite.button_text"
-              @title="admin.invite.button_title"
-            />
-          {{/if}}
           {{#if this.currentUser.admin}}
             <actions.Default
               class="admin-users__header-export-users"
               @action={{this.exportUsers}}
               @label="admin.export_csv.button_text"
               @title="admin.export_csv.button_title.user"
+            />
+          {{/if}}
+          {{#if this.currentUser.can_invite_to_forum}}
+            <actions.Primary
+              class="admin-users__header-send-invites"
+              @action={{this.sendInvites}}
+              @label="admin.invite.button_text"
+              @title="admin.invite.button_title"
             />
           {{/if}}
         </:actions>

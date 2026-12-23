@@ -222,6 +222,7 @@ acceptance("Admin - Watched Words", function (needs) {
   // parity: watched-words.download
   test("links the download to the current action", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
+    await click(".d-page-actions__more");
 
     assert
       .dom(".download-link")
@@ -261,6 +262,7 @@ acceptance("Admin - Watched Words", function (needs) {
 
     await visit("/admin/customize/watched_words/action/block");
     await click(".show-words-checkbox");
+    await click(".d-page-actions__more");
     await click(".clear-all");
     await click(".dialog-footer .btn-primary");
 
