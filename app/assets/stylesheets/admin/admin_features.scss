@@ -706,23 +706,6 @@
   gap: var(--space-2);
 }
 
-.admin-home__version {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
-  font-size: var(--font-down-1);
-
-  &.--ok .d-icon {
-    color: var(--success);
-  }
-
-  &.--warning .d-icon,
-  &.--critical .d-icon {
-    color: var(--danger);
-  }
-}
-
 // A feature's moderator pill sits after its title, at body size.
 .d-page-header__title .admin-feature-moderator-badge {
   font-size: var(--font-down-2-rem);
