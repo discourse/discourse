@@ -39,7 +39,6 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/themes/themes" => ".admin-feature-item",
       "/admin/features/reports/reports/signups" => ".admin-report",
       "/admin/features/logo/logo" => ".admin-logo-form",
-      "/admin/features/dashboard/highlights" => "[data-section-id='traffic']",
       "/admin/features/uploads-and-previews/files" => ".file-size-picker",
       "/admin/features/mcp-server/access" => ".admin-mcp__access-row",
       "/admin/features/problem-checks/checks" => ".admin-problem-checks__items tbody tr",
@@ -61,16 +60,23 @@ RSpec.describe "Admin feature pages at three viewports" do
     end
   end
 
-  # The dashboard's sections load once in view, and its chart is too wide for an instant.
+  # The dashboard's sections load once in view, each with a wait of its own for
+  # slow machines, and its charts are too wide for an instant.
   def load_dashboard_sections
+    count = 'document.querySelectorAll(".db-skeleton").length'
+    while (waiting = page.evaluate_script(count)) > 0
+      wait_for_browser_condition(<<~JS)
+        (() => {
+          const placeholders = document.querySelectorAll(".db-skeleton");
+          placeholders[0]?.scrollIntoView();
+          return placeholders.length < #{waiting};
+        })()
+      JS
+    end
     wait_for_browser_condition(<<~JS)
-      (() => {
-        const placeholder = document.querySelector(".db-skeleton");
-        placeholder?.scrollIntoView();
-        return !placeholder && [...document.querySelectorAll(".chart-canvas")].every(
-          (canvas) => canvas.clientWidth <= canvas.parentElement.clientWidth
-        );
-      })()
+      [...document.querySelectorAll(".chart-canvas")].every(
+        (canvas) => canvas.clientWidth <= canvas.parentElement.clientWidth
+      )
     JS
   end
 
@@ -116,6 +122,14 @@ RSpec.describe "Admin feature pages at three viewports" do
 
   it "fits the window at tablet size (744x1133)" do
     expect(overflowing_pages(744, 1133)).to eq([])
+  end
+
+  it "fits the dashboard in the window at all three sizes" do
+    dashboard = { "/admin/features/dashboard/highlights" => "[data-section-id='traffic']" }
+
+    [[1280, 832], [390, 844], [744, 1133]].each do |width, height|
+      expect(overflowing_pages(width, height, paths: dashboard)).to eq([])
+    end
   end
 
   it "fits the window for moderators at all three sizes" do

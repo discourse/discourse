@@ -252,7 +252,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports?group=moderation_and_security"
+      "/admin/features/reports/reports?group=moderation_and_security"
     );
   });
 
