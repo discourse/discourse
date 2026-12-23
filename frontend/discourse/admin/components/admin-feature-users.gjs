@@ -6,6 +6,7 @@ import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import DButton from "discourse/ui-kit/d-button";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const LISTS = [
@@ -51,6 +52,7 @@ class UsersListInTab extends Component {
 export default class AdminFeatureUsers extends Component {
   @service currentUser;
   @service router;
+  @service siteSettings;
 
   get lists() {
     const lists = LISTS.map((id) => ({
@@ -100,18 +102,31 @@ export default class AdminFeatureUsers extends Component {
   <template>
     <div class="admin-feature-users admin-users">
       <div class="admin-feature-users__controls">
-        <DNativeSelect
-          aria-label={{i18n "admin.users.list_filter"}}
-          class="admin-feature-users__list"
-          @includeNone={{false}}
-          @onChange={{this.changeList}}
-          @value={{this.list}}
-          as |select|
-        >
-          {{#each this.lists as |list|}}
-            <select.Option @value={{list.id}}>{{list.name}}</select.Option>
-          {{/each}}
-        </DNativeSelect>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="admin-feature-users__list"
+            @clearMode="never"
+            @onChange={{this.changeList}}
+            @options={{this.lists}}
+            @texts={{hash ariaLabel=(i18n "admin.users.list_filter")}}
+            @value={{this.list}}
+            @variant="static"
+          />
+        {{else}}
+          <DNativeSelect
+            aria-label={{i18n "admin.users.list_filter"}}
+            class="admin-feature-users__list"
+            @includeNone={{false}}
+            @onChange={{this.changeList}}
+            @value={{this.list}}
+            as |select|
+          >
+            {{#each this.lists as |list|}}
+              <select.Option @value={{list.id}}>{{list.name}}</select.Option>
+            {{/each}}
+          </DNativeSelect>
+        {{/if}}
         <div class="admin-feature-users__actions">
           {{#if this.currentUser.can_invite_to_forum}}
             <DButton

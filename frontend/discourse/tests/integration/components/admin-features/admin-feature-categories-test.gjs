@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const SUPPORT = {
@@ -65,6 +66,31 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
     await fillIn(".admin-feature-category-list__type-filter", "support");
 
     assert.deepEqual(changes[1], { type: "support" });
+  });
+
+  test("the type filter with the new select controls", async function (assert) {
+    this.owner.lookup("service:site-settings").enable_new_select_controls =
+      true;
+    this.owner.lookup("service:site").set("category_types", [SUPPORT]);
+    const queryParams = { type: "support" };
+    const changes = [];
+    const onChange = (params) => changes.push(params);
+
+    await render(
+      <template>
+        <AdminFeatureCategories
+          @onChangeQueryParams={{onChange}}
+          @queryParams={{queryParams}}
+        />
+      </template>
+    );
+    assert
+      .dSelect(".admin-feature-category-list__type-filter")
+      .hasValue("support");
+
+    await dSelect(".admin-feature-category-list__type-filter").select("all");
+
+    assert.deepEqual(changes, [{ type: null }]);
   });
 
   test("an unknown type lists all categories", async function (assert) {

@@ -1,6 +1,7 @@
 import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const TAB_URL = "/admin/features/members/users/all-users";
 const LISTS = ["active", "new", "staff", "bots", "member"];
@@ -30,6 +31,25 @@ function usernames() {
     ...document.querySelectorAll(".users-list .admin-users-list__username"),
   ].map((link) => link.textContent.trim());
 }
+
+acceptance("Admin - All users tab, new select controls", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({
+    admin_new_navigation: true,
+    enable_new_select_controls: true,
+  });
+  usersLists(needs, []);
+
+  test("picks another list", async function (assert) {
+    await visit(TAB_URL);
+    assert.dSelect(".admin-feature-users__list").hasValue("active");
+
+    await dSelect(".admin-feature-users__list").select("staff");
+
+    assert.strictEqual(currentURL(), `${TAB_URL}?list=staff`);
+    assert.deepEqual(usernames(), ["staff_user"]);
+  });
+});
 
 acceptance("Admin - All users tab, new navigation off", function (needs) {
   const requests = [];
