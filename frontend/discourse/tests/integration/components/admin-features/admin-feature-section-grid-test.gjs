@@ -40,7 +40,7 @@ module("Integration | Component | AdminFeatureSectionGrid", function (hooks) {
     assert
       .dom("[data-feature-group='admins'] [data-feature-id='spam']")
       .exists();
-    assert.dom(".admin-features__note").exists();
+    assert.dom(".admin-feature-list__note").exists();
   });
 
   test("other sections and moderators get one grid", async function (assert) {

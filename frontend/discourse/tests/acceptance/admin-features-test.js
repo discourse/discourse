@@ -101,7 +101,7 @@ acceptance("Admin - features, new navigation off", function (needs) {
 
     assert.dom(".page-not-found").exists("a feature page URL is not found");
     assert.dom(".admin-contents").doesNotExist();
-    assert.dom(".admin-features").doesNotExist();
+    assert.dom(".admin-feature-list").doesNotExist();
     assert.dom(".admin-feature-item").doesNotExist();
     assert.dom(".error-page").doesNotExist();
     assert.strictEqual(
@@ -144,9 +144,9 @@ acceptance("Admin - features, new navigation on", function (needs) {
     await visit("/admin/features");
 
     assert.true(document.title.startsWith("All features - "));
-    assert.dom(".admin-features__section").exists();
+    assert.dom(".admin-feature-list__section").exists();
 
-    await fillIn(".admin-features__filter", "watched words");
+    await fillIn(".admin-feature-list__filter", "watched words");
 
     assert.dom(".admin-feature-card").exists({ count: 1 });
     assert.dom(".admin-feature-card[data-feature-id='watched-words']").exists();

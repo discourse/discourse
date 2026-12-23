@@ -21,7 +21,7 @@ export default <template>
     </:actions>
   </DPageHeader>
 
-  <div class="admin-features --section">
+  <div class="admin-feature-list --section">
     <AdminFeatureSectionGrid @items={{@model.items}} @sectionId={{@model.id}} />
   </div>
 </template>

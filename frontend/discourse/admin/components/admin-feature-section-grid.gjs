@@ -30,15 +30,15 @@ export default class AdminFeatureSectionGrid extends Component {
 
   <template>
     {{#if this.grouped}}
-      <p class="admin-features__note">{{i18n
+      <p class="admin-feature-list__note">{{i18n
           "admin.new_navigation.moderation.note"
         }}</p>
       {{#each this.groups as |group|}}
         <section
-          class="admin-features__section"
+          class="admin-feature-list__section"
           data-feature-group={{group.id}}
         >
-          <h2 class="admin-features__section-title">{{group.title}}</h2>
+          <h2 class="admin-feature-list__section-title">{{group.title}}</h2>
           <AdminFeatureGrid
             @hideModeratorBadge={{eq group.id "moderators"}}
             @items={{group.items}}

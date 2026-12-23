@@ -5,8 +5,10 @@
   max-width: 24em;
 }
 
-// All features, section and feature pages of the new admin navigation.
-.admin-features {
+// All features and section pages of the new admin navigation. Not
+// `.admin-features`: that's also the route class on `.admin-contents`, around
+// every feature page.
+.admin-feature-list {
   display: flex;
   flex-direction: column;
   gap: 2em;
@@ -231,12 +233,40 @@
     .discourse-chat-integration-providers-empty-list {
       margin-top: 0;
     }
+
+    // AI's agents, usage and logs, inset on their own pages
+    .ai-agent-list-editor__current {
+      padding-inline-start: 0;
+    }
+
+    .ai-usage,
+    .ai-logs {
+      padding: 0;
+    }
+
+    // Live's title and period, and Blog's buttons, on phones
+    .live-dashboard__header {
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .blog-admin-intro .d-page-subheader {
+      margin-inline-start: auto;
+    }
   }
 
-  // On phones a list's rows start where the rest of the tab does.
+  // On phones a list's rows start where the rest of the tab does, so a changed
+  // setting's marker has no room left of the name and leads it.
   @include viewport.until(sm) {
     .row.setting > .form-kit.--horizontal {
       padding-inline-start: 0;
+    }
+
+    .settings .setting.overridden .form-kit__container-title::before {
+      position: static;
+      display: inline-block;
+      margin-inline: 0 var(--space-2);
+      vertical-align: middle;
     }
   }
 
@@ -311,6 +341,11 @@
   margin-top: 1em;
 }
 
+// A report's page starts as high as its sibling tabs
+.admin-container:has(> .admin-feature-item) {
+  margin-top: 0;
+}
+
 // Long names and URLs without spaces wrap instead of widening the page. Only
 // the new navigation's pages: today's pages use these tables too.
 .admin-feature-item,
@@ -360,6 +395,30 @@
 }
 
 .admin-feature-item {
+  // On phones the header's one button stays beside a long title
+  .d-page-header__title-row {
+    @include viewport.until(sm) {
+      flex-wrap: nowrap;
+      gap: var(--space-2);
+    }
+
+    // Live's Reports gets the dashboard's wide buttons otherwise: its route's
+    // name has "dashboard" in it
+    .d-page-header__actions {
+      @include viewport.until(md) {
+        width: auto;
+        margin-block: 0;
+      }
+    }
+  }
+
+  // A period with its dates fits a phone, as on the users directory
+  .period-chooser-header h2.selected-name {
+    @include viewport.until(sm) {
+      font-size: var(--font-up-1);
+    }
+  }
+
   // Nothing sits beside the tab's list, so on phones it takes the full width
   .badges > .content-list:only-child {
     @include viewport.until(md) {

@@ -57,9 +57,9 @@ export default class AdminFeaturesIndex extends Component {
       </:breadcrumbs>
     </DPageHeader>
 
-    <div class="admin-features">
+    <div class="admin-feature-list">
       <input
-        class="admin-features__filter"
+        class="admin-feature-list__filter"
         placeholder={{i18n "admin.new_navigation.features.filter_placeholder"}}
         type="search"
         value={{this.filter}}
@@ -67,8 +67,8 @@ export default class AdminFeaturesIndex extends Component {
       />
 
       {{#each this.sections as |featureSection|}}
-        <section class="admin-features__section">
-          <h2 class="admin-features__section-title">
+        <section class="admin-feature-list__section">
+          <h2 class="admin-feature-list__section-title">
             {{DIcon featureSection.icon}}
             <LinkTo
               @model={{featureSection.id}}
@@ -81,7 +81,7 @@ export default class AdminFeaturesIndex extends Component {
           />
         </section>
       {{else}}
-        <p class="admin-features__empty">{{i18n
+        <p class="admin-feature-list__empty">{{i18n
             "admin.new_navigation.features.no_results"
           }}</p>
       {{/each}}
