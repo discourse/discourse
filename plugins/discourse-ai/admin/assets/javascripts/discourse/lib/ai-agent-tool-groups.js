@@ -103,6 +103,8 @@ const TOOL_GROUPS = {
     "ListBookmarks",
     "ListNotifications",
     "GetDraft",
+    "ListPrivateMessages",
+    "ReadPrivateMessage",
     "GetUser",
     "GetUserSummary",
     "ListUserPosts",

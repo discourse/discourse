@@ -212,6 +212,60 @@ RSpec.describe DiscourseAi::Agents::Bot do
       end
     end
 
+    it "lets a PM read cut itself cleanly when later tools fill the batch" do
+      reader = Fabricate(:user, refresh_auto_groups: true)
+      small =
+        Fabricate(:llm_model, name: "gpt-4", max_prompt_tokens: 16_000, max_output_tokens: 1024)
+      record = Fabricate(:ai_agent, tools: %w[ReadPrivateMessage Read])
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: small)
+      long_raw = (1..300).map { |i| "This is sentence #{i} of a long reply." }.join(" ")
+      pm =
+        create_post(
+          user: reader,
+          raw: long_raw,
+          archetype: Archetype.private_message,
+          target_usernames: [Fabricate(:user).username],
+        ).topic
+      create_post(user: reader, topic_id: pm.id, raw: long_raw)
+      calls = [
+        DiscourseAi::Completions::ToolCall.new(
+          id: "pm",
+          name: "discourse_read_private_message",
+          parameters: {
+            topic_id: pm.id,
+          },
+        ),
+      ]
+      topic_raw = (1..300).map { |i| "Topic sentence #{i} of a public reply." }.join(" ")
+      2.times do |i|
+        topic = Fabricate(:post, raw: topic_raw).topic
+        calls << DiscourseAi::Completions::ToolCall.new(
+          id: "read#{i}",
+          name: "read",
+          parameters: {
+            topic_id: topic.id,
+          },
+        )
+      end
+      context = private_conversation_context(reader)
+      context.messages = [{ type: :user, content: "Compare my message with two topics" }]
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([calls, "Done"]) do |_, _, prompts|
+        agent_bot.reply(context)
+        pm_result, *reads =
+          prompts.last.messages.select { |message| message[:type] == :tool }.pluck(:content)
+        pm_result = JSON.parse(pm_result)
+
+        # one post, marked as cut, and never another post's text under its author
+        expect(pm_result["posts"]).to contain_exactly(
+          include("post_number" => 1, "truncated" => true),
+        )
+        expect(long_raw).to start_with(pm_result["posts"].first["raw"].presence)
+        expect(pm_result["meta"]).to include("returned" => 1, "has_more" => true)
+        expect(reads).to all(include("omitted to fit"))
+      end
+    end
+
     it "does not force a tool that is hidden in this conversation, and tells the model it is unavailable" do
       record =
         Fabricate(
