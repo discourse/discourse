@@ -142,6 +142,11 @@ module DiscourseDataExplorer
       versions.where(version_number: ..(number - QueryVersion::MAX_PER_QUERY)).delete_all
     end
 
+    def restore_version!(version, user:)
+      update!(version.slice(*QueryVersion::DEFINITION_ATTRIBUTES))
+      record_version!(user:) if definition_previously_changed?
+    end
+
     def record_run!
       persisted? ? update_columns(last_run_at: Time.now) : update!(last_run_at: Time.now)
       DiscourseDataExplorer::QueryStat.log(id) unless Query.is_default_query?(id)

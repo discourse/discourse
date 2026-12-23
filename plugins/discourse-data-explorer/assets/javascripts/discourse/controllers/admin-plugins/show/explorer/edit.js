@@ -10,6 +10,7 @@ import { bind } from "discourse/lib/decorators";
 import { measuredMin } from "discourse/lib/resize-measurements";
 import { i18n } from "discourse-i18n";
 import QueryHelp from "discourse/plugins/discourse-data-explorer/discourse/components/modal/query-help";
+import QueryHistory from "discourse/plugins/discourse-data-explorer/discourse/components/modal/query-history";
 import { ParamValidationError } from "discourse/plugins/discourse-data-explorer/discourse/components/param-input-form";
 import { subscribeToAiGeneration } from "discourse/plugins/discourse-data-explorer/discourse/lib/ai-generation";
 import { dataExplorerAiQueriesEnabled } from "discourse/plugins/discourse-data-explorer/discourse/lib/ai-query-availability";
@@ -460,6 +461,38 @@ export default class PluginsExplorerController extends Controller {
   @action
   showHelpModal() {
     this.modal.show(QueryHelp);
+  }
+
+  @action
+  showHistoryModal() {
+    this.modal.show(QueryHistory, {
+      model: { query: this.model, restore: this.restoreVersion },
+    });
+  }
+
+  @action
+  async restoreVersion(version) {
+    // Rebuilds the parameter inputs, as a save does.
+    this.model.beforeUpdate();
+    try {
+      const result = await ajax(
+        `/admin/plugins/discourse-data-explorer/queries/${this.model.id}/versions/${version.version_number}/restore`,
+        { type: "POST" }
+      );
+      this.model.setProperties(result.query);
+      this.snapshotPristine();
+      this.editingName = false;
+      this.toasts.success({
+        duration: "short",
+        data: {
+          message: i18n("explorer.history.restored", {
+            number: version.version_number,
+          }),
+        },
+      });
+    } finally {
+      this.model.afterUpdate();
+    }
   }
 
   @action

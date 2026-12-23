@@ -241,6 +241,13 @@ export default class QueriesEdit extends Component {
               @label="explorer.undo"
             />
             <DButton
+              class="btn-transparent query-action-bar__history"
+              @action={{@controller.showHistoryModal}}
+              @disabled={{@controller.actionsBusy}}
+              @icon="clock-rotate-left"
+              @label="explorer.history.label"
+            />
+            <DButton
               class="btn-transparent query-action-bar__help"
               @action={{@controller.showHelpModal}}
               @disabled={{@controller.actionsBusy}}

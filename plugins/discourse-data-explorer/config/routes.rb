@@ -16,6 +16,8 @@ DiscourseDataExplorer::Engine.routes.draw do
     put "queries/:id" => "query#update"
     delete "queries/:id" => "query#destroy"
     post "queries/:id/run" => "query#run", :constraints => { format: /(json|csv)/ }
+    get "queries/:query_id/versions" => "query_versions#index"
+    post "queries/:query_id/versions/:version_number/restore" => "query_versions#restore"
   end
 end
 
