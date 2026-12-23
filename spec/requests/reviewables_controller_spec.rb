@@ -708,6 +708,79 @@ RSpec.describe ReviewablesController do
     end
 
     describe "#show" do
+      context "with category moderator tag visibility" do
+        fab!(:category)
+        fab!(:mod_group, :group)
+        fab!(:cat_mod) { Fabricate(:user, trust_level: TrustLevel[2]) }
+        fab!(:public_tag) { Fabricate(:tag, name: "show-queue-public") }
+        fab!(:staff_tag) { Fabricate(:tag, name: "show-queue-staff") }
+        fab!(:private_cat_tag) { Fabricate(:tag, name: "show-queue-private-cat") }
+        fab!(:synonym_of_hidden) { Fabricate(:tag, name: "show-queue-syn", target_tag: staff_tag) }
+
+        before do
+          SiteSetting.tagging_enabled = true
+          SiteSetting.enable_category_group_moderation = true
+          mod_group.add(cat_mod)
+          Fabricate(:category_moderation_group, category:, group: mod_group)
+          Fabricate(
+            :tag_group,
+            permissions: {
+              "staff" => TagGroupPermission.permission_types[:full],
+            },
+            tags: [staff_tag],
+          )
+          CategoryTagGroup.create!(
+            category: Fabricate(:private_category, group: Fabricate(:group)),
+            tag_group: Fabricate(:tag_group, tags: [private_cat_tag]),
+          )
+          sign_in(cat_mod)
+        end
+
+        it "omits restricted topic_tags for a category moderator" do
+          topic = Fabricate(:topic, category:, tags: [public_tag, staff_tag, private_cat_tag])
+          flagged =
+            ReviewableFlaggedPost.needs_review!(
+              target: Fabricate(:post, topic:),
+              created_by: Discourse.system_user,
+              reviewable_by_moderator: true,
+            )
+
+          get "/review/#{flagged.id}.json"
+
+          expect(response.status).to eq(200)
+          tag_names =
+            response.parsed_body.dig("reviewable", "topic_tags").map { |tag_data| tag_data["name"] }
+          expect(tag_names).to eq([public_tag.name])
+        end
+
+        it "omits restricted payload tags on a queued topic for a category moderator" do
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [
+                  public_tag.name,
+                  "brand-new-proposal",
+                  staff_tag.name,
+                  private_cat_tag.name,
+                  synonym_of_hidden.name,
+                ],
+              },
+            )
+
+          get "/review/#{queued.id}.json"
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.dig("reviewable", "payload", "tags")).to contain_exactly(
+            public_tag.name,
+            "brand-new-proposal",
+          )
+        end
+      end
+
       context "when dsa_reporting_enabled is enabled" do
         fab!(:reviewable, :reviewable_flagged_post)
         fab!(:statement) { Fabricate(:dsa_statement_of_record, reviewable_id: reviewable.id) }
@@ -1873,6 +1946,41 @@ RSpec.describe ReviewablesController do
           expect(response.parsed_body.dig("payload", "tags")).to eq([public_tag.name])
           expect(queued.reload.payload["tags"]).to contain_exactly(
             author_only_tag.name,
+            public_tag.name,
+          )
+        end
+
+        it "preserves private category tags without returning them in the response" do
+          private_cat_tag = Fabricate(:tag, name: "req-queue-private-cat")
+          CategoryTagGroup.create!(
+            category: Fabricate(:private_category, group: Fabricate(:group)),
+            tag_group: Fabricate(:tag_group, tags: [private_cat_tag]),
+          )
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              target_created_by: author,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [private_cat_tag.name],
+              },
+            )
+
+          put "/review/#{queued.id}.json?version=#{queued.version}",
+              params: {
+                reviewable: {
+                  payload: {
+                    tags: [public_tag.name],
+                  },
+                },
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.dig("payload", "tags")).to eq([public_tag.name])
+          expect(queued.reload.payload["tags"]).to contain_exactly(
+            private_cat_tag.name,
             public_tag.name,
           )
         end
