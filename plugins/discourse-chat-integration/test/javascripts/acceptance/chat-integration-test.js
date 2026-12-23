@@ -2,6 +2,7 @@ import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const response = (object) => {
@@ -81,6 +82,7 @@ acceptance("Chat Integration", function (needs) {
                 channel_id: 97,
                 category_id: null,
                 team_id: null,
+                group_name: "night_riders",
                 type: "normal",
                 tags: [],
                 filter: "watch",
@@ -142,9 +144,13 @@ acceptance("Chat Integration", function (needs) {
       }
     );
 
-    server.put("/admin/plugins/discourse-chat-integration/rules/:id", () => {
-      return response({});
-    });
+    server.put(
+      "/admin/plugins/discourse-chat-integration/rules/:id",
+      (request) => {
+        savedRule = new URLSearchParams(request.requestBody);
+        return response({});
+      }
+    );
 
     server.delete("/admin/plugins/discourse-chat-integration/rules/:id", () => {
       return response({});
@@ -155,7 +161,7 @@ acceptance("Chat Integration", function (needs) {
     });
 
     server.get("/groups/search.json", () => {
-      return jsonResponse([{ id: 41, name: "designers" }]);
+      return jsonResponse([{ id: 41, name: "night_riders" }]);
     });
 
     server.get("/admin/config/site_settings.json", ({ queryParams }) => {
@@ -294,6 +300,40 @@ acceptance("Chat Integration", function (needs) {
     assert
       .dom("#chat-integration-edit-rule-modal")
       .doesNotExist("modal closes on save");
+  });
+
+  test("Edit rule works with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
+    await click(".edit");
+
+    const modal = "#chat-integration-edit-rule-modal";
+    assert.dom(`${modal} .select-kit`).doesNotExist();
+    assert.dSelect(".rule-type").hasLabel(i18n("chat_integration.type.normal"));
+    assert
+      .dom(".rule-type")
+      .hasAria("label", i18n("chat_integration.edit_rule_modal.type"));
+    assert
+      .dom(".rule-filter-chooser .d-icon-circle-exclamation")
+      .exists("shows the held filter's icon");
+    assert
+      .dom(".rule-filter-chooser")
+      .hasAria("label", i18n("chat_integration.edit_rule_modal.filter"));
+    assert.dom(".rule-group").doesNotExist("a normal rule has no group");
+
+    await dSelect(".rule-filter-chooser").select("mute");
+    await dSelect(".rule-type").select("group_mention");
+    assert
+      .dom(dSelect(".rule-group").combobox())
+      .hasAria("label", i18n("chat_integration.edit_rule_modal.group"));
+
+    await dSelect(".rule-group").select(41);
+    await click("#save-rule");
+
+    assert.strictEqual(savedRule.get("rule[type]"), "group_mention");
+    assert.strictEqual(savedRule.get("rule[filter]"), "mute");
+    assert.strictEqual(savedRule.get("rule[group_id]"), "41");
+    assert.dom(modal).doesNotExist("modal closes on save");
   });
 
   test("Delete channel works", async function (assert) {
