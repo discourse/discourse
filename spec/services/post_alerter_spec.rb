@@ -585,7 +585,7 @@ RSpec.describe PostAlerter do
       }.to change(evil_trout.notifications, :count).by(2)
     end
 
-    it "won't notify the user a second time on revision" do
+    it "does not notify the user a second time on revision" do
       p1 = create_post_with_alerts(raw: '[quote="Evil Trout, post:1"]whatup[/quote]')
       expect {
         p1.revise(p1.user, raw: '[quote="Evil Trout, post:1"]whatup now?[/quote]')
@@ -677,7 +677,7 @@ RSpec.describe PostAlerter do
 
     before { Jobs.run_immediately! }
 
-    it "will notify correctly on linking" do
+    it "notifies correctly on linking" do
       linking_post
 
       expect(user.notifications.count).to eq(1)
@@ -757,6 +757,7 @@ RSpec.describe PostAlerter do
     let(:post) do
       create_post_with_alerts(raw: "Hello @here how are you?", user: tl2_user, topic: topic)
     end
+
     fab!(:other_post) { Fabricate(:post, topic: topic) }
 
     before { Jobs.run_immediately! }
@@ -813,6 +814,7 @@ RSpec.describe PostAlerter do
       Fabricate(:group, name: "group", mentionable_level: Group::ALIAS_LEVELS[:everyone])
     end
     let(:post) { create_post_with_alerts(raw: "Hello @group how are you?") }
+
     before { group.add(evil_trout) }
 
     it "notifies users correctly" do
@@ -871,7 +873,7 @@ RSpec.describe PostAlerter do
       expect { mention_post }.to change(evil_trout.notifications, :count).by(1)
     end
 
-    it "won't notify the user a second time on revision" do
+    it "does not notify the user a second time on revision" do
       mention_post
       expect {
         mention_post.revise(
@@ -980,6 +982,7 @@ RSpec.describe PostAlerter do
         %i[watching tracking regular].each do |notification_level|
           context "when notification level is '#{notification_level}'" do
             before { set_topic_notification_level(alice, pm_topic, notification_level) }
+
             let(:expected_notification) do
               notification_level == :watching ? :private_message : :mentioned
             end
@@ -1934,7 +1937,7 @@ RSpec.describe PostAlerter do
       ).to eq(true)
     end
 
-    it "it doesn't notify about small action posts when the topic author is watching the topic " do
+    it "doesn't notify about small action posts when the topic author is watching the topic " do
       Jobs.run_immediately!
 
       u1 = Fabricate(:admin)
@@ -2801,7 +2804,7 @@ RSpec.describe PostAlerter do
         )
       end
 
-      it "should use the first post of the topic" do
+      it "uses the first post of the topic" do
         topic_link
         expect(PostAlerter.new.extract_linked_users(post.reload)).to eq([post2.user])
       end
@@ -2949,6 +2952,21 @@ RSpec.describe PostAlerter do
       expect(email.subject).to eq("Re: #{topic.title}")
     end
 
+    it "sends a group smtp email via another allowed SMTP group when the incoming email group is no longer allowed on the topic" do
+      topic = create_post_with_incoming.topic
+      other_allowed_group = Fabricate(:smtp_group)
+      TopicAllowedGroup.create!(group: other_allowed_group, topic: topic)
+      TopicAllowedGroup.create!(group: Fabricate(:group), topic: topic)
+      TopicAllowedGroup.find_by!(group: group, topic: topic).destroy!
+      post = Fabricate(:post, topic: topic)
+
+      expect { PostAlerter.new.after_save_post(post, true) }.to change {
+        ActionMailer::Base.deliveries.size
+      }.by(1)
+
+      expect(ActionMailer::Base.deliveries.last.from).to include(other_allowed_group.email_username)
+    end
+
     it "does not send a group smtp email if smtp is not enabled for the group" do
       group.update!(smtp_enabled: false)
       incoming_email_post = create_post_with_incoming
@@ -2991,6 +3009,7 @@ RSpec.describe PostAlerter do
           post_id: post.id,
           email: topic.reload.topic_allowed_users.order(:created_at).first.user.email,
           cc_emails: %w[bar@discourse.org jim@othersite.com],
+          recipient_user_ids: topic.reload.topic_allowed_users.order(:created_at).pluck(:user_id),
         },
         at: Time.zone.now + SiteSetting.personal_email_time_window_seconds.seconds,
       )
