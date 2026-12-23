@@ -33,6 +33,8 @@ class QunitRunner
     @qunit_path = nil
     @rails_env = ENV["QUNIT_RAILS_ENV"] || "test"
     @plugin_targets = []
+    @plugin_test_weights = {}
+    @plugin_test_file_counts = {}
 
     @headless = true
     @browser_watchdog = boolean_env("QUNIT_BROWSER_WATCHDOG", default: true)
@@ -200,21 +202,32 @@ class QunitRunner
     plugins_dir = File.expand_path("../plugins", __dir__)
     return [] unless Dir.exist?(plugins_dir)
 
-    Dir
-      .children(plugins_dir)
-      .filter_map do |plugin_dir_name|
-        plugin_path = File.join(plugins_dir, plugin_dir_name)
-        next unless File.directory?(plugin_path)
+    plugins =
+      Dir
+        .children(plugins_dir)
+        .filter_map do |plugin_dir_name|
+          plugin_path = File.join(plugins_dir, plugin_dir_name)
+          next unless File.directory?(plugin_path)
 
-        # Check if plugin has tests
-        test_dir = File.join(plugin_path, "test")
-        next unless Dir.exist?(test_dir)
+          # Check if plugin has tests
+          test_dir = File.join(plugin_path, "test")
+          next unless Dir.exist?(test_dir)
 
-        test_file_count = Dir.glob("{javascripts/,}**/#{TEST_FILE_GLOB}", base: test_dir).uniq.size
-        [plugin_dir_name, test_file_count] if test_file_count.positive?
-      end
-      .sort_by { |plugin, test_file_count| [-test_file_count, plugin] }
-      .map { |plugin, _| resolve_plugin_namespace(plugin) }
+          test_files = Dir.glob("{javascripts/,}**/#{TEST_FILE_GLOB}", base: test_dir).uniq
+          next if test_files.empty?
+
+          acceptance_count = test_files.count { |file| file.include?("acceptance/") }
+          weight = (acceptance_count * 5) + (test_files.size - acceptance_count)
+          [plugin_dir_name, test_files.size, weight]
+        end
+        .sort_by { |plugin, _, weight| [-weight, plugin] }
+
+    plugins.map do |plugin, test_file_count, weight|
+      namespace = resolve_plugin_namespace(plugin)
+      @plugin_test_file_counts[namespace] = test_file_count
+      @plugin_test_weights[namespace] = weight
+      namespace
+    end
   end
 
   def expand_directory_paths!
@@ -289,6 +302,10 @@ class QunitRunner
     env["UNICORN_PORT"] = @rails_port.to_s
     env["TESTEM_DEFAULT_BROWSER"] = browser
     env["PLUGIN_TARGETS"] = @plugin_targets.join(",") if @plugin_targets.any?
+    if (plugin_splits = build_plugin_test_splits)
+      env["PLUGIN_TEST_SPLITS"] = plugin_splits
+    end
+    env["QUNIT_PARALLEL"] = @parallel.to_s if @plugin_targets.any? && present_string(@parallel)
     env["QUNIT_HEADLESS"] = "0" if !@headless
     env["QUNIT_BROWSER_WATCHDOG"] = @browser_watchdog ? "1" : "0"
     env["QUNIT_BROWSER_START_TIMEOUT"] = @browser_start_timeout.to_s
@@ -420,7 +437,17 @@ class QunitRunner
         server_pid =
           Process.spawn(
             server_env,
-            File.join(rails_root, "bin", "pitchfork"),
+            "bundle",
+            "exec",
+            "puma",
+            "-e",
+            @rails_env || "test",
+            "-b",
+            "tcp://127.0.0.1:#{@rails_port}",
+            "-t",
+            "4:#{puma_max_threads}",
+            "--silent",
+            chdir: rails_root,
             pgroup: true,
             out: log_path,
             err: %i[child out],
@@ -489,7 +516,10 @@ class QunitRunner
     pid_path = File.join(rails_root, "tmp/pids", "test_server_#{server_port}.pid")
     env = {
       "RAILS_ENV" => @rails_env || "test",
+      "RACK_ENV" => @rails_env || "test",
+      "DISCOURSE_TEST_DB_POOL" => (puma_max_threads + 2).to_s,
       "SKIP_ENFORCE_HOSTNAME" => "1",
+      "DISCOURSE_SKIP_EAGER_LOAD" => "1",
       "UNICORN_PID_PATH" => pid_path,
       "UNICORN_PORT" => server_port.to_s,
       "UNICORN_SIDEKIQS" => "0",
@@ -510,7 +540,7 @@ class QunitRunner
       puts "[dry-run] skipping Rails server warm-up"
       return
     end
-    uri = URI("http://localhost:#{port}/srv/status")
+    uri = URI("http://127.0.0.1:#{port}/srv/status")
     puts "Warming up Rails server"
 
     deadline = Time.now + 60
@@ -522,7 +552,7 @@ class QunitRunner
            Net::HTTPBadResponse,
            EOFError
       if Time.now <= deadline
-        sleep 1
+        sleep 0.1
         retry
       end
 
@@ -548,6 +578,32 @@ class QunitRunner
       chdir: rails_root,
       exception: true,
     )
+  end
+
+  def puma_max_threads
+    present_string(@parallel).to_i.clamp(8, 16)
+  end
+
+  def build_plugin_test_splits
+    parallel_count = present_string(@parallel)&.to_i
+    return nil if !parallel_count || parallel_count <= 1 || @plugin_targets.empty?
+
+    max_splits = [parallel_count / 2, 4].min
+    return nil if max_splits <= 1
+
+    find_all_plugins_with_tests if @plugin_test_file_counts.empty?
+
+    splits =
+      @plugin_targets.filter_map do |plugin|
+        count = @plugin_test_file_counts[plugin]
+        weight = @plugin_test_weights[plugin]
+        next unless count && count > 1 && weight && weight > 12
+
+        partitions = [(weight / 12.0).ceil, count, max_splits].min
+        "#{plugin}:#{partitions}" if partitions > 1
+      end
+
+    splits.empty? ? nil : splits.join(",")
   end
 
   def build_theme_test_pages(query)

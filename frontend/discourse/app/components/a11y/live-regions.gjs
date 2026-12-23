@@ -4,6 +4,7 @@ import { trackedArray } from "@ember/reactive/collections";
 import { cancel, later, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import { isTesting } from "discourse/lib/environment";
 import discourseLater from "discourse/lib/later";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 
@@ -26,6 +27,32 @@ export const ASSERTIVE_GUARD = 1500;
  * of two announcements that arrive close together.
  */
 export const POLITE_HOLD = 200;
+
+let useRealDelaysInTests = false;
+
+/**
+ * Restores real VoiceOver live-region timing delays in QUnit tests that assert
+ * on `MIN_ELEMENT_AGE`, `POLITE_HOLD`, or `ASSERTIVE_GUARD`.
+ *
+ * USE ONLY FOR TESTING PURPOSES
+ */
+export function enableA11yLiveRegionDelaysInTests() {
+  if (isTesting()) {
+    useRealDelaysInTests = true;
+  }
+}
+
+/**
+ * Resets live-region timing delays in QUnit tests back to zero so unrelated
+ * tests do not sleep waiting on VoiceOver aging windows.
+ *
+ * USE ONLY FOR TESTING PURPOSES
+ */
+export function disableA11yLiveRegionDelaysInTests() {
+  if (isTesting()) {
+    useRealDelaysInTests = false;
+  }
+}
 
 let nextElementId = 1;
 
@@ -265,6 +292,10 @@ class LiveRegion extends Component {
    *   the guard then calls back once it settles.
    */
   #remainingWait(now) {
+    if (isTesting() && !useRealDelaysInTests) {
+      return 0;
+    }
+
     const spare = this.#elements.at(-1);
     let wait =
       spare.addedAt === null

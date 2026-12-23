@@ -8,6 +8,8 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import A11yLiveRegions, {
   ASSERTIVE_GUARD,
+  disableA11yLiveRegionDelaysInTests,
+  enableA11yLiveRegionDelaysInTests,
   MIN_ELEMENT_AGE,
   POLITE_HOLD,
 } from "discourse/components/a11y/live-regions";
@@ -25,6 +27,10 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
   setupRenderingTest(hooks);
 
   let observers = [];
+
+  hooks.beforeEach(function () {
+    enableA11yLiveRegionDelaysInTests();
+  });
 
   hooks.afterEach(function () {
     observers.forEach((observer) => observer.disconnect());
@@ -912,7 +918,10 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
 
   // The record of what reached each live region, read by tooling that has to pair a delivery with
   // the calls it contains. Text alone cannot do that once same-tick calls are combined.
-  module("announcementHistory", function () {
+  module("announcementHistory", function (historyHooks) {
+    historyHooks.beforeEach(function () {
+      disableA11yLiveRegionDelaysInTests();
+    });
     function snapshot(record) {
       const { type, text, delivered, dropped } = record;
       return { type, text, delivered, dropped };

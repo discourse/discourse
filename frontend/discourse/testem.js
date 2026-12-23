@@ -357,12 +357,29 @@ fetch(`${target}/about.json`).catch(() => {
 });
 
 const pluginTestPages = process.env.PLUGIN_TARGETS;
+const pluginTestSplits = Object.fromEntries(
+  (process.env.PLUGIN_TEST_SPLITS || "")
+    .split(",")
+    .filter(Boolean)
+    .map((entry) => {
+      const [plugin, count] = entry.split(":");
+      return [plugin, parseInt(count, 10)];
+    })
+);
 const themeTestPages = process.env.THEME_TEST_PAGES;
 module.exports.proxies = {};
 
 if (pluginTestPages) {
-  module.exports.test_page = pluginTestPages.split(",").map((plugin) => {
-    return `tests?hidepassed&target=${plugin}`;
+  module.exports.test_page = pluginTestPages.split(",").flatMap((plugin) => {
+    const splits = pluginTestSplits[plugin] || 1;
+    if (splits > 1) {
+      return Array.from(
+        { length: splits },
+        (_, i) =>
+          `tests?hidepassed&target=${plugin}&split=${splits}&partition=${i + 1}`
+      );
+    }
+    return [`tests?hidepassed&target=${plugin}`];
   });
 } else if (themeTestPages) {
   // avoid double-slash in paths
