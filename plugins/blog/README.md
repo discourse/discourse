@@ -671,3 +671,5 @@ template, where the theme preview flags it.
 - Files are served from the site's upload storage, through its CDN when one is set.
   A blog on its own hostname loads fonts from another origin, which the standard
   Discourse web server configuration allows for font files.
+
+<!-- Temporary change to test CI -->
