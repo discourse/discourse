@@ -706,7 +706,7 @@ en:
       save: "Save and finish"
       back: "Back"
       next: "Next"
-      launch: "Design wizard"
+      launch: "Open design wizard"
       launch_description: "Walk through your site's theme, colors, fonts, and layout again."
       close:
         message: "You have already saved some changes to your site's design. Do you want to keep them?"
