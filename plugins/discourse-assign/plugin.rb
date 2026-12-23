@@ -155,7 +155,7 @@ after_initialize do
   add_model_callback(Group, :before_update) do
     if name_changed?
       SiteSetting.assign_allowed_on_groups =
-        SiteSetting.assign_allowed_on_groups.gsub(name_was, name)
+        SiteSetting.assign_allowed_on_groups.gsub(name_was) { name }
     end
   end
 

@@ -88,6 +88,9 @@ RSpec.describe DiscourseAi::Agents::Bot do
       ) do |_, _, prompts|
         expect(agent_bot.reply(context).last.first).to eq("Done")
         expect(prompts.first.tools.map(&:name)).to include("tool_discovery", "search", "time")
+        expect(prompts.first.tools.map(&:name)).not_to include(
+          "discourse_list_group_membership_requests",
+        )
         expect(prompts.first.tool_choice).to eq("time")
         expect(prompts.first.tools.map(&:name)).not_to include("categories", "tags")
         expect(prompts[2].tools.map(&:name)).to include("categories", "tags")
@@ -206,6 +209,34 @@ RSpec.describe DiscourseAi::Agents::Bot do
           expect(streamed).to eq("Let me check the categories.\n\n#{fallback}")
           expect(result.map(&:first)).to eq(["Let me check the categories.", fallback])
         end
+      end
+    end
+
+    it "does not force a tool that is hidden in this conversation, and tells the model it is unavailable" do
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: [["ListGroupMembershipRequests", {}, true], ["Time", {}, true], "ListTags"],
+        )
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          topic: Fabricate(:topic),
+          messages: [{ type: :user, content: "Who wants to join staff?" }],
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        ["Not available here"],
+      ) do |_, _, prompts|
+        agent_bot.reply(context)
+
+        expect(prompts.first.tool_choice).to eq("time")
+        system_prompt = prompts.first.messages.first[:content]
+        expect(system_prompt).to include(
+          "The discourse_list_group_membership_requests tool is not available in this conversation",
+        )
+        expect(system_prompt).not_to include("The time tool is not available")
       end
     end
 

@@ -71,8 +71,8 @@ export default class CustomRangeModal extends Component<CustomRangeModalSignatur
     // Both are `YYYY-MM-DD`, so they compare as strings.
     if (data.start && data.end && data.end < data.start) {
       addError("end", {
-        title: i18n("period_chooser.custom_range_end"),
-        message: i18n("period_chooser.custom_range_order"),
+        title: i18n("select_period.custom_range_end"),
+        message: i18n("select_period.custom_range_order"),
       });
     } else {
       removeError("end");
@@ -105,7 +105,7 @@ export default class CustomRangeModal extends Component<CustomRangeModalSignatur
               <form.Field
                 @format="full"
                 @name="start"
-                @title={{i18n "period_chooser.custom_range_start"}}
+                @title={{i18n "select_period.custom_range_start"}}
                 @type="input-date"
                 @validation="required"
                 as |field|
@@ -117,7 +117,7 @@ export default class CustomRangeModal extends Component<CustomRangeModalSignatur
               <form.Field
                 @format="full"
                 @name="end"
-                @title={{i18n "period_chooser.custom_range_end"}}
+                @title={{i18n "select_period.custom_range_end"}}
                 @type="input-date"
                 @validation="required"
                 as |field|

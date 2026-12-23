@@ -169,11 +169,11 @@ $inline-code-bg: dark-light-choose($primary-100, rgb(0, 0, 0, 0.35)) !default;
 
 // a lighter surface here is indistinguishable from a quote's background
 $hljs-bg: $inline-code-bg !default;
-$hljs-comment: $primary-500 !default;
+$hljs-comment: $primary-800 !default;
 $hljs-deletion: dark-light-choose(#c02d2e, #de7176) !default;
 $hljs-keyword: dark-light-choose(#015692, #88aece) !default;
-$hljs-title: dark-light-choose(#b75501, #f08d49) !default;
-$hljs-name: dark-light-choose(#b75501, #f08d49) !default;
+$hljs-title: dark-light-choose(#a94e01, #f08d49) !default;
+$hljs-name: dark-light-choose(#a94e01, #f08d49) !default;
 $hljs-punctuation: dark-light-choose(#535a60, #ccc) !default;
 $hljs-symbol: dark-light-choose(#54790d, #b5bd68) !default;
 $hljs-variable: dark-light-choose(#54790d, #b5bd68) !default;

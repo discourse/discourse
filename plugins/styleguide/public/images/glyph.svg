@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="select-craft" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="24" fill="var(--glyph-sky, #1F3B73)"/>
+    <circle cx="24" cy="24" r="10" fill="var(--glyph-planet, #8FB3E8)"/>
+    <ellipse cx="24" cy="24" rx="18" ry="5" fill="none" stroke="var(--glyph-ring, #E8C170)" stroke-width="3" transform="rotate(-20 24 24)"/>
+  </symbol>
+</svg>

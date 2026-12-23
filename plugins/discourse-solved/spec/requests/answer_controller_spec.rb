@@ -11,8 +11,8 @@ RSpec.describe DiscourseSolved::AnswerController do
   before do
     SiteSetting.solved_enabled = true
     SiteSetting.allow_solved_on_all_topics = true
-    category.custom_fields[DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD] = "true"
-    category.save_custom_fields
+    category.enable_accepted_answers = true
+    category.save!
 
     # Give permission to accept solutions
     user.update!(trust_level: 1)
