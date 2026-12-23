@@ -1328,6 +1328,14 @@ RSpec.describe PostAlerter do
       expect(events.find { |event| event[:event_name] == :push_notification }).not_to be_present
     end
 
+    it "does not trigger the push notification event for deactivated users" do
+      evil_trout.update!(active: false)
+
+      events = DiscourseEvent.track_events(:push_notification) { mention_post }
+
+      expect(events).to be_empty
+    end
+
     it "pushes nothing when the user is in 'do not disturb'" do
       Fabricate(
         :do_not_disturb_timing,
