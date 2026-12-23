@@ -75,10 +75,15 @@ describe FinalDestination::SSRFDetector do
       expect(described_class.host_bypasses_checks?("final-test.example.com")).to eq(true)
     end
 
-    it "returns true for the S3 CDN url" do
+    it "returns true for the global S3 CDN url" do
+      GlobalSetting.stubs(:s3_cdn_url).returns("https://s3.example.com")
+      expect(described_class.host_bypasses_checks?("s3.example.com")).to eq(true)
+    end
+
+    it "returns false for a site-setting S3 CDN url" do
       SiteSetting.enable_s3_uploads = true
       SiteSetting.s3_cdn_url = "https://s3.example.com"
-      expect(described_class.host_bypasses_checks?("s3.example.com")).to eq(true)
+      expect(described_class.host_bypasses_checks?("s3.example.com")).to eq(false)
     end
 
     it "returns true for the CDN url" do
