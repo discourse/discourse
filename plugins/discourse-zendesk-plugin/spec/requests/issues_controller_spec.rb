@@ -62,13 +62,11 @@ RSpec.describe DiscourseZendeskPlugin::IssuesController do
     end
 
     it "rejects ticket creation when the first post is a whisper" do
-      support_group.add(support_user)
-      SiteSetting.zendesk_create_ticket_allowed_groups = support_group.id.to_s
+      moderator = Fabricate(:moderator)
       whisper_topic = Fabricate(:topic)
-      whisper_post =
-        Fabricate(:whisper, topic: whisper_topic, user: Fabricate(:moderator), post_number: 1)
+      whisper_post = Fabricate(:whisper, topic: whisper_topic, user: moderator, post_number: 1)
 
-      sign_in(support_user)
+      sign_in(moderator)
 
       post "/zendesk-plugin/issues.json", params: { topic_id: whisper_topic.id }
 
