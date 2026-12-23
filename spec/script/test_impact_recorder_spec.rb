@@ -21,6 +21,69 @@ RSpec.describe TestImpact::Recorder do
     end
   end
 
+  it "separates stylesheet cache hashing from direct reads of the same stylesheet" do
+    Dir.mktmpdir do |dir|
+      copy_recorder(dir)
+      FileUtils.mkdir_p("#{dir}/lib/stylesheet")
+      File.write("#{dir}/theme.scss", ".class {}")
+      File.write("#{dir}/lib/stylesheet/manager.rb", <<~RUBY)
+        def fs_assets_hash
+          ["theme.scss"].map { |path| File.read(path) }
+        end
+      RUBY
+      script = <<~RUBY
+        require "pathname"
+        require_relative "script/test_impact/recorder"
+        recorder = TestImpact::Recorder.start
+        require_relative "lib/stylesheet/manager"
+        recorder.hook_reads
+        recorder.reset
+        fs_assets_hash
+        recorder.record("spec/first_spec.rb")
+        recorder.reset
+        fs_assets_hash
+        File.read("theme.scss")
+        recorder.record("spec/direct_spec.rb")
+        recorder.reset
+        recorder.record("spec/lib/stylesheet/manager_spec.rb")
+        recorder.reset
+        recorder.record("spec/system/page_spec.rb")
+        recorder.finish
+      RUBY
+      output, status =
+        Open3.capture2e(
+          { "TEST_IMPACT_RECORD_DIR" => dir },
+          RbConfig.ruby,
+          "-e",
+          script,
+          chdir: dir,
+        )
+      expect(status).to be_success, output
+      map = TestImpact::Map.build(Dir["#{dir}/*.gz"])
+      map.dump("#{dir}/map.gz")
+      map = TestImpact::Map.load("#{dir}/map.gz")
+      change = TestImpact::Diff::Change.new(old_path: "theme.scss", new_path: "theme.scss")
+      expect(map.specs_covering(["theme.scss"])).to contain_exactly(
+        "spec/first_spec.rb",
+        "spec/direct_spec.rb",
+      )
+      expect(map.backend_coverage(["spec/first_spec.rb"]).values.first).to include(
+        %w[stylesheet_hash_reads theme.scss],
+      )
+      expect(map.select([change]).unmapped).to be_empty
+      expect(map.select([change]).specs).to contain_exactly(
+        "spec/system/page_spec.rb",
+        "spec/first_spec.rb",
+        "spec/direct_spec.rb",
+      )
+      expect(map.select([change], scope_stylesheets: true).specs).to contain_exactly(
+        "spec/system/page_spec.rb",
+        "spec/lib/stylesheet/manager_spec.rb",
+        "spec/direct_spec.rb",
+      )
+    end
+  end
+
   it "only excludes transitive system callers that skipped a multiline reference in every group" do
     Dir.mktmpdir do |dir|
       copy_recorder(dir)

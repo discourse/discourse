@@ -38,7 +38,7 @@ module TestImpact
 
     EXCLUDED = %r{\A(?:vendor|node_modules|tmp|public|frontend)/|_spec\.rb\z}
 
-    NOTES = %i[settings keys locales reads tables gems].freeze
+    NOTES = %i[settings keys locales reads stylesheet_hash_reads tables gems].freeze
 
     # The tables a query names. Aliases and CTE names are dropped by keeping
     # only names of real tables.
@@ -135,16 +135,7 @@ module TestImpact
         end
       I18n.singleton_class.prepend(translations)
 
-      reads =
-        Module.new do
-          %i[open read readlines foreach binread].each do |method|
-            define_method(method) do |*args, **kwargs, &block|
-              recorder.note_read(args.first)
-              super(*args, **kwargs, &block)
-            end
-          end
-        end
-      File.singleton_class.prepend(reads)
+      hook_reads
 
       # Migrations change tables, not code a spec ran. Queries through the
       # mini_sql DB helper send no notification, so their tables are missed.
@@ -155,6 +146,20 @@ module TestImpact
           recorder.note(:tables, name) if tables.include?(name)
         end
       end
+    end
+
+    def hook_reads
+      recorder = self
+      reads =
+        Module.new do
+          %i[open read readlines foreach binread].each do |method|
+            define_method(method) do |*args, **kwargs, &block|
+              recorder.note_read(args.first)
+              super(*args, **kwargs, &block)
+            end
+          end
+        end
+      File.singleton_class.prepend(reads)
     end
 
     def note(kind, value)
@@ -175,7 +180,18 @@ module TestImpact
     def note_read(path)
       return if !(path.is_a?(String) || path.is_a?(Pathname))
       path = relative(File.expand_path(path.to_s)) or return
-      note(:reads, path) if !path.end_with?(".rb")
+      return if path.end_with?(".rb")
+
+      # The first spec on a worker can hash the entire stylesheet tree.
+      # Distinguish that exact read site from imports of the same file.
+      if path.end_with?(".scss", ".css", ".sass")
+        caller_site = caller_locations(2, 1)&.first
+        if caller_site&.base_label == "fs_assets_hash" &&
+             caller_site.absolute_path == File.join(ROOT, "lib/stylesheet/manager.rb")
+          return note(:stylesheet_hash_reads, path)
+        end
+      end
+      note(:reads, path)
     end
 
     # A DevTools port for each browser the system specs launch, for

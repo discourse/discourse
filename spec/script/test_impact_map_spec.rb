@@ -366,6 +366,47 @@ RSpec.describe TestImpact::Map do
       map.select(TestImpact::Diff.parse(diff(path, "@@ -2 +2 @@")))
     end
 
+    it "runs core, plugin and theme system specs on browser driver changes" do
+      driver = "spec/support/system/driver.rb"
+      files = %w[
+        spec/system/page_spec.rb
+        plugins/a/spec/system/chat_spec.rb
+        tmp/themes/b/spec/system/button_spec.rb
+      ]
+      recording =
+        described_class.new(
+          "specs" =>
+            files + %w[spec/models/model_spec.rb frontend/discourse/tests/unit/page-test.js],
+          "files" => {
+            driver => {
+              "ranges" => [[1, 5, [0]]],
+              "methods" => [[1, 5]],
+            },
+          },
+        )
+      change = TestImpact::Diff::Change.new(old_path: driver, new_path: driver, hunks: [[2, 2]])
+      selection = recording.select([change])
+      expect(selection.unmapped).to be_empty
+      expect(selection.specs).to match_array(files)
+    end
+
+    it "keeps cache readers in shadow when the manager spec is missing" do
+      style = "app/assets/stylesheets/common.scss"
+      recording =
+        described_class.new(
+          "specs" => %w[spec/system/page_spec.rb spec/request_spec.rb],
+          "files" => {
+          },
+          "stylesheet_hash_reads" => {
+            style => [1],
+          },
+        )
+      change = TestImpact::Diff::Change.new(old_path: style, new_path: style)
+      expect(recording.select([change], scope_stylesheets: true).specs).to match_array(
+        recording.specs,
+      )
+    end
+
     it "keeps measured rule use separate from conservative stylesheet selection" do
       path = "app/assets/stylesheets/common.scss"
       expect(map.css_callers(path, 2)).to eq(["spec/system/integration_spec.rb"])

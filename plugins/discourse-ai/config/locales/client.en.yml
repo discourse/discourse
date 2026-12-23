@@ -1878,7 +1878,7 @@ en:
           tree: "Tree"
           depth_map: "Depth map"
         activity:
-          views: "Logged-in views"
+          views: "Views"
           post_reads: "Post reads"
           posts: "Posts"
           topics: "Topics"

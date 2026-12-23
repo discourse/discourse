@@ -96,7 +96,7 @@ jobs:
         id: baseline
         continue-on-error: true
         with:
-          name: test-impact-map
+          name: benchmark-coverage
           path: tmp
           run-id: ${{ env.TEST_IMPACT_MAP_RUN }}
           github-token: ${{ github.token }}
@@ -270,7 +270,7 @@ jobs:
         if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1') && env.TEST_IMPACT_MAP_RUN != ''
         continue-on-error: true
         with:
-          name: test-impact-map
+          name: benchmark-coverage
           path: tmp
           run-id: ${{ env.TEST_IMPACT_MAP_RUN }}
           github-token: ${{ github.token }}
