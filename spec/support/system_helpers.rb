@@ -2,50 +2,62 @@
 require "highline/import"
 
 module SystemHelpers
-  PLATFORM_KEY_MODIFIER = RUBY_PLATFORM =~ /darwin/i ? :meta : :control
+  include RSpec::Core::Pending
+
+  MACOS_KEYBOARD = /darwin/i.match?(RUBY_PLATFORM)
+  private_constant :MACOS_KEYBOARD
+  PLATFORM_KEY_MODIFIER = MACOS_KEYBOARD ? :meta : :control
 
   # Pass to `send_keys` to move the caret to the start of the current line in a
   # contenteditable. The Home key doesn't move the caret on macOS; Cmd+Left does.
-  LINE_START_KEY = RUBY_PLATFORM =~ /darwin/i ? %i[meta left] : :home
+  LINE_START_KEY = MACOS_KEYBOARD ? %i[meta left] : :home
+  PAGE_TOP_KEY = MACOS_KEYBOARD ? %i[meta up] : :home
+  PAGE_BOTTOM_KEY = MACOS_KEYBOARD ? %i[meta down] : :end
 
   def pause_test
     msg = "Test paused. Press enter to resume, or `d` + enter to start debugger.\n\n"
-    msg += "Browser inspection URLs:\n"
-
-    response =
-      Net::HTTP.get(CHROME_REMOTE_DEBUGGING_ADDRESS, "/json/list", CHROME_REMOTE_DEBUGGING_PORT)
+    targets =
+      begin
+        JSON.parse(
+          Net::HTTP.get(
+            CHROME_REMOTE_DEBUGGING_ADDRESS,
+            "/json/list",
+            CHROME_REMOTE_DEBUGGING_PORT,
+          ),
+        )
+      rescue Errno::ECONNREFUSED
+        []
+      end
+    msg += "Browser inspection URLs:\n" if targets.any?
 
     socat_pid = nil
 
-    if exposed_port =
-         ENV["PLAYWRIGHT_FORWARD_DEVTOOLS_TO_PORT"].presence ||
-           ENV["SELENIUM_FORWARD_DEVTOOLS_TO_PORT"].presence
+    exposed_port = ENV["SELENIUM_FORWARD_DEVTOOLS_TO_PORT"].presence
+    if exposed_port && targets.any?
       socat_pid =
         fork do
           exec "socat tcp-listen:#{exposed_port},reuseaddr,fork tcp:localhost:#{CHROME_REMOTE_DEBUGGING_PORT}"
         end
     end
 
-    JSON
-      .parse(response)
-      .each do |result|
-        devtools_url = result["devtoolsFrontendUrl"]
+    targets.each do |result|
+      devtools_url = result["devtoolsFrontendUrl"]
 
-        devtools_url.gsub!(":#{CHROME_REMOTE_DEBUGGING_PORT}", ":#{exposed_port}") if exposed_port
+      devtools_url.gsub!(":#{CHROME_REMOTE_DEBUGGING_PORT}", ":#{exposed_port}") if exposed_port
 
-        if ENV["CODESPACE_NAME"]
-          devtools_url =
-            devtools_url
-              .gsub(
-                "localhost:#{exposed_port}",
-                "#{ENV["CODESPACE_NAME"]}-#{exposed_port}.#{ENV["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"]}",
-              )
-              .gsub("http://", "https://")
-              .gsub("ws=", "wss=")
-        end
-
-        msg += " - (#{result["type"]}) #{devtools_url} (#{URI(result["url"]).path})\n"
+      if ENV["CODESPACE_NAME"]
+        devtools_url =
+          devtools_url
+            .gsub(
+              "localhost:#{exposed_port}",
+              "#{ENV["CODESPACE_NAME"]}-#{exposed_port}.#{ENV["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"]}",
+            )
+            .gsub("http://", "https://")
+            .gsub("ws=", "wss=")
       end
+
+      msg += " - (#{result["type"]}) #{devtools_url} (#{URI(result["url"]).path})\n"
+    end
 
     result = ask("\n\e[33m#{msg}\e[0m")
     debugger if result == "d" # rubocop:disable Lint/Debugger
@@ -60,7 +72,15 @@ module SystemHelpers
             "/session/#{user.encoded_username}/become.json?redirect=false",
           )
 
-    expect(page).to have_content("Signed in to #{user.encoded_username} successfully")
+    status, body = JSON.parse(page.evaluate_script(<<~JS))
+      JSON.stringify([
+        performance.getEntriesByType("navigation")[0]?.responseStatus,
+        document.body.innerText,
+      ])
+    JS
+
+    expect(body).to eq("Signed in to #{user.username} successfully")
+    expect(status).to eq(200)
   end
 
   def setup_system_test
@@ -73,8 +93,6 @@ module SystemHelpers
     SiteSetting.login_required = false
     SiteSetting.has_login_hint = false
     SiteSetting.global_notice = ""
-    SiteSetting.force_hostname = Capybara.server_host
-    SiteSetting.port = Capybara.server_port
     SiteSetting.external_system_avatars_url = ""
     SiteSetting.enable_user_tips = false
     if ENV["S3_SYSTEM_TEST_ENDPOINT"].present?
@@ -87,17 +105,36 @@ module SystemHelpers
     end
   end
 
+  # Waits until the browser has handled every MessageBus message published so
+  # far, so a late re-render can't replace the UI the next action targets.
+  def wait_for_message_bus_catch_up(timeout: Capybara.default_max_wait_time)
+    behind = MessageBusTestSync.flush!(page, timeout:)
+    expect(behind).to be_blank, "MessageBus client is still behind: #{behind.inspect}"
+  end
+
   def try_until_success(timeout: Capybara.default_max_wait_time, frequency: 0.01, reason: nil)
-    start ||= Time.zone.now
+    deadline ||= Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout.to_f
     backoff ||= frequency
     yield
   rescue RSpec::Expectations::ExpectationNotMetError,
          Capybara::ExpectationNotMet,
          Capybara::ElementNotFound
-    raise if Time.zone.now >= start + timeout.seconds
-    sleep backoff
+    remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    raise if remaining <= 0
+
+    sleep [backoff, remaining].min
+    raise if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
     backoff += frequency
     retry
+  end
+
+  def wait_for_browser_condition(expression, *arguments)
+    try_until_success do
+      unless page.evaluate_script(expression, *arguments)
+        raise Capybara::ExpectationNotMet, "Timed out waiting for #{expression}"
+      end
+    end
   end
 
   def wait_for_attribute(
@@ -156,9 +193,8 @@ module SystemHelpers
 
   def using_browser_timezone(timezone, &example)
     using_session(timezone) do
-      page.driver.with_playwright_page do |pw_page|
-        cdp_session = pw_page.context.new_cdp_session(pw_page)
-        cdp_session.send_message("Emulation.setTimezoneOverride", params: { timezoneId: timezone })
+      page.driver.with_browser_page do |browser_page|
+        browser_page.override_timezone(timezone)
         freeze_time(&example)
       end
     end
@@ -273,10 +309,12 @@ module SystemHelpers
   end
 
   def with_logs
-    playwright_logger = nil
-    page.driver.with_playwright_page { |pw_page| playwright_logger = PlaywrightLogger.new(pw_page) }
+    browser_logger = nil
+    page.driver.with_browser_page do |browser_page|
+      browser_logger = SystemBrowserLogger.new(browser_page)
+    end
 
-    yield(playwright_logger)
+    yield(browser_logger)
   end
 
   # This method can be used to run a system test with a user that has a physical security key by adding a virtual
@@ -326,8 +364,8 @@ module SystemHelpers
   end
 
   def with_virtual_authenticator(options = {})
-    page.driver.with_playwright_page do |pw_page|
-      cdp_client = pw_page.context.new_cdp_session(pw_page)
+    page.driver.with_browser_page do |browser_page|
+      cdp_client = browser_page.context.new_cdp_session(browser_page)
       cdp_client.send_message("WebAuthn.enable")
 
       authenticator_options = {
@@ -364,8 +402,8 @@ module SystemHelpers
   end
 
   def add_cookie(options = {})
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.context.add_cookies(
+    page.driver.with_browser_page do |browser_page|
+      browser_page.context.add_cookies(
         [{ domain: Discourse.current_hostname, path: "/" }.merge(options)],
       )
     end
@@ -374,8 +412,8 @@ module SystemHelpers
   def expect_no_alert
     opened_dialog = false
 
-    page.driver.with_playwright_page do |pw_page|
-      pw_page.on("dialog", ->(dialog) { opened_dialog = true })
+    page.driver.with_browser_page do |browser_page|
+      browser_page.on("dialog", ->(dialog) { opened_dialog = true })
 
       yield
 
@@ -397,15 +435,13 @@ module SystemHelpers
   # should be used only on very rare occasion when you need to wait for something
   # that is not visually changing on the page
   def wait_for_timeout(ms = 100)
-    page.driver.with_playwright_page { |pw_page| pw_page.wait_for_timeout(ms) }
+    page.driver.with_browser_page { |browser_page| browser_page.wait_for_timeout(ms) }
   end
 
   def wait_until_hidden(element)
-    element.with_playwright_element_handle do |playwright_element|
-      playwright_element.wait_for_element_state("hidden")
-    rescue Playwright::Error => e
-      raise if !detached_element_error?(e)
-    end
+    element.native.wait_for_element_state("hidden")
+  rescue MiniCapybaraDriver::BrowserError => e
+    raise unless detached_element_error?(e)
   end
 
   # Retries the block on "Element is not attached to the DOM" error.
@@ -414,26 +450,27 @@ module SystemHelpers
     deadline = Time.current + timeout.seconds
     begin
       yield
-    rescue Playwright::Error => e
+    rescue MiniCapybaraDriver::BrowserError => e
       retry if detached_element_error?(e) && Time.current < deadline
       raise
     end
   end
 
   def detached_element_error?(error)
-    error.is_a?(Playwright::Error) && error.message.include?("Element is not attached to the DOM")
+    error.is_a?(MiniCapybaraDriver::BrowserError) &&
+      error.message.include?("Element is not attached to the DOM")
   end
 
   def locator(selector, locator = nil)
     if locator
       locator.locator(selector)
     else
-      page.driver.with_playwright_page { |pw_page| pw_page.locator(selector) }
+      page.driver.with_browser_page { |browser_page| browser_page.locator(selector) }
     end
   end
 
   def tap_screen_at(x, y)
-    page.driver.with_playwright_page { |pw_page| pw_page.touchscreen.tap_point(x, y) }
+    page.driver.with_browser_page { |browser_page| browser_page.touchscreen.tap_point(x, y) }
   end
 
   def html_translation_to_text(html_translation)

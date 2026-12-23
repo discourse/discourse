@@ -129,7 +129,7 @@ group :test do
   gem "simplecov", require: false
   gem "test-prof"
   gem "rails-dom-testing", require: false
-  gem "capybara-playwright-driver"
+  gem "mini_capybara_driver", require: false
   gem "puma", require: false
 end
 

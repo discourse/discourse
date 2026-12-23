@@ -26,7 +26,7 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
     composer.focus
   end
 
-  it "creates inline spoiler when cursor is at end of line" do
+  it "inserts and replaces an inline spoiler placeholder from the toolbar" do
     open_composer
 
     composer.type_content("This is a test ")
@@ -43,7 +43,7 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
     expect(composer).to have_value("This is a test [spoiler]spoiler[/spoiler] ")
   end
 
-  it "creates block spoiler when cursor is at start of line" do
+  it "creates a block spoiler on an empty line from the toolbar and the input rule" do
     open_composer
 
     click_spoiler_button
@@ -54,10 +54,12 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
     composer.toggle_rich_editor
 
     expect(composer).to have_value("[spoiler]\nspoiler\n\n[/spoiler]\n\n")
-  end
 
-  it "creates block spoiler with input rule when cursor is at start of line" do
-    open_composer
+    composer.clear_content
+    expect(composer).to have_value("")
+    composer.toggle_rich_editor
+    composer.focus
+
     composer.type_content("[spoiler]")
     composer.type_content("inside")
     composer.toggle_rich_editor
@@ -65,7 +67,7 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
     expect(composer).to have_value("[spoiler]\ninside\n\n[/spoiler]\n\n")
   end
 
-  it "wraps selected text in inline spoiler when selection is within same paragraph" do
+  it "wraps a selection within a paragraph from the toolbar" do
     open_composer
 
     composer.type_content("This is **secret** text here")
@@ -97,7 +99,7 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
     )
   end
 
-  it "removes inline spoiler when cursor is inside inline spoiler" do
+  it "removes an inline spoiler with a cursor or selection inside it" do
     open_composer
 
     composer.type_content("This is a test")
@@ -111,6 +113,25 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
 
     expect(rich).to have_no_css("span.spoiled")
     expect(rich).to have_content("This is a testsecret")
+
+    composer.select_all
+    composer.send_keys(:backspace)
+    expect(rich).to have_no_text("This is a testsecret")
+
+    composer.type_content("Normal text")
+    click_spoiler_button
+
+    expect(rich).to have_css("span.spoiled", text: I18n.t("js.composer.spoiler_text"))
+
+    composer.type_content("hidden text")
+
+    expect(rich).to have_css("span.spoiled", text: "hidden text")
+
+    select_text_range(".ProseMirror span.spoiled", 1, 4)
+    click_spoiler_button
+
+    expect(rich).to have_no_css("span.spoiled")
+    expect(rich).to have_content("Normal texthidden text")
   end
 
   it "removes spoiler when cursor is inside block spoiler" do
@@ -128,25 +149,7 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
     expect(rich).to have_css("p", text: "secret content")
   end
 
-  it "removes spoiler when text is selected within spoiler" do
-    open_composer
-
-    composer.type_content("Normal text")
-    click_spoiler_button
-
-    expect(rich).to have_css("span.spoiled", text: I18n.t("js.composer.spoiler_text"))
-
-    composer.type_content("hidden text")
-
-    expect(rich).to have_css("span.spoiled", text: "hidden text")
-
-    click_spoiler_button
-
-    expect(rich).to have_no_css("span.spoiled")
-    expect(rich).to have_content("Normal texthidden text")
-  end
-
-  it "handles multi-blocks spoiler full lift" do
+  it "lifts multiple paragraphs out of a spoiler and wraps a selected blockquote" do
     open_composer
     click_spoiler_button
 
@@ -162,6 +165,23 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
 
     composer.toggle_rich_editor
     expect(composer).to have_value("First paragraph\n\nSecond paragraph")
+
+    composer.clear_content
+    expect(composer).to have_value("")
+    composer.toggle_rich_editor
+    composer.focus
+
+    composer.type_content("> Blockquote")
+
+    find("blockquote").click(SystemHelpers::PLATFORM_KEY_MODIFIER)
+    find("blockquote").click(SystemHelpers::PLATFORM_KEY_MODIFIER)
+
+    click_spoiler_button
+
+    expect(rich).to have_css("div.spoiled", text: "Blockquote")
+
+    composer.toggle_rich_editor
+    expect(composer).to have_value("[spoiler]\n> Blockquote\n\n[/spoiler]\n\n")
   end
 
   it "breaks out of inline spoiler when pressing Enter" do
@@ -238,21 +258,5 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
 
     composer.toggle_rich_editor
     expect(composer).to have_value("[spoiler]\nspoiled\n\n[/spoiler]\n\n")
-  end
-
-  it "can spoiler a block node selection" do
-    open_composer
-
-    composer.type_content("> Blockquote")
-
-    find("blockquote").click(SystemHelpers::PLATFORM_KEY_MODIFIER)
-    find("blockquote").click(SystemHelpers::PLATFORM_KEY_MODIFIER)
-
-    click_spoiler_button
-
-    expect(rich).to have_css("div.spoiled", text: "Blockquote")
-
-    composer.toggle_rich_editor
-    expect(composer).to have_value("[spoiler]\n> Blockquote\n\n[/spoiler]\n\n")
   end
 end

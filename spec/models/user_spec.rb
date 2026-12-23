@@ -3,8 +3,6 @@
 RSpec.describe User do
   subject(:user) { Fabricate(:user, last_seen_at: 1.day.ago) }
 
-  fab!(:group)
-
   it_behaves_like "it has custom fields"
 
   describe "#reload" do
@@ -18,9 +16,9 @@ RSpec.describe User do
   end
 
   it do
-    is_expected.to have_many(:pending_posts).class_name("ReviewableQueuedPost").with_foreign_key(
-      :target_created_by_id,
-    )
+    expect(described_class.allocate).to have_many(:pending_posts).class_name(
+      "ReviewableQueuedPost",
+    ).with_foreign_key(:target_created_by_id)
   end
 
   describe ".in_any_groups?" do
@@ -276,6 +274,8 @@ RSpec.describe User do
       end
 
       describe "when group with a same name already exists" do
+        fab!(:group)
+
         it "should not be valid" do
           new_user = Fabricate.build(:user, username: group.name.upcase)
 
@@ -596,7 +596,6 @@ RSpec.describe User do
 
   describe "#count_by_signup_date" do
     before(:each) do
-      User.destroy_all
       freeze_time_safe
       Fabricate(:user)
       Fabricate(:user, created_at: 1.day.ago)
@@ -1525,6 +1524,8 @@ RSpec.describe User do
   end
 
   describe "update_timezone_if_missing" do
+    subject(:user) { Fabricate(:user, last_seen_at: 1.day.ago, timezone: nil) }
+
     let(:timezone) { nil }
 
     it "does nothing if timezone is nil" do
@@ -2041,6 +2042,8 @@ RSpec.describe User do
     end
 
     context "when the user has a group" do
+      fab!(:group)
+
       before do
         group.usernames = user.username
         group.save

@@ -15,7 +15,9 @@ else
   require "test_prof/recipes/rspec/let_it_be"
   require "test_prof/before_all/adapters/active_record"
 
-  TestProf::BeforeAll.configure { |config| config.after(:begin) { TestSetup.test_setup } }
+  TestProf::BeforeAll.configure do |config|
+    config.after(:begin) { |group| TestSetup.test_setup(group.metadata[:type]) }
+  end
 
   module Prefabrication
     def fab!(name, fabricator_name = nil, **opts, &blk)

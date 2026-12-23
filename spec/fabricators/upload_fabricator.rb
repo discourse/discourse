@@ -4,7 +4,7 @@ require "chunky_png"
 
 Fabricator(:upload) do
   user
-  sha1 { sequence(:sha1) { |n| Digest::SHA1.hexdigest("#{n}#{Process.pid}") } }
+  sha1 { SecureRandom.hex(20) }
   original_filename "logo.png"
   filesize 1234
   width 100
@@ -40,7 +40,7 @@ Fabricator(:large_image_upload, from: :upload) do
   height 2000
   after_create do |upload, _transients|
     file = file_from_fixtures("2000x2000.png")
-    upload.url = Discourse.store.store_upload(file, upload)
+    upload.update_column(:url, Discourse.store.store_upload(file, upload))
     upload.sha1 = Upload.generate_digest(file)
   end
 end
@@ -53,7 +53,7 @@ Fabricator(:image_upload, from: :upload) do
     color = ChunkyPNG::Color.parse(transients[:color])
     ChunkyPNG::Image.new(upload.width, upload.height, color).save(file.path)
 
-    upload.url = Discourse.store.store_upload(file, upload)
+    upload.update_column(:url, Discourse.store.store_upload(file, upload))
     upload.sha1 = Upload.generate_digest(file.path)
 
     WebMock.stub_request(:get, "http://#{Discourse.current_hostname}#{upload.url}").to_return(
@@ -105,7 +105,7 @@ Fabricator(:s3_image_upload, from: :upload_s3) do
     file = Tempfile.new(%w[fabricated .png])
     ChunkyPNG::Image.new(upload.width, upload.height, ChunkyPNG::Color::WHITE).save(file.path)
 
-    upload.url = Discourse.store.store_upload(file, upload)
+    upload.update_column(:url, Discourse.store.store_upload(file, upload))
     upload.sha1 = Upload.generate_digest(file.path)
 
     WebMock.stub_request(:get, upload.url).to_return(status: 200, body: File.new(file.path))

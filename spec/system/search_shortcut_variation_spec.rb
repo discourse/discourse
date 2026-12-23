@@ -26,45 +26,38 @@ describe "Search | Shortcuts for variations of search input" do
         Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: true)
       end
 
-      it "displays and focuses welcome banner search when / is pressed and hides it when Escape is pressed" do
+      it "opens search with the keyboard and moves its focus between the welcome banner and header on scroll" do
         visit("/")
         expect(welcome_banner).to be_visible
         expect_search_shortcut_to_toggle("welcome-banner-search-input")
-      end
 
-      context "when welcome banner is not in the viewport" do
-        it "displays and focuses header search when / is pressed and hides it when Escape is pressed" do
-          visit("/")
-          expect(welcome_banner).to be_visible
-          fake_scroll_down_long
-          expect(search_page).to have_search_field
-          expect(welcome_banner).to be_invisible
-          expect_search_shortcut_to_toggle("header-search-input")
-        end
+        welcome_banner.open_search_menu
+        expect(welcome_banner).to have_search_menu
 
-        it "moves the search menu and focus between the welcome banner and the header search as the user scrolls" do
-          visit("/")
-          expect(welcome_banner).to be_visible
-          welcome_banner.open_search_menu
-          expect(welcome_banner).to have_search_menu
+        fake_scroll_down_long
+        expect(search_page).to have_search_field
+        expect(welcome_banner).to be_invisible
+        expect(page).to have_css("#header-search-input:focus")
+        expect(search_page).to have_header_search_menu
+        expect(welcome_banner).to have_no_search_menu
 
-          fake_scroll_down_long
-          expect(search_page).to have_search_field
-          expect(page).to have_css("#header-search-input:focus")
-          expect(search_page).to have_header_search_menu
-          expect(welcome_banner).to have_no_search_menu
+        page.execute_script(
+          "document.getElementById('welcome-banner-search-input').focus({ preventScroll: true })",
+        )
+        expect(page).to have_css("#header-search-input:focus")
+        expect(welcome_banner).to have_no_search_menu
 
-          page.execute_script(
-            "document.getElementById('welcome-banner-search-input').focus({ preventScroll: true })",
-          )
-          expect(page).to have_css("#header-search-input:focus")
-          expect(welcome_banner).to have_no_search_menu
+        page.scroll_to(0, 0)
+        expect(search_page).to have_no_search_field
+        expect(page).to have_css("#welcome-banner-search-input:focus")
+        expect(welcome_banner).to have_search_menu
 
-          page.scroll_to(0, 0)
-          expect(search_page).to have_no_search_field
-          expect(page).to have_css("#welcome-banner-search-input:focus")
-          expect(welcome_banner).to have_search_menu
-        end
+        send_keys(:escape)
+        expect(search_page).to have_no_search_menu_visible
+        page.scroll_to(0, 10_000)
+        expect(search_page).to have_search_field
+        expect(welcome_banner).to be_invisible
+        expect_search_shortcut_to_toggle("header-search-input")
       end
     end
 
@@ -91,21 +84,15 @@ describe "Search | Shortcuts for variations of search input" do
         Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: true)
       end
 
-      it "displays and focuses welcome banner search when / is pressed and hides it when Escape is pressed" do
+      it "opens and closes keyboard search both in the welcome banner and after scrolling to the search icon" do
         visit("/")
         expect(welcome_banner).to be_visible
         expect_search_shortcut_to_toggle("welcome-banner-search-input")
-      end
 
-      context "when welcome banner is not in the viewport" do
-        it "displays and focuses search icon search when / is pressed and hides it when Escape is pressed" do
-          visit("/")
-          expect(welcome_banner).to be_visible
-          fake_scroll_down_long
-          expect(search_page).to have_search_icon
-          expect(welcome_banner).to be_invisible
-          expect_search_shortcut_to_toggle("icon-search-input")
-        end
+        fake_scroll_down_long
+        expect(search_page).to have_search_icon
+        expect(welcome_banner).to be_invisible
+        expect_search_shortcut_to_toggle("icon-search-input")
       end
     end
 

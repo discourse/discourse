@@ -8,47 +8,90 @@ describe "Custom sidebar sections" do
 
   before { user.user_option.update!(external_links_in_new_tab: true) }
 
-  shared_examples "creating custom sections" do |relative_root_url|
-    it "allows the user to create custom section" do
-      visit("#{relative_root_url}/latest")
-
-      expect(sidebar).to have_no_add_section_button
-
-      sign_in user
-      visit("#{relative_root_url}/latest")
-      sidebar.click_add_section_button
-
-      expect(section_modal).to be_visible
-      expect(section_modal).to have_disabled_save
-      expect(section_modal).to have_section_links_label
-      expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
-
-      section_modal.fill_name("My section")
-      section_modal.fill_link("Sidebar Tags", "/tags")
-
-      expect(section_modal).to have_enabled_save
-
-      section_modal.save
-
-      expect(section_modal).to be_closed
-      expect(sidebar).to have_section("My section")
-      expect(sidebar).to have_section_link("Sidebar Tags")
-    end
-  end
-
-  include_examples "creating custom sections"
-
-  it "allows the user to create custom section with /my link" do
+  it "allows the user to create sections with different link formats" do
     sign_in user
     visit("/latest")
 
     sidebar.click_add_section_button
-    section_modal.fill_name("My section")
+    section_modal.fill_name("Preferences section")
     section_modal.fill_link("My preferences", "/my/preferences")
     section_modal.save
 
-    expect(sidebar).to have_section("My section")
+    expect(section_modal).to be_closed
+    expect(sidebar).to have_section("Preferences section")
     expect(sidebar).to have_section_link("My preferences", target: "_self")
+
+    sidebar.click_add_section_button
+    section_modal.fill_name("Published page section")
+    section_modal.fill_link("Published Page", "/pub/test")
+    section_modal.save
+
+    expect(section_modal).to be_closed
+    expect(sidebar).to have_section("Published page section")
+    expect(sidebar).to have_section_link("Published Page", target: "_self")
+
+    sidebar.click_add_section_button
+
+    expect(section_modal).to be_visible
+    expect(section_modal).to have_disabled_save
+    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+
+    section_modal.fill_name("External link section")
+
+    section_modal.fill_link("Discourse Homepage", "https://discourse.org")
+    expect(section_modal).to have_enabled_save
+
+    section_modal.save
+
+    expect(section_modal).to be_closed
+    expect(sidebar).to have_section("External link section")
+    expect(sidebar).to have_section_link(
+      "Discourse Homepage",
+      href: "https://discourse.org",
+      target: "_blank",
+    )
+
+    sidebar.click_add_section_button
+
+    expect(section_modal).to be_visible
+    expect(section_modal).to have_disabled_save
+    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+
+    section_modal.fill_name("Anchor section")
+    section_modal.fill_link("Faq", "/faq#anchor")
+    section_modal.save
+
+    expect(section_modal).to be_closed
+    expect(sidebar).to have_section("Anchor section")
+    expect(sidebar).to have_section_link("Faq", target: "_self", href: "/faq#anchor")
+
+    sidebar.click_add_section_button
+
+    expect(section_modal).to be_visible
+    expect(section_modal).to have_disabled_save
+    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+
+    section_modal.fill_name("Query section")
+    section_modal.fill_link("Faq", "/faq?a=b")
+    section_modal.save
+
+    expect(section_modal).to be_closed
+    expect(sidebar).to have_section("Query section")
+    expect(sidebar).to have_section_link("Faq", target: "_self", href: "/faq?a=b")
+
+    sidebar.click_add_section_button
+
+    expect(section_modal).to be_visible
+    expect(section_modal).to have_disabled_save
+    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+
+    section_modal.fill_name("Heading section")
+    section_modal.fill_link("Faq", "/faq#someheading")
+    section_modal.save
+
+    expect(section_modal).to be_closed
+    expect(sidebar).to have_section("Heading section")
+    expect(sidebar).to have_section_link("Faq", target: "_self", href: "/faq#someheading")
   end
 
   it "prioritizes exact url matches over ember routes" do
@@ -89,126 +132,15 @@ describe "Custom sidebar sections" do
     expect(page).to have_css("#navigation-bar .active a[href='/read']")
   end
 
-  it "allows the user to create custom section with /pub link" do
+  it "lets users validate, dismiss, and create a custom section with a link" do
     sign_in user
     visit("/latest")
 
     sidebar.click_add_section_button
-    section_modal.fill_name("My section")
-    section_modal.fill_link("Published Page", "/pub/test")
-    section_modal.save
-
-    expect(sidebar).to have_section("My section")
-    expect(sidebar).to have_section_link("Published Page", target: "_self")
-  end
-
-  it "allows the user to create custom section with external link" do
-    sign_in user
-    visit("/latest")
-    sidebar.click_add_section_button
-
     expect(section_modal).to be_visible
     expect(section_modal).to have_disabled_save
+    expect(section_modal).to have_section_links_label
     expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
-
-    section_modal.fill_name("My section")
-
-    section_modal.fill_link("Discourse Homepage", "https://discourse.org")
-    expect(section_modal).to have_enabled_save
-
-    section_modal.save
-
-    expect(sidebar).to have_section("My section")
-    expect(sidebar).to have_section_link(
-      "Discourse Homepage",
-      href: "https://discourse.org",
-      target: "_blank",
-    )
-  end
-
-  it "allows the user to create custom section with anchor" do
-    sign_in user
-    visit("/latest")
-    sidebar.click_add_section_button
-
-    expect(section_modal).to be_visible
-    expect(section_modal).to have_disabled_save
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
-
-    section_modal.fill_name("My section")
-    section_modal.fill_link("Faq", "/faq#anchor")
-    section_modal.save
-
-    expect(sidebar).to have_section("My section")
-    expect(sidebar).to have_section_link("Faq", target: "_self", href: "/faq#anchor")
-  end
-
-  it "allows the user to create custom section with query param" do
-    sign_in user
-    visit("/latest")
-    sidebar.click_add_section_button
-
-    expect(section_modal).to be_visible
-    expect(section_modal).to have_disabled_save
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
-
-    section_modal.fill_name("My section")
-    section_modal.fill_link("Faq", "/faq?a=b")
-    section_modal.save
-
-    expect(sidebar).to have_section("My section")
-    expect(sidebar).to have_section_link("Faq", target: "_self", href: "/faq?a=b")
-  end
-
-  it "allows the user to create custom section with anchor link" do
-    sign_in user
-    visit("/latest")
-    sidebar.click_add_section_button
-
-    expect(section_modal).to be_visible
-    expect(section_modal).to have_disabled_save
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
-
-    section_modal.fill_name("My section")
-    section_modal.fill_link("Faq", "/faq#someheading")
-    section_modal.save
-
-    expect(sidebar).to have_section("My section")
-    expect(sidebar).to have_section_link("Faq", target: "_self", href: "/faq#someheading")
-  end
-
-  it "allows typing in the icon picker filter input" do
-    sign_in user
-    visit("/latest")
-    sidebar.click_add_section_button
-
-    picker = section_modal.first_link_icon_picker
-    picker.expand.type_filter("globe")
-
-    expect(picker.filter_input.value).to eq("globe")
-    expect(picker).to have_icon("globe")
-  end
-
-  it "accessibility - when new row is added in custom section, first new input is focused" do
-    sign_in user
-    visit("/latest")
-
-    sidebar.click_add_section_button
-    sidebar.click_add_link_button
-
-    is_focused =
-      page.evaluate_script(
-        "document.activeElement.classList.contains('d-icon-grid-picker-trigger')",
-      )
-
-    expect(is_focused).to be true
-  end
-
-  it "accessibility - when customization modal is closed, trigger is refocused" do
-    sign_in user
-    visit("/latest")
-
-    sidebar.click_add_section_button
     section_modal.close
 
     expect(section_modal).to be_closed
@@ -216,6 +148,50 @@ describe "Custom sidebar sections" do
     is_focused = page.evaluate_script("document.activeElement.classList.contains('add-section')")
 
     expect(is_focused).to be true
+
+    sidebar.click_add_section_button
+
+    section_modal.fill_name("A" * (SidebarSection::MAX_TITLE_LENGTH + 1))
+    section_modal.fill_link("B" * (SidebarUrl::MAX_NAME_LENGTH + 1), "https:")
+
+    expect(page.find(".title.warning")).to have_content("Title must be shorter than 30 characters")
+    expect(page.find(".name.warning")).to have_content("Name must be shorter than 80 characters")
+    expect(page.find(".value.warning")).to have_content("Format is invalid")
+
+    section_modal.fill_name("")
+    section_modal.fill_link("", "")
+    expect(page.find(".title.warning")).to have_content("Title cannot be blank")
+    expect(page.find(".name.warning")).to have_content("Name cannot be blank")
+    expect(page.find(".value.warning")).to have_content("Link cannot be blank")
+    expect(section_modal).to have_disabled_save
+
+    sidebar.click_add_link_button
+
+    expect(
+      page.evaluate_script(
+        "document.activeElement.classList.contains('d-icon-grid-picker-trigger')",
+      ),
+    ).to be true
+
+    picker = section_modal.first_link_icon_picker
+    picker.expand.type_filter("globe")
+
+    expect(picker.filter_input.value).to eq("globe")
+    expect(picker).to have_icon("globe")
+
+    picker.select_icon("globe")
+    section_modal.close
+    expect(section_modal).to be_closed
+
+    sidebar.click_add_section_button
+    section_modal.fill_name("My section")
+    section_modal.fill_link("Sidebar Tags", "/tags")
+    expect(section_modal).to have_enabled_save
+    section_modal.save
+
+    expect(section_modal).to be_closed
+    expect(sidebar).to have_section("My section")
+    expect(sidebar).to have_section_link("Sidebar Tags")
   end
 
   it "allows the user to edit custom section" do
@@ -542,6 +518,7 @@ describe "Custom sidebar sections" do
     Fabricate(:sidebar_section_link, sidebar_section: sidebar_section, linkable: sidebar_url_2)
 
     visit("/latest")
+    expect(sidebar).to have_no_add_section_button
     expect(sidebar).to have_section("Public section")
     expect(sidebar).to have_section_link("Sidebar Tags")
     expect(sidebar).to have_section_link("Sidebar Categories")
@@ -570,27 +547,6 @@ describe "Custom sidebar sections" do
     expect(page).to have_current_path(
       "/tags/c/#{category.slug}/#{category.id}/#{tag.slug}/#{tag.id}?status=closed",
     )
-  end
-
-  it "validates custom section fields" do
-    sign_in user
-    visit("/latest")
-    sidebar.click_add_section_button
-
-    section_modal.fill_name("A" * (SidebarSection::MAX_TITLE_LENGTH + 1))
-    section_modal.fill_link("B" * (SidebarUrl::MAX_NAME_LENGTH + 1), "https:")
-
-    expect(page.find(".title.warning")).to have_content("Title must be shorter than 30 characters")
-    expect(page.find(".name.warning")).to have_content("Name must be shorter than 80 characters")
-    expect(page.find(".value.warning")).to have_content("Format is invalid")
-
-    section_modal.fill_name("")
-    section_modal.fill_link("", "")
-    expect(page.find(".title.warning")).to have_content("Title cannot be blank")
-    expect(page.find(".name.warning")).to have_content("Name cannot be blank")
-    expect(page.find(".value.warning")).to have_content("Link cannot be blank")
-
-    expect(section_modal).to have_disabled_save
   end
 
   it "allows the user to expand/collapse section containing unicode titles separately" do

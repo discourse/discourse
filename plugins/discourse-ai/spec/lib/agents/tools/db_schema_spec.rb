@@ -5,10 +5,7 @@ RSpec.describe DiscourseAi::Agents::Tools::DbSchema do
   let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   def invoke(tables)
     described_class.new({ tables: tables }, bot_user: bot_user, llm: llm).invoke

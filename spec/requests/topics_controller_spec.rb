@@ -38,7 +38,7 @@ RSpec.describe TopicsController do
   before { SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:everyone] }
 
   describe "topic_header plugin outlet" do
-    fab!(:another_topic) { Fabricate(:topic, title: "Another topic by me") }
+    fab!(:another_topic) { Fabricate(:topic, title: "Another topic by me", user: post_author1) }
 
     before { global_setting(:load_plugins?, true) }
 
@@ -1220,24 +1220,10 @@ RSpec.describe TopicsController do
       fab!(:p1) { Fabricate(:post, user: post_author1, topic: topic) }
       fab!(:p2) { Fabricate(:post, user: post_author2, topic: topic) }
 
-      fab!(:allowed_group, :group)
-      fab!(:allowed_group_user) { Fabricate(:user, groups: [allowed_group]) }
-
       describe "moderator signed in" do
         let!(:editor) { sign_in(moderator) }
 
-        it "returns 200 when moderators_change_post_ownership is true" do
-          SiteSetting.moderators_change_post_ownership = true
-
-          post "/t/#{topic.id}/change-owner.json",
-               params: {
-                 username: user_a.username_lower,
-                 post_ids: [p1.id],
-               }
-          expect(response.status).to eq(200)
-        end
-
-        it "returns 403 when moderators_change_post_ownership is false" do
+        it "requires moderators_change_post_ownership for moderators" do
           SiteSetting.moderators_change_post_ownership = false
 
           post "/t/#{topic.id}/change-owner.json",
@@ -1246,33 +1232,28 @@ RSpec.describe TopicsController do
                  post_ids: [p1.id],
                }
           expect(response.status).to eq(403)
+
+          SiteSetting.moderators_change_post_ownership = true
+
+          post "/t/#{topic.id}/change-owner.json",
+               params: {
+                 username: user_a.username_lower,
+                 post_ids: [p1.id],
+               }
+          expect(response.status).to eq(200)
+          expect(p1.reload.user).to eq(user_a)
         end
       end
 
       describe "admin signed in" do
         let!(:editor) { sign_in(admin) }
 
-        it "raises an error with a parameter missing" do
+        it "requires ownership parameters before changing the topic and selected posts" do
           [{ post_ids: [1, 2, 3] }, { username: "user_a" }].each do |params|
             post "/t/111/change-owner.json", params: params
             expect(response.status).to eq(400)
           end
-        end
 
-        it "changes the topic and posts ownership" do
-          post "/t/#{topic.id}/change-owner.json",
-               params: {
-                 username: user_a.username_lower,
-                 post_ids: [p1.id],
-               }
-          topic.reload
-          p1.reload
-          expect(response.status).to eq(200)
-          expect(topic.user.username).to eq(user_a.username)
-          expect(p1.user.username).to eq(user_a.username)
-        end
-
-        it "changes multiple posts" do
           post "/t/#{topic.id}/change-owner.json",
                params: {
                  username: user_a.username_lower,
@@ -1280,12 +1261,22 @@ RSpec.describe TopicsController do
                }
 
           expect(response.status).to eq(200)
+          expect(topic.reload.user).to eq(user_a)
+          expect(p1.reload.user).to eq(user_a)
+          expect(p2.reload.user).to eq(user_a)
+        end
 
-          p1.reload
-          p2.reload
+        it "changes only the selected post while transferring topic ownership" do
+          post "/t/#{topic.id}/change-owner.json",
+               params: {
+                 username: user_a.username_lower,
+                 post_ids: [p1.id],
+               }
 
-          expect(p1.user).to_not eq(nil)
-          expect(p1.reload.user).to eq(p2.reload.user)
+          expect(response.status).to eq(200)
+          expect(topic.reload.user).to eq(user_a)
+          expect(p1.reload.user).to eq(user_a)
+          expect(p2.reload.user).to eq(post_author2)
         end
 
         it "works with deleted users" do
@@ -1334,41 +1325,36 @@ RSpec.describe TopicsController do
       end
 
       describe "user in group signed in" do
-        fab!(:allowed_group, :group)
-        fab!(:allowed_group_user) { Fabricate(:user, groups: [allowed_group]) }
-        fab!(:topic_allowed_user_can_see) { Fabricate(:topic, category: category) }
-        fab!(:post_allowed_user_can_see) { Fabricate(:post, topic: topic_allowed_user_can_see) }
+        before { sign_in(user) }
 
-        before { sign_in(allowed_group_user) }
-
-        it "returns 200 when group is allow listed" do
-          SiteSetting.change_post_ownership_allowed_groups = "#{allowed_group.id}"
-
-          post "/t/#{topic_allowed_user_can_see.id}/change-owner.json",
-               params: {
-                 username: user_a.username_lower,
-                 post_ids: [post_allowed_user_can_see.id],
-               }
-          expect(response.status).to eq(200)
-        end
-
-        it "returns 403 when group is not allow listed" do
+        it "requires the user group to be allow listed" do
           SiteSetting.change_post_ownership_allowed_groups = ""
 
-          post "/t/#{topic_allowed_user_can_see.id}/change-owner.json",
+          post "/t/#{topic.id}/change-owner.json",
                params: {
                  username: user_a.username_lower,
-                 post_ids: [post_allowed_user_can_see.id],
+                 post_ids: [p1.id],
                }
           expect(response.status).to eq(403)
+
+          SiteSetting.change_post_ownership_allowed_groups = "#{group_user.group_id}"
+
+          post "/t/#{topic.id}/change-owner.json",
+               params: {
+                 username: user_a.username_lower,
+                 post_ids: [p1.id],
+               }
+          expect(response.status).to eq(200)
+          expect(p1.reload.user).to eq(user_a)
         end
       end
 
       context "with API key" do
-        let(:api_key) { Fabricate(:api_key, user: admin, created_by: admin) }
+        fab!(:api_key_token) { Fabricate(:api_key, user: admin, created_by: admin).key }
+        let(:api_key) { ApiKey.with_key(api_key_token).first! }
 
-        it "allows changing ownership with change_owner scope" do
-          ApiKeyScope.create!(resource: "topics", action: "change_owner", api_key_id: api_key.id)
+        it "requires change_owner scope to change ownership" do
+          scope = ApiKeyScope.create!(resource: "topics", action: "read", api_key_id: api_key.id)
 
           post "/t/#{topic.id}/change-owner.json",
                params: {
@@ -1376,28 +1362,28 @@ RSpec.describe TopicsController do
                  post_ids: [p1.id],
                },
                headers: {
-                 "HTTP_API_KEY" => api_key.key,
+                 "HTTP_API_KEY" => api_key_token,
+                 "HTTP_API_USERNAME" => api_key.user.username,
+               }
+
+          expect(response.status).to eq(403)
+          expect(p1.reload.user).to eq(post_author1)
+
+          scope.update!(action: "change_owner")
+          api_key.reload
+
+          post "/t/#{topic.id}/change-owner.json",
+               params: {
+                 username: user_a.username_lower,
+                 post_ids: [p1.id],
+               },
+               headers: {
+                 "HTTP_API_KEY" => api_key_token,
                  "HTTP_API_USERNAME" => api_key.user.username,
                }
 
           expect(response.status).to eq(200)
           expect(p1.reload.user).to eq(user_a)
-        end
-
-        it "denies access without change_owner scope" do
-          ApiKeyScope.create!(resource: "topics", action: "read", api_key_id: api_key.id)
-
-          post "/t/#{topic.id}/change-owner.json",
-               params: {
-                 username: user_a.username_lower,
-                 post_ids: [p1.id],
-               },
-               headers: {
-                 "HTTP_API_KEY" => api_key.key,
-                 "HTTP_API_USERNAME" => api_key.user.username,
-               }
-
-          expect(response.status).to eq(403)
         end
       end
 
@@ -1406,14 +1392,15 @@ RSpec.describe TopicsController do
           Fabricate(
             :private_category,
             group: Fabricate(:group),
+            user: post_author1,
             permission_type: CategoryGroup.permission_types[:full],
           )
         end
-        fab!(:private_topic) { Fabricate(:topic, category: private_category) }
-        fab!(:private_post) { Fabricate(:post, topic: private_topic) }
+        fab!(:private_topic) { Fabricate(:topic, category: private_category, user: post_author1) }
+        fab!(:private_post) { Fabricate(:post, topic: private_topic, user: post_author1) }
 
         fab!(:pm_user, :user)
-        fab!(:pm_topic) { Fabricate(:private_message_topic, user: pm_user) }
+        fab!(:pm_topic) { Fabricate(:private_message_topic, user: pm_user, recipient: user_2) }
         fab!(:pm_post) { Fabricate(:post, topic: pm_topic, user: pm_user) }
 
         describe "moderator signed in" do
@@ -1422,16 +1409,14 @@ RSpec.describe TopicsController do
             sign_in(moderator)
           end
 
-          it "returns 403 for topics in private categories the moderator cannot see" do
+          it "protects private categories and messages from non-participating moderators" do
             post "/t/#{private_topic.id}/change-owner.json",
                  params: {
                    username: user_a.username,
                    post_ids: [private_post.id],
                  }
             expect(response.status).to eq(403)
-          end
 
-          it "returns 403 for private messages the moderator is not a participant of" do
             post "/t/#{pm_topic.id}/change-owner.json",
                  params: {
                    username: user_a.username,
@@ -1444,7 +1429,7 @@ RSpec.describe TopicsController do
         describe "admin signed in" do
           before { sign_in(admin) }
 
-          it "can change ownership of posts in private messages" do
+          it "allows admins to change ownership in private messages and categories" do
             post "/t/#{pm_topic.id}/change-owner.json",
                  params: {
                    username: user_a.username,
@@ -1452,9 +1437,7 @@ RSpec.describe TopicsController do
                  }
             expect(response.status).to eq(200)
             expect(pm_post.reload.user).to eq(user_a)
-          end
 
-          it "can change ownership of posts in private categories" do
             post "/t/#{private_topic.id}/change-owner.json",
                  params: {
                    username: user_a.username,
@@ -1466,37 +1449,33 @@ RSpec.describe TopicsController do
         end
 
         describe "user in allowed group signed in" do
-          fab!(:pm_topic_allowed_user_can_see) do
-            Fabricate(:private_message_topic, user: allowed_group_user)
+          fab!(:visible_pm_topic) do
+            Fabricate(:private_message_topic, user: user, recipient: user_2)
           end
-          fab!(:pm_post_allowed_user_can_see) do
-            Fabricate(:post, topic: pm_topic_allowed_user_can_see, user: allowed_group_user)
-          end
+          fab!(:visible_pm_post) { Fabricate(:post, topic: visible_pm_topic, user: user) }
 
           before do
-            SiteSetting.change_post_ownership_allowed_groups = "#{allowed_group.id}"
-            sign_in(allowed_group_user)
+            SiteSetting.change_post_ownership_allowed_groups = "#{group_user.group_id}"
+            sign_in(user)
           end
 
           it "returns 200 for visible PM" do
-            post "/t/#{pm_topic_allowed_user_can_see.id}/change-owner.json",
+            post "/t/#{visible_pm_topic.id}/change-owner.json",
                  params: {
                    username: user_a.username_lower,
-                   post_ids: [pm_post_allowed_user_can_see.id],
+                   post_ids: [visible_pm_post.id],
                  }
             expect(response.status).to eq(200)
           end
 
-          it "returns 403 for not visible PM" do
+          it "requires visibility even for a user in an allowed group" do
             post "/t/#{pm_topic.id}/change-owner.json",
                  params: {
                    username: user_a.username,
                    post_ids: [pm_post.id],
                  }
             expect(response.status).to eq(403)
-          end
 
-          it "returns 403 for post in private category" do
             post "/t/#{private_topic.id}/change-owner.json",
                  params: {
                    username: user_a.username,
@@ -2027,8 +2006,8 @@ RSpec.describe TopicsController do
     end
 
     describe "when logged in" do
-      let!(:topic) { Fabricate(:topic, user: user, deleted_at: Time.now, deleted_by: moderator) }
-      let!(:post) do
+      fab!(:topic) { Fabricate(:topic, user: user, deleted_at: Time.now, deleted_by: moderator) }
+      fab!(:post) do
         Fabricate(
           :post,
           user: user,
@@ -2059,71 +2038,53 @@ RSpec.describe TopicsController do
           expect(post.trashed?).to be_falsey
         end
       end
+    end
 
-      context "when logged in as a category group moderator who cannot see the topic" do
-        fab!(:mod_group, :group)
-        fab!(:cat_mod_user, :user)
-        fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
-        fab!(:private_topic) do
-          Fabricate(:topic, category: private_category, deleted_at: Time.now, deleted_by: moderator)
-        end
-        fab!(:private_post) do
-          Fabricate(
-            :post,
-            topic: private_topic,
-            post_number: 1,
-            deleted_at: Time.now,
-            deleted_by: moderator,
-          )
-        end
-
-        before do
-          SiteSetting.enable_category_group_moderation = true
-          Fabricate(:category_moderation_group, category: private_category, group: mod_group)
-          mod_group.add(cat_mod_user)
-          sign_in(cat_mod_user)
-        end
-
-        it "prevents recovering a topic the user cannot see" do
-          put "/t/#{private_topic.id}/recover.json"
-
-          expect(response).to be_forbidden
-          expect(private_topic.reload.trashed?).to be_truthy
-        end
+    context "when logged in as a category group moderator" do
+      fab!(:private_category) do
+        Fabricate(:private_category, group: Fabricate(:group), user: post_author1)
+      end
+      fab!(:category_moderation_group) do
+        Fabricate(:category_moderation_group, category: private_category, group: group_user.group)
+      end
+      fab!(:private_topic) do
+        Fabricate(
+          :topic,
+          user: post_author1,
+          category: private_category,
+          deleted_at: Time.now,
+          deleted_by: moderator,
+        )
+      end
+      fab!(:private_post) do
+        Fabricate(
+          :post,
+          topic: private_topic,
+          user: post_author1,
+          post_number: 1,
+          deleted_at: Time.now,
+          deleted_by: moderator,
+        )
       end
 
-      context "when logged in as a category group moderator who can see the topic" do
-        fab!(:mod_group, :group)
-        fab!(:cat_mod_user, :user)
-        fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
-        fab!(:private_topic) do
-          Fabricate(:topic, category: private_category, deleted_at: Time.now, deleted_by: moderator)
-        end
-        fab!(:private_post) do
-          Fabricate(
-            :post,
-            topic: private_topic,
-            post_number: 1,
-            deleted_at: Time.now,
-            deleted_by: moderator,
-          )
-        end
+      before do
+        SiteSetting.enable_category_group_moderation = true
+        sign_in(user)
+      end
 
-        before do
-          SiteSetting.enable_category_group_moderation = true
-          private_category.set_permissions(mod_group => :full)
-          private_category.save!
-          Fabricate(:category_moderation_group, category: private_category, group: mod_group)
-          mod_group.add(cat_mod_user)
-          sign_in(cat_mod_user)
-        end
+      it "requires category group moderators to see a topic before recovering it" do
+        put "/t/#{private_topic.id}/recover.json"
 
-        it "allows recovering a topic the user can see" do
-          put "/t/#{private_topic.id}/recover.json"
+        expect(response).to be_forbidden
+        expect(private_topic.reload.trashed?).to be_truthy
 
-          expect(response.status).to eq(200)
-          expect(private_topic.reload.trashed?).to be_falsey
-        end
+        private_category.set_permissions(group_user.group => :full)
+        private_category.save!
+
+        put "/t/#{private_topic.id}/recover.json"
+
+        expect(response.status).to eq(200)
+        expect(private_topic.reload.trashed?).to be_falsey
       end
     end
   end
@@ -5007,12 +4968,7 @@ RSpec.describe TopicsController do
       SiteSetting.detailed_404 = false
       sign_in(user)
 
-      private_message =
-        create_post(
-          user: admin,
-          archetype: Archetype.private_message,
-          target_usernames: [moderator.username],
-        ).topic
+      private_message = Fabricate(:private_message_topic, user: admin, recipient: moderator)
       nonexistent_topic_id = Topic.maximum(:id) + 10_000
       requests = {
         "GET /t/:topic_id/wordpress.json" => ->(topic_id) do
@@ -5320,7 +5276,7 @@ RSpec.describe TopicsController do
   describe "#feed" do
     fab!(:topic) { Fabricate(:post, user: post_author1).topic }
 
-    it "renders rss of the topic" do
+    it "renders the rss feed with crawler headers and sanitized links" do
       get "/t/foo/#{topic.id}.rss"
       expect(response.status).to eq(200)
       expect(response.media_type).to eq("application/rss+xml")
@@ -5329,18 +5285,12 @@ RSpec.describe TopicsController do
       # in the index, and do not want links followed
       # this allows us to remove it while allowing via robots.txt
       expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
-    end
 
-    it "removes invalid characters from the feed" do
-      topic.title = "This is a big topic title with a "
-      topic.save!
-
+      topic.update!(title: "This is a big topic title with a ")
       get "/t/foo/#{topic.id}.rss"
       expect(response.status).to eq(200)
       expect(response.body).to_not include("")
-    end
 
-    it "renders rss of the topic correctly with subfolder" do
       set_subfolder "/forum"
       get "/t/foo/#{topic.id}.rss"
       expect(response.status).to eq(200)
@@ -5348,15 +5298,19 @@ RSpec.describe TopicsController do
       expect(response.body).to include("http://test.localhost/forum/t/#{topic.slug}")
     end
 
-    it "returns 404 when posts are deleted" do
+    it "returns 404 when every post is deleted" do
       topic.posts.each(&:trash!)
+
       get "/t/foo/#{topic.id}.rss"
+
       expect(response.status).to eq(404)
     end
 
-    it "returns 404 when the topic is deleted" do
+    it "returns 404 when the topic is deleted but its posts are live" do
       topic.trash!
+
       get "/t/foo/#{topic.id}.rss"
+
       expect(response.status).to eq(404)
     end
 
@@ -5430,31 +5384,26 @@ RSpec.describe TopicsController do
       )
     end
 
-    before do
+    it "prevents a removed creator from removing an allowed user or group" do
       recipient_group.add(user_2)
       sign_in(admin)
       put "/t/#{private_topic.id}/remove-allowed-user.json", params: { username: creator.username }
       expect(response.status).to eq(200)
       expect(response.parsed_body["success"]).to eq("OK")
       expect(creator.guardian.can_see?(private_topic)).to eq(false)
-      sign_in(creator)
-    end
 
-    it "prevents a removed creator from removing an allowed user" do
+      sign_in(creator)
+
       put "/t/#{private_topic.id}/remove-allowed-user.json",
           params: {
             username: recipient.username,
           }
-
       expect(response.status).to eq(403)
       expect(response.parsed_body["errors"]).to be_present
       expect(private_topic.allowed_users.reload).to contain_exactly(recipient)
       expect(recipient.guardian.can_see?(private_topic)).to eq(true)
-    end
 
-    it "prevents a removed creator from removing an allowed group" do
       put "/t/#{private_topic.id}/remove-allowed-group.json", params: { name: recipient_group.name }
-
       expect(response.status).to eq(403)
       expect(response.parsed_body["errors"]).to be_present
       expect(private_topic.allowed_groups.reload).to contain_exactly(recipient_group)
@@ -5465,17 +5414,12 @@ RSpec.describe TopicsController do
   describe "#remove_allowed_user" do
     it "admin can be removed from a pm" do
       sign_in(admin)
-      pm =
-        create_post(
-          user: user,
-          archetype: "private_message",
-          target_usernames: [user.username, admin.username],
-        )
+      pm = Fabricate(:private_message_topic, user: user, recipient: admin)
 
-      put "/t/#{pm.topic_id}/remove-allowed-user.json", params: { username: admin.username }
+      put "/t/#{pm.id}/remove-allowed-user.json", params: { username: admin.username }
 
       expect(response.status).to eq(200)
-      expect(TopicAllowedUser.where(topic_id: pm.topic_id, user_id: admin.id).first).to eq(nil)
+      expect(TopicAllowedUser.where(topic_id: pm.id, user_id: admin.id).first).to eq(nil)
     end
   end
 
@@ -6078,6 +6022,14 @@ RSpec.describe TopicsController do
   end
 
   describe "#reset_new" do
+    def dismissed_topic_ids(messages)
+      message =
+        messages.find do |published|
+          published.data["message_type"] == TopicTrackingState::DISMISS_NEW_MESSAGE_TYPE
+        end
+      message&.data&.dig("payload", "topic_ids")
+    end
+
     context "when a user is not signed in" do
       it "fails" do
         put "/topics/reset-new.json"
@@ -6086,291 +6038,249 @@ RSpec.describe TopicsController do
     end
 
     context "when a user is signed in" do
-      before_all do
-        @old_date = 2.years.ago
-        user.user_stat.update_column(:new_since, @old_date)
-
+      before do
+        user.user_stat.update_column(:new_since, 2.years.ago)
         CategoryUser.set_notification_level_for_category(
           user,
           NotificationLevels.all[:tracking],
           tracked_category.id,
         )
+        sign_in(user)
       end
 
-      let!(:old_date) { @old_date }
+      let(:old_date) { 2.years.ago }
 
-      before { sign_in(user) }
-
-      context "when tracked is unset" do
-        it "updates the `new_since` date" do
-          TopicTrackingState.expects(:publish_dismiss_new).never
-
-          put "/topics/reset-new.json"
-          expect(response.status).to eq(200)
-          user.reload
-          expect(user.user_stat.new_since.to_date).not_to eq(old_date.to_date)
-        end
-      end
-
-      describe "when tracked param is true" do
-        it "does not update user_stat.new_since" do
-          put "/topics/reset-new.json?tracked=true"
-          expect(response.status).to eq(200)
-          user.reload
-          expect(user.user_stat.new_since.to_date).to eq(old_date.to_date)
-        end
-
-        it "creates dismissed topic user records for each new topic" do
-          tracked_topic = create_post(category: tracked_category).topic
-
-          create_post # This is a new post, but is not tracked so a record will not be created for it
-          expect do
-            put "/topics/reset-new.json?tracked=true", params: { dismiss_topics: true }
-          end.to change {
-            DismissedTopicUser.where(user_id: user.id, topic_id: tracked_topic.id).count
-          }.by(1)
-        end
-      end
-
-      context "when 5 tracked topics exist" do
-        before_all do
-          @tracked_topic_ids = 5.times.map { create_post(category: tracked_category).topic.id }
-          @tracked_topic_ids.freeze
-        end
-
-        describe "when tracked param is true" do
-          it "creates dismissed topic user records if there are > 30 (default pagination) topics" do
-            expect do
-              stub_const(TopicQuery, "DEFAULT_PER_PAGE_COUNT", 2) do
-                put "/topics/reset-new.json?tracked=true", params: { dismiss_topics: true }
-              end
-            end.to change {
-              DismissedTopicUser.where(user_id: user.id, topic_id: @tracked_topic_ids).count
-            }.by(5)
-          end
-
-          it "creates dismissed topic user records if there are > 30 (default pagination) topics and topic_ids are provided" do
-            dismissing_topic_ids = @tracked_topic_ids.sample(4)
-
-            expect do
-              stub_const(TopicQuery, "DEFAULT_PER_PAGE_COUNT", 2) do
-                put "/topics/reset-new.json?tracked=true",
-                    params: {
-                      dismiss_topics: true,
-                      topic_ids: dismissing_topic_ids,
-                    }
-              end
-            end.to change {
-              DismissedTopicUser.where(user_id: user.id, topic_id: @tracked_topic_ids).count
-            }.by(4)
-          end
-        end
-
-        context "when two extra topics exist" do
-          before_all do
-            @topic_ids = @tracked_topic_ids + [Fabricate(:topic).id, Fabricate(:topic).id]
-            @topic_ids.freeze
-          end
-
-          context "when tracked=false" do
-            it "updates the user_stat new_since column and dismisses all the new topics" do
-              old_new_since = user.user_stat.new_since
-
-              put "/topics/reset-new.json?tracked=false", params: { dismiss_topics: true }
-              expect(DismissedTopicUser.where(user_id: user.id, topic_id: @topic_ids).count).to eq(
-                7,
-              )
-              expect(user.reload.user_stat.new_since > old_new_since).to eq(true)
-            end
-
-            it "does not pass topic ids that are not new for the user to the bulk action, limit the scope to new topics" do
-              dismiss_ids = @topic_ids[0..1]
-
-              DismissedTopicUser.create(user_id: user.id, topic_id: dismiss_ids.first)
-              DismissedTopicUser.create(user_id: user.id, topic_id: dismiss_ids.second)
-
-              expect do
-                put "/topics/reset-new.json?tracked=false", params: { dismiss_topics: true }
-              end.to change { DismissedTopicUser.where(user_id: user.id).count }.by(5)
-            end
-          end
-        end
-      end
-
-      context "with category" do
-        fab!(:subcategory) { Fabricate(:category, parent_category_id: category.id) }
-        fab!(:category_topic) { Fabricate(:topic, category: category) }
-        fab!(:subcategory_topic) { Fabricate(:topic, category: subcategory) }
-
-        it "dismisses topics for main category" do
-          TopicTrackingState.expects(:publish_dismiss_new).with(
-            user.id,
-            topic_ids: [category_topic.id],
-          )
-
-          put "/topics/reset-new.json?category_id=#{category.id}", params: { dismiss_topics: true }
-
-          expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to eq(
-            [category_topic.id],
-          )
-        end
-
-        it "dismisses topics for main category and subcategories" do
-          TopicTrackingState.expects(:publish_dismiss_new).with(
-            user.id,
-            topic_ids: [category_topic.id, subcategory_topic.id],
-          )
-
-          put "/topics/reset-new.json?category_id=#{category.id}&include_subcategories=true",
-              params: {
-                dismiss_topics: true,
-              }
-
-          expect(response.status).to eq(200)
-
-          expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id).sort).to eq(
-            [category_topic.id, subcategory_topic.id].sort,
-          )
-        end
-
-        it "dismisses topics for main category, subcategories and sub-subcategories" do
-          SiteSetting.max_category_nesting = 3
-
-          sub_subcategory = Fabricate(:category, parent_category_id: subcategory.id)
-          sub_subcategory_topic = Fabricate(:topic, category: sub_subcategory)
-
-          TopicTrackingState.expects(:publish_dismiss_new).with(
-            user.id,
-            topic_ids: [category_topic.id, subcategory_topic.id, sub_subcategory_topic.id],
-          )
-
-          put "/topics/reset-new.json?category_id=#{category.id}&include_subcategories=true",
-              params: {
-                dismiss_topics: true,
-              }
-
-          expect(response.status).to eq(200)
-
-          expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to contain_exactly(
-            category_topic.id,
-            subcategory_topic.id,
-            sub_subcategory_topic.id,
-          )
-        end
-
-        context "when the category has private child categories" do
-          fab!(:category)
-          fab!(:group)
-          fab!(:private_child_category) do
-            Fabricate(:private_category, parent_category: category, group: group)
-          end
-          fab!(:public_child_category) { Fabricate(:category, parent_category: category) }
-          fab!(:topic_in_private_child_category) do
-            Fabricate(:topic, category: private_child_category)
-          end
-          fab!(:topic_in_public_child_category) do
-            Fabricate(:topic, category: public_child_category)
-          end
-
-          it "doesn't dismiss topics in private child categories that the user can't see" do
-            messages =
-              MessageBus.track_publish(TopicTrackingState.unread_channel_key(user.id)) do
-                put "/topics/reset-new.json",
-                    params: {
-                      dismiss_topics: true,
-                      category_id: category.id,
-                      include_subcategories: true,
-                    }
-
-                expect(response.status).to eq(200)
-              end
-
-            expect(messages.size).to eq(1)
-            expect(messages[0].user_ids).to eq([user.id])
-            expect(messages[0].data["message_type"]).to eq(
-              TopicTrackingState::DISMISS_NEW_MESSAGE_TYPE,
-            )
-            expect(messages[0].data["payload"]["topic_ids"]).to eq(
-              [topic_in_public_child_category.id],
-            )
-            expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to eq(
-              [topic_in_public_child_category.id],
-            )
-          end
-
-          it "dismisses topics in private child categories that the user can see" do
-            group.add(user)
-
-            messages =
-              MessageBus.track_publish(TopicTrackingState.unread_channel_key(user.id)) do
-                put "/topics/reset-new.json",
-                    params: {
-                      dismiss_topics: true,
-                      category_id: category.id,
-                      include_subcategories: true,
-                    }
-
-                expect(response.status).to eq(200)
-              end
-
-            expect(messages.size).to eq(1)
-            expect(messages[0].user_ids).to eq([user.id])
-            expect(messages[0].data["message_type"]).to eq(
-              TopicTrackingState::DISMISS_NEW_MESSAGE_TYPE,
-            )
-            expect(messages[0].data["payload"]["topic_ids"]).to contain_exactly(
-              topic_in_public_child_category.id,
-              topic_in_private_child_category.id,
-            )
-            expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to contain_exactly(
-              topic_in_public_child_category.id,
-              topic_in_private_child_category.id,
-            )
-          end
-        end
-
-        context "when the category is private" do
-          fab!(:group)
-          fab!(:private_category) { Fabricate(:private_category, group: group) }
-          fab!(:topic_in_private_category) { Fabricate(:topic, category: private_category) }
-
-          it "doesn't dismiss topics or publish topic IDs via MessageBus if the user can't access the category" do
-            messages =
-              MessageBus.track_publish do
-                put "/topics/reset-new.json",
-                    params: {
-                      dismiss_topics: true,
-                      category_id: private_category.id,
-                    }
-                expect(response.status).to eq(200)
-              end
-
-            expect(messages.size).to eq(0)
-            expect(DismissedTopicUser.where(user_id: user.id).count).to eq(0)
-          end
-
-          it "dismisses topics and publishes the dismissed topic IDs if the user can access the category" do
-            group.add(user)
-            messages =
-              MessageBus.track_publish do
-                put "/topics/reset-new.json",
-                    params: {
-                      dismiss_topics: true,
-                      category_id: private_category.id,
-                    }
-              end
+      it "only changes `new_since` when tracked is not requested" do
+        messages =
+          MessageBus.track_publish(TopicTrackingState.unread_channel_key(user.id)) do
+            put "/topics/reset-new.json?tracked=true"
             expect(response.status).to eq(200)
-            expect(messages.size).to eq(1)
-            expect(messages[0].channel).to eq(TopicTrackingState.unread_channel_key(user.id))
-            expect(messages[0].user_ids).to eq([user.id])
-            expect(messages[0].data["message_type"]).to eq(
-              TopicTrackingState::DISMISS_NEW_MESSAGE_TYPE,
-            )
-            expect(messages[0].data["payload"]["topic_ids"]).to eq([topic_in_private_category.id])
-            expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to eq(
-              [topic_in_private_category.id],
-            )
           end
+
+        expect(dismissed_topic_ids(messages)).to be_nil
+        expect(user.reload.user_stat.new_since.to_date).to eq(old_date.to_date)
+        expect(DismissedTopicUser.where(user: user)).to be_empty
+
+        messages =
+          MessageBus.track_publish(TopicTrackingState.unread_channel_key(user.id)) do
+            put "/topics/reset-new.json"
+            expect(response.status).to eq(200)
+          end
+
+        expect(dismissed_topic_ids(messages)).to be_nil
+        expect(user.reload.user_stat.new_since.to_date).not_to eq(old_date.to_date)
+      end
+
+      it "creates dismissed topic records only for tracked new topics" do
+        tracked_topic = create_post(category: tracked_category, user: post_author1).topic
+        create_post(user: post_author1)
+
+        expect do
+          put "/topics/reset-new.json?tracked=true", params: { dismiss_topics: true }
+        end.to change {
+          DismissedTopicUser.where(user_id: user.id, topic_id: tracked_topic.id).count
+        }.by(1)
+        expect(DismissedTopicUser.where(user: user).count).to eq(1)
+      end
+
+      it "dismisses tracked new topics across pagination, explicit ids and tracked=false" do
+        tracked_topics =
+          Array.new(5) { create_post(category: tracked_category, user: post_author1).topic }
+        extra_topics = [
+          create_post(user: post_author1).topic,
+          create_post(user: post_author1).topic,
+        ]
+        tracked_topic_ids = tracked_topics.map(&:id)
+        all_topic_ids = tracked_topic_ids + extra_topics.map(&:id)
+
+        stub_const(TopicQuery, "DEFAULT_PER_PAGE_COUNT", 2) do
+          put "/topics/reset-new.json?tracked=true",
+              params: {
+                dismiss_topics: true,
+                topic_ids: tracked_topic_ids.first(4),
+              }
+        end
+        expect(DismissedTopicUser.where(user: user, topic_id: tracked_topic_ids).count).to eq(4)
+        DismissedTopicUser.where(user: user).delete_all
+
+        stub_const(TopicQuery, "DEFAULT_PER_PAGE_COUNT", 2) do
+          put "/topics/reset-new.json?tracked=true", params: { dismiss_topics: true }
+        end
+        expect(DismissedTopicUser.where(user: user, topic_id: tracked_topic_ids).count).to eq(5)
+        DismissedTopicUser.where(user: user).delete_all
+
+        DismissedTopicUser.create!(user_id: user.id, topic_id: all_topic_ids[0])
+        DismissedTopicUser.create!(user_id: user.id, topic_id: all_topic_ids[1])
+        old_new_since = user.user_stat.new_since
+
+        expect do
+          put "/topics/reset-new.json?tracked=false", params: { dismiss_topics: true }
+        end.to change {
+          DismissedTopicUser.where(user_id: user.id, topic_id: all_topic_ids).count
+        }.by(5)
+
+        expect(DismissedTopicUser.where(user: user, topic_id: all_topic_ids).count).to eq(7)
+        expect(user.reload.user_stat.new_since > old_new_since).to eq(true)
+      end
+
+      it "dismisses new topics for a category and its descendants" do
+        SiteSetting.max_category_nesting = 3
+        subcategory = Fabricate(:category, parent_category_id: category.id)
+        sub_subcategory = Fabricate(:category, parent_category_id: subcategory.id)
+        category_topic = Fabricate(:topic, category: category)
+        subcategory_topic = Fabricate(:topic, category: subcategory)
+        sub_subcategory_topic = Fabricate(:topic, category: sub_subcategory)
+        channel = TopicTrackingState.unread_channel_key(user.id)
+
+        messages =
+          MessageBus.track_publish(channel) do
+            put "/topics/reset-new.json", params: { dismiss_topics: true, category_id: category.id }
+            expect(response.status).to eq(200)
+          end
+        expect(dismissed_topic_ids(messages)).to eq([category_topic.id])
+        expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to eq([category_topic.id])
+
+        DismissedTopicUser.where(user: user).delete_all
+        SiteSetting.max_category_nesting = 2
+
+        messages =
+          MessageBus.track_publish(channel) do
+            put "/topics/reset-new.json",
+                params: {
+                  dismiss_topics: true,
+                  category_id: category.id,
+                  include_subcategories: true,
+                }
+            expect(response.status).to eq(200)
+          end
+        expect(dismissed_topic_ids(messages)).to contain_exactly(
+          category_topic.id,
+          subcategory_topic.id,
+        )
+        expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          category_topic.id,
+          subcategory_topic.id,
+        )
+
+        DismissedTopicUser.where(user: user).delete_all
+        SiteSetting.max_category_nesting = 3
+
+        messages =
+          MessageBus.track_publish(channel) do
+            put "/topics/reset-new.json",
+                params: {
+                  dismiss_topics: true,
+                  category_id: category.id,
+                  include_subcategories: true,
+                }
+            expect(response.status).to eq(200)
+          end
+        expect(dismissed_topic_ids(messages)).to contain_exactly(
+          category_topic.id,
+          subcategory_topic.id,
+          sub_subcategory_topic.id,
+        )
+        expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          category_topic.id,
+          subcategory_topic.id,
+          sub_subcategory_topic.id,
+        )
+      end
+
+      context "when the category has private child categories" do
+        fab!(:category)
+        fab!(:group)
+        fab!(:private_child_category) do
+          Fabricate(:private_category, parent_category: category, group: group)
+        end
+        fab!(:public_child_category) { Fabricate(:category, parent_category: category) }
+        fab!(:topic_in_private_child_category) do
+          Fabricate(:topic, category: private_child_category)
+        end
+        fab!(:topic_in_public_child_category) { Fabricate(:topic, category: public_child_category) }
+
+        it "only dismisses topics in private child categories the user can see" do
+          channel = TopicTrackingState.unread_channel_key(user.id)
+
+          messages =
+            MessageBus.track_publish(channel) do
+              put "/topics/reset-new.json",
+                  params: {
+                    dismiss_topics: true,
+                    category_id: category.id,
+                    include_subcategories: true,
+                  }
+              expect(response.status).to eq(200)
+            end
+          expect(messages.size).to eq(1)
+          expect(messages[0].user_ids).to eq([user.id])
+          expect(dismissed_topic_ids(messages)).to eq([topic_in_public_child_category.id])
+          expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to eq(
+            [topic_in_public_child_category.id],
+          )
+
+          group.add(user)
+          DismissedTopicUser.where(user: user).delete_all
+
+          messages =
+            MessageBus.track_publish(channel) do
+              put "/topics/reset-new.json",
+                  params: {
+                    dismiss_topics: true,
+                    category_id: category.id,
+                    include_subcategories: true,
+                  }
+              expect(response.status).to eq(200)
+            end
+          expect(messages.size).to eq(1)
+          expect(messages[0].user_ids).to eq([user.id])
+          expect(dismissed_topic_ids(messages)).to contain_exactly(
+            topic_in_public_child_category.id,
+            topic_in_private_child_category.id,
+          )
+          expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+            topic_in_public_child_category.id,
+            topic_in_private_child_category.id,
+          )
+        end
+      end
+
+      context "when the category is private" do
+        fab!(:group)
+        fab!(:private_category) { Fabricate(:private_category, group: group) }
+        fab!(:topic_in_private_category) { Fabricate(:topic, category: private_category) }
+
+        it "dismisses and publishes only when the user can access the category" do
+          messages =
+            MessageBus.track_publish do
+              put "/topics/reset-new.json",
+                  params: {
+                    dismiss_topics: true,
+                    category_id: private_category.id,
+                  }
+              expect(response.status).to eq(200)
+            end
+          expect(messages.size).to eq(0)
+          expect(DismissedTopicUser.where(user: user).count).to eq(0)
+
+          group.add(user)
+
+          messages =
+            MessageBus.track_publish do
+              put "/topics/reset-new.json",
+                  params: {
+                    dismiss_topics: true,
+                    category_id: private_category.id,
+                  }
+            end
+          expect(response.status).to eq(200)
+          expect(messages.size).to eq(1)
+          expect(messages[0].channel).to eq(TopicTrackingState.unread_channel_key(user.id))
+          expect(messages[0].user_ids).to eq([user.id])
+          expect(dismissed_topic_ids(messages)).to eq([topic_in_private_category.id])
+          expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to eq(
+            [topic_in_private_category.id],
+          )
         end
       end
 
@@ -6379,9 +6289,13 @@ RSpec.describe TopicsController do
         fab!(:topic_tag) { Fabricate(:topic_tag, topic: tag_topic, tag: tag) }
 
         it "dismisses topics for tag" do
-          TopicTrackingState.expects(:publish_dismiss_new).with(user.id, topic_ids: [tag_topic.id])
-          put "/topics/reset-new.json?tag_name=#{tag.name}", params: { dismiss_topics: true }
-          expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to eq([tag_topic.id])
+          messages =
+            MessageBus.track_publish(TopicTrackingState.unread_channel_key(user.id)) do
+              put "/topics/reset-new.json?tag_name=#{tag.name}", params: { dismiss_topics: true }
+              expect(response.status).to eq(200)
+            end
+          expect(dismissed_topic_ids(messages)).to eq([tag_topic.id])
+          expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to eq([tag_topic.id])
         end
 
         context "when the tag is restricted" do
@@ -6398,8 +6312,7 @@ RSpec.describe TopicsController do
             )
           end
 
-          it "respects the tag param and only dismisses topics tagged with this tag if the user can see it" do
-            group.add(user)
+          it "respects the tag param only when the user can see the tag" do
             messages =
               MessageBus.track_publish do
                 put "/topics/reset-new.json",
@@ -6409,15 +6322,20 @@ RSpec.describe TopicsController do
                     }
               end
             expect(messages.size).to eq(1)
-            expect(messages[0].data["payload"]["topic_ids"]).to contain_exactly(
+            expect(dismissed_topic_ids(messages)).to contain_exactly(
               topic_with_restricted_tag.id,
+              tag_topic.id,
+              topic_without_tag.id,
             )
-            expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to contain_exactly(
+            expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to contain_exactly(
               topic_with_restricted_tag.id,
+              tag_topic.id,
+              topic_without_tag.id,
             )
-          end
 
-          it "ignores the tag param and dismisses all topics if the user can't see the tag" do
+            group.add(user)
+            DismissedTopicUser.where(user: user).delete_all
+
             messages =
               MessageBus.track_publish do
                 put "/topics/reset-new.json",
@@ -6427,15 +6345,9 @@ RSpec.describe TopicsController do
                     }
               end
             expect(messages.size).to eq(1)
-            expect(messages[0].data["payload"]["topic_ids"]).to contain_exactly(
+            expect(dismissed_topic_ids(messages)).to contain_exactly(topic_with_restricted_tag.id)
+            expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to contain_exactly(
               topic_with_restricted_tag.id,
-              tag_topic.id,
-              topic_without_tag.id,
-            )
-            expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to contain_exactly(
-              topic_with_restricted_tag.id,
-              tag_topic.id,
-              topic_without_tag.id,
             )
           end
         end
@@ -6447,16 +6359,16 @@ RSpec.describe TopicsController do
         fab!(:tag_and_category_topic) { Fabricate(:topic, category: category) }
         fab!(:topic_tag2) { Fabricate(:topic_tag, topic: tag_and_category_topic, tag: tag) }
 
-        it "dismisses topics for tag" do
-          TopicTrackingState.expects(:publish_dismiss_new).with(
-            user.id,
-            topic_ids: [tag_and_category_topic.id],
-          )
-          put "/topics/reset-new.json?tag_name=#{tag.name}&category_id=#{category.id}",
-              params: {
-                dismiss_topics: true,
-              }
-          expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to eq(
+        it "dismisses topics matching both tag and category" do
+          messages =
+            MessageBus.track_publish(TopicTrackingState.unread_channel_key(user.id)) do
+              put "/topics/reset-new.json?tag_name=#{tag.name}&category_id=#{category.id}",
+                  params: {
+                    dismiss_topics: true,
+                  }
+            end
+          expect(dismissed_topic_ids(messages)).to eq([tag_and_category_topic.id])
+          expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to eq(
             [tag_and_category_topic.id],
           )
         end
@@ -6466,29 +6378,27 @@ RSpec.describe TopicsController do
         fab!(:topic2, :topic)
         fab!(:topic3, :topic)
 
-        it "updates the `new_since` date" do
-          TopicTrackingState
-            .expects(:publish_dismiss_new)
-            .with(user.id, topic_ids: [topic2.id, topic3.id])
-            .at_least_once
-
-          put "/topics/reset-new.json",
-              **{ params: { dismiss_topics: true, topic_ids: [topic2.id, topic3.id] } }
-          expect(response.status).to eq(200)
-          user.reload
-          expect(user.user_stat.new_since.to_date).not_to eq(old_date.to_date)
-          expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to match_array(
-            [topic2.id, topic3.id],
-          )
-        end
-
-        it "raises an error if topic_ids is provided and it is not an array" do
+        it "dismisses explicit topics and validates the topic_ids param" do
           put "/topics/reset-new.json", params: { topic_ids: topic2.id }
           expect(response.parsed_body["errors"].first).to match(
             /Expecting topic_ids to contain a list/,
           )
-          put "/topics/reset-new.json", params: { topic_ids: [topic2.id] }
-          expect(response.parsed_body["errors"]).to eq(nil)
+
+          messages =
+            MessageBus.track_publish(TopicTrackingState.unread_channel_key(user.id)) do
+              put "/topics/reset-new.json",
+                  params: {
+                    dismiss_topics: true,
+                    topic_ids: [topic2.id, topic3.id],
+                  }
+              expect(response.status).to eq(200)
+            end
+
+          expect(user.reload.user_stat.new_since.to_date).not_to eq(old_date.to_date)
+          expect(dismissed_topic_ids(messages)).to match_array([topic2.id, topic3.id])
+          expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to match_array(
+            [topic2.id, topic3.id],
+          )
         end
 
         it "doesn't dismiss topics that the user can't see" do
@@ -6506,203 +6416,189 @@ RSpec.describe TopicsController do
           expect(messages.size).to eq(1)
           expect(messages[0].channel).to eq(TopicTrackingState.unread_channel_key(user.id))
           expect(messages[0].user_ids).to eq([user.id])
-          expect(messages[0].data["message_type"]).to eq(
-            TopicTrackingState::DISMISS_NEW_MESSAGE_TYPE,
-          )
-          expect(messages[0].data["payload"]["topic_ids"]).to eq([topic3.id])
-          expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to eq([topic3.id])
+          expect(dismissed_topic_ids(messages)).to eq([topic3.id])
+          expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to eq([topic3.id])
         end
 
         describe "when tracked param is true" do
-          it "does not update user_stat.new_since and does not dismiss untracked topics" do
-            put "/topics/reset-new.json?tracked=true",
-                **{ params: { topic_ids: [topic2.id, topic3.id] } }
+          it "does not update new_since and dismisses only tracked topics" do
+            put "/topics/reset-new.json?tracked=true", params: { topic_ids: [topic2.id, topic3.id] }
             expect(response.status).to eq(200)
-            user.reload
-            expect(user.user_stat.new_since.to_date).to eq(old_date.to_date)
-            expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to be_empty
-          end
+            expect(user.reload.user_stat.new_since.to_date).to eq(old_date.to_date)
+            expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to be_empty
 
-          it "creates topic user records for each unread topic" do
-            tracked_topic = create_post.topic
-            tracked_topic.update!(category_id: tracked_category.id)
+            tracked_topic = create_post(category: tracked_category, user: post_author1).topic
             topic2.update!(category_id: tracked_category.id)
 
-            create_post # This is a new post, but is not tracked so a record will not be created for it
-            expect do
-              put "/topics/reset-new.json?tracked=true",
-                  **{
-                    params: {
-                      dismiss_topics: true,
-                      topic_ids: [tracked_topic.id, topic2.id, topic3.id],
-                    },
-                  }
-            end.to change { DismissedTopicUser.where(user_id: user.id).count }.by(2)
-            expect(DismissedTopicUser.where(user_id: user.id).pluck(:topic_id)).to match_array(
+            put "/topics/reset-new.json?tracked=true",
+                params: {
+                  dismiss_topics: true,
+                  topic_ids: [tracked_topic.id, topic2.id, topic3.id],
+                }
+            expect(response.status).to eq(200)
+            expect(DismissedTopicUser.where(user: user).pluck(:topic_id)).to match_array(
               [tracked_topic.id, topic2.id],
             )
           end
         end
       end
-    end
 
-    describe "new and unread" do
-      fab!(:group)
-      fab!(:new_topic, :topic)
-      fab!(:unread_topic) { Fabricate(:topic, highest_post_number: 3) }
-      fab!(:topic_user) do
-        Fabricate(
-          :topic_user,
-          topic: unread_topic,
-          user: user,
-          notification_level: NotificationLevels.topic_levels[:tracking],
-          last_read_post_number: 1,
-        )
-      end
-
-      before do
-        create_post(topic: unread_topic)
-        create_post(topic: unread_topic)
-        SiteSetting.enable_unified_new = true
-        sign_in(user)
-      end
-
-      it "dismisses new topics" do
-        put "/topics/reset-new.json"
-        topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-        expect(topics).to eq([unread_topic, new_topic])
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["topic_ids"]).to eq([])
-
-        put "/topics/reset-new.json", params: { dismiss_topics: true }
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["topic_ids"]).to eq([new_topic.id])
-
-        topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-        expect(topics).to eq([unread_topic])
-        expect(DismissedTopicUser.where(user: user).count).to eq(1)
-        expect(DismissedTopicUser.where(user: user).first.topic_id).to eq(new_topic.id)
-        expect(topic_user.reload.notification_level).to eq(
-          NotificationLevels.topic_levels[:tracking],
-        )
-      end
-
-      it "dismisses unread topics" do
-        put "/topics/reset-new.json"
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["topic_ids"]).to eq([])
-        topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-        expect(topics).to eq([unread_topic, new_topic])
-
-        put "/topics/reset-new.json", params: { dismiss_posts: true }
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["topic_ids"]).to eq([unread_topic.id])
-
-        topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-        expect(topics).to eq([new_topic])
-        expect(DismissedTopicUser.count).to eq(0)
-        expect(topic_user.reload.notification_level).to eq(
-          NotificationLevels.topic_levels[:tracking],
-        )
-      end
-
-      it "untrack topics" do
-        expect(topic_user.notification_level).to eq(NotificationLevels.topic_levels[:tracking])
-        put "/topics/reset-new.json", params: { dismiss_posts: true, untrack: true }
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["topic_ids"]).to eq([unread_topic.id])
-
-        expect(topic_user.reload.notification_level).to eq(
-          NotificationLevels.topic_levels[:regular],
-        )
-      end
-
-      it "dismisses new topics, unread posts and untrack" do
-        put "/topics/reset-new.json",
-            params: {
-              dismiss_topics: true,
-              dismiss_posts: true,
-              untrack: true,
-            }
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["topic_ids"]).to eq([new_topic.id, unread_topic.id])
-
-        topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-        expect(topics).to be_empty
-        expect(DismissedTopicUser.where(user: user).count).to eq(1)
-        expect(DismissedTopicUser.where(user: user).first.topic_id).to eq(new_topic.id)
-
-        expect(user.topic_users.map(&:notification_level).uniq).to eq(
-          [NotificationLevels.topic_levels[:regular]],
-        )
-      end
-
-      context "when category" do
-        fab!(:category)
-        fab!(:new_topic_2) { Fabricate(:topic, category: category) }
-        fab!(:unread_topic_2) { Fabricate(:topic, category: category, highest_post_number: 3) }
+      describe "new and unread" do
+        fab!(:new_topic, :topic)
+        fab!(:unread_topic) { Fabricate(:topic, highest_post_number: 3) }
+        fab!(:unread_posts) do
+          [
+            create_post(topic: unread_topic, user: post_author1),
+            create_post(topic: unread_topic, user: post_author2),
+          ]
+        end
         fab!(:topic_user) do
           Fabricate(
             :topic_user,
-            topic: unread_topic_2,
+            topic: unread_topic,
             user: user,
             notification_level: NotificationLevels.topic_levels[:tracking],
             last_read_post_number: 1,
           )
         end
 
-        it "dismisses new topics, unread posts and untrack for specific category" do
-          topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-          expect(topics).to match_array([new_topic, new_topic_2, unread_topic, unread_topic_2])
+        before { SiteSetting.enable_unified_new = true }
 
-          put "/topics/reset-new.json",
-              params: {
-                dismiss_topics: true,
-                dismiss_posts: true,
-                untrack: true,
-                category_id: category.id,
-              }
+        it "dismisses new topics" do
+          put "/topics/reset-new.json"
+          topics = TopicQuery.new(user).new_and_unread_results(limit: false)
+          expect(topics).to eq([unread_topic, new_topic])
           expect(response.status).to eq(200)
-          expect(response.parsed_body["topic_ids"]).to eq([new_topic_2.id, unread_topic_2.id])
+          expect(response.parsed_body["topic_ids"]).to eq([])
+
+          put "/topics/reset-new.json", params: { dismiss_topics: true }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_ids"]).to eq([new_topic.id])
 
           topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-          expect(topics).to match_array([new_topic, unread_topic])
-        end
-      end
-
-      context "when tag" do
-        fab!(:tag)
-        fab!(:new_topic_2, :topic)
-        fab!(:unread_topic_2) { Fabricate(:topic, highest_post_number: 3) }
-        fab!(:topic_user) do
-          Fabricate(
-            :topic_user,
-            topic: unread_topic_2,
-            user: user,
-            notification_level: NotificationLevels.topic_levels[:tracking],
-            last_read_post_number: 1,
+          expect(topics).to eq([unread_topic])
+          expect(DismissedTopicUser.where(user: user).count).to eq(1)
+          expect(DismissedTopicUser.where(user: user).first.topic_id).to eq(new_topic.id)
+          expect(topic_user.reload.notification_level).to eq(
+            NotificationLevels.topic_levels[:tracking],
           )
         end
-        fab!(:topic_tag) { Fabricate(:topic_tag, topic: new_topic_2, tag: tag) }
-        fab!(:topic_tag_2) { Fabricate(:topic_tag, topic: unread_topic_2, tag: tag) }
 
-        it "dismisses new topics, unread posts and untrack for specific tag" do
+        it "dismisses unread topics" do
+          put "/topics/reset-new.json"
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_ids"]).to eq([])
           topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-          expect(topics).to match_array([new_topic, new_topic_2, unread_topic, unread_topic_2])
+          expect(topics).to eq([unread_topic, new_topic])
 
+          put "/topics/reset-new.json", params: { dismiss_posts: true }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_ids"]).to eq([unread_topic.id])
+
+          topics = TopicQuery.new(user).new_and_unread_results(limit: false)
+          expect(topics).to eq([new_topic])
+          expect(DismissedTopicUser.count).to eq(0)
+          expect(topic_user.reload.notification_level).to eq(
+            NotificationLevels.topic_levels[:tracking],
+          )
+        end
+
+        it "untrack topics" do
+          expect(topic_user.notification_level).to eq(NotificationLevels.topic_levels[:tracking])
+          put "/topics/reset-new.json", params: { dismiss_posts: true, untrack: true }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_ids"]).to eq([unread_topic.id])
+
+          expect(topic_user.reload.notification_level).to eq(
+            NotificationLevels.topic_levels[:regular],
+          )
+        end
+
+        it "dismisses new topics, unread posts and untrack" do
           put "/topics/reset-new.json",
               params: {
                 dismiss_topics: true,
                 dismiss_posts: true,
                 untrack: true,
-                tag_name: tag.name,
               }
-
           expect(response.status).to eq(200)
-          expect(response.parsed_body["topic_ids"]).to eq([new_topic_2.id, unread_topic_2.id])
+          expect(response.parsed_body["topic_ids"]).to eq([new_topic.id, unread_topic.id])
 
           topics = TopicQuery.new(user).new_and_unread_results(limit: false)
-          expect(topics).to match_array([new_topic, unread_topic])
+          expect(topics).to be_empty
+          expect(DismissedTopicUser.where(user: user).count).to eq(1)
+          expect(DismissedTopicUser.where(user: user).first.topic_id).to eq(new_topic.id)
+
+          expect(user.topic_users.map(&:notification_level).uniq).to eq(
+            [NotificationLevels.topic_levels[:regular]],
+          )
+        end
+
+        context "when category" do
+          fab!(:new_topic_2) { Fabricate(:topic, category: category) }
+          fab!(:unread_topic_2) { Fabricate(:topic, category: category, highest_post_number: 3) }
+          fab!(:topic_user) do
+            Fabricate(
+              :topic_user,
+              topic: unread_topic_2,
+              user: user,
+              notification_level: NotificationLevels.topic_levels[:tracking],
+              last_read_post_number: 1,
+            )
+          end
+
+          it "dismisses new topics, unread posts and untrack for specific category" do
+            topics = TopicQuery.new(user).new_and_unread_results(limit: false)
+            expect(topics).to match_array([new_topic, new_topic_2, unread_topic, unread_topic_2])
+
+            put "/topics/reset-new.json",
+                params: {
+                  dismiss_topics: true,
+                  dismiss_posts: true,
+                  untrack: true,
+                  category_id: category.id,
+                }
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["topic_ids"]).to eq([new_topic_2.id, unread_topic_2.id])
+
+            topics = TopicQuery.new(user).new_and_unread_results(limit: false)
+            expect(topics).to match_array([new_topic, unread_topic])
+          end
+        end
+
+        context "when tag" do
+          fab!(:new_topic_2, :topic)
+          fab!(:unread_topic_2) { Fabricate(:topic, highest_post_number: 3) }
+          fab!(:topic_user) do
+            Fabricate(
+              :topic_user,
+              topic: unread_topic_2,
+              user: user,
+              notification_level: NotificationLevels.topic_levels[:tracking],
+              last_read_post_number: 1,
+            )
+          end
+          fab!(:topic_tag) { Fabricate(:topic_tag, topic: new_topic_2, tag: tag) }
+          fab!(:topic_tag_2) { Fabricate(:topic_tag, topic: unread_topic_2, tag: tag) }
+
+          it "dismisses new topics, unread posts and untrack for specific tag" do
+            topics = TopicQuery.new(user).new_and_unread_results(limit: false)
+            expect(topics).to match_array([new_topic, new_topic_2, unread_topic, unread_topic_2])
+
+            put "/topics/reset-new.json",
+                params: {
+                  dismiss_topics: true,
+                  dismiss_posts: true,
+                  untrack: true,
+                  tag_name: tag.name,
+                }
+
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["topic_ids"]).to eq([new_topic_2.id, unread_topic_2.id])
+
+            topics = TopicQuery.new(user).new_and_unread_results(limit: false)
+            expect(topics).to match_array([new_topic, unread_topic])
+          end
         end
       end
     end
@@ -6716,7 +6612,7 @@ RSpec.describe TopicsController do
     fab!(:globally_pinned_topic) { Fabricate(:topic, pinned_at: 1.hour.ago, pinned_globally: true) }
     fab!(:banner_topic) { Fabricate(:topic, archetype: Archetype.banner) }
 
-    it "returns category and global pin counts when category_id is provided" do
+    it "returns visible pin and banner counts with and without a category" do
       get "/topics/feature_stats.json", params: { category_id: category_for_stats.id }
 
       expect(response.status).to eq(200)
@@ -6724,9 +6620,7 @@ RSpec.describe TopicsController do
       expect(json["pinned_in_category_count"]).to eq(1)
       expect(json["pinned_globally_count"]).to eq(1)
       expect(json["banner_count"]).to eq(1)
-    end
 
-    it "returns only global pin and banner counts when category_id is omitted" do
       get "/topics/feature_stats.json"
 
       expect(response.status).to eq(200)
@@ -6734,17 +6628,11 @@ RSpec.describe TopicsController do
       expect(json).not_to have_key("pinned_in_category_count")
       expect(json["pinned_globally_count"]).to eq(1)
       expect(json["banner_count"]).to eq(1)
-    end
 
-    it "allows unlisted banner topic" do
       banner_topic.update!(visible: false)
-
       get "/topics/feature_stats.json", params: { category_id: category_for_stats.id }
-      json = response.parsed_body
-      expect(json["banner_count"]).to eq(1)
-    end
+      expect(response.parsed_body["banner_count"]).to eq(1)
 
-    it "does not count topics in read-restricted categories for anonymous users" do
       restricted_category = Fabricate(:category, read_restricted: true)
       Fabricate(
         :topic,
@@ -6765,12 +6653,11 @@ RSpec.describe TopicsController do
   end
 
   describe "#excerpts" do
-    it "can correctly get excerpts" do
+    it "returns excerpts for visible posts only" do
       first_post =
         create_post(raw: "This is the first post :)", title: "This is a test title I am making yay")
       second_post = create_post(raw: "This is second post", topic: first_post.topic)
       third_post = first_post.topic.add_small_action(first_post.user, "autobumped")
-
       random_post = Fabricate(:post, user: post_author1)
 
       get "/t/#{first_post.topic_id}/excerpts.json",
@@ -6778,11 +6665,12 @@ RSpec.describe TopicsController do
             post_ids: [first_post.id, second_post.id, third_post.id, random_post.id],
           }
 
+      expect(response.status).to eq(200)
       json = response.parsed_body
       json.sort! { |a, b| a["post_id"] <=> b["post_id"] }
 
       # no random post
-      expect(json.map { |p| p["post_id"] }).to contain_exactly(
+      expect(json.map { |post| post["post_id"] }).to contain_exactly(
         first_post.id,
         second_post.id,
         third_post.id,
@@ -6792,14 +6680,10 @@ RSpec.describe TopicsController do
       expect(json[0]["excerpt"]).to match(/first post/)
       expect(json[0]["username"]).to eq(first_post.user.username)
       expect(json[0]["created_at"].present?).to eq(false)
-
       expect(json[1]["excerpt"]).to match(/second post/)
-
       expect(json[2]["action_code"]).to eq("autobumped")
       expect(json[2]["created_at"].present?).to eq(true)
-    end
 
-    it "does not return whisper posts to non-staff users" do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
       first_post = create_post(raw: "This is the first post")
       whisper_post =
@@ -6816,8 +6700,8 @@ RSpec.describe TopicsController do
             post_ids: [first_post.id, whisper_post.id],
           }
 
-      json = response.parsed_body
-      expect(json.map { |p| p["post_id"] }).to contain_exactly(first_post.id)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.map { |post| post["post_id"] }).to contain_exactly(first_post.id)
     end
   end
 
@@ -7428,44 +7312,32 @@ RSpec.describe TopicsController do
 
   describe "#set_slow_mode" do
     context "when not logged in" do
-      it "returns a forbidden response" do
+      it "forbids anonymous users and allows admins" do
         put "/t/#{topic.id}/slow_mode.json", params: { seconds: "3600" }
-
         expect(response.status).to eq(403)
-      end
-    end
 
-    context "when logged in as an admin" do
-      it "allows admins to set the slow mode interval" do
         sign_in(admin)
-
         put "/t/#{topic.id}/slow_mode.json", params: { seconds: "3600" }
 
-        topic.reload
         expect(response.status).to eq(200)
-        expect(topic.slow_mode_seconds).to eq(3600)
+        expect(topic.reload.slow_mode_seconds).to eq(3600)
       end
     end
 
     context "when logged in as a regular user" do
-      it "does nothing if the user is not TL4" do
+      it "only allows TL4 users to set the slow mode interval" do
         user.update!(trust_level: TrustLevel[3])
         sign_in(user)
 
         put "/t/#{topic.id}/slow_mode.json", params: { seconds: "3600" }
-
         expect(response.status).to eq(403)
-      end
 
-      it "allows TL4 users to set the slow mode interval" do
         user.update!(trust_level: TrustLevel[4])
-        sign_in(user)
 
         put "/t/#{topic.id}/slow_mode.json", params: { seconds: "3600" }
 
-        topic.reload
         expect(response.status).to eq(200)
-        expect(topic.slow_mode_seconds).to eq(3600)
+        expect(topic.reload.slow_mode_seconds).to eq(3600)
       end
     end
 
@@ -7474,30 +7346,13 @@ RSpec.describe TopicsController do
 
       let!(:timestamp) { 1.week.from_now.to_formatted_s(:iso8601) }
 
-      it "sets a topic timer to clear the slow mode automatically" do
+      it "sets, updates and deletes the slow mode timer" do
         put "/t/#{topic.id}/slow_mode.json", params: { seconds: "3600", enabled_until: timestamp }
 
         created_timer = TopicTimer.find_by(topic: topic)
-        execute_at = created_timer.execute_at.to_formatted_s(:iso8601)
-
-        expect(execute_at).to eq(timestamp)
-      end
-
-      it "deletes the topic timer" do
-        put "/t/#{topic.id}/slow_mode.json", params: { seconds: "3600", enabled_until: timestamp }
-
-        put "/t/#{topic.id}/slow_mode.json", params: { seconds: "0", enabled_until: timestamp }
-
-        created_timer = TopicTimer.find_by(topic: topic)
-
-        expect(created_timer).to be_nil
-      end
-
-      it "updates the existing timer" do
-        put "/t/#{topic.id}/slow_mode.json", params: { seconds: "3600", enabled_until: timestamp }
+        expect(created_timer.execute_at.to_formatted_s(:iso8601)).to eq(timestamp)
 
         updated_timestamp = 1.hour.from_now.to_formatted_s(:iso8601)
-
         put "/t/#{topic.id}/slow_mode.json",
             params: {
               seconds: "3600",
@@ -7505,9 +7360,11 @@ RSpec.describe TopicsController do
             }
 
         created_timer = TopicTimer.find_by(topic: topic)
-        execute_at = created_timer.execute_at.to_formatted_s(:iso8601)
+        expect(created_timer.execute_at.to_formatted_s(:iso8601)).to eq(updated_timestamp)
 
-        expect(execute_at).to eq(updated_timestamp)
+        put "/t/#{topic.id}/slow_mode.json", params: { seconds: "0", enabled_until: timestamp }
+
+        expect(TopicTimer.find_by(topic: topic)).to be_nil
       end
     end
 
@@ -8487,16 +8344,16 @@ RSpec.describe TopicsController do
 
     before { sign_in(user_2) }
 
-    it "returns the right response when inbox param is missing" do
+    it "rejects missing inboxes, unknown groups and invalid topic_ids" do
       put "/topics/pm-reset-new.json"
-
       expect(response.status).to eq(400)
-    end
 
-    it "returns the right response when trying to reset new private messages of an invalid group" do
       put "/topics/pm-reset-new.json", params: { inbox: "group", group_name: "randomgroup" }
-
       expect(response.status).to eq(404)
+
+      put "/topics/pm-reset-new.json", params: { topic_ids: "1" }
+      expect(response.status).to eq(400)
+      expect(DismissedTopicUser.count).to eq(0)
     end
 
     it "returns the right response when trying to reset new private messages of a restricted group" do
@@ -8551,12 +8408,6 @@ RSpec.describe TopicsController do
       end
     end
 
-    it "returns the right response is topic_ids params is not valid" do
-      put "/topics/pm-reset-new.json", params: { topic_ids: "1" }
-
-      expect(response.status).to eq(400)
-    end
-
     it "can reset new private messages from given topic ids" do
       put "/topics/pm-reset-new.json", params: { topic_ids: [group_message.id, "12345"] }
 
@@ -8574,7 +8425,7 @@ RSpec.describe TopicsController do
     end
   end
 
-  describe "#archive_message" do
+  describe "#archive_message and #move_to_inbox" do
     fab!(:group) do
       Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone]).tap { |g| g.add(user) }
     end
@@ -8610,30 +8461,13 @@ RSpec.describe TopicsController do
       expect(body["group_name"]).to eq(group.name)
     end
 
-    it "returns not found for a user who is not a participant of the message" do
+    it "hides the message from non-participants for both inbox operations" do
       sign_in(user_2)
 
       put "/t/#{group_message.id}/archive-message.json"
       expect(response.status).to eq(404)
       expect(response.parsed_body["error_type"]).to eq("not_found")
-    end
-  end
-
-  describe "#move_to_inbox" do
-    fab!(:group) do
-      Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone]).tap { |g| g.add(user) }
-    end
-
-    fab!(:group_message) do
-      create_post(
-        user: user,
-        target_group_names: [group.name],
-        archetype: Archetype.private_message,
-      ).topic
-    end
-
-    it "returns not found for a user who is not a participant of the message" do
-      sign_in(user_2)
+      expect(GroupArchivedMessage.exists?(group: group, topic: group_message)).to eq(false)
 
       put "/t/#{group_message.id}/move-to-inbox.json"
       expect(response.status).to eq(404)
@@ -8644,7 +8478,8 @@ RSpec.describe TopicsController do
   describe "#set_notifications" do
     let(:watching) { NotificationLevels.topic_levels[:watching] }
 
-    it "rejects `username` param for session requests" do
+    it "rejects session impersonation and hides inaccessible topics without changing notifications" do
+      restricted_topic = Fabricate(:topic, category: staff_category, user: post_author1)
       sign_in(user)
       post "/t/#{topic.id}/notifications.json",
            params: {
@@ -8655,102 +8490,69 @@ RSpec.describe TopicsController do
       expect(response.status).to eq(403)
       expect(TopicUser.find_by(user: user, topic: topic)).to be_blank
       expect(TopicUser.find_by(user: user_2, topic: topic)).to be_blank
-    end
 
-    describe "via API" do
-      it "admin can target another user with `username` param" do
-        api_key = Fabricate(:api_key, user: admin).key
-        post "/t/#{topic.id}/notifications",
-             params: {
-               username: user.username,
-               notification_level: watching,
-             },
-             headers: {
-               HTTP_API_KEY: api_key,
-               HTTP_API_USERNAME: admin.username,
-             }
-
-        expect(TopicUser.find_by(user: user, topic: topic).notification_level).to eq(watching)
-      end
-
-      it "admin acts on self when `username` param is absent" do
-        api_key = Fabricate(:api_key, user: admin).key
-        post "/t/#{topic.id}/notifications",
-             params: {
-               notification_level: watching,
-             },
-             headers: {
-               HTTP_API_KEY: api_key,
-               HTTP_API_USERNAME: admin.username,
-             }
-
-        expect(TopicUser.find_by(user: admin, topic: topic).notification_level).to eq(watching)
-      end
-
-      it "non-admin gets 403 when passing `username` to target another user" do
-        api_key = Fabricate(:api_key, user: user).key
-        post "/t/#{topic.id}/notifications",
-             params: {
-               username: user_2.username,
-               notification_level: watching,
-             },
-             headers: {
-               HTTP_API_KEY: api_key,
-               HTTP_API_USERNAME: user.username,
-             }
-
-        expect(response.status).to eq(403)
-        expect(TopicUser.find_by(user: user, topic: topic)).to be_blank
-        expect(TopicUser.find_by(user: user_2, topic: topic)).to be_blank
-      end
-
-      it "non-admin acts on self when `username` param is absent" do
-        api_key = Fabricate(:api_key, user: user).key
-        post "/t/#{topic.id}/notifications",
-             params: {
-               notification_level: watching,
-             },
-             headers: {
-               HTTP_API_KEY: api_key,
-               HTTP_API_USERNAME: user.username,
-             }
-
-        expect(TopicUser.find_by(user: user, topic: topic).notification_level).to eq(watching)
-      end
-    end
-
-    it "returns not found when a regular user sets notifications on a private message they cannot see" do
-      sign_in(user)
-
-      post "/t/#{pm.id}/notifications.json",
-           params: {
-             notification_level: NotificationLevels.topic_levels[:watching],
-           }
+      post "/t/#{pm.id}/notifications.json", params: { notification_level: watching }
 
       expect(response.status).to eq(404)
       expect(response.parsed_body["error_type"]).to eq("not_found")
       expect(TopicUser.find_by(user: user, topic: pm)).to be_blank
-    end
 
-    it "returns not found when a regular user sets notifications on a topic in a restricted category" do
-      restricted_topic = Fabricate(:topic, category: staff_category)
-      sign_in(user)
-
-      post "/t/#{restricted_topic.id}/notifications.json",
-           params: {
-             notification_level: NotificationLevels.topic_levels[:watching],
-           }
+      post "/t/#{restricted_topic.id}/notifications.json", params: { notification_level: watching }
 
       expect(response.status).to eq(404)
       expect(response.parsed_body["error_type"]).to eq("not_found")
       expect(TopicUser.find_by(user: user, topic: restricted_topic)).to be_blank
     end
+
+    describe "via API" do
+      it "lets an admin target another user or default to self" do
+        api_key = Fabricate(:api_key, user: admin).key
+        headers = { HTTP_API_KEY: api_key, HTTP_API_USERNAME: admin.username }
+        post "/t/#{topic.id}/notifications",
+             params: {
+               username: user.username,
+               notification_level: watching,
+             },
+             headers: headers
+
+        expect(TopicUser.find_by(user: user, topic: topic).notification_level).to eq(watching)
+        expect(TopicUser.find_by(user: admin, topic: topic)).to be_blank
+
+        post "/t/#{topic.id}/notifications",
+             params: {
+               notification_level: watching,
+             },
+             headers: headers
+
+        expect(TopicUser.find_by(user: admin, topic: topic).notification_level).to eq(watching)
+      end
+
+      it "rejects non-admin impersonation but defaults to self" do
+        api_key = Fabricate(:api_key, user: user).key
+        headers = { HTTP_API_KEY: api_key, HTTP_API_USERNAME: user.username }
+        post "/t/#{topic.id}/notifications",
+             params: {
+               username: user_2.username,
+               notification_level: watching,
+             },
+             headers: headers
+
+        expect(response.status).to eq(403)
+        expect(TopicUser.find_by(user: user, topic: topic)).to be_blank
+        expect(TopicUser.find_by(user: user_2, topic: topic)).to be_blank
+
+        post "/t/#{topic.id}/notifications",
+             params: {
+               notification_level: watching,
+             },
+             headers: headers
+
+        expect(TopicUser.find_by(user: user, topic: topic).notification_level).to eq(watching)
+      end
+    end
   end
 
   describe ".defer_topic_view" do
-    fab!(:topic)
-    fab!(:user)
-
     before { Jobs.run_immediately! }
 
     it "does nothing if topic does not exist" do
@@ -8801,21 +8603,18 @@ RSpec.describe TopicsController do
   end
 
   describe "allow_embed_mode" do
-    fab!(:topic)
-
     before { SiteSetting.embed_full_app = true }
 
-    it "keeps X-Frame-Options when embed_mode param is missing" do
-      get("/t/#{topic.slug}/#{topic.id}")
+    it "keeps framing protection and ignores classes unless embedding is allowed" do
+      get("/t/#{topic.slug}/#{topic.id}", params: { class_name: "lee-af" })
       expect(response.headers["X-Frame-Options"]).to eq("SAMEORIGIN")
-    end
+      expect(response.body).not_to match(/<html[^>]*\blee-af\b/)
 
-    it "keeps X-Frame-Options when embed_mode is present but referer is invalid" do
       get("/t/#{topic.slug}/#{topic.id}", params: { embed_mode: "true" })
       expect(response.headers["X-Frame-Options"]).to eq("SAMEORIGIN")
     end
 
-    it "strips X-Frame-Options when embed_mode is present and referer matches embeddable host" do
+    it "allows an embeddable host only while full-app embedding is enabled" do
       Fabricate(:embeddable_host, host: "example.com")
       get(
         "/t/#{topic.slug}/#{topic.id}",
@@ -8827,17 +8626,8 @@ RSpec.describe TopicsController do
         },
       )
       expect(response.headers).not_to include("X-Frame-Options")
-    end
 
-    it "strips X-Frame-Options when embed_mode is present and embed_any_origin is enabled" do
-      SiteSetting.embed_any_origin = true
-      get("/t/#{topic.slug}/#{topic.id}", params: { embed_mode: "true" })
-      expect(response.headers).not_to include("X-Frame-Options")
-    end
-
-    it "keeps X-Frame-Options when embed_full_app is disabled" do
       SiteSetting.embed_full_app = false
-      Fabricate(:embeddable_host, host: "example.com")
       get(
         "/t/#{topic.slug}/#{topic.id}",
         params: {
@@ -8850,19 +8640,12 @@ RSpec.describe TopicsController do
       expect(response.headers["X-Frame-Options"]).to eq("SAMEORIGIN")
     end
 
-    it "applies class_name to the html element when embed_mode is allowed" do
+    it "allows any-origin embedding while accepting only safe HTML classes" do
       SiteSetting.embed_any_origin = true
       get("/t/#{topic.slug}/#{topic.id}", params: { embed_mode: "true", class_name: "lee-af" })
+      expect(response.headers).not_to include("X-Frame-Options")
       expect(response.body).to match(/<html[^>]*\bclass="[^"]*\blee-af\b/)
-    end
 
-    it "ignores class_name when embed_mode is not allowed" do
-      get("/t/#{topic.slug}/#{topic.id}", params: { class_name: "lee-af" })
-      expect(response.body).not_to match(/<html[^>]*\blee-af\b/)
-    end
-
-    it "ignores class_name with invalid characters" do
-      SiteSetting.embed_any_origin = true
       get(
         "/t/#{topic.slug}/#{topic.id}",
         params: {
@@ -8875,8 +8658,6 @@ RSpec.describe TopicsController do
   end
 
   describe "third-party analytics in embed mode" do
-    fab!(:topic)
-
     before do
       SiteSetting.embed_full_app = true
       SiteSetting.gtm_container_id = "GTM-ABCDEF"
@@ -8887,23 +8668,19 @@ RSpec.describe TopicsController do
       Nokogiri::HTML5.fragment(response.body)
     end
 
-    it "renders analytics tags by default" do
+    it "suppresses analytics only when embedding with suppression enabled" do
       get "/t/#{topic.slug}/#{topic.id}"
       expect(parsed_body.css("#data-google-tag-manager")).to be_present
       expect(
         parsed_body.css("script[src='https://assets.adobedtm.com/launch-EN.min.js']"),
       ).to be_present
-    end
 
-    it "skips analytics tags when loaded in embed mode" do
       get "/t/#{topic.slug}/#{topic.id}", params: { embed_mode: "true" }
       expect(parsed_body.css("#data-google-tag-manager")).to be_empty
       expect(
         parsed_body.css("script[src='https://assets.adobedtm.com/launch-EN.min.js']"),
       ).to be_empty
-    end
 
-    it "still renders analytics tags in embed mode when suppression setting is disabled" do
       SiteSetting.suppress_third_party_analytics_in_embed = false
       get "/t/#{topic.slug}/#{topic.id}", params: { embed_mode: "true" }
       expect(parsed_body.css("#data-google-tag-manager")).to be_present

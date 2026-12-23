@@ -33,15 +33,23 @@ describe "Content localization language switcher" do
     SiteSetting.content_localization_enabled = true
     SiteSetting.allow_user_locale = true
     SiteSetting.set_locale_from_cookie = true
+  end
 
+  fab!(:topic_ja_localization) do
     Fabricate(:topic_localization, topic:, locale: "ja", fancy_title: "孫子兵法からの人生戦略")
+  end
+  fab!(:topic_es_localization) do
     Fabricate(
       :topic_localization,
       topic:,
       locale: "es",
       fancy_title: "Estrategias de vida de El arte de la guerra",
     )
+  end
+  fab!(:post_ja_localization) do
     Fabricate(:post_localization, post: post_1, locale: "ja", cooked: "傑作は単なる軍事戦略についてではありません")
+  end
+  fab!(:post_es_localization) do
     Fabricate(
       :post_localization,
       post: post_1,

@@ -38,10 +38,9 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     )
   end
 
-  before do
-    enable_current_plugin
+  include_context "with AI bot enabled"
 
-    SiteSetting.ai_bot_enabled = true
+  before do
     SiteSetting.ai_bot_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_0]}"
 
     add_automation_field("agent", ai_agent.id, type: "choices")

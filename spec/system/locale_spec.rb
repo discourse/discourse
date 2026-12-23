@@ -39,6 +39,7 @@ RSpec.describe "Locale choice" do
   context "with test locales" do
     before do
       JsLocaleHelper.clear_cache!
+      ExtraLocalesController.clear_cache!(all_sites: true)
 
       JsLocaleHelper.set_translations(
         "en",

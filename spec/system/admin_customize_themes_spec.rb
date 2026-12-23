@@ -20,52 +20,44 @@ describe "Admin Customize Themes" do
       expect(sidebar).to have_active_link("admin_themes_and_components")
     end
 
-    it "should allow admin to update the light color scheme of the theme" do
+    it "should allow admin to update the light and dark color schemes of the theme" do
       theme_page.visit(theme)
 
-      color_scheme_settings = find(".theme-settings__light-color-scheme")
+      light_settings = find(".theme-settings__light-color-scheme")
+      dark_settings = find(".theme-settings__dark-color-scheme")
 
-      expect(color_scheme_settings).to have_no_css(".submit-light-edit")
-      expect(color_scheme_settings).to have_no_css(".cancel-light-edit")
+      expect(light_settings).to have_no_css(".submit-light-edit, .cancel-light-edit")
+      expect(dark_settings).to have_no_css(".submit-dark-edit, .cancel-dark-edit")
 
-      color_scheme_settings.find(".color-palette-picker").click
-      color_scheme_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
-      color_scheme_settings.find(".submit-light-edit").click
+      light_settings.find(".color-palette-picker").click
+      light_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
+      light_settings.find(".submit-light-edit").click
 
-      expect(color_scheme_settings.find(".setting-value")).to have_content(color_scheme.name)
-      expect(color_scheme_settings).to have_no_css(".submit-light-edit")
-      expect(color_scheme_settings).to have_no_css(".cancel-light-edit")
+      expect(light_settings.find(".setting-value")).to have_content(color_scheme.name)
+      expect(light_settings).to have_no_css(".submit-light-edit, .cancel-light-edit")
+      expect(light_settings).to have_link(
+        I18n.t("admin_js.admin.customize.theme.edit_colors"),
+        href: "/admin/config/colors/#{color_scheme.id}",
+      )
 
-      expect(page).to have_link(
+      dark_settings.find(".color-palette-picker").click
+      dark_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
+      dark_settings.find(".submit-dark-edit").click
+
+      expect(dark_settings.find(".setting-value")).to have_content(color_scheme.name)
+      expect(dark_settings).to have_no_css(".submit-dark-edit, .cancel-dark-edit")
+      expect(dark_settings).to have_link(
         I18n.t("admin_js.admin.customize.theme.edit_colors"),
         href: "/admin/config/colors/#{color_scheme.id}",
       )
     end
 
-    it "should allow admin to update the dark color scheme of the theme" do
+    it "lets admins delete a local theme without offering to change its source" do
       theme_page.visit(theme)
+      expect(theme_page).to have_back_button_to_themes_page
+      expect(page).to have_no_button(I18n.t("admin_js.admin.customize.theme.change_source.button"))
 
-      color_scheme_settings = find(".theme-settings__dark-color-scheme")
-
-      expect(color_scheme_settings).not_to have_css(".submit-dark-edit")
-      expect(color_scheme_settings).not_to have_css(".cancel-dark-edit")
-
-      color_scheme_settings.find(".color-palette-picker").click
-      color_scheme_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
-      color_scheme_settings.find(".submit-dark-edit").click
-
-      expect(color_scheme_settings.find(".setting-value")).to have_content(color_scheme.name)
-      expect(color_scheme_settings).not_to have_css(".submit-dark-edit")
-      expect(color_scheme_settings).not_to have_css(".cancel-dark-edit")
-
-      expect(page).to have_link(
-        I18n.t("admin_js.admin.customize.theme.edit_colors"),
-        href: "/admin/config/colors/#{color_scheme.id}",
-      )
-    end
-
-    it "allows a theme to be deleted" do
-      theme_page.visit(theme).click_delete_button_and_confirm
+      theme_page.click_delete_button_and_confirm
 
       expect(PageObjects::Components::Toasts.new).to have_success(
         I18n.t("admin_js.admin.customize.theme.delete_success", theme: theme.name),
@@ -283,13 +275,10 @@ describe "Admin Customize Themes" do
   context "when visiting a component's page" do
     fab!(:component) { Fabricate(:theme, component: true, name: "Cool component 493") }
 
-    it "has a link to the components page" do
+    it "links back to components and lets the admin select all themes" do
       visit("/admin/customize/themes/#{component.id}")
       expect(theme_page).to have_back_button_to_components_page
-    end
 
-    it "allows to add component to all themes" do
-      visit("/admin/customize/themes/#{component.id}")
       expect(page.find(".relative-theme-selector .formatted-selection").text).to eq(
         I18n.t("js.select_kit.default_header_text"),
       )
@@ -338,16 +327,12 @@ describe "Admin Customize Themes" do
       expect(page).to have_no_css(".admin-change-theme-source-modal")
       expect(git_theme.reload.remote_theme.remote_url).to eq(new_url)
     end
-
-    it "does not show the change source button for local themes" do
-      theme_page.visit(theme)
-      expect(page).to have_no_button(I18n.t("admin_js.admin.customize.theme.change_source.button"))
-    end
   end
 
   describe "editing theme site settings" do
     it "shows all themeable site settings and allows editing values" do
       theme_page.visit(theme.id)
+      sidebar.click_header_toggle
       SiteSetting.themeable_site_settings.each do |setting_name|
         expect(theme_page).to have_theme_site_setting(setting_name)
       end
@@ -396,10 +381,6 @@ describe "Admin Customize Themes" do
       banner = PageObjects::Components::WelcomeBanner.new
       other_user = Fabricate(:user)
       other_user.user_option.update!(theme_ids: [theme.id])
-
-      # `Theme.user_theme_ids` is cached across examples; a stale entry makes
-      # the user resolve the wrong theme.
-      Theme.clear_cache!
 
       sign_in(other_user)
       visit("/")

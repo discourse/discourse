@@ -15,7 +15,7 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
   end
 
   describe "pasting content" do
-    it "converts a single date bbcode to a local_date node" do
+    it "converts both a date and a date range pasted as BBCode" do
       cdp.allow_clipboard
       open_composer_and_toggle_rich_editor
       rich.click
@@ -25,15 +25,10 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
       MARKDOWN
 
       expect(rich).to have_css(
-        "span.discourse-local-date[data-date='2022-12-15'][data-time='14:19:00'][data-timezone='Asia/Singapore']",
+        "span.discourse-local-date[data-date='2022-12-15'][data-time='14:19:00'][data-timezone='Asia/Singapore']:not([data-range])",
       )
-    end
 
-    it "converts a date range bbcode to a local_date_range node" do
-      cdp.allow_clipboard
-      open_composer_and_toggle_rich_editor
-      rich.click
-
+      rich.send_keys(:enter)
       cdp.copy_paste <<~MARKDOWN
         [date-range from=2022-12-15T14:19:00 to=2022-12-16T15:20:00 timezone="Asia/Singapore"]
       MARKDOWN

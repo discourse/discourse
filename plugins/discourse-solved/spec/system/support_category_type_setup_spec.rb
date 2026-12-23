@@ -81,6 +81,7 @@ RSpec.describe "Support Category Type Setup" do
     category_type_selector.remove_selected_option("Support")
     banner.click_save
 
+    expect(page).to have_current_path("/c/no-longer-support/edit/general")
     expect(page).to have_no_css(".d-nav-submenu__tabs .edit-category-support")
     category = Category.find_by(name: "No longer support")
     expect(category.category_types.keys).to eq(%i[discussion])
@@ -111,13 +112,13 @@ RSpec.describe "Support Category Type Setup" do
   end
 
   context "when there is a support category already configured" do
-    fab!(:category)
-
-    before do
-      DiscourseSolved::Categories::Types::Support.configure_category(
-        category,
-        guardian: admin.guardian,
-      )
+    fab!(:category) do
+      Fabricate(:category).tap do |category|
+        DiscourseSolved::Categories::Types::Support.configure_category(
+          category,
+          guardian: admin.guardian,
+        )
+      end
     end
 
     it "does not preload basic data for the support category type" do
@@ -180,12 +181,17 @@ RSpec.describe "Support Category Type Setup" do
       visit("/c/#{category.slug}/edit/support")
 
       expect(form.field("custom_fields.enable_shared_issues").value).to be_truthy
-      expect(form.field(shared_issue_field).value).to eq("Me too")
+      expect(form).to have_field_with_name(shared_issue_field)
+      expect(form.field(shared_issue_field)).to have_value("Me too")
+
+      form.field("custom_fields.enable_shared_issues").toggle
+      expect(form).to have_no_field_with_name(shared_issue_field)
+      form.field("custom_fields.enable_shared_issues").toggle
+      expect(form.field(shared_issue_field)).to have_value("Me too")
 
       form.field(shared_issue_field).fill_in("We have this too")
       banner.click_save
-
-      expect(form.field(shared_issue_field).value).to eq("We have this too")
+      expect(form.field(shared_issue_field)).to have_value("We have this too")
 
       override =
         TranslationOverride.find_by(
@@ -193,17 +199,6 @@ RSpec.describe "Support Category Type Setup" do
           translation_key: "js.solved.shared_issue.label",
         )
       expect(override.value).to eq("We have this too")
-    end
-
-    it "hides the shared issue label field when shared issues are disabled" do
-      SiteSetting.enable_solved_shared_issues = true
-      visit("/c/#{category.slug}/edit/support")
-
-      expect(form).to have_field_with_name(shared_issue_field)
-
-      form.field("custom_fields.enable_shared_issues").toggle
-
-      expect(form).to have_no_field_with_name(shared_issue_field)
     end
 
     it "can remove the support category type" do

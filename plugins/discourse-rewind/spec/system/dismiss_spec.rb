@@ -10,7 +10,7 @@ describe "DiscourseRewind | dismiss" do
     freeze_time DateTime.parse("2022-12-05")
   end
 
-  it "persists dismiss across page refreshes and saves to database" do
+  it "keeps the notification dismissed on a fresh activity page" do
     rewind_page.visit_my_activity
     expect(rewind_page).to have_rewind_notification_active
 
@@ -21,8 +21,8 @@ describe "DiscourseRewind | dismiss" do
     expect(rewind_page).to have_no_rewind_notification_active
     expect(user.user_option.reload.discourse_rewind_dismissed_at).to be_present
 
-    visit("/")
     rewind_page.visit_my_activity
+    expect(rewind_page).to have_rewind_tab
     expect(rewind_page).to have_no_rewind_notification_active
   end
 
@@ -30,6 +30,7 @@ describe "DiscourseRewind | dismiss" do
     user.user_option.update!(discourse_rewind_dismissed_at: Time.current)
 
     rewind_page.visit_my_activity
+    expect(rewind_page).to have_rewind_tab
     expect(rewind_page).to have_no_rewind_notification_active
 
     rewind_page.open_user_menu

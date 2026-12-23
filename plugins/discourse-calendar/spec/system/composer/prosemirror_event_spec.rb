@@ -183,7 +183,8 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(max_attendees_input.value).to eq("25")
 
       # Negative input gets cleared
-      max_attendees_input.fill_in(with: "-10")
+      max_attendees_input.fill_in(with: "")
+      max_attendees_input.send_keys("-5")
       expect(max_attendees_input.value).to eq("")
 
       # Typing 0 disables attendance
