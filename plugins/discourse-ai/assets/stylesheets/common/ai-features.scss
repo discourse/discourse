@@ -26,6 +26,10 @@
     color: var(--primary);
     text-align: left;
 
+    .d-button-label {
+      white-space: normal;
+    }
+
     .d-icon {
       color: var(--primary-medium);
       width: 1em;

@@ -376,21 +376,26 @@
   }
 
   // On phones the row's buttons sit on top of the overview cell: its text
-  // wraps around a float of their size (one button, or two; a list whose one
-  // button has a longer label sets its width).
+  // wraps around a float of about their size (one button, or two; a list whose
+  // buttons have longer labels sets its width), with room for longer
+  // translations.
   .d-table__row:has(> .d-table__cell.--controls .btn) {
     @include viewport.until(md) {
       > .d-table__cell.--overview::before {
         content: "";
         float: right;
-        width: var(--d-table-controls-width, 4.5em);
+        width: var(--d-table-controls-width, 6.5em);
         height: 1.6em;
       }
 
       &:has(.btn ~ .btn) > .d-table__cell.--overview::before {
-        width: 7.25em;
+        width: var(--d-table-controls-width, 7.25em);
       }
     }
+  }
+
+  .admin-backups-list {
+    --d-table-controls-width: 11.75em;
   }
 
   // The API keys list keeps its own room for the buttons
@@ -455,6 +460,13 @@
         display: inline-block;
         width: auto;
       }
+    }
+  }
+
+  // On phones each label sits above its field
+  .email-preview .inline-form > label {
+    @include viewport.until(sm) {
+      flex-basis: 100%;
     }
   }
 
@@ -717,6 +729,15 @@
 // A detail page under a feature tab leads with the feature's breadcrumbs.
 .admin-detail-page__breadcrumbs {
   margin-bottom: var(--space-4);
+}
+
+// The settings follow at the tab's own gap
+.admin-feature-tag-groups .tag-groups-container {
+  padding-bottom: 0;
+
+  .tag-groups-sidebar ul li:last-child {
+    margin-bottom: 0;
+  }
 }
 
 // On phones the list is narrow only beside a group's form

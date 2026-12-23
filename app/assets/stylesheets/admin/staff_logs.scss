@@ -344,6 +344,8 @@ table.screened-ip-addresses {
   display: inline-block;
 
   label {
+    // Holds the hidden file input, which would widen the page otherwise
+    position: relative;
     font-weight: normal;
   }
 }
