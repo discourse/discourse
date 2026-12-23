@@ -141,6 +141,9 @@ RSpec.describe Admin::FeaturePagesController do
   end
 
   describe "favorites" do
+    # Its page is a favorite to start with too, when it's on.
+    before { Discourse.plugins_by_name["discourse-workflows"]&.stubs(enabled?: false) }
+
     def add(url) = post "/admin/features/favorites.json", params: { url:, title: url, icon: "star" }
     def urls = response.parsed_body["pages"].map { _1["url"] }
 

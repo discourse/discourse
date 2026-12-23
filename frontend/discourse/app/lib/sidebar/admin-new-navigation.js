@@ -1,3 +1,4 @@
+import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { adminIaGroups } from "discourse/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
@@ -14,6 +15,11 @@ import {
   settingAllows,
 } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
+import { activeFavoriteUrl } from "discourse/lib/sidebar/admin-active-favorite";
+import {
+  activeItemId,
+  activeSectionId,
+} from "discourse/lib/sidebar/admin-active-page";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
 
@@ -147,30 +153,7 @@ function groupLink(router, sections, groupId) {
     icon: section.icon,
     currentWhen: () =>
       ids.includes(activeSectionId(router.currentRoute)) &&
-      !adminIaHiddenItems().includes(activeItemId(router.currentRoute)) &&
-      !directItemIds().includes(activeItemId(router.currentRoute)),
-  };
-}
-
-// Features the sidebar links to directly (Search, Workflows, Security…):
-// their pages highlight that link, not their section's.
-const directItemIds = () =>
-  adminIaNavSidebar().flatMap((heading) =>
-    heading.links.map((link) => link.item).filter(Boolean)
-  );
-
-// A link to a feature's page of cards, for one this admin can use (installed
-// and visible).
-function directFeatureLink(router, sections, itemId) {
-  const feature = findFeatureIn(sections, itemId);
-  if (!feature) {
-    return;
-  }
-  return {
-    ...featureLink(feature.item),
-    route: "adminFeatures.item",
-    routeModels: [itemId],
-    currentWhen: () => activeItemId(router.currentRoute) === itemId,
+      !adminIaHiddenItems().includes(activeItemId(router.currentRoute)),
   };
 }
 
@@ -184,11 +167,7 @@ function headingSections(router) {
       text: i18n(`admin.new_navigation.sidebar.headings.${heading.id}`),
       collapsedByDefault: false,
       links: heading.links
-        .map((link) =>
-          link.group
-            ? groupLink(router, sections, link.group)
-            : directFeatureLink(router, sections, link.item)
-        )
+        .map((link) => groupLink(router, sections, link.group))
         .filter(Boolean),
     }))
     .filter((section) => section.links.length);
@@ -200,157 +179,6 @@ const hasCards = (sections, id) =>
     ?.items.some(
       (item) => !item.shortcut && !adminIaHiddenItems().includes(item.id)
     );
-
-const itemRoutes = (item) =>
-  item.routes ??
-  (item.tabs ?? [])
-    .flatMap((tab) => [tab.route, ...(tab.covers ?? [])])
-    .filter(Boolean);
-
-// On a features page, the feature it shows and its section, or the section
-// (or group) whose page of cards it is: their ids don't clash.
-function featuresPage(routeInfo) {
-  for (let route = routeInfo; route; route = route.parent) {
-    const id =
-      route.name?.startsWith("adminFeatures.") && route.params?.item_id;
-    if (id) {
-      const feature = findFeatureIn(adminIaNavSections(), id);
-      return feature
-        ? { itemId: id, sectionId: feature.section.id }
-        : { sectionId: id };
-    }
-  }
-}
-
-// The feature that owns the current page: the feature of a features page, or
-// the one whose tabs show today's admin route.
-export function activeItemId(routeInfo) {
-  if (!routeInfo || routeInfo.name === "admin.dashboard") {
-    return; // Home
-  }
-  const page = featuresPage(routeInfo);
-  if (page) {
-    return page.itemId;
-  }
-  const tabItem =
-    routeInfo.name === "adminAllSettings" &&
-    routeInfo.queryParams?.tab?.split("/")[0];
-  if (tabItem) {
-    return tabItem;
-  }
-
-  const items = adminIaNavSections()
-    .flatMap((section) => section.items)
-    .filter((item) => !item.shortcut);
-  // A tab for this page's models (Sentiment analysis' report) wins over a
-  // feature that only shares the route (Reports).
-  for (let route = routeInfo; route; route = route.parent) {
-    const item = items.find((i) =>
-      [...(i.tabs ?? []), ...(i.routeTargets ?? [])].some(
-        (tab) => tab.route && tab.routeModels && targets(tab, route)
-      )
-    );
-    if (item) {
-      return item.id;
-    }
-  }
-  for (const name of routeNames(routeInfo)) {
-    const item = items.find((i) => itemRoutes(i).includes(name));
-    if (item) {
-      return item.id;
-    }
-  }
-
-  let plugin;
-  for (let route = routeInfo; route && !plugin; route = route.parent) {
-    plugin = route.name === "adminPlugins.show" && route.params?.plugin_id;
-  }
-  return plugin && items.find((item) => item.plugin === plugin)?.id;
-}
-
-// A route's dynamic segments with its parents', outermost first.
-function routeParams(route) {
-  const params = [];
-  for (let info = route; info; info = info.parent) {
-    params.unshift(...Object.values(info.params ?? {}));
-  }
-  return params;
-}
-
-const targets = (tab, route) =>
-  tab.route === route.name &&
-  tab.routeModels.join("/") === routeParams(route).join("/");
-
-// The section with a tab that opens this page for these models; it wins
-// over a section that only shares the route (Site › Search › AI search and
-// AI › Summaries both open an AI module's editor).
-function targetedSectionId(routeInfo) {
-  for (let route = routeInfo; route; route = route.parent) {
-    const section = adminIaNavSections().find((s) =>
-      s.routeTargets?.some((tab) => targets(tab, route))
-    );
-    if (section) {
-      return section.id;
-    }
-  }
-}
-
-function routeNames(routeInfo) {
-  const names = [];
-  for (let route = routeInfo; route; route = route.parent) {
-    names.push(route.name);
-  }
-  return names;
-}
-
-// The section that owns the current page: the section of a features page, or
-// the section whose items cover today's admin route.
-export function activeSectionId(routeInfo) {
-  if (routeInfo?.name === "admin.dashboard") {
-    return; // Home
-  }
-  const page = featuresPage(routeInfo);
-  if (page) {
-    return page.sectionId;
-  }
-
-  // All settings filtered to a tab belongs to that tab's feature.
-  const tabItem =
-    routeInfo?.name === "adminAllSettings" &&
-    routeInfo.queryParams?.tab?.split("/")[0];
-  if (tabItem) {
-    const feature = findFeatureIn(adminIaNavSections(), tabItem);
-    if (feature) {
-      return feature.section.id;
-    }
-  }
-
-  const targeted = targetedSectionId(routeInfo);
-  if (targeted) {
-    return targeted;
-  }
-
-  for (const name of routeNames(routeInfo)) {
-    const section = adminIaNavSections().find((s) => s.routes.includes(name));
-    if (section) {
-      return section.id;
-    }
-  }
-
-  // Any other page of a plugin belongs to the section that places it most, its
-  // own feature's first.
-  let plugin;
-  for (let route = routeInfo; route && !plugin; route = route.parent) {
-    plugin = route.name === "adminPlugins.show" && route.params?.plugin_id;
-  }
-  if (plugin) {
-    const count = (s) => s.plugins.filter((id) => id === plugin).length;
-    const owns = (s) => s.items.some((item) => item.plugin === plugin);
-    return adminIaNavSections()
-      .filter((s) => count(s))
-      .sort((a, b) => count(b) - count(a) || owns(b) - owns(a))[0]?.id;
-  }
-}
 
 // Where `url` ends up when a favorite is dropped before the link at `index`
 // (undefined appends). Returns undefined when nothing moves.
@@ -376,7 +204,7 @@ function droppedAdminPage(link) {
 const REVIEW_URL = "/admin/features/review/queue";
 const withoutQuery = (url) => url.split(/[?#]/)[0];
 
-function favoritesSection(favorites) {
+function favoritesSection(favorites, activeUrl) {
   return {
     name: "favorites",
     text: i18n("admin.new_navigation.sidebar.favorites"),
@@ -410,6 +238,7 @@ function favoritesSection(favorites) {
       href: page.url,
       text: page.title,
       icon: page.icon,
+      currentWhen: () => activeUrl() === page.url,
       // Review keeps its pending count as a favorite (seeded for admins).
       reviewCount: withoutQuery(page.url) === REVIEW_URL,
       hoverType: "icon",
@@ -434,20 +263,36 @@ export function newNavigationSections({
   moderator = false,
   favorites,
 }) {
-  return sidebarSections({ router, moderator, favorites }).map((section) => ({
-    ...section,
-    links: section.links.map(withoutIcon),
-  }));
+  const active = createCache(() =>
+    favorites ? activeFavoriteUrl(favorites.pages, router) : undefined
+  );
+  const activeUrl = () => getValue(active);
+  return sidebarSections({ router, moderator, favorites, activeUrl }).map(
+    (section) => ({
+      ...section,
+      links: section.links
+        .map(withoutIcon)
+        .map((link) =>
+          section.name === "favorites" ? link : unlessFavorite(link, activeUrl)
+        ),
+    })
+  );
 }
 
-function sidebarSections({ router, moderator, favorites }) {
+// A page that's in Favorites is highlighted there, not where else it is.
+const unlessFavorite = (link, activeUrl) => ({
+  ...link,
+  currentWhen: () => (activeUrl() ? false : link.currentWhen?.()),
+});
+
+function sidebarSections({ router, moderator, favorites, activeUrl }) {
   return [
     {
       name: "root",
       hideSectionHeader: true,
       links: pinnedLinks({ router, moderator }),
     },
-    ...(favorites ? [favoritesSection(favorites)] : []),
+    ...(favorites ? [favoritesSection(favorites, activeUrl)] : []),
     ...(moderator
       ? [
           {

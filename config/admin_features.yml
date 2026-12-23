@@ -106,8 +106,7 @@ groups:
     entries:
       - section: advanced
 # The admin sidebar below Home and Favorites: collapsible headings, each
-# linking to a group's page of cards (`group`) or a feature's, its tabs
-# (`item`). Moderators get their own trimmed list (admin-new-navigation.js).
+# linking to groups' pages of cards. Moderators get their own trimmed list (admin-new-navigation.js).
 sidebar:
   - id: customize
     links:
@@ -121,7 +120,6 @@ sidebar:
       - group: analytics
       - group: ai
       - group: moderation
-      - item: workflows
       - group: monetization
       - group: integrations
       - group: developers

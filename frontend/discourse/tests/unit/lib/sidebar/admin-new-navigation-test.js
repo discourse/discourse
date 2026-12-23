@@ -4,6 +4,8 @@ import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import {
   activeItemId,
   activeSectionId,
+} from "discourse/lib/sidebar/admin-active-page";
+import {
   movedUrls,
   newNavigationSections,
 } from "discourse/lib/sidebar/admin-new-navigation";
@@ -11,7 +13,6 @@ import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar"
 import {
   addAdminFeature,
   addAdminFeatureTab,
-  addAdminSection,
   chatFeature,
 } from "discourse/tests/helpers/admin-ia-helpers";
 
@@ -309,7 +310,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         ],
         ["analytics", "moderation", "developers", "advanced"],
       ],
-      "pages of cards and features; without plugins: no AI, Workflows, Monetization or Integrations"
+      "pages of cards; without plugins: no AI, Monetization or Integrations"
     );
     assert.false(
       sections
@@ -325,26 +326,6 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       sections.flatMap((s) => s.links).some((l) => l.icon),
       "links are text only; icons stay on the pages"
     );
-  });
-
-  test("a feature in the sidebar links to its page of cards, once a plugin adds it", function (assert) {
-    const router = { currentRoute: route("adminFeatures.item.tab", {}) };
-    const link = () =>
-      newNavigationSections({ router })
-        .flatMap((s) => s.links)
-        .find((l) => l.routeModels?.[0] === "workflows");
-    assert.strictEqual(link(), undefined);
-
-    addAdminSection({ id: "workflows", icon: "code-branch" });
-    addAdminFeature({
-      section: "workflows",
-      item: { id: "workflows", icon: "code-branch" },
-      tabs: [{ id: "executions", route: "workflowExecutions" }],
-    });
-    assert.strictEqual(link().route, "adminFeatures.item");
-
-    router.currentRoute = route("workflowExecutions");
-    assert.true(link().currentWhen(), "lit on its tabs too");
   });
 
   test("a group's link highlights on its sections' pages", function (assert) {

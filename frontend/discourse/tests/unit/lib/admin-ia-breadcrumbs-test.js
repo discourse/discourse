@@ -54,7 +54,7 @@ module("Unit | Lib | admin-ia-breadcrumbs", function (hooks) {
     ]);
   });
 
-  test("a feature that is its own place in the sidebar stands alone", function (assert) {
+  test("a feature whose section no sidebar page lists stands alone", function (assert) {
     addAdminSection({ id: "workflows", icon: "code-branch" });
     addAdminFeature({
       section: "workflows",

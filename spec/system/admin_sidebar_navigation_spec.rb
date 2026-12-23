@@ -57,6 +57,7 @@ describe "Admin | Sidebar Navigation" do
   end
 
   it "shows a panel header, the pinned links and the sections, which can be collapsed" do
+    Discourse.plugins_by_name["discourse-workflows"]&.stubs(enabled?: false)
     visit("/admin")
     expect(sidebar).to have_panel_header
 

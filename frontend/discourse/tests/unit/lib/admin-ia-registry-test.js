@@ -20,10 +20,8 @@ import {
   toggleSettingFor,
 } from "discourse/lib/admin-ia-sections";
 import PreloadStore from "discourse/lib/preload-store";
-import {
-  activeSectionId,
-  newNavigationSections,
-} from "discourse/lib/sidebar/admin-new-navigation";
+import { activeSectionId } from "discourse/lib/sidebar/admin-active-page";
+import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
 import {
   addAdminFeature,
   addAdminFeatureTab,

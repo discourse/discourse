@@ -7,10 +7,6 @@ en:
             build: Build
             monitor: Monitor
             configure: Configure
-          sections:
-            workflows:
-              name: Workflows
-              description: Automate your community with visual, event-driven workflows.
           items:
             workflows:
               name: Workflows

@@ -2,12 +2,8 @@
 # See Plugin::Instance#admin_features for the shape.
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: workflows/advanced
-# Its own place in the admin sidebar (core's `sidebar`), so its own section.
-sections:
-- id: workflows
-  icon: code-branch
 features:
-- section: workflows
+- section: developers
   item:
     id: workflows
     icon: code-branch

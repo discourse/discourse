@@ -12,6 +12,12 @@ class AdminFavoritePage < ActiveRecord::Base
   SEEDS = [
     { url: "/admin/features/dashboard/highlights", item: "dashboard", icon: "gauge-high" },
     { url: "/admin/features/review/queue", item: "review", icon: "flag" },
+    {
+      url: "/admin/plugins/discourse-workflows/workflows",
+      item: "workflows",
+      icon: "code-branch",
+      plugin: "discourse-workflows",
+    },
   ]
   # Seeds that were dropped (PM 420271 post 223); admins who were given them
   # lose them once, unless they've added them back since.
@@ -31,12 +37,13 @@ class AdminFavoritePage < ActiveRecord::Base
   end
 
   # Gives an admin the seeds they haven't been offered yet, after their own
-  # favorites. Removed seeds don't come back; seeds added later do arrive once.
+  # favorites. Removed seeds don't come back; seeds added later do arrive once,
+  # a plugin's when it's on.
   def self.seed!(user)
     return if !user.admin?
 
     offered = offered_seeds(user)
-    fresh = SEEDS.reject { offered.include?(_1[:url]) }
+    fresh = SEEDS.reject { offered.include?(_1[:url]) || !available?(_1) }
     retired = offered & RETIRED_SEEDS
     return if fresh.empty? && retired.empty?
 
@@ -51,7 +58,9 @@ class AdminFavoritePage < ActiveRecord::Base
           position: offset + index + 1,
         )
       end
-      user.custom_fields[SEEDED_CUSTOM_FIELD] = SEEDS.map { _1[:url] }.join(",")
+      user.custom_fields[SEEDED_CUSTOM_FIELD] = (offered - retired + fresh.map { _1[:url] }).join(
+        ",",
+      )
       user.save_custom_fields
     end
   end
@@ -67,6 +76,11 @@ class AdminFavoritePage < ActiveRecord::Base
       %w[/admin/features/review/queue /admin/features/users /admin/features/groups]
     end
   end
+
+  def self.available?(seed)
+    !seed[:plugin] || Discourse.plugins_by_name[seed[:plugin]]&.enabled?
+  end
+  private_class_method :available?
 
   private
 

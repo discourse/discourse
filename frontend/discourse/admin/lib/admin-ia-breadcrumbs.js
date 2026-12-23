@@ -12,15 +12,12 @@ const crumb = (section) => ({
   path: `/admin/features/${section.id}`,
 });
 
-// A feature the sidebar links to straight (Search, Security…), or one whose
-// page of cards the sidebar doesn't link to (Updates, on Home).
-function underAdmin(section, item) {
+// A feature whose page of cards the sidebar doesn't link to (a plugin's own
+// section).
+function underAdmin(section) {
   const links = adminIaNavSidebar().flatMap((heading) => heading.links);
   const group = adminIaGroupOf(section.id);
-  return (
-    links.some((link) => link.item === item.id) ||
-    !links.some((link) => group && link.group === group.id)
-  );
+  return !links.some((link) => group && link.group === group.id);
 }
 
 // The page of cards the sidebar links to for a section: Appearance for
@@ -32,8 +29,7 @@ function sidebarPage(section, user) {
 
 // Admins' trail follows the sidebar: the page of cards it links to, then the
 // feature (Admin › Appearance › Logo) or the part of that page (Admin ›
-// Appearance › Branding). A feature the sidebar links to stands alone (Admin ›
-// Workflows). Moderators reach features that live elsewhere through
+// Appearance › Branding). Moderators reach features that live elsewhere through
 // Moderation, their only section, so their trail goes through it instead; a
 // group's own page ends with that group.
 export function featureBreadcrumbs(section, item, user) {
@@ -41,7 +37,7 @@ export function featureBreadcrumbs(section, item, user) {
   if (user?.admin) {
     const page = sidebarPage(section, user);
     if (item) {
-      crumbs = underAdmin(section, item) ? [] : [crumb(page)];
+      crumbs = underAdmin(section) ? [] : [crumb(page)];
     } else {
       crumbs =
         page.id === section.id ? [crumb(page)] : [page, section].map(crumb);

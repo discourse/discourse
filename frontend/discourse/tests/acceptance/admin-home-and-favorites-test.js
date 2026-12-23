@@ -8,6 +8,7 @@ import {
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import {
+  addAdminFeature,
   adminFeatureUrl,
   setupTabSettings,
   stubAdminFeatureRequests,
@@ -53,6 +54,74 @@ acceptance("Admin - Home and Favorites", function (needs) {
 
     await visit(adminFeatureUrl("logo", "logo"));
     assert.dom(".admin-feature-favorite").doesNotHaveClass("--active");
+  });
+
+  test("the sidebar highlights the most specific favorite the page is in", async function (assert) {
+    for (const [id, name] of [
+      ["notes", "Notes"],
+      ["drafts", "Drafts"],
+    ]) {
+      addAdminFeature({
+        section: "writing",
+        item: { id, name, icon: "pencil" },
+        tabs: ["one", "two"].map((tab) => ({
+          id: tab,
+          name: tab,
+          settings: ["poll_enabled"],
+        })),
+      });
+    }
+    const tab = adminFeatureUrl;
+    const pages = [
+      { title: "Member experience", url: tab("members") },
+      { title: "Writing", url: tab("writing") },
+      { title: "Moderation", url: tab("moderation") },
+      { title: "Logo", url: tab("logo") },
+      { title: "Logo › Mobile", url: tab("logo", "mobile") },
+      { title: "Notes", url: tab("notes", "one") },
+      { title: "Fonts", url: `${tab("fonts")}?x=1` },
+    ];
+    pretender.get("/admin/features/favorites.json", () => response({ pages }));
+    const highlighted = () =>
+      [...document.querySelectorAll(".sidebar-section-link.active")].map(
+        (link) => link.dataset.linkName
+      );
+    const favorite = (url) => `admin_ia_favorite_${url}`;
+
+    for (const [url, expected, message] of [
+      [tab("logo", "mobile"), favorite(tab("logo", "mobile")), "a tab"],
+      [tab("logo", "logo"), favorite(tab("logo")), "its feature's other tab"],
+      [
+        tab("notes", "two"),
+        favorite(tab("notes", "one")),
+        "a tab named after its feature stands for all of it",
+      ],
+      [tab("drafts", "two"), favorite(tab("writing")), "part of a page"],
+      [tab("members"), favorite(tab("members")), "the page itself"],
+      [tab("moderation"), favorite(tab("moderation")), "another page"],
+      [tab("fonts"), "admin_ia_section_appearance", "not only a filtered view"],
+      ["/admin", "admin_ia_home", "in no favorite"],
+    ]) {
+      await visit(url);
+      assert.deepEqual(highlighted(), [expected], `${message}: ${url}`);
+    }
+  });
+
+  test("a favorite tab isn't highlighted on its feature's other tabs", async function (assert) {
+    const url = adminFeatureUrl("logo", "mobile");
+    pretender.get("/admin/features/favorites.json", () =>
+      response({ pages: [{ title: "Logo › Mobile", url }] })
+    );
+
+    await visit(adminFeatureUrl("logo", "logo"));
+    assert
+      .dom(`.sidebar-section-link[data-link-name='admin_ia_favorite_${url}']`)
+      .doesNotHaveClass("active");
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+      )
+      .hasClass("active");
   });
 
   test("a group's page of cards can be starred too", async function (assert) {

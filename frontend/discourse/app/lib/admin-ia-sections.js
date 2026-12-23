@@ -194,7 +194,7 @@ export function adminIaNavGroups() {
 }
 
 // The admin sidebar's headings below Favorites, each with links to groups'
-// pages of cards (`group`) or straight to features (`item`).
+// pages of cards.
 export function adminIaNavSidebar() {
   return coreMap().sidebar;
 }

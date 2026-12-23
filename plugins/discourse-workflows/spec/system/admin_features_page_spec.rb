@@ -9,7 +9,24 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
     sign_in(admin)
   end
 
-  let(:sidebar_link) { ".sidebar-section-link[data-link-name='admin_ia_feature_workflows']" }
+  let(:favorite) do
+    ".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/plugins/discourse-workflows/workflows']"
+  end
+  let(:developer) { ".sidebar-section-link[data-link-name='admin_ia_section_developers']" }
+
+  it "is a Favorite that opens the list, with its card on Developer" do
+    visit("/admin/features/developers")
+    expect(page).to have_css("#{developer}.active")
+    expect(page).to have_css(".admin-feature-card[data-feature-id='workflows']")
+
+    find(favorite, text: "Workflows").click
+
+    expect(page).to have_current_path("/admin/plugins/discourse-workflows/workflows")
+    expect(page).to have_css("#{favorite}.active")
+    expect(page).to have_css("#{developer}:not(.active)")
+    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/developers']")
+    expect(page).to have_css(".admin-feature-favorite.--active")
+  end
 
   it "shows the workflow tools as cards and as the tabs of one page" do
     visit("/admin/features/workflows")
@@ -32,7 +49,7 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
         ["Configure", %w[variables data-tables credentials advanced]],
       ],
     )
-    expect(page).to have_css("#{sidebar_link}.active")
+    expect(page).to have_css("#{favorite}.active")
 
     find(".admin-feature-card[data-tab-id='executions'] .admin-feature-card__link").click
 
@@ -40,7 +57,7 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
     expect(page.all(".admin-feature-item__tab").map { _1["data-tab-id"] }).to eq(
       %w[workflows variables data-tables credentials templates executions advanced],
     )
-    expect(page).to have_css("#{sidebar_link}.active")
+    expect(page).to have_css("#{favorite}.active")
 
     find(".d-breadcrumbs__item a", exact_text: "Workflows").click
     expect(page).to have_current_path("/admin/features/workflows")
