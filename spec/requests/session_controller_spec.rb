@@ -3058,6 +3058,57 @@ RSpec.describe SessionController do
         expect(logged_on_user.single_sign_on_record.external_id).to eq("666")
         expect(logged_on_user.single_sign_on_record.external_username).to eq("sam")
       end
+
+      context "when the email of an inactive automatically approved user is overridden" do
+        fab!(:user) do
+          Fabricate(
+            :user,
+            email: "sam@discourse.com",
+            active: false,
+            approved: true,
+            approved_by: Discourse.system_user,
+          )
+        end
+
+        before do
+          SiteSetting.auto_approve_email_domains = "discourse.com|discourse.org"
+          SiteSetting.email_editable = false
+          SiteSetting.auth_overrides_email = true
+          user.create_single_sign_on_record!(external_id: "666", last_payload: "")
+        end
+
+        def login_with_email(email)
+          sso = get_sso("/a/")
+          sso.external_id = "666"
+          sso.email = email
+          sso.require_activation = true
+
+          get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        end
+
+        it "requires staff approval when the new domain does not qualify for automatic approval" do
+          Jobs.run_immediately!
+
+          login_with_email("sam@example.com")
+
+          expect(response.status).to eq(403)
+          expect(response.body).to include(I18n.t("discourse_connect.account_not_approved"))
+          expect(user.reload).to have_attributes(
+            email: "sam@example.com",
+            approved: false,
+            approved_by: nil,
+            approved_at: nil,
+          )
+          expect(ReviewableUser.pending.exists?(target: user)).to eq(true)
+        end
+
+        it "keeps the approval when the new domain qualifies for automatic approval" do
+          login_with_email("sam@discourse.org")
+
+          expect(response).to redirect_to("/u/account-created")
+          expect(user.reload).to have_attributes(email: "sam@discourse.org", approved: true)
+        end
+      end
     end
 
     it "allows you to create an account" do
