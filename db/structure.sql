@@ -4573,6 +4573,41 @@ ALTER SEQUENCE public.data_explorer_query_tags_id_seq OWNED BY public.data_explo
 
 
 --
+-- Name: data_explorer_query_versions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.data_explorer_query_versions (
+    id bigint NOT NULL,
+    query_id bigint NOT NULL,
+    version_number integer NOT NULL,
+    name character varying,
+    description text,
+    sql text NOT NULL,
+    user_id integer,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.data_explorer_query_versions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.data_explorer_query_versions_id_seq OWNED BY public.data_explorer_query_versions.id;
+
+
+--
 -- Name: data_explorer_tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5697,6 +5732,42 @@ CREATE SEQUENCE public.discourse_rss_polling_rss_feeds_id_seq
 --
 
 ALTER SEQUENCE public.discourse_rss_polling_rss_feeds_id_seq OWNED BY public.discourse_rss_polling_rss_feeds.id;
+
+
+--
+-- Name: discourse_solved_category_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_solved_category_settings (
+    id bigint NOT NULL,
+    category_id integer NOT NULL,
+    enable_accepted_answers boolean DEFAULT false NOT NULL,
+    notify_on_staff_accept_solved boolean DEFAULT false NOT NULL,
+    empty_box_on_unsolved boolean DEFAULT false NOT NULL,
+    shared_issues_enabled boolean DEFAULT true NOT NULL,
+    auto_close_hours integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.discourse_solved_category_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.discourse_solved_category_settings_id_seq OWNED BY public.discourse_solved_category_settings.id;
 
 
 --
@@ -8107,7 +8178,8 @@ CREATE TABLE public.invited_users (
     invite_id integer NOT NULL,
     redeemed_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    private_topic_grants_pending boolean DEFAULT false NOT NULL
 );
 
 
@@ -12449,7 +12521,8 @@ CREATE TABLE public.topic_invites (
     topic_id integer NOT NULL,
     invite_id integer NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    deferred_recipient_id integer
 );
 
 
@@ -12619,6 +12692,40 @@ CREATE SEQUENCE public.topic_search_data_topic_id_seq
 --
 
 ALTER SEQUENCE public.topic_search_data_topic_id_seq OWNED BY public.topic_search_data.topic_id;
+
+
+--
+-- Name: topic_slow_modes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.topic_slow_modes (
+    id bigint NOT NULL,
+    topic_id bigint NOT NULL,
+    allowed_group_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
+    notice text,
+    cooked_notice text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.topic_slow_modes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.topic_slow_modes_id_seq OWNED BY public.topic_slow_modes.id;
 
 
 --
@@ -14519,6 +14626,38 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: video_thumbnails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_thumbnails (
+    id bigint NOT NULL,
+    upload_id integer NOT NULL,
+    thumbnail_upload_id integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_thumbnails_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_thumbnails_id_seq OWNED BY public.video_thumbnails.id;
+
+
+--
 -- Name: watched_word_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -15512,6 +15651,13 @@ ALTER TABLE ONLY public.data_explorer_query_tags ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: data_explorer_query_versions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions ALTER COLUMN id SET DEFAULT nextval('public.data_explorer_query_versions_id_seq'::regclass);
+
+
+--
 -- Name: data_explorer_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15726,6 +15872,13 @@ ALTER TABLE ONLY public.discourse_rss_polling_poll_attempts ALTER COLUMN id SET 
 --
 
 ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds ALTER COLUMN id SET DEFAULT nextval('public.discourse_rss_polling_rss_feeds_id_seq'::regclass);
+
+
+--
+-- Name: discourse_solved_category_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings ALTER COLUMN id SET DEFAULT nextval('public.discourse_solved_category_settings_id_seq'::regclass);
 
 
 --
@@ -17024,6 +17177,13 @@ ALTER TABLE ONLY public.topic_localizations ALTER COLUMN id SET DEFAULT nextval(
 
 
 --
+-- Name: topic_slow_modes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes ALTER COLUMN id SET DEFAULT nextval('public.topic_slow_modes_id_seq'::regclass);
+
+
+--
 -- Name: topic_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17350,6 +17510,13 @@ ALTER TABLE ONLY public.user_warnings ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: video_thumbnails id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails ALTER COLUMN id SET DEFAULT nextval('public.video_thumbnails_id_seq'::regclass);
 
 
 --
@@ -18290,6 +18457,14 @@ ALTER TABLE ONLY public.data_explorer_query_tags
 
 
 --
+-- Name: data_explorer_query_versions data_explorer_query_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions
+    ADD CONSTRAINT data_explorer_query_versions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: data_explorer_tags data_explorer_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -18543,6 +18718,14 @@ ALTER TABLE ONLY public.discourse_rss_polling_poll_attempts
 
 ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds
     ADD CONSTRAINT discourse_rss_polling_rss_feeds_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: discourse_solved_category_settings discourse_solved_category_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings
+    ADD CONSTRAINT discourse_solved_category_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -20074,6 +20257,14 @@ ALTER TABLE ONLY public.topic_search_data
 
 
 --
+-- Name: topic_slow_modes topic_slow_modes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes
+    ADD CONSTRAINT topic_slow_modes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: topic_tags topic_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20471,6 +20662,14 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.user_search_data
     ADD CONSTRAINT users_search_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: video_thumbnails video_thumbnails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails
+    ADD CONSTRAINT video_thumbnails_pkey PRIMARY KEY (id);
 
 
 --
@@ -20933,6 +21132,13 @@ CREATE UNIQUE INDEX idx_data_explorer_query_tags_on_query_tag ON public.data_exp
 --
 
 CREATE UNIQUE INDEX idx_data_explorer_query_tags_on_tag_query ON public.data_explorer_query_tags USING btree (query_tag_id, query_id);
+
+
+--
+-- Name: idx_data_explorer_query_versions_on_query_version; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_data_explorer_query_versions_on_query_version ON public.data_explorer_query_versions USING btree (query_id, version_number);
 
 
 --
@@ -21570,6 +21776,13 @@ CREATE INDEX idx_posts_user_id_deleted_at ON public.posts USING btree (user_id) 
 --
 
 CREATE UNIQUE INDEX idx_rag_document_sources_target_url ON public.rag_document_sources USING btree (target_type, target_id, url_digest);
+
+
+--
+-- Name: idx_reviewable_scores_on_workflow_context; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_reviewable_scores_on_workflow_context ON public.reviewable_scores USING btree (context, reviewable_id) WHERE starts_with((context)::text, 'discourse_workflows:workflow:'::text);
 
 
 --
@@ -23313,6 +23526,13 @@ CREATE INDEX index_discourse_reactions_reactions_on_post_id ON public.discourse_
 --
 
 CREATE INDEX index_discourse_rss_polling_rss_feeds_on_user_id ON public.discourse_rss_polling_rss_feeds USING btree (user_id);
+
+
+--
+-- Name: index_discourse_solved_category_settings_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_discourse_solved_category_settings_on_category_id ON public.discourse_solved_category_settings USING btree (category_id);
 
 
 --
@@ -25969,6 +26189,13 @@ CREATE INDEX index_topic_search_data_on_topic_id_and_version_and_locale ON publi
 
 
 --
+-- Name: index_topic_slow_modes_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_topic_slow_modes_on_topic_id ON public.topic_slow_modes USING btree (topic_id);
+
+
+--
 -- Name: index_topic_tags_on_tag_id_and_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26900,6 +27127,20 @@ CREATE UNIQUE INDEX index_users_on_username_lower ON public.users USING btree (u
 
 
 --
+-- Name: index_video_thumbnails_on_thumbnail_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_thumbnail_upload_id ON public.video_thumbnails USING btree (thumbnail_upload_id);
+
+
+--
+-- Name: index_video_thumbnails_on_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_upload_id ON public.video_thumbnails USING btree (upload_id);
+
+
+--
 -- Name: index_watched_words_on_action_and_word; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27467,7 +27708,17 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222132154'),
+('20261221082728'),
+('20261221081900'),
+('20261221064616'),
+('20261221064612'),
+('20261218021026'),
+('20261217174640'),
 ('20261217162113'),
+('20261216232543'),
+('20261216232540'),
+('20261216232537'),
 ('20261216225114'),
 ('20261216155718'),
 ('20261216114454'),
@@ -27478,6 +27729,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261215015105'),
 ('20261215012353'),
 ('20261214073423'),
+('20261211204529'),
 ('20261211184311'),
 ('20261210233743'),
 ('20261210233740'),
@@ -27547,6 +27799,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
+('20261112135110'),
 ('20261110093228'),
 ('20261110093224'),
 ('20261110080540'),

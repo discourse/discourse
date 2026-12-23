@@ -53,6 +53,8 @@ es:
       topic_already_in_column: "Este tema ya tiene una tarjeta en esa columna."
       invalid_assignee: "No se ha encontrado ningún usuario ni grupo con el nombre «%{name}»."
       topic_does_not_match_constraints: "Este tema no cumple las restricciones de categoría y etiquetas del tablero."
+      column_tags_not_applied: "Error al aplicar las etiquetas de la columna a este tema."
+      column_assignment_not_applied: "Error al aplicar la asignación de la columna a este tema."
       topic_outside_column_retention_limit: "La columna de destino solo conserva los temas con actividad más reciente, y este tema queda fuera de ese límite."
       unknown_tag_name: "Nombre de etiqueta desconocido: «%{tag_name}»"
       unknown_tag_names: "Nombres de etiqueta desconocidos: %{tag_names}"

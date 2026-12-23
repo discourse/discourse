@@ -33,10 +33,11 @@ end
 require_relative "lib/discourse_rewind/engine"
 
 after_initialize do
-  UserUpdater::OPTION_ATTR.push(:discourse_rewind_enabled, :discourse_rewind_share_publicly)
+  register_editable_user_option(:discourse_rewind_enabled)
+  register_editable_user_option(:discourse_rewind_share_publicly)
 
   # TODO: Remove once 20260105171115_rename_discourse_rewind_disabled_to_enabled has been promoted to pre-deploy
-  UserOption.ignored_columns += %i[discourse_rewind_disabled]
+  reloadable_patch { UserOption.ignored_columns += %i[discourse_rewind_disabled] }
 
   add_to_class(:user, :discourse_rewind_and_profile_public?) do
     user_option.discourse_rewind_share_publicly && !user_option.hide_profile

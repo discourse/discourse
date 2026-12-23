@@ -26,26 +26,47 @@ es:
         find_queries: "Se encontraron consultas de ejemplo para %{search}"
         run_sql: "Consulta SQL ejecutada"
         submit_query: "Se envió la consulta generada %{name}"
+    tools:
+      catalog_names:
+        get_query: "Obtener consulta del Explorador de datos"
+        run_query: "Ejecutar consulta del Explorador de datos"
+        create_query: "Crear consulta del Explorador de datos"
+        update_query: "Actualizar consulta del Explorador de datos"
+        delete_query: "Eliminar consulta del Explorador de datos"
   discourse_data_explorer:
     admin_assistant:
-      generating: "Generando y probando un borrador de consulta"
-      create_summary: "¿Guardar esta consulta del Explorador de datos?"
-      not_allowed: "Solo los administradores pueden crear consultas del Explorador de datos."
+      generating: "Generando y probando una consulta"
+      not_allowed: "Solo los administradores pueden generar consultas del Explorador de datos."
       invalid_request: "La solicitud de consulta está vacía o es demasiado larga. Proporciona una descripción más corta."
-      invalid_draft: "Esta referencia al borrador de consulta no es válida, no está disponible o ha caducado. Genera un nuevo borrador."
-      incomplete_draft: "Al borrador de consulta generado le falta el nombre o el SQL. Genera un nuevo borrador."
-      requester_not_admin: "El administrador que solicitó esta consulta ya no tiene acceso de administrador. Solicita un nuevo borrador desde una cuenta de administrador."
-      approval_required: "Para guardar esta consulta se requiere la aprobación de una persona."
-      draft_used: "Este borrador de consulta ya se ha utilizado o se está guardando. Genera un nuevo borrador."
       generation_failed: "No se ha podido generar la consulta. Inténtalo de nuevo o reformula tu solicitud."
-      creation_failed: "No se ha podido guardar la consulta. No se ha creado ninguna consulta."
-      unavailable_prompt: "La creación de consultas de Data Explorer no está disponible en esta conversación. Motivo: %{reason} Cuando un administrador te pida que crees una consulta de Data Explorer, indícale este motivo. No te limites a decir que no tienes una herramienta ni lo envíes a Data Explorer sin explicarle el porqué."
+      unavailable_prompt: "La generación de consultas del Explorador de datos no está disponible en esta conversación. Motivo: %{reason} Cuando un administrador te pida que escribas una consulta del Explorador de datos, indícale este motivo. No te limites a decir que no tienes una herramienta ni lo remitas al Explorador de datos sin explicar por qué."
       availability:
-        available: "La creación de consultas del Explorador de datos está disponible. Para guardar se requiere una aprobación explícita."
-        restricted: "La creación de consultas del Explorador de datos no está disponible en este sitio."
-        disabled: "Data Explorer o Discourse AI está desactivado. Un administrador debe activar los plugins necesarios antes de poder crear consultas."
-        generation_disabled: "La generación de consultas con IA está desactivada. Un administrador debe activarla antes de poder crear consultas a través del chat."
+        available: "La generación de consultas del Explorador de datos está disponible. Para guardar se requiere aprobación explícita."
+        restricted: "La generación de consultas del Explorador de datos no está disponible en este sitio."
+        disabled: "El Explorador de datos o Discourse AI están desactivados. Un administrador debe activar los plugins necesarios antes de generar consultas."
+        generation_disabled: "La generación de consultas con IA está desactivada. Un administrador debe activarla antes de poder generar consultas a través del chat."
         unconfigured: "El modelo de IA de generación de consultas de Data Explorer no está configurado o no se puede utilizar."
+    agent_tools:
+      not_allowed: "No tienes permiso para hacer esto con las consultas del Explorador de datos."
+      approval_required: "Para modificar una consulta del Explorador de datos se requiere la aprobación de una persona."
+      database_error: "El Explorador de datos no ha podido completar esta acción debido a un error de la base de datos."
+      no_groups: "Ninguno (elimina el acceso de grupos)"
+      legacy_request: "Esta solicitud se realizó antes de una actualización del Explorador de datos y no se puede guardar. Recházala y vuelve a preguntar al asistente."
+      discourse_get_query:
+        help: "Leer una consulta guardada del Explorador de datos"
+        summary: "Leer una consulta del Explorador de datos"
+      discourse_run_query:
+        help: "Ejecutar una consulta guardada del Explorador de datos"
+        summary: "Se ejecutó una consulta del Explorador de datos"
+      discourse_create_query:
+        help: "Guardar una nueva consulta del Explorador de datos"
+        summary: "¿Guardar esta consulta del Explorador de datos?"
+      discourse_update_query:
+        help: "Cambiar una consulta guardada del Explorador de datos"
+        summary: "¿Cambiar esta consulta del Explorador de datos?"
+      discourse_delete_query:
+        help: "Eliminar una consulta guardada del Explorador de datos"
+        summary: "¿Eliminar esta consulta del Explorador de datos?"
     mcp:
       query_failed: "No se ha podido ejecutar la consulta: %{message}"
       query_not_found: "Consulta no encontrada"

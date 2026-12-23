@@ -442,7 +442,7 @@ en:
         out_of_sequence: "Migration '%{name}' is out of sequence. The last migration for this theme had version number %{current} which is higher than the new migration"
         syntax_error: "Failed to run migration '%{name}' because it has a syntax error: %{error}"
         exceeded_memory_limit: "Migration '%{name}' failed because it exceeded the memory limit"
-        timed_out: "Migration '%{name}' timed out"
+        out_of_fuel: "Migration '%{name}' consumed all its fuel"
         no_exported_function: "Migration '%{name}' doesn't export a function to perform the migration"
         default_export_not_a_function: "Migration '%{name}' has a default export that's not a function. The default export must be the function that performs the migration"
         no_returned_value: "Migration '%{name}' didn't return any value (or returned null or undefined). It must return a Map object"
@@ -930,7 +930,16 @@ en:
   removed_direct_reply_full_quotes: "Automatically removed quote of whole previous post."
   watched_words_auto_tag: "Automatically tagged topic"
   create_pm_on_existing_topic: "Sorry, you can't create a PM on an existing topic."
-  slow_mode_enabled: "This topic is in slow mode."
+  slow_mode_enabled: "This topic is in slow mode. You can post again in %{time}."
+  slow_mode:
+    invalid_groups: "One or more selected groups could not be found."
+    staff_only_groups: "Slow mode on this topic is limited to groups you can't see. Ask an admin to change it."
+    restricted_groups: "Only members of %{groups} can reply while slow mode is on."
+    restricted_certain_groups: "Only certain groups can reply while slow mode is on."
+    groups_list:
+      words_connector: ", "
+      two_words_connector: " or "
+      last_word_connector: ", or "
 
   just_posted_that: "is too similar to what you recently posted"
   invalid_characters: "contains invalid characters"
@@ -1134,6 +1143,7 @@ en:
               unable_to_update: "There was an error updating that topic."
               unable_to_tag: "There was an error tagging the topic."
               unable_to_unlist: "Sorry, you cannot create an unlisted topic."
+              featured_links_disabled: "Featured links are disabled on this site."
             featured_link:
               invalid: "is invalid. URL should include http:// or https://."
               not_allowed: "is not allowed in this category."
@@ -2297,10 +2307,10 @@ en:
     set_locale_from_cookie: "Allows setting an anonymous user's locale via the 'locale' browser cookie"
     set_locale_from_param: "Allows setting an anonymous user's locale via the 'tl' URL param, e.g. ?tl=es"
     support_mixed_text_direction: "Support mixed left-to-right and right-to-left text directions"
-    min_post_length: "Minimum allowed post length in characters (excluding personal messages)"
-    min_first_post_length: "Minimum allowed first post (topic body) length (excluding personal messages)"
+    min_post_length: "Minimum allowed post length in characters (excluding personal messages). Whispers and admins are exempt."
+    min_first_post_length: "Minimum allowed first post (topic body) length (excluding personal messages). Admins are exempt."
     prevent_uploads_only_posts: "Don't count upload markdown code when checking for min post length"
-    min_personal_message_post_length: "Minimum allowed post length in characters for messages (both first post and replies)"
+    min_personal_message_post_length: "Minimum allowed post length in characters for messages (both first post and replies). Whispers and admins are exempt."
     max_post_length: "Maximum allowed post length in characters"
     topic_featured_link_enabled: "Allows users to associate a feature link with their topics. When turned on, topics can have a highlighted link attached, which is publicly visible and can be edited if the user has sufficient permissions. The feature link can enhance a topic's comprehensibility by providing related additional content."
     show_topic_featured_link_in_digest: "Show the topic featured link in the digest email."
@@ -3350,6 +3360,7 @@ en:
     enable_auto_grid_images: "Automatically wraps images in [grid] tags when 3 or more images are uploaded in the composer."
     enable_composer_redesign: "Enable the redesigned composer."
     enable_new_reordering_controls: "Use the shared reordering controls on list settings, admin lists, the user directory columns and sidebar links, giving each one the same drag handle, move menu and keyboard support."
+    enable_new_select_controls: "Replace dropdowns with the new select controls as each kind of dropdown is converted."
     enable_main_outlet_grid_layout_change: "Place the composer inside the main layout grid so themes can position it in a grid column, and use a narrower sidebar."
     flaggable_user_profiles: "Let members flag profiles for moderator review and visitors report illegal content on public profiles when anonymous reporting is enabled."
     review_queue_consistent_answers: 'Use “Approve” and “Deny” for signups, queued posts, and reviews of published posts. Flags and review history show whether a problem was found.'
@@ -3566,6 +3577,7 @@ en:
     results_page: "Search results for '%{term}'"
     audio: "[audio]"
     video: "[video]"
+    term_too_long: "Your search query is too long. Please shorten it and try again."
 
   posts_filter:
     description:
@@ -3748,6 +3760,7 @@ en:
       max_post_length: "Posts cannot be merged because the combined post length is more than allowed."
 
   move_posts:
+    first_post_is_whisper: "A whisper can't be the first post of a topic."
     new_topic_moderator_post:
       one: "A post was split to a new topic: %{topic_link}"
       other: "%{count} posts were split to a new topic: %{topic_link}"
@@ -6353,7 +6366,11 @@ en:
     required_tags_from_group:
       one: "You must include at least %{count} %{tag_group_name} tag. The tags in this group are: %{tags}."
       other: "You must include at least %{count} %{tag_group_name} tags. The tags in this group are: %{tags}."
+    required_tags_from_group_without_names:
+      one: "You must include at least %{count} %{tag_group_name} tag."
+      other: "You must include at least %{count} %{tag_group_name} tags."
     limited_to_one_tag_from_group: "The tags %{tags} cannot be used simultaneously. Please include only one of them."
+    limited_to_one_tag_from_group_without_names: "Some of the tags on this topic cannot be used simultaneously."
     invalid_target_tag: "cannot be a synonym of a synonym"
     synonyms_exist: "is not allowed while synonyms exist"
     user_not_permitted: "You're not allowed to tag topics"
@@ -6848,7 +6865,7 @@ en:
         complete: "Topic approved and restored."
       approve_and_unhide:
         title: "Yes"
-        action_title: "Approve and unhide post"
+        action_title: "Approve and unhide"
         complete: "Post approved and unhidden"
       silence_user:
         title: "Silence user"

@@ -3,10 +3,17 @@ import { action } from "@ember/object";
 import { PENDING } from "discourse/models/reviewable";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import AiReviewAssessment, {
+import {
+  assessmentStyle,
   currentAiAssessment,
   markAiSuggestionAttempted,
 } from "../../components/ai-review-assessment.gjs";
+
+function buttonClass(assessment) {
+  return assessment.destructive
+    ? "btn-danger"
+    : assessmentStyle(assessment).buttonClass;
+}
 
 export default class AiSuggestedAction extends Component {
   get current() {
@@ -38,24 +45,17 @@ export default class AiSuggestedAction extends Component {
 
   <template>
     {{#let this.current as |cur|}}
-      {{#if cur.assessment}}
-        <AiReviewAssessment
-          @assessment={{cur.assessment}}
-          @showInstructionsLink={{true}}
-        />
-      {{/if}}
       {{#if (and cur.action @outletArgs.performAction)}}
         <DButton
-          class="ai-suggested-action
-            {{if cur.assessment.destructive 'btn-danger' 'btn-primary'}}"
+          class="ai-suggested-action {{buttonClass cur.assessment}}"
           @action={{this.perform}}
           @disabled={{@outletArgs.disabled}}
           @icon="discourse-sparkles"
           @translatedAriaLabel={{i18n
             "discourse_ai.apply_review_suggestion"
-            action=cur.assessment.label
+            action=cur.actionLabel
           }}
-          @translatedLabel={{cur.assessment.label}}
+          @translatedLabel={{cur.actionLabel}}
         />
       {{/if}}
     {{/let}}

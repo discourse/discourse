@@ -22,6 +22,7 @@ import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import AiCreditBar from "discourse/plugins/discourse-ai/discourse/components/ai-credit-bar";
 import { normalizeAiUsageTimeSeriesData } from "discourse/plugins/discourse-ai/discourse/lib/ai-usage-time-series";
@@ -32,9 +33,15 @@ const CUSTOM_PERIOD = "custom";
 const PRESET_PERIODS = ["day", "week", DEFAULT_PERIOD];
 const MAX_USERS_IN_SINGLE_TABLE = 24;
 
+/** A feature is only known by its name. */
+function featureRecord(name) {
+  return { id: name, name };
+}
+
 export default class AiUsage extends Component {
   @service currentUser;
   @service router;
+  @service siteSettings;
 
   @tracked startDate = moment().subtract(30, "days").toDate();
   @tracked endDate = new Date();
@@ -46,13 +53,16 @@ export default class AiUsage extends Component {
   @tracked loadingData = true;
   @tracked filterOptionsData;
 
+  /** The request that brings the models when the page opens with a filter. */
+  #filterOptionsRequest;
+
   constructor() {
     super(...arguments);
     this.data = this.args.model;
     this.initializeFilters(this.args.queryParams);
     this.fetchData();
     if (this.selectedFeature || this.selectedModel) {
-      this.fetchFilterOptions();
+      this.#filterOptionsRequest = this.fetchFilterOptions();
     }
   }
 
@@ -285,10 +295,7 @@ export default class AiUsage extends Component {
     const features =
       this.filterOptionsData?.features || this.data?.features || [];
 
-    return features.map((feature) => ({
-      id: feature.feature_name,
-      name: feature.feature_name,
-    }));
+    return features.map((feature) => featureRecord(feature.feature_name));
   }
 
   get availableModels() {
@@ -424,6 +431,13 @@ export default class AiUsage extends Component {
     } else {
       await this.fetchData();
     }
+  }
+
+  /** Waits for the models when the page opens with one picked. */
+  @bind
+  async resolveModel(id) {
+    await this.#filterOptionsRequest;
+    return this.availableModels.find((model) => model.id === id);
   }
 
   @action
@@ -658,21 +672,53 @@ export default class AiUsage extends Component {
         </div>
 
         <div class="ai-usage__filters-row">
-          <ComboBox
-            class="ai-usage__feature-selector"
-            @content={{this.availableFeatures}}
-            @onChange={{this.onFeatureChanged}}
-            @options={{hash none="discourse_ai.usage.all_features"}}
-            @value={{this.selectedFeature}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="ai-usage__feature-selector"
+              @createUnresolvedRecord={{featureRecord}}
+              @noneOption={{true}}
+              @onChange={{this.onFeatureChanged}}
+              @options={{this.availableFeatures}}
+              @texts={{hash
+                ariaLabel=(i18n "discourse_ai.usage.feature")
+                noneLabel=(i18n "discourse_ai.usage.all_features")
+              }}
+              @value={{this.selectedFeature}}
+            />
+          {{else}}
+            <ComboBox
+              class="ai-usage__feature-selector"
+              @content={{this.availableFeatures}}
+              @onChange={{this.onFeatureChanged}}
+              @options={{hash none="discourse_ai.usage.all_features"}}
+              @value={{this.selectedFeature}}
+            />
+          {{/if}}
 
-          <ComboBox
-            class="ai-usage__model-selector"
-            @content={{this.availableModels}}
-            @onChange={{this.onModelChanged}}
-            @options={{hash none="discourse_ai.usage.all_models"}}
-            @value={{this.selectedModel}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="ai-usage__model-selector"
+              @noneOption={{true}}
+              @onChange={{this.onModelChanged}}
+              @options={{this.availableModels}}
+              @resolveValue={{this.resolveModel}}
+              @texts={{hash
+                ariaLabel=(i18n "discourse_ai.usage.model")
+                noneLabel=(i18n "discourse_ai.usage.all_models")
+              }}
+              @value={{this.selectedModel}}
+            />
+          {{else}}
+            <ComboBox
+              class="ai-usage__model-selector"
+              @content={{this.availableModels}}
+              @onChange={{this.onModelChanged}}
+              @options={{hash none="discourse_ai.usage.all_models"}}
+              @value={{this.selectedModel}}
+            />
+          {{/if}}
         </div>
 
         <DConditionalLoadingSpinner @condition={{this.loadingData}}>

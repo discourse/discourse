@@ -166,7 +166,6 @@ nl:
       email_frequency:
         description: "We sturen alleen een e-mail als we je de afgelopen 15 minuten niet hebben gezien."
         never: "Nooit"
-        title: "Stuur me een e-mail als ik een chatprivébericht of groepschat ontvang."
         when_away: "Alleen wanneer afwezig"
       header_indicator_preference:
         title: "Activiteitsindicator weergeven in kop"

@@ -149,16 +149,12 @@ export default class CreatePrivateSubcategory extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |select|>
-                  <select.Option @value={{null}}>
-                    {{i18n "category.create_private_subcategory.select_group"}}
-                  </select.Option>
-                  {{#each this.accessGroups as |group|}}
-                    <select.Option @value={{group.id}}>
-                      {{group.name}}
-                    </select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @nonePlaceholder={{i18n
+                    "category.create_private_subcategory.select_group"
+                  }}
+                  @options={{this.accessGroups}}
+                />
               </form.Field>
             {{/if}}
 

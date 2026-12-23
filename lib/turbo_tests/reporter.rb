@@ -3,6 +3,13 @@
 module TurboTests
   class Reporter
     def self.from_config(formatter_config, start_time, max_timings_count: nil)
+      if ENV["GITHUB_ACTIONS"]
+        RSpec.configure do |config|
+          config.tty = true
+          config.color = true
+        end
+      end
+
       reporter = new(start_time:, max_timings_count:)
 
       formatter_config.each do |config|
@@ -18,7 +25,6 @@ module TurboTests
 
     attr_reader :pending_examples
     attr_reader :failed_examples
-    attr_reader :formatters
 
     def initialize(start_time:, max_timings_count:)
       @formatters = []
@@ -38,8 +44,6 @@ module TurboTests
           case name
           when "p", "progress"
             TurboTests::ProgressFormatter
-          when "d", "documentation"
-            TurboTests::DocumentationFormatter
           else
             Kernel.const_get(name)
           end
@@ -50,6 +54,10 @@ module TurboTests
 
     def start
       delegate_to_formatters(:start, RSpec::Core::Notifications::StartNotification.new)
+    end
+
+    def examples_ran?
+      @all_examples.any?
     end
 
     def example_passed(example)
@@ -90,6 +98,8 @@ module TurboTests
       delegate_to_formatters(:stop, RSpec::Core::Notifications::ExamplesNotification.new(self))
 
       delegate_to_formatters(:start_dump, RSpec::Core::Notifications::NullNotification)
+
+      yield if block_given?
 
       delegate_to_formatters(
         :dump_pending,

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Editing sidebar categories navigation" do
+  with_select_controls(false)
+
   fab!(:user)
 
   fab!(:category2) { Fabricate(:category, name: "category 2") }

@@ -1871,25 +1871,39 @@ et:
       sr_read: "lugemine"
       deleted: "See teema on kustutatud"
       slow_mode_update:
-        select: "Kasutajad saavad sellesse teemasse postitada ainult sagedusega:"
-        description: "Väga aktiivsete või vaidlusaluste arutelude läbimõeldud arutelu edendamiseks peavad kasutajad enne siia teemasse uuesti postitamist ootama."
         enable: "Võimalda"
-        remove: "Lülita välja"
-        hours: "Tunde:"
-        minutes: "Minuteid:"
-        seconds: "Sekundeid:"
+        hours: "tundi"
+        minutes: "minutit"
         durations:
           10_minutes: "10 minutit"
           15_minutes: "15 minutit"
           30_minutes: "30 minutit"
-          45_minutes: "45 minutit"
           1_hour: "1 tund"
           2_hours: "2 tundi"
           4_hours: "4 tundi"
           8_hours: "8 tundi"
           12_hours: "12 tundi"
           24_hours: "24 tundi"
-          custom: "Muu kestvus"
+        ends_options:
+          later_today: "Täna hiljem"
+          tomorrow: "Homme"
+          next_week: "Järgmisel nädalal"
+          next_month: "Järgmisel kuul"
+      slow_mode_notice:
+        edit: "Muuda"
+        units:
+          minute:
+            one: "minut"
+            other: "%{count} minutit"
+          hour:
+            one: "tund"
+            other: "%{count} tundi"
+          hours_label:
+            one: "%{count} tund"
+            other: "%{count} tundi"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minutit"
       topic_status_update:
         title: "Teema taimer"
         save: "Määra taimer"
@@ -3627,7 +3641,6 @@ et:
           details: "Detailid"
           previous_value: "Eelmine"
           new_value: "Uus"
-          show: "Näita"
           modal_title: "Detailid"
           no_previous: "Varasem väärtus puudub."
           deleted: "Uus väärtus puudub. Kirje kustutati."
@@ -3991,6 +4004,7 @@ et:
         save: "salvesta"
         cancel: "tühista"
       site_settings:
+        no_category: "Kategooria puudub"
         nav_title: "Sätted"
         no_results: "Ei leidnud midagi."
         sections:

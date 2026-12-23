@@ -722,6 +722,67 @@ RSpec.describe Assigner do
     end
   end
 
+  describe "#assign_or_reactivate" do
+    fab!(:admin)
+    fab!(:topic, :topic_with_op)
+    fab!(:assignee, :moderator)
+
+    let(:assigner) { described_class.new(topic, admin) }
+
+    it "restores the saved note and status and only notifies once" do
+      assignment =
+        Fabricate(
+          :topic_assignment,
+          topic:,
+          assigned_to: assignee,
+          active: false,
+          note: "Review the follow-up",
+          status: "In Progress",
+        )
+
+      expect_enqueued_with(job: :assign_notification, args: { assignment_id: assignment.id }) do
+        expect(assigner.assign_or_reactivate(assignee)).to eq(success: true)
+      end
+      expect(assignment.reload).to have_attributes(
+        active: true,
+        note: "Review the follow-up",
+        status: "In Progress",
+      )
+      expect_not_enqueued_with(job: :assign_notification) do
+        expect(assigner.assign_or_reactivate(assignee)).to eq(success: true)
+      end
+    end
+
+    it "checks assignment permission before restoring an inactive assignment" do
+      assignment = Fabricate(:topic_assignment, topic:, assigned_to: assignee, active: false)
+      writer = Fabricate(:user)
+
+      expect(described_class.new(topic, writer).assign_or_reactivate(assignee)).to eq(
+        success: false,
+        reason: :forbidden_assigner_not_allowed,
+      )
+      expect(assignment.reload).not_to be_active
+    end
+  end
+
+  describe "#unassign_all" do
+    it "unassigns active targets and removes saved assignments to deleted groups" do
+      admin = Fabricate(:admin)
+      topic = Fabricate(:topic_with_op)
+      reply = Fabricate(:post, topic:)
+      group = Fabricate(:group)
+      assignment = Fabricate(:topic_assignment, topic:, assigned_to: admin)
+      Fabricate(:post_assignment, post: reply, assigned_to: group, active: false)
+      group.destroy!
+
+      expect_enqueued_with(job: :unassign_notification, args: { assignment_id: assignment.id }) do
+        described_class.new(topic, admin).unassign_all
+      end
+
+      expect(Assignment.where(topic:)).to be_empty
+    end
+  end
+
   describe "assign_self_regex" do
     fab!(:me, :admin)
     fab!(:op, :post)

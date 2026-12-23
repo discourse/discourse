@@ -14,14 +14,27 @@ The code owner and the Dev Experience team are developing the Kit according to a
 
 If a task requires a change to the framework, check the **JSON:API Kit** section of `CODEOWNERS`. Do not make the change unless the listed owner has requested or explicitly approved it. Without that approval, explain to the engineer what the Kit cannot do and how that affects the task. Ask the engineer to contact `@discourse/dev-xp` to coordinate the change with the owner.
 
+### DSelect
+The code owner and the Dev Experience team are developing the select controls according to a shared plan. That covers the engine (the `DSelect` and `DSelectList` components and the rest of `frontend/discourse/app/ui-kit/select` outside `recipes/`, plus `d-select.scss`) and its recipes (`frontend/discourse/app/ui-kit/select/recipes`). You can inspect them and use their existing API in application, plugin or theme code: their arguments, the recipes, select extensions and the test helpers.
+
+If a task requires a change to the engine or a recipe, check the **UI Kit** section of `CODEOWNERS`. Do not make the change unless the listed owner has requested or explicitly approved it. Without that approval, explain to the engineer what the select controls cannot do and how that affects the task. Ask the engineer to contact `@discourse/dev-xp` to coordinate the change with the owner.
+
 ### Toolset
 - Use `pnpm` for JavaScript, `bundle` for Ruby
 - Use helpers in bin over bundle exec (bin/rspec, bin/rake, bin/lint)
+
+### Plugins
+- In development, a code reload replaces core classes, so a change a plugin makes to one only at boot is lost on the first reload
+- Change core classes through the `Plugin::Instance` APIs (`lib/plugin/instance.rb`), which apply the change again after a reload
+- When no API fits, wrap the change in `reloadable_patch { ... }` (`plugin.reloadable_patch` outside `plugin.rb`) rather than calling the core class directly (`Post.prepend`, `TopicView.on_preload`, `TopicQuery.add_custom_filter`)
+- `require_relative` runs a file once: a file that registers something on a reloadable class has to be loaded again inside `reloadable_patch`
 
 ### JavaScript and UI
 - No empty backing classes for template-only components unless requested
 - Build UI from the ui-kit primitives (`frontend/discourse/app/ui-kit`: `d-*` components, `helpers/`, `modifiers/`) rather than hand-rolling controls, layout, or behaviour; new shared, domain-free primitives go there. See ./docs/developer-guides/docs/03-code-internals/02-ui-kit.md
 - Use the skill at `.skills/discourse-frontend-conventions` when writing or reviewing JS/TS/Glimmer classes and templates (private members, member ordering, comments, invocation ordering)
+- Use the skill at `.skills/discourse-select-recipes` when writing, porting or reviewing a DSelect recipe (`frontend/discourse/app/ui-kit/select/recipes`) or its data access
+- Use the skill at `.skills/discourse-select-engine` before changing the DSelect engine (the `DSelect` and `DSelectList` components and the rest of `frontend/discourse/app/ui-kit/select` outside `recipes/`, plus `d-select.scss`) or its tests
 - Use FormKit for forms, see ./docs/developer-guides/docs/03-code-internals/22-form-kit.md (`frontend/discourse/app/form-kit`)
 - Use BEM for CSS, see ./docs/developer-guides/docs/03-code-internals/26-css-guidelines-bem.md
 - Make display strings translatable (use placeholders, not split strings)

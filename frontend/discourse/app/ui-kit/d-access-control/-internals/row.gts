@@ -6,12 +6,12 @@ import GroupLinkUntyped from "discourse/components/group-link";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { groupPath } from "discourse/lib/url";
 import type Site from "discourse/models/site";
-import DAccessControlPermissionMenu from "discourse/ui-kit/d-access-control-permission-menu";
 import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import DUserLink from "discourse/ui-kit/d-user-link";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import { i18n } from "discourse-i18n";
 
 const GroupLink = GroupLinkUntyped as unknown as ComponentLike<{
@@ -21,7 +21,6 @@ const GroupLink = GroupLinkUntyped as unknown as ComponentLike<{
 }>;
 
 export const OWNER_PERMISSION = "owner";
-export const REMOVE_ACTION_ID = "remove";
 
 interface AccessControlPermissionOption {
   id: string;
@@ -37,11 +36,14 @@ interface DAccessControlRowSignature {
     /** Whether the target is being created, before owners can be added here. */
     isNew?: boolean;
 
-    /** Called when the menu selects a role or the remove action. */
+    /** Called when the menu selects a role. */
     onPermissionChange: (permission: string) => void;
 
     /** Updates whether the local grant also applies to children. */
     onPropagationChange?: (applyToChildren: boolean) => void;
+
+    /** Removes the local grant. */
+    onRemove: () => void;
 
     /** The ordinary roles available to this grantee. */
     permissionOptions: readonly AccessControlPermissionOption[];
@@ -73,20 +75,6 @@ interface DAccessControlRowSignature {
     targetName?: string | null;
   };
 }
-
-const REMOVE_ACTION = {
-  id: REMOVE_ACTION_ID,
-  name: i18n("access_control.manage.access_permission_remove"),
-  description: i18n(
-    "access_control.manage.access_permission_remove_description"
-  ),
-};
-
-const USE_INHERITED_ACTION = {
-  ...REMOVE_ACTION,
-  name: i18n("access_control.manage.use_inherited_setting"),
-  description: i18n("access_control.manage.use_inherited_setting_description"),
-};
 
 export function ownerOption(
   target?: string | null
@@ -133,17 +121,40 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
     const owner = ownerOption(targetName);
 
     if (row.owner) {
-      return canManageOwners ? [owner, REMOVE_ACTION] : [owner];
+      return [owner];
     }
 
-    const options = [...this.args.permissionOptions];
-    if (row.type === "user" && canManageOwners && !isNew) {
-      options.push(owner);
+    return row.type === "user" && canManageOwners && !isNew
+      ? [...this.args.permissionOptions, owner]
+      : this.args.permissionOptions;
+  }
+
+  get menuTexts() {
+    const { display_name, inheritedEntry, owner } = this.args.row;
+    const texts = {
+      ariaLabel: i18n("access_control.manage.grantee_permission", {
+        name: display_name,
+      }),
+    };
+
+    if (!inheritedEntry || owner) {
+      return texts;
     }
-    if (!row.inherited) {
-      options.push(row.inheritedEntry ? USE_INHERITED_ACTION : REMOVE_ACTION);
-    }
-    return options;
+
+    return {
+      ...texts,
+      removeLabel: i18n("access_control.manage.use_inherited_setting"),
+      removeDescription: i18n(
+        "access_control.manage.use_inherited_setting_description"
+      ),
+    };
+  }
+
+  /** An inherited grant has no local grant to remove. */
+  get onRemove() {
+    const { row, canManageOwners, onRemove } = this.args;
+    const removable = row.owner ? canManageOwners : !row.inherited;
+    return removable ? onRemove : undefined;
   }
 
   get showPropagation() {
@@ -194,7 +205,9 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
               @username={{@row.username}}
             >{{@row.display_name}}</DUserLink>
           {{else}}
-            {{@row.display_name}}
+            {{! The permission select is named after the grantee; read beside it,
+              the visible name made VoiceOver say it twice. }}
+            <span aria-hidden="true">{{@row.display_name}}</span>
           {{/if}}
           {{#let this.inheritedCaption as |caption|}}
             {{#if caption}}
@@ -231,10 +244,14 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
           {{/if}}
         </span>
       </span>
-      <DAccessControlPermissionMenu
+      <DSelectPermission
+        class="d-access-control__permission"
+        data-permission={{@row.permission}}
         @disabled={{@row.permission_menu_disabled}}
         @onChange={{@onPermissionChange}}
+        @onRemove={{this.onRemove}}
         @options={{this.menuOptions}}
+        @texts={{this.menuTexts}}
         @value={{@row.permission}}
       />
       {{#if this.showPropagation}}

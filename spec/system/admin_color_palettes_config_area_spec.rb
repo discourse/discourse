@@ -77,7 +77,7 @@ describe "Admin Color Palettes Config Area Page" do
     config_area.visit
 
     config_area.create_button.click
-    create_color_palette_modal.base_dropdown.select_row_by_name("Grey Amber")
+    create_color_palette_modal.select_base("Grey Amber")
     create_color_palette_modal.create_button.click
 
     expect(page).to have_current_path(%r{/admin/config/colors/\d+})
@@ -87,9 +87,7 @@ describe "Admin Color Palettes Config Area Page" do
     config_area.visit
 
     config_area.create_button.click
-    create_color_palette_modal.base_dropdown.expand
-    expect(page).to have_css(".color-palette-picker-row")
-    create_color_palette_modal.base_dropdown.select_row_by_name("A Test Palette")
+    create_color_palette_modal.select_base("A Test Palette")
 
     create_color_palette_modal.create_button.click
 
@@ -120,8 +118,9 @@ describe "Admin Color Palettes Config Area Page" do
     it "can filter by type" do
       config_area.visit
 
-      select_kit = PageObjects::Components::DNativeSelect.new(".d-native-select")
-      select_kit.select("user_selectable")
+      PageObjects::Components::DFilterControls.new(".d-filter-controls").select_dropdown_value(
+        "user_selectable",
+      )
 
       expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
       expect(page).to have_no_css("[data-palette-id='#{regular_palette.id}']")

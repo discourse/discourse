@@ -4,8 +4,8 @@ module DiscourseAi
   module Agents
     class ToolRunner
       module Upload
-        def attach_upload(mini_racer_context)
-          mini_racer_context.attach(
+        def attach_upload(host_functions)
+          host_functions.attach(
             "_upload_get_base64",
             ->(upload_id_or_url, max_pixels) do
               in_attached_function do
@@ -44,7 +44,7 @@ module DiscourseAi
               end
             end,
           )
-          mini_racer_context.attach(
+          host_functions.attach(
             "_upload_get_url",
             ->(short_url) do
               in_attached_function do
@@ -61,8 +61,9 @@ module DiscourseAi
                 GlobalPath.full_cdn_url(upload.url)
               end
             end,
+            max_calls: 500,
           )
-          mini_racer_context.attach(
+          host_functions.attach(
             "_upload_create",
             ->(filename, base_64_content) do
               begin
@@ -92,7 +93,7 @@ module DiscourseAi
                   end
                 end
               rescue => e
-                { "error" => e.message }
+                { "error" => script_error_message(e) }
               end
             end,
           )

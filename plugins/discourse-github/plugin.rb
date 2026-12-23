@@ -17,7 +17,6 @@ register_asset "stylesheets/common/github-pr-status.scss"
 
 after_initialize do
   require_relative "app/controllers/discourse_github/webhooks_controller"
-  require_relative "app/jobs/regular/rebake_github_pr_posts"
 
   Discourse::Application.routes.append do
     post "/discourse-github/webhooks/github" => "discourse_github/webhooks#github"
@@ -30,12 +29,20 @@ after_initialize do
     ../app/lib/github_badges.rb
     ../app/lib/github_permalinks.rb
     ../app/lib/commits_populator.rb
-    ../app/jobs/regular/create_github_linkback.rb
     ../app/jobs/scheduled/grant_github_badges.rb
-    ../app/jobs/regular/replace_github_non_permalinks.rb
-    ../app/services/problem_check/github_linkback_access_token_invalid.rb
-    ../app/services/problem_check/github_badges_repo.rb
   ].each { |path| require File.expand_path(path, __FILE__) }
+
+  reloadable_patch do
+    %w[
+      app/jobs/regular/rebake_github_pr_posts
+      app/jobs/regular/create_github_linkback
+      app/jobs/regular/replace_github_non_permalinks
+      app/services/problem_check/github_linkback_access_token_invalid
+      app/services/problem_check/github_badges_repo
+    ].each do |file|
+      load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+  end
 
   register_problem_check ProblemCheck::GithubLinkbackAccessTokenInvalid
   register_problem_check ProblemCheck::GithubBadgesRepo

@@ -3,6 +3,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { applyValueTransformer } from "discourse/lib/transformer";
+import { i18n } from "discourse-i18n";
 import PostMetadataUserNotes from "../components/post-metadata-user-notes.gjs";
 import { showUserNotes, updatePostUserNotesCount } from "../lib/user-notes.js";
 
@@ -23,6 +24,44 @@ export default {
       customizePost(api, container);
       customizePostMenu(api, container);
       handleReviewableNoteCreation(api);
+
+      const store = container.lookup("service:store");
+
+      api.registerValueTransformer(
+        "command-center-entity-actions",
+        ({ value, context }) => {
+          const { type, entity } = context;
+          if (type === "user" && entity?.id != null) {
+            return [
+              ...value,
+              {
+                id: `user-notes:show:${entity.id}`,
+                label: i18n("user_notes.command_center.view_notes"),
+                icon: "pen-to-square",
+                keywords: [
+                  "notes",
+                  "user notes",
+                  "staff",
+                  entity.username,
+                ].filter(Boolean),
+                perform: () => showUserNotes(store, entity.id),
+              },
+            ];
+          }
+
+          return value;
+        }
+      );
+
+      api.registerCommandCenterAction({
+        id: "user-notes:profile-notes",
+        label: i18n("user_notes.command_center.view_notes"),
+        icon: "pen-to-square",
+        group: "contextual",
+        keywords: ["notes", "user notes", "staff", "profile"],
+        condition: (ctx) => ctx.user?.id != null,
+        perform: (ctx) => showUserNotes(store, ctx.user.id),
+      });
     });
   },
 };

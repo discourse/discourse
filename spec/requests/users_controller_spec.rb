@@ -537,6 +537,32 @@ RSpec.describe UsersController do
         expect(UserAuthToken.where(id: user_auth_token.id).count).to eq(0)
       end
 
+      it "removes unverified login methods when the replacement password is invalid" do
+        user1.update!(active: false)
+        association = Fabricate(:user_associated_account, user: user1, provider_name: "github")
+        old_password = "myawesomepassword"
+        expect(user1.confirm_password?(old_password)).to eq(true)
+
+        put "/u/password-reset/#{email_token.token}.json", params: { password: "" }
+
+        expect(response.parsed_body["success"]).to eq(false)
+        expect(user1.reload).to be_active
+        expect(user1.confirm_password?(old_password)).to eq(false)
+        expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+      end
+
+      it "removes an unverified OAuth login after a successful password reset" do
+        user1.update!(active: false)
+        association = Fabricate(:user_associated_account, user: user1, provider_name: "github")
+        new_password = "another-strong-password"
+
+        put "/u/password-reset/#{email_token.token}.json", params: { password: new_password }
+
+        expect(response.parsed_body["success"]).to eq(true)
+        expect(user1.reload.confirm_password?(new_password)).to eq(true)
+        expect(UserAssociatedAccount.where(id: association.id)).not_to exist
+      end
+
       it "leaves existing sessions intact when the new password fails validation" do
         put "/u/password-reset/#{email_token.token}.json", params: { password: "abc" }
 
@@ -1362,12 +1388,42 @@ RSpec.describe UsersController do
       post "/u.json", params: post_user_params.merge(extra_params)
     end
 
+    it "does not log in the registrant when the email owner activates the account before signup finishes" do
+      activated = false
+      allow_any_instance_of(User).to receive(:save).and_wrap_original do |save, *args|
+        saved = save.call(*args)
+        if saved && !activated && (created_user = User.find_by_email(post_user_params[:email]))
+          activated = true
+          token =
+            Fabricate(:email_token, user: created_user, scope: EmailToken.scopes[:email_login])
+          EmailToken.confirm(
+            token.token,
+            scope: EmailToken.scopes[:email_login],
+            invalidate_unverified_password: true,
+          )
+        end
+        saved
+      end
+
+      post_user
+
+      expect(response.parsed_body["success"]).to eq(false)
+      expect(session[:current_user_id]).to be_nil
+      expect(User.find_by_email(post_user_params[:email])).to be_active
+    end
+
     it "rejects signup from a logged-in browser session" do
       sign_in(user1)
 
       expect { post_user }.not_to change { User.count }
 
       expect(response.status).to eq(403)
+    end
+
+    it "returns 400 when username is not a string" do
+      expect { post_user(username: ["a" * 500]) }.not_to change { User.count }
+
+      expect(response.status).to eq(400)
     end
 
     it "rejects signup from an admin browser session" do
@@ -2909,6 +2965,36 @@ RSpec.describe UsersController do
 
       fab!(:staged) { Fabricate(:staged, email: "staged@account.com", active: true) }
 
+      it "does not set a password after email verification claims the staged account" do
+        staged.update!(active: false)
+        login_code = EmailLoginCode.generate!(email: staged.email)
+        redeemed = false
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          if !redeemed
+            redeemed = true
+            result =
+              EmailLoginCode::Redeem.call(
+                params: {
+                  email: staged.email,
+                  code: login_code.code,
+                  username: "verified_owner",
+                },
+                ip_address: "127.0.0.1",
+              )
+            expect(result).to run_successfully
+          end
+          lock.call(*args)
+        end
+
+        post "/u.json",
+             params:
+               honeypot_magic(email: staged.email, username: "attacker", password: "P4ssw0rd$$")
+
+        expect(response.parsed_body["success"]).to eq(false)
+        expect(staged.reload).to be_active
+        expect(staged.confirm_password?("P4ssw0rd$$")).to eq(false)
+      end
+
       shared_examples "an excluded staged account" do |setting, domains|
         it "preserves the staged account when excluded by #{setting}" do
           SiteSetting.public_send("#{setting}=", domains)
@@ -3046,6 +3132,13 @@ RSpec.describe UsersController do
       it "raises an error without a new_username param" do
         put "/u/#{user.username}/preferences/username.json", params: { username: user.username }
         expect(response).to be_bad_request
+        expect(user.reload.username).to eq(old_username)
+      end
+
+      it "returns 400 when new_username is not a string" do
+        put "/u/#{user.username}/preferences/username.json", params: { new_username: ["a" * 500] }
+
+        expect(response.status).to eq(400)
         expect(user.reload.username).to eq(old_username)
       end
 
@@ -3246,6 +3339,24 @@ RSpec.describe UsersController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["available"]).to eq(true)
+    end
+
+    it "returns a length error when username exceeds MAX_RAW_CHARS" do
+      SiteSetting.unicode_usernames = true
+      oversized = "a#{"\u0301" * UsernameValidator::MAX_RAW_CHARS}"
+
+      get "/u/check_username.json", params: { username: oversized }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t(:"user.username.long", count: User.username_length.end)],
+      )
+    end
+
+    it "returns 400 when username is not a string" do
+      get "/u/check_username.json", params: { username: ["alice"] }
+
+      expect(response.status).to eq(400)
     end
 
     it "ignores an ordinary user's target-user parameter" do
@@ -3557,7 +3668,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                email: login_code.email,
-               code: login_code.code,
+               login_code: login_code.code,
              }
         signup_token = response.parsed_body["signup_token"]
 
@@ -3576,7 +3687,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                email: login_code.email,
-               code: login_code.code,
+               login_code: login_code.code,
              }
         expect(response.parsed_body["username_required"]).to eq(true)
 
@@ -3596,7 +3707,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code: login_code.code,
+               login_code: login_code.code,
              }
         expect(response.parsed_body["username_required"]).to eq(true)
 
@@ -3615,7 +3726,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                email: login_code.email,
-               code: wrong_code,
+               login_code: wrong_code,
              }
         expect(response.parsed_body["username_required"]).to be_nil
 
@@ -4244,6 +4355,16 @@ RSpec.describe UsersController do
       end
     end
 
+    it "returns 400 when a preference list exceeds the allowed size" do
+      sign_in(user)
+      usernames = Array.new(UserUpdater::MAX_LIST_SIZE + 1) { |index| "muted#{index}" }.join(",")
+
+      put "/u/#{user.username}.json", params: { muted_usernames: usernames }, as: :json
+
+      expect(response.status).to eq(400)
+      expect(MutedUser.where(user_id: user.id)).to be_empty
+    end
+
     it "does not allow name to be updated if auth auth_overrides_name is enabled" do
       SiteSetting.auth_overrides_name = true
 
@@ -4253,6 +4374,17 @@ RSpec.describe UsersController do
 
       expect(response.status).to eq(200)
       expect(user1.reload.name).to_not eq("test.test")
+    end
+
+    it "saves the featured topic with the profile" do
+      SiteSetting.allow_featured_topic_on_user_profiles = true
+      topic = Fabricate(:topic)
+      sign_in(user1)
+
+      put "/u/#{user1.username}.json", params: { featured_topic_id: topic.id }
+
+      expect(response.status).to eq(200)
+      expect(user1.reload.user_profile.featured_topic_id).to eq(topic.id)
     end
 
     context "when username contains a period" do
@@ -5175,6 +5307,21 @@ RSpec.describe UsersController do
           user.reload
           expect(user.user_status).to be_nil
         end
+      end
+    end
+
+    context "when a plugin registers an editable user option" do
+      before { sign_in(user) }
+
+      after { DiscoursePluginRegistry.reset_register!(:editable_user_options) }
+
+      it "saves the option" do
+        Plugin::Instance.new.register_editable_user_option(:theme_key_seq)
+
+        put "/u/#{user.username}.json", params: { theme_key_seq: 7 }
+
+        expect(response.status).to eq(200)
+        expect(user.user_option.reload.theme_key_seq).to eq(7)
       end
     end
 
@@ -7075,6 +7222,25 @@ RSpec.describe UsersController do
         expect(response.status).to eq(403)
       end
 
+      it "rejects an email change when email login activates the user before the lock is acquired" do
+        user = post_user
+        email = user.email
+        activation_pending = true
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          if activation_pending
+            activation_pending = false
+            user.activate(invalidate_unverified_password: true)
+          end
+          lock.call(*args)
+        end
+
+        put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq(email)
+        expect(user.email_tokens.where(email: "attacker@example.com")).not_to exist
+      end
+
       it "raises an error for an account that has been active before" do
         user = post_user
         user.update!(last_seen_at: 1.year.ago)
@@ -7160,6 +7326,27 @@ RSpec.describe UsersController do
             }
 
         expect(response.status).to eq(403)
+      end
+
+      it "rejects a password that changes before the lock is acquired" do
+        user = inactive_user
+        email = user.email
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          user.password = "replacementpassword"
+          user.save!
+          lock.call(*args)
+        end
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: user.username,
+              password: "qwerqwer123",
+              email: "attacker@example.com",
+            }
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq(email)
+        expect(user.email_tokens.where(email: "attacker@example.com")).not_to exist
       end
 
       it "raises an error with an invalid password" do
@@ -9019,6 +9206,25 @@ RSpec.describe UsersController do
   describe "#email_login" do
     before { SiteSetting.enable_local_logins_via_email = true }
 
+    it "issues the login token for the current address when activation email changes before the lock" do
+      user1.update!(active: false)
+      changed_email = false
+      allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+        if !changed_email
+          changed_email = true
+          user1.primary_email.update!(email: "new-address@example.com")
+        end
+        lock.call(*args)
+      end
+
+      post "/u/email-login.json", params: { login: user1.username }
+
+      expect(response.status).to eq(200)
+      expect(user1.email_tokens.where(scope: EmailToken.scopes[:email_login]).last.email).to eq(
+        "new-address@example.com",
+      )
+    end
+
     it "applies the same per-login limits to known and unknown emails across IP addresses" do
       RateLimiter.enable
       SiteSetting.hide_email_address_taken = true
@@ -10478,14 +10684,14 @@ RSpec.describe UsersController do
           expect(enqueued["args"].first["to_address"]).to eq(user1.email)
           code = enqueued["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.status).to eq(200)
           expect(response.parsed_body["success"]).to eq("OK")
 
           get "/u/trusted-session.json"
           expect(response.parsed_body["success"]).to eq("OK")
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
@@ -10515,7 +10721,7 @@ RSpec.describe UsersController do
 
             post "/u/confirm-session.json",
                  params: {
-                   email_code: code,
+                   login_code: code,
                    origin: "/u/#{user1.username}/preferences/security",
                  },
                  xhr: true
@@ -10527,7 +10733,7 @@ RSpec.describe UsersController do
             expect(response.parsed_body["failed"]).to eq("FAILED")
 
             # Email code was consumed and cannot be reused.
-            post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+            post "/u/confirm-session.json", params: { login_code: code }, xhr: true
             expect(response.status).to eq(200)
             expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
@@ -10546,7 +10752,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code, origin: }, xhr: true
           expect(response.status).to eq(403)
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
@@ -10590,7 +10796,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code, origin: }, xhr: true
           expect(response.status).to eq(403)
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
@@ -10626,7 +10832,7 @@ RSpec.describe UsersController do
 
           totp = Fabricate(:user_second_factor_totp, user: user1)
 
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           expect(response.status).to eq(403)
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
@@ -10659,7 +10865,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/u/confirm-session/second-factor.json",
@@ -10733,7 +10939,7 @@ RSpec.describe UsersController do
           # Cross-session: nonce started in this browser cannot be completed from another browser token.
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           email_nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           freeze_time 1.minute.from_now
@@ -10762,7 +10968,7 @@ RSpec.describe UsersController do
 
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/session/2fa.json",
@@ -10794,7 +11000,7 @@ RSpec.describe UsersController do
 
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/session/2fa.json",
@@ -10821,7 +11027,7 @@ RSpec.describe UsersController do
           freeze_time 1.minute.from_now
           post "/u/confirm-session/email-code.json"
           code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code2 }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code2 }, xhr: true
           nonce2 = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/session/2fa.json",
@@ -10855,7 +11061,7 @@ RSpec.describe UsersController do
 
             post "/u/confirm-session.json",
                  params: {
-                   email_code: code,
+                   login_code: code,
                    origin: unsafe_origin,
                  },
                  xhr: true
@@ -10886,7 +11092,7 @@ RSpec.describe UsersController do
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
           post "/u/confirm-session.json",
                params: {
-                 email_code: code,
+                 login_code: code,
                  origin: "/forum/u/#{user1.username}/preferences/security",
                },
                env: {
@@ -10922,7 +11128,7 @@ RSpec.describe UsersController do
           code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
           post "/u/confirm-session.json",
                params: {
-                 email_code: code2,
+                 login_code: code2,
                  origin: "/u/#{user1.username}/preferences/security",
                },
                env: {
@@ -10956,15 +11162,15 @@ RSpec.describe UsersController do
           wrong_code = code == "000000" ? "000001" : "000000"
 
           EmailLoginCode::MAX_ATTEMPTS.times do
-            post "/u/confirm-session.json", params: { email_code: wrong_code }
+            post "/u/confirm-session.json", params: { login_code: wrong_code }
             expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
           end
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
           login_code = EmailLoginCode.generate!(email: user1.email, purpose: :login)
-          post "/u/confirm-session.json", params: { email_code: login_code.code }
+          post "/u/confirm-session.json", params: { login_code: login_code.code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
@@ -10975,7 +11181,7 @@ RSpec.describe UsersController do
           reset!
           sign_in(user1)
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
@@ -10985,7 +11191,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           expect(response.status).to eq(404)
 
-          post "/u/confirm-session.json", params: { email_code: "123456" }
+          post "/u/confirm-session.json", params: { login_code: "123456" }
           expect(response.status).to eq(404)
         end
 

@@ -54,6 +54,7 @@ Before writing a component, check whether the kit already covers the need:
 2. Prefer composing existing primitives over adding a variant. A `d-button` with `@icon` and a `class` attribute is better than a new button component; a `d-empty-state` with a custom `@ctaLabel` is better than a bespoke empty message.
 3. If the need is a **form**, use [FormKit](22-form-kit.md) rather than assembling inputs by hand; FormKit's controls are themselves built on ui-kit primitives.
 4. If the need is **anchored or hover-triggered UI** (tooltips, menus, popovers), use float-kit rather than positioning things yourself. It ships both components (`DTooltip`, `DMenu`, `DPopover`, `DToast`, and their headless variants, imported from `discourse/float-kit/components/...`) and the `tooltip`, `menu`, and `toasts` services for showing the same things programmatically. See [Menus](https://meta.discourse.org/styleguide/molecules/menus), [Tooltips](https://meta.discourse.org/styleguide/molecules/tooltips), and [Toasts](https://meta.discourse.org/styleguide/molecules/toasts).
+5. If the need is a **dropdown**, choose by what it does, following the WAI-ARIA [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) and [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) patterns. When the control holds a current value that the list chooses among, and the trigger shows it (a setting, a filter, a notification level, a breadcrumb), use `DSelect`: the static variant for a short fixed list, the typeahead when filtering helps, `@multiple` for a set of toggles, and action options for the occasional command inside a value list. When the items run one-off commands and the trigger label stays the same (delete, log out, bulk actions), use `DMenu`. Import `DSelect` from `discourse/ui-kit/select/d-select`; `discourse/ui-kit/d-select` is the older path of `DNativeSelect`.
 
 Reach for a new component in `frontend/discourse/app/components/` when the thing you are building knows about Discourse domain concepts (a topic, a post, a category, a user's notification level). Add to `ui-kit/` only when the primitive is domain-free and useful to more than one consumer; see [Adding a primitive](#adding-a-primitive) below.
 
@@ -78,8 +79,10 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 
 | Primitive                                                                                                                                                                      | Use it for                                                                                                                                            | Styleguide                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `DNativeSelect`                                                                                                                                                                | A native `<select>` with Discourse styling.                                                                                                           | [Dropdowns](https://meta.discourse.org/styleguide/atoms/dropdowns)               |
-| `DMultiSelect`                                                                                                                                                                 | Choose several values with search.                                                                                                                    | [Multi select](https://meta.discourse.org/styleguide/molecules/multi-select)     |
+| `DNativeSelect`                                                                                                                                                                | A native `<select>` with Discourse styling. Being replaced by `DSelect`, and deprecated while `enable_new_select_controls` is on.                     | [Dropdowns](https://meta.discourse.org/styleguide/atoms/dropdowns)               |
+| `DSelect` (`discourse/ui-kit/select/d-select`)                                                                                                                                 | Choose one or more values from a popup. See [Selects](34-select.md).                                                                                  | [Select](https://meta.discourse.org/styleguide/molecules/select)                 |
+| `DSelectList` (`discourse/ui-kit/select/d-select-list`)                                                                                                                        | Always-open searchable select. See [Selects](34-select.md#dselectlist).                                                                               | [Select](https://meta.discourse.org/styleguide/molecules/select)                 |
+| `DMultiSelect`                                                                                                                                                                 | Deprecated: use `DSelect` with `@multiple`. Choose several values with search.                                                                        | [Multi select](https://meta.discourse.org/styleguide/molecules/multi-select)     |
 | `DTextField`, `DTextarea`, `DExpandingTextArea`, `DPasswordField`, `DRadioButton`                                                                                              | Single controls.                                                                                                                                      | [Forms](https://meta.discourse.org/styleguide/atoms/forms)                       |
 | `DDateInput`, `DDatePicker`, `DTimeInput`, `DDateTimeInput`, `DDateTimeInputRange`, `DFutureDateInput`, `DRelativeTimePicker`, `DTimeShortcutPicker`, `DCalendarDateTimeInput` | Dates, times, and ranges.                                                                                                                             | [Date/time inputs](https://meta.discourse.org/styleguide/atoms/date-time-inputs) |
 | `DColorInput`                                                                                                                                                                  | A color typed as hex, or picked with the browser's color picker. Hex comes out in lowercase without `#`; storage and validation stay with the caller. |                                                                                  |
@@ -184,9 +187,20 @@ When you add one:
 - **Forward `...attributes`** to the element consumers will want to target, and declare that element in the `Element` type so the type checker allows attributes and modifiers on it.
 - **Use BEM class names rooted at the component name** (older primitives predate this rule; new ones must follow it), `d-<name>`, `d-<name>__part`, and a standalone `.--modifier`, and put the stylesheet at `app/assets/stylesheets/common/ui-kit/d-<name>.scss`, registered in `_index.scss`. Use colour and spacing tokens only; no hard-coded colours. See [CSS guidelines](26-css-guidelines-bem.md).
 - **Prefer named blocks over boolean arguments** when the consumer supplies content, and yield a small API object when the consumer needs to call back into the component.
-- **Take strings already translated.** A primitive receives display text as a plain `string` argument (`@label`, `@title`) that the consumer has already passed through `i18n()`; it never resolves translation keys itself. The kit does not know which locale file a consumer's key lives in, and a key-taking argument forces a parallel `@translatedX` argument for every string. `d-resize-separator.gts` documents its `label` this way. `DButton`'s `@label`-as-key plus `@translatedLabel` pair predates this rule; do not copy it.
+- **Take strings already translated.** A primitive receives display text as a plain `string` argument (`@label`, `@title`) that the consumer has already passed through `i18n()`; it never resolves translation keys itself. The kit does not know which locale file a consumer's key lives in, and a key-taking argument forces a parallel `@translatedX` argument for every string. `d-resize-separator.gts` documents its `label` this way. `DButton`'s `@label`-as-key plus `@translatedLabel` pair predates this rule; do not copy it. `DSelect`'s `@texts` is the one exception: a text the select fills with its own values, such as a result count, may be given as `{ translationKey }`, so plurals and word order stay right. See [Selects](34-select.md#texts).
 - **Gate development-only warnings and assertions on `DEBUG`** from `@glimmer/env`. It is a build-time constant, so the gated code and its messages are stripped from production bundles; `d-resize-handles.gts` and `modifiers/d-roving-focus/diagnostics.ts` do this.
 - **Do not mention plugins or specific libraries** in its docs or comments; describe the mechanism instead.
+
+## Naming collection arguments
+
+A component that takes an array names it by what it does with it.
+
+- `@items` is a collection the component renders or arranges, where nothing is chosen: `DVirtualList` windows its items, `DReorderableList` lets people reorder them.
+- `@options` is a collection the user chooses from, where the component holds a value among them: `DSelect`'s `@options`, or `DFilterControls`' `@sortOptions`.
+
+The split follows HTML and ARIA, where a `<select>`'s choices are its options and a listbox's choices have `role="option"`. One component can use both without the words meaning the same thing: `DSelect` takes `@options` and hands its rendered rows to `DVirtualList` as that component's `@items`.
+
+Select-kit components take `@options={{hash …}}` as settings, not as a collection. New primitives take settings as named arguments, and `DSelect` asserts in development when `@options` is a hash.
 
 ## Splitting a large primitive
 
@@ -249,6 +263,8 @@ A section should be designed, with multiple examples that each isolate one capab
 
 ## DMultiSelect footer actions
 
+For new code, use `DSelect` with `@multiple` and its `:footer` block, which receives the select's state (see [Selects](34-select.md#custom-option-content)).
+
 `DMultiSelect` accepts an optional `footer` block below the search results, including when
 there are no matching results. The block receives the menu API; await `menu.close()` before
 opening another dialog so focus moves to the new dialog. Without a footer block, no footer
@@ -279,3 +295,6 @@ match the trigger width; this is opt-in and independent of the footer.
 - [Drag, resize, and gesture primitives](30-drag-and-gesture-primitives.md) for the modifiers that handle input.
 - [Types](27-types.md) for the Glint and TypeScript conventions the kit follows.
 - [Private modules](32-private-modules.md) for where `-internals` code goes.
+
+Select recipes under `ui-kit/select/recipes/` are a domain-specific exception: they compose
+the domain-free select engine with tag, category, or other domain behavior.

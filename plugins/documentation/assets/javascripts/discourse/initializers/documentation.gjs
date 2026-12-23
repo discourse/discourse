@@ -5,6 +5,7 @@ import { i18n } from "discourse-i18n";
 import ComposerSidebarPlacement from "../components/composer-sidebar-placement.gjs";
 import DocCategoryIndexSettings from "../components/doc-category-index-settings.gjs";
 import DocCategorySettingsForm from "../components/doc-category-settings-form.gjs";
+import DocIndexButton from "../components/doc-index-button.gjs";
 import DocSimpleModeToggle from "../components/doc-simple-mode-toggle.gjs";
 import DocUpdatedHeaderCell from "../components/doc-updated-header-cell.gjs";
 import { preparePlacement } from "../lib/composer-placement.js";
@@ -15,7 +16,6 @@ import {
   getState,
   inDocSimpleMode,
 } from "../lib/simple-mode.js";
-import { SIDEBAR_DOCS_PANEL } from "../services/doc-category-sidebar.js";
 
 export default {
   name: "documentation",
@@ -30,12 +30,14 @@ export default {
       );
       api.addSidebarPanel(DocCategorySidebarPanel);
       api.registerValueTransformer("sidebar-panel", ({ value }) =>
-        docSidebar.editorPreview?.sections ? SIDEBAR_DOCS_PANEL : value
+        docSidebar.panelFor(value)
       );
 
       if (!siteSettings.documentation_enabled) {
         return;
       }
+
+      api.renderInOutlet("before-mobile-navigation-bar", DocIndexButton);
 
       const currentUser = api.getCurrentUser();
       if (currentUser?.admin) {

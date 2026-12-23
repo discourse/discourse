@@ -16,9 +16,17 @@ export default class MoveSelectionModal extends Component {
     return this.args.model.destinations[this.destinationIndex];
   }
 
-  get positions() {
-    return this.destination.targets.map((target) =>
-      target
+  get destinationOptions() {
+    return this.args.model.destinations.map((destination, index) => ({
+      value: String(index),
+      label: destination.label,
+    }));
+  }
+
+  get positionOptions() {
+    return this.destination.targets.map((target, index) => ({
+      value: String(index),
+      label: target
         ? i18n("documentation.move_selection.before", {
             item:
               target.title ||
@@ -27,22 +35,8 @@ export default class MoveSelectionModal extends Component {
                 "documentation.category_settings.sidebar_structure_editor.first_section_no_title"
               ),
           })
-        : i18n("documentation.move_selection.end")
-    );
-  }
-
-  get groups() {
-    const groups = [];
-    for (const [index, destination] of this.args.model.destinations.entries()) {
-      const label = destination.parentLabel;
-      if (!groups.length || groups.at(-1).label !== label) {
-        groups.push({ label, options: [] });
-      }
-      groups
-        .at(-1)
-        .options.push({ value: String(index), label: destination.label });
-    }
-    return groups;
+        : i18n("documentation.move_selection.end"),
+    }));
   }
 
   @action
@@ -86,25 +80,12 @@ export default class MoveSelectionModal extends Component {
               @type="select"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.groups as |group|}}
-                  {{#if group.label}}
-                    <optgroup label={{group.label}}>
-                      {{#each group.options as |option|}}
-                        <select.Option
-                          @value={{option.value}}
-                        >{{option.label}}</select.Option>
-                      {{/each}}
-                    </optgroup>
-                  {{else}}
-                    {{#each group.options as |option|}}
-                      <select.Option
-                        @value={{option.value}}
-                      >{{option.label}}</select.Option>
-                    {{/each}}
-                  {{/if}}
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @includeNone={{false}}
+                @labelField="label"
+                @options={{this.destinationOptions}}
+                @valueField="value"
+              />
             </form.Field>
             <form.Field
               @format="full"
@@ -114,11 +95,12 @@ export default class MoveSelectionModal extends Component {
               @type="select"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.positions as |position index|}}
-                  <select.Option @value={{index}}>{{position}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @includeNone={{false}}
+                @labelField="label"
+                @options={{this.positionOptions}}
+                @valueField="value"
+              />
             </form.Field>
           </Form>
         {{else}}

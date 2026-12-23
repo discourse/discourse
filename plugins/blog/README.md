@@ -407,11 +407,13 @@ so they match the published page apart from its custom JavaScript.
    changed and can show an inline diff against the live revision. While the
    working copy matches the live article there is nothing to publish, so the
    panel offers only **Options → Unpublish**.
-7. The panel menu holds the rarer paths: **Schedule…** freezes the draft as it is
-   now and releases it at a local date/time; later edits do not change that
-   scheduled release unless it is cancelled and rescheduled.
-   **Submit for approval** is also available to publishers who want a second
-   sign-off.
+7. The menu beside the primary action holds the rarer paths: **Schedule…**
+   freezes the draft as it is now and releases it at a local date/time; later
+   edits do not change that scheduled release. While a release is scheduled the
+   menu offers **Reschedule…**, which freezes the draft again for the new time,
+   and **Cancel schedule**. **Ask for approval** lets a publisher request a
+   second sign-off. The menu beside **Preview** creates and manages the draft's
+   preview links.
 8. **Unpublish** withdraws the blog page and cancels scheduling but leaves the
    public discussion accessible. The legacy return-to-drafts endpoint now has the
    same withdrawal semantics and prepares a private working copy; it never moves
@@ -611,7 +613,8 @@ snapshot. Save changes before exporting.
 
 Exports use the same version-2 source layout as Git imports:
 
-- `blog-theme.json`: `version`, `name`, `accent_color`, `paper_color`, `ink_color`
+- `blog-theme.json`: `version`, `name`, `accent_color`, `paper_color`, `ink_color`,
+  and an optional `description` (up to 200 characters) shown on the theme's card
 - `blog.css` and `blog.js`
 - `templates/{layout,index,article,page,about,not_found}.liquid`
 - `assets/`: the theme's own fonts and images (see below)

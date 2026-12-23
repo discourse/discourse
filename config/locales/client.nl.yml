@@ -3141,8 +3141,6 @@ nl:
       yourself_confirm:
         title: "Ben je vergeten ontvangers toe te voegen?"
         body: "Het bericht wordt nu alleen naar jezelf gestuurd!"
-      slow_mode:
-        error: "Dit topic bevindt zich in de langzame modus. Je hebt recent al geplaatst; je kunt opnieuw plaatsen over %{timeLeft}."
       user_not_seen_in_a_while:
         single: "De persoon die je een bericht stuurt, <b>%{usernames}</b>, is hier al heel lang niet meer gezien – %{time_ago}. Het kan zijn dat de persoon je bericht niet ontvangt. Misschien wil je alternatieve manieren zoeken om contact op te nemen met %{usernames}."
         multiple: "De mensen die je een bericht stuurt, <b>%{usernames}</b>, zijn hier al heel lang niet meer gezien – %{time_ago}. Het kan zijn dat ze je bericht niet ontvangen. Misschien wil je alternatieve methoden zoeken om contact met hen op te nemen."
@@ -3870,29 +3868,43 @@ nl:
       deleted: "Het topic is verwijderd"
       slow_mode_update:
         title: "Langzame modus"
-        select: "Gebruikers mogen slechts een bericht in dit topic plaatsen per:"
-        description: "Om een doordachte discussie in snel bewegende of controversiële discussies te stimuleren, moeten gebruikers wachten voordat ze opnieuw een bericht in dit topic kunnen plaatsen."
+        limit_groups_placeholder: "Selecteer groepen…"
         enable: "Inschakelen"
         update: "Bijwerken"
-        enabled_until: "Ingeschakeld tot:"
-        remove: "Uitschakelen"
-        hours: "Uren:"
-        minutes: "Minuten:"
-        seconds: "Seconden:"
+        hours: "uur"
+        minutes: "minuten"
         durations:
           10_minutes: "10 minuten"
           15_minutes: "15 minuten"
           30_minutes: "30 minuten"
-          45_minutes: "45 minuten"
           1_hour: "1 uur"
           2_hours: "2 uur"
           4_hours: "4 uur"
           8_hours: "8 uur"
           12_hours: "12 uur"
           24_hours: "24 uur"
-          custom: "Aangepaste duur"
+          custom: "Aangepast…"
+        ends_options:
+          later_today: "Later vandaag"
+          tomorrow: "Morgen"
+          next_week: "Volgende week"
+          next_month: "Volgende maand"
       slow_mode_notice:
-        duration: "Wacht %{duration} tussen jouw berichten in dit topic"
+        edit: "Bewerken"
+        ends_on: "Eindigt %{date}"
+        units:
+          minute:
+            one: "minuut"
+            other: "%{count} minuten"
+          hour:
+            one: "uur"
+            other: "%{count} uur"
+          hours_label:
+            one: "%{count} uur"
+            other: "%{count} uur"
+          minutes_label:
+            one: "%{count} minuut"
+            other: "%{count} minuten"
       topic_status_update:
         title: "Topictimer"
         save: "Timer instellen"
@@ -7749,7 +7761,7 @@ nl:
           details: "Details"
           previous_value: "Vorige"
           new_value: "Nieuw"
-          show: "Weergeven"
+          show: "Details weergeven"
           modal_title: "Details"
           no_previous: "Er is geen vorige waarde"
           deleted: "Geen nieuwe waarde. De record was verwijderd."
@@ -7758,6 +7770,7 @@ nl:
           api_key_allowed_ips_none: "Geen"
           actions:
             permanently_delete_post_revisions: "berichtrevisies permanent verwijderen"
+            create_user: "Gebruiker maken"
             delete_user: "gebruiker verwijderen"
             change_trust_level: "vertrouwensniveau wijzigen"
             change_username: "gebruikersnaam wijzigen"
@@ -8540,6 +8553,7 @@ nl:
       site_settings:
         title: "Site-instellingen"
         description: "Configureer de instellingen voor je Discourse-site om het uiterlijk, de functionaliteit en de gebruikerservaring aan te passen."
+        no_category: "Geen categorie"
         depends_on_notice:
           one: "Deze instelling wordt alleen toegepast wanneer %{dependencyLinks} is ingeschakeld."
           other: "Deze instelling wordt alleen toegepast wanneer %{dependencyLinks} zijn ingeschakeld."

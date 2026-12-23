@@ -179,6 +179,8 @@ en:
               other: "Added %{count} topics to “%{section}”."
             dismiss: "Dismiss"
       sidebar:
+        index: "Index"
+        index_label: "Documentation index"
         empty: "No sidebar links yet"
         filter:
           no_results:

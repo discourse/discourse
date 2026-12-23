@@ -39,16 +39,14 @@ nb_NO:
               label: "Svar"
     discourse_ai:
       review_assessment:
+        show_details: "Detaljer"
+        action: "Handling"
         outcome_spam: "Spam"
         outcome_inappropriate: "Upassende"
       review_bulk:
         refresh: "Last inn siden på nytt"
-        columns:
-          user: "Bruker"
-          reason: "Begrunnelse"
-          created: "Opprettet"
-          status: "Status"
       review_scan:
+        all: "Alle"
         pagination:
           previous: "Forrige"
           next: "Neste"
@@ -298,7 +296,6 @@ nb_NO:
           relevance: "Relevanse"
         primary_badge: "Primær"
         activity:
-          views: "Visninger"
           posts: "Innlegg"
           topics: "Emner"
           top_topics: "Mest populære emner"

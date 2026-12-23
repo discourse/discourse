@@ -2740,14 +2740,38 @@ hy:
       slow_mode_update:
         enable: "Միացնել"
         update: "Թարմացնել"
-        remove: "Անջատել"
+        hours: "ժամ"
+        minutes: "րոպե"
         durations:
+          10_minutes: "10 րոպեով"
+          15_minutes: "15 րոպեով"
+          30_minutes: "30 րոպեով"
           1_hour: "1 ժամ"
           2_hours: "Վերջին 2 ժամվա"
           4_hours: "Վերջին 4 ժամվա"
           8_hours: "Վերջին 8 ժամվա"
           12_hours: "Վերջին 12 ժամվա"
           24_hours: "Վերջին 24 ժամվա"
+        ends_options:
+          later_today: "Այսօր, մի փոքր ուշ"
+          tomorrow: "Վաղը"
+          next_week: "Հաջորդ շաբաթ"
+          next_month: "Հաջորդ ամիս"
+      slow_mode_notice:
+        edit: "Խմբագրել"
+        units:
+          minute:
+            one: "րոպե"
+            other: "%{count} րոպե"
+          hour:
+            one: "ժամ"
+            other: "%{count} ժամ"
+          hours_label:
+            one: "%{count} ժամ"
+            other: "%{count} ժամ"
+          minutes_label:
+            one: "%{count} րոպե"
+            other: "%{count} րոպե"
       topic_status_update:
         title: "Թեմայի Ժամաչափիչ"
         save: "Ժամաչափիչ Դնել"
@@ -4851,7 +4875,6 @@ hy:
           details: "Մանրամասներ"
           previous_value: "Նախորդը"
           new_value: "Նոր"
-          show: "Ցուցադրել"
           modal_title: "Մանրամասներ"
           no_previous: "Նախորդ արժեք չկա:"
           deleted: "Նոր արժեք չկա: Գրառումը ջնջվել է:"
@@ -5312,6 +5335,7 @@ hy:
         save: "պահպանել"
         cancel: "չեղարկել"
       site_settings:
+        no_category: "Կատեգորիա չկա"
         nav_title: "Կարգավորումներ"
         no_results: "Արդյունքներ չեն գտնվել:"
         sections:

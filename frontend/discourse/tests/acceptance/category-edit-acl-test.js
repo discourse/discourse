@@ -7,6 +7,7 @@ import pretender, {
 } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const ACCESS_CONTROL = {
   acl_inheritance: ["Category"],
@@ -159,9 +160,8 @@ acceptance("Category Edit - Moderation ACL", function (needs) {
     await visit("/c/bug/edit/security");
 
     for (const id of [1, 3]) {
-      await click(`${rowSelector(id)} .d-access-control__permission`);
-      await click(
-        `${rowSelector(id)} .d-access-control__permission-option[data-permission-id="remove"]`
+      await dSelect(`${rowSelector(id)} .d-access-control__permission`).select(
+        "remove"
       );
     }
 
@@ -175,14 +175,12 @@ acceptance("Category Edit - Moderation ACL", function (needs) {
   test("offers only category permissions and no owner controls", async function (assert) {
     await visit("/c/bug/edit/security");
 
-    await click(`${rowSelector(3)} .d-access-control__permission`);
+    const menu = dSelect(`${rowSelector(3)} .d-access-control__permission`);
+    await menu.open();
 
-    const options = [
-      ...document.querySelectorAll(".d-access-control__permission-option"),
-    ].map((option) => option.dataset.permissionId);
-
-    assert.deepEqual(options, ["moderate", "manage_private_spaces", "remove"]);
-    assert.dom('[data-permission-id="owner"]').doesNotExist();
+    assert
+      .dSelect(menu)
+      .hasOptions(["moderate", "manage_private_spaces", "remove"]);
     assert.dom(".d-access-control__row--owner").doesNotExist();
   });
 });
@@ -267,7 +265,7 @@ acceptance("Category Edit - Moderation ACL, empty", function (needs) {
     assert
       .dom(`${rowSelector(1)} .d-access-control__permission`)
       .hasText("Space manager", "admins have the Space manager role")
-      .isDisabled("the role is locked");
+      .hasAttribute("aria-disabled", "true", "the role is locked");
     assert
       .dom(propagation(1))
       .isDisabled("the admins grant cannot propagate")

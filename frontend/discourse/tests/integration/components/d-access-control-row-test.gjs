@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DAccessControlRow from "discourse/ui-kit/d-access-control/-internals/row";
 import { i18n } from "discourse-i18n";
 
@@ -37,14 +38,6 @@ const INHERITED_GRANT = {
   display_name: "Support Team",
 };
 
-function permissionOption(permission) {
-  return `.d-access-control__permission-option[data-permission-id="${permission}"]`;
-}
-
-function optionLabel(permission) {
-  return `${permissionOption(permission)} .d-access-control__permission-label`;
-}
-
 async function renderRow(
   rowOverrides = {},
   {
@@ -52,6 +45,7 @@ async function renderRow(
     isNew = false,
     onPermissionChange = () => {},
     onPropagationChange,
+    onRemove = () => {},
   } = {}
 ) {
   const row = { ...GROUP_ROW, ...rowOverrides };
@@ -72,6 +66,7 @@ async function renderRow(
         @isNew={{isNew}}
         @onPermissionChange={{onPermissionChange}}
         @onPropagationChange={{onPropagationChange}}
+        @onRemove={{onRemove}}
         @permissionOptions={{permissionOptions}}
         @row={{row}}
         @targetName={{TARGET_NAME}}
@@ -91,28 +86,29 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       .hasText("Support Team", "shows the group's name");
     assert.dom(".d-icon-user-group").exists("shows the group icon");
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
     assert
-      .dom(optionLabel("view"))
-      .hasText(
+      .dom(menu.optionElement("view"))
+      .includesText(
         i18n("access_control.manage.access_permission_viewer"),
         "labels Viewer"
       );
     assert
-      .dom(optionLabel("edit"))
-      .hasText(
+      .dom(menu.optionElement("edit"))
+      .includesText(
         i18n("access_control.manage.access_permission_editor"),
         "labels Editor"
       );
     assert
-      .dom(optionLabel("remove"))
-      .hasText(
+      .dom(menu.optionElement("remove"))
+      .includesText(
         i18n("access_control.manage.access_permission_remove"),
         "offers to remove the local grant"
       );
 
-    await click(permissionOption("edit"));
+    await menu.select("edit");
 
     assert.verifySteps(["edit"], "reports the selected permission ID");
   });
@@ -154,7 +150,9 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
         "/c/support/edit/security",
         "still points to the source category"
       );
-    assert.dom(PERMISSION_BUTTON).isEnabled("keeps the permission menu");
+    assert
+      .dom(PERMISSION_BUTTON)
+      .doesNotHaveAttribute("aria-disabled", "keeps the permission menu");
     assert
       .dom(".d-access-control__grant-propagation")
       .exists("keeps the propagation checkbox");
@@ -187,19 +185,18 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       "identifies the parent that granted the role"
     );
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
-    assert.dom(permissionOption("edit")).exists("can set a local role");
-    assert
-      .dom(permissionOption("remove"))
-      .doesNotExist("has no local grant to remove");
+    assert.dSelect(menu).hasOption("edit", "can set a local role");
+    assert.dSelect(menu).hasNoOption("remove", "has no local grant to remove");
   });
 
   test("shows a user's local role without an inheritance source and offers to restore the inherited role", async function (assert) {
     await renderRow(
       { ...USER_ROW, inheritedEntry: INHERITED_GRANT },
       {
-        onPermissionChange: (role) => assert.step(role),
+        onRemove: () => assert.step("remove"),
       }
     );
 
@@ -213,16 +210,17 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       .dom(INHERITANCE_SOURCE)
       .doesNotExist("does not describe the local role as inherited");
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
     assert
-      .dom(optionLabel("remove"))
-      .hasText(
+      .dom(menu.optionElement("remove"))
+      .includesText(
         i18n("access_control.manage.use_inherited_setting"),
         "offers to restore the inherited role"
       );
 
-    await click(permissionOption("remove"));
+    await menu.select("remove");
 
     assert.verifySteps(
       ["remove"],
@@ -264,7 +262,7 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
         i18n("access_control.manage.mandatory"),
         "shows the mandatory badge"
       );
-    assert.dom(PERMISSION_BUTTON).isDisabled("locks the permission menu");
+    assert.dSelect(PERMISSION_BUTTON).isDisabled("locks the permission menu");
     assert
       .dom(INHERITANCE_SOURCE)
       .doesNotExist("hides the inherited role for a mandatory grant");
@@ -297,7 +295,7 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
         i18n("access_control.manage.access_permission_owner"),
         "labels the role Owner"
       )
-      .isDisabled("locks the owner menu");
+      .hasAttribute("aria-disabled", "true", "locks the owner menu");
   });
 
   test("offers only Owner and Remove when managing an existing owner", async function (assert) {
@@ -311,67 +309,65 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       { canManageOwners: true }
     );
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
+    assert.dSelect(menu).hasOption("owner", "keeps the current Owner role");
+    assert.dSelect(menu).hasOptionDescription(
+      "owner",
+      i18n("access_control.manage.access_permission_owner_description", {
+        target: TARGET_NAME,
+      }),
+      "describes the owner's control over the target"
+    );
     assert
-      .dom(permissionOption("owner"))
-      .exists("keeps the current Owner role");
-    assert
-      .dom(
-        `${permissionOption("owner")} .d-access-control__permission-description`
-      )
-      .hasText(
-        i18n("access_control.manage.access_permission_owner_description", {
-          target: TARGET_NAME,
-        }),
-        "describes the owner's control over the target"
-      );
-    assert
-      .dom(optionLabel("remove"))
-      .hasText(
+      .dom(menu.optionElement("remove"))
+      .includesText(
         i18n("access_control.manage.access_permission_remove"),
         "offers Remove even when the owner has an inherited grant"
       );
     assert
-      .dom(".d-access-control__permission-option")
-      .exists({ count: 2 }, "offers only Owner and Remove");
+      .dSelect(menu)
+      .hasOptions(["owner", "remove"], "offers only Owner and Remove");
   });
 
   test("offers ownership for a user when ownership can be managed", async function (assert) {
     await renderRow(USER_ROW, { canManageOwners: true });
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
-    assert.dom(permissionOption("owner")).exists("offers Owner for the user");
+    assert.dSelect(menu).hasOption("owner", "offers Owner for the user");
   });
 
   test("does not offer ownership for a group", async function (assert) {
     await renderRow(GROUP_ROW, { canManageOwners: true });
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
-    assert
-      .dom(permissionOption("owner"))
-      .doesNotExist("keeps Owner out of group menus");
+    assert.dSelect(menu).hasNoOption("owner", "keeps Owner out of group menus");
   });
 
   test("does not offer ownership for a user on a new target", async function (assert) {
     await renderRow(USER_ROW, { canManageOwners: true, isNew: true });
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
     assert
-      .dom(permissionOption("owner"))
-      .doesNotExist("keeps Owner out during target creation");
+      .dSelect(menu)
+      .hasNoOption("owner", "keeps Owner out during target creation");
   });
 
   test("does not offer ownership for a user without ownership management", async function (assert) {
     await renderRow(USER_ROW);
 
-    await click(PERMISSION_BUTTON);
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
 
     assert
-      .dom(permissionOption("owner"))
-      .doesNotExist("keeps Owner out for this editor");
+      .dSelect(menu)
+      .hasNoOption("owner", "keeps Owner out for this editor");
   });
 });

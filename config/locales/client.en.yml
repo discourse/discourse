@@ -135,6 +135,7 @@ en:
         grantee_added: "Added %{name} as %{permission}"
         grantee_removed: "Removed %{name}"
         grantee_permission_changed: "%{name} is now %{permission}"
+        grantee_permission: "Permission for %{name}"
         mandatory_acl_tooltip: "This permission is mandatory for %{name} and cannot be removed"
         mandatory: "Mandatory"
         disallowed: "Disallowed"
@@ -658,6 +659,15 @@ en:
     period_chooser:
       aria_label: "Filter by period"
 
+    select_period:
+      aria_label: "Filter by period"
+      custom_range: "Custom…"
+      custom_range_title: "Custom date range"
+      custom_range_apply: "Apply"
+      custom_range_start: "From"
+      custom_range_end: "To"
+      custom_range_order: "The end date can’t be before the start date."
+
     related_messages:
       title: "Related Messages"
       pill: "Related Messages"
@@ -1042,6 +1052,7 @@ en:
       category: "Category"
       category_help: "Select the EU Digital Services Act category that best describes the violation. <a href='https://transparency.dsa.ec.europa.eu/page/documentation#16.-category-%26-specification' rel='noopener noreferrer' target='_blank'>View category definitions…</a>"
       category_prompt: "Choose a category"
+      category_definitions: "View category definitions…"
       save: "Save classification"
     review:
       continue_to_editor: "Continue to editor"
@@ -1399,6 +1410,7 @@ en:
         one: "year"
         other: "years"
       relative: "Relative"
+      unit: "Unit"
 
     time_shortcut:
       now: "Now"
@@ -1592,6 +1604,9 @@ en:
           muted_tags_instructions: "Users will not be notified of anything about new topics with these tags, and they will not appear in latest."
         logs:
           title: "Logs"
+          all_actions: "All actions"
+          filter_subject: "Filter by subject…"
+          no_results: "No logs match these filters."
           when: "When"
           action: "Action"
           acting_user: "Acting user"
@@ -1753,6 +1768,8 @@ en:
     categories:
       categories_label: "Categories"
       subcategories_label: "Subcategories"
+      filter_by_categories_label: "Filter by: categories"
+      filter_by_subcategories_label: "Filter by: subcategories"
       no_subcategories: "No subcategories"
       remove_filter: "Remove filter"
       plus_more_count:
@@ -1760,6 +1777,7 @@ en:
         other: "+%{count} more"
       view_all: "View all"
       category: "Category"
+      categories: "Categories"
       category_list: "Display category list"
       page_layout: "Categories page layout"
       reorder:
@@ -1922,6 +1940,7 @@ en:
         mute_option_title: "You will not receive any notifications, personal messages, or chat direct messages from this user."
         normal_option: "Normal"
         notification_level_for_user: "Notifications from %{username}: %{level}"
+        notifications_from_user: "Notifications from %{username}"
         normal_option_title: "You will be notified if this user replies to you, quotes you, or mentions you."
       notification_schedule:
         title: "Notification schedule"
@@ -1937,6 +1956,8 @@ en:
         saturday: "Saturday"
         sunday: "Sunday"
         to: "to"
+        start_time: "%{day} start time"
+        end_time: "%{day} end time"
       activity_stream: "Activity"
       read: "Read"
       read_help: "Recently read topics"
@@ -2197,6 +2218,11 @@ en:
       messages:
         all: "all inboxes"
         inbox: "Inbox"
+        inboxes: "Inboxes"
+        has_new_or_unread: "has new or unread messages"
+        new_or_unread_count:
+          one: "%{count} new or unread message"
+          other: "%{count} new or unread messages"
         personal: "Personal"
         latest: "Latest"
         sent: "Sent"
@@ -3286,6 +3312,8 @@ en:
       confirm_title: Continue to %{site_name}
       logging_in_as: Logging in as %{email}
       confirm_button: Finish Login
+      password_removal_explanation: "An earlier signup for your email address included a password but was never activated. To protect your account, continuing will remove that password so nobody else can use it. You can keep signing in by email."
+      confirm_password_removal: "Continue without this password"
 
     code_login:
       login_title: "Log in with a code"
@@ -3543,8 +3571,32 @@ en:
       read_only: "read-only"
       read_only_description: "This category is read-only so you cannot choose it for this topic"
 
+    color_palette_picker:
+      active: "Active"
+      label: "Color palette"
+      light: "Light"
+      dark: "Dark"
+    font_picker:
+      label: "Font"
+
     timezone_input:
       ambiguous_ist: "IST is ambiguous, please select a specific timezone (eg: Asia/Kolkata)"
+      label: "Time zone"
+      city_in_country: "%{city}, %{country}"
+      device: "Your device's time zone"
+      utc: "Coordinated Universal Time"
+      regions:
+        utc: "UTC"
+        africa: "Africa"
+        america: "Americas"
+        antarctica: "Antarctica"
+        arctic: "Arctic"
+        asia: "Asia"
+        atlantic: "Atlantic Ocean"
+        australia: "Australia"
+        europe: "Europe"
+        indian: "Indian Ocean"
+        pacific: "Pacific Ocean"
     select_kit:
       delete_item: "Delete %{name}"
       filter_by: "Filter by: %{name}"
@@ -3587,6 +3639,7 @@ en:
       to: To
 
     file_size_input:
+      unit: "Unit"
       error:
         size_too_large: "%{provided_file_size} is greater than the max allowed %{max_file_size}"
         size_too_small: "%{provided_file_size} is smaller than the min allowed %{min_file_size}"
@@ -3606,6 +3659,7 @@ en:
       symbols: Symbols
       flags: Flags
       recent: Recently used
+      skin_tone: Skin tone
       default_tone: No skin tone
       light_tone: Light skin tone
       medium_light_tone: Medium light skin tone
@@ -3637,6 +3691,127 @@ en:
       favorites: "Favorites"
       selected_icon: "Selected icon: %{iconName}"
       clear: "Clear icon"
+
+    select_user:
+      user: "User"
+      users: "Users"
+      user_or_group: "User or group"
+      users_or_groups: "Users or groups"
+      user_or_email: "User or email"
+      users_or_emails: "Users or emails"
+      user_group_or_email: "User, group or email"
+      users_groups_or_emails: "Users, groups or emails"
+      group_type: "Group"
+      email_type: "Email"
+      unknown_type: "Not found"
+      type_to_search: "Type to search for users"
+      type_to_search_with_groups: "Type to search for users or groups"
+      recent_users: "Recent users. Type to search for others."
+      recent_users_with_groups: "Recent users. Type to search for others or for groups."
+
+    select_group:
+      group: "Group"
+      groups: "Groups"
+
+    select_locale:
+      language: "Language"
+      languages: "Languages"
+
+    select_notification_level:
+      level: "Notification level"
+
+    select_permission:
+      permission: "Permission"
+
+    select_topic:
+      topic: "Topic"
+      topics: "Topics"
+      message: "Message"
+      messages: "Messages"
+      search_placeholder: "Type a topic title, URL or ID"
+      message_search_placeholder: "Type a message title, URL or ID"
+      unresolved: "Topic #%{id}"
+
+    d_select:
+      create_option: "Add “%{label}”"
+      type_to_add: "Type to add a new one"
+      search_or_add: "Search or add a new one"
+      placeholder: "Select…"
+      add_placeholder: "Add…"
+      search_placeholder: "Search…"
+      no_results: "No results found"
+      no_results_for: "No results for “%{query}”"
+      aria_label: "Options"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, %{count} selected"
+        other: "%{label}, %{count} selected"
+      footer_label: "Actions"
+      clear: "Clear selection"
+      selection_cleared: "Selection cleared"
+      clear_all: "Clear all"
+      min_chars:
+        one: "Keep typing %{count} more character…"
+        other: "Keep typing %{count} more characters…"
+      maximum:
+        one: "You can only select %{count} item. Remove one to add another."
+        other: "You can only select %{count} items. Remove one to add another."
+      minimum:
+        one: "Select at least %{count} item."
+        other: "Select at least %{count} items."
+      remove_hint: "Press Backspace or Delete to remove"
+      locked_hint: "Can't be removed"
+      chips_label: "Selected items"
+      strip_label: "Selected items"
+      remove_selected: "Remove %{item}"
+      chips_hint: "Press Left arrow to reach selected items."
+      chips_hint_rtl: "Press Right arrow to reach selected items."
+      selected_options_hint: "Selected items are listed when you open the list."
+      selected_count:
+        one: "%{count} selected"
+        other: "%{count} selected"
+      updating_selection: "Updating selection…"
+      paste_cancelled: "Paste cancelled"
+      option_selected: "Selected %{item}"
+      option_added: "Added %{item}"
+      options_added:
+        one: "%{count} added"
+        other: "%{count} added"
+      options_not_added_held:
+        one: "%{count} not added: already selected"
+        other: "%{count} not added: already selected"
+      options_not_added_limit:
+        one: "%{count} not added: over the limit"
+        other: "%{count} not added: over the limit"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "All already selected"
+      option_removed: "Removed %{item}"
+      options_removed:
+        one: "%{count} removed"
+        other: "%{count} removed"
+      load_error: "Couldn't load results."
+      retry: "Retry"
+      unresolved_value: "Unknown item (%{value})"
+      results_count:
+        one: "%{count} result"
+        other: "%{count} results"
+      results_loaded:
+        one: "%{count} result loaded"
+        other: "%{count} results loaded"
+      filtered_results: "%{results} for “%{query}”, %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "%{count} of them selected"
+        other: "%{count} of them selected"
+      none_of_results_selected: "none of them selected"
+      max_loaded: "Showing the first results only. Keep typing to narrow them down."
+      still_loading: "Still loading…"
+      loading_more: "Loading more results…"
+      loading_complete: "More results loaded"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "None"
+      loading_label: "Loading…"
 
     shared_drafts:
       title: "Shared Drafts"
@@ -3695,6 +3870,7 @@ en:
       translations:
         title: "Translating post"
         select: "Select translation"
+        language: "Translation language"
         save: "Save translation"
         original_content: "Original post"
         translation_preview: "Translation preview"
@@ -3873,7 +4049,20 @@ en:
         title: "Did you forget to add recipients?"
         body: "Right now this message is only being sent to yourself!"
       slow_mode:
-        error: "This topic is in slow mode. You already posted recently; you can post again in %{timeLeft}."
+        title: "Slow mode is on"
+        can_post_status: "You can post now."
+        can_post_detail: "After this, you'll need to wait %{duration} to post again."
+        cooldown_status: "You can post again at %{time}."
+        cooldown_detail: "Keep writing, your draft is saved."
+        restricted_status: "Only members of %{groups} can reply right now."
+        restricted_status_certain_groups: "Only certain groups can reply right now."
+        restricted_detail: "Your draft is saved in case that changes."
+        reply_in: "Reply in %{countdown}"
+        cooldown_tooltip: "You can post again at %{time}"
+        restricted_tooltip: "Only members of %{groups} can reply while slow mode is on"
+        restricted_tooltip_certain_groups: "Only certain groups can reply while slow mode is on"
+        posted_toast_title: "Reply posted"
+        posted_toast_message: "Slow mode is on. You can post here again at %{time}."
       user_not_seen_in_a_while:
         single: "The person you are messaging, <b>%{usernames}</b>, hasn’t been seen here in a very long time – %{time_ago}. They may not receive your message. You may wish to seek out alternate methods of contacting %{usernames}."
         multiple: "The following people you are messaging: <b>%{usernames}</b>, haven’t been seen here in a very long time – %{time_ago}. They may not receive your message. You may wish to seek out alternate methods of contacting them."
@@ -4033,6 +4222,7 @@ en:
         regular:
           one: "%{count} unseen notification"
           other: "%{count} unseen notifications"
+        regular_capped: "%{count} unseen notifications"
         message:
           one: "%{count} unread message"
           other: "%{count} unread messages"
@@ -4053,19 +4243,6 @@ en:
       reviewable_items: "items requiring review"
       watching_first_post_label: "New Topic"
       user_moved_post: "%{username} moved"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} and %{count} other</span> %{description}"
-        other: "<span class='multi-user'>%{username} and %{count} others</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} and %{count} other"
@@ -4079,27 +4256,15 @@ en:
       liked_consolidated_description:
         one: "liked %{count} of your posts"
         other: "liked %{count} of your posts"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "linked %{count} of your posts"
         other: "linked %{count} of your posts"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> accepted your invitation"
       invitee_accepted_your_invitation: "accepted your invitation"
-      moved_post: "<span>%{username}</span> moved %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Earned '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>New Topic</span> %{description}"
       membership_request_accepted: "Membership accepted in '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} open membership request for '%{group_name}'"
         other: "%{count} open membership requests for '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "New features available!"
       admin_problems: "New advice on your site dashboard"
       upcoming_changes:
@@ -4118,12 +4283,15 @@ en:
           default:
             one: "Are you sure? You have %{count} important notification."
             other: "Are you sure? You have %{count} important notifications."
+          default_capped: "Are you sure? You have %{count} important notifications."
           bookmarks:
             one: "Are you sure? You have %{count} unread bookmark reminder."
             other: "Are you sure? You have %{count} unread bookmark reminders."
+          bookmarks_capped: "Are you sure? You have %{count} unread bookmark reminders."
           messages:
             one: "Are you sure? You have %{count} unread personal message."
             other: "Are you sure? You have %{count} unread personal messages."
+          messages_capped: "Are you sure? You have %{count} unread personal messages."
         dismiss: "Dismiss"
         cancel: "Cancel"
 
@@ -4345,6 +4513,7 @@ en:
       view_all_bookmarks: "view all bookmarks"
       view_all_messages: "view all personal messages"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "All notifications"
         replies: "Replies"
         replies_with_unread:
@@ -4822,29 +4991,81 @@ en:
 
       slow_mode_update:
         title: "Slow mode"
-        select: "Users may only post in this topic once every:"
-        description: "To promote thoughtful discussion in fast moving or contentious discussions, users must wait before posting again in this topic."
+        subtitle: "Slow down a heated or fast-moving topic. Staff aren't affected."
+        post_once_every: "Post once every"
+        ends: "Ends"
+        ends_never_help: "Stays on until a moderator turns it off."
+        ends_at_help: "Turns off <strong>%{date}</strong>."
+        limit_groups_title: "Limit who can reply"
+        limit_groups_description: "Only members of these groups can post. Everyone else can still read and like. Staff can always reply."
+        limit_groups_placeholder: "Select groups…"
+        limit_groups_required: "Select at least one group."
+        show_notice_title: "Show a notice"
+        show_notice_description: "Explain why the topic was slowed down. Shown at the top of the topic."
         enable: "Enable"
         update: "Update"
-        enabled_until: "Enabled until:"
-        remove: "Disable"
-        hours: "Hours:"
-        minutes: "Minutes:"
-        seconds: "Seconds:"
+        turn_off: "Turn off slow mode"
+        hours: "hours"
+        minutes: "minutes"
+        invalid_duration: "Enter a duration of at least 1 minute."
+        invalid_end_time: "Choose a future date and time."
         durations:
-          10_minutes: "10 Minutes"
-          15_minutes: "15 Minutes"
-          30_minutes: "30 Minutes"
-          45_minutes: "45 Minutes"
-          1_hour: "1 Hour"
-          2_hours: "2 Hours"
-          4_hours: "4 Hours"
-          8_hours: "8 Hours"
-          12_hours: "12 Hours"
-          24_hours: "24 Hours"
-          custom: "Custom Duration"
+          10_minutes: "10 minutes"
+          15_minutes: "15 minutes"
+          30_minutes: "30 minutes"
+          1_hour: "1 hour"
+          2_hours: "2 hours"
+          4_hours: "4 hours"
+          8_hours: "8 hours"
+          12_hours: "12 hours"
+          24_hours: "24 hours"
+          custom: "Custom…"
+        ends_options:
+          never: "Until turned off"
+          later_today: "Later today"
+          tomorrow: "Tomorrow"
+          two_days: "In two days"
+          next_week: "Next week"
+          two_weeks: "In two weeks"
+          next_month: "Next month"
+          custom: "Pick date and time…"
       slow_mode_notice:
-        duration: "Please wait %{duration} between your posts in this topic"
+        title: "Slow mode is on"
+        edit: "Edit"
+        edit_title: "Edit slow mode"
+        remove_title: "Turn off slow mode"
+        one_post_every: "One post every %{duration}"
+        members_can_reply: "Members of %{groups} can reply"
+        certain_groups_can_reply: "Certain groups can reply"
+        until_turned_off: "Until turned off"
+        ends_on: "Ends %{date}"
+        heading: "Slow mode: one post every %{duration}"
+        staff_detail_unrestricted_forever: "On until turned off. Staff aren't affected."
+        staff_detail_unrestricted_until: "Ends %{date}. Staff aren't affected."
+        staff_detail_restricted_forever: "Members of %{groups} can reply. On until turned off. Staff aren't affected."
+        staff_detail_restricted_until: "Members of %{groups} can reply. Ends %{date}. Staff aren't affected."
+        staff_detail_certain_groups_forever: "Certain groups can reply. On until turned off. Staff aren't affected."
+        staff_detail_certain_groups_until: "Certain groups can reply. Ends %{date}. Staff aren't affected."
+        member_can_post_detail: "You can post now."
+        cooldown_heading: "You can post again in %{time}"
+        cooldown_detail: "Slow mode is on: one post every %{duration}."
+        restricted_heading: "Only members of %{groups} can reply while slow mode is on"
+        restricted_heading_certain_groups: "Only certain groups can reply while slow mode is on"
+        restricted_detail: "You can still read, like and flag posts."
+        units:
+          minute:
+            one: "minute"
+            other: "%{count} minutes"
+          hour:
+            one: "hour"
+            other: "%{count} hours"
+          hours_label:
+            one: "%{count} hour"
+            other: "%{count} hours"
+          minutes_label:
+            one: "%{count} minute"
+            other: "%{count} minutes"
+          hours_and_minutes: "%{hours} %{minutes}"
       topic_status_update:
         title: "Topic Timer"
         save: "Set Timer"
@@ -4858,6 +5079,7 @@ en:
         min_duration: "Duration must be greater than 0"
         max_duration: "Duration must be less than 20 years"
         duration: "Duration"
+        timer_type: "Timer type"
       publish_to_category:
         title: "Schedule Publishing"
       temp_open:
@@ -5505,6 +5727,7 @@ en:
           label: "Unlisted"
           description: "This edit is skipped when browsing the edit history, but its content is still public."
         show_all_edits: "Show all edits"
+        visibility_label: "Visibility"
         visibility:
           listed:
             title: "Listed"
@@ -5609,6 +5832,11 @@ en:
 
     category:
       none: "(no category)"
+      select_with_subcategories: "%{category} and all subcategories"
+      select_with_subcategories_count:
+        one: "%{category} (%{count} topic) and all subcategories"
+        other: "%{category} (%{count} topics) and all subcategories"
+      read_only_description: "This category is read-only so you cannot choose it for this topic"
       all: "All categories"
       choose: "Category…"
       edit: "Edit"
@@ -6003,6 +6231,8 @@ en:
         other: "%{count} more"
 
     topic_statuses:
+      slow_mode:
+        help: "Slow mode is on"
       warning:
         help: "This is an official warning."
       bookmarked:
@@ -6022,6 +6252,7 @@ en:
       pinned:
         title: "Pinned"
         help: "This topic is pinned for you; it will display at the top of its category"
+      pin_label: "Topic pin"
       hot:
         title: "Hot"
       unlisted:
@@ -6398,14 +6629,36 @@ en:
       selector_tags: "Tags"
       selector_no_tags: "No tags"
       selector_remove_filter: "Remove filter"
+      filter_by_tags_label: "Filter by: tags"
       tags: "Tags"
+      tag: "Tag"
+      tag_groups_label: "Tag groups"
+      tag_group_label: "Tag group"
+      tag_count_hidden:
+        one: "%{count} topic"
+        other: "%{count} topics"
+      tag_count_badge: "x%{count}"
       choose_for_topic: "Optional tags…"
       choose_for_topic_required:
-        one: "select at least %{count} tag…"
-        other: "select at least %{count} tags…"
+        one: "Select at least %{count} tag…"
+        other: "Select at least %{count} tags…"
       choose_for_topic_required_group:
-        one: "select %{count} tag from '%{name}'…"
-        other: "select %{count} tags from '%{name}'…"
+        one: "Select %{count} tag from '%{name}'…"
+        other: "Select %{count} tags from '%{name}'…"
+      choose_more_required_group:
+        one: "Select %{count} more tag from '%{name}'…"
+        other: "Select %{count} more tags from '%{name}'…"
+      choose_more_required:
+        one: "Select at least %{count} more tag…"
+        other: "Select at least %{count} more tags…"
+      add_more_tags: "Add more tags…"
+      required_tags_progress:
+        one: "%{selected} of %{count} required tag selected"
+        other: "%{selected} of %{count} required tags selected"
+      max_tags_reached:
+        one: "You can only select %{count} tag. Remove one to add another."
+        other: "You can only select %{count} tags. Remove one to add another."
+      filter_to_narrow_tags: "Showing the top tags. Type to search all of them."
       info: "Show tag info"
       default_info: "This tag isn't restricted to any categories, and has no synonyms."
       staff_info: "To add restrictions, put this tag in a <a href=%{basePath}/tag_groups>tag group</a>."
@@ -6592,7 +6845,6 @@ en:
       new_personal_message: "New personal message"
       create: "Create"
       menu: "Menu"
-      more: "More"
       menu_with_reviewables:
         one: "Menu, %{count} item to review"
         other: "Menu, %{count} items to review"
@@ -6629,7 +6881,14 @@ en:
         member: "member"
         regular: "regular"
         leader: "leader"
+      titles:
+        newuser: "New user"
+        basic: "Basic user"
+        member: "Member"
+        regular: "Regular"
+        leader: "Leader"
       detailed_name: "%{level}: %{name}"
+      level: "Level %{level}"
 
     pick_files_button:
       unsupported_file_picked: "You have picked an unsupported file. Supported file types – %{types}."
@@ -6693,6 +6952,7 @@ en:
         deselect_button_text: "Deselect all"
         reset_to_defaults: "Reset to defaults"
         filter_dropdown:
+          label: "Show"
           all: "All"
           selected: "Selected"
           unselected: "Unselected"
@@ -6881,6 +7141,11 @@ en:
 
     form_template_chooser:
       select_template: "Select form templates"
+    select_form_template:
+      label: "Form template"
+      label_multiple: "Form templates"
+      placeholder: "Select form templates"
+      none_yet: "No form templates yet"
     form_templates:
       upload_field:
         type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
@@ -7001,12 +7266,16 @@ en:
 
         categories: "All categories"
     language_switcher:
+      label: "Language"
       title: "Change site language"
 
     command_center:
       modal_title: "Command center"
       placeholder: "Type a command or search..."
       placeholder_admin: "Search admin pages, reports, and settings..."
+      placeholder_commands: "Filter commands..."
+      placeholder_entities: "Search categories and tags..."
+      placeholder_users: "Search users and groups..."
       placeholder_submenu: "Filter %{title}..."
       clear_input: "Clear search"
       clear_scope: "Remove scope"
@@ -7018,6 +7287,8 @@ en:
         other: "%{count} results available"
       search_all: "Search all for \"%{query}\""
       copied_link: "Topic link copied to clipboard"
+      copied_category_link: "Category link copied to clipboard"
+      copied_tag_link: "Tag link copied to clipboard"
       anon_signup_cta: "Sign up to unlock a more powerful command center with topic search and quick actions."
       anon_login_cta: "Log in to unlock a more powerful command center with topic search and quick actions."
       groups:
@@ -7038,14 +7309,37 @@ en:
         search: "Search"
       scopes:
         admin: "Admin"
+        commands: "Commands"
+        entities: "Categories & tags"
+        users: "Users & groups"
       actions:
         insert_link: "Insert link"
         toggle_preview: "Toggle preview"
+        show_preview: "Show preview"
+        hide_preview: "Hide preview"
         toggle_fullscreen: "Toggle fullscreen"
+        enter_fullscreen: "Enter fullscreen composer"
+        exit_fullscreen: "Exit fullscreen composer"
+        minimize_composer: "Minimize composer"
+        save_and_close_composer: "Save draft and close"
+        discard_draft: "Discard draft"
+        discard_edit: "Discard changes"
         upload_file: "Upload file"
         create_topic: "New topic"
         new_topic_in_category: "New topic in %{category}"
         edit_category: "Edit category"
+        category_notifications: "Change category notification level"
+        search_this_category: "Search in %{category}"
+        search_this_category_placeholder: "Search inside %{category}..."
+        search_this_category_all: "Search all in %{category} for \"%{query}\""
+        copy_category_link: "Copy category link"
+        new_topic_with_tag: "New topic with #%{tag}"
+        tag_notifications: "Change tag notification level"
+        edit_tag: "Edit tag"
+        search_this_tag: "Search in #%{tag}"
+        search_this_tag_placeholder: "Search inside #%{tag}..."
+        search_this_tag_all: "Search all in #%{tag} for \"%{query}\""
+        copy_tag_link: "Copy tag link"
         new_message: "New personal message"
         go_to_profile: "Go to profile"
         message_user: "Message @%{username}"
@@ -7060,8 +7354,29 @@ en:
         color_mode_light: "Switch to light mode"
         color_mode_dark: "Switch to dark mode"
         color_mode_auto: "Switch to automatic color mode"
+        set_status: "Set custom status"
+        edit_status: "Edit custom status"
+        clear_status: "Clear custom status"
+        pause_notifications: "Pause notifications"
+        resume_notifications: "Resume notifications"
+        hide_presence: "Go offline (hide presence)"
+        show_presence: "Go online (show presence)"
+        switch_to_anon: "Switch to anonymous mode"
+        switch_from_anon: "Exit anonymous mode"
+        mark_notifications_read: "Mark all notifications as read"
+        switch_language: "Switch language"
+        resume_draft: "Resume draft"
         log_out: "Log out"
         reply_to_topic: "Reply to topic"
+        edit_topic: "Edit topic"
+        move_to_category: "Move topic to category"
+        move_to_category_placeholder: "Filter categories..."
+        add_tag: "Add tag to topic"
+        add_tag_placeholder: "Search tags to add..."
+        jump_to_post: "Jump to post"
+        jump_to_post_placeholder: "Enter a post number..."
+        jump_to_post_number: "Jump to post #%{number}"
+        jump_to_post_prompt: "Jump to post dialog"
         bookmark_topic: "Bookmark topic"
         edit_topic_bookmark: "Edit topic bookmark"
         copy_topic_link: "Copy topic link"
@@ -7071,10 +7386,28 @@ en:
         jump_to_unread_post: "Jump to unread post"
         topic_notifications: "Change topic notification level"
         tracking_watching: "Watching"
+        tracking_watching_first_post: "Watching first post"
         tracking_tracking: "Tracking"
         tracking_regular: "Regular"
         tracking_muted: "Muted"
         search_this_topic: "Search in this topic"
+        search_this_topic_placeholder: "Search inside this topic..."
+        search_this_topic_all: "Search all in this topic for \"%{query}\""
+        post_number_by_user: "Post #%{number} by @%{username}"
+        archive_pm: "Archive personal message"
+        unarchive_pm: "Move personal message to inbox"
+        defer_topic: "Mark topic as unread"
+        flag_topic: "Flag topic"
+        print_topic: "Print topic"
+        set_topic_timer: "Set topic timer"
+        slow_mode: "Slow mode"
+        reset_bump_date: "Reset bump date"
+        change_timestamp: "Change timestamp"
+        convert_to_pm: "Make personal message"
+        convert_to_public: "Make public topic"
+        delete_topic: "Delete topic"
+        recover_topic: "Recover topic"
+        topic_moderation_history: "Moderation history"
         open_topic_admin_menu: "Open topic admin menu"
         pin_topic: "Pin topic"
         unpin_topic: "Unpin topic"
@@ -8115,7 +8448,10 @@ en:
         not_found_error: Sorry, this report doesn’t exist
         custom_date_range: Custom date range
         loading: "Loading dashboard…"
+        loading_section: "Loading %{section}…"
         fetch_error: "Couldn't load the dashboard. Try refreshing the page."
+        section_fetch_error: "Couldn't load %{section}."
+        retry_section: "Retry"
         stable: "stable"
 
         sections:
@@ -8398,7 +8734,6 @@ en:
             previous_period: "vs previous period"
 
         site_traffic:
-          fetch_error: "Couldn't load site traffic. Try refreshing the page."
           headline:
             last_7_days:
               one: "%{formatted_count} pageview in the last 7 days"
@@ -8440,15 +8775,15 @@ en:
           top_countries:
             title: "Top countries"
             empty: "No country data for this period."
-            error: "Couldn't load top countries. Try refreshing the page."
+            error: "Couldn't load top countries."
           top_referrers:
             title: "Top referrers"
             empty: "No referrer data for this period."
-            error: "Couldn't load top referrers. Try refreshing the page."
+            error: "Couldn't load top referrers."
           top_entry_urls:
             title: "Top entry URLs"
             empty: "No entry URL data for this period."
-            error: "Couldn't load top entry URLs. Try refreshing the page."
+            error: "Couldn't load top entry URLs."
           series:
             logged_in: "Logged in"
             anonymous: "Anonymous"
@@ -8570,6 +8905,10 @@ en:
               other: "%{count} users have the new email domains and will be added to the group."
             automatic_membership_user_unknown_count: "Users with one of the new email domains will be added to the group."
             automatic_membership_associated_groups: "Users who are members of a group on a service listed here will be automatically added to this group when they log in with the service."
+            email_domains:
+              placeholder: "Type a domain to add it"
+              add_more_placeholder: "Add another…"
+              not_allowed: "Domains can't contain |"
             primary_group: "Automatically set as primary group"
           alert:
             primary_group: "Since this is a primary group, the name '%{group_name}' will be used in CSS classes which can be viewed by anyone."
@@ -8938,6 +9277,7 @@ en:
           timestamp: "Created"
           completion: "Completion Time"
           actions: "Actions"
+          filter_by_status: "Filter by status"
           filter_status:
             all: "All Events"
             successful: "Delivered"
@@ -9641,6 +9981,10 @@ en:
           select_base:
             title: "Select base color palette"
             description: "Base palette:"
+            new_title: "New color palette"
+            copy_of: "Your new palette starts as a copy of this one."
+            other_palettes: "Other palettes"
+            create: "Create palette"
           non_default_theme_warning: "Your <a href='%{link}'>personal preferences</a> for theme are different than the default. Changes you make here may not apply to you, but will apply to everyone using the default (%{themeName})."
           custom_schemes_warning: "Your <a href='%{link}'>personal preferences</a> for %{colorModes} color palette are different than the default. Changes to the %{colorModes} palette may not apply to you, but will apply to everyone using the default."
           light: "light"
@@ -9885,8 +10229,10 @@ en:
         staff_actions:
           all: "all"
           filter: "Filter:"
+          action_filter: "Filter by action"
           title: "Staff actions"
           clear_filters: "Show everything"
+          active_filter: "%{label}: %{value}"
           staff_user: "User"
           target_user: "Target user"
           subject: "Subject"
@@ -9895,7 +10241,8 @@ en:
           details: "Details"
           previous_value: "Previous"
           new_value: "New"
-          show: "Show"
+          show: "Show details"
+          show_changes: "Show changes"
           scheduled_duration: "Scheduled duration"
           scheduled_expiry: "Scheduled expiry"
           indefinite: "Indefinite"
@@ -10090,6 +10437,7 @@ en:
           term: "Term"
           searches: "Searches"
           click_through_rate: "CTR"
+          search_type: "Search type"
           types:
             all_search_types: "All search types"
             header: "Header"
@@ -10154,6 +10502,7 @@ en:
           html_label: "HTML"
           html_description: "Outputs HTML in the replacement"
           words_or_phrases: "words or phrases"
+          too_long: "Words can't be longer than %{max} characters"
         test:
           button_label: "Test"
           modal_title: "%{action}: Test Watched Words"
@@ -10166,8 +10515,8 @@ en:
         title: "Form Templates"
         back: "Back to form templates"
         translation_removal_confirm:
-          one: "This change removes %{count} translation (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
-          other: "This change removes %{count} translations (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
+          one: "This change removes %{count} translation (%{languages}). Translations of removed fields and removed choices cannot be kept. Save anyway?"
+          other: "This change removes %{count} translations (%{languages}). Translations of removed fields and removed choices cannot be kept. Save anyway?"
         help: "Create a form template structure that can be used to create new topics."
         new_template: "New Template"
         list_table:
@@ -10250,6 +10599,10 @@ en:
           locale_needs_review:
             one: "%{language} (%{count} translation needs review)"
             other: "%{language} (%{count} translations need review)"
+          progress: "%{translated} of %{total} translated"
+          needs_review:
+            one: "%{count} translation needs review"
+            other: "%{count} translations need review"
           hint: "Leave a translation blank to show the original text."
           name_section: "Form name"
           kinds:
@@ -10872,6 +11225,7 @@ en:
         theme: "Theme or component"
         all_themes: "All site texts"
         theme_disabled: "Disabled"
+        theme_id: "ID %{id}"
         usable_keys: "Translation keys"
         manage_translations: "Manage translations"
         filters: "Filters"
@@ -11003,6 +11357,16 @@ en:
         add_url: "Add URL"
         add_host: "Add host"
         add_group: "Add group"
+        compact_list:
+          placeholder: "Type a value to add it"
+          add_more_placeholder: "Add another…"
+          not_allowed: "Values can't contain |"
+        value_list:
+          not_a_choice: "No choice matches “%{value}”. This setting only takes its listed choices."
+        host_list:
+          placeholder: "Type a host to add it"
+          add_more_placeholder: "Add another host…"
+          not_allowed: "Hosts can't contain *, ? or |"
         uploaded_image_list:
           label: "Edit list"
           empty: "There are no pictures yet. Please upload one."
@@ -11083,6 +11447,7 @@ en:
           add_video_types: "Videos"
           add_audio_types: "Audio"
           add_document_types: "Documents"
+          add_common_types: "Add common types"
           add_types_title: "Allow extensions %{types}"
           add_types_toast: "%{types} file types added"
           already_allowed: "Already allowed: %{types}"
@@ -11252,6 +11617,7 @@ en:
         uploading: "Uploading…"
         name: "Name"
         group: "Group"
+        group_search_placeholder: "Search or create a group"
         all_groups: "All groups"
         filter_placeholder: "Search emojis by name"
         no_results: "No emojis found."

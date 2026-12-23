@@ -21,7 +21,7 @@ module PageObjects
 
       def reload_with_pending_pagination
         # Capybara's refresh waits for AJAX to settle, but pagination is intentionally held open.
-        page.driver.with_browser_page(&:reload)
+        page.execute_script("window.location.reload()")
         self
       end
 
@@ -585,24 +585,6 @@ module PageObjects
         self
       end
 
-      def trigger_replies_toggle(post)
-        page.evaluate_script(<<~JS)
-          (() => {
-            const button = document.querySelector(
-              "[data-post-number='#{post.post_number}'] .nested-post__expand-replies"
-            );
-            document
-              .querySelectorAll(".nested-view__roots .nested-post [data-post-number]")
-              .forEach((article) =>
-                (article.closest(".nested-post") || article).getBoundingClientRect()
-              );
-            const scrollY = window.scrollY;
-            button.click();
-            return scrollY;
-          })()
-        JS
-      end
-
       def scroll_post_near_top(post, offset: 80)
         # If the target post or an ancestor is currently cloaked off-screen,
         # scroll to the cloaked placeholder so it uncloaks before aligning.
@@ -704,10 +686,12 @@ module PageObjects
       end
 
       def change_notification_level(level)
-        find(
-          ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn, .nested-minimap-rail .topic-notifications-button .notifications-tracking-trigger-btn",
-        ).click
-        find(".notifications-tracking-btn[data-level-id='#{level}']").click
+        PageObjects::Components::NotificationsTracking
+          .new(
+            ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn, .nested-minimap-rail .topic-notifications-button .notifications-tracking-trigger-btn",
+          )
+          .toggle
+          .select_level_id(level)
         self
       end
 

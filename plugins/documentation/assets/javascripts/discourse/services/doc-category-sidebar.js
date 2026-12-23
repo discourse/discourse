@@ -11,6 +11,7 @@ export const SIDEBAR_DOCS_PANEL = "discourse-docs-sidebar";
 export default class DocCategorySidebarService extends Service {
   @service router;
   @service messageBus;
+  @service mobileTabBar;
   @service sidebarState;
   @service siteSettings;
 
@@ -45,7 +46,7 @@ export default class DocCategorySidebarService extends Service {
   }
 
   get isEnabled() {
-    return !!this._activeIndex;
+    return !!this._indexConfig;
   }
 
   get isVisible() {
@@ -75,29 +76,19 @@ export default class DocCategorySidebarService extends Service {
     });
   }
 
-  hideDocsSidebar() {
-    if (!this.isVisible) {
-      return;
+  panelFor(panelKey) {
+    if (
+      this.editorPreview?.sections ||
+      (panelKey === MAIN_PANEL && this.isEnabled && !this.mobileTabBar.enabled)
+    ) {
+      return SIDEBAR_DOCS_PANEL;
     }
-
-    this.sidebarState.setPanel(MAIN_PANEL);
-  }
-
-  showDocsSidebar() {
-    this.sidebarState.setPanel(SIDEBAR_DOCS_PANEL);
-    this.sidebarState.setSeparatedMode();
-    this.sidebarState.hideSwitchPanelButtons();
-  }
-
-  disableDocsSidebar() {
-    this.hideDocsSidebar();
-    this._indexCategoryId = null;
-    this._indexConfig = null;
+    return panelKey;
   }
 
   @bind
   maybeUpdateIndexContent(data) {
-    this.#maybeForceDocsSidebar(data);
+    this.#updateIndex(data);
   }
 
   @bind
@@ -106,7 +97,16 @@ export default class DocCategorySidebarService extends Service {
       return;
     }
 
-    this.#maybeForceDocsSidebar();
+    this.#updateIndex();
+  }
+
+  #disableDocsSidebar() {
+    this._indexCategoryId = null;
+    this._indexConfig = null;
+
+    if (this.isVisible) {
+      this.sidebarState.setPanel(MAIN_PANEL);
+    }
   }
 
   #resolveActiveIndex(updates) {
@@ -136,12 +136,12 @@ export default class DocCategorySidebarService extends Service {
     return {};
   }
 
-  #maybeForceDocsSidebar(updates) {
+  #updateIndex(updates) {
     const { categoryId, indexConfig: newIndexConfig } =
       this.#resolveActiveIndex(updates);
 
     if (!hasSidebarLinks(newIndexConfig)) {
-      this.disableDocsSidebar();
+      this.#disableDocsSidebar();
       return;
     }
 
@@ -151,7 +151,6 @@ export default class DocCategorySidebarService extends Service {
     ) {
       this._indexCategoryId = categoryId;
       this._indexConfig = newIndexConfig;
-      this.showDocsSidebar();
     }
   }
 }

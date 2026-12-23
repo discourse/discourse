@@ -12,22 +12,25 @@ import { AUTO_GROUPS } from "discourse/lib/constants";
 import { prioritizeNameFallback } from "discourse/lib/settings";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import DAccessControlGranteeChooser, {
+  ACCESS_CONTROL_GRANTEE_SEARCH_URL,
   granteeValue,
   groupGranteeResult,
 } from "./d-access-control/-internals/grantee-chooser.gjs";
 import DAccessControlRow, {
   OWNER_PERMISSION,
   ownerOption,
-  REMOVE_ACTION_ID,
 } from "./d-access-control/-internals/row.gts";
 
-/** The add box's keyboard control. */
-const CHOOSER_CONTROL = ".d-access-control__chooser .select-kit-header";
+/** The add box's keyboard control, in either select implementation. */
+const CHOOSER_CONTROL =
+  ".d-access-control__chooser input.d-select__input, .d-access-control__chooser .select-kit-header";
 
 const EDIT_PERMISSION = "edit";
 const READ_ONLY_PERMISSION = "view";
+const REMOVE_ACTION_ID = "remove";
 const READ_ONLY_DEFAULT_AUTO_GROUPS = [
   AUTO_GROUPS.anonymous_users.id,
   AUTO_GROUPS.everyone.id,
@@ -65,6 +68,7 @@ function rowTypeSortOrder(type) {
 export default class DAccessControl extends Component {
   @service a11y;
   @service site;
+  @service siteSettings;
 
   @tracked inheritedAssignments = [];
   @tracked inheritedByUser = {};
@@ -347,6 +351,27 @@ export default class DAccessControl extends Component {
       .map((group) => granteeValue("group", group.id));
   }
 
+  /** The group names and usernames already granted, which the add box leaves out. */
+  get grantedNames() {
+    return this.acl
+      .map((entry) =>
+        entry.type === "user"
+          ? entry.username
+          : (entry.name ??
+            (this.args.groups || []).find(({ id }) => id === entry.id)?.name)
+      )
+      .filter(Boolean);
+  }
+
+  /** What the add box's results depend on, besides the granted names. */
+  get granteeLoadContext() {
+    return {
+      aclTarget: this.args.aclTarget?.type,
+      available: this.availableGroups.map(({ id }) => id),
+      disabled: this.disabledGrantees,
+    };
+  }
+
   /**
    * If a transformPermissionOptions function is provided, it is passed all
    * default permissions and can change the name, description, or level of
@@ -369,8 +394,29 @@ export default class DAccessControl extends Component {
   }
 
   /**
+   * The add box's source: the groups that can still be added before anything is typed, then the
+   * access control search for the target.
+   */
+  @action
+  async loadGrantees(term) {
+    if (!term) {
+      return {
+        groups: this.availableGroups.map((group) => this.#granteeGroup(group)),
+      };
+    }
+
+    const results = await ajax(ACCESS_CONTROL_GRANTEE_SEARCH_URL, {
+      data: { term, acl_target: this.args.aclTarget?.type },
+    });
+    return {
+      users: results.users,
+      groups: results.groups?.map((group) => this.#granteeGroup(group)),
+    };
+  }
+
+  /**
    * Fired when a grantee is chosen from the DAccessControlGranteeChooser
-   * search results.
+   * search results, and by `onGranteePicked` for the new add box.
    */
   @action
   async onGranteeChosen(_value, selectedGrantees) {
@@ -439,6 +485,32 @@ export default class DAccessControl extends Component {
     }
   }
 
+  /** Adds a grantee picked in the add box, in the shape the legacy chooser emitted. */
+  @action
+  onGranteePicked(_value, record) {
+    if (!record?.sourceId) {
+      return;
+    }
+
+    this.onGranteeChosen(null, [
+      record.type === "group"
+        ? {
+            aclId: record.sourceId,
+            aclType: "group",
+            id: record.id,
+            full_name: record.fullName,
+            automatic: record.automatic,
+          }
+        : {
+            aclId: record.sourceId,
+            aclType: "user",
+            username: record.username,
+            name: record.fullName,
+            avatar_template: record.avatar_template,
+          },
+    ]);
+  }
+
   @action
   onGrantPropagationChange(row, applyToChildren) {
     this.args.onChange(
@@ -454,41 +526,10 @@ export default class DAccessControl extends Component {
 
   @action
   onRowPermissionChange(granteeType, granteeId, permission) {
-    const rows = this.rows;
-    const index = rows.findIndex(
-      (row) => row.type === granteeType && row.id === granteeId
+    const row = this.rows.find(
+      (candidate) =>
+        candidate.type === granteeType && candidate.id === granteeId
     );
-    const row = rows[index];
-
-    if (permission === REMOVE_ACTION_ID) {
-      this.args.onChange(
-        this.acl.filter(
-          (entry) => !(entry.type === granteeType && entry.id === granteeId)
-        )
-      );
-      if (row) {
-        this.a11y.announce(
-          i18n("access_control.manage.grantee_removed", {
-            name: row.display_name,
-          })
-        );
-      }
-      // The removed row's button had focus; the nearest row keeps the reader in the list.
-      const neighbour = [
-        ...rows.slice(index + 1),
-        ...rows.slice(0, Math.max(index, 0)).reverse(),
-      ].find((candidate) => !candidate.permission_menu_disabled);
-      this.#focusAfterRender(
-        this.inheritedAssignments.some(
-          ({ type, id }) => type === granteeType && id === granteeId
-        )
-          ? this.#rowButtonSelector(row)
-          : neighbour
-            ? this.#rowButtonSelector(neighbour)
-            : CHOOSER_CONTROL
-      );
-      return;
-    }
 
     if (!row) {
       return;
@@ -528,6 +569,42 @@ export default class DAccessControl extends Component {
     );
     // A new permission can move the row, and moving a node drops its focus.
     this.#focusAfterRender(this.#rowButtonSelector(row));
+  }
+
+  @action
+  onRowRemove(granteeType, granteeId) {
+    const rows = this.rows;
+    const index = rows.findIndex(
+      (row) => row.type === granteeType && row.id === granteeId
+    );
+    const row = rows[index];
+
+    this.args.onChange(
+      this.acl.filter(
+        (entry) => !(entry.type === granteeType && entry.id === granteeId)
+      )
+    );
+    if (row) {
+      this.a11y.announce(
+        i18n("access_control.manage.grantee_removed", {
+          name: row.display_name,
+        })
+      );
+    }
+    // The removed row's select had focus; the nearest row keeps the reader in the list.
+    const neighbour = [
+      ...rows.slice(index + 1),
+      ...rows.slice(0, Math.max(index, 0)).reverse(),
+    ].find((candidate) => !candidate.permission_menu_disabled);
+    this.#focusAfterRender(
+      this.inheritedAssignments.some(
+        ({ type, id }) => type === granteeType && id === granteeId
+      )
+        ? this.#rowButtonSelector(row)
+        : neighbour
+          ? this.#rowButtonSelector(neighbour)
+          : CHOOSER_CONTROL
+    );
   }
 
   /**
@@ -608,6 +685,20 @@ export default class DAccessControl extends Component {
     });
   }
 
+  /** A group record for the add box, disabled when no permission can be granted to it. */
+  #granteeGroup(group) {
+    const disabled = this.disabledGrantees.includes(
+      granteeValue("group", group.id)
+    );
+    return {
+      ...group,
+      disabled,
+      disabledReason: disabled
+        ? i18n("access_control.manage.disallowed")
+        : undefined,
+    };
+  }
+
   #hydrateDisplayName(entry) {
     if (!isEmpty(entry.display_name)) {
       return entry;
@@ -641,25 +732,40 @@ export default class DAccessControl extends Component {
         this.supportsInheritance
       }}
     >
-      <DAccessControlGranteeChooser
-        class="d-access-control__chooser"
-        @filterPlaceholder="access_control.manage.add_group"
-        @labelProperty="name"
-        @onChange={{this.onGranteeChosen}}
-        @options={{hash
-          aclTargetType=@aclTarget.type
-          customSearchOptions=(hash
-            defaultSearchResults=this.defaultAvailableGrantees
-          )
-          excludedGrantees=this.excludedGrantees
-          disabledGrantees=this.disabledGrantees
-          filterable=true
-          includeGroups=true
-          maximum=1
-          none="access_control.manage.add_group"
-        }}
-        @value={{null}}
-      />
+      {{! TODO (select-kit-replacement-cleanup) }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelectUser
+          class="d-access-control__chooser"
+          @exclude={{this.grantedNames}}
+          @includeGroups="visible"
+          @load={{this.loadGrantees}}
+          @loadContext={{this.granteeLoadContext}}
+          @onChange={{this.onGranteePicked}}
+          @texts={{hash placeholder=(i18n "access_control.manage.add_group")}}
+          @value={{null}}
+        />
+      {{else}}
+        {{! TODO (select-kit-replacement-cleanup) }}
+        <DAccessControlGranteeChooser
+          class="d-access-control__chooser"
+          @filterPlaceholder="access_control.manage.add_group"
+          @labelProperty="name"
+          @onChange={{this.onGranteeChosen}}
+          @options={{hash
+            aclTargetType=@aclTarget.type
+            customSearchOptions=(hash
+              defaultSearchResults=this.defaultAvailableGrantees
+            )
+            excludedGrantees=this.excludedGrantees
+            disabledGrantees=this.disabledGrantees
+            filterable=true
+            includeGroups=true
+            maximum=1
+            none="access_control.manage.add_group"
+          }}
+          @value={{null}}
+        />
+      {{/if}}
       {{#if (or this.rows.length (has-block "additionalRows"))}}
         <div class="d-access-control__rows">
           {{#if this.supportsPropagation}}
@@ -710,6 +816,7 @@ export default class DAccessControl extends Component {
                 this.supportsPropagation
                 (fn this.onGrantPropagationChange row)
               }}
+              @onRemove={{fn this.onRowRemove row.type row.id}}
               @permissionOptions={{this.excludeBannedPermissions
                 this.permissionOptions
                 row

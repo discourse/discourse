@@ -92,6 +92,9 @@ describe "Admin staff action logs" do
   end
 
   it "shows action details and displays HTML values as text" do
+    post = Fabricate(:post)
+    deletion = Fabricate(:user_history, action: UserHistory.actions[:delete_post], post: post)
+
     visit "/admin/logs/staff_action_logs"
 
     expect(staff_action_logs_page.log_row(history_1)).to have_content(
@@ -102,13 +105,70 @@ describe "Admin staff action logs" do
 
     expect(staff_action_logs_page.log_row(history_2)).to have_content(
       I18n.t("admin_js.admin.logs.staff_actions.actions.topic_closed"),
-    ).and have_css("[data-link-topic-id='#{history_2.topic_id}']")
+    ).and have_link(history_2.topic_id.to_s, href: "/t/#{history_2.topic_id}")
+
+    expect(staff_action_logs_page.log_row(deletion)).to have_link(
+      post.id.to_s,
+      href: "/p/#{post.id}",
+    )
 
     expect(staff_action_logs_page).to have_no_injected_detail_element(history_with_html_value)
     expect(staff_action_logs_page).to have_details_text(
       history_with_html_value,
       %(<img src=x onerror="alert('xss')">),
     )
+  end
+
+  it "links to available categories and keeps missing category IDs as text" do
+    category = Fabricate(:category)
+    change =
+      Fabricate(
+        :user_history,
+        action: UserHistory.actions[:change_category_settings],
+        category: category,
+      )
+    deletion =
+      Fabricate(:user_history, action: UserHistory.actions[:delete_category], category_id: 999_999)
+
+    staff_action_logs_page.visit
+
+    expect(staff_action_logs_page.log_row(change)).to have_link(
+      category.id.to_s,
+      href: "/c/#{category.id}",
+    )
+    expect(staff_action_logs_page.log_row(deletion)).to have_content("999999").and have_no_link(
+            "999999",
+          )
+  end
+
+  it "opens the target user's admin page from their avatar" do
+    user = Fabricate(:user)
+    history =
+      Fabricate(:user_history, action: UserHistory.actions[:suspend_user], target_user: user)
+
+    staff_action_logs_page.visit
+    staff_action_logs_page.log_row(history).click_link(
+      I18n.t("admin_js.admin.user.show_admin_profile_for_user", username: user.username),
+    )
+    expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username_lower}")
+  end
+
+  it "keeps long log entries within the available width on desktop and mobile" do
+    history =
+      Fabricate(
+        :site_setting_change_history,
+        acting_user: Fabricate(:admin, username: "community_moderator"),
+        subject: "max_new_accounts_per_registration_ip",
+        new_value: "a" * 200,
+        context: "https://example.com/#{"b" * 200}",
+      )
+
+    staff_action_logs_page.visit
+    expect(staff_action_logs_page.log_row(history)).to have_content(history.context)
+
+    [1280, 768, 320].each do |width|
+      resize_window(width: width) { expect(staff_action_logs_page).to have_logs_within_viewport }
+    end
   end
 
   it "keeps HTML submitted through self-deletion as context text" do
@@ -232,7 +292,7 @@ describe "Admin staff action logs" do
     )
     visit "/admin/logs/staff_action_logs"
 
-    find("#{staff_action_logs_page.log_row_selector(history_1)} .col.value.details a").click
+    staff_action_logs_page.show_details(history_1)
     expect(PageObjects::Modals::Base.new).to have_content(history_1.details)
   end
 

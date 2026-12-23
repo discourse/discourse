@@ -36,8 +36,5 @@ es:
       unsubscribe: "Cambia tus %{email_preferences_link}, o %{unsubscribe_link} para darte de baja."
       your_policy_email_settings: "preferencia de frecuencia de correos electrónicos de política"
   unsubscribe:
-    policy_emails:
-      select_title: "Establecer la frecuencia de correo electrónico de alerta de política a:"
-      never: Nunca
-      when_away: Solo cuando estés ausente
-      always: Siempre
+    types:
+      policy_email: "No enviarme correos electrónicos cuando una política necesite mi revisión"
