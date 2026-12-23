@@ -322,7 +322,9 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    const WRAPPER = ".discourse-boards-label-settings__wrapper";
     const ROW = ".discourse-boards-label-settings__row";
+    const ADD_BUTTON = ".discourse-boards-label-settings__add";
     const ERROR_SUMMARY = ".form-kit__errors-summary-list";
     const COLOR_MENU = ".boards-label-color-content";
     const HEX_INPUT = `${COLOR_MENU} .form-kit__control-color-input-hex`;
@@ -421,6 +423,47 @@ module(
       assert.deepEqual(this.model.onSave.firstCall.args[0].labels, [
         { tag_id: 2, color: "FCA700", text: "Stuck" },
         { tag_id: 1, color: "F87168", text: "Hot" },
+      ]);
+    });
+
+    test("shows only the add button until there is a label", async function (assert) {
+      this.model.board.labels = [];
+      await renderSettings(this);
+
+      assert.dom(WRAPPER).doesNotExist();
+      assert.dom(ADD_BUTTON).exists();
+
+      await click(ADD_BUTTON);
+
+      assert.dom(WRAPPER).exists();
+      assert.dom(ROW).exists({ count: 1 });
+    });
+
+    test("announces removing the last label and focuses the add button", async function (assert) {
+      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+      await renderSettings(this);
+
+      await click(`${row(2)} .d-reorderable-list__remove`);
+      announce.resetHistory();
+      await click(`${row(1)} .d-reorderable-list__remove`);
+
+      assert.dom(WRAPPER).doesNotExist();
+      assert.dom(ADD_BUTTON).isFocused();
+      assert.deepEqual(announce.args, [
+        [i18n("reorder.removed", { label: "Hot" })],
+      ]);
+    });
+
+    test("announces a removal once and focuses the remaining label's remove button", async function (assert) {
+      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+      await renderSettings(this);
+
+      await click(`${row(2)} .d-reorderable-list__remove`);
+
+      assert.dom(`${row(1)} .d-reorderable-list__remove`).isFocused();
+      assert.dom(ADD_BUTTON).isNotFocused();
+      assert.deepEqual(announce.args, [
+        [i18n("reorder.removed", { label: "blocked" })],
       ]);
     });
 

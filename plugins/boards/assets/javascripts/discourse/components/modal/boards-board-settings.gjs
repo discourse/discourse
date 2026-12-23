@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import { cancel } from "@ember/runloop";
+import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
@@ -130,6 +130,7 @@ const CARD_STYLE_OPTIONS = [
 ];
 
 export default class BoardsBoardSettings extends Component {
+  @service a11y;
   @service dialog;
   @service site;
   @service siteSettings;
@@ -279,7 +280,16 @@ export default class BoardsBoardSettings extends Component {
 
   @action
   removeLabel(label, index) {
-    this.replaceLabels(otherLabels(this.formApi.get("labels"), index));
+    const removedName = labelName(label);
+    const remainingLabels = otherLabels(this.formApi.get("labels"), index);
+    this.replaceLabels(remainingLabels);
+
+    if (remainingLabels.length === 0) {
+      this.a11y.announce(i18n("reorder.removed", { label: removedName }));
+      schedule("afterRender", () =>
+        document.querySelector(".discourse-boards-label-settings__add")?.focus()
+      );
+    }
   }
 
   replaceLabels(labels) {
@@ -578,8 +588,8 @@ export default class BoardsBoardSettings extends Component {
                 @title={{i18n "boards.manage.labels"}}
               >
 
-                <div class="discourse-boards-label-settings__wrapper">
-                  {{#if data.labels.length}}
+                {{#if data.labels.length}}
+                  <div class="discourse-boards-label-settings__wrapper">
                     <div
                       aria-hidden="true"
                       class="discourse-boards-label-settings__titles"
@@ -594,123 +604,125 @@ export default class BoardsBoardSettings extends Component {
                           "boards.manage.labels_text_optional"
                         }}</span>
                     </div>
-                  {{/if}}
 
-                  <DReorderableList
-                    class="discourse-boards-label-settings"
-                    @controls="manual"
-                    @items={{data.labels}}
-                    @key={{INDEX_KEY}}
-                    @label={{labelName}}
-                    @onMove={{this.reorderLabels}}
-                    @onRemove={{this.removeLabel}}
-                    @removeIcon="trash-can"
-                    @rowClass="discourse-boards-label-settings__row"
-                    @tag="ol"
-                  >
-                    <:row as |item controls|>
-                      <form.Object
-                        class="discourse-boards-label-settings__fields"
-                        @name={{concat "labels." controls.index}}
-                        as |row|
-                      >
-                        {{#if controls.handle}}
-                          <controls.handle
-                            class="discourse-boards-label-settings__handle"
-                          />
-                        {{/if}}
-
-                        <row.Field
-                          class="discourse-boards-label-settings__color"
-                          @collectionIndex={{controls.index}}
-                          @name="color"
-                          @showTitle={{false}}
-                          @title={{i18n "boards.manage.labels_color"}}
-                          @type="color"
-                          @validate={{this.validateLabelColor}}
-                          @validation="required"
-                          as |field|
+                    <DReorderableList
+                      class="discourse-boards-label-settings"
+                      @controls="manual"
+                      @items={{data.labels}}
+                      @key={{INDEX_KEY}}
+                      @label={{labelName}}
+                      @onMove={{this.reorderLabels}}
+                      @onRemove={{this.removeLabel}}
+                      @removeIcon="trash-can"
+                      @rowClass="discourse-boards-label-settings__row"
+                      @tag="ol"
+                    >
+                      <:row as |item controls|>
+                        <form.Object
+                          class="discourse-boards-label-settings__fields"
+                          @name={{concat "labels." controls.index}}
+                          as |row|
                         >
-                          <DMenu
-                            aria-describedby={{field.describedBy}}
-                            class="discourse-boards-label-settings__color-button"
-                            style={{labelColorStyle item.color}}
-                            @ariaLabel={{colorButtonLabel item}}
-                            @identifier="boards-label-color"
-                            @modalForMobile={{true}}
+                          {{#if controls.handle}}
+                            <controls.handle
+                              class="discourse-boards-label-settings__handle"
+                            />
+                          {{/if}}
+
+                          <row.Field
+                            class="discourse-boards-label-settings__color"
+                            @collectionIndex={{controls.index}}
+                            @name="color"
+                            @showTitle={{false}}
+                            @title={{i18n "boards.manage.labels_color"}}
+                            @type="color"
+                            @validate={{this.validateLabelColor}}
+                            @validation="required"
+                            as |field|
                           >
-                            <:content>
-                              <field.Control
-                                aria-label={{i18n "boards.manage.labels_color"}}
-                                @colors={{PRESET_COLUMN_COLORS}}
-                                @usedColors={{otherColors
+                            <DMenu
+                              aria-describedby={{field.describedBy}}
+                              class="discourse-boards-label-settings__color-button"
+                              style={{labelColorStyle item.color}}
+                              @ariaLabel={{colorButtonLabel item}}
+                              @identifier="boards-label-color"
+                              @modalForMobile={{true}}
+                            >
+                              <:content>
+                                <field.Control
+                                  aria-label={{i18n
+                                    "boards.manage.labels_color"
+                                  }}
+                                  @colors={{PRESET_COLUMN_COLORS}}
+                                  @usedColors={{otherColors
+                                    data.labels
+                                    controls.index
+                                  }}
+                                />
+                              </:content>
+                            </DMenu>
+                          </row.Field>
+
+                          <row.Field
+                            class="discourse-boards-label-settings__tag"
+                            @collectionIndex={{controls.index}}
+                            @name="tag_name"
+                            @showTitle={{false}}
+                            @title={{i18n "boards.manage.labels_tag"}}
+                            @type="custom"
+                            @validate={{this.validateUniqueLabelTag}}
+                            @validation="required"
+                            as |field|
+                          >
+                            <field.Control>
+                              <BoardsLabelTagChooser
+                                @excludedTagIds={{otherTagIds
                                   data.labels
                                   controls.index
                                 }}
+                                @onChange={{fn
+                                  this.onLabelTagChange
+                                  field
+                                  controls.index
+                                }}
+                                @options={{hash
+                                  allowAny=false
+                                  headerAriaLabel=(tagPickerLabel item.tag_name)
+                                  maximum=1
+                                }}
+                                @value={{selectedTags item}}
                               />
-                            </:content>
-                          </DMenu>
-                        </row.Field>
+                            </field.Control>
+                          </row.Field>
 
-                        <row.Field
-                          class="discourse-boards-label-settings__tag"
-                          @collectionIndex={{controls.index}}
-                          @name="tag_name"
-                          @showTitle={{false}}
-                          @title={{i18n "boards.manage.labels_tag"}}
-                          @type="custom"
-                          @validate={{this.validateUniqueLabelTag}}
-                          @validation="required"
-                          as |field|
-                        >
-                          <field.Control>
-                            <BoardsLabelTagChooser
-                              @excludedTagIds={{otherTagIds
-                                data.labels
-                                controls.index
+                          <row.Field
+                            class="discourse-boards-label-settings__text"
+                            @collectionIndex={{controls.index}}
+                            @name="text"
+                            @showTitle={{false}}
+                            @title={{i18n "boards.manage.labels_text"}}
+                            @type="input"
+                            as |field|
+                          >
+                            <field.Control
+                              aria-label={{i18n
+                                "boards.manage.labels_text_optional"
                               }}
-                              @onChange={{fn
-                                this.onLabelTagChange
-                                field
-                                controls.index
-                              }}
-                              @options={{hash
-                                allowAny=false
-                                headerAriaLabel=(tagPickerLabel item.tag_name)
-                                maximum=1
-                              }}
-                              @value={{selectedTags item}}
+                              maxlength={{MAX_LABEL_TEXT_LENGTH}}
+                              placeholder={{item.tag_name}}
                             />
-                          </field.Control>
-                        </row.Field>
+                          </row.Field>
 
-                        <row.Field
-                          class="discourse-boards-label-settings__text"
-                          @collectionIndex={{controls.index}}
-                          @name="text"
-                          @showTitle={{false}}
-                          @title={{i18n "boards.manage.labels_text"}}
-                          @type="input"
-                          as |field|
-                        >
-                          <field.Control
-                            aria-label={{i18n
-                              "boards.manage.labels_text_optional"
-                            }}
-                            maxlength={{MAX_LABEL_TEXT_LENGTH}}
-                            placeholder={{item.tag_name}}
-                          />
-                        </row.Field>
-
-                        {{#if controls.remove}}
-                          <controls.remove
-                            class="discourse-boards-label-settings__remove"
-                          />
-                        {{/if}}
-                      </form.Object>
-                    </:row>
-                  </DReorderableList>
-                </div>
+                          {{#if controls.remove}}
+                            <controls.remove
+                              class="discourse-boards-label-settings__remove"
+                            />
+                          {{/if}}
+                        </form.Object>
+                      </:row>
+                    </DReorderableList>
+                  </div>
+                {{/if}}
 
                 {{#if (lt data.labels.length MAX_LABELS)}}
                   <form.Button

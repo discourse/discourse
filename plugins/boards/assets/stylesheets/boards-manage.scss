@@ -262,9 +262,7 @@
     align-self: flex-start;
   }
 
-  .discourse-boards-label-settings__wrapper:has(
-      .discourse-boards-label-settings__row
-    )
+  .discourse-boards-label-settings__wrapper
     + .discourse-boards-label-settings__add {
     margin-inline-start: calc(24px + var(--space-2));
   }
