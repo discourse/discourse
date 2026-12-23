@@ -60,5 +60,20 @@ RSpec.describe DiscourseZendeskPlugin::IssuesController do
       expect(response.status).to eq(403)
       expect(WebMock).not_to have_requested(:post, zendesk_api_ticket_url)
     end
+
+    it "rejects ticket creation when the first post is a whisper" do
+      moderator = Fabricate(:moderator)
+      whisper_topic = Fabricate(:topic)
+      whisper_post = Fabricate(:whisper, topic: whisper_topic, user: moderator, post_number: 1)
+
+      sign_in(moderator)
+
+      post "/zendesk-plugin/issues.json", params: { topic_id: whisper_topic.id }
+
+      expect(response.status).to eq(422)
+      expect(WebMock).not_to have_requested(:any, /#{Regexp.escape(zendesk_url_default)}/)
+      expect(whisper_topic.reload.custom_fields[DiscourseZendeskPlugin::ZENDESK_ID_FIELD]).to be_nil
+      expect(whisper_post.reload.custom_fields[DiscourseZendeskPlugin::ZENDESK_ID_FIELD]).to be_nil
+    end
   end
 end
