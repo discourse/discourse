@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -60,6 +61,63 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
     );
     await render(page);
     assert.dom(".admin-feature-toggle").exists();
+  });
+
+  test("comes back when the page it is on tries again", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () => response(500, {}));
+    let fails = true;
+    const load = async () => {
+      if (fails) {
+        throw new Error("Not now");
+      }
+    };
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+        <AdminLoadedContent @load={{load}} />
+      </template>
+    );
+    assert.dom(".admin-load-error").exists();
+    assert.dom(".dialog-body").doesNotExist("nothing covers the page");
+
+    fails = false;
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [boolSetting("chat_enabled", true)] })
+    );
+    await click(".admin-load-error .btn-primary");
+
+    assert.dom(".admin-feature-toggle").exists();
+  });
+
+  test("turning it off names the settings that won't apply", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          {
+            ...boolSetting("chat_enabled", true),
+            dependents: [
+              { setting: "chat_a", humanized_name: "Chat A" },
+              { setting: "chat_b", humanized_name: "Chat B" },
+            ],
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+      </template>
+    );
+    await click(".d-toggle-switch__checkbox");
+
+    assert
+      .dom(".dialog-body")
+      .includesText(
+        "Turn off Chat? It stops working for everyone until you turn it back on. Chat A and Chat B won't apply until this is back on. Their values are kept."
+      );
   });
 
   test("needs setup while the setting can't be turned on yet", async function (assert) {

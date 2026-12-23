@@ -214,6 +214,22 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     assert.true(saved.calledOnceWith({ title: "new" }));
   });
 
+  test("a save lets a switch that needed setup turn on", async function (assert) {
+    const toggles = getOwner(this).lookup("service:admin-feature-toggles");
+    toggles.values = { enable_discord_logins: false };
+    toggles.needsSetupReasons = { enable_discord_logins: "Add the secret." };
+    pretender.put("/admin/site_settings/bulk_update.json", () => response({}));
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: {} })
+    );
+
+    this.tracker.add(stubHandle({ setting: "discord_secret" }));
+    await this.tracker.save();
+    await waitUntil(() => !toggles.needsSetup("enable_discord_logins"));
+
+    assert.strictEqual(toggles.needsSetup("enable_discord_logins"), undefined);
+  });
+
   test("a failed bulk update leaves settings dirty and uncommitted", async function (assert) {
     pretender.put("/admin/site_settings/bulk_update.json", () =>
       response(422, { errors: ["nope"] })

@@ -3,7 +3,8 @@ import Service, { service } from "@ember/service";
 import { allToggleSettings } from "discourse/admin/lib/admin-ia-plugin-features";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
+import { humanizeList } from "discourse/lib/text";
 import { i18n } from "discourse-i18n";
 
 // Current values of the settings that switch features on and off, loaded
@@ -13,29 +14,61 @@ import { i18n } from "discourse-i18n";
 export default class AdminFeatureToggles extends Service {
   @service dialog;
   @service session;
+  @service toasts;
 
   @tracked values = {};
   @tracked needsSetupReasons = {};
 
-  #loading;
+  // The settings each switch's setting leaves out of effect when it's off.
+  dependents = {};
 
+  #loading;
+  #failed = false;
+
+  // The page's own content may fail for the same reason and say so in place,
+  // so a failure here doesn't cover it with a dialog.
   load() {
+    this.#failed = false;
     this.#loading ??= ajax("/admin/config/site_settings.json", {
       data: { filter_names: allToggleSettings() },
     })
       .then((result) => {
+        const bools = result.site_settings.filter((s) => s.type === "bool");
         this.values = Object.fromEntries(
-          result.site_settings
-            .filter((s) => s.type === "bool")
-            .map((s) => [s.setting, String(s.value) === "true"])
+          bools.map((s) => [s.setting, String(s.value) === "true"])
+        );
+        this.dependents = Object.fromEntries(
+          bools.map((s) => [
+            s.setting,
+            (s.dependents ?? []).filter(
+              (d) =>
+                !d.depends_on_values || d.depends_on_values.includes("true")
+            ),
+          ])
         );
         return this.#loadNeedsSetup();
       })
       .catch((error) => {
         this.#loading = null;
-        popupAjaxError(error);
+        this.#failed = true;
+        this.toasts.error({ data: { message: extractError(error) } });
       });
     return this.#loading;
+  }
+
+  // For a page that tries again: its switch may have failed with it.
+  retry() {
+    if (this.#failed) {
+      return this.load();
+    }
+  }
+
+  // Saving settings can give a switch that needs setup what it was missing
+  // (a login provider's credentials), so it asks again.
+  recheckSetup() {
+    if (Object.keys(this.needsSetupReasons).length) {
+      return this.#loadNeedsSetup();
+    }
   }
 
   // The reason a switch that's off can't be turned on yet, or undefined.
@@ -57,10 +90,24 @@ export default class AdminFeatureToggles extends Service {
       return this.#set(setting, true);
     }
     this.dialog.confirm({
-      message: i18n("admin.new_navigation.toggle.confirm_off", { name }),
+      message: this.#confirmOffMessage(setting, name),
       confirmButtonClass: "btn-danger",
       confirmButtonLabel: "admin.new_navigation.toggle.turn_off",
       didConfirm: () => this.#set(setting, false),
+    });
+  }
+
+  #confirmOffMessage(setting, name) {
+    const dependents = this.dependents[setting] ?? [];
+    if (!dependents.length) {
+      return i18n("admin.new_navigation.toggle.confirm_off", { name });
+    }
+    return i18n("admin.new_navigation.toggle.confirm_off_with_dependents", {
+      name,
+      dependents: i18n("admin.site_settings.dependents_notice", {
+        count: dependents.length,
+        dependentLinks: humanizeList(dependents.map((d) => d.humanized_name)),
+      }),
     });
   }
 
