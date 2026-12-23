@@ -5,24 +5,6 @@
  * feature.
  */
 
-declare global {
-  /** A promise together with the functions that settle it. */
-  interface PromiseWithResolvers<T> {
-    promise: Promise<T>;
-    resolve: (value: T | PromiseLike<T>) => void;
-    reject: (reason?: unknown) => void;
-  }
-
-  interface PromiseConstructor {
-    /**
-     * Creates a promise and hands out the functions that settle it.
-     *
-     * @returns The new promise with its `resolve` and `reject` functions.
-     */
-    withResolvers<T>(): PromiseWithResolvers<T>;
-  }
-}
-
 /**
  * Adds `Promise.withResolvers`, which Safari only has from 17.4, when the
  * browser lacks it. Like the native method, it builds the promise with the

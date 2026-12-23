@@ -4,6 +4,15 @@
       "name": "@glint/tsserver-plugin"
     }],
     "target": "es2023",
+    "lib": [
+      "es2023",
+      "es2024.promise",
+      "dom",
+      "dom.iterable",
+      "dom.asynciterable",
+      "webworker.importscripts",
+      "scripthost"
+    ],
     "module": "es2022",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
