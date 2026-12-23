@@ -12,7 +12,16 @@ module TestImpact
   class Map
     Selection = Struct.new(:specs, :unmapped, :untested, keyword_init: true)
 
-    INDEXES = %w[settings keys locales reads stylesheet_hash_reads tables gems].freeze
+    INDEXES = %w[
+      settings
+      keys
+      locales
+      reads
+      stylesheet_hash_reads
+      cached_stylesheet_reads
+      tables
+      gems
+    ].freeze
 
     SETTINGS_FILE = %r{\A(?:config/site_settings\.yml|plugins/[^/]+/config/settings\.yml)\z}
     LOCALE_FILE = %r{\A(?:plugins/[^/]+/)?config/locales/server\.([A-Za-z_]+)\.yml\z}
@@ -166,6 +175,7 @@ module TestImpact
       @consumers = data["plugin_consumers"] || {}
       @files = data["files"]
       @indexes = INDEXES.to_h { |kind| [kind, data[kind] || {}] }
+      @fallback_callers = {}
       apply_retained(data["retained"]) if data["retained"]
       @gem_sets = (data["gem_sets"] || {}).transform_values(&:to_set)
     end
@@ -216,6 +226,7 @@ module TestImpact
       paths.each do |path|
         ids.merge(@indexes["reads"][path] || [])
         ids.merge(@indexes["stylesheet_hash_reads"][path] || [])
+        ids.merge(@indexes["cached_stylesheet_reads"][path] || [])
         @data.dig("css", path)&.each_value { |callers| ids.merge(callers) }
         @files.dig(path, "ranges")&.each { |_, _, callers| ids.merge(callers) }
       end
@@ -303,6 +314,7 @@ module TestImpact
         # recorded executable ranges in the same file.
         paths.each do |name|
           ids.merge(@indexes["reads"][name] || [])
+          ids.merge(@indexes["cached_stylesheet_reads"][name] || []) if scope_stylesheets
           if (readers = @indexes["stylesheet_hash_reads"][name])
             manager = "spec/lib/stylesheet/manager_spec.rb"
             if scope_stylesheets && @specs.include?(manager)
@@ -437,8 +449,10 @@ module TestImpact
               file["ranges"].select { |s, e, _| outside.any? { |line| line.between?(s, e) } }
             # A retained hit alone must not suppress the full-file fallback.
             fresh = @data["files"].fetch(old)["ranges"]
-            reached = file["ranges"] if reached.empty? ||
-              (fresh != file["ranges"] && (fresh & reached).empty?)
+            if reached.empty? || (fresh != file["ranges"] && (fresh & reached).empty?)
+              reached = file["ranges"]
+              ids.merge(@fallback_callers[old] || [])
+            end
             reached.each { |_, _, spec_ids| ids.merge(spec_ids) }
           end
       end
@@ -458,7 +472,9 @@ module TestImpact
       rows.each do |spec, edges|
         id = ids.fetch(spec)
         edges.each do |kind, path, first, last|
-          if kind == "reads"
+          if kind == "fallback"
+            (@fallback_callers[path] ||= []) << id
+          elsif kind == "reads"
             @indexes["reads"][path] = Array(@indexes["reads"][path]) | [id]
           else
             ranges[path] << [first, last, [id]]
