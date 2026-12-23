@@ -261,7 +261,7 @@ RSpec.describe Jobs::GroupSmtpEmail do
     expect(email_log.raw_headers).to include("From: Support Group <#{group.email_username}")
   end
 
-  it "creates an EmailLog record with the correct details" do
+  it "logs the delivered reply with the post message ID" do
     job.execute(args)
     expect(ActionMailer::Base.deliveries.count).to eq(1)
     expect(ActionMailer::Base.deliveries.last.subject).to eq("Re: Help I need support")
@@ -271,7 +271,7 @@ RSpec.describe Jobs::GroupSmtpEmail do
     expect(email_log.message_id).to eq("discourse/post/#{post.id}@test.localhost")
   end
 
-  it "does not create a post reply key, it always replies to the group email_username" do
+  it "records the group sender and no Reply-To in the raw email without creating a post reply key" do
     job.execute(args)
     expect(ActionMailer::Base.deliveries.count).to eq(1)
     expect(ActionMailer::Base.deliveries.last.subject).to eq("Re: Help I need support")
