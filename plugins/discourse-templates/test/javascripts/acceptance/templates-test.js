@@ -235,11 +235,8 @@ acceptance("discourse-templates", function (needs) {
   });
 });
 
-// The composer's category chooser is still the legacy control here.
 async function selectCategoryWithNewControls() {
-  const categoryChooser = selectKit(".category-chooser");
-  await categoryChooser.expand();
-  await categoryChooser.selectRowByValue(2);
+  await dSelect(".category-input .d-select-category").select(2);
 }
 
 async function openTemplatesPanel() {
