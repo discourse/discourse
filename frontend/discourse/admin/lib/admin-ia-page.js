@@ -1,3 +1,4 @@
+import { tabNameInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { i18n } from "discourse-i18n";
@@ -54,9 +55,8 @@ function isOwnPage(found, routeInfo) {
 // "{Feature} › {tab}", or just the feature when that says it all: its only
 // tab, or one with the same name (Badges).
 function tabTitle(item, tab) {
-  return tab && item.tabs.length > 1 && tab.name !== item.name
-    ? `${item.name} › ${tab.name}`
-    : item.name;
+  const name = tab && tabNameInFeature(item, tab);
+  return name ? `${item.name} › ${name}` : item.name;
 }
 
 /**

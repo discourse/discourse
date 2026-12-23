@@ -1,5 +1,6 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { tabNameInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import { clearedQueryParams } from "discourse/admin/lib/admin-ia-forms";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
@@ -82,10 +83,9 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     };
   }
 
-  // A single-tab feature is one page, named by the feature.
   titleToken() {
     const { item, tab } = this.currentModel ?? {};
-    return item?.tabs.length > 1 ? tab.name : null;
+    return item ? tabNameInFeature(item, tab) : null;
   }
 
   // Going to another tab stays on this route, where Ember keeps the old tab's

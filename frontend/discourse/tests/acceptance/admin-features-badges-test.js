@@ -89,6 +89,11 @@ acceptance(
     test("the Badges tab lists the badges", async function (assert) {
       await visit("/admin/features/members/badges/badges");
 
+      assert.true(
+        document.title.startsWith("Badges - Admin - "),
+        document.title
+      );
+
       assert.dom(".admin-feature-tab .admin-badge-list-item").exists();
       assert
         .dom(".admin-feature-tab .current-badge h2")

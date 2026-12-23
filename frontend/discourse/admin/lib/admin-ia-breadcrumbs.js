@@ -37,3 +37,14 @@ export function featureBreadcrumbs(section, item, user) {
   }
   return crumbs;
 }
+
+// The tab's name where a page title or label puts it next to its feature's:
+// nothing for a feature's only tab, or one named like the feature.
+export function tabNameInFeature(item, tab) {
+  return item.tabs.length > 1 && tab.name !== item.name ? tab.name : null;
+}
+
+// A page title's parts for a tab: its name, then its feature's.
+export function titleInFeature({ item, tab }) {
+  return [tabNameInFeature(item, tab), item.name].filter(Boolean);
+}
