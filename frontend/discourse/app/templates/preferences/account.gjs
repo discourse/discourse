@@ -9,6 +9,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import FlairChooser from "discourse/select-kit/components/flair-chooser";
+import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import DSaveControls from "discourse/ui-kit/d-save-controls";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -16,11 +17,27 @@ import DUserStatusMessage from "discourse/ui-kit/d-user-status-message";
 import dBoundAvatar from "discourse/ui-kit/helpers/d-bound-avatar";
 import dDasherize from "discourse/ui-kit/helpers/d-dasherize";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 function updatePrimaryGroup(controller, value) {
   controller.set("newPrimaryGroupInput", value);
 }
+
+/** A group's flair, drawn before its name in the flair select. */
+const FlairGlyph = <template>
+  {{#if @flair.url}}
+    <span class="d-select__glyph">
+      <DAvatarFlair
+        @flairBgColor={{@flair.bgColor}}
+        @flairColor={{@flair.color}}
+        @flairName={{@flair.name}}
+        @flairUrl={{@flair.url}}
+      />
+    </span>
+  {{/if}}
+</template>;
 
 export default <template>
   <div class="control-group pref-username" data-setting-name="user-username">
@@ -308,14 +325,28 @@ export default <template>
 
   {{#if @controller.canSelectTitle}}
     <div class="control-group pref-title" data-setting-name="user-title">
-      <label class="control-label">{{i18n "user.title.title"}}</label>
+      <label class="control-label" id="user-title-label">{{i18n
+          "user.title.title"
+        }}</label>
       <div class="controls">
-        <ComboBox
-          @content={{@controller.model.availableTitles}}
-          @onChange={{fn (mut @controller.newTitleInput)}}
-          @options={{hash none="user.title.none"}}
-          @value={{@controller.newTitleInput}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="user-title-label"
+            @clearMode="button"
+            @onChange={{fn (mut @controller.newTitleInput)}}
+            @options={{@controller.model.availableTitles}}
+            @texts={{hash placeholder=(i18n "user.title.none")}}
+            @value={{@controller.newTitleInput}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.model.availableTitles}}
+            @onChange={{fn (mut @controller.newTitleInput)}}
+            @options={{hash none="user.title.none"}}
+            @value={{@controller.newTitleInput}}
+          />
+        {{/if}}
       </div>
       <div class="instructions">
         {{i18n "user.title.instructions"}}
@@ -325,14 +356,40 @@ export default <template>
 
   {{#if @controller.canSelectFlair}}
     <div class="control-group pref-flair" data-setting-name="user-flair">
-      <label class="control-label">{{i18n "user.flair.title"}}</label>
+      <label class="control-label" id="user-flair-label">{{i18n
+          "user.flair.title"
+        }}</label>
       <div class="controls">
-        <FlairChooser
-          @content={{@controller.model.availableFlairs}}
-          @onChange={{fn (mut @controller.newFlairGroupId)}}
-          @options={{hash none="user.flair.none"}}
-          @value={{@controller.newFlairGroupId}}
-        />
+        {{! TODO (select-kit-replacement-cleanup) }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="flair-chooser"
+            @ariaLabelledBy="user-flair-label"
+            @clearMode="button"
+            @identifier="flair-chooser"
+            @onChange={{fn (mut @controller.newFlairGroupId)}}
+            @options={{@controller.model.availableFlairs}}
+            @texts={{hash placeholder=(i18n "user.flair.none")}}
+            @value={{@controller.newFlairGroupId}}
+          >
+            <:option as |option|>
+              <FlairGlyph @flair={{option.record}} />
+              {{~option.label~}}
+            </:option>
+            <:selection as |option|>
+              <FlairGlyph @flair={{option.record}} />
+              {{~option.label~}}
+            </:selection>
+          </DSelect>
+        {{else}}
+          {{! TODO (select-kit-replacement-cleanup) }}
+          <FlairChooser
+            @content={{@controller.model.availableFlairs}}
+            @onChange={{fn (mut @controller.newFlairGroupId)}}
+            @options={{hash none="user.flair.none"}}
+            @value={{@controller.newFlairGroupId}}
+          />
+        {{/if}}
       </div>
       <div class="instructions">
         {{i18n "user.flair.instructions"}}
@@ -366,14 +423,28 @@ export default <template>
       class="control-group pref-primary-group"
       data-setting-name="user-primary-group"
     >
-      <label class="control-label">{{i18n "user.primary_group.title"}}</label>
+      <label class="control-label" id="user-primary-group-label">{{i18n
+          "user.primary_group.title"
+        }}</label>
       <div class="controls">
-        <ComboBox
-          @content={{@controller.model.filteredGroups}}
-          @onChange={{fn updatePrimaryGroup @controller}}
-          @options={{hash none="user.primary_group.none"}}
-          @value={{@controller.newPrimaryGroupInput}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelectGroup
+            @ariaLabelledBy="user-primary-group-label"
+            @clearMode="button"
+            @onChange={{fn updatePrimaryGroup @controller}}
+            @options={{@controller.model.filteredGroups}}
+            @texts={{hash placeholder=(i18n "user.primary_group.none")}}
+            @value={{@controller.newPrimaryGroupInput}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.model.filteredGroups}}
+            @onChange={{fn updatePrimaryGroup @controller}}
+            @options={{hash none="user.primary_group.none"}}
+            @value={{@controller.newPrimaryGroupInput}}
+          />
+        {{/if}}
       </div>
     </div>
   {{/if}}
