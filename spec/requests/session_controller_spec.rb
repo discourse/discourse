@@ -1923,7 +1923,7 @@ RSpec.describe SessionController do
         expect(logged_on_user.single_sign_on_record.external_username).to eq("sam")
       end
 
-      context "when the email of an inactive automatically approved user is overridden" do
+      context "when the email of an automatically approved user is overridden" do
         fab!(:user) do
           Fabricate(
             :user,
@@ -1981,6 +1981,15 @@ RSpec.describe SessionController do
 
           expect(response).to redirect_to("/u/account-created")
           expect(user.reload).to have_attributes(email: "sam@example.com", approved: true)
+        end
+
+        it "requires staff approval when the login deactivates an active user who was never seen" do
+          user.update!(active: true)
+
+          login_with_email("sam@example.com")
+
+          expect(response.status).to eq(403)
+          expect(user.reload).to have_attributes(active: false, approved: false)
         end
 
         it "requires staff approval when the same login removes the user's staff role" do
