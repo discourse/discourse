@@ -235,6 +235,23 @@ RSpec.describe ExtraLocalesController do
         ["JS", Digest::SHA1.hexdigest("#{described_class::CACHE_VERSION}|JS")],
       )
     end
+
+    it "caches shared bundles until clear_cache!(all_sites: true) is called" do
+      described_class.expects(:bundle_js).with("admin", locale: :en).returns("JS").once
+
+      2.times do
+        expect(described_class.bundle_js_with_hash("admin", locale: :en)).to eq(
+          ["JS", Digest::SHA1.hexdigest("#{described_class::CACHE_VERSION}|JS")],
+        )
+      end
+
+      described_class.clear_cache!(all_sites: true)
+      described_class.expects(:bundle_js).with("admin", locale: :en).returns("JS2").once
+
+      expect(described_class.bundle_js_with_hash("admin", locale: :en)).to eq(
+        ["JS2", Digest::SHA1.hexdigest("#{described_class::CACHE_VERSION}|JS2")],
+      )
+    end
   end
 
   describe ".url" do
