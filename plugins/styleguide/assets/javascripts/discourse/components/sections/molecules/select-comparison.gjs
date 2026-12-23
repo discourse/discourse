@@ -32,6 +32,8 @@ import GroupDropdownPair from "../../examples/molecules/select/migrating/group-d
 import groupDropdownSource from "../../examples/molecules/select/migrating/group-dropdown?source=file";
 import HomepageStyleSelectorPair from "../../examples/molecules/select/migrating/homepage-style-selector.gjs";
 import homepageStyleSelectorSource from "../../examples/molecules/select/migrating/homepage-style-selector?source=file";
+import ListSettingPair from "../../examples/molecules/select/migrating/list-setting.gjs";
+import listSettingSource from "../../examples/molecules/select/migrating/list-setting?source=file";
 import MiniTagChooserPair from "../../examples/molecules/select/migrating/mini-tag-chooser.gjs";
 import miniTagChooserSource from "../../examples/molecules/select/migrating/mini-tag-chooser?source=file";
 import MultiSelectPair from "../../examples/molecules/select/migrating/multi-select.gjs";
@@ -60,6 +62,8 @@ import TopicChooserPair from "../../examples/molecules/select/migrating/topic-ch
 import topicChooserSource from "../../examples/molecules/select/migrating/topic-chooser?source=file";
 import UserChooserPair from "../../examples/molecules/select/migrating/user-chooser.gjs";
 import userChooserSource from "../../examples/molecules/select/migrating/user-chooser?source=file";
+import UserNotificationsDropdownPair from "../../examples/molecules/select/migrating/user-notifications-dropdown.gjs";
+import userNotificationsDropdownSource from "../../examples/molecules/select/migrating/user-notifications-dropdown?source=file";
 import WatchedWordsPair from "../../examples/molecules/select/migrating/watched-words.gjs";
 import watchedWordsSource from "../../examples/molecules/select/migrating/watched-words?source=file";
 import StyleguideExample from "../../styleguide-example.gjs";
@@ -224,6 +228,14 @@ const PAIRS = [
   ],
   [
     "notifications",
+    "user_notifications_dropdown",
+    "UserNotificationsDropdown",
+    "UserNotificationLevel",
+    UserNotificationsDropdownPair,
+    userNotificationsDropdownSource,
+  ],
+  [
+    "notifications",
     "notifications_filter",
     "NotificationsFilter",
     "DSelect",
@@ -302,6 +314,14 @@ const PAIRS = [
     "DSelect",
     DropdownSelectBoxPair,
     dropdownSelectBoxSource,
+  ],
+  [
+    "generic",
+    "list_setting",
+    "ListSetting",
+    "SelectStringList",
+    ListSettingPair,
+    listSettingSource,
   ],
 ].map(([family, key, legacyName, name, component, code]) => ({
   family,

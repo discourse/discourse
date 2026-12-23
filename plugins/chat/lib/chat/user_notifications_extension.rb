@@ -11,6 +11,7 @@ module Chat
 
       # ensures these haven't since the job was enqueued
       return if user.last_seen_at > 15.minutes.ago
+      return if user.do_not_disturb?
 
       allow_mentions = user.user_option.email_level != UserOption.email_level_types[:never]
       allow_dms = user.user_option.allow_private_messages
