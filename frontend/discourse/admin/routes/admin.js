@@ -10,6 +10,7 @@ import {
 } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
+import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
@@ -39,10 +40,11 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   // Before the child routes' models, which read the registry on a first visit.
-  async beforeModel() {
+  async beforeModel(transition) {
     setAdminIaRouter(this.router);
     if (this.#usesNewNavigation) {
       await loadAdminFeatureData();
+      this.#skipAdminOnlyPage(transition);
     }
   }
 
@@ -143,6 +145,19 @@ export default class AdminRoute extends DiscourseRoute {
     event.preventDefault();
     event.stopPropagation();
     this.commandCenter.open({ scope: "admin" });
+  }
+
+  // Moderators opening an admin-only page by its URL go Home before its model
+  // asks for data they can't have. A URL that still has its section
+  // (`adminFeatures.moved`) finds its page first.
+  #skipAdminOnlyPage({ intent, to }) {
+    const url = intent?.url;
+    if (this.currentUser.admin || !url || to.name === "adminFeatures.moved") {
+      return;
+    }
+    if (isUnderHiddenTab(adminRedirectTarget(url) ?? url, this.currentUser)) {
+      this.router.replaceWith("/admin");
+    }
   }
 
   // A page under a feature's tab (a webhook, a permalink) that has no title of

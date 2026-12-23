@@ -1,6 +1,7 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { adminFeatureUrl } from "discourse/tests/helpers/admin-ia-helpers";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   updateCurrentUser,
@@ -99,6 +100,33 @@ acceptance("Admin - features for moderators", function (needs) {
     await visit("/admin/config/permalinks/new");
 
     assert.strictEqual(currentURL(), "/admin");
+  });
+
+  [
+    "/admin/badges/new",
+    "/admin/config/flags/new",
+    adminFeatureUrl("badges", "badges/1"),
+  ].forEach((url) => {
+    test(`moderators go Home from ${url} before it loads`, async function (assert) {
+      pretender.get("/admin/badges.json", () => {
+        assert.step("badges requested");
+        return response({ badges: [] });
+      });
+      await visit(url);
+
+      assert.strictEqual(currentURL(), "/admin");
+      assert.dom(".admin-home").exists();
+      assert.verifySteps([]);
+    });
+  });
+
+  test("an old URL with its section still opens a moderator's page", async function (assert) {
+    await visit("/admin/features/moderation/logs-and-screening/staff-actions");
+
+    assert.strictEqual(
+      currentURL(),
+      adminFeatureUrl("logs-and-screening", "staff-actions")
+    );
   });
 
   // parity: logs.screened-emails.no-email-permission
