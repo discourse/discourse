@@ -36,7 +36,9 @@ const KINDS = ["component", "modifier", "service"];
  *   used. Quiet on purpose — the accent bar belongs to `tryThis`, the one thing to act on.
  *   Also accepts a block, for a short list; give a list in that block the class
  *   `styleguide-example__note-list` so it picks up the card's list spacing.
- * @param {string} [code] - the imported source of the example module, revealed by a toggle.
+ * @param {string|Array<{label: string, code: string}>} [code] - the imported source of the
+ *   example module, revealed by a toggle. A list shows several modules one after another, each
+ *   under its label, for an example whose setup lives in a second file.
  * @param {string} [kind] - what the example demonstrates: `component`, `modifier` or `service`.
  *   Shown as a label beside the title. For a page documenting named APIs, where a card's title
  *   alone leaves the reader guessing which kind of thing they are looking at. Omit it on a page
@@ -57,6 +59,16 @@ export default class StyleguideExample extends Component {
   @tracked showCode = false;
 
   codeId = `styleguide-example-code-${(exampleId += 1)}`;
+
+  /**
+   * The source modules to show, always as a list.
+   *
+   * @returns {Array<{label?: string, code: string}>}
+   */
+  get codeParts() {
+    const code = this.args.code;
+    return Array.isArray(code) ? code : [{ code }];
+  }
 
   get headingLevel() {
     return this.args.headingLevel ?? 2;
@@ -175,7 +187,12 @@ export default class StyleguideExample extends Component {
           id={{this.codeId}}
           role="region"
         >
-          <DHighlightedCode @code={{@code}} @lang="javascript" />
+          {{#each this.codeParts as |part|}}
+            {{#if part.label}}
+              <p class="styleguide-example__code-label">{{part.label}}</p>
+            {{/if}}
+            <DHighlightedCode @code={{part.code}} @lang="javascript" />
+          {{/each}}
         </div>
       {{/if}}
     </section>
