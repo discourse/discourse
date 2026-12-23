@@ -14,17 +14,10 @@ RSpec.describe Admin::FeaturesController do
   before { sign_in(admin) }
 
   describe "#explore" do
-    it "gives moderators only searches without results" do
+    it "gives moderators no setup or features to switch on" do
       Wizard.stubs(:user_requires_completion?).returns(true)
-      SiteSetting.enable_badges = false
-      2.times { Fabricate(:search_log, term: "kittens") }
       sign_in(moderator)
-
-      get "/admin/features/explore.json"
-
-      expect(response.parsed_body).to eq(
-        "suggestions" => [{ "kind" => "searches_without_results", "terms" => ["kittens"] }],
-      )
+      expect(suggestions).to eq([])
     end
 
     it "is not found for regular users" do
@@ -38,23 +31,29 @@ RSpec.describe Admin::FeaturesController do
       expect(kinds).to include("setup_wizard")
     end
 
-    it "lists terms searched more than once without results this week" do
-      2.times { Fabricate(:search_log, term: "kittens") }
-      Fabricate(:search_log, term: "puppies")
-      2.times { Fabricate(:clicked_search_log, term: "found") }
-      2.times { Fabricate(:search_log, term: "mine", user: admin) }
-
-      expect(suggestions).to include(
-        { "kind" => "searches_without_results", "terms" => ["kittens"] },
-      )
+    it "suggests features the site has a use for" do
+      SiteSetting.enable_badges = false
+      stub_const(AdminFeatureSuggestions, "MIN_NEW_MEMBERS", 1) do
+        expect(suggestions).to include(
+          include("kind" => "feature", "setting" => "enable_badges", "reason" => "new_members"),
+        )
+      end
     end
 
-    it "suggests popular features that are off" do
-      SiteSetting.enable_badges = false
-      expect(suggestions).to include({ "kind" => "feature_off", "setting" => "enable_badges" })
+    it "says which suggestions this staff member has seen enough of" do
+      freeze_time
+      sign_in(moderator)
+      5.times { post "/admin/features/explore/seen.json", params: { suggestions: %w[live boards] } }
+      post "/admin/features/explore/clicked.json", params: { suggestion: "live" }
+      expect(response.status).to eq(200)
 
-      SiteSetting.enable_badges = true
-      expect(suggestions).not_to include({ "kind" => "feature_off", "setting" => "enable_badges" })
+      freeze_time(25.hours.from_now)
+      get "/admin/features/explore.json"
+      expect(response.parsed_body["rotated_out"]).to eq(["boards"])
+
+      sign_in(admin)
+      get "/admin/features/explore.json"
+      expect(response.parsed_body["rotated_out"]).to eq([])
     end
   end
 

@@ -1,15 +1,27 @@
 # frozen_string_literal: true
 
-# Spike: Explore suggestions for Home. Moderators get only what they can act
-# on: searches without results (they can read the search logs).
+# Spike: Explore's suggestions, and which of them this staff member has seen
+# enough of. Only admins can set up the site or switch features on.
 class Admin::FeaturesController < Admin::StaffController
-  SUGGESTED_FEATURES = %i[chat_enabled solved_enabled discourse_reactions_enabled enable_badges]
-  MIN_FAILED_SEARCHES = 2
+  MAX_SEEN = 50
 
   def explore
-    return render json: { suggestions: [searches_without_results].compact } if !current_user.admin?
+    render json: {
+             suggestions: current_user.admin? ? [setup_wizard, *features].compact : [],
+             rotated_out:
+               AdminExploreImpression.where(user: current_user).rotated_out.pluck(:suggestion),
+           }
+  end
 
-    render json: { suggestions: [setup_wizard, searches_without_results, *features_off].compact }
+  def explore_seen
+    suggestions = Array(params.require(:suggestions)).first(MAX_SEEN).map { _1.to_s.first(100) }
+    AdminExploreImpression.seen!(current_user, suggestions)
+    render json: success_json
+  end
+
+  def explore_clicked
+    AdminExploreImpression.clicked!(current_user, params.require(:suggestion).to_s)
+    render json: success_json
   end
 
   # Which of these feature switches can't be turned
@@ -37,23 +49,7 @@ class Admin::FeaturesController < Admin::StaffController
     { kind: "setup_wizard" } if Wizard.user_requires_completion?(current_user)
   end
 
-  def searches_without_results
-    terms =
-      SearchLog
-        .where(created_at: 7.days.ago.., search_result_id: nil)
-        .where("user_id IS NULL OR user_id <> ?", current_user.id)
-        .group(:term)
-        .having("COUNT(*) >= ?", MIN_FAILED_SEARCHES)
-        .order("COUNT(*) DESC")
-        .limit(3)
-        .pluck(:term)
-    { kind: "searches_without_results", terms: } if terms.present?
-  end
-
-  def features_off
-    SUGGESTED_FEATURES
-      .select { |name| SiteSetting.has_setting?(name) && SiteSetting.get(name) == false }
-      .first(2)
-      .map { |setting| { kind: "feature_off", setting: } }
+  def features
+    AdminFeatureSuggestions.all.map { { kind: "feature", **_1 } }
   end
 end

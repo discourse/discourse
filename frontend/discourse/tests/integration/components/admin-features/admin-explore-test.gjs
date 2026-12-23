@@ -70,34 +70,6 @@ module("Integration | Component | AdminExplore", function (hooks) {
     assert.dom(".admin-explore .spinner").doesNotExist();
   });
 
-  test("a new feature goes once one of its pages was opened, wherever that is", async function (assert) {
-    const feature = (id, route) => ({
-      section: "analytics",
-      item: { id, name: id, isNew: true },
-      tabs: [{ id: "one", route }],
-    });
-    addAdminFeature(feature("own-page", "adminReports"));
-    addAdminFeature(feature("in-place", "adminEmojis"));
-    addAdminFeature(feature("unopened", "adminBadges"));
-    const at = new Date().toISOString();
-    pretender.get("/admin/features/history.json", () =>
-      response({
-        visits: ["/admin/reports", "/admin/features/in-place"].map((url) => ({
-          url,
-          title: url,
-          icon: "gear",
-          at,
-        })),
-      })
-    );
-
-    await render(<template><AdminExplore /></template>);
-
-    assert.true(titles().includes("unopened"));
-    assert.false(titles().includes("own-page"), "opened outside its feature");
-    assert.false(titles().includes("in-place"), "opened as its page of cards");
-  });
-
   test("moderators get only features they can use", async function (assert) {
     this.owner
       .lookup("service:current-user")

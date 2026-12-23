@@ -5,51 +5,42 @@ import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import {
-  exploreList,
-  loadExploreSuggestions,
+  loadExplorePages,
+  recordExploreClick,
 } from "discourse/admin/lib/admin-ia-explore";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
-// Spike: the Explore page (Home shows its first three): the server's suggestions
-// (features switched off, searches without results, the setup wizard), then
-// new features this staff member hasn't opened, then a way to browse them all.
+// Spike: the Explore page (Home shows its first three): finishing the setup and
+// features to try, then a way to browse them all.
 export default class AdminExplore extends Component {
   @service adminFeaturesHistory;
   @service currentUser;
   @service router;
 
-  @tracked suggestions = null;
+  @tracked pages = null;
 
   allFeaturesUrl = getURL("/admin/features");
 
-  get pages() {
-    return exploreList(this.suggestions, {
+  @action
+  async load() {
+    this.pages = await loadExplorePages({
       user: this.currentUser,
-      visits: this.adminFeaturesHistory.visits,
+      history: this.adminFeaturesHistory,
       router: this.router,
     });
   }
 
-  // Without a history no feature counts as opened, so all new ones show.
-  @action
-  async load() {
-    const suggestions = loadExploreSuggestions();
-    try {
-      await this.adminFeaturesHistory.load();
-    } catch {
-      // Recent activity says why it can't load.
-    }
-    this.suggestions = await suggestions;
-  }
-
   <template>
     <div class="admin-explore">
-      <AdminLoadedContent @load={{this.load}} @loaded={{this.suggestions}}>
+      <AdminLoadedContent @load={{this.load}} @loaded={{this.pages}}>
         {{#if this.pages.length}}
           <div class="admin-feature-grid">
             {{#each this.pages as |page|}}
-              <AdminFeatureTile @page={{page}} />
+              <AdminFeatureTile
+                @page={{page}}
+                {{on "click" (fn recordExploreClick page)}}
+              />
             {{/each}}
           </div>
         {{else}}

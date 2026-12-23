@@ -163,6 +163,26 @@ describe "Admin new navigation" do
     expect(AdminNotice.problem.count).to eq(1)
   end
 
+  it "drops a suggestion from Home once it's in Recent, and remembers the click" do
+    SiteSetting.enable_badges = false
+    stub_const(AdminFeatureSuggestions, "MIN_NEW_MEMBERS", 0) do
+      visit "/admin"
+      find("[data-group='explore'] a[href='/admin/features/badges/badges']").click
+      expect(page).to have_current_path("/admin/features/badges/badges")
+
+      visit "/admin"
+      expect(page).to have_css("[data-group='recent'] a[href^='/admin/features/badges']")
+      expect(page).to have_css(
+        "[data-group='explore'] a[href='/admin/features/updates/what-s-new']",
+      )
+      expect(page).to have_no_css("[data-group='explore'] a[href='/admin/features/badges/badges']")
+      expect(AdminExploreImpression.find_by(user: admin, suggestion: "badges")).to have_attributes(
+        seen_count: 1,
+        clicked_at: be_present,
+      )
+    end
+  end
+
   it "says how many problems there are on Home, and opens them" do
     ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
     Fabricate(:admin_notice, identifier: "host_names", priority: "low")

@@ -8215,7 +8215,6 @@ en:
           support: "Support"
           support_hosted: "Get help from the Discourse team"
           support_community: "Ask the Discourse community on Meta"
-          discourse: "Discourse"
           whats_new:
             title: "What's new"
             description: "New features and changes in recent Discourse releases."
@@ -8259,11 +8258,21 @@ en:
           setup_wizard:
             title: "Finish setting up your site"
             description: "A few steps in the setup wizard are still open."
-          searches_without_results:
-            title: "Searches with no results this week"
-          feature_off:
+          feature:
             title: "Try %{name}"
-            description: "Popular on other communities, and off here."
+            support_category: "Members can mark the answer to a question in %{name}."
+            staff:
+              one: "Your team has %{count} person to share topics out to."
+              other: "Your team has %{count} people to share topics out to."
+            active_members:
+              one: "%{count} member was active this week."
+              other: "%{count} members were active this week."
+            likes:
+              one: "Members gave %{count} like in the last 30 days."
+              other: "Members gave %{count} likes in the last 30 days."
+            new_members:
+              one: "%{count} person joined in the last 30 days."
+              other: "%{count} people joined in the last 30 days."
         history:
           title: "History"
           page_meta:

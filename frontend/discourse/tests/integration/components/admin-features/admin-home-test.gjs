@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
@@ -16,6 +16,12 @@ const hrefs = (group) =>
   [
     ...document.querySelectorAll(`[data-group='${group}'] .admin-feature-tile`),
   ].map((tile) => tile.getAttribute("href"));
+
+const STANDING = [
+  "/admin/features/updates/what-s-new",
+  "/admin/features/updates/upcoming-changes",
+  "https://meta.discourse.org",
+];
 
 const problem = (id, priority = "low") => ({
   id,
@@ -36,7 +42,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     );
   });
 
-  test("shows search, problems, Recent, Explore and Discourse in order", async function (assert) {
+  test("shows search, problems, Recent and Explore in order", async function (assert) {
     pretender.get("/admin/features/explore.json", () =>
       response({ suggestions: [{ kind: "setup_wizard" }] })
     );
@@ -51,13 +57,12 @@ module("Integration | Component | AdminHome", function (hooks) {
       ".admin-home__problems",
       "[data-group='recent']",
       "[data-group='explore']",
-      "[data-group='discourse']",
     ];
     assert.deepEqual(
       [...document.querySelectorAll(blocks.join(","))].map((el) =>
         blocks.findIndex((selector) => el.matches(selector))
       ),
-      [0, 1, 2, 3, 4]
+      [0, 1, 2, 3]
     );
   });
 
@@ -110,21 +115,24 @@ module("Integration | Component | AdminHome", function (hooks) {
     await render(<template><AdminHome /></template>);
 
     assert.dom("[data-group='recent']").doesNotExist();
-    assert.dom("[data-group='discourse']").exists();
+    assert.dom("[data-group='explore']").exists();
   });
 
-  test("Explore has the first three of its page, or isn't there", async function (assert) {
+  test("Explore has the first three of its page, then the standing cards", async function (assert) {
     await render(<template><AdminHome /></template>);
-    assert.dom("[data-group='explore']").doesNotExist("nothing to suggest");
-    assert.dom("[data-group='discourse']").exists();
+    assert.deepEqual(hrefs("explore"), STANDING, "nothing to suggest");
 
     pretender.get("/admin/features/explore.json", () =>
       response({
         suggestions: [
           { kind: "setup_wizard" },
-          { kind: "searches_without_results", terms: ["kittens"] },
-          { kind: "feature_off", setting: "enable_badges" },
-          { kind: "feature_off", setting: "enable_google_oauth2_logins" },
+          { kind: "feature", setting: "enable_badges", reason: "likes" },
+          { kind: "feature", setting: "enable_gifs", reason: "likes" },
+          {
+            kind: "feature",
+            setting: "enable_google_oauth2_logins",
+            reason: "likes",
+          },
         ],
       })
     );
@@ -132,12 +140,35 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     assert.deepEqual(hrefs("explore"), [
       "/wizard",
-      "/admin/logs/search_logs",
       "/admin/features/badges/badges",
+      "/admin/features/emoji-and-reactions/gifs",
+      ...STANDING,
     ]);
     assert
       .dom("[data-group='explore'] h2 a")
       .hasAttribute("href", "/admin/explore");
+  });
+
+  test("counts the suggestions it shows as seen, and the ones opened as clicked", async function (assert) {
+    pretender.get("/admin/features/explore.json", () =>
+      response({ suggestions: [{ kind: "setup_wizard" }] })
+    );
+    for (const action of ["seen", "clicked"]) {
+      pretender.post(`/admin/features/explore/${action}.json`, (request) => {
+        assert.step(`${action} ${decodeURIComponent(request.requestBody)}`);
+        return response({});
+      });
+    }
+
+    await render(<template><AdminHome /></template>);
+    assert.verifySteps(["seen suggestions[]=setup_wizard"]);
+
+    const tile = document.querySelector(
+      "[data-group='explore'] .admin-feature-tile"
+    );
+    tile.addEventListener("click", (event) => event.preventDefault());
+    await click(tile);
+    assert.verifySteps(["clicked suggestion=setup_wizard"]);
   });
 
   test("shows how many problems there are, with a link to them", async function (assert) {
@@ -160,16 +191,11 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.dom(".admin-home__problems").doesNotExist();
   });
 
-  test("Discourse has What's new, Upcoming changes and Support", async function (assert) {
+  test("Support opens Meta in a new tab", async function (assert) {
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(hrefs("discourse"), [
-      "/admin/features/updates/what-s-new",
-      "/admin/features/updates/upcoming-changes",
-      "https://meta.discourse.org",
-    ]);
     assert
-      .dom("[data-group='discourse'] .admin-feature-tile:last-child")
+      .dom("[data-group='explore'] .admin-feature-tile:last-child")
       .hasAttribute("target", "_blank")
       .includesText(i18n("admin.new_navigation.home.support_community"));
   });
@@ -185,7 +211,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     await render(<template><AdminHome /></template>);
 
-    assert.strictEqual(hrefs("discourse").at(-1), "/admin/features/support");
+    assert.strictEqual(hrefs("explore").at(-1), "/admin/features/support");
   });
 
   test("moderators get only the cards they can open", async function (assert) {

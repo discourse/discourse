@@ -102,6 +102,7 @@ class User < ActiveRecord::Base
   has_many :reviewable_histories, foreign_key: :created_by_id, dependent: :delete_all
   has_many :sidebar_sections, dependent: :destroy
   has_many :admin_page_visits, dependent: :delete_all
+  has_many :admin_explore_impressions, dependent: :delete_all
   has_many :admin_favorite_pages, dependent: :delete_all
   has_many :user_histories, foreign_key: :target_user_id
   has_one :user_status, dependent: :destroy
