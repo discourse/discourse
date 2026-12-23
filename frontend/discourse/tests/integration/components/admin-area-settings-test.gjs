@@ -1,10 +1,19 @@
-import { fillIn, findAll, render } from "@ember/test-helpers";
+import { trackedObject } from "@ember/reactive/collections";
+import { click, fillIn, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import I18n from "discourse-i18n";
+
+const integerSetting = (name) => ({
+  setting: name,
+  description: "",
+  type: "integer",
+  value: "0",
+  default: "0",
+});
 
 module("Integration | Component | AdminAreaSettings", function (hooks) {
   hooks.beforeEach(function () {
@@ -180,5 +189,41 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
     );
 
     assert.deepEqual(requested, ["title", "logo"]);
+  });
+
+  test("says so when the settings can't load, and tries again", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () => response(500, {}));
+    await render(
+      <template><AdminAreaSettings @names={{array "a"}} /></template>
+    );
+    assert.dom(".admin-load-error").exists();
+
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [integerSetting("a")] })
+    );
+    await click(".admin-load-error .btn-primary");
+    assert.dom("[data-setting='a']").exists();
+  });
+
+  test("loads other settings from scratch, also after a failure", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      const name = queryParams.filter_area;
+      return name === "b"
+        ? response(500, {})
+        : response({ site_settings: [integerSetting(name)] });
+    });
+    const state = trackedObject({ area: "a" });
+    await render(
+      <template><AdminAreaSettings @area={{state.area}} /></template>
+    );
+
+    state.area = "b";
+    await settled();
+    assert.dom(".admin-load-error").exists();
+
+    state.area = "c";
+    await settled();
+    assert.dom("[data-setting='c']").exists();
+    assert.dom("[data-setting]").exists({ count: 1 });
   });
 });
