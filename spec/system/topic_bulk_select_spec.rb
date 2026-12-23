@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Topic bulk select" do
+  with_select_controls(false)
+
   fab!(:topics) { Fabricate.times(10, :post).map(&:topic) }
   fab!(:admin)
   fab!(:user)
