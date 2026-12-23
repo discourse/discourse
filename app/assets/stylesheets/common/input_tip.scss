@@ -24,8 +24,9 @@
   }
 
   &.bad {
-    background: var(--danger-medium);
-    color: white;
+    background: var(--danger-low);
+    color: var(--primary);
+    border: 1px solid var(--danger);
     box-shadow: var(--shadow-dropdown);
   }
 
@@ -35,8 +36,8 @@
   }
 
   .d-icon {
-    color: var(--primary);
-    opacity: 0.5;
+    color: currentcolor;
+    opacity: 0.75;
     font-size: var(--font-0);
 
     &:hover {

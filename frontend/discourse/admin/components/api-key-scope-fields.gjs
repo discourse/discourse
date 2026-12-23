@@ -46,13 +46,7 @@ export default class ApiKeyScopeFields extends Component {
       @validation="required"
       as |field|
     >
-      <field.Control as |select|>
-        {{#each this.scopeModes as |scopeMode|}}
-          <select.Option
-            @value={{scopeMode.id}}
-          >{{scopeMode.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+      <field.Control @options={{this.scopeModes}} @variant="static" />
     </@form.Field>
 
     {{#if (eq @transientData.scope_mode "granular")}}

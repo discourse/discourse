@@ -380,18 +380,17 @@ task "plugin:create", [:name] do |t, args|
     updated_file = []
     File.foreach("plugins/#{plugin_name}/#{file}") do |line|
       updated_file << line
-        .gsub("MyPluginModule", StringHelpers.to_pascal_case(plugin_name))
-        .gsub("my_plugin_module", StringHelpers.to_snake_case(plugin_name))
-        .gsub("my-plugin", plugin_name)
-        .gsub("discourse-plugin-name", plugin_name)
-        .gsub("TODO_plugin_name", StringHelpers.to_snake_case(plugin_name))
-        .gsub("plugin_name_enabled", "#{StringHelpers.to_snake_case(plugin_name)}_enabled")
-        .gsub("discourse_plugin_name", StringHelpers.to_snake_case(plugin_name))
-        .gsub("Plugin Name", StringHelpers.to_pascal_spaced_case(plugin_name))
-        .gsub(
-          "lib/my_plugin_module/engine",
-          "lib/#{StringHelpers.to_snake_case(plugin_name)}/engine",
-        )
+        .gsub("MyPluginModule") { StringHelpers.to_pascal_case(plugin_name) }
+        .gsub("my_plugin_module") { StringHelpers.to_snake_case(plugin_name) }
+        .gsub("my-plugin") { plugin_name }
+        .gsub("discourse-plugin-name") { plugin_name }
+        .gsub("TODO_plugin_name") { StringHelpers.to_snake_case(plugin_name) }
+        .gsub("plugin_name_enabled") { "#{StringHelpers.to_snake_case(plugin_name)}_enabled" }
+        .gsub("discourse_plugin_name") { StringHelpers.to_snake_case(plugin_name) }
+        .gsub("Plugin Name") { StringHelpers.to_pascal_spaced_case(plugin_name) }
+        .gsub("lib/my_plugin_module/engine") do
+          "lib/#{StringHelpers.to_snake_case(plugin_name)}/engine"
+        end
     end
 
     File.open("plugins/#{plugin_name}/#{file}", "w") { |f| f.write(updated_file.join("")) }

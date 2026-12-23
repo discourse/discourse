@@ -647,7 +647,9 @@ en:
       other: "max of %{count}"
     period_chooser:
       aria_label: "Filter by period"
-      recipe_aria_label: "Filter by period"
+
+    select_period:
+      aria_label: "Filter by period"
       custom_range: "Custom…"
       custom_range_title: "Custom date range"
       custom_range_apply: "Apply"
@@ -1039,6 +1041,7 @@ en:
       category: "Category"
       category_help: "Select the EU Digital Services Act category that best describes the violation. <a href='https://transparency.dsa.ec.europa.eu/page/documentation#16.-category-%26-specification' rel='noopener noreferrer' target='_blank'>View category definitions…</a>"
       category_prompt: "Choose a category"
+      category_definitions: "View category definitions…"
       save: "Save classification"
     review:
       continue_to_editor: "Continue to editor"
@@ -1926,6 +1929,7 @@ en:
         mute_option_title: "You will not receive any notifications, personal messages, or chat direct messages from this user."
         normal_option: "Normal"
         notification_level_for_user: "Notifications from %{username}: %{level}"
+        notifications_from_user: "Notifications from %{username}"
         normal_option_title: "You will be notified if this user replies to you, quotes you, or mentions you."
       notification_schedule:
         title: "Notification schedule"
@@ -1941,6 +1945,8 @@ en:
         saturday: "Saturday"
         sunday: "Sunday"
         to: "to"
+        start_time: "%{day} start time"
+        end_time: "%{day} end time"
       activity_stream: "Activity"
       read: "Read"
       read_help: "Recently read topics"
@@ -2201,6 +2207,11 @@ en:
       messages:
         all: "all inboxes"
         inbox: "Inbox"
+        inboxes: "Inboxes"
+        has_new_or_unread: "has new or unread messages"
+        new_or_unread_count:
+          one: "%{count} new or unread message"
+          other: "%{count} new or unread messages"
         personal: "Personal"
         latest: "Latest"
         sent: "Sent"
@@ -3290,6 +3301,8 @@ en:
       confirm_title: Continue to %{site_name}
       logging_in_as: Logging in as %{email}
       confirm_button: Finish Login
+      password_removal_explanation: "An earlier signup for your email address included a password but was never activated. To protect your account, continuing will remove that password so nobody else can use it. You can keep signing in by email."
+      confirm_password_removal: "Continue without this password"
 
     code_login:
       login_title: "Log in with a code"
@@ -3615,6 +3628,7 @@ en:
       to: To
 
     file_size_input:
+      unit: "Unit"
       error:
         size_too_large: "%{provided_file_size} is greater than the max allowed %{max_file_size}"
         size_too_small: "%{provided_file_size} is smaller than the min allowed %{min_file_size}"
@@ -3634,6 +3648,7 @@ en:
       symbols: Symbols
       flags: Flags
       recent: Recently used
+      skin_tone: Skin tone
       default_tone: No skin tone
       light_tone: Light skin tone
       medium_light_tone: Medium light skin tone
@@ -3844,6 +3859,7 @@ en:
       translations:
         title: "Translating post"
         select: "Select translation"
+        language: "Translation language"
         save: "Save translation"
         original_content: "Original post"
         translation_preview: "Translation preview"
@@ -4195,6 +4211,7 @@ en:
         regular:
           one: "%{count} unseen notification"
           other: "%{count} unseen notifications"
+        regular_capped: "%{count} unseen notifications"
         message:
           one: "%{count} unread message"
           other: "%{count} unread messages"
@@ -4255,12 +4272,15 @@ en:
           default:
             one: "Are you sure? You have %{count} important notification."
             other: "Are you sure? You have %{count} important notifications."
+          default_capped: "Are you sure? You have %{count} important notifications."
           bookmarks:
             one: "Are you sure? You have %{count} unread bookmark reminder."
             other: "Are you sure? You have %{count} unread bookmark reminders."
+          bookmarks_capped: "Are you sure? You have %{count} unread bookmark reminders."
           messages:
             one: "Are you sure? You have %{count} unread personal message."
             other: "Are you sure? You have %{count} unread personal messages."
+          messages_capped: "Are you sure? You have %{count} unread personal messages."
         dismiss: "Dismiss"
         cancel: "Cancel"
 
@@ -4482,6 +4502,7 @@ en:
       view_all_bookmarks: "view all bookmarks"
       view_all_messages: "view all personal messages"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "All notifications"
         replies: "Replies"
         replies_with_unread:
@@ -5047,6 +5068,7 @@ en:
         min_duration: "Duration must be greater than 0"
         max_duration: "Duration must be less than 20 years"
         duration: "Duration"
+        timer_type: "Timer type"
       publish_to_category:
         title: "Schedule Publishing"
       temp_open:
@@ -5694,6 +5716,7 @@ en:
           label: "Unlisted"
           description: "This edit is skipped when browsing the edit history, but its content is still public."
         show_all_edits: "Show all edits"
+        visibility_label: "Visibility"
         visibility:
           listed:
             title: "Listed"
@@ -6201,6 +6224,7 @@ en:
       pinned:
         title: "Pinned"
         help: "This topic is pinned for you; it will display at the top of its category"
+      pin_label: "Topic pin"
       hot:
         title: "Hot"
       unlisted:
@@ -6829,7 +6853,14 @@ en:
         member: "member"
         regular: "regular"
         leader: "leader"
+      titles:
+        newuser: "New user"
+        basic: "Basic user"
+        member: "Member"
+        regular: "Regular"
+        leader: "Leader"
       detailed_name: "%{level}: %{name}"
+      level: "Level %{level}"
 
     pick_files_button:
       unsupported_file_picked: "You have picked an unsupported file. Supported file types – %{types}."
@@ -7082,8 +7113,10 @@ en:
 
     form_template_chooser:
       select_template: "Select form templates"
+    select_form_template:
       label: "Form template"
       label_multiple: "Form templates"
+      placeholder: "Select form templates"
       none_yet: "No form templates yet"
     form_templates:
       upload_field:
@@ -8320,7 +8353,10 @@ en:
         not_found_error: Sorry, this report doesn’t exist
         custom_date_range: Custom date range
         loading: "Loading dashboard…"
+        loading_section: "Loading %{section}…"
         fetch_error: "Couldn't load the dashboard. Try refreshing the page."
+        section_fetch_error: "Couldn't load %{section}."
+        retry_section: "Retry"
         stable: "stable"
 
         sections:
@@ -8603,7 +8639,6 @@ en:
             previous_period: "vs previous period"
 
         site_traffic:
-          fetch_error: "Couldn't load site traffic. Try refreshing the page."
           headline:
             last_7_days:
               one: "%{formatted_count} pageview in the last 7 days"
@@ -8645,15 +8680,15 @@ en:
           top_countries:
             title: "Top countries"
             empty: "No country data for this period."
-            error: "Couldn't load top countries. Try refreshing the page."
+            error: "Couldn't load top countries."
           top_referrers:
             title: "Top referrers"
             empty: "No referrer data for this period."
-            error: "Couldn't load top referrers. Try refreshing the page."
+            error: "Couldn't load top referrers."
           top_entry_urls:
             title: "Top entry URLs"
             empty: "No entry URL data for this period."
-            error: "Couldn't load top entry URLs. Try refreshing the page."
+            error: "Couldn't load top entry URLs."
           series:
             logged_in: "Logged in"
             anonymous: "Anonymous"
@@ -8775,6 +8810,10 @@ en:
               other: "%{count} users have the new email domains and will be added to the group."
             automatic_membership_user_unknown_count: "Users with one of the new email domains will be added to the group."
             automatic_membership_associated_groups: "Users who are members of a group on a service listed here will be automatically added to this group when they log in with the service."
+            email_domains:
+              placeholder: "Type a domain to add it"
+              add_more_placeholder: "Add another…"
+              not_allowed: "Domains can't contain |"
             primary_group: "Automatically set as primary group"
           alert:
             primary_group: "Since this is a primary group, the name '%{group_name}' will be used in CSS classes which can be viewed by anyone."
@@ -9143,6 +9182,7 @@ en:
           timestamp: "Created"
           completion: "Completion Time"
           actions: "Actions"
+          filter_by_status: "Filter by status"
           filter_status:
             all: "All Events"
             successful: "Delivered"
@@ -9846,6 +9886,10 @@ en:
           select_base:
             title: "Select base color palette"
             description: "Base palette:"
+            new_title: "New color palette"
+            copy_of: "Your new palette starts as a copy of this one."
+            other_palettes: "Other palettes"
+            create: "Create palette"
           non_default_theme_warning: "Your <a href='%{link}'>personal preferences</a> for theme are different than the default. Changes you make here may not apply to you, but will apply to everyone using the default (%{themeName})."
           custom_schemes_warning: "Your <a href='%{link}'>personal preferences</a> for %{colorModes} color palette are different than the default. Changes to the %{colorModes} palette may not apply to you, but will apply to everyone using the default."
           light: "light"
@@ -10090,6 +10134,7 @@ en:
         staff_actions:
           all: "all"
           filter: "Filter:"
+          action_filter: "Filter by action"
           title: "Staff actions"
           clear_filters: "Show everything"
           active_filter: "%{label}: %{value}"
@@ -10297,6 +10342,7 @@ en:
           term: "Term"
           searches: "Searches"
           click_through_rate: "CTR"
+          search_type: "Search type"
           types:
             all_search_types: "All search types"
             header: "Header"
@@ -10361,6 +10407,7 @@ en:
           html_label: "HTML"
           html_description: "Outputs HTML in the replacement"
           words_or_phrases: "words or phrases"
+          too_long: "Words can't be longer than %{max} characters"
         test:
           button_label: "Test"
           modal_title: "%{action}: Test Watched Words"
@@ -10457,6 +10504,10 @@ en:
           locale_needs_review:
             one: "%{language} (%{count} translation needs review)"
             other: "%{language} (%{count} translations need review)"
+          progress: "%{translated} of %{total} translated"
+          needs_review:
+            one: "%{count} translation needs review"
+            other: "%{count} translations need review"
           hint: "Leave a translation blank to show the original text."
           name_section: "Form name"
           kinds:
@@ -11079,6 +11130,7 @@ en:
         theme: "Theme or component"
         all_themes: "All site texts"
         theme_disabled: "Disabled"
+        theme_id: "ID %{id}"
         usable_keys: "Translation keys"
         manage_translations: "Manage translations"
         filters: "Filters"
@@ -11210,6 +11262,16 @@ en:
         add_url: "Add URL"
         add_host: "Add host"
         add_group: "Add group"
+        compact_list:
+          placeholder: "Type a value to add it"
+          add_more_placeholder: "Add another…"
+          not_allowed: "Values can't contain |"
+        value_list:
+          not_a_choice: "No choice matches “%{value}”. This setting only takes its listed choices."
+        host_list:
+          placeholder: "Type a host to add it"
+          add_more_placeholder: "Add another host…"
+          not_allowed: "Hosts can't contain *, ? or |"
         uploaded_image_list:
           label: "Edit list"
           empty: "There are no pictures yet. Please upload one."
@@ -11290,6 +11352,7 @@ en:
           add_video_types: "Videos"
           add_audio_types: "Audio"
           add_document_types: "Documents"
+          add_common_types: "Add common types"
           add_types_title: "Allow extensions %{types}"
           add_types_toast: "%{types} file types added"
           already_allowed: "Already allowed: %{types}"
@@ -11459,6 +11522,7 @@ en:
         uploading: "Uploading…"
         name: "Name"
         group: "Group"
+        group_search_placeholder: "Search or create a group"
         all_groups: "All groups"
         filter_placeholder: "Search emojis by name"
         no_results: "No emojis found."
