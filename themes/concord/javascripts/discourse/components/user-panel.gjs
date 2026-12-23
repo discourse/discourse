@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import Notifications from "discourse/components/header/user-dropdown/notifications";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import ProfileMenuPopover from "./profile-menu-popover.gjs";
@@ -75,47 +76,53 @@ export default class UserPanel extends Component {
 
   <template>
     <div class="concord-user-panel">
-      {{#if this.currentUser}}
-        <button
-          class="concord-user-panel__me btn-transparent"
-          title={{i18n "user.avatar.header_title"}}
-          type="button"
-          {{on "click" this.openProfileMenu}}
-        >
-          <span class="concord-user-panel__avatar">
-            <Notifications />
-          </span>
-          <span class="concord-user-panel__names">
-            <span class="concord-user-panel__name">{{this.name}}</span>
-            {{#if this.subtitle}}
-              <span
-                class="concord-user-panel__subtitle"
-              >{{this.subtitle}}</span>
+      <div class="concord-user-panel__row">
+        {{#if this.currentUser}}
+          <button
+            class="concord-user-panel__me btn-transparent"
+            title={{i18n "user.avatar.header_title"}}
+            type="button"
+            {{on "click" this.openProfileMenu}}
+          >
+            <span class="concord-user-panel__avatar">
+              <Notifications />
+            </span>
+            <span class="concord-user-panel__names">
+              <span class="concord-user-panel__name">{{this.name}}</span>
+              {{#if this.subtitle}}
+                <span
+                  class="concord-user-panel__subtitle"
+                >{{this.subtitle}}</span>
+              {{/if}}
+            </span>
+          </button>
+          <DButton
+            class="btn-flat concord-user-panel__notifications"
+            @icon="bell"
+            @title="user.notifications"
+            {{on "click" this.openUserMenu}}
+          >
+            {{#if this.notificationCount}}
+              <span class="badge-notification">{{this.notificationCount}}</span>
             {{/if}}
-          </span>
-        </button>
-        <DButton
-          class="btn-flat concord-user-panel__notifications"
-          @icon="bell"
-          @title="user.notifications"
-          {{on "click" this.openUserMenu}}
-        >
-          {{#if this.notificationCount}}
-            <span class="badge-notification">{{this.notificationCount}}</span>
-          {{/if}}
-        </DButton>
-      {{else}}
-        <DButton
-          class="btn-primary concord-user-panel__login"
-          @action={{this.showLogin}}
-          @label="log_in"
-        />
-        <DButton
-          class="btn-default concord-user-panel__signup"
-          @action={{this.showSignup}}
-          @label="sign_up"
-        />
-      {{/if}}
+          </DButton>
+        {{else}}
+          <DButton
+            class="btn-primary concord-user-panel__login"
+            @action={{this.showLogin}}
+            @label="log_in"
+          />
+          <DButton
+            class="btn-default concord-user-panel__signup"
+            @action={{this.showSignup}}
+            @label="sign_up"
+          />
+        {{/if}}
+      </div>
+
+      <div class="concord-user-panel__actions sidebar-footer-actions">
+        <PluginOutlet @name="sidebar-footer-actions" />
+      </div>
     </div>
   </template>
 }
