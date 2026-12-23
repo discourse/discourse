@@ -249,7 +249,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
       summary[:title_link] = topic.posts.first.full_url
       summary[
         :title
-      ] = "#{topic.title} #{category} #{topic.tags.present? ? topic.tags.map(&:name).join(", ") : ""}"
+      ] = "#{topic.title} #{category} #{DiscourseChatIntegration::Provider.display_tag_names(topic)}"
       summary[:thumb_url]
     end
 
@@ -397,42 +397,46 @@ module DiscourseChatIntegration::Provider::SlackProvider
       content = content.gsub("${TOPIC}") { topic.title }
     end
 
+    if content.include?("${REMOVED_TAGS}") || content.include?("${ADDED_TAGS}") ||
+         content.include?("${ADDED_AND_REMOVED}")
+      tag_changes = DiscourseChatIntegration::Provider.visible_tag_changes(context)
+      removed_tags = tag_changes["removed_tags"]
+      added_tags = tag_changes["added_tags"]
+    end
+
     if content.include?("${REMOVED_TAGS}")
-      if context["removed_tags"].empty?
-        raise StandardError.new "No tags but content includes reference."
-      end
-      removed_tags_names = create_tag_list(context["removed_tags"])
+      raise StandardError.new "No tags but content includes reference." if removed_tags.empty?
+      removed_tags_names = create_tag_list(removed_tags)
       content = content.gsub("${REMOVED_TAGS}") { removed_tags_names }
     end
 
     if content.include?("${ADDED_TAGS}")
-      if context["added_tags"].empty?
-        raise StandardError.new "No tags but content includes reference."
-      end
-      added_tags_names = create_tag_list(context["added_tags"])
+      raise StandardError.new "No tags but content includes reference." if added_tags.empty?
+      added_tags_names = create_tag_list(added_tags)
       content = content.gsub("${ADDED_TAGS}") { added_tags_names }
     end
 
     if content.include?("${ADDED_AND_REMOVED}")
-      added_tags = context["added_tags"]
-      missing_tags = context["removed_tags"]
+      if added_tags.empty? && removed_tags.empty?
+        raise StandardError.new "No tags but content includes reference."
+      end
 
       text =
-        if !added_tags.empty? && !missing_tags.empty?
+        if !added_tags.empty? && !removed_tags.empty?
           I18n.t(
             "chat_integration.provider.slack.messaging.topic_tag_changed.added_and_removed",
             added: create_tag_list(added_tags),
-            removed: create_tag_list(missing_tags),
+            removed: create_tag_list(removed_tags),
           )
         elsif !added_tags.empty?
           I18n.t(
             "chat_integration.provider.slack.messaging.topic_tag_changed.added",
             added: create_tag_list(added_tags),
           )
-        elsif !missing_tags.empty?
+        elsif !removed_tags.empty?
           I18n.t(
             "chat_integration.provider.slack.messaging.topic_tag_changed.removed",
-            removed: create_tag_list(missing_tags),
+            removed: create_tag_list(removed_tags),
           )
         end
 

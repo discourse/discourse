@@ -99,6 +99,12 @@ after_initialize do
           )
 
         begin
+          if context["kind"] == DiscourseAutomation::Triggers::TOPIC_TAGS_CHANGED
+            tag_changes = DiscourseChatIntegration::Provider.visible_tag_changes(context)
+            next if tag_changes.values.all?(&:empty?)
+            context = context.merge(tag_changes)
+          end
+
           message =
             DiscourseChatIntegration::Provider::SlackProvider.create_slack_message(
               context: context,
@@ -134,6 +140,9 @@ after_initialize do
         # we only want to send a message when tags change
         next if context["topic"].new_record?
 
+        tag_changes = DiscourseChatIntegration::Provider.visible_tag_changes(context)
+        next if tag_changes.values.all?(&:empty?)
+
         provider = fields.dig("provider", "value")
         channel_name = fields.dig("channel_name", "value")
 
@@ -142,10 +151,7 @@ after_initialize do
             user: context["user"],
             topic: context["topic"],
             kind: context["kind"],
-            context: {
-              "added_tags" => context["added_tags"],
-              "removed_tags" => context["removed_tags"],
-            },
+            context: tag_changes,
           )
         provider = DiscourseChatIntegration::Provider.get_by_name(provider)
 
