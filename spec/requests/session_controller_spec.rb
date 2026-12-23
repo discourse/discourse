@@ -3396,6 +3396,13 @@ RSpec.describe SessionController do
           expect(response.status).to eq(403)
           expect(user.reload).to have_attributes(moderator: false, approved: false)
         end
+
+        it "keeps the approval when the same login grants a staff role" do
+          login_with_email("sam@example.com", moderator: true)
+
+          expect(response).to redirect_to("/u/account-created")
+          expect(user.reload).to have_attributes(moderator: true, approved: true)
+        end
       end
     end
 
