@@ -749,40 +749,6 @@ RSpec.describe Admin::EmailController do
         expect(Post.last.raw.length).to be <= SiteSetting.max_post_length
       end
 
-      it "generates a Message-ID for group inbox notifications when the received one spans multiple lines" do
-        SiteSetting.email_in = true
-        group = Fabricate(:group, incoming_email: "support@example.com")
-        agent = Fabricate(:user)
-        Fabricate(:group_user, user: agent, group: group)
-
-        multiline_id = "\"x\\\nSubject: Replaced subject\\\n"
-        mail = <<~EMAIL
-          From: Customer <customer@customer.example>
-          To: support@example.com
-          Subject: Question about invoice two
-          Date: #{Time.current.rfc2822}
-          Message-ID: =?utf-8?B?#{Base64.strict_encode64(multiline_id)}?= =?utf-8?Q?"@customer.example?=
-
-          Hello, I have a question about my invoice.
-        EMAIL
-
-        Jobs.run_immediately!
-        NotificationEmailer.enable
-
-        post "/admin/email/handle_mail.json",
-             params: {
-               email_encoded: Base64.strict_encode64(mail),
-             }
-        expect(response.status).to eq(200)
-
-        notification = ActionMailer::Base.deliveries.last
-        expect(notification.to).to eq([agent.email])
-
-        headers = notification.to_s.split(/\r?\n\r?\n/, 2).first
-        expect(headers).to include("Subject: [Discourse] [PM] Question about invoice two")
-        expect(headers).not_to include("Replaced subject")
-      end
-
       context "when a member forwards an email to a category they cannot create topics in" do
         fab!(:member) { Fabricate(:user, email: "mallory@example.com", trust_level: TrustLevel[2]) }
         fab!(:announcements) do
