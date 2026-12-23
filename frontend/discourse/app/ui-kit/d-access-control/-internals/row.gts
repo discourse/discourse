@@ -95,8 +95,8 @@ export function ownerOption(
 
 export default class DAccessControlRow extends Component<DAccessControlRowSignature> {
   get inheritedCaption() {
-    const { inheritedEntry, mandatory, owner, type } = this.args.row;
-    if (!inheritedEntry || mandatory || owner) {
+    const { inherited, inheritedEntry, mandatory, owner, type } = this.args.row;
+    if (!inherited || !inheritedEntry || mandatory || owner) {
       return;
     }
 

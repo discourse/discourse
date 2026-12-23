@@ -98,6 +98,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
     const state = controlledState();
     const row =
       '.d-access-control__row[data-row-type="group"][data-row-id="42"]';
+    const caption = `${row} .d-access-control__inheritance-source`;
 
     pretender.get("/access-control/inherited.json", () =>
       response({
@@ -126,6 +127,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
     );
 
     assert.dom(row).hasClass("--inherited", "loads the parent's grant");
+    assert.dom(caption).exists("shows where the role is inherited from");
     assert.deepEqual(
       state.acl,
       [],
@@ -139,6 +141,9 @@ module("Integration | Component | DAccessControl", function (hooks) {
       [{ type: "group", id: 42, display_name: "Team A", permission: "edit" }],
       "changing the role creates a local grant without inheritance metadata"
     );
+    assert
+      .dom(caption)
+      .doesNotExist("the local role is not described as inherited");
 
     await selectPermission("remove", row);
 
@@ -152,6 +157,12 @@ module("Integration | Component | DAccessControl", function (hooks) {
       .hasText(
         i18n("access_control.manage.access_permission_viewer"),
         "the inherited role is shown again"
+      );
+    assert
+      .dom(caption)
+      .hasText(
+        i18n("access_control.manage.inherited_from", { source: "Support" }),
+        "the inheritance source is shown again"
       );
   });
 

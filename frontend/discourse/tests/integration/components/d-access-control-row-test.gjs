@@ -144,7 +144,7 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       .doesNotExist("has no local grant to remove");
   });
 
-  test("shows a user's local role alongside the source of group inheritance", async function (assert) {
+  test("shows a user's local role without an inheritance source and offers to restore the inherited role", async function (assert) {
     await renderRow(
       { ...USER_ROW, inheritedEntry: INHERITED_GRANT },
       {
@@ -159,13 +159,9 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
         i18n("access_control.manage.access_permission_editor"),
         "shows the local Editor role on the button"
       );
-    assert.dom(INHERITANCE_SOURCE).hasText(
-      i18n("access_control.manage.inherited_via_group", {
-        source: "Support",
-        group: "support_team",
-      }),
-      "identifies the source and group that granted the inherited role"
-    );
+    assert
+      .dom(INHERITANCE_SOURCE)
+      .doesNotExist("does not describe the local role as inherited");
 
     await click(PERMISSION_BUTTON);
 
