@@ -7,12 +7,12 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminReportStackedChart from "discourse/admin/components/admin-report-stacked-chart";
 import DashboardSection from "discourse/admin/components/dashboard/section";
+import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
 import { countryFlag, countryName } from "discourse/admin/lib/format-country";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
 import { formatMinutesSeconds } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
-import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import I18n, { i18n } from "discourse-i18n";
@@ -71,7 +71,7 @@ class TrafficCard extends Component {
         >
           {{this.title}}
         </LinkTo>
-        {{#if (and @loading @result.rows (not @result.error))}}
+        {{#if (and @loading @result.rows (not @result.error) (not @failed))}}
           <span
             aria-label={{i18n
               "admin.dashboard.loading_section"
@@ -81,17 +81,13 @@ class TrafficCard extends Component {
           >{{dLoadingSpinner size="small"}}</span>
         {{/if}}
       </h3>
-      {{#if (or @failed (and @result.error (not @loading)))}}
-        <div>
-          <p class="db-traffic__list-error" role="alert">
-            {{i18n (concat this.translationKey ".error")}}
-          </p>
-          <DButton
-            class="btn-default btn-small"
-            @action={{@retry}}
-            @label="admin.dashboard.retry_section"
-          />
-        </div>
+      {{#if (or @failed @result.error)}}
+        <DashboardSkeleton
+          @loading={{@loading}}
+          @message={{i18n (concat this.translationKey ".error")}}
+          @retry={{@retry}}
+          @title={{this.title}}
+        />
       {{else if @result.rows.length}}
         <ul class="db-traffic__list">
           {{#each @result.rows as |row|}}
@@ -141,7 +137,7 @@ class TrafficCard extends Component {
             </li>
           {{/each}}
         </ul>
-      {{else if (or (not @result) @result.error)}}
+      {{else if (not @result)}}
         <div
           aria-label={{i18n
             "admin.dashboard.loading_section"
@@ -194,7 +190,6 @@ class TrafficCards extends Component {
   @action
   async load() {
     this.#lastQuery = this.args.query;
-    this.failed = false;
     this.#request?.abort();
     const request = ajax("/admin/dashboard/sections/traffic/cards.json", {
       data: this.#lastQuery,
@@ -204,6 +199,7 @@ class TrafficCards extends Component {
     try {
       const result = await request;
       if (request === this.#request) {
+        this.failed = false;
         this.results = result;
       }
     } catch {
