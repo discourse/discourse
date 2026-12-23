@@ -692,4 +692,91 @@ describe UserNotifications do
       )
     end
   end
+
+  describe "when user has a preferred locale" do
+    before do
+      SiteSetting.default_locale = "de"
+      SiteSetting.allowed_user_locales = "all"
+      user.update!(locale: "en")
+      followed_channel.add(user)
+    end
+
+    let!(:chat_mention) do
+      create_message(followed_channel, "hello @#{user.username}", Chat::UserMention)
+    end
+
+    it "renders the email in the user's preferred locale" do
+      email =
+        I18n.with_locale(:de) do
+          result = chat_summary_email
+          expect(I18n.locale).to eq(:de)
+          result
+        end
+
+      expect(email.header[:from].to_s).to include(
+        I18n.t("user_notifications.chat_summary.from", site_name:, locale: :en),
+      )
+      expect(email.subject).to eq(
+        I18n.t(
+          "user_notifications.chat_summary.subject.chat_channel_1",
+          site_name:,
+          channel: followed_channel.name,
+          count: 1,
+          locale: :en,
+        ),
+      )
+
+      html = email.html_part.body.to_s
+      expect(html).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :en),
+      )
+      expect(html).to include(
+        I18n.t("user_notifications.chat_summary.view_messages", count: 1, locale: :en),
+      )
+      expect(html).to include(
+        I18n.l(
+          UserOption.user_tzinfo(user.id).to_local(chat_mention.created_at),
+          format: :long,
+          locale: :en,
+        ),
+      )
+      expect(html).to include(
+        I18n.t("user_notifications.chat_summary.your_chat_settings", locale: :en),
+      )
+
+      text = email.text_part.body.to_s
+      expect(text).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :en),
+      )
+      expect(text).to include(
+        I18n.t("user_notifications.chat_summary.view_messages", count: 1, locale: :en),
+      )
+
+      rendered_html = Email::Renderer.new(email).html
+      expect(rendered_html).to include('lang="en"')
+    end
+
+    it "falls back to the site default locale when user locales are not allowed" do
+      SiteSetting.allowed_user_locales = ""
+
+      email = I18n.with_locale(:de) { chat_summary_email }
+
+      expect(email.subject).to eq(
+        I18n.t(
+          "user_notifications.chat_summary.subject.chat_channel_1",
+          site_name:,
+          channel: followed_channel.name,
+          count: 1,
+          locale: :de,
+        ),
+      )
+      expect(email.html_part.body.to_s).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :de),
+      )
+      expect(email.text_part.body.to_s).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :de),
+      )
+      expect(Email::Renderer.new(email).html).to include('lang="de"')
+    end
+  end
 end
