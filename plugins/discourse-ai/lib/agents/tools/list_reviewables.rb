@@ -197,7 +197,7 @@ module DiscourseAi
           payload = reviewable.payload || {}
           result[:queued_title] = payload["title"]
           result[:queued_raw_excerpt] = payload["raw"].to_s.truncate(300)
-          result[:queued_tags] = payload["tags"]
+          result[:queued_tags] = reviewable.visible_tag_names(guardian)
         end
 
         def serialize_user(result, reviewable)
