@@ -2,11 +2,23 @@
 @use "lib/viewport";
 
 :where(.uc-enable-composer-redesign) {
+  // Keep the focus outline visible without letting long titles overflow.
+  #reply-control .reply-to .action-title {
+    min-width: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+  }
+
   // flat to match the rest of the bar, aligned to the content gutter
   #reply-control .reply-to .composer-actions-trigger {
     padding-inline-start: 0;
     background: transparent;
     border-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--d-input-focused-color);
+      outline-offset: 2px;
+    }
 
     .d-button-label {
       font-weight: 600;
@@ -94,7 +106,7 @@
       gap: var(--space-1);
 
       .formatted-selection {
-        color: var(--primary-medium);
+        color: var(--token-color-text-subtle);
       }
 
       .d-icon-plus {
@@ -185,7 +197,7 @@
       flex-basis: unset !important;
 
       &::placeholder {
-        color: var(--primary-medium);
+        color: var(--token-color-text-subtle);
       }
 
       &:focus {
