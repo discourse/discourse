@@ -869,7 +869,7 @@ class UsersController < ApplicationController
 
     user = fetch_user_from_params
     guardian.ensure_can_edit!(user)
-    RateLimiter.new(nil, "remove-password-hr-#{user.username}", 6, 1.hour).performed!
+    RateLimiter.new(user, "remove-password-hr", 6, 1.hour, apply_limit_to_staff: true).performed!
 
     raise Discourse::NotFound if !user || !user.user_password
     raise Discourse::InvalidAccess if !session_is_trusted?
