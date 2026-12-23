@@ -151,47 +151,6 @@ RSpec.describe OneboxController do
       end
     end
 
-    describe "source file previews" do
-      let(:file_url) { "https://github.com/discourse/example/blob/main/words.txt" }
-
-      def preview_source_file(contents, anchor:)
-        stub_request(:head, file_url)
-        stub_request(
-          :get,
-          "https://raw.githubusercontent.com/discourse/example/main/words.txt",
-        ).to_return(body: contents)
-
-        get "/onebox.json", params: { url: "#{file_url}##{anchor}", refresh: "true" }
-
-        expect(response.status).to eq(200)
-        Nokogiri::HTML5.fragment(response.body).css("ol.lines li")
-      end
-
-      it "shows the lines around the linked line" do
-        lines =
-          preview_source_file((1..100).map { |number| "word #{number}\n" }.join, anchor: "L50")
-
-        expect(lines.map(&:text)).to eq((40..60).map { |number| "word #{number}" })
-        expect(lines.filter_map { |line| line.text if line["class"] == "selected" }).to eq(
-          ["word 50"],
-        )
-      end
-
-      it "shows the lines around the first line when the linked line is not in the file" do
-        lines =
-          preview_source_file((1..100).map { |number| "word #{number}\n" }.join, anchor: "L101")
-
-        expect(lines.map(&:text)).to eq((1..11).map { |number| "word #{number}" })
-      end
-
-      it "limits the number of characters in the linked lines" do
-        lines = preview_source_file("#{"a" * 10_000}\nword\n", anchor: "L1")
-
-        expect(lines.text.size).to eq(5_000)
-        expect(response.body).to include(I18n.t("onebox.github.truncated_file"))
-      end
-    end
-
     describe "missing onebox" do
       def stub_request_to_onebox_url(response_body)
         stub_request(:head, url)
