@@ -646,6 +646,10 @@ a.topic-featured-link {
       .post-body {
         max-height: unset;
       }
+
+      .reviewable-actions {
+        margin-top: var(--space-4);
+      }
     }
   }
 }

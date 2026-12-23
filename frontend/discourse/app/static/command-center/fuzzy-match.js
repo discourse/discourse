@@ -4,6 +4,60 @@ export const MATCH_TIER = {
   DIRECT: 3,
 };
 
+const COMBINING_MARKS_REGEX = /[\u0300-\u036f]/g;
+const SINGLE_COMBINING_MARK_REGEX = /^[\u0300-\u036f]$/;
+
+function foldForMatch(text) {
+  if (!text) {
+    return { folded: "", indexMap: [] };
+  }
+
+  let folded = "";
+  const indexMap = [];
+
+  for (let i = 0; i < text.length; ) {
+    const codePoint = text.codePointAt(i);
+    const charLen = codePoint > 0xffff ? 2 : 1;
+    const origChar = text.slice(i, i + charLen);
+
+    // Attach pre-existing combining marks to the preceding character span so highlights cover the full glyph.
+    if (SINGLE_COMBINING_MARK_REGEX.test(origChar)) {
+      if (indexMap.length > 0) {
+        indexMap[indexMap.length - 1][1] = i + charLen;
+      }
+      i += charLen;
+      continue;
+    }
+
+    const decomposed = origChar
+      .normalize("NFD")
+      .replace(COMBINING_MARKS_REGEX, "")
+      .toLowerCase();
+
+    for (let j = 0; j < decomposed.length; j++) {
+      folded += decomposed[j];
+      indexMap.push([i, i + charLen]);
+    }
+
+    i += charLen;
+  }
+
+  return { folded, indexMap };
+}
+
+function mapFoldedRanges(ranges, indexMap) {
+  return mergeRanges(
+    ranges
+      .map(([start, end]) => {
+        if (end <= start || start < 0 || end > indexMap.length) {
+          return null;
+        }
+        return [indexMap[start][0], indexMap[end - 1][1]];
+      })
+      .filter(Boolean)
+  );
+}
+
 /**
  * Merges overlapping or adjacent half-open [start, end) ranges.
  *
@@ -40,90 +94,111 @@ export function mergeRanges(ranges) {
  * @param {{ allowSubsequence?: boolean }} [options]
  * @returns {{ score: number, ranges: Array<[number, number]> } | null}
  */
+function applyFoldPenalty(match, rawQueryLower, text) {
+  const matchedRaw = match.ranges
+    .map(([start, end]) => text.slice(start, end))
+    .join("")
+    .toLowerCase();
+
+  if (matchedRaw.normalize("NFC") === rawQueryLower.normalize("NFC")) {
+    return match;
+  }
+
+  return {
+    ...match,
+    score: Math.max(match.score - 15, 1),
+  };
+}
+
 export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
-  const normalizedQuery = query?.trim().toLowerCase();
-  if (!normalizedQuery) {
+  const rawTrimmed = query?.trim();
+  if (!rawTrimmed) {
     return { score: 1, ranges: [], matchType: "exact" };
   }
 
-  if (!text) {
+  const { folded: normalizedQuery } = foldForMatch(rawTrimmed);
+  if (!normalizedQuery || !text) {
     return null;
   }
 
-  const textLower = text.toLowerCase();
-  const lengthPenalty = Math.min(textLower.length * 0.1, 50);
-  if (textLower === normalizedQuery) {
-    return { score: 1000, ranges: [[0, text.length]], matchType: "exact" };
+  const { folded: textLower, indexMap } = foldForMatch(text);
+  if (!textLower) {
+    return null;
   }
 
-  if (textLower.startsWith(normalizedQuery)) {
-    return {
+  const lengthPenalty = Math.min(textLower.length * 0.1, 50);
+  let match = null;
+
+  if (textLower === normalizedQuery) {
+    match = { score: 1000, ranges: [[0, text.length]], matchType: "exact" };
+  } else if (textLower.startsWith(normalizedQuery)) {
+    match = {
       score: 850 - lengthPenalty,
-      ranges: [[0, normalizedQuery.length]],
+      ranges: mapFoldedRanges([[0, normalizedQuery.length]], indexMap),
       matchType: "prefix",
     };
-  }
+  } else {
+    const boundaryIndex = findWordBoundarySubstring(textLower, normalizedQuery);
+    const substringIndex =
+      boundaryIndex === -1 ? textLower.indexOf(normalizedQuery) : -1;
 
-  const boundaryIndex = findWordBoundarySubstring(textLower, normalizedQuery);
-  if (boundaryIndex !== -1) {
-    return {
-      score: 700 - boundaryIndex * 0.5 - lengthPenalty,
-      ranges: [[boundaryIndex, boundaryIndex + normalizedQuery.length]],
-      matchType: "boundary",
-    };
-  }
+    if (boundaryIndex !== -1) {
+      match = {
+        score: 700 - boundaryIndex * 0.5 - lengthPenalty,
+        ranges: mapFoldedRanges(
+          [[boundaryIndex, boundaryIndex + normalizedQuery.length]],
+          indexMap
+        ),
+        matchType: "boundary",
+      };
+    } else if (substringIndex !== -1) {
+      match = {
+        score: 550 - substringIndex * 0.5 - lengthPenalty,
+        ranges: mapFoldedRanges(
+          [[substringIndex, substringIndex + normalizedQuery.length]],
+          indexMap
+        ),
+        matchType: "substring",
+      };
+    } else if (allowSubsequence) {
+      const indices = findWordAnchoredSubsequence(textLower, normalizedQuery);
+      if (indices) {
+        let score = 200;
+        let consecutive = 0;
+        let boundaryMatches = 0;
 
-  const substringIndex = textLower.indexOf(normalizedQuery);
-  if (substringIndex !== -1) {
-    return {
-      score: 550 - substringIndex * 0.5 - lengthPenalty,
-      ranges: [[substringIndex, substringIndex + normalizedQuery.length]],
-      matchType: "substring",
-    };
-  }
+        for (let i = 0; i < indices.length; i++) {
+          const pos = indices[i];
+          if (i > 0 && pos === indices[i - 1] + 1) {
+            consecutive++;
+            score += 18 + consecutive * 4;
+          } else {
+            consecutive = 0;
+            if (i > 0) {
+              score -= Math.min(pos - indices[i - 1], 10);
+            }
+          }
 
-  if (!allowSubsequence) {
-    return null;
-  }
+          if (isWordBoundary(textLower, pos)) {
+            boundaryMatches++;
+            score += 25;
+          }
+        }
 
-  const indices = findWordAnchoredSubsequence(textLower, normalizedQuery);
-  if (!indices) {
-    return null;
-  }
+        if (boundaryMatches === indices.length) {
+          score += 120;
+        }
 
-  let score = 200;
-  let consecutive = 0;
-  let boundaryMatches = 0;
-
-  for (let i = 0; i < indices.length; i++) {
-    const pos = indices[i];
-    if (i > 0 && pos === indices[i - 1] + 1) {
-      consecutive++;
-      score += 18 + consecutive * 4;
-    } else {
-      consecutive = 0;
-      if (i > 0) {
-        score -= Math.min(pos - indices[i - 1], 10);
+        match = {
+          score: Math.max(score - textLower.length * 0.15, 1),
+          ranges: mapFoldedRanges(indicesToRanges(indices), indexMap),
+          matchType: "subsequence",
+        };
       }
     }
-
-    if (isWordBoundary(textLower, pos)) {
-      boundaryMatches++;
-      score += 25;
-    }
   }
 
-  if (boundaryMatches === indices.length) {
-    score += 120;
-  }
-
-  score -= textLower.length * 0.15;
-
-  return {
-    score: Math.max(score, 1),
-    ranges: indicesToRanges(indices),
-    matchType: "subsequence",
-  };
+  return match ? applyFoldPenalty(match, rawTrimmed.toLowerCase(), text) : null;
 }
 
 /**

@@ -655,7 +655,6 @@
     // Set on the row, so a custom option block can't hide the selected state.
     &.--selected {
       color: var(--d-selected-text-color);
-      font-weight: 700;
 
       &::before {
         background: var(--d-selected);
@@ -664,11 +663,6 @@
       // A selected row under the pointer or the cursor uses the paired hover token.
       &::after {
         background: var(--d-selected-hover);
-      }
-
-      // The checkbox carries the state, so toggling never reflows the label.
-      &:has(.d-select__option-selected-icon.--checkbox) {
-        font-weight: inherit;
       }
     }
 
