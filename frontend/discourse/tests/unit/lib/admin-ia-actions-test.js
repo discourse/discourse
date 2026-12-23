@@ -3,7 +3,11 @@ import {
   featureSearchIndex,
   homeActions,
 } from "discourse/admin/lib/admin-ia-actions";
-import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  addAdminFeature,
+  chatFeature,
+  setupPluginFeatures,
+} from "discourse/tests/helpers/admin-ia-helpers";
 
 const site = { chat_enabled: true, enable_gifs: false };
 const isOn = (setting) => site[setting];
@@ -79,6 +83,24 @@ module("Unit | Lib | admin IA search index", function (hooks) {
       found("Engagement").includes("Member experience"),
       "a page is found by its parts' headings"
     );
+  });
+
+  test("a feature opens its first tab, also when that's a plugin's own page", function (assert) {
+    const feature = chatFeature();
+    addAdminFeature({
+      ...feature,
+      item: { ...feature.item, id: "boards", name: "Boards" },
+      tabs: [
+        { id: "boards", name: "Boards", route: "adminPlugins.show.boards" },
+        ...feature.tabs,
+      ],
+    });
+    const { pages } = featureSearchIndex({ admin: true }, router);
+    const urlOf = (id) =>
+      pages.find((page) => page.id === `admin:feature:community/${id}`)?.url;
+
+    assert.strictEqual(urlOf("boards/boards"), "/admin/elsewhere");
+    assert.strictEqual(urlOf("boards"), "/admin/elsewhere");
   });
 
   test("names the pages outside the features as their headers do", function (assert) {

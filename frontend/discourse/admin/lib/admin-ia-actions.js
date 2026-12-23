@@ -228,13 +228,19 @@ export function featureSearchIndex(user, router) {
     for (const item of section.items.filter((i) => !i.shortcut)) {
       const label = featurePath(pageName(section), item);
       const tabNames = item.tabs.map((tab) => tab.name);
+      const tabUrl = (tab) =>
+        opensElsewhere(item, tab)
+          ? pageUrl(tab, router)
+          : getURL(`/admin/features/${item.id}/${tab.id}`);
+      // The address its first tab ends up at, so that tab isn't listed as well.
+      const [firstTab] = item.tabs;
       pages.push(
         featurePage(`${section.id}/${item.id}`, {
           label,
           name: item.name,
           description: item.description,
           icon: item.icon,
-          url: getURL(featureUrl(item)),
+          url: (firstTab && tabUrl(firstTab)) ?? getURL(featureUrl(item)),
           keywords: [
             pageName(section),
             section.name,
@@ -254,9 +260,7 @@ export function featureSearchIndex(user, router) {
               label: `${label} › ${tab.name}`,
               description: tab.description ?? item.description,
               icon: item.icon,
-              url: opensElsewhere(item, tab)
-                ? pageUrl(tab, router)
-                : getURL(`/admin/features/${item.id}/${tab.id}`),
+              url: tabUrl(tab),
               keywords: [
                 pageName(section),
                 section.name,
