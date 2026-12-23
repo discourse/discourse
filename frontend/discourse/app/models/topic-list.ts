@@ -14,7 +14,7 @@ import type {
 } from "discourse/models/category";
 import RestModel, { type RestPayload } from "discourse/models/rest";
 import type SessionService from "discourse/models/session";
-import Site from "discourse/models/site";
+import Site, { type SiteTopTag } from "discourse/models/site";
 import type {
   TopicBasicUser,
   TopicCreateAttrs,
@@ -77,7 +77,7 @@ export interface TopicListData {
   for_period?: string;
   shared_drafts?: TopicListItem[];
   categories?: CategoryFields[];
-  top_tags?: TopicTag[];
+  top_tags?: SiteTopTag[];
   tags?: TopicListTag[];
   filter_option_info?: TopicListFilterOption[];
   filter_new_topic_ids?: number[];

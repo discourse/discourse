@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default class PushNotificationSelect extends Component {
@@ -113,16 +114,30 @@ export default class PushNotificationSelect extends Component {
         {{i18n "user.desktop_notifications.perm_denied_expl"}}
       </span>
     {{else}}
-      <label class="sr-only">{{i18n
+      <label class="sr-only" id="user-push-notification-level-label">{{i18n
           "user.desktop_notifications.push_level.title"
         }}</label>
-      <ComboBox
-        class="push-notification-select"
-        @content={{this.content}}
-        @onChange={{this.onChange}}
-        @value={{this.value}}
-        @valueProperty="value"
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelect
+          class="push-notification-select"
+          @ariaLabelledBy="user-push-notification-level-label"
+          @clearMode="never"
+          @onChange={{this.onChange}}
+          @options={{this.content}}
+          @value={{this.value}}
+          @valueField="value"
+          @variant="static"
+        />
+      {{else}}
+        <ComboBox
+          class="push-notification-select"
+          @content={{this.content}}
+          @onChange={{this.onChange}}
+          @value={{this.value}}
+          @valueProperty="value"
+        />
+      {{/if}}
     {{/if}}
   </template>
 }

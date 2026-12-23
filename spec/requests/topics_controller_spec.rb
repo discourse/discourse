@@ -290,6 +290,34 @@ RSpec.describe TopicsController do
       end
     end
 
+    it "rejects a split when a reply it includes would make a whisper the first post" do
+      SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
+      question = Fabricate(:post, user: post_author1, created_at: 3.hours.ago)
+      topic = question.topic
+      whisper =
+        Fabricate(
+          :post,
+          user: admin,
+          topic:,
+          post_type: Post.types[:whisper],
+          created_at: 2.hours.ago,
+        )
+      reply = Fabricate(:post, topic:, created_at: 1.hour.ago)
+      PostReply.create!(post: question, reply: whisper)
+      sign_in(trust_level_4)
+
+      post "/t/#{topic.id}/move-posts.json",
+           params: {
+             title: "A topic split from another",
+             post_ids: [reply.id],
+             reply_post_ids: [question.id],
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to eq([I18n.t("move_posts.first_post_is_whisper")])
+      expect(whisper.reload.topic).to eq(topic)
+    end
+
     describe "moving posts as a group moderator" do
       fab!(:category_moderation_group) do
         Fabricate(:category_moderation_group, category:, group: group_user.group)
@@ -962,6 +990,21 @@ RSpec.describe TopicsController do
         sign_in(user)
         post "/t/111/merge-topic.json", params: { destination_topic_id: 345 }
         expect(response).to be_forbidden
+      end
+
+      it "rejects a chronological merge that would make a whisper the first post" do
+        dest_post = Fabricate(:post, topic: dest_topic)
+        p1.update!(created_at: dest_post.created_at - 1.hour, post_type: Post.types[:whisper])
+        sign_in(moderator)
+
+        post "/t/#{topic.id}/merge-topic.json",
+             params: {
+               destination_topic_id: dest_topic.id,
+               chronological_order: "true",
+             }
+
+        expect(response.status).to eq(422)
+        expect(dest_topic.first_post).to eq(dest_post)
       end
 
       it "moves posts in chronological order" do
@@ -5858,6 +5901,34 @@ RSpec.describe TopicsController do
         expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(2)
       end
 
+      it "does not match topics by a restricted tag_name" do
+        hidden_tag = Fabricate(:tag, name: "bulk-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        TopicTag.create!(topic_id: topic.id, tag_id: hidden_tag.id)
+
+        post1 = create_post(user: user, topic_id: topic.id)
+        create_post(user: post_author2, topic_id: topic.id)
+
+        put "/topics/bulk.json",
+            params: {
+              tag_name: hidden_tag.name,
+              filter: "unread",
+              operation: {
+                type: "dismiss_posts",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topic_ids"]).to eq([])
+        expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(1)
+      end
+
       it "appends tags by id and by name" do
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
@@ -6911,6 +6982,139 @@ RSpec.describe TopicsController do
       expect(json["pinned_in_category_count"]).to eq(0)
       expect(json["pinned_globally_count"]).to eq(1)
       expect(json["banner_count"]).to eq(1)
+    end
+  end
+
+  describe "#lookup" do
+    fab!(:muted_category, :category)
+    fab!(:muted_tag, :tag)
+    fab!(:public_topic) { Fabricate(:topic, category:, title: "A public topic to look up") }
+    fab!(:topic_in_muted_category) { Fabricate(:topic, category: muted_category) }
+    fab!(:topic_with_muted_tag) { Fabricate(:topic, tags: [muted_tag]) }
+    fab!(:muted_topic, :topic)
+    fab!(:staff_topic) { Fabricate(:topic, category: staff_category) }
+    fab!(:message_with_user) { Fabricate(:private_message_topic, recipient: user) }
+    fab!(:deleted_topic) { Fabricate(:topic, deleted_at: 1.day.ago) }
+
+    let(:topic_ids) { [public_topic.id] }
+    let(:looked_up_ids) { response.parsed_body["topics"].map { it["id"] } }
+
+    def lookup
+      get "/topics/lookup.json", params: { topic_ids: }
+    end
+
+    context "when signed in" do
+      before do
+        sign_in(user)
+        CategoryUser.set_notification_level_for_category(
+          user,
+          CategoryUser.notification_levels[:muted],
+          muted_category.id,
+        )
+        TagUser.change(user.id, muted_tag.id, TagUser.notification_levels[:muted])
+        TopicUser.change(
+          user.id,
+          muted_topic.id,
+          notification_level: TopicUser.notification_levels[:muted],
+        )
+      end
+
+      it "answers each topic in the shape of a search result" do
+        lookup
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topics"]).to contain_exactly(
+          include(
+            "id" => public_topic.id,
+            "title" => "A public topic to look up",
+            "category_id" => category.id,
+          ),
+        )
+      end
+
+      context "with topics the user muted" do
+        let(:topic_ids) { [topic_in_muted_category.id, topic_with_muted_tag.id, muted_topic.id] }
+
+        it "still answers them" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(*topic_ids)
+        end
+      end
+
+      context "with topics the user cannot see" do
+        let(:topic_ids) do
+          [public_topic.id, staff_topic.id, pm.id, deleted_topic.id, Topic.maximum(:id) + 1]
+        end
+
+        it "leaves them out" do
+          lookup
+
+          expect(response.status).to eq(200)
+          expect(looked_up_ids).to contain_exactly(public_topic.id)
+        end
+      end
+
+      context "with an unlisted topic" do
+        let(:topic_ids) { [invisible_topic.id] }
+
+        it "answers it, as a link to it would open it" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(invisible_topic.id)
+        end
+      end
+
+      context "with ids given as a comma-separated string" do
+        let(:topic_ids) { "#{public_topic.id},#{muted_topic.id}" }
+
+        it "answers each of them" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(public_topic.id, muted_topic.id)
+        end
+      end
+
+      context "without ids" do
+        let(:topic_ids) { [] }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+
+      context "with an id that is not a number" do
+        let(:topic_ids) { [public_topic.id, "latest"] }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+
+      context "with more ids than one lookup allows" do
+        let(:topic_ids) { (1..(Topic::LookupByIds::MAX_TOPIC_IDS + 1)).to_a }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+    end
+
+    context "when signed out" do
+      let(:topic_ids) { [public_topic.id, staff_topic.id, message_with_user.id] }
+
+      it "answers only public topics" do
+        lookup
+
+        expect(response.status).to eq(200)
+        expect(looked_up_ids).to contain_exactly(public_topic.id)
+      end
     end
   end
 

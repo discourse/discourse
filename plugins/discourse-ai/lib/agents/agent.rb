@@ -136,6 +136,7 @@ module DiscourseAi
             Tools::GetCurrentUser,
             Tools::ListBookmarks,
             Tools::ListNotifications,
+            Tools::GetDraft,
             Tools::GetUser,
             Tools::GetUserSummary,
             Tools::ListUserPosts,

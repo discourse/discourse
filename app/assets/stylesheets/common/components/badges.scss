@@ -8,7 +8,12 @@
   --category-badge-size: 0.75em;
   --category-badge-border-radius: 2px;
   --d-new-indicator-size: 0.5rem;
-  --d-new-indicator-color: var(--tertiary-med-or-tertiary);
+  --d-unread-badge-background: color-mix(
+    in srgb,
+    var(--tertiary) 75%,
+    var(--primary)
+  );
+  --d-new-indicator-color: var(--d-unread-badge-background);
 }
 
 %badge {
@@ -119,7 +124,7 @@
 
   // Unread posts
   &.unread-posts {
-    background-color: var(--tertiary-med-or-tertiary);
+    background-color: var(--d-unread-badge-background);
     color: var(--secondary);
     font-weight: dark-light-choose(normal, bold);
   }

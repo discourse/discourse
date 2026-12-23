@@ -82,6 +82,7 @@ import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-ret
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
+import { resetTagSourceCache } from "discourse/lib/tag-source";
 import {
   resetHighestReadCache,
   setTopicList,
@@ -95,6 +96,7 @@ import {
 } from "discourse/lib/user-presence";
 import { resetUserSearchCache } from "discourse/lib/user-search";
 import { destroyUserStatuses } from "discourse/lib/user-status-on-autocomplete";
+import Category from "discourse/models/category";
 import { resetComposerCustomizations } from "discourse/models/composer";
 import { clearAuthMethods } from "discourse/models/login-method";
 import { clearNavItems } from "discourse/models/nav-item";
@@ -130,6 +132,7 @@ import {
 import { resetDragAndDropForTesting } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
 import { resetHtmlDecorators } from "discourse/ui-kit/d-decorated-html";
 import { clearToolbarCallbacks } from "discourse/ui-kit/d-editor";
+import { resetNativeSelectNotices } from "discourse/ui-kit/d-native-select";
 import { resetDragSourcesForTesting } from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { resetPointerDragForTesting } from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { resetSelectTextNotices } from "discourse/ui-kit/select/-internals/engine/select-texts";
@@ -240,6 +243,7 @@ export function testCleanup(app) {
   resetAdminDashboardSections();
   resetDeferredClassModifications();
   resetSelectKitLegacyRenderNotices();
+  resetNativeSelectNotices();
   resetSelectTextNotices();
   resetExtraComponents();
   clearOutletCache();
@@ -251,6 +255,8 @@ export function testCleanup(app) {
   resetCustomPostMessageCallbacks();
   resetUserSearchCache();
   resetCategoryTagSearchCache();
+  resetTagSourceCache();
+  Category.clearAsyncSearchCache();
   destroyUserStatuses();
   resetHighestReadCache();
   resetCardClickListenerSelector();
