@@ -94,7 +94,7 @@ acceptance("Data explorer queries, new navigation on", function (needs) {
     await visit("/admin/plugins/discourse-data-explorer/queries");
 
     assert.true(
-      document.title.startsWith("Queries - Data Explorer - Admin - "),
+      document.title.startsWith("Queries - Data explorer - Admin - "),
       document.title
     );
   });
