@@ -1229,7 +1229,7 @@ RSpec.describe PostsController do
 
       it "does not update the bump date for whispers" do
         created_at = freeze_time 1.day.ago
-        post = Fabricate(:post, post_type: Post.types[:whisper], user: user)
+        post = Fabricate(:whisper, user: user)
 
         unfreeze_time
         put "/posts/#{post.id}.json", params: update_params
@@ -2136,7 +2136,8 @@ RSpec.describe PostsController do
                }
         end.not_to change { Topic.count }
 
-        expect(response.status).to eq(400)
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq([I18n.t("move_posts.first_post_is_whisper")])
       end
 
       it "allows staff to create whispers with boolean parameter" do

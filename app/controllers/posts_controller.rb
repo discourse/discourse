@@ -1091,8 +1091,6 @@ class PostsController < ApplicationController
               )
       end
 
-      raise Discourse::InvalidParameters.new(:whisper) if result[:topic_id].blank?
-
       result[:post_type] = Post.types[:whisper]
     end
 
