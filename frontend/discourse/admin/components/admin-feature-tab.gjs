@@ -43,6 +43,11 @@ export default class AdminFeatureTab extends Component {
     return pageClassNames(this.router, route, routeModels);
   }
 
+  // A purpose-built form that isn't a page leads the tab's settings list.
+  get inlineForm() {
+    return this.form?.embedsPage ? null : this.form?.component;
+  }
+
   get toggleSetting() {
     return toggleSettingFor(this.args.item?.id, this.args.tab.id);
   }
@@ -120,7 +125,7 @@ export default class AdminFeatureTab extends Component {
 
       {{#if @tab.stub}}
         <DEmptyState
-          @body={{@item.description}}
+          @body={{i18n "admin.new_navigation.tab.coming_soon_body"}}
           @icon={{@item.icon}}
           @identifier="admin-feature-stub"
           @title={{i18n "admin.new_navigation.tab.coming_soon"}}
@@ -129,6 +134,7 @@ export default class AdminFeatureTab extends Component {
         <div
           class={{dConcatClass
             "admin-feature-tab__page-embed"
+            (if this.form.isForm "--form")
             this.pageClasses
           }}
         >
@@ -174,7 +180,11 @@ export default class AdminFeatureTab extends Component {
             @hideFilter={{true}}
             @names={{this.common}}
             @showBreadcrumb={{false}}
-          />
+          >
+            {{#if this.inlineForm}}
+              <this.inlineForm />
+            {{/if}}
+          </AdminAreaSettings>
         {{/if}}
       {{/if}}
 

@@ -47,6 +47,7 @@ import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-w
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
 import AdminFontsForm from "discourse/admin/components/admin-fonts-form";
+import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
@@ -135,6 +136,8 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
     queryParams: ["end_date", "range", "start_date"],
   },
+  // Leads the list that holds the heat settings.
+  "discussion/advanced": { component: AdminHeatPresets },
   "discussion/categories": {
     component: AdminFeatureCategories,
     embedsPage: true,
@@ -144,6 +147,7 @@ const ADMIN_IA_FORMS = {
   "discourse-id/settings": {
     component: AdminFeatureDiscourseId,
     embedsPage: true,
+    isForm: true,
   },
   "email-logs/sent": {
     component: EmailLogsSent,

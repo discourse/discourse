@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { THRESHOLDS } from "discourse/admin/components/admin-heat-presets";
 import {
   findAdminIaItem,
   tabSettings,
@@ -462,6 +463,76 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom(".admin-settings-form [data-name='example_allowed_groups']")
       .exists("its settings as a simple form");
+  });
+
+  test("Discussion's Advanced tab leads with the heat presets", async function (assert) {
+    const item = { id: "discussion" };
+    const tab = { id: "advanced", name: "Advanced", advanced: true };
+    const settings = {
+      common: ["automatic_topic_heat_values", ...THRESHOLDS],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-filtered-site-settings > .admin-heat-presets:first-child")
+      .exists();
+    assert.dom(".row.setting[data-setting='topic_views_heat_low']").exists();
+  });
+
+  test("embeds a purpose-built form at the simple forms' width", async function (assert) {
+    const item = { id: "embed-on-your-site" };
+    const tab = { id: "crawlers", name: "Crawlers" };
+    pretender.get("/admin/customize/embedding", () =>
+      response({ embedding: { id: "default" }, embeddable_hosts: [] })
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{hash}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-tab__page-embed").hasClass("--form");
+  });
+
+  test("Discourse ID's switch is on its card only", async function (assert) {
+    const item = { id: "discourse-id" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
+    const settings = { form: ["enable_discourse_id"] };
+    pretender.get("/admin/config/login-and-authentication/discourse-id", () =>
+      response({ enabled: false, configured: true, stats: {} })
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".discourse-id-admin .d-toggle-switch").exists();
+    assert.dom(".admin-settings-form").doesNotExist();
+  });
+
+  test("a stub tab says it's coming soon", async function (assert) {
+    const item = { id: "invites", icon: "paper-plane", description: "Invite" };
+    const tab = { id: "invites", name: "Invites", stub: true };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{hash}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".--admin-feature-stub")
+      .includesText(i18n("admin.new_navigation.tab.coming_soon"))
+      .doesNotIncludeText("Invite", "the header already describes it");
+    assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
   test("a tab whose page is elsewhere, opened directly, links to it", async function (assert) {

@@ -8169,10 +8169,19 @@ en:
         tab:
           manage: "Manage %{name}"
           coming_soon: "Coming soon"
+          coming_soon_body: "This page is planned for the new admin but isn't built yet."
           advanced_name: "Advanced"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
+        heat:
+          title: "Topic heat thresholds"
+          description: "When view and like counts on topic lists get highlighted. Pick a level to set the topic heat settings below, or Custom to set them yourself."
+          automatic: "Automatic (adjusts to your traffic)"
+          quiet: "Quiet (small or new community)"
+          average: "Average (most communities)"
+          busy: "Busy (lots of daily activity)"
+          custom: "Custom"
         settings_form:
           groups:
             about: "About"

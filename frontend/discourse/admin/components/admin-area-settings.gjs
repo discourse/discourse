@@ -135,7 +135,7 @@ export default class AdminAreaSettings extends Component {
           @initialFilter={{this.filter}}
           @onFilterChanged={{this.adminSettingsFilterChangedCallback}}
           @settings={{this.settings}}
-        />
+        >{{yield}}</AdminFilteredSiteSettings>
       {{else}}
         <DConditionalLoadingSpinner @condition={{this.loading}}>
           <AdminConfigAreaEmptyList

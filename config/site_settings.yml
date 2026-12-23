@@ -913,7 +913,7 @@ login:
     validator: "EnableDiscourseIdValidator"
     area: "authenticators"
     admin_tab: discourse-id/settings
-    admin_level: common
+    admin_level: form
   discourse_id_client_id:
     default: ""
     hidden: true
@@ -2336,7 +2336,8 @@ posting:
   embed_unlisted:
     default: false
     area: "embedding"
-    admin_tab: embed-on-your-site/settings
+    admin_tab: embed-on-your-site/posts-and-topics
+    admin_level: form
   import_embed_unlisted:
     default: true
     area: "embedding"
@@ -2344,8 +2345,8 @@ posting:
   embed_truncate:
     default: true
     area: "embedding"
-    admin_tab: embed-on-your-site/settings
-    admin_level: common
+    admin_tab: embed-on-your-site/posts-and-topics
+    admin_level: form
   embed_support_markdown:
     default: false
     area: "embedding"
@@ -2353,7 +2354,8 @@ posting:
   allowed_embed_selectors:
     default: ""
     area: "embedding"
-    admin_tab: embed-on-your-site/settings
+    admin_tab: embed-on-your-site/crawlers
+    admin_level: form
   allowed_href_schemes:
     client: true
     default: ""
@@ -5055,7 +5057,6 @@ uncategorized:
     default: true
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
 
   # View heat thresholds
   topic_views_heat_low:
@@ -5063,19 +5064,16 @@ uncategorized:
     default: 1000
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   topic_views_heat_medium:
     client: true
     default: 2000
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   topic_views_heat_high:
     client: true
     default: 3500
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
 
   # Post/Like heat thresholds
   topic_post_like_heat_low:
@@ -5083,19 +5081,16 @@ uncategorized:
     default: 0.5
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   topic_post_like_heat_medium:
     client: true
     default: 1.0
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   topic_post_like_heat_high:
     client: true
     default: 2.0
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
 
   # History edit heat thresholds
   history_hours_low:
@@ -5103,19 +5098,16 @@ uncategorized:
     default: 12
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   history_hours_medium:
     client: true
     default: 24
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   history_hours_high:
     client: true
     default: 48
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
 
   # Cold map thresholds
   cold_age_days_low:
@@ -5124,21 +5116,18 @@ uncategorized:
     client: true
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   cold_age_days_medium:
     default: 90
     max: 36500
     client: true
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
   cold_age_days_high:
     default: 180
     max: 36500
     client: true
     area: "stats_and_thresholds"
     admin_tab: discussion/posting
-    admin_level: form
 
   # Warnings
   educate_until_posts:
