@@ -22,7 +22,7 @@ Only reach into the database when no UI signal exists for the behavior being tes
 
 **Do not race transient UI states in system tests.** Loading spinners, in-flight error banners, optimistic updates, and skeleton placeholders may resolve before Capybara observes them, producing timing-dependent tests.
 
-When the transient state is part of a browser-level user flow, hold it deterministically with the system-test infrastructure, such as `with_pending_requests` or `with_slow_upload`, and assert both the intermediate state and stable outcome. Use a QUnit component test instead when the behavior is local to a component and does not require browser-server integration.
+When the transient state is part of a browser-level user flow, hold it deterministically with the system-test infrastructure, such as `with_pending_requests` or `with_paused_request`, and assert both the intermediate state and stable outcome. Use a QUnit component test instead when the behavior is local to a component and does not require browser-server integration.
 
 ## URL Assertions
 
@@ -124,7 +124,7 @@ it "sets the correct query param on filter change"
 
 ## Freezing Time
 
-For time-sensitive system tests, use the `time:` metadata key instead of calling `freeze_time` manually. This freezes **both** the Ruby server time and the Playwright browser clock simultaneously:
+For time-sensitive system tests, use the `time:` metadata key instead of calling `freeze_time` manually. This freezes Ruby server time and offsets the browser clock while timers continue to run.
 
 ```rb
 it "shows the post timestamp correctly", time: Time.zone.parse("2024-01-15 10:00:00") do
@@ -133,7 +133,7 @@ it "shows the post timestamp correctly", time: Time.zone.parse("2024-01-15 10:00
 end
 ```
 
-**Why this matters:** In system tests, JavaScript also needs to see the frozen time (e.g. for relative timestamps like "5 minutes ago"). The `time:` metadata calls both `freeze_time` and `pw_page.clock.set_fixed_time` under the hood. Using plain `freeze_time` only freezes the Ruby side, leaving the browser clock running normally.
+**Why this matters:** In system tests, JavaScript also needs to see the frozen time (e.g. for relative timestamps like "5 minutes ago"). The `time:` metadata calls both `freeze_time` and `BrowserTime.freeze` under the hood. Using plain `freeze_time` only freezes the Ruby side, leaving the browser clock running normally.
 
 ## Common Helpers
 

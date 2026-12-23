@@ -193,6 +193,17 @@ module PageObjects
         has_css?(".discourse-boards-card-detail-modal")
       end
 
+      def has_read_only_card_title?(title)
+        has_css?(
+          ".discourse-boards-card-detail-modal .discourse-boards-editable-title__text",
+          exact_text: title,
+        )
+      end
+
+      def has_no_image_with_error_handler_in_card_detail?
+        has_no_css?(".discourse-boards-card-detail-modal img[onerror]", visible: :all)
+      end
+
       def fill_card_detail_title(new_title)
         within(".discourse-boards-card-detail-modal") do
           if has_css?(".discourse-boards-editable-title__input", wait: 0)

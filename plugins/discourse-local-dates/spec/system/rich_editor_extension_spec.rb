@@ -16,7 +16,7 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
   end
 
   describe "pasting content" do
-    it "converts a single date bbcode to a local_date node" do
+    it "converts both a date and a date range pasted as BBCode" do
       cdp.allow_clipboard
       open_composer_and_toggle_rich_editor
       rich.click
@@ -26,15 +26,10 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
       MARKDOWN
 
       expect(rich).to have_css(
-        "span.discourse-local-date[data-date='2022-12-15'][data-time='14:19:00'][data-timezone='Asia/Singapore']",
+        "span.discourse-local-date[data-date='2022-12-15'][data-time='14:19:00'][data-timezone='Asia/Singapore']:not([data-range])",
       )
-    end
 
-    it "converts a date range bbcode to a local_date_range node" do
-      cdp.allow_clipboard
-      open_composer_and_toggle_rich_editor
-      rich.click
-
+      rich.send_keys(:enter)
       cdp.copy_paste <<~MARKDOWN
         [date-range from=2022-12-15T14:19:00 to=2022-12-16T15:20:00 timezone="Asia/Singapore"]
       MARKDOWN
@@ -105,19 +100,26 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
   end
 
   describe "editing a date" do
-    def paste_and_edit(markdown)
+    def paste_and_edit(markdown, check_timezone_preview: false)
       cdp.allow_clipboard
       open_composer_and_toggle_rich_editor
       rich.click
 
       cdp.copy_paste(markdown)
 
+      if check_timezone_preview
+        rich.find("span.discourse-local-date").click
+        expect(page).to have_css("[data-content] .locale-dates-previews")
+        page.send_keys(:escape)
+        expect(page).to have_no_css("[data-content] .locale-dates-previews")
+      end
+
       rich.find(".composer-local-date__edit-button").click
       expect(insert_datetime_modal).to be_open
     end
 
-    it "opens the modal seeded with the date and replaces the node on save" do
-      paste_and_edit(<<~MARKDOWN)
+    it "previews the timezone and replaces the node after editing its time" do
+      paste_and_edit(<<~MARKDOWN, check_timezone_preview: true)
         [date=2022-12-15 time=14:19:00 timezone="Asia/Singapore"]
       MARKDOWN
 
@@ -163,21 +165,7 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
       )
     end
 
-    it "shows the timezone preview when the date itself is clicked" do
-      cdp.allow_clipboard
-      open_composer_and_toggle_rich_editor
-      rich.click
-
-      cdp.copy_paste(<<~MARKDOWN)
-        [date=2022-12-15 time=14:19:00 timezone="Asia/Singapore"]
-      MARKDOWN
-
-      rich.find("span.discourse-local-date").click
-
-      expect(page).to have_css("[data-content] .locale-dates-previews")
-    end
-
-    it "reaches the edit button with the keyboard" do
+    it "tabs between the editor and the edit button and opens the modal with Enter" do
       cdp.allow_clipboard
       open_composer_and_toggle_rich_editor
       rich.click

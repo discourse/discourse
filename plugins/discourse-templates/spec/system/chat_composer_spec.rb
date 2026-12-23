@@ -70,7 +70,7 @@ RSpec.describe "Inserting templates in the chat composer" do
   end
 
   before do
-    chat_system_bootstrap
+    chat_system_bootstrap(current_user)
     channel_1.add(current_user)
     channel_1.add(other_user)
 
@@ -81,161 +81,116 @@ RSpec.describe "Inserting templates in the chat composer" do
   end
 
   context "when typing a message in the channel composer" do
-    context "when the template is inserted using the action button" do
-      it "inserting a template works" do
-        chat_page.visit_channel(channel_1)
-        channel_page.open_action_menu
-        channel_page.click_action_button("d-templates-chat-insert-template-btn")
+    it "inserts plain and variable templates from the action menu before and during a reply" do
+      chat_page.visit_channel(channel_1)
 
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_simple.id)
+      channel_page.open_action_menu
+      channel_page.click_action_button("d-templates-chat-insert-template-btn")
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_simple.id)
+      expect(channel_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
 
-        expect(channel_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
-      end
+      channel_page.composer.fill_in(with: "")
+      expect(channel_page.composer).to be_blank
+      channel_page.open_action_menu
+      channel_page.click_action_button("d-templates-chat-insert-template-btn")
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_variables.id)
+      expect(channel_page.composer.value.strip).to eq(
+        template_variables_no_reply_expected_content_channel.strip,
+      )
 
-      it "the variables are replaced with correct values" do
-        chat_page.visit_channel(channel_1)
-        channel_page.open_action_menu
-        channel_page.click_action_button("d-templates-chat-insert-template-btn")
-
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_variables.id)
-
-        expect(channel_page.composer.value.strip).to eq(
-          template_variables_no_reply_expected_content_channel.strip,
-        )
-      end
-
-      it "the variables are replaced with correct values when replying a message" do
-        chat_page.visit_channel(channel_1)
-        channel_page.reply_to(message_1)
-
-        channel_page.open_action_menu
-        channel_page.click_action_button("d-templates-chat-insert-template-btn")
-
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_variables.id)
-
-        expect(channel_page.composer.value.strip).to eq(
-          template_variables_replying_expected_content_channel.strip,
-        )
-      end
+      channel_page.composer.fill_in(with: "")
+      expect(channel_page.composer).to be_blank
+      channel_page.reply_to(message_1)
+      channel_page.open_action_menu
+      channel_page.click_action_button("d-templates-chat-insert-template-btn")
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_variables.id)
+      expect(channel_page.composer.value.strip).to eq(
+        template_variables_replying_expected_content_channel.strip,
+      )
     end
 
-    context "when the template is inserted using keyboard shortcut" do
-      it "inserting a template works" do
-        chat_page.visit_channel(channel_1)
+    it "inserts plain and variable templates by shortcut before and during a reply" do
+      chat_page.visit_channel(channel_1)
 
-        channel_page.composer.focus # ensure the focus is the textarea
-        expect(channel_page.composer).to be_focused
+      channel_page.composer.focus
+      expect(channel_page.composer).to be_focused
+      insert_template_modal.open_with_keyboard_shortcut
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_simple.id)
+      expect(channel_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
 
-        insert_template_modal.open_with_keyboard_shortcut
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_simple.id)
+      channel_page.composer.fill_in(with: "")
+      expect(channel_page.composer).to be_blank
+      channel_page.composer.focus
+      expect(channel_page.composer).to be_focused
+      insert_template_modal.open_with_keyboard_shortcut
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_variables.id)
+      expect(channel_page.composer.value.strip).to eq(
+        template_variables_no_reply_expected_content_channel.strip,
+      )
 
-        expect(channel_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
-      end
-
-      it "the variables are replaced with correct values" do
-        chat_page.visit_channel(channel_1)
-
-        channel_page.composer.focus # ensure the focus is the textarea
-        expect(channel_page.composer).to be_focused
-
-        insert_template_modal.open_with_keyboard_shortcut
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_variables.id)
-
-        expect(channel_page.composer.value.strip).to eq(
-          template_variables_no_reply_expected_content_channel.strip,
-        )
-      end
-
-      it "the variables are replaced with correct values when replying a message" do
-        chat_page.visit_channel(channel_1)
-        channel_page.reply_to(message_1)
-
-        channel_page.composer.focus # ensure the focus is the textarea
-        expect(channel_page.composer).to be_focused
-
-        insert_template_modal.open_with_keyboard_shortcut
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_variables.id)
-
-        expect(channel_page.composer.value.strip).to eq(
-          template_variables_replying_expected_content_channel.strip,
-        )
-      end
+      channel_page.composer.fill_in(with: "")
+      expect(channel_page.composer).to be_blank
+      channel_page.reply_to(message_1)
+      channel_page.composer.focus
+      expect(channel_page.composer).to be_focused
+      insert_template_modal.open_with_keyboard_shortcut
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_variables.id)
+      expect(channel_page.composer.value.strip).to eq(
+        template_variables_replying_expected_content_channel.strip,
+      )
     end
   end
 
   context "when typing a message in the thread composer" do
     before do
-      channel_1.threading_enabled = true
-      channel_1.save!
-
-      message_2.thread.title = "New thread title"
-      message_2.thread.save!
+      channel_1.update!(threading_enabled: true)
+      message_2.thread.update!(title: "New thread title")
     end
 
-    context "when the template is inserted using the action button" do
-      it "inserting a template works" do
-        chat_page.visit_thread(message_2.thread)
+    it "inserts plain and variable templates from the thread action menu" do
+      chat_page.visit_thread(message_2.thread)
 
-        # thread page does not define the methods open_action_menu and click_action_button
-        thread_page.composer.component.find(".chat-composer-dropdown__trigger-btn").click
-        find(".chat-composer-dropdown__action-btn.d-templates-chat-insert-template-btn").click
+      insert_template_modal.open_from_composer_menu(thread_page.composer)
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_simple.id)
+      expect(thread_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
 
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_simple.id)
-
-        expect(thread_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
-      end
-
-      it "the variables are replaced with correct values" do
-        chat_page.visit_thread(message_2.thread)
-
-        # thread page does not define the methods open_action_menu and click_action_button
-        thread_page.composer.component.find(".chat-composer-dropdown__trigger-btn").click
-        find(".chat-composer-dropdown__action-btn.d-templates-chat-insert-template-btn").click
-
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_variables.id)
-
-        expect(thread_page.composer.value.strip).to eq(
-          template_variables_expected_content_thread.strip,
-        )
-      end
+      thread_page.composer.fill_in(with: "")
+      expect(thread_page.composer).to be_blank
+      insert_template_modal.open_from_composer_menu(thread_page.composer)
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_variables.id)
+      expect(thread_page.composer.value.strip).to eq(
+        template_variables_expected_content_thread.strip,
+      )
     end
 
-    context "when the template is inserted using keyboard shortcut" do
-      it "inserting a template works" do
-        chat_page.visit_thread(message_2.thread)
+    it "inserts plain and variable templates by shortcut in a thread" do
+      chat_page.visit_thread(message_2.thread)
 
-        thread_page.composer.focus # ensure the focus is the textarea
-        expect(thread_page.composer).to be_focused
+      thread_page.composer.focus
+      expect(thread_page.composer).to be_focused
+      insert_template_modal.open_with_keyboard_shortcut
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_simple.id)
+      expect(thread_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
 
-        insert_template_modal.open_with_keyboard_shortcut
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_simple.id)
-
-        expect(thread_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
-      end
-
-      it "the variables are replaced with correct values" do
-        chat_page.visit_thread(message_2.thread)
-
-        thread_page.composer.focus # ensure the focus is the textarea
-        expect(thread_page.composer).to be_focused
-
-        insert_template_modal.open_with_keyboard_shortcut
-        insert_template_modal.open?
-        insert_template_modal.select_template(template_variables.id)
-
-        expect(thread_page.composer.value.strip).to eq(
-          template_variables_expected_content_thread.strip,
-        )
-      end
+      thread_page.composer.fill_in(with: "")
+      expect(thread_page.composer).to be_blank
+      thread_page.composer.focus
+      expect(thread_page.composer).to be_focused
+      insert_template_modal.open_with_keyboard_shortcut
+      expect(insert_template_modal).to be_open
+      insert_template_modal.select_template(template_variables.id)
+      expect(thread_page.composer.value.strip).to eq(
+        template_variables_expected_content_thread.strip,
+      )
     end
   end
 end
