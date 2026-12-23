@@ -1,12 +1,24 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
+import type { ComponentLike } from "@glint/template";
+import GroupLinkUntyped from "discourse/components/group-link";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
+import { groupPath } from "discourse/lib/url";
+import type Site from "discourse/models/site";
 import DAccessControlPermissionMenu from "discourse/ui-kit/d-access-control-permission-menu";
 import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
+import DUserLink from "discourse/ui-kit/d-user-link";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+const GroupLink = GroupLinkUntyped as unknown as ComponentLike<{
+  Args: { name: string; href: string };
+  Element: HTMLAnchorElement;
+  Blocks: { default: [] };
+}>;
 
 export const OWNER_PERMISSION = "owner";
 export const REMOVE_ACTION_ID = "remove";
@@ -91,6 +103,14 @@ export function ownerOption(
 }
 
 export default class DAccessControlRow extends Component<DAccessControlRowSignature> {
+  @service declare site: Site;
+
+  /** Saved grants omit the group's name, and the site only lists groups the viewer can see. */
+  get groupName() {
+    const { id, type } = this.args.row;
+    return type === "group" ? this.site.groupsById[id]?.name : undefined;
+  }
+
   get inheritedCaption() {
     const { inherited, inheritedEntry, mandatory, owner, type } = this.args.row;
     if (!inherited || !inheritedEntry || mandatory || owner) {
@@ -164,7 +184,18 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
           {{/if}}
         </span>
         <span class="d-access-control__item-name">
-          {{@row.display_name}}
+          {{#if this.groupName}}
+            <GroupLink
+              @href={{groupPath this.groupName}}
+              @name={{this.groupName}}
+            >{{@row.display_name}}</GroupLink>
+          {{else if @row.username}}
+            <DUserLink
+              @username={{@row.username}}
+            >{{@row.display_name}}</DUserLink>
+          {{else}}
+            {{@row.display_name}}
+          {{/if}}
           {{#let this.inheritedCaption as |caption|}}
             {{#if caption}}
               <small class="d-access-control__inheritance-source">

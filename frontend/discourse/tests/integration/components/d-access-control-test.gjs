@@ -83,9 +83,7 @@ function permissionOptionDescription(permission) {
 function rowNames() {
   return findAll(".d-access-control__item-name").map((row) =>
     [...row.childNodes]
-      .find(
-        (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()
-      )
+      .find((node) => node.textContent.trim())
       .textContent.trim()
   );
 }
@@ -99,6 +97,8 @@ module("Integration | Component | DAccessControl", function (hooks) {
     const row =
       '.d-access-control__row[data-row-type="group"][data-row-id="42"]';
     const caption = `${row} .d-access-control__inheritance-source`;
+    const groupLink = `${row} [data-group-card="team_a"]`;
+    this.site.groups = GROUPS;
 
     pretender.get("/access-control/inherited.json", () =>
       response({
@@ -128,6 +128,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
 
     assert.dom(row).hasClass("--inherited", "loads the parent's grant");
     assert.dom(caption).exists("shows where the role is inherited from");
+    assert.dom(groupLink).hasText("Team A", "links the inherited group");
     assert.deepEqual(
       state.acl,
       [],
@@ -144,6 +145,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
     assert
       .dom(caption)
       .doesNotExist("the local role is not described as inherited");
+    assert.dom(groupLink).hasText("Team A", "links the overriding group");
 
     await selectPermission("remove", row);
 
@@ -163,6 +165,13 @@ module("Integration | Component | DAccessControl", function (hooks) {
       .hasText(
         i18n("access_control.manage.inherited_from", { source: "Support" }),
         "the inheritance source is shown again"
+      );
+    assert
+      .dom(`${caption} a`)
+      .hasAttribute(
+        "href",
+        "/c/support/edit/security",
+        "the inheritance source is still linked"
       );
   });
 
@@ -631,6 +640,9 @@ module("Integration | Component | DAccessControl", function (hooks) {
       "ada",
       "keeps the username for avatar rendering"
     );
+    assert
+      .dom('.d-access-control__row [data-user-card="ada"]')
+      .hasText("ada", "links the added user");
     assert.strictEqual(
       added.name,
       "Ada Lovelace",

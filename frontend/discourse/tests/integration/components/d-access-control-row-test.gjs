@@ -5,6 +5,7 @@ import DAccessControlRow from "discourse/ui-kit/d-access-control/-internals/row"
 import { i18n } from "discourse-i18n";
 
 const ROW = ".d-access-control__row";
+const ITEM_NAME = ".d-access-control__item-name";
 const PERMISSION_BUTTON = ".d-access-control__permission";
 const INHERITANCE_SOURCE = ".d-access-control__inheritance-source";
 const MANDATORY_BADGE = ".d-access-control__tooltip";
@@ -114,6 +115,58 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
     await click(permissionOption("edit"));
 
     assert.verifySteps(["edit"], "reports the selected permission ID");
+  });
+
+  test("links a user's name to their profile and card", async function (assert) {
+    await renderRow({ ...USER_ROW, display_name: "Martin B" });
+
+    assert
+      .dom(`${ITEM_NAME} a`)
+      .hasText("Martin B", "links the displayed name")
+      .hasAttribute("href", "/u/martin", "links to the user's profile")
+      .hasAttribute("data-user-card", "martin", "opens the user card");
+  });
+
+  test("links a group's name and keeps the inherited category link", async function (assert) {
+    this.site.groups = [{ id: 42, name: "support_team" }];
+
+    await renderRow(
+      {
+        inherited: true,
+        inheritedEntry: {
+          ...INHERITED_GRANT,
+          inherited_from_url: "/c/support/edit/security",
+        },
+      },
+      { onPropagationChange: () => {} }
+    );
+
+    assert
+      .dom(`${ITEM_NAME} > a`)
+      .hasText("Support Team", "links the displayed name")
+      .hasAttribute("href", "/g/support_team", "links to the group's page")
+      .hasAttribute("data-group-card", "support_team", "opens the group card");
+    assert
+      .dom(`${INHERITANCE_SOURCE} a`)
+      .hasText("Support", "keeps the source category link")
+      .hasAttribute(
+        "href",
+        "/c/support/edit/security",
+        "still points to the source category"
+      );
+    assert.dom(PERMISSION_BUTTON).isEnabled("keeps the permission menu");
+    assert
+      .dom(".d-access-control__grant-propagation")
+      .exists("keeps the propagation checkbox");
+  });
+
+  test("shows a plain name for a group the viewer cannot see", async function (assert) {
+    this.site.groups = [];
+
+    await renderRow();
+
+    assert.dom(ITEM_NAME).hasText("Support Team", "shows the group's name");
+    assert.dom(`${ITEM_NAME} a`).doesNotExist("does not link the name");
   });
 
   test("shows the source of a group's inherited role", async function (assert) {
