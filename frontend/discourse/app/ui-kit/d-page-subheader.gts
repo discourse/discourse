@@ -76,19 +76,23 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
 
   <template>
     {{#let (and (has-block "actions") (not @hideActions)) as |hasActions|}}
-      {{#if (and hasActions this.headerSlot)}}
-        {{#in-element this.headerSlot insertBefore=null}}
-          <DPageActionsBar
-            class="d-page-subheader__actions"
-            @hasMore={{has-block "moreActions"}}
-            @identifier="d-page-subheader-mobile-actions"
-            @menuClass="d-page-subheader__mobile-actions"
-            @mobile="menu"
-          >
-            <:default as |actions|>{{yield actions to="actions"}}</:default>
-            <:more as |actions|>{{yield actions to="moreActions"}}</:more>
-          </DPageActionsBar>
-        {{/in-element}}
+      {{#if hasActions}}
+        {{#let this.headerSlot as |slot|}}
+          {{#if slot}}
+            {{#in-element slot insertBefore=null}}
+              <DPageActionsBar
+                class="d-page-subheader__actions"
+                @hasMore={{has-block "moreActions"}}
+                @identifier="d-page-subheader-mobile-actions"
+                @menuClass="d-page-subheader__mobile-actions"
+                @mobile="menu"
+              >
+                <:default as |actions|>{{yield actions to="actions"}}</:default>
+                <:more as |actions|>{{yield actions to="moreActions"}}</:more>
+              </DPageActionsBar>
+            {{/in-element}}
+          {{/if}}
+        {{/let}}
       {{/if}}
 
       {{#let (and hasActions (not this.headerSlot)) as |showsActions|}}
