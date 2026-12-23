@@ -35,6 +35,7 @@ const isCollapsible = (headerAction) => COLLAPSIBLE.includes(headerAction.id);
  */
 export default class ChannelHeader extends Component {
   @service appEvents;
+  @service capabilities;
   @service currentUser;
   @service header;
   @service menu;
@@ -162,11 +163,29 @@ export default class ChannelHeader extends Component {
     return category?.parentCategory?.slug === settings.chat_container_category;
   }
 
-  get chatSearch() {
+  // Chat's message search, open in the current text channel.
+  get chatSearchOpen() {
     const { type, channel } = this.args.currentChannel.value || {};
-    return type === "text"
-      ? this.#chatStateManager?.channelSearchFor(channel)
-      : null;
+    return (
+      type === "text" &&
+      Boolean(this.#chatStateManager?.channelSearchFor(channel))
+    );
+  }
+
+  // The row has room for the search bar only from md up, where the server
+  // name's width is beside it rather than above it.
+  get searchInHeaderRow() {
+    return this.capabilities.viewport.md;
+  }
+
+  // From md up the bar takes the channel name's place in the row...
+  get searchInPlaceOfName() {
+    return this.chatSearchOpen && this.searchInHeaderRow;
+  }
+
+  // ...and below that it hangs under the header as a row of its own.
+  get searchUnderHeader() {
+    return this.chatSearchOpen && !this.searchInHeaderRow;
   }
 
   get #chatStateManager() {
@@ -213,9 +232,9 @@ export default class ChannelHeader extends Component {
     this.appEvents.trigger("header:keyboard-trigger", { type: "user" });
   }
 
-  // In a text channel this is chat's message search, shown in this row in
-  // place of the channel's name; with chat search off it's site search like
-  // anywhere else.
+  // In a text channel this is chat's message search, in the header row in
+  // place of the channel's name from md up and in a bar under it below that;
+  // with chat search off it's site search like anywhere else.
   @action
   openSearch(event) {
     this.#toggleSearch(event.currentTarget);
@@ -371,6 +390,9 @@ export default class ChannelHeader extends Component {
     {{#if this.hasBackingCategory}}
       {{bodyClass "concord-backed-channel"}}
     {{/if}}
+    {{#if this.searchUnderHeader}}
+      {{bodyClass "concord-chat-search-row"}}
+    {{/if}}
     <div class="concord-channel-header">
       <ServerHeader
         @aiConversations={{@aiConversations}}
@@ -390,11 +412,13 @@ export default class ChannelHeader extends Component {
           @icon="bars"
           @title="sidebar.title"
         />
-        <div
-          class="concord-channel-header__chat-search"
-          {{this.registerChatSearchSlot}}
-        ></div>
-        {{#if (and this.channel.name (not this.chatSearch))}}
+        {{#if this.searchInHeaderRow}}
+          <div
+            class="concord-channel-header__chat-search"
+            {{this.registerChatSearchSlot}}
+          ></div>
+        {{/if}}
+        {{#if (and this.channel.name (not this.searchInPlaceOfName))}}
           {{#if this.channel.back}}
             <a
               class="concord-channel-header__icon concord-channel-header__back"
@@ -506,6 +530,14 @@ export default class ChannelHeader extends Component {
           {{/if}}
         </div>
       </div>
+
+      {{#unless this.searchInHeaderRow}}
+        {{! Chat teleports its message search in here, under the header. }}
+        <div
+          class="concord-channel-header__search-row"
+          {{this.registerChatSearchSlot}}
+        ></div>
+      {{/unless}}
     </div>
   </template>
 }
