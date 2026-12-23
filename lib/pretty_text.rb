@@ -108,9 +108,9 @@ module PrettyText
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").delete_suffix(
-              ".js",
-            )
+            f
+              .sub(%r{\A.+assets/javascripts/}) { "discourse/plugins/#{plugin.name}/" }
+              .delete_suffix(".js")
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end
     end
@@ -368,19 +368,29 @@ module PrettyText
       end
   end
 
+  # Only http(s), protocol-relative and site-relative values may be kept as the link of a
+  # blocked media placeholder, so a blocked value can never become a clickable script URL.
+  def self.safe_media_url?(url)
+    url.start_with?("/") || url.match?(%r{\Ahttps?://}i)
+  end
+
   def self.sanitize_hotlinked_media(doc)
     return if !SiteSetting.block_hotlinked_media
 
     allowed_pattern = allowed_src_pattern
 
     doc
-      .css("img[src], source[src], source[srcset], track[src], div[data-video-src]")
+      .css("img[src], source[src], source[srcset], track[src], video[poster], div[data-video-src]")
       .each do |el|
         if el["src"] && !el["src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el.delete("src")
         end
         if el["data-video-src"] && !el["data-video-src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el["data-video-src"]
+        end
+        if el["poster"] && !el["poster"].match?(allowed_pattern)
+          poster = el.delete("poster").to_s
+          el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = poster if safe_media_url?(poster)
         end
 
         if el["srcset"]
@@ -503,17 +513,18 @@ module PrettyText
     end
   end
 
-  def self.extract_hashtags(html)
+  def self.extract_hashtags(html, include_raw: false)
     return [] if html.blank?
 
+    selector = include_raw ? "a.hashtag-cooked, span.hashtag-raw" : "a.hashtag-cooked"
     Nokogiri::HTML5
       .fragment(html)
-      .css("a.hashtag-cooked")
-      .map do |anchor|
+      .css(selector)
+      .map do |node|
         {
-          type: anchor["data-type"],
-          id: anchor["data-id"],
-          ref: anchor["data-ref"] || anchor["data-slug"],
+          type: node["data-type"],
+          id: node["data-id"],
+          ref: node["data-ref"] || node["data-slug"] || node.text.strip.delete_prefix("#"),
         }
       end
   end
@@ -770,6 +781,7 @@ module PrettyText
     strip_hidden_unicode_bidirectional_characters(doc)
     sanitize_hotlinked_media(doc)
     add_video_placeholder_image(doc)
+    filter_hashtags_for_audience(doc, opts)
 
     add_mentions(doc, user_id: opts[:user_id]) if SiteSetting.enable_mentions
 
@@ -783,6 +795,34 @@ module PrettyText
   USER_TYPE = "user"
   GROUP_TYPE = "group"
   GROUP_MENTIONABLE_TYPE = "group-mentionable"
+
+  def self.filter_hashtags_for_audience(doc, opts)
+    anchors = doc.css("a.hashtag-cooked[data-type][data-id]")
+    return if anchors.empty?
+
+    audience = HashtagAudience.for_cook_options(opts)
+    return if audience.nil? || audience.unrestricted?
+
+    ids_by_type = Hash.new { |h, k| h[k] = [] }
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      ids_by_type[type] << id if type.present? && id > 0
+    end
+    ids_by_type.transform_values!(&:uniq)
+
+    visible_by_type = HashtagAutocompleteService.visible_ids_for_audience(ids_by_type:, audience:)
+
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      next if visible_by_type[type]&.include?(id)
+
+      ref = anchor["data-ref"].presence || anchor["data-slug"]
+      span = doc.document.create_element("span", "##{ref}", class: "hashtag-raw")
+      anchor.replace(span)
+    end
+  end
 
   def self.add_mentions(doc, user_id: nil)
     elements = doc.css("span.mention")
@@ -865,6 +905,8 @@ module PrettyText
     allowed_src_prefixes = [
       Discourse.base_path,
       Discourse.base_url,
+      Discourse.store.absolute_base_url,
+      SiteSetting.Upload.s3_cdn_url.presence,
       GlobalSetting.s3_cdn_url,
       GlobalSetting.cdn_url,
       SiteSetting.external_emoji_url.presence,
@@ -873,10 +915,15 @@ module PrettyText
 
     patterns =
       allowed_src_prefixes.compact.map do |url|
-        pattern = Regexp.escape(url)
+        # If 'https://example.com' is allowed, so is the protocol-relative '//example.com'
+        pattern = Regexp.escape(url).sub(/\Ahttps?:/) { |scheme| "(?:#{scheme})?" }
 
         # If 'https://example.com' is allowed, ensure 'https://example.com.blah.com' is not
         pattern += '(?:/|\z)' if !pattern.ends_with?("\/")
+
+        # A site-relative base path stands for '/path' on this host. Ensure it does not also allow
+        # '//example.com/path', or the variations browsers treat the same way
+        pattern += '(?![\t\n\r]*[/\\\\])' if url.blank? || url == "/"
 
         pattern
       end

@@ -85,6 +85,25 @@ RSpec.describe UploadsController do
         expect(Jobs::CreateAvatarThumbnails.jobs.size).to eq(1)
       end
 
+      it "links a video thumbnail only when it comes from the user who uploaded the video" do
+        video = Fabricate(:upload, extension: "mp4")
+        upload_thumbnail = -> do
+          file = Rack::Test::UploadedFile.new(logo_file, original_filename: "#{video.sha1}.png")
+          post "/uploads.json", params: { file:, upload_type: "thumbnail" }
+        end
+
+        upload_thumbnail.call
+
+        expect(response.status).to eq(200)
+        expect(VideoThumbnail.for_video(video)).to eq(nil)
+
+        sign_in(video.user)
+        upload_thumbnail.call
+
+        expect(response.status).to eq(200)
+        expect(VideoThumbnail.for_video(video).id).to eq(response.parsed_body["id"])
+      end
+
       it "logs unexpected upload errors and returns a generic message" do
         error =
           Discourse::Utils::CommandError.new(

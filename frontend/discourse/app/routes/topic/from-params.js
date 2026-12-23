@@ -348,6 +348,10 @@ export default class TopicFromParams extends DiscourseRoute {
           store: this.store,
         });
 
+    // Topic lists share this model, and a cached list is restored without
+    // refetching, so the visit has to clear the dot here.
+    params._nested.topic.set("has_new_replies", false);
+
     await Topic.applyTransformations([params._nested.topic]);
 
     const scrollAnchor = this.#loadScrollAnchor(cacheKey);
