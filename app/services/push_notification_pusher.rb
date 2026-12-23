@@ -68,18 +68,11 @@ class PushNotificationPusher
     host = uri.host&.downcase
     return false if host.blank?
 
-<<<<<<< refs/backport/target
     SiteSetting
       .push_notification_trusted_hosts
       .split("|")
       .any? { |trusted_host| host == trusted_host || host.end_with?(".#{trusted_host}") }
-  rescue JSON::ParserError
-=======
-    SiteSetting.push_notification_trusted_hosts_map.any? do |trusted_host|
-      host == trusted_host || host.end_with?(".#{trusted_host}")
-    end
   rescue JSON::ParserError, URI::InvalidURIError
->>>>>>> refs/backport/source
     false
   end
 
