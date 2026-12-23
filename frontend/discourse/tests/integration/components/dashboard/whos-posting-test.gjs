@@ -259,16 +259,17 @@ module("Integration | Component | Dashboard | WhosPosting", function (hooks) {
       }
     );
     const startDate = tracked(start);
-    const picked = { ...posters, groups: ["staff"] };
+    const data = tracked({ ...posters, groups: ["staff"] });
     await render(
       <template>
         <WhosPosting
           @endDate={{end}}
-          @posters={{picked}}
+          @posters={{data.value}}
           @startDate={{startDate.value}}
         />
       </template>
     );
+    data.value = posters;
     startDate.value = new Date("2026-03-01");
     await settled();
 

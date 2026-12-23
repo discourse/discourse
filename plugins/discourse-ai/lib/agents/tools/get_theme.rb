@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetTheme < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_theme"
 
         def self.signature

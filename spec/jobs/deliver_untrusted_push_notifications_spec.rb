@@ -86,6 +86,22 @@ RSpec.describe Jobs::DeliverUntrustedPushNotifications do
       expect(delivered).to be_empty
     end
 
+    it "stops delivering to a user deactivated while the queue drains" do
+      delivered = []
+      WebPush
+        .stubs(:payload_send)
+        .with do |args|
+          delivered << args[:endpoint]
+          DB.exec("UPDATE users SET active = FALSE WHERE id = ?", user.id)
+        end
+      2.times { described_class.add(user_id: user.id, message: message) }
+      described_class.add(user_id: other_user.id, message: message)
+
+      ActiveRecord::Base.cache { described_class.new.execute({}) }
+
+      expect(delivered).to eq(%w[https://push.example.org/user https://push.example.org/other])
+    end
+
     it "keeps draining after a delivery fails" do
       delivered = []
       WebPush

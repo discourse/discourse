@@ -1821,6 +1821,7 @@ en:
           not_allowed: "Only administrators can view AI agent activity."
       mcp_tool:
         invalid_arguments: "The tool arguments are not valid: %{problems}"
+        private_conversation_required: "This tool can only be used in a private conversation with the assistant."
       get_setup_guide:
         errors:
           not_allowed: "Only administrators can read the site setup guide."
@@ -1832,14 +1833,7 @@ en:
           not_allowed: "There is no signed-in person to identify."
       get_draft:
         errors:
-          private_conversation_required: "Drafts can only be read in a private conversation with the assistant."
           private_message_draft: "Drafts of personal messages are not available to the assistant."
-      list_bookmarks:
-        errors:
-          private_conversation_required: "Bookmarks can only be listed in a private conversation with the assistant."
-      list_notifications:
-        errors:
-          private_conversation_required: "Notifications can only be listed in a private conversation with the assistant."
       list_reports:
         errors:
           not_allowed: "Only staff can list the site's reports."
@@ -1865,7 +1859,6 @@ en:
       list_group_membership_requests:
         errors:
           not_allowed: "Only people who can manage this group can see its membership requests."
-          private_conversation_required: "Membership requests can only be listed in a private conversation with the assistant."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."

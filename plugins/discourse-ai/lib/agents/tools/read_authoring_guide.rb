@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ReadAuthoringGuide < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_read_authoring_guide"
 
         def self.signature

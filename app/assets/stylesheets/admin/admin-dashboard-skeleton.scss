@@ -3,7 +3,44 @@
 .db-skeleton {
   --db-skeleton-animation-rgb: #{hexToRGB($primary-50)};
 
-  &__section {
+  &.--error &__body {
+    --retry-center: min(50%, 30svh);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &.--error &__placeholder {
+    grid-area: 1 / 1;
+    opacity: 0.3;
+    mask-image: radial-gradient(
+      ellipse min(21rem, 75cqi) 8rem at center var(--retry-center),
+      transparent 55%,
+      var(--primary)
+    );
+    pointer-events: none;
+  }
+
+  &__error {
+    grid-area: 1 / 1;
+    place-self: start center;
+    position: relative;
+    top: var(--retry-center);
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__section,
+  &__placeholder {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
