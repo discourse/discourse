@@ -828,6 +828,13 @@ RSpec.describe Search do
     expect(search.term).to eq("okaylength")
   end
 
+  it "rejects a long quoted phrase without exceeding the regular expression timeout" do
+    expect { Search.execute(%("#{"a " * 50_000}")) }.to raise_error(
+      Discourse::InvalidParameters,
+      I18n.t("search.term_too_long"),
+    )
+  end
+
   describe "min_search_term_length with filters" do
     it "strips short terms even when filters are present" do
       search = Search.new("status:open ab", min_search_term_length: 3)
