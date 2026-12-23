@@ -165,6 +165,15 @@ describe UserNotifications do
         no_chat_summary_email
       end
 
+      it "does not send an email while the user has notifications paused" do
+        timing =
+          Fabricate(:do_not_disturb_timing, user:, starts_at: 1.hour.ago, ends_at: 1.hour.from_now)
+        no_chat_summary_email
+
+        timing.update!(ends_at: 1.minute.ago)
+        chat_summary_with_subject(:chat_channel_1, channel: followed_channel.name, count: 1)
+      end
+
       it "does not send an email if the user has disabled all emails" do
         user.user_option.update!(email_level: UserOption.email_level_types[:never])
         no_chat_summary_email
