@@ -141,6 +141,9 @@ module DiscourseDataExplorer
     end
 
     class GetQuery < Base
+      # not on writes: approval runs without the conversation, and the approver sees the SQL
+      prepend DiscourseAi::Agents::Tools::PrivateConversationOnly
+
       MCP_IDENTIFIER = "discourse_get_query"
 
       def self.signature
@@ -158,6 +161,8 @@ module DiscourseDataExplorer
     end
 
     class RunQuery < Base
+      prepend DiscourseAi::Agents::Tools::PrivateConversationOnly
+
       MCP_IDENTIFIER = "discourse_run_query"
       # a full result can be far larger than the model's context
       MAX_ROWS = 100

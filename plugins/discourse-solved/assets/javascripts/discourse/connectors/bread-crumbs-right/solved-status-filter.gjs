@@ -31,9 +31,7 @@ export default class SolvedStatusFilter extends Component {
     ) {
       return true;
     } else {
-      return (
-        args.currentCategory?.custom_fields?.enable_accepted_answers === "true"
-      );
+      return Boolean(args.currentCategory?.enable_accepted_answers);
     }
   }
 

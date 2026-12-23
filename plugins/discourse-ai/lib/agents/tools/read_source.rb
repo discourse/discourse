@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ReadSource < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_read_source"
         MODES = %w[committed working_tree].freeze
 
@@ -24,7 +26,7 @@ module DiscourseAi
           # only the requester can authorize this, never the bot's own account
           mcp_operation.read!(
             parameters[:path].to_s,
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             mode: MODES.include?(parameters[:mode]) ? parameters[:mode] : nil,
             start_line: parameters[:start_line],
             max_lines: parameters[:max_lines],
