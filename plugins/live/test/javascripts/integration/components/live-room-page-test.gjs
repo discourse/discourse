@@ -10,6 +10,7 @@ import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import LiveRoomPage from "discourse/plugins/live/discourse/components/live/room-page";
+import LiveCaptionSettingsModal from "discourse/plugins/live/discourse/components/modal/live-caption-settings";
 
 class LiveRoomsStub extends Service {
   @tracked rooms = [];
@@ -29,6 +30,11 @@ class LiveWebrtcStub extends Service {
   @tracked deafened = false;
   @tracked localVideoKind = null;
   @tracked pttEnabled = false;
+  @tracked subtitlesAvailable = false;
+  @tracked subtitlesEnabled = false;
+  @tracked transcribingRoomId = null;
+  @tracked transcriptEntries = [];
+  @tracked transcriptEntriesRoomId = null;
 
   @tracked inputDeviceId = "system_default";
   @tracked noiseSuppressionMode = "none";
@@ -82,8 +88,11 @@ class LiveWebrtcStub extends Service {
     return false;
   }
 
-  isTranscribingRoom() {
-    return false;
+  isTranscribingRoom(roomId) {
+    return (
+      this.transcribingRoomId !== null &&
+      Number(this.transcribingRoomId) === Number(roomId)
+    );
   }
 
   isRecordingLocally() {
@@ -118,10 +127,31 @@ class LiveWebrtcStub extends Service {
     ];
   }
 
+  captionsFor() {
+    return [];
+  }
+
   toggleMute() {}
   toggleDeafen() {}
   toggleCamera() {}
   toggleScreenShare() {}
+  toggleSubtitles() {
+    this.subtitlesEnabled = !this.subtitlesEnabled;
+  }
+
+  toggleTranscriptRecording(roomId) {
+    this.toggledTranscriptRoomIds = [
+      ...(this.toggledTranscriptRoomIds || []),
+      roomId,
+    ];
+    this.transcribingRoomId = this.isTranscribingRoom(roomId) ? null : roomId;
+  }
+
+  openTranscriptDraft() {
+    this.openedTranscriptDraftCount =
+      (this.openedTranscriptDraftCount || 0) + 1;
+  }
+
   attachVideoStream() {}
   getParticipantVolume() {
     return 1;
@@ -1129,6 +1159,127 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     assert.true(
       railRect.height / presRect.height >= 0.35,
       "preserves usable height for the participant rail below a portrait feed"
+    );
+  });
+
+  test("captions button renders beside screen share and toggles captions", async function (assert) {
+    this.liveWebrtc.subtitlesAvailable = true;
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(
+        `button[aria-label="${i18n("live.video.screen_share_start")}"] + .live-call-controls__captions-combo`
+      )
+      .exists("renders the captions button right after screen share");
+
+    const toggle =
+      ".live-call-controls__captions-combo .live-call-controls__combo-main";
+    assert
+      .dom(toggle)
+      .doesNotHaveClass("--active", "starts inactive when captions are off");
+    assert
+      .dom(`${toggle} .d-icon-far-closed-captioning`)
+      .exists("renders the outline captions icon when captions are off");
+
+    await click(toggle);
+    assert
+      .dom(toggle)
+      .hasClass("--active", "marks the captions button active when enabled");
+    assert
+      .dom(`${toggle} .d-icon-closed-captioning`)
+      .exists("switches to the solid captions icon when enabled");
+  });
+
+  test("captions menu exposes transcript recording, draft link, and caption settings", async function (assert) {
+    this.owner.lookup("service:capabilities").viewport = { sm: true, md: true };
+    this.liveWebrtc.subtitlesAvailable = true;
+    const modalStub = this.owner.lookup("service:modal");
+    const showSpy = sinon.spy(modalStub, "show");
+
+    await render(
+      <template>
+        <DMenus />
+        <LiveRoomPage @room={{this.room}} />
+      </template>
+    );
+
+    await click(".live-room-menu-trigger");
+    assert
+      .dom("[data-content][data-identifier='live-room-menu']")
+      .doesNotIncludeText(
+        i18n("live.transcript.start"),
+        "removes transcript recording from the overflow menu"
+      );
+
+    await click("button[data-identifier='live-captions-menu']");
+    assert
+      .dom(".live-call-controls__transcript-toggle")
+      .hasText(
+        i18n("live.transcript.start"),
+        "shows Record transcript under the captions menu"
+      );
+    assert
+      .dom(".live-call-controls__transcript-toggle .d-icon-far-file-lines")
+      .exists("uses a distinct icon for transcript recording");
+    assert
+      .dom(
+        ".live-call-controls__captions-combo .live-call-controls__combo-caret"
+      )
+      .doesNotHaveClass(
+        "--recording",
+        "does not highlight the caret when transcript recording is off"
+      );
+    assert
+      .dom(".live-call-controls__transcript-draft")
+      .doesNotExist("hides draft link before entries exist");
+
+    await click(".live-call-controls__transcript-toggle");
+    assert.deepEqual(
+      this.liveWebrtc.toggledTranscriptRoomIds,
+      [this.room.id],
+      "calls toggleTranscriptRecording for the current room"
+    );
+
+    this.liveWebrtc.transcriptEntries = [{ text: "hello" }];
+    this.liveWebrtc.transcriptEntriesRoomId = this.room.id;
+    await settled();
+
+    assert
+      .dom(
+        ".live-call-controls__captions-combo .live-call-controls__combo-caret"
+      )
+      .hasClass(
+        "--recording",
+        "highlights the caret while transcript recording is active"
+      );
+
+    await click("button[data-identifier='live-captions-menu']");
+    assert
+      .dom(".live-call-controls__transcript-toggle")
+      .hasClass("--recording", "marks the toggle while recording")
+      .hasText(i18n("live.transcript.stop"));
+    assert
+      .dom(".live-call-controls__transcript-draft")
+      .hasText(i18n("live.transcript.stop_and_open"));
+    assert
+      .dom(".live-call-controls__transcript-draft .d-icon-up-right-from-square")
+      .exists("uses an open icon for the transcript draft action");
+
+    await click(".live-call-controls__transcript-draft");
+    assert.strictEqual(
+      this.liveWebrtc.openedTranscriptDraftCount,
+      1,
+      "opens the transcript draft when clicked"
+    );
+
+    await click("button[data-identifier='live-captions-menu']");
+    await click(
+      `[data-content][data-identifier='live-captions-menu'] button:has(.d-icon-sliders)`
+    );
+    assert.true(
+      showSpy.calledOnceWithExactly(LiveCaptionSettingsModal),
+      "opens the caption settings modal"
     );
   });
 });

@@ -3301,6 +3301,8 @@ en:
       confirm_title: Continue to %{site_name}
       logging_in_as: Logging in as %{email}
       confirm_button: Finish Login
+      password_removal_explanation: "An earlier signup for your email address included a password but was never activated. To protect your account, continuing will remove that password so nobody else can use it. You can keep signing in by email."
+      confirm_password_removal: "Continue without this password"
 
     code_login:
       login_title: "Log in with a code"
@@ -4209,6 +4211,7 @@ en:
         regular:
           one: "%{count} unseen notification"
           other: "%{count} unseen notifications"
+        regular_capped: "%{count} unseen notifications"
         message:
           one: "%{count} unread message"
           other: "%{count} unread messages"
@@ -4269,12 +4272,15 @@ en:
           default:
             one: "Are you sure? You have %{count} important notification."
             other: "Are you sure? You have %{count} important notifications."
+          default_capped: "Are you sure? You have %{count} important notifications."
           bookmarks:
             one: "Are you sure? You have %{count} unread bookmark reminder."
             other: "Are you sure? You have %{count} unread bookmark reminders."
+          bookmarks_capped: "Are you sure? You have %{count} unread bookmark reminders."
           messages:
             one: "Are you sure? You have %{count} unread personal message."
             other: "Are you sure? You have %{count} unread personal messages."
+          messages_capped: "Are you sure? You have %{count} unread personal messages."
         dismiss: "Dismiss"
         cancel: "Cancel"
 
@@ -4496,6 +4502,7 @@ en:
       view_all_bookmarks: "view all bookmarks"
       view_all_messages: "view all personal messages"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "All notifications"
         replies: "Replies"
         replies_with_unread:
@@ -5813,12 +5820,12 @@ en:
         login_to_set_languages: "Log in to set more languages"
 
     category:
+      none: "(no category)"
       select_with_subcategories: "%{category} and all subcategories"
       select_with_subcategories_count:
         one: "%{category} (%{count} topic) and all subcategories"
         other: "%{category} (%{count} topics) and all subcategories"
       read_only_description: "This category is read-only so you cannot choose it for this topic"
-      none: "(no category)"
       all: "All categories"
       choose: "Category…"
       edit: "Edit"
@@ -7238,6 +7245,9 @@ en:
       modal_title: "Command center"
       placeholder: "Type a command or search..."
       placeholder_admin: "Search admin pages, reports, and settings..."
+      placeholder_commands: "Filter commands..."
+      placeholder_entities: "Search categories and tags..."
+      placeholder_users: "Search users and groups..."
       placeholder_submenu: "Filter %{title}..."
       clear_input: "Clear search"
       clear_scope: "Remove scope"
@@ -7249,6 +7259,8 @@ en:
         other: "%{count} results available"
       search_all: "Search all for \"%{query}\""
       copied_link: "Topic link copied to clipboard"
+      copied_category_link: "Category link copied to clipboard"
+      copied_tag_link: "Tag link copied to clipboard"
       anon_signup_cta: "Sign up to unlock a more powerful command center with topic search and quick actions."
       anon_login_cta: "Log in to unlock a more powerful command center with topic search and quick actions."
       groups:
@@ -7269,14 +7281,37 @@ en:
         search: "Search"
       scopes:
         admin: "Admin"
+        commands: "Commands"
+        entities: "Categories & tags"
+        users: "Users & groups"
       actions:
         insert_link: "Insert link"
         toggle_preview: "Toggle preview"
+        show_preview: "Show preview"
+        hide_preview: "Hide preview"
         toggle_fullscreen: "Toggle fullscreen"
+        enter_fullscreen: "Enter fullscreen composer"
+        exit_fullscreen: "Exit fullscreen composer"
+        minimize_composer: "Minimize composer"
+        save_and_close_composer: "Save draft and close"
+        discard_draft: "Discard draft"
+        discard_edit: "Discard changes"
         upload_file: "Upload file"
         create_topic: "New topic"
         new_topic_in_category: "New topic in %{category}"
         edit_category: "Edit category"
+        category_notifications: "Change category notification level"
+        search_this_category: "Search in %{category}"
+        search_this_category_placeholder: "Search inside %{category}..."
+        search_this_category_all: "Search all in %{category} for \"%{query}\""
+        copy_category_link: "Copy category link"
+        new_topic_with_tag: "New topic with #%{tag}"
+        tag_notifications: "Change tag notification level"
+        edit_tag: "Edit tag"
+        search_this_tag: "Search in #%{tag}"
+        search_this_tag_placeholder: "Search inside #%{tag}..."
+        search_this_tag_all: "Search all in #%{tag} for \"%{query}\""
+        copy_tag_link: "Copy tag link"
         new_message: "New personal message"
         go_to_profile: "Go to profile"
         message_user: "Message @%{username}"
@@ -7291,8 +7326,29 @@ en:
         color_mode_light: "Switch to light mode"
         color_mode_dark: "Switch to dark mode"
         color_mode_auto: "Switch to automatic color mode"
+        set_status: "Set custom status"
+        edit_status: "Edit custom status"
+        clear_status: "Clear custom status"
+        pause_notifications: "Pause notifications"
+        resume_notifications: "Resume notifications"
+        hide_presence: "Go offline (hide presence)"
+        show_presence: "Go online (show presence)"
+        switch_to_anon: "Switch to anonymous mode"
+        switch_from_anon: "Exit anonymous mode"
+        mark_notifications_read: "Mark all notifications as read"
+        switch_language: "Switch language"
+        resume_draft: "Resume draft"
         log_out: "Log out"
         reply_to_topic: "Reply to topic"
+        edit_topic: "Edit topic"
+        move_to_category: "Move topic to category"
+        move_to_category_placeholder: "Filter categories..."
+        add_tag: "Add tag to topic"
+        add_tag_placeholder: "Search tags to add..."
+        jump_to_post: "Jump to post"
+        jump_to_post_placeholder: "Enter a post number..."
+        jump_to_post_number: "Jump to post #%{number}"
+        jump_to_post_prompt: "Jump to post dialog"
         bookmark_topic: "Bookmark topic"
         edit_topic_bookmark: "Edit topic bookmark"
         copy_topic_link: "Copy topic link"
@@ -7302,10 +7358,28 @@ en:
         jump_to_unread_post: "Jump to unread post"
         topic_notifications: "Change topic notification level"
         tracking_watching: "Watching"
+        tracking_watching_first_post: "Watching first post"
         tracking_tracking: "Tracking"
         tracking_regular: "Regular"
         tracking_muted: "Muted"
         search_this_topic: "Search in this topic"
+        search_this_topic_placeholder: "Search inside this topic..."
+        search_this_topic_all: "Search all in this topic for \"%{query}\""
+        post_number_by_user: "Post #%{number} by @%{username}"
+        archive_pm: "Archive personal message"
+        unarchive_pm: "Move personal message to inbox"
+        defer_topic: "Mark topic as unread"
+        flag_topic: "Flag topic"
+        print_topic: "Print topic"
+        set_topic_timer: "Set topic timer"
+        slow_mode: "Slow mode"
+        reset_bump_date: "Reset bump date"
+        change_timestamp: "Change timestamp"
+        convert_to_pm: "Make personal message"
+        convert_to_public: "Make public topic"
+        delete_topic: "Delete topic"
+        recover_topic: "Recover topic"
+        topic_moderation_history: "Moderation history"
         open_topic_admin_menu: "Open topic admin menu"
         pin_topic: "Pin topic"
         unpin_topic: "Unpin topic"
@@ -8346,7 +8420,10 @@ en:
         not_found_error: Sorry, this report doesn’t exist
         custom_date_range: Custom date range
         loading: "Loading dashboard…"
+        loading_section: "Loading %{section}…"
         fetch_error: "Couldn't load the dashboard. Try refreshing the page."
+        section_fetch_error: "Couldn't load %{section}."
+        retry_section: "Retry"
         stable: "stable"
 
         sections:
@@ -8629,7 +8706,6 @@ en:
             previous_period: "vs previous period"
 
         site_traffic:
-          fetch_error: "Couldn't load site traffic. Try refreshing the page."
           headline:
             last_7_days:
               one: "%{formatted_count} pageview in the last 7 days"
@@ -8671,15 +8747,15 @@ en:
           top_countries:
             title: "Top countries"
             empty: "No country data for this period."
-            error: "Couldn't load top countries. Try refreshing the page."
+            error: "Couldn't load top countries."
           top_referrers:
             title: "Top referrers"
             empty: "No referrer data for this period."
-            error: "Couldn't load top referrers. Try refreshing the page."
+            error: "Couldn't load top referrers."
           top_entry_urls:
             title: "Top entry URLs"
             empty: "No entry URL data for this period."
-            error: "Couldn't load top entry URLs. Try refreshing the page."
+            error: "Couldn't load top entry URLs."
           series:
             logged_in: "Logged in"
             anonymous: "Anonymous"

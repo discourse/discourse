@@ -482,12 +482,19 @@ body.concord-backed-channel
     background: var(--d-sidebar-background);
   }
 
-  // The slide-in panel's own footer, like the sidebar's. The user panel's
-  // job is done by the avatar in the header row, except for signing in.
+  // The user panel's job is done by the avatar in the header row, except for
+  // signing in and any sidebar-footer-actions connectors.
   .sidebar-hamburger-dropdown {
-    .sidebar-footer-wrapper,
-    .concord-user-panel:has(.concord-user-panel__me) {
+    .concord-user-panel__row:has(.concord-user-panel__me),
+    .concord-user-panel:has(.concord-user-panel__me):not(
+        :has(.sidebar-footer-actions > *)
+      ) {
       display: none;
+    }
+
+    .concord-user-panel:has(.concord-user-panel__me)
+      .concord-user-panel__actions {
+      border-top: none;
     }
   }
 
@@ -669,14 +676,20 @@ body.concord-backed-channel
 
 .concord-user-panel {
   display: flex;
-  align-items: center;
-  gap: 0.25em;
+  flex-direction: column;
+  flex-shrink: 0;
   position: sticky;
   bottom: 0;
   margin-top: auto;
-  padding: 0.5em;
   border-top: 1px solid var(--d-sidebar-border-color);
   background: var(--d-sidebar-background);
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.5em;
+  }
 
   &__me {
     // Plain text colours, rather than a link's, even while its menu has focus.
@@ -723,8 +736,24 @@ body.concord-backed-channel
     display: none;
   }
 
+  &__actions {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    padding: 0.35em 0.5em;
+    border-top: 1px solid var(--d-sidebar-border-color);
+
+    &:not(:has(> *)) {
+      display: none;
+    }
+  }
+
   &__notifications {
     position: relative;
+    flex-shrink: 0;
 
     .badge-notification {
       position: absolute;
@@ -745,12 +774,6 @@ body.concord-backed-channel
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-}
-
-// Core's footer moves out of the way of the user panel; its keyboard
-// shortcut and colour scheme buttons are reachable elsewhere.
-.sidebar-wrapper .sidebar-footer-wrapper {
-  display: none;
 }
 
 // The user menu normally hangs off the header, so it's absolutely placed.

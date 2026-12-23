@@ -66,6 +66,29 @@ RSpec.describe TopicList do
       expect(loaded_topic.association(:first_post).loaded?).to eq(true)
       expect(loaded_topic.first_post).to eq(first_post)
     end
+
+    context "with preloaded category custom fields" do
+      before { Site.preloaded_category_custom_fields << "test_field" }
+      after { Site.reset_preloaded_category_custom_fields }
+
+      it "preloads them on the topics' categories" do
+        categories = Fabricate.times(3, :category)
+        categories.first.upsert_custom_fields("test_field" => "test_value")
+        categories.each { |category| Fabricate(:topic, category:) }
+        topics = Topic.where(category: categories).order(:id).to_a
+        topics.each { |t| t.allowed_user_ids = [] }
+
+        loaded = TopicList.new("latest", user, topics).load_topics
+
+        queries =
+          track_sql_queries do
+            expect(loaded.map { |t| t.category.custom_fields["test_field"] }).to eq(
+              ["test_value", nil, nil],
+            )
+          end
+        expect(queries).to be_empty
+      end
+    end
   end
 
   describe "#top_tags" do

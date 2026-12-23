@@ -1028,4 +1028,47 @@ RSpec.describe ReviewableQueuedPost, type: :model do
       end
     end
   end
+
+  describe "#update_fields" do
+    fab!(:category)
+    fab!(:mod_group, :group)
+    fab!(:author) { Fabricate(:user, trust_level: TrustLevel[2]) }
+    fab!(:cat_mod) { Fabricate(:user, trust_level: TrustLevel[2]) }
+    fab!(:public_tag) { Fabricate(:tag, name: "queue-public") }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.enable_category_group_moderation = true
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+      SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:staff]
+
+      mod_group.add(cat_mod)
+      Fabricate(:category_moderation_group, category:, group: mod_group)
+    end
+
+    it "drops unknown tags when a category moderator cannot create tags while keeping proposed author tags" do
+      queued =
+        Fabricate(
+          :reviewable_queued_post_topic,
+          category:,
+          target_created_by: author,
+          payload: {
+            "raw" => "Queued post body.",
+            "title" => "Queued topic title",
+            "tags" => ["author-proposed-tag"],
+          },
+        )
+
+      expect(
+        queued.update_fields(
+          { payload: { "tags" => ["author-proposed-tag", public_tag.name, "brand-new-tag"] } },
+          cat_mod,
+        ),
+      ).to eq(true)
+      expect(queued.reload.payload["tags"]).to contain_exactly(
+        "author-proposed-tag",
+        public_tag.name,
+      )
+    end
+  end
 end

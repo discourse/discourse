@@ -2181,6 +2181,33 @@ module(
       });
     }
 
+    test("a closing menu keeps its width when its trigger resizes", async function (assert) {
+      let api;
+      const register = (instance) => (api = instance);
+
+      await render(
+        <template>
+          <DMenu
+            style="width: 300px;"
+            @content="Options"
+            @inline={{true}}
+            @label="Options"
+            @matchTriggerWidth={{true}}
+            @onRegisterApi={{register}}
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      const menu = find(".fk-d-menu");
+      api.close();
+      await rerender();
+      find(".fk-d-menu__trigger").style.width = "200px";
+      await triggerEvent(window, "resize");
+
+      assert.strictEqual(menu.style.width, "300px", "the menu keeps its width");
+    });
+
     test("a group-closed menu reopened during its pending close announces expanded", async function (assert) {
       let first;
       let second;

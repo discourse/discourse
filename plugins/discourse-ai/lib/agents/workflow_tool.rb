@@ -98,7 +98,12 @@ module DiscourseAi
           BotContext.new(user: actor, guardian: actor.guardian, feature_name: "workflow_ai_tool")
 
         if custom?
-          @tool.runner(arguments, llm: llm, bot_user: actor, context: context).invoke
+          runner = @tool.runner(arguments, llm: llm, bot_user: actor, context: context)
+          begin
+            runner.invoke
+          ensure
+            runner.dispose
+          end
         else
           @tool
             .new(arguments.symbolize_keys, llm: TOKEN_BUDGET, bot_user: actor, context: context)

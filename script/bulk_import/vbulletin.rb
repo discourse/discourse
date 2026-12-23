@@ -161,7 +161,7 @@ class BulkImport::VBulletin < BulkImport::Base
       if user_ids.count > 1
         # fudge email to avoid conflicts; accounts from the 2nd and on will later be merged back into the first
         # NOTE: gsub! is used to avoid creating a new (frozen) string
-        email.gsub!(/^/, SecureRandom.hex)
+        email.gsub!(/^/) { SecureRandom.hex }
       end
 
       {
