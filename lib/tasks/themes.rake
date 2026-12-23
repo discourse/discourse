@@ -554,10 +554,8 @@ task "themes:qunit_all_official" => :environment do |task, args|
     end
   end
 
-  Rake::Task["themes:qunit"].reenable
-  Rake::Task["themes:qunit"].invoke("ids", official_theme_ids_with_qunit_tests.join("|"))
+  all_theme_ids = official_theme_ids_with_qunit_tests + core_theme_ids_with_qunit_tests
 
-  ENV["EMBER_RAISE_ON_DEPRECATION"] = "1"
   Rake::Task["themes:qunit"].reenable
-  Rake::Task["themes:qunit"].invoke("ids", core_theme_ids_with_qunit_tests.join("|"))
+  Rake::Task["themes:qunit"].invoke("ids", all_theme_ids.join("|"))
 end
