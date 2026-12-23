@@ -23,6 +23,7 @@ import SpamTestModal from "discourse/plugins/discourse-ai/discourse/components/m
 export default class AiSpam extends Component {
   @service toasts;
   @service modal;
+  @service siteSettings;
 
   @tracked
   stats = {
@@ -357,23 +358,26 @@ export default class AiSpam extends Component {
         </div>
       </section>
 
-      <AdminConfigAreaCard
-        class="ai-spam__stats"
-        @heading="discourse_ai.spam.last_seven_days"
-      >
-        <:content>
-          <DStatTiles as |tiles|>
-            {{#each this.metrics as |metric|}}
-              <tiles.Tile
-                @label={{metric.label}}
-                @tooltip={{metric.tooltip}}
-                @url={{metric.href}}
-                @value={{metric.value}}
-              />
-            {{/each}}
-          </DStatTiles>
-        </:content>
-      </AdminConfigAreaCard>
+      {{! In the new navigation, Spam's Overview has these numbers. }}
+      {{#unless this.siteSettings.admin_new_navigation}}
+        <AdminConfigAreaCard
+          class="ai-spam__stats"
+          @heading="discourse_ai.spam.last_seven_days"
+        >
+          <:content>
+            <DStatTiles as |tiles|>
+              {{#each this.metrics as |metric|}}
+                <tiles.Tile
+                  @label={{metric.label}}
+                  @tooltip={{metric.tooltip}}
+                  @url={{metric.href}}
+                  @value={{metric.value}}
+                />
+              {{/each}}
+            </DStatTiles>
+          </:content>
+        </AdminConfigAreaCard>
+      {{/unless}}
     </div>
   </template>
 }

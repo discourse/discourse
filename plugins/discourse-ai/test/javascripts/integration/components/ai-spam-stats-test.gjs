@@ -46,4 +46,14 @@ module("Integration | Component | AiSpam | stats", function (hooks) {
       .exists();
     assert.dom(".ai-spam__stats a[href*='ai_spam_false_negative']").exists();
   });
+
+  test("leaves the counts to Spam's Overview in the new navigation", async function (assert) {
+    this.owner.lookup("service:site-settings").admin_new_navigation = true;
+    const spam = model();
+
+    await render(<template><AiSpam @model={{spam}} /></template>);
+
+    assert.dom(".ai-spam__stats").doesNotExist();
+    assert.dom(".ai-spam").exists();
+  });
 });
