@@ -90,6 +90,8 @@ export default class Menu extends Service {
       this.registeredMenus.add(instance);
     }
 
+    // A menu its group closed can be reopened while its own close is still running.
+    instance.closing = false;
     instance.expanded = true;
 
     await new Promise((resolve) =>

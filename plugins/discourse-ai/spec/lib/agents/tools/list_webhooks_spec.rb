@@ -11,7 +11,7 @@ describe DiscourseAi::Agents::Tools::ListWebhooks do
       parameters,
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
@@ -42,7 +42,7 @@ describe DiscourseAi::Agents::Tools::ListWebhooks do
         .to_s,
     ).not_to include("private")
 
-    member = DiscourseAi::Agents::BotContext.new(user:)
+    member = private_conversation_context(user)
     expect(described_class.available_for_context?(member)).to eq(false)
     expect(tool(described_class, user).invoke).to eq(
       status: "error",

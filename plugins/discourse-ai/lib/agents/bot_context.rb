@@ -228,6 +228,16 @@ module DiscourseAi
         @private_message
       end
 
+      # Tool selection asks this once for each tool, so the answer is kept until the user,
+      # topic or channel changes. A new reader is caught by the check again in invoke.
+      def private_conversation_for_tools?
+        key = [user&.id, topic_id, channel_id, private_message]
+        if @private_conversation_for_tools&.first != key
+          @private_conversation_for_tools = [key, McpAppSetup.private_conversation?(self)]
+        end
+        @private_conversation_for_tools.last
+      end
+
       def username
         @user&.username
       end

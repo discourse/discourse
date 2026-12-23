@@ -52,7 +52,7 @@ def gather_uploads
       old_db = from[%r{\A/uploads/([^/]+)/}, 1]
       raise if !old_db || FileHelper.path_has_dot_segments?(from)
 
-      to = from.sub("/uploads/#{old_db}/", "/uploads/#{current_db}/")
+      to = from.sub("/uploads/#{old_db}/") { "/uploads/#{current_db}/" }
       source =
         FileHelper.contained_path_without_symlinks("#{public_directory}#{from}", uploads_directory)
       destination =
@@ -945,7 +945,7 @@ def inline_uploads(post)
         result = $1
 
         if upload&.id
-          result.sub!($2, upload.short_url)
+          result.sub!($2) { upload.short_url }
           replaced = true
         else
           puts "Upload not found #{$2} in Post #{post.id} - #{post.url}"

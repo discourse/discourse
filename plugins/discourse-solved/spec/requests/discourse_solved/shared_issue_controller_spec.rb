@@ -4,8 +4,9 @@ RSpec.describe DiscourseSolved::SharedIssueController do
   fab!(:author, :user)
   fab!(:acting_user, :user)
   fab!(:category) do
-    Fabricate(:category).tap do |c|
-      c.upsert_custom_fields(DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD => "true")
+    Fabricate(:category).tap do |cat|
+      cat.enable_accepted_answers = true
+      cat.save!
     end
   end
   fab!(:topic) { Fabricate(:topic, category:, user: author) }
@@ -56,9 +57,8 @@ RSpec.describe DiscourseSolved::SharedIssueController do
       end
 
       it "rejects when shared issues are disabled for the category" do
-        category.upsert_custom_fields(
-          DiscourseSolved::SHARED_ISSUES_ENABLED_CUSTOM_FIELD => "false",
-        )
+        category.shared_issues_enabled = false
+        category.save!
         post "/solution/shared_issue.json", params: { topic_id: topic.id }
         expect(response.status).to eq(403)
       end
