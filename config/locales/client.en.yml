@@ -1745,6 +1745,8 @@ en:
     categories:
       categories_label: "Categories"
       subcategories_label: "Subcategories"
+      filter_by_categories_label: "Filter by: categories"
+      filter_by_subcategories_label: "Filter by: subcategories"
       no_subcategories: "No subcategories"
       remove_filter: "Remove filter"
       plus_more_count:
@@ -1752,6 +1754,7 @@ en:
         other: "+%{count} more"
       view_all: "View all"
       category: "Category"
+      categories: "Categories"
       category_list: "Display category list"
       page_layout: "Categories page layout"
       reorder:
@@ -5724,6 +5727,11 @@ en:
 
     category:
       none: "(no category)"
+      select_with_subcategories: "%{category} and all subcategories"
+      select_with_subcategories_count:
+        one: "%{category} (%{count} topic) and all subcategories"
+        other: "%{category} (%{count} topics) and all subcategories"
+      read_only_description: "This category is read-only so you cannot choose it for this topic"
       all: "All categories"
       choose: "Category…"
       edit: "Edit"

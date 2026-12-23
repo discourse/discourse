@@ -13,12 +13,14 @@ exception to the kit's domain-free primitives. A recipe:
   `@onChange`, and its `:option`, `:selection` and `:footer` blocks. A list recipe has no popup, so
   it leaves out `@contentClass`. A recipe that can hold several values also forwards
   `@lockedValues`, in the keys its select holds (tag recipes take names). Its signature
-  extends `SelectRecipeArgs` or `MultiSelectRecipeArgs` from `recipes/-internals/recipe-args.ts`;
+  extends `SelectRecipeArgs` or `MultiSelectRecipeArgs` from `recipes/-internals/recipe-args.ts`,
+  and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
+  The test lists every recipe and fails on one it doesn't list;
 - roots in its own `d-select-<recipe>` block;
 - forwards the form field arguments listed in `FORM_FIELD_ARGS`, so a field can name, describe
   and validate it: the id, the label and description ids, the required, invalid and disabled
   states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none leaves out
-  the last two;
+  the last two. The same test checks each one;
 - owns its source, because its rules (exclusion, caps, held lookups) apply to every option it
   lists. A call site with its own data passes it under DSelect's name for that kind of source,
   `@options` for a local list or `@load` for a server, as the recipe's domain type (groups,
@@ -122,8 +124,71 @@ Presentation:
 Shared helpers outside the engine: `makeArray` (`lib/helpers.ts`) normalizes one-or-many values,
 `removeAccents` (`lib/utilities.ts`) folds accents, and the `ui-kit/helpers/` badges
 (`dCategoryBadge`, `dDiscourseTag`) render domain records. A domain model's statics, such as
-`Category.findByIds`, `asyncFindByIds` and `search`, answer lookups and searches; a recipe calls them instead of wrapping them in a `lib/*-source`
+`Category.findByIds`, `findByIdsOrLoad`, `asyncFindByIds`, `search`, `searchCategories`,
+`matchesSearch` and `asyncFindDescendants`, answer lookups and searches; a recipe calls them instead of wrapping them in a `lib/*-source`
 module.
+
+## Category recipes
+
+The category family has two recipes:
+
+- **`DSelectCategory`** (kind `select-category`) picks categories to store. `@value` takes ids,
+  numeric strings or category records; `@onChange` emits records, or ids with `@emit="ids"`. It
+  holds one category, like `DSelect`; `@multiple={{true}}` holds several. The rules:
+  - `@permission`: `"see"` (the default) offers every visible category, `"create"` only those the
+    user can post in.
+  - `@uncategorized`: defaults to `true` when multiple, otherwise to the site's
+    `allow_uncategorized_topics`.
+  - `@subcategories={{false}}` offers top-level categories only.
+  - `@exclude` lists categories that are never offered; a held one stays selected. A screen
+    with several lists passes each list only the categories the other lists hold.
+  - `@scope` and `@prioritize` are the composer's rules. While browsing, they act one level up:
+    the category's parent and that parent's children.
+  - `@readOnlyCategories` are categories a new topic cannot be posted in. They are shown at the
+    top as disabled options with the read-only marker and note, and stay listed while a search
+    matches them. A pick of one is refused, even when the category has not loaded. The composer
+    passes the category a new topic started from. A category disabled for any other reason is
+    not marked read-only.
+  - The `placeholder` text is the trigger text with no value; it never names the control.
+    In single mode, `@noneOption` adds a selectable "none" option instead, worded by the
+    `noneLabel` text.
+  - Without an `ariaLabel` text or `@ariaLabelledBy`, the control is named "Category"
+    (`categories.category`), or "Categories" (`categories.categories`) when it can hold more than
+    one: multiple, with `@maximum` other than 1.
+  - `@descriptions` defaults to single mode. `@showAncestors` adds ancestor badges to chips.
+  - `@selectDescendants` (the default when multiple) groups a search of two or more characters
+    by family and follows each family's category with a footer option that adds the category and
+    every level below it, before the rest of the family. The footer draws the category's badge
+    with its topic count and "+ Subcategories", and its label speaks the same words. A family
+    gets a footer only when its own category is among the results, is not disabled, and has a
+    descendant the list could offer.
+- **`DSelectCategoryFilter`** (kind `select-category-filter`) narrows a topic list, one level at
+  a time. Its value is a category, `ALL_CATEGORIES_ID` or `NO_CATEGORIES_ID` (exported by the
+  module), and `@parentCategory` names the level. An empty level, or `ALL_CATEGORIES_ID` ("remove
+  filter"), holds nothing and shows the level's name ("categories", "subcategories") as its
+  placeholder, which a `placeholder` text from the call site or an extension replaces. The drop is named
+  "Filter by: categories" or "Filter by: subcategories", and a held filter follows that name.
+  `@noSubcategories` holds `NO_CATEGORIES_ID`, which then offers "remove filter" in its place.
+  The filter never navigates; the call site routes the pick. The breadcrumbs pass the identifier
+  `breadcrumb-category`.
+
+The picker has one loader, `Category.searchCategories`, which answers from the site without a
+request when every category is loaded and asks `/categories/search` otherwise. Both answers use
+the same rules and order: browsing lists each category after its parent, siblings by topic count
+(or by position when `fixed_category_positions_on_create` is on); a search ranks the server's way
+and keeps each family together. A preloaded site answers synchronously with every match at once,
+for the engine to window, so typing never waits for the input delay; a lazy site pages by
+`opts.page`. The scope's own category and the read-only categories, which the search leaves out,
+are extra options. Held ids resolve through `Category.asyncFindByIds`, and a family's footer walks
+the tree through `Category.asyncFindDescendants`.
+
+The drop browses and searches through `Category.searchCategories` on every site. A search spans
+the whole site at the top level, or the parent's direct children below it, and ranks the
+server's way. Browsing lists a level in the site's order (by topic count, or by position when
+`fixed_category_positions` is on), and a lazy level pages as the list scrolls, so every category
+is reachable. Both leave out the categories the user mutes only through a parent
+(`rejectIndirectlyMuted`), the set the navigation drops from its own list; a category muted
+directly stays.
 
 ## Recipe config
 
@@ -174,3 +239,13 @@ the recipe's single value and its array boundary.
 
 A recipe declares the same keys on every select, whatever `@multiple` is, and sets defaults for
 engine keys through `@kindTexts`.
+
+| Recipe | Key | Default | Values |
+|---|---|---|---|
+| `DSelectCategory` | `ariaLabel` | `categories.category`, or `categories.categories` when multiple without `@maximum={{1}}` | |
+| | `placeholder` | single: Uncategorized's name when it is offered, otherwise `category.choose`; multiple: the engine's | |
+| | `readOnlyDescription` | `category.read_only_description` | |
+| | `familyFooter` | `category.select_with_subcategories_count`, or `category.select_with_subcategories` with no count | `category`, `count` |
+| `DSelectCategoryFilter` | `ariaLabel` | `categories.filter_by_categories_label` / `filter_by_subcategories_label` | |
+| | `placeholder` | `categories.categories_label` / `subcategories_label` | |
+| | `removeFilter`, `noSubcategories` | `categories.remove_filter`, `categories.no_subcategories` | |
