@@ -52,10 +52,11 @@ module("Unit | Lib | admin-page-class-names", function (hooks) {
   });
 
   test("every detail page of a core feature stands for one of today's", function (assert) {
-    const pages = adminIaSections()
+    const details = adminIaSections()
       .flatMap((section) => section.items)
       .flatMap((item) => item.tabs ?? [])
       .flatMap((tab) => tab.details ?? []);
+    const pages = [...new Set(details)];
 
     assert.true(pages.length > 20);
     assert.deepEqual(
