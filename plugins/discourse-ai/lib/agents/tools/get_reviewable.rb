@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetReviewable < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_reviewable"
 
         def self.signature
@@ -16,7 +18,7 @@ module DiscourseAi
         end
 
         def self.available_for_context?(context)
-          !!context&.user && Guardian.new(context.user).can_see_review_queue?
+          !!context&.user&.guardian&.can_see_review_queue?
         end
 
         def invoke
@@ -25,7 +27,7 @@ module DiscourseAi
           # private message reads need their own decision, so the agent leaves them out
           mcp_operation.read!(
             arguments.fetch("reviewable_id"),
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             include_explanation: arguments["include_explanation"],
             private_messages: false,
           )

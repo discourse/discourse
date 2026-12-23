@@ -21,6 +21,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const tree = {
@@ -812,6 +813,57 @@ module(
       assert.strictEqual(requiredEnumSelector.header().value(), "awesome");
     });
 
+    test("input fields of type enum with the new controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const choices = ["nice", "cool", "awesome"];
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "something",
+          properties: {
+            enum_field: { type: "enum", choices },
+            required_enum_field: {
+              type: "enum",
+              default: "awesome",
+              required: true,
+              choices,
+            },
+          },
+        },
+        value: [
+          { required_enum_field: "awesome" },
+          { required_enum_field: "cool" },
+        ],
+      });
+
+      await renderEditor(setting);
+
+      const optional = `${inputFields.fields.enum_field.selector} .d-select`;
+      const required = `${inputFields.fields.required_enum_field.selector} .d-select`;
+
+      assert.dom(dSelect(optional).combobox()).hasAria("label", "enum_field");
+      assert.dom(dSelect(required).combobox()).hasAria("required", "true");
+
+      await dSelect(optional).select("cool");
+      await dSelect(optional).clear();
+
+      assert.dSelect(required).hasLabel("awesome");
+      assert.dSelect(required).hasNoClear("required enums can't be cleared");
+      await dSelect(required).select("nice");
+
+      await click(tree.nodes[1].element);
+      assert.dSelect(required).hasLabel("cool");
+      await click(tree.nodes[0].element);
+      assert.dSelect(required).hasLabel("nice");
+
+      const [first] = await captureSavedValue(this.owner);
+      assert.strictEqual(first.required_enum_field, "nice");
+      assert.strictEqual(
+        first.enum_field,
+        null,
+        "the cleared enum saves as null"
+      );
+    });
+
     test("input fields of type icon", async function (assert) {
       pretender.get("/svg-sprite/picker-search", () =>
         response({
@@ -1111,6 +1163,73 @@ module(
       assert.deepEqual(await captureSavedValue(this.owner), [{ tags: ["猫"] }]);
     });
 
+    test("submits tag IDs alongside existing names with the new controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "style",
+          identifier: "tags",
+          properties: {
+            name: { type: "string" },
+            tags: { type: "tags" },
+          },
+        },
+        value: [
+          { name: "first", tags: ["dog", "123"] },
+          { name: "second", tags: [] },
+        ],
+      });
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 1, name: "猫", slug: "cat" }] })
+      );
+
+      await renderEditor(setting, { sendTagIds: true });
+
+      const tags = dSelect(`${inputFields.fields.tags.selector} .d-select`);
+      await tags.select(1);
+      await tags.close();
+
+      assert.dom(tree.nodes[0].textElement).hasText("dog,123,猫");
+
+      setting.set("metadata", { property_descriptions: {} });
+      await click(tree.nodes[1].element);
+      await click(tree.nodes[0].element);
+
+      assert.deepEqual(
+        dSelect(`${inputFields.fields.tags.selector} .d-select`)
+          .chips()
+          .map((chip) => chip.label),
+        ["dog", "123", "猫"],
+        "the localized name is kept when coming back to the object"
+      );
+      assert.deepEqual(await captureSavedValue(this.owner), [
+        { name: "first", tags: ["dog", "123", 1] },
+        { name: "second", tags: [] },
+      ]);
+    });
+
+    test("keeps tag name submissions with the new controls when ID submissions are not enabled", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "style",
+          properties: { tags: { type: "tags" } },
+        },
+        value: [{ tags: [] }],
+      });
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 1, name: "猫", slug: "cat" }] })
+      );
+
+      await renderEditor(setting);
+
+      const tags = dSelect(`${inputFields.fields.tags.selector} .d-select`);
+      await tags.select(1);
+      await tags.close();
+
+      assert.deepEqual(await captureSavedValue(this.owner), [{ tags: ["猫"] }]);
+    });
+
     test("input fields of type tags which is required", async function (assert) {
       const setting = objectsSetting({
         objects_schema: {
@@ -1315,6 +1434,43 @@ module(
         groupsSelector.rowByValue("2").exists(),
         "moderators is in the list"
       );
+    });
+
+    test("input fields of type groups filter disallowed groups with the new controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      this.site.groups = [
+        { id: 0, name: "everyone" },
+        { id: 1, name: "admins" },
+        { id: 2, name: "moderators" },
+        { id: 3, name: "staff" },
+      ];
+
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "something",
+          properties: {
+            group_ids: {
+              type: "groups",
+              disallowed_groups: "0|1",
+              validations: { max: 1 },
+            },
+          },
+        },
+        value: [{ group_ids: [] }],
+      });
+
+      await renderEditor(setting);
+      const groups = dSelect(
+        `${inputFields.fields.group_ids.selector} .d-select`
+      );
+      await groups.open();
+
+      assert
+        .dSelect(groups)
+        .hasOptions(["2", "3"], "everyone and admins are not offered");
+
+      await groups.select(2);
+      assert.dSelect(groups).hasDisabledOption(3, "the maximum is respected");
     });
 
     test("generic identifier is used when identifier is not specified in the schema", async function (assert) {

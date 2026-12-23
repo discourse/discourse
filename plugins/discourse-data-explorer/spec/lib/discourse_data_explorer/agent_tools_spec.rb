@@ -16,7 +16,13 @@ RSpec.describe DiscourseDataExplorer::AgentTools do
   end
 
   def tool(klass, user, parameters, reviewable_id: nil)
-    context = DiscourseAi::Agents::BotContext.new(user:, messages: [])
+    # approval replays a write with no conversation
+    context =
+      if reviewable_id
+        DiscourseAi::Agents::BotContext.new(user:, messages: [])
+      else
+        private_conversation_context(user)
+      end
     context.reviewable_id = reviewable_id
     klass.new(parameters, bot_user: Discourse.system_user, llm: nil, context:)
   end
@@ -46,6 +52,13 @@ RSpec.describe DiscourseDataExplorer::AgentTools do
     expect([get_query.name, run_query.name]).to eq(%w[discourse_get_query discourse_run_query])
     expect(tool(get_query, admin, { id: query.id }).invoke).to include(sql: query.sql)
     expect(tool(get_query, member, { id: query.id }).invoke[:status]).to eq("error")
+
+    # query results are only for readers the query allows, not everyone in a public topic
+    public_topic =
+      DiscourseAi::Agents::BotContext.new(user: admin, topic: Fabricate(:topic), messages: [])
+    expect([get_query, run_query].map { it.available_for_context?(public_topic) }).to eq(
+      [false, false],
+    )
   end
 
   it "rejects writes that can't succeed before they reach a reviewer" do
