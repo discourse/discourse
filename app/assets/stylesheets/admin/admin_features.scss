@@ -332,16 +332,6 @@
   }
 }
 
-.admin-explore {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-
-  &__all {
-    align-self: flex-start;
-  }
-}
-
 .admin-history {
   display: flex;
   flex-direction: column;

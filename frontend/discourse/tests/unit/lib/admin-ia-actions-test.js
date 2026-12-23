@@ -91,7 +91,6 @@ module("Unit | Lib | admin IA search index", function (hooks) {
       labelOf("recent_changes"),
       "Recent activity › Recent changes"
     );
-    assert.strictEqual(labelOf("explore"), "Explore");
     assert.true(found("History").includes("Recent activity"));
     assert.strictEqual(
       labelOf("recent_changes", { moderator: true }),

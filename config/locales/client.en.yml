@@ -8256,11 +8256,6 @@ en:
           description: "Admin pages you've viewed lately, and the latest setting changes."
           views: "Recent views"
           changes: "Recent changes"
-        explore_page:
-          title: "Explore"
-          description: "Features you haven't opened lately, in a new order every Sunday."
-          empty: "Nothing to suggest right now."
-          all_features: "Browse all features"
         load_error:
           title: "This page couldn't load"
           retry: "Try again"

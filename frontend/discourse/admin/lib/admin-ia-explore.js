@@ -35,9 +35,9 @@ function featureIdFor(url, router) {
 }
 
 /**
- * What Explore lists: every feature with a card that `user` can open, in a
- * random order that holds from Sunday to Saturday, without those in Home's
- * Recent. Home shows the first few.
+ * The features Home's Explore picks from, first ones first: every one with a
+ * card that `user` can open, without those in Recent, in a random order that
+ * holds from Sunday to Saturday.
  *
  * @param {{ user: Object, visits: Array<Object>, router: Object, now?: number }} options
  * @returns {Array<Object>} pages for AdminFeatureTile

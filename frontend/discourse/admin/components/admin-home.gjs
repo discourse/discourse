@@ -50,7 +50,7 @@ export default class AdminHome extends Component {
   @tracked versionCheck = null;
 
   recentUrl = getURL("/admin/history");
-  exploreUrl = getURL("/admin/explore");
+  featuresUrl = getURL("/admin/features");
 
   constructor() {
     super(...arguments);
@@ -175,9 +175,9 @@ export default class AdminHome extends Component {
 
       {{#if this.exploreLoaded}}
         <section class="admin-home__group" data-group="explore">
-          <h2 class="admin-home__group-title"><a href={{this.exploreUrl}}>{{i18n
-                "admin.new_navigation.home.explore"
-              }}</a></h2>
+          <h2 class="admin-home__group-title"><a
+              href={{this.featuresUrl}}
+            >{{i18n "admin.new_navigation.home.explore"}}</a></h2>
           <div class="admin-feature-grid">
             {{#each this.explore as |page|}}
               <AdminFeatureTile @page={{page}} />

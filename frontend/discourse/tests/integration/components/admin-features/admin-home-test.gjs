@@ -133,7 +133,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.deepEqual(hrefs("explore").slice(3), STANDING);
     assert
       .dom("[data-group='explore'] h2 a")
-      .hasAttribute("href", "/admin/explore");
+      .hasAttribute("href", "/admin/features");
   });
 
   test("shows how many problems there are, with a link to them", async function (assert) {

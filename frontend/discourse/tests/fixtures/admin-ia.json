@@ -3164,6 +3164,10 @@
     {
       "from": "/admin/features/management",
       "to": "/admin/features/members"
+    },
+    {
+      "from": "/admin/explore",
+      "to": "/admin/features"
     }
   ]
 }
