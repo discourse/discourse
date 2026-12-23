@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Viewing another user's users preferences" do
+  with_select_controls(false)
+
   fab!(:admin) { Fabricate(:admin, username: "theadmin") }
   fab!(:user) { Fabricate(:user, username: "theuser", trust_level: 2, refresh_auto_groups: true) }
 

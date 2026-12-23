@@ -24,6 +24,7 @@ import pretender, {
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance, createFile } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Customize - Themes - Show", function (needs) {
@@ -346,62 +347,68 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
   });
 });
 
+/** Serves a theme holding palette 1 (light) and 2 (dark), and records what it saves. */
+function setupColorPalettes(needs) {
+  const savedThemes = [];
+
+  needs.pretender((server, helper) => {
+    const theme = {
+      id: 7,
+      name: "Palette theme",
+      default: false,
+      component: false,
+      color_scheme_id: 1,
+      dark_color_scheme_id: 2,
+      user_selectable: false,
+      auto_update: false,
+      remote_theme_id: null,
+      settings: [],
+      supported: true,
+      enabled: true,
+      theme_fields: [],
+      system: false,
+      color_scheme: null,
+      child_themes: [],
+      parent_themes: [],
+      remote_theme: null,
+      translations: [],
+    };
+
+    server.get("/admin/themes", () => {
+      return helper.response({
+        themes: [theme],
+        extras: {
+          color_schemes: [
+            { id: 1, name: "Morning" },
+            { id: 2, name: "Night", is_dark: true },
+            { id: 3, name: "Noon" },
+            { id: 4, name: "Midnight", is_dark: true },
+          ],
+        },
+      });
+    });
+
+    server.put("/admin/themes/7", (request) => {
+      const saved = JSON.parse(request.requestBody).theme;
+      savedThemes.push(saved);
+      return helper.response({ theme: { ...theme, ...saved } });
+    });
+
+    server.get("/admin/config/customize/themes", () => {
+      return helper.response({ themes: [] });
+    });
+  });
+
+  needs.hooks.beforeEach(() => (savedThemes.length = 0));
+  return savedThemes;
+}
+
 acceptance(
   "Admin - Customize - Themes - Show - Color palettes",
   function (needs) {
     needs.user();
 
-    let savedThemes = [];
-
-    needs.pretender((server, helper) => {
-      const theme = {
-        id: 7,
-        name: "Palette theme",
-        default: false,
-        component: false,
-        color_scheme_id: 1,
-        dark_color_scheme_id: 2,
-        user_selectable: false,
-        auto_update: false,
-        remote_theme_id: null,
-        settings: [],
-        supported: true,
-        enabled: true,
-        theme_fields: [],
-        system: false,
-        color_scheme: null,
-        child_themes: [],
-        parent_themes: [],
-        remote_theme: null,
-        translations: [],
-      };
-
-      server.get("/admin/themes", () => {
-        return helper.response({
-          themes: [theme],
-          extras: {
-            color_schemes: [
-              { id: 1, name: "Morning" },
-              { id: 2, name: "Night", is_dark: true },
-              { id: 3, name: "Noon" },
-              { id: 4, name: "Midnight", is_dark: true },
-            ],
-          },
-        });
-      });
-
-      server.put("/admin/themes/7", (request) => {
-        const saved = JSON.parse(request.requestBody).theme;
-        savedThemes.push(saved);
-        return helper.response({ theme: { ...theme, ...saved } });
-      });
-
-      server.get("/admin/config/customize/themes", () => {
-        return helper.response({ themes: [] });
-      });
-    });
-
-    needs.hooks.beforeEach(() => (savedThemes = []));
+    const savedThemes = setupColorPalettes(needs);
 
     // parity: themes.show.color-palettes
     test("saves the selected light color palette", async function (assert) {
@@ -469,8 +476,18 @@ acceptance(
     needs.user();
     needs.settings({
       available_locales: [
-        { name: "English", value: "en" },
-        { name: "French", value: "fr" },
+        {
+          name: "English",
+          value: "en",
+          native_name: "English",
+          localized_name: "English",
+        },
+        {
+          name: "French (Français)",
+          value: "fr",
+          native_name: "Français",
+          localized_name: "French",
+        },
       ],
     });
 
@@ -653,6 +670,19 @@ acceptance(
       assert.dom(".theme-translation textarea").hasValue("Bonjour");
     });
 
+    test("picks the translations' language with the new select", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+
+      await visit("/admin/customize/themes/8");
+      const select = dSelect(".translation-selector");
+
+      assert.dSelect(".translation-selector").hasValue("en");
+
+      await select.select("fr");
+
+      assert.dom(".theme-translation textarea").hasValue("Bonjour");
+    });
+
     // parity: themes.translations.state
     test("theme-card navigation preserves French text with the selected French locale", async function (assert) {
       await visit("/admin/customize/themes/8");
@@ -714,6 +744,56 @@ acceptance(
       await click(".customize-show-schema__back");
 
       assert.dom(".theme-translation textarea").hasValue(greeting);
+    });
+  }
+);
+
+acceptance(
+  "Admin - Customize - Themes - Show - Color palettes with the new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    const savedThemes = setupColorPalettes(needs);
+
+    test("saves the light and dark color palettes picked with the new select", async function (assert) {
+      await visit("/admin/customize/themes/7");
+
+      const field =
+        ".theme-settings__light-color-scheme .d-select[data-trigger]";
+      assert.dSelect(field).hasName("Morning");
+
+      const select = dSelect(field);
+      await select.open();
+
+      assert.dSelect(select).hasNoneOption("Light (default)");
+      await select.select(3);
+
+      await select.open();
+      assert
+        .dSelect(select)
+        .hasOptionDescription(
+          1,
+          "Active",
+          "the saved palette stays marked until the pick is saved"
+        );
+      await select.close();
+
+      await click(".submit-light-edit");
+
+      assert.deepEqual(savedThemes, [{ color_scheme_id: 3 }]);
+
+      const darkField =
+        ".theme-settings__dark-color-scheme .d-select[data-trigger]";
+      assert.dSelect(darkField).hasName("Night");
+
+      await dSelect(darkField).select(4);
+      await click(".submit-dark-edit");
+
+      assert.deepEqual(savedThemes, [
+        { color_scheme_id: 3 },
+        { dark_color_scheme_id: 4 },
+      ]);
     });
   }
 );

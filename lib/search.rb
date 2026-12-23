@@ -2027,7 +2027,7 @@ class Search
 
     min_length = min_search_term_length
     # Split on spaces but respect quoted phrases
-    terms = term_string.split(/\s(?=(?:[^"]|"[^"]*")*$)/)
+    terms = term_string.reverse.scan(/(?:"[^"]*(?:"|\z)|\S)+/).reverse.map(&:reverse)
 
     # Keep quoted phrases regardless of length, filter others by min_length
     valid_terms = terms.select { |t| t.start_with?('"') || t.length >= min_length }

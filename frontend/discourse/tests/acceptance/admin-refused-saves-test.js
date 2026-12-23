@@ -43,7 +43,7 @@ acceptance("Admin - Refused saves", function (needs) {
           "about_page_extra_groups_initial_members",
           "about_page_extra_groups_order",
           "about_page_extra_groups_show_description",
-        ].map((setting) => ({ setting, value: "" })),
+        ].map((setting) => ({ setting, value: "", choices: [] })),
       })
     );
     server.put("/admin/config/about.json", refuse);

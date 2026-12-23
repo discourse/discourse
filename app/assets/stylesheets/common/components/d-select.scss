@@ -146,6 +146,13 @@
       }
     }
 
+    // A badge sizes itself for running text. As a trigger's value it has to match the fields
+    // beside it instead, so its own sizing is reset. Trigger-wide, so chips are covered too.
+    .badge-category__wrapper {
+      font-size: var(--font-0);
+      align-items: center;
+    }
+
     // The held value with no input beside it grows, so space-between doesn't centre it.
     > .d-select__presentation {
       flex: 1 1 auto;

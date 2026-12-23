@@ -33,6 +33,10 @@
       vertical-align: top;
       max-width: 50%; // a long group name leaves room for the username filter
 
+      &.d-select {
+        width: auto;
+      }
+
       .select-kit-header .select-kit-selected-name .name {
         display: block;
         white-space: nowrap;
