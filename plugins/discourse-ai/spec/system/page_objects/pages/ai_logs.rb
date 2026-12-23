@@ -86,7 +86,7 @@ module PageObjects
 
       def open_retention
         find(
-          ".ai-logs .btn-primary",
+          ".d-page-subheader__actions .btn-primary",
           text: I18n.t("js.discourse_ai.logs.retention.configure"),
         ).click
         self
