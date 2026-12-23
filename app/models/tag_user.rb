@@ -30,8 +30,14 @@ class TagUser < ActiveRecord::Base
     NotificationLevels.all
   end
 
+  def self.visible_for(user)
+    return where(user:) if user&.guardian&.is_admin?
+
+    where(user:, tag_id: DiscourseTagging.visible_tags(user&.guardian).select(:id))
+  end
+
   def self.lookup(user, level)
-    where(user: user, notification_level: notification_levels[level])
+    visible_for(user).where(notification_level: notification_levels[level])
   end
 
   def self.visible_tags_for(user, guardian = nil)
