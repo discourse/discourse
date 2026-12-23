@@ -37,6 +37,13 @@ Discourse/NoUnsandboxedPdfReader:
     - "spec/**/*"
     - "plugins/*/spec/**/*"
 
+Discourse/NoDynamicGsubReplacement:
+  Exclude:
+    - "docs/**/*"
+    - "script/import_scripts/**/*"
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
+
 Discourse/Plugins/CallRequiresPlugin:
   Include:
     - "plugins/*/app/controllers/**/*"
