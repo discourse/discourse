@@ -9,6 +9,7 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -1765,5 +1766,33 @@ acceptance("Admin - MCP", function (needs) {
       .doesNotIncludeText(
         i18n("admin.config.mcp.values.authorization_status.revoked")
       );
+  });
+
+  // parity: mcp.records.load.refused
+  for (const [page, table] of [
+    ["clients", ".admin-mcp__table"],
+    ["authorizations", ".admin-mcp__authorizations-table"],
+  ]) {
+    test(`${page} stay listed when a search fails`, async function (assert) {
+      await visit(`/admin/config/mcp/${page}`);
+      const listed = findAll(`${table} tbody tr`).length;
+      pretender.get(`/admin/mcp/${page}.json`, () => refused());
+      await fillIn(".admin-mcp__table-filter input", "older");
+
+      assert.dom(".dialog-body").includesText("Not allowed");
+      assert.dom(`${table} tbody tr`).exists({ count: listed });
+    });
+  }
+
+  // parity: mcp.overview.copy-endpoint
+  test("copies the endpoint", async function (assert) {
+    const writeText = sinon.stub(navigator.clipboard, "writeText").resolves();
+    await visit("/admin/config/mcp");
+    await click(".admin-mcp__endpoint .btn");
+
+    assert.strictEqual(
+      writeText.firstCall.args[0].trim(),
+      find(".admin-mcp__endpoint code").textContent
+    );
   });
 });

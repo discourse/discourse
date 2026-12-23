@@ -101,6 +101,28 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".watched-words-list .case-sensitive").doesNotExist();
   });
 
+  // parity: watched-words.add.moves-from-other-action
+  test("a word that already has an action moves to the new one", async function (assert) {
+    pretender.post("/admin/customize/watched_words.json", () =>
+      response({
+        words: [{ id: 5, word: "coupon", regexp: "coupon", action: "block" }],
+      })
+    );
+    await visit("/admin/customize/watched_words/action/require_approval");
+    await click(".show-words-checkbox");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click(".nav-stacked .block a");
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "coupon");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click(".nav-stacked .require_approval a");
+    assert.dom(".watched-words-list").doesNotIncludeText("coupon");
+  });
+
   // parity: watched-words.add.disabled-while-saving
   test("disables the form while saving", async function (assert) {
     let release;

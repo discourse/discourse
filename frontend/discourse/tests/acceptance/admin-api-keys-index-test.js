@@ -127,4 +127,37 @@ acceptance("Admin - API keys index", function (needs) {
       .doesNotExist("has no remaining pages");
     assert.dom(".api_key-menu-content").doesNotExist("closes the revoke menu");
   });
+
+  // parity: api-keys.list.restore
+  // parity: api-keys.list.revoke.refused
+  test("restores a key from the list, and says why one can't be revoked", async function (assert) {
+    const key = {
+      id: 1,
+      scope_mode: "global",
+      truncated_key: "abcd",
+      description: "Old key",
+      revoked_at: "2026-01-01T00:00:00Z",
+    };
+    pretender.get("/admin/api/keys", () =>
+      response({ keys: [key], total_rows_keys: 1 })
+    );
+    pretender.post("/admin/api/keys/1/undo-revoke", () =>
+      response({ api_key: { ...key, revoked_at: null } })
+    );
+    pretender.post("/admin/api/keys/1/revoke", () =>
+      response(422, { errors: ["Not that one"] })
+    );
+    const row = ".admin-api_keys__items tbody tr";
+
+    await visit("/admin/api/keys");
+    assert.dom(row).includesText(i18n("admin.api.revoked"));
+    await click(`${row} .api_key-menu-trigger`);
+    await click(".api_key-menu-content li:first-child .btn");
+    assert.dom(row).doesNotIncludeText(i18n("admin.api.revoked"));
+
+    await click(`${row} .api_key-menu-trigger`);
+    await click(".api_key-menu-content .btn-danger");
+    assert.dom(".dialog-body").includesText("Not that one");
+    assert.dom(row).doesNotIncludeText(i18n("admin.api.revoked"));
+  });
 });

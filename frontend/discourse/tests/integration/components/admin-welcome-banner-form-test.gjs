@@ -156,4 +156,21 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
       ["/admin/site_settings/welcome_banner_image welcome_banner_image="]
     );
   });
+
+  // parity: welcome-banner.texts.clear
+  test("clearing a text goes back to the default", async function (assert) {
+    sinon.stub(
+      this.owner.lookup("service:site-setting-change-tracker"),
+      "refreshPage"
+    );
+    pretender.delete("/admin/customize/site_texts/:id", (request) => {
+      assert.step(request.params.id);
+      return response({ site_text: {} });
+    });
+    await render(<template><AdminWelcomeBannerForm /></template>);
+    await formKit().field("subheaderLoggedInMembers").fillIn("");
+    await formKit().submit();
+
+    assert.verifySteps(["js.welcome_banner.subheader.logged_in_members"]);
+  });
 });
