@@ -1,7 +1,26 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
+
+const LISTED = {
+  web_hooks: [
+    {
+      id: 3,
+      payload_url: "https://example.com/hook",
+      content_type: 1,
+      web_hook_event_types: [],
+      last_delivery_status: 1,
+    },
+  ],
+  extras: {
+    grouped_event_types: {},
+    default_event_types: [],
+    content_types: [{ id: 1, name: "application/json" }],
+    delivery_statuses: [{ id: 1, name: "inactive" }],
+  },
+};
 
 acceptance("Admin - Webhook page", function (needs) {
   let refused;
@@ -72,5 +91,39 @@ acceptance("Admin - Webhook page", function (needs) {
 
     assert.dom(".dialog-body").includesText("Still in use");
     assert.strictEqual(currentURL(), "/admin/features/webhooks/settings/3");
+  });
+
+  // parity: webhooks.list.events
+  test("the list opens a webhook's events from its menu", async function (assert) {
+    pretender.get("/admin/api/web_hooks", () => response(LISTED));
+    await visit("/admin/api/web_hooks");
+    await click("[data-identifier=webhook-menu]");
+    await click(".admin-web-hook__show");
+
+    assert.strictEqual(currentURL(), "/admin/features/webhooks/settings/3");
+  });
+
+  async function deleteFromList() {
+    pretender.get("/admin/api/web_hooks", () => response(LISTED));
+    await visit("/admin/api/web_hooks");
+    await click("[data-identifier=webhook-menu]");
+    await click(".admin-web-hook__delete");
+    await click(".dialog-footer .btn-danger");
+  }
+
+  // parity: webhooks.list.delete
+  test("deletes a webhook from the list", async function (assert) {
+    await deleteFromList();
+
+    assert.dom(".admin-web_hooks__items .key-url").doesNotExist();
+  });
+
+  // parity: webhooks.list.delete.refused
+  test("a webhook that can't be deleted stays in the list", async function (assert) {
+    refused = true;
+    await deleteFromList();
+
+    assert.dom(".dialog-body").includesText("Still in use");
+    assert.dom(".admin-web_hooks__items .key-url").exists({ count: 1 });
   });
 });

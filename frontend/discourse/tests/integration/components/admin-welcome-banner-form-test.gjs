@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
@@ -91,6 +91,7 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
     );
   });
 
+  // parity: welcome-banner.texts.clear
   test("saves the changed texts in one request, a cleared one reverting", async function (assert) {
     const refreshPage = sinon.stub(
       this.owner.lookup("service:site-setting-change-tracker"),
@@ -136,5 +137,30 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
     await formKit().submit();
 
     assert.dom(".dialog-body").includesText("Not there");
+  });
+
+  // parity: welcome-banner.themes.load-failed
+  test("the rest can be edited when the themes can't be loaded", async function (assert) {
+    pretender.get("/admin/config/welcome-banner/themes-with-setting.json", () =>
+      response(500, { errors: ["No themes today"] })
+    );
+    await render(
+      <template><AdminWelcomeBannerForm /><DialogHolder /></template>
+    );
+
+    assert.dom(".dialog-body").includesText("No themes today");
+    assert.form().field("headerNewMembers").hasValue("Hi");
+  });
+
+  // parity: welcome-banner.image.remove
+  test("removing the image saves an empty one", async function (assert) {
+    this.siteSettings.welcome_banner_image = "/images/banner.png";
+    await render(<template><AdminWelcomeBannerForm /></template>);
+    await click(".file-uploader__controls .btn-danger");
+    await formKit().submit();
+
+    assert.deepEqual(this.writes, [
+      ["settings", { settings: { "welcome_banner_image.value": "" } }],
+    ]);
   });
 });

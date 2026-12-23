@@ -1,5 +1,6 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import PreloadStore from "discourse/lib/preload-store";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
@@ -96,6 +97,49 @@ acceptance("Admin - Backups", function (needs) {
         i18n("admin.backups.operations.failed", { operation: "restore" })
       );
     assert.dom(".admin-backups__start").exists();
+  });
+
+  // parity: backups.create.refused
+  test("a backup that can't start says why", async function (assert) {
+    pretender.post("/admin/backups", ({ requestBody }) => {
+      assert.step(new URLSearchParams(requestBody).get("with_uploads"));
+      return response({ success: false, message: "Already running" });
+    });
+    await visit("/admin/backups");
+    await click(".admin-backups__start");
+    await click(".start-backup-modal .btn-primary");
+
+    assert.verifySteps(["true"]);
+    assert.strictEqual(currentURL(), "/admin/features/backups/logs");
+    assert.dom(".dialog-body").hasText("Already running");
+  });
+
+  // parity: backups.finished
+  test("a finished backup can be followed by another", async function (assert) {
+    status.is_operation_running = true;
+    await visit("/admin/backups/logs");
+    await publishToMessageBus("/admin/backups/logs", {
+      message: "[SUCCESS]",
+      operation: "backup",
+    });
+
+    assert.dom(".admin-backups__start").exists();
+    assert.dom(".admin-backups__cancel").doesNotExist();
+    assert.strictEqual(currentURL(), "/admin/features/backups/logs");
+  });
+
+  // parity: backups.logs.preloaded
+  test("the logs of an earlier operation leave out its status lines", async function (assert) {
+    PreloadStore.store("logs", [
+      { message: "[STARTED]", timestamp: "2026-01-01T00:00:00Z" },
+      { message: "Dumping the database", timestamp: "2026-01-01T00:00:01Z" },
+      { message: "", timestamp: "2026-01-01T00:00:02Z" },
+      { message: "[SUCCESS]", timestamp: "2026-01-01T00:00:03Z" },
+    ]);
+    await visit("/admin/backups/logs");
+
+    assert.dom(".admin-backups-logs pre").includesText("Dumping the database");
+    assert.dom(".admin-backups-logs pre").doesNotIncludeText("SUCCESS");
   });
 
   // parity: backups.archive-site

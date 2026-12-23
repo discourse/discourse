@@ -2,6 +2,8 @@ import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import badgeFixtures from "discourse/tests/fixtures/badges-fixture";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -21,7 +23,13 @@ acceptance("Admin | Badges | form", function (needs) {
       json.admin_badges.triggers = { none: 0 };
       json.badge_types = [{ id: 3, name: "Bronze" }];
       json.badge_groupings = [{ id: 1, name: "Alpha", position: 10 }];
-      Object.assign(json.badges[0], { query: "SELECT 1", trigger: 0 });
+      Object.assign(json.badges[0], {
+        query: "SELECT 1",
+        trigger: 0,
+        enabled: true,
+        badge_type_id: 3,
+        badge_grouping_id: 1,
+      });
       return helper.response(json);
     });
     server.post("/admin/badges/preview.json", (request) => {
@@ -96,5 +104,20 @@ acceptance("Admin | Badges | form", function (needs) {
 
     assert.dom(".dialog-body").hasText(i18n("generic_error"));
     assert.strictEqual(currentURL(), url);
+  });
+
+  // parity: badges.edit.refused
+  test("a refused change says why and keeps it", async function (assert) {
+    pretender.put("/admin/badges/:id", () =>
+      response(422, { errors: ["Name has already been taken"] })
+    );
+    await openFirstBadge();
+    await formKit().field("name").fillIn("Leader");
+    await formKit().submit();
+
+    assert
+      .dom(".badge-form .alert-error")
+      .includesText("Name has already been taken");
+    assert.form().field("name").hasValue("Leader");
   });
 });

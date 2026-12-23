@@ -1,5 +1,6 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import { setPrefix } from "discourse/lib/get-url";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
@@ -69,6 +70,19 @@ module("Integration | Component | AdminFeatureOverview", function (hooks) {
     assert
       .dom(".admin-feature-overview__links a")
       .hasAttribute("href", "/admin/backups/settings");
+  });
+
+  // parity: mcp.overview.copy-endpoint
+  test("copies a fact", async function (assert) {
+    const writeText = sinon.stub(navigator.clipboard, "writeText").resolves();
+    pretender.get(URL, () => response(HEALTHY));
+    await render(
+      <template><AdminFeatureOverview @feature="backups" /></template>
+    );
+
+    await click(".admin-feature-overview__copy");
+
+    assert.true(writeText.calledOnceWithExactly("https://example.com/mcp"));
   });
 
   test("prefixes its links on a subfolder install", async function (assert) {

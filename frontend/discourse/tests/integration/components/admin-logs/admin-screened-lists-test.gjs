@@ -128,6 +128,30 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     assert.verifySteps(["10.0.0.2", "deleted"]);
   });
 
+  // parity: logs.screened-ips.delete.refused
+  test("AdminScreenedIpAddresses keeps an address that can't be deleted", async function (assert) {
+    pretender.get("/admin/logs/screened_ip_addresses.json", () =>
+      response([
+        { ...row, id: 1, ip_address: "10.0.0.1", action_name: "block" },
+      ])
+    );
+    pretender.delete("/admin/logs/screened_ip_addresses/1.json", () =>
+      response(500, {})
+    );
+    await render(
+      <template>
+        <AdminScreenedIpAddresses />
+        <DialogHolder />
+      </template>
+    );
+    await click(".screened-ip-menu");
+    await click(".screened-ip-delete");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").exists();
+    assert.dom(".screened-ip-addresses td.ip_address").hasText("10.0.0.1");
+  });
+
   // parity: logs.screened-ips.allow-block
   // parity: logs.screened-ips.edit.refused
   test("AdminScreenedIpAddresses allows, blocks and refuses in the row", async function (assert) {

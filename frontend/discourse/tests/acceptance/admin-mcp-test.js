@@ -1719,4 +1719,20 @@ acceptance("Admin - MCP", function (needs) {
         i18n("admin.config.mcp.values.authorization_status.revoked")
       );
   });
+
+  // parity: mcp.records.load.refused
+  for (const [page, table] of [
+    ["clients", ".admin-mcp__table"],
+    ["authorizations", ".admin-mcp__authorizations-table"],
+  ]) {
+    test(`${page} stay listed when a search fails`, async function (assert) {
+      await visit(`/admin/config/mcp/${page}`);
+      const listed = findAll(`${table} tbody tr`).length;
+      pretender.get(`/admin/mcp/${page}.json`, () => refused());
+      await fillIn(".admin-mcp__table-filter input", "older");
+
+      assert.dom(".dialog-body").includesText("Not allowed");
+      assert.dom(`${table} tbody tr`).exists({ count: listed });
+    });
+  }
 });

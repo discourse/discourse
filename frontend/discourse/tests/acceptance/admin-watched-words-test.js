@@ -108,6 +108,32 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".watched-words-list .case-sensitive").doesNotExist();
   });
 
+  // parity: watched-words.add.moves-from-other-action
+  test("a word that already has an action moves to the new one", async function (assert) {
+    const list = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    pretender.get("/admin/customize/watched_words.json", () => response(list));
+    pretender.post("/admin/customize/watched_words.json", () => {
+      const word = list.words.find((w) => w.word === "coupon");
+      word.action = "block";
+      return response({ words: [word] });
+    });
+    await visit("/admin/customize/watched_words/action/require_approval");
+    await click(".show-words-checkbox");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click('a[href="/admin/features/watched-words/block"]');
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "coupon");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click('a[href="/admin/features/watched-words/require-approval"]');
+    assert.dom(".watched-words-list").doesNotIncludeText("coupon");
+  });
+
   test("disables the form while saving", async function (assert) {
     let release;
     const held = new Promise((resolve) => (release = resolve));

@@ -199,6 +199,18 @@ module(
       assert.false(Boolean(this.requests.at(-1).visibility));
     });
 
+    // parity: category-management.long-description
+    test("cuts a long description short", async function (assert) {
+      this.categories = [{ ...CATEGORY, description_text: "a".repeat(501) }];
+      await render(
+        <template>
+          <AdminCategoryManagementList @categoryType={{IDEAS}} />
+        </template>
+      );
+
+      assert.dom(".admin-list__about").hasText(`${"a".repeat(497)}...`);
+    });
+
     // parity: category-management.load-more
     test("loads the next page on scroll", async function (assert) {
       enableLoadMoreObserver();

@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import UpcomingChangeItem from "discourse/admin/components/admin-config-areas/upcoming-change-item";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -720,6 +721,35 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       { setting_name: "test_setting", enabled: true },
     ]);
     assert.strictEqual(groupSaves.length, 1);
+  });
+
+  // parity: upcoming-changes.item.linked-audience-refused
+  test("a refused linked audience keeps the draft to try again", async function (assert) {
+    pretender.put("/admin/config/upcoming-changes/groups", () =>
+      response(422, { errors: ["Not that group"] })
+    );
+    const change = buildChange({
+      groups: "staff,moderators",
+      group_setting: { setting: "feature_allowed_groups", value: "3|2" },
+      upcoming_change: {
+        status: "beta",
+        enabled_for: "groups",
+        group_setting: "feature_allowed_groups",
+      },
+    });
+    await render(
+      <template>
+        <table><tbody><UpcomingChangeItem @change={{change}} /></tbody></table>
+        <DialogHolder />
+      </template>
+    );
+    await click(chip("moderators"));
+    await click(".upcoming-change__save-groups");
+
+    assert.dom(".dialog-body").includesText("Not that group");
+    assert.dom(chip("moderators")).doesNotExist();
+    assert.dom(".upcoming-change__save-groups").isNotDisabled();
+    assert.strictEqual(change.groups, "staff,moderators");
   });
 
   test("an empty linked audience cannot be saved and directs admins to the toggle", async function (assert) {

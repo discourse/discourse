@@ -1,7 +1,8 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { moveVia } from "discourse/tests/helpers/ui-kit/reorderable-list-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - User fields", function (needs) {
@@ -77,5 +78,81 @@ acceptance("Admin - User fields", function (needs) {
 
     assert.dom(".dialog-body").includesText("This field is in use");
     assert.dom(".admin-user_field-item").exists({ count: 1 });
+  });
+});
+
+acceptance("Admin - User fields - list", function (needs) {
+  let positions, refuse;
+
+  needs.user({ admin: true });
+  needs.settings({ enable_new_reordering_controls: true });
+  needs.hooks.beforeEach(() => {
+    positions = [];
+    refuse = false;
+  });
+  needs.pretender((server, helper) => {
+    const fields = ["Pronouns", "Team", "Birthday"].map((name, index) => ({
+      id: index + 1,
+      name,
+      description: name,
+      field_type: "text",
+      requirement: "optional",
+      position: index + 1,
+    }));
+    server.get("/admin/config/user_fields", () =>
+      helper.response({ user_fields: fields })
+    );
+    server.put("/admin/config/user_fields/:id", ({ params, requestBody }) => {
+      const position = Number(
+        new URLSearchParams(requestBody).get("user_field[position]")
+      );
+      positions.push(`${params.id} to ${position}`);
+      return refuse
+        ? helper.response(422, { errors: ["Not now"] })
+        : helper.response({
+            user_field: { ...fields[params.id - 1], position },
+          });
+    });
+    server.delete("/admin/config/user_fields/2", () =>
+      helper.response({ success: "OK" })
+    );
+  });
+
+  const listed = () =>
+    findAll(".admin-user_field-item__name").map((name) =>
+      name.textContent.trim()
+    );
+
+  // parity: user-fields.reorder
+  test("moving a field saves the place of each field that moved", async function (assert) {
+    await visit("/admin/config/user-fields");
+    await moveVia("2", "up");
+
+    assert.deepEqual(positions.sort(), ["1 to 2", "2 to 1"]);
+    assert.deepEqual(listed(), ["Team", "Pronouns", "Birthday"]);
+  });
+
+  // parity: user-fields.reorder.refused
+  test("a refused move says why", async function (assert) {
+    refuse = true;
+    await visit("/admin/config/user-fields");
+    await moveVia("2", "up");
+
+    assert.dom(".dialog-body").includesText("Not now");
+  });
+
+  // parity: user-fields.delete
+  test("deletes a field after confirming", async function (assert) {
+    await visit("/admin/config/user-fields");
+    await click(
+      ".admin-user_field-item:nth-child(2) [data-identifier=user_field-menu]"
+    );
+    await click(".admin-user_field-item__delete");
+    assert
+      .dom("#dialog-title")
+      .hasText(i18n("admin.user_fields.delete_confirm"));
+    await click(".dialog-footer .btn-danger");
+
+    assert.deepEqual(listed(), ["Pronouns", "Birthday"]);
   });
 });
