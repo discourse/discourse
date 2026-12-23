@@ -128,6 +128,76 @@ Shared helpers outside the engine: `makeArray` (`lib/helpers.ts`) normalizes one
 `matchesSearch` and `asyncFindDescendants`, answer lookups and searches; a recipe calls them instead of wrapping them in a `lib/*-source`
 module.
 
+## Tag recipes
+
+The tag family has three recipes, split by what the pick is for:
+
+- **`DSelectTag`** (kind `select-tag`) picks tags to store on something: topic tags, settings,
+  preferences, synonyms. `@value` takes tag objects or names; `@onChange` emits tag objects, or
+  stored names with `@emit="names"` (the untranslated name even when search shows a translation).
+  Like `DSelect`, it holds one tag unless `@multiple={{true}}`. Creation needs both
+  `@allowCreate` and the site's permission. `@maximum` defaults to the site's tags-per-topic and
+  `@maximum={{false}}` lifts it;
+  a site limit of 0 blocks additions while keeping removal. Search options are
+  `@categoryId`, `@ignoreRestrictions` (all tags, not only those usable on topics), `@exclude`,
+  `@excludeSynonyms`, `@excludeTagsWithSynonyms` and `@suggestRecent`.
+- **`DSelectTagFilter`** (kind `select-tag-filter`) narrows a topic list. Its value is a tag,
+  `NO_TAG_ID`, nothing or `ALL_TAGS_ID` (both filter nothing; the ids are exported by the
+  module), or several tags with `@multiple` for intersections. It is named "Filter by: tags", and
+  with nothing filtered it shows the `placeholder` text, "tags" by default. While browsing it offers the
+  "remove filter" (emitting `ALL_TAGS_ID`) and "no tags" shortcuts as `@extraOptions`, then the
+  top tags, and never navigates: the call site turns the pick into a URL. A single filter clears
+  only through its "remove filter" option; Backspace leaves it alone, since a stray key would
+  otherwise change the page. With `@multiple` it holds tags in order and matches them to options by
+  name, since an intersection URL holds them by name; it browses and searches as the single
+  filter does, with no shortcuts, no tag cap and no name lookup. `@options` replaces the top tags
+  and the server search with the caller's own tags. Each tag shows its description; its topic
+  count shows only with `@showCounts={{true}}`. The breadcrumbs pass
+  `breadcrumb-tag` and `breadcrumb-tag-intersection`.
+- **`DSelectTagGroup`** (kind `select-tag-group`) picks tag groups by name, one unless
+  `@multiple={{true}}`. Held groups stay listed, marked selected.
+
+Without an `ariaLabel` text or `@ariaLabelledBy`, a tag picker is named "Tag", or "Tags" when it
+can hold more than one (a site limit of one counts), and a group picker "Tag group" or "Tag
+groups". The placeholder is only drawn. Every tag recipe takes `@ariaLabelledBy`.
+
+Tags are keyed by id. A tag held by name takes its id once the session knows it: every search
+and lookup records the ids of the tags it returns by stored name, and held names nobody has
+returned yet are looked up in one request when the value changes (`/tags/filter/search` with
+`names[]`). Until then a held name keeps a name key, and search sends only the ids it knows. A
+pending or failed lookup never holds up search; a completed one re-keys the held names and
+reloads an open list. Signed out, nothing is looked up.
+
+Pasting two or more names separated by `|` adds them at once, up to the first 250. Held tags
+pass through and are announced as already held. The other names are looked up in one request
+that applies the field's rules: a tag the field doesn't allow is skipped, and a name with no tag
+becomes a new tag where creation is allowed. An unmet required tag group doesn't block a paste.
+
+`@exclude` tags are also sent to the server as selected, so results fill with usable tags and
+one-per-group rules apply. A side effect, unchanged from select-kit: in the bulk "replace tag"
+rows, tags that share a one-per-topic group with the other row's tag are not offered.
+
+**The tag picker's placeholder carries its requirements.** With nothing held, it shows the
+required tag group (`requiredTagGroup`), otherwise "Select at least N tags…"
+(`minimumPlaceholder`) while `@minimum` applies, otherwise the `placeholder` text. With tags
+held, the field after the chips shows the group's remaining count (`requiredTagGroupRemaining`),
+then the tags the minimum still needs (`minimumRemaining`), then `addMorePlaceholder` ("Add more
+tags…"). A call site's or an extension's `placeholder` replaces only the last step; each step
+has its own key, and a step whose text is `""` hands over to the next. At a tag cap of zero the
+field says nothing more. The panel's
+`minimum` line uses progress wording ("1 of 2 required tags selected"), so it never repeats the
+field.
+
+The required group comes from the server's answer to a blank search. So it is unknown before the
+list first opens, and stale after the value or the category changes while the list is closed; the
+chain then falls back to the minimum or the prompt. The server counts the group's remaining tags
+against the ids the search sends (at most 100), so tags held by name are missing from the count
+until their names resolve.
+
+The default tag option draws the create option with the `createOption` text (`d_select.create_option`). A custom
+`:option` block owns that wording too; the yielded option's `create` tells the create option from
+existing tags.
+
 ## Category recipes
 
 The category family has two recipes:
@@ -249,3 +319,19 @@ engine keys through `@kindTexts`.
 | `DSelectCategoryFilter` | `ariaLabel` | `categories.filter_by_categories_label` / `filter_by_subcategories_label` | |
 | | `placeholder` | `categories.categories_label` / `subcategories_label` | |
 | | `removeFilter`, `noSubcategories` | `categories.remove_filter`, `categories.no_subcategories` | |
+| `DSelectTag` | `ariaLabel` | `tagging.tag` while it holds at most one, otherwise `tagging.tags` | |
+| | `placeholder` | the engine's; fields that set a topic's tags pass `tagging.choose_for_topic` | |
+| | `addMorePlaceholder` | the `addMoreTags` text | `selected`, `minimum`, `maximum` |
+| | `addMoreTags` | `tagging.add_more_tags` | |
+| | `minimum`, `maximum` | `tagging.required_tags_progress`, `tagging.max_tags_reached` | as the engine's |
+| | `requiredTagGroup`, `requiredTagGroupRemaining` | `tagging.choose_for_topic_required_group`, `tagging.choose_more_required_group` | `count`, `name` |
+| | `minimumPlaceholder`, `minimumRemaining` | `tagging.choose_for_topic_required`, `tagging.choose_more_required` | `count` |
+| | `tagCountBadge`, `tagCount` | `tagging.tag_count_badge` (drawn), `tagging.tag_count_hidden` (spoken) | `count` |
+| `DSelectTagFilter` | `ariaLabel`, `placeholder` | `tagging.filter_by_tags_label`, `tagging.selector_tags` | |
+| | `removeFilter`, `noTags` | `tagging.selector_remove_filter`, `tagging.selector_no_tags` | |
+| | `maxLoaded` | `tagging.filter_to_narrow_tags`, below the first `max_tags_in_filter_list` top tags | |
+| `DSelectTagGroup` | `ariaLabel` | `tagging.tag_group_label` while it holds at most one, otherwise `tagging.tag_groups_label` | |
+| | `placeholder` | the engine's; the category's allowed tag groups field passes `category.tag_groups_placeholder` | |
+
+`DSelectTagFilter` also takes `DSelectTag`'s keys, under its own. The tag picker's placeholder
+wrappers are described under [Tag recipes](#tag-recipes).
