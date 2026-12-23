@@ -34,6 +34,7 @@ module DiscourseDataExplorer
             -> { where(source: AdminDashboardReportProvider.source_name) },
             class_name: "::AdminDashboardReport",
             foreign_key: :identifier
+    has_many :versions, class_name: "DiscourseDataExplorer::QueryVersion", dependent: :delete_all
     belongs_to :user
     validates :name, presence: true
 
@@ -115,6 +116,30 @@ module DiscourseDataExplorer
 
     def slug
       Slug.for(name).presence || "query-#{id}"
+    end
+
+    def definition_previously_changed?
+      saved_changes.keys.intersect?(QueryVersion::DEFINITION_ATTRIBUTES)
+    end
+
+    # Keeps the definition that was just saved, so that it can be restored after
+    # a later change. A query saved before versions were kept first gets a
+    # version for the definition it had, whose author is not known.
+    def record_version!(user:)
+      latest = versions.maximum(:version_number)
+
+      if latest.nil? && !previously_new_record?
+        latest = 1
+        versions.create!(
+          version_number: latest,
+          created_at: updated_at_before_last_save,
+          **QueryVersion::DEFINITION_ATTRIBUTES.index_with { attribute_before_last_save(it) },
+        )
+      end
+
+      number = latest.to_i + 1
+      versions.create!(version_number: number, user:, **slice(*QueryVersion::DEFINITION_ATTRIBUTES))
+      versions.where(version_number: ..(number - QueryVersion::MAX_PER_QUERY)).delete_all
     end
 
     def record_run!

@@ -154,7 +154,12 @@ module DiscourseDataExplorer
           if query.hidden
             raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.query_not_found")
           end
-          QueryUpdater.update(query:, query_params:, group_ids: arguments["group_ids"])
+          QueryUpdater.update(
+            query:,
+            query_params:,
+            group_ids: arguments["group_ids"],
+            user: guardian.user,
+          )
           Support.log_change(guardian.user, "updated", query, arguments:, oauth_client_id:)
         end
         Support.saved_query_json(query)
