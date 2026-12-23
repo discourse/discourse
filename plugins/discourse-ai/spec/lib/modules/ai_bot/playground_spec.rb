@@ -619,6 +619,96 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
       let(:guardian) { Guardian.new(user) }
 
+<<<<<<< refs/backport/target
+=======
+      it "restores a compacted tool-heavy chat turn on the next follow-up" do
+        opus_model.update!(max_prompt_tokens: 16_000)
+        agent.update!(
+          max_turn_tokens: 500_000,
+          compression_threshold: 25,
+          tools: [["Read", {}, false]],
+        )
+        SiteSetting.max_post_length = 100_000
+        source = Fabricate(:post, user: user)
+        source.update!(raw: "Record: amber inventory checked. " * 1500)
+        call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "read",
+            parameters: {
+              topic_id: source.topic_id,
+            },
+            id: "read",
+          )
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [
+            call,
+            "DATA READ",
+            "Remember QUARTZ-OTTER-731; the read succeeded.",
+            "QUARTZ-OTTER-731",
+            "Still QUARTZ-OTTER-731",
+          ],
+        ) do |_, _, prompts, options|
+          message =
+            ChatSDK::Message.create(
+              raw: "Remember QUARTZ-OTTER-731 and read the topic",
+              channel_id: dm_channel.id,
+              guardian: guardian,
+            )
+          message.reload
+          ChatSDK::Message.create(
+            raw: "What codeword?",
+            channel_id: dm_channel.id,
+            thread_id: message.thread_id,
+            guardian: guardian,
+          )
+          checkpoint_reply =
+            Chat::Message
+              .where(chat_channel_id: dm_channel.id, user_id: agent.user_id)
+              .order(:id)
+              .last
+          checkpoint =
+            ChatMessageCustomPrompt.find_by!(message_id: checkpoint_reply.id).custom_prompt.first
+          ChatSDK::Message.create(
+            raw: "Repeat the codeword",
+            channel_id: dm_channel.id,
+            thread_id: message.thread_id,
+            guardian: guardian,
+          )
+
+          expect(options.map { |option| option[:feature_name] }).to eq(
+            %w[bot bot context_compression bot bot],
+          )
+          expect(checkpoint[6]).to include("kind" => "chat", "user_id" => user.id)
+          expect(prompts.last.messages.map { |entry| entry[:content] }).to include(
+            checkpoint[0],
+            "Repeat the codeword",
+          )
+        end
+      end
+
+      it "omits a restricted category when another person is in the chat" do
+        group = Fabricate(:group)
+        group.add(user)
+        category = Fabricate(:private_category, group:)
+        agent.update!(tools: [["ListCategories", { "read_private" => true }, false]])
+        channel = Fabricate(:direct_message_channel, users: [user, Fabricate(:user), agent.user])
+        call =
+          DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Done"]) do |_, _, prompts|
+          ChatSDK::Message.create(
+            raw: "@#{agent.user.username} list my categories",
+            channel_id: channel.id,
+            guardian:,
+          )
+
+          result = prompts.last.messages.last
+          expect(result).to include(type: :tool, id: "list")
+          expect(result[:content]).not_to include(category.name)
+        end
+      end
+
+>>>>>>> refs/backport/source
       it "can supply context" do
         post = Fabricate(:post, raw: "this is post content")
 
@@ -1178,6 +1268,41 @@ RSpec.describe DiscourseAi::AiBot::Playground do
   end
 
   describe "#reply_to" do
+<<<<<<< refs/backport/target
+=======
+    context "with an agent that reads private categories" do
+      fab!(:group)
+      fab!(:category) { Fabricate(:private_category, group:) }
+      fab!(:agent) do
+        Fabricate(:ai_agent, tools: [["ListCategories", { "read_private" => true }, false]])
+      end
+
+      before { group.add(user) }
+
+      def listed_categories
+        agent_bot =
+          DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
+        call =
+          DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([[call], "Done"]) do
+          reply = described_class.new(agent_bot).reply_to(third_post, auto_set_title: false)
+          reply.post_custom_prompt.custom_prompt.find { |item| item[2] == "tool" }.first
+        end
+      end
+
+      it "reads a restricted category as the requester in a PM with the selected agent" do
+        expect(listed_categories).to include(category.name)
+      end
+
+      it "omits a restricted category when another person is in the PM" do
+        pm.allowed_users << Fabricate(:user)
+
+        expect(listed_categories).not_to include(category.name)
+      end
+    end
+
+>>>>>>> refs/backport/source
     it "preserves thinking context between replies and correctly renders" do
       thinking_progress =
         DiscourseAi::Completions::Thinking.new(message: "I should say hello", partial: true)

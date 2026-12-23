@@ -66,10 +66,26 @@ module DiscourseAi
 
               MSG
 
+<<<<<<< refs/backport/target
               last_message = prompt.messages.last
               last_message[:content] = "#{artifact_source}\n\n#{last_message[:content]}"
             end
           end
+=======
+          MSG
+
+          last_message = prompt.messages.last
+          last_message[:content] = "#{artifact_source}\n\n#{last_message[:content]}"
+        end
+
+        def self.artifacts_for_reply(context)
+          guardian = context.visibility_guardian || Guardian.new(context.requester)
+          topic = Topic.find_by(id: context.topic_id)
+          posts = guardian.filter_visible_posts(Post.where(hidden: false), topic:)
+          # The reply can have a wider audience than the user who requested it.
+          posts = posts.where.not(post_type: Post.types[:whisper]) if !context.whisper_reply
+          AiArtifact.where(post: posts)
+>>>>>>> refs/backport/source
         end
 
         def self.accepted_options

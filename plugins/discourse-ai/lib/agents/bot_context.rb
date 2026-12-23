@@ -8,7 +8,6 @@ module DiscourseAi
                     :post_id,
                     :private_message,
                     :custom_instructions,
-                    :user,
                     :feature_context,
                     :skip_show_thinking,
                     :participants,
@@ -25,8 +24,43 @@ module DiscourseAi
                     :user_language,
                     :bypass_response_format,
                     :mcp_state,
+<<<<<<< refs/backport/target
                     :guardian,
                     :reviewable_id
+=======
+                    :reviewable_id,
+                    :server_owned_tools,
+                    :runtime_tools,
+                    :runtime_tools_llm_model_id,
+                    :allow_tool_discovery,
+                    :tool_discovery,
+                    :admin_assistant_tool_groups,
+                    :authorized_image_upload_ids,
+                    :view_image_invocations,
+                    :execution_context,
+                    :subagent_execution_state,
+                    :subagent_depth,
+                    :parent_agent_id,
+                    :current_agent_id,
+                    :turn_token_budget,
+                    :tool_invocation_counts,
+                    :completion_limit_reached,
+                    :user_turn_count,
+                    :protected_message_count,
+                    :history_snapshot,
+                    :parent_history_snapshot,
+                    :partial_raw_context,
+                    :whisper_reply,
+                    # Called with (tool, progress) whenever a tool reports progress, even when
+                    # skip_show_thinking hides the placeholders that would otherwise show it.
+                    :tool_progress_callback,
+                    # Called with the tool just before it runs, even when skip_show_thinking
+                    # hides the placeholder that would otherwise announce it.
+                    :tool_started_callback
+
+      attr_reader :requester
+      attr_writer :guardian, :shared_conversation
+>>>>>>> refs/backport/source
 
       def initialize(
         post: nil,
@@ -53,7 +87,7 @@ module DiscourseAi
         guardian: nil
       )
         @participants = participants
-        @user = user
+        @requester = user
         @skip_show_thinking = skip_show_thinking
         @messages = messages
         @custom_instructions = custom_instructions
@@ -85,17 +119,79 @@ module DiscourseAi
           @topic_id = post.topic_id
           @private_message = post.topic.private_message?
           @participants ||= post.topic.allowed_users.map(&:username).join(", ") if @private_message
-          @user ||= post.user
+          @requester ||= post.user
         end
 
         if topic
           @topic_id ||= topic.id
           @private_message ||= topic.private_message?
           @participants ||= topic.allowed_users.map(&:username).join(", ") if @private_message
-          @user ||= topic.user
+          @requester ||= topic.user
         end
       end
 
+<<<<<<< refs/backport/target
+=======
+      def shared_conversation?
+        !!@shared_conversation
+      end
+
+      def user
+        requester if !shared_conversation?
+      end
+
+      def user=(user)
+        @requester = user
+      end
+
+      def guardian
+        shared_conversation? ? Guardian.new : @guardian
+      end
+
+      def forum_read_guardian
+        @forum_read_guardian if !shared_conversation?
+      end
+
+      def visibility_guardian
+        @guardian
+      end
+
+      def reserve_tool_invocation(tool_name, limit:)
+        limit = limit.to_i
+        return true if limit <= 0
+        return false if tool_invocation_limit_reached?(tool_name, limit: limit)
+
+        tool_invocation_counts[tool_name.to_s] += 1
+        true
+      end
+
+      # Counts the changes queued for approval while answering one request, so
+      # an agent can limit how many a single request queues.
+      def reserve_pending_approval(limit:)
+        return false if @pending_approval_count >= limit
+
+        @pending_approval_count += 1
+        true
+      end
+
+      def tool_invocation_limit_reached?(tool_name, limit:)
+        limit = limit.to_i
+        limit.positive? && tool_invocation_counts[tool_name.to_s] >= limit
+      end
+
+      def image_guardian(fallback_user: nil)
+        guardian || Guardian.new(user || fallback_user)
+      end
+
+      def register_image_upload(upload_id)
+        authorized_image_upload_ids << upload_id.to_i
+      end
+
+      def image_upload_authorized?(upload_id)
+        authorized_image_upload_ids.include?(upload_id.to_i)
+      end
+
+>>>>>>> refs/backport/source
       # these are strings that can be safely interpolated into templates
       TEMPLATE_PARAMS = %w[
         date
@@ -139,6 +235,13 @@ module DiscourseAi
         @private_message
       end
 
+<<<<<<< refs/backport/target
+=======
+      def username
+        requester&.username
+      end
+
+>>>>>>> refs/backport/source
       def top_categories
         @top_categories ||=
           Category
@@ -156,8 +259,8 @@ module DiscourseAi
           post_id: @post_id,
           private_message: @private_message,
           custom_instructions: @custom_instructions,
-          username: @user&.username,
-          user_id: @user&.id,
+          username: requester&.username,
+          user_id: requester&.id,
           participants: @participants,
           chosen_tools: @chosen_tools,
           message_id: @message_id,

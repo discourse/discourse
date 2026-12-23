@@ -356,6 +356,16 @@ module DiscourseAi
             cancel_manager: DiscourseAi::Completions::CancelManager.new,
           )
 
+<<<<<<< refs/backport/target
+=======
+        context.shared_conversation =
+          !DiscourseAi::Agents::McpAppSetup.private_conversation?(context)
+        context.user_turn_count = history_snapshot.user_turn_count
+        context.protected_message_count = additional_messages.length + 1
+        context.history_snapshot = history_snapshot
+        context.messages.concat(additional_messages)
+
+>>>>>>> refs/backport/source
         reply = nil
         guardian = Guardian.new(agent_user)
 
@@ -531,6 +541,19 @@ module DiscourseAi
               ),
           )
 
+<<<<<<< refs/backport/target
+=======
+        context.shared_conversation =
+          attributed_user != Discourse.system_user &&
+            !DiscourseAi::Agents::McpAppSetup.private_conversation?(context)
+        context.user_turn_count = history_snapshot.user_turn_count
+        context.protected_message_count = additional_messages.length + 1
+        context.history_snapshot = history_snapshot
+        context.whisper_reply =
+          (existing_reply_post&.post_type || post_type) == Post.types[:whisper]
+        context.messages.concat(additional_messages)
+
+>>>>>>> refs/backport/source
         reply_user = bot.bot_user
         if bot.agent.class.respond_to?(:user_id)
           reply_user = User.find_by(id: bot.agent.class.user_id) || reply_user
