@@ -59,6 +59,12 @@ module DiscourseAi
           body = FinalDestination::HTTP.get_response(uri).body
 
           parse_search_json(body, escaped_query)
+        rescue URI::Error,
+               FinalDestination::UrlEncodingError,
+               Net::HTTPBadResponse,
+               JSON::ParserError => e
+          Rails.logger.warn("Google Custom Search failed: #{e.class}")
+          ERROR_MESSAGE
         end
 
         attr_reader :results_count
@@ -89,14 +95,12 @@ module DiscourseAi
           parsed = JSON.parse(json_data)
           error_code = parsed.dig("error", "code")
           if error_code == 429
-            Rails.logger.warn(
-              "Google Custom Search is Rate Limited, no search can be performed at the moment. #{json_data[0..1000]}",
-            )
+            Rails.logger.warn("Google Custom Search is Rate Limited: #{error_code}")
             return(
               "Google Custom Search is Rate Limited, no search can be performed at the moment. Let the user know there is a problem."
             )
           elsif error_code
-            Rails.logger.warn("Google Custom Search returned an error. #{json_data[0..1000]}")
+            Rails.logger.warn("Google Custom Search returned an error: #{error_code}")
             return ERROR_MESSAGE
           end
 
