@@ -14,23 +14,25 @@ export default class AdminFeaturesHistory extends Service {
   @service currentUser;
 
   @tracked visits = [];
+  @tracked loaded = false;
 
   #loading;
 
+  // Once per visit to the site; after a failure the next call asks again.
   load() {
-    this.#loading ??= ajax(URL)
-      .then(
-        (result) =>
-          (this.visits = result.visits
-            .filter((visit) => canOpenAdminPage(visit.url, this.currentUser))
-            .map((visit) => ({ ...visit, at: Date.parse(visit.at) })))
-      )
-      .catch(() => (this.#loading = null));
+    this.#loading ??= this.#fetch().catch((error) => {
+      this.#loading = null;
+      throw error;
+    });
     return this.#loading;
   }
 
   async record({ url, title, icon }) {
-    await this.load();
+    try {
+      await this.load();
+    } catch {
+      // The visit still counts.
+    }
     if (this.visits.at(-1)?.url === url || NOT_RECORDED.includes(url)) {
       return;
     }
@@ -54,5 +56,13 @@ export default class AdminFeaturesHistory extends Service {
       this.visits = previous;
       popupAjaxError(error);
     }
+  }
+
+  async #fetch() {
+    const { visits } = await ajax(URL);
+    this.visits = visits
+      .filter((visit) => canOpenAdminPage(visit.url, this.currentUser))
+      .map((visit) => ({ ...visit, at: Date.parse(visit.at) }));
+    this.loaded = true;
   }
 }

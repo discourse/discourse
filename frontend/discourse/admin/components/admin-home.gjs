@@ -49,8 +49,6 @@ export default class AdminHome extends Component {
   @service currentUser;
   @service router;
 
-  @tracked historyLoaded = false;
-
   @tracked exploreLoaded = false;
   @tracked suggestions = [];
 
@@ -125,8 +123,11 @@ export default class AdminHome extends Component {
   // it.
   async loadCards() {
     const suggestions = loadExploreSuggestions();
-    await this.adminFeaturesHistory.load();
-    this.historyLoaded = true;
+    try {
+      await this.adminFeaturesHistory.load();
+    } catch {
+      // No Recent then; Recent activity says why it can't load.
+    }
     this.suggestions = await suggestions;
     this.exploreLoaded = true;
   }
@@ -157,7 +158,7 @@ export default class AdminHome extends Component {
 
       <AdminHomeProblems />
 
-      {{#if this.historyLoaded}}
+      {{#if this.adminFeaturesHistory.loaded}}
         <section class="admin-home__group" data-group="recent">
           <h2 class="admin-home__group-title"><a href={{this.recentUrl}}>{{i18n
                 "admin.new_navigation.home.recent"

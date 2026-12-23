@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { relativeAge } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
@@ -46,6 +47,8 @@ export default class AdminHistory extends Component {
 
   clearFilter = () => (this.filter = "");
 
+  load = () => this.adminFeaturesHistory.load();
+
   clear = () => this.adminFeaturesHistory.clear();
 
   get pages() {
@@ -60,37 +63,44 @@ export default class AdminHistory extends Component {
 
   <template>
     <div class="admin-history">
-      <div class="admin-history__controls">
-        <DFilterInput
-          class="admin-history__filter"
-          placeholder={{i18n "admin.new_navigation.history.filter_placeholder"}}
-          @containerClass="admin-nav-filter"
-          @filterAction={{this.updateFilter}}
-          @icons={{hash left="magnifying-glass"}}
-          @onClearInput={{this.clearFilter}}
-          @value={{this.filter}}
-        />
-        <DButton
-          class="btn-default admin-history__clear"
-          @action={{this.clear}}
-          @icon="trash-can"
-          @label="admin.new_navigation.history.clear"
-        />
-      </div>
-      {{#if this.pages.length}}
-        <div class="admin-history__pages">
-          {{#each this.pages as |page|}}
-            <AdminFeatureTile @page={{page}} />
-          {{/each}}
+      <AdminLoadedContent
+        @load={{this.load}}
+        @loaded={{this.adminFeaturesHistory.loaded}}
+      >
+        <div class="admin-history__controls">
+          <DFilterInput
+            class="admin-history__filter"
+            placeholder={{i18n
+              "admin.new_navigation.history.filter_placeholder"
+            }}
+            @containerClass="admin-nav-filter"
+            @filterAction={{this.updateFilter}}
+            @icons={{hash left="magnifying-glass"}}
+            @onClearInput={{this.clearFilter}}
+            @value={{this.filter}}
+          />
+          <DButton
+            class="btn-default admin-history__clear"
+            @action={{this.clear}}
+            @icon="trash-can"
+            @label="admin.new_navigation.history.clear"
+          />
         </div>
-      {{else}}
-        <DEmptyState
-          class="admin-history__empty"
-          @icon="clock-rotate-left"
-          @identifier="admin-history-empty"
-          @title={{this.emptyTitle}}
-        />
-      {{/if}}
+        {{#if this.pages.length}}
+          <div class="admin-history__pages">
+            {{#each this.pages as |page|}}
+              <AdminFeatureTile @page={{page}} />
+            {{/each}}
+          </div>
+        {{else}}
+          <DEmptyState
+            class="admin-history__empty"
+            @icon="clock-rotate-left"
+            @identifier="admin-history-empty"
+            @title={{this.emptyTitle}}
+          />
+        {{/if}}
+      </AdminLoadedContent>
     </div>
   </template>
 }

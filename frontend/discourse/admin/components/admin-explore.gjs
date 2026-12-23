@@ -1,7 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import {
   exploreList,
   loadExploreSuggestions,
@@ -17,14 +19,9 @@ export default class AdminExplore extends Component {
   @service currentUser;
   @service router;
 
-  @tracked suggestions = [];
+  @tracked suggestions = null;
 
   allFeaturesUrl = getURL("/admin/features");
-
-  constructor() {
-    super(...arguments);
-    this.loadSuggestions();
-  }
 
   get pages() {
     return exploreList(this.suggestions, {
@@ -34,23 +31,33 @@ export default class AdminExplore extends Component {
     });
   }
 
-  async loadSuggestions() {
-    this.suggestions = await loadExploreSuggestions();
+  // Without a history no feature counts as opened, so all new ones show.
+  @action
+  async load() {
+    const suggestions = loadExploreSuggestions();
+    try {
+      await this.adminFeaturesHistory.load();
+    } catch {
+      // Recent activity says why it can't load.
+    }
+    this.suggestions = await suggestions;
   }
 
   <template>
     <div class="admin-explore">
-      {{#if this.pages.length}}
-        <div class="admin-feature-grid">
-          {{#each this.pages as |page|}}
-            <AdminFeatureTile @page={{page}} />
-          {{/each}}
-        </div>
-      {{else}}
-        <p class="admin-explore__empty">{{i18n
-            "admin.new_navigation.explore_page.empty"
-          }}</p>
-      {{/if}}
+      <AdminLoadedContent @load={{this.load}} @loaded={{this.suggestions}}>
+        {{#if this.pages.length}}
+          <div class="admin-feature-grid">
+            {{#each this.pages as |page|}}
+              <AdminFeatureTile @page={{page}} />
+            {{/each}}
+          </div>
+        {{else}}
+          <p class="admin-explore__empty">{{i18n
+              "admin.new_navigation.explore_page.empty"
+            }}</p>
+        {{/if}}
+      </AdminLoadedContent>
       <a class="admin-explore__all" href={{this.allFeaturesUrl}}>{{i18n
           "admin.new_navigation.explore_page.all_features"
         }}</a>

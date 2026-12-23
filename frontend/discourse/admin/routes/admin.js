@@ -49,7 +49,6 @@ export default class AdminRoute extends DiscourseRoute {
   activate() {
     if (this.#usesNewNavigation) {
       this.adminFeaturesFavorites.load();
-      this.adminFeaturesHistory.load();
     }
     this.router.on("routeWillChange", this, this.noteTabFocus);
     this.router.on("routeDidChange", this, this.keepTabFocus);

@@ -23,4 +23,14 @@ module("Unit | Service | admin-features-history", function (hooks) {
       ["/admin/badges"]
     );
   });
+
+  test("records a visit when the earlier ones can't load", async function (assert) {
+    pretender.get("/admin/features/history.json", () => response(500, {}));
+    const history = this.owner.lookup("service:admin-features-history");
+
+    await history.record({ url: "/admin/badges", title: "Badges" });
+
+    assert.strictEqual(history.visits.length, 1);
+    assert.false(history.loaded);
+  });
 });

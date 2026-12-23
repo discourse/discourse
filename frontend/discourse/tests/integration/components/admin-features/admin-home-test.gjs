@@ -104,6 +104,15 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasText(i18n("admin.new_navigation.history.empty"));
   });
 
+  test("leaves Recent out when it can't load", async function (assert) {
+    pretender.get("/admin/features/history.json", () => response(500, {}));
+
+    await render(<template><AdminHome /></template>);
+
+    assert.dom("[data-group='recent']").doesNotExist();
+    assert.dom("[data-group='discourse']").exists();
+  });
+
   test("Explore has the first three of its page, or isn't there", async function (assert) {
     await render(<template><AdminHome /></template>);
     assert.dom("[data-group='explore']").doesNotExist("nothing to suggest");

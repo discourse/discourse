@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminExplore from "discourse/admin/components/admin-explore";
 import {
@@ -54,6 +54,22 @@ module("Integration | Component | AdminExplore", function (hooks) {
     assert.true(titles().includes("Insights"));
   });
 
+  test("waits for the suggestions before saying there are none", async function (assert) {
+    let answer;
+    pretender.get(
+      "/admin/features/explore.json",
+      () => new Promise((resolve) => (answer = resolve))
+    );
+
+    render(<template><AdminExplore /></template>);
+    await waitFor(".admin-explore .spinner");
+    assert.dom(".admin-explore__empty").doesNotExist();
+
+    answer(response({ suggestions: [] }));
+    await settled();
+    assert.dom(".admin-explore .spinner").doesNotExist();
+  });
+
   test("a new feature goes once one of its pages was opened, wherever that is", async function (assert) {
     const feature = (id, route) => ({
       section: "analytics",
@@ -74,7 +90,6 @@ module("Integration | Component | AdminExplore", function (hooks) {
         })),
       })
     );
-    await this.owner.lookup("service:admin-features-history").load();
 
     await render(<template><AdminExplore /></template>);
 
