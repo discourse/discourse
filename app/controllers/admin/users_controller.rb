@@ -565,7 +565,7 @@ class Admin::UsersController < Admin::StaffController
         Rack::Utils.build_query(sso: params[:sso].to_s, sig: params[:sig].to_s),
         server_session:,
       )
-    user = sso.lookup_or_create_user
+    user = sso.lookup_or_create_user(context: :sync)
     DiscourseEvent.trigger(:sync_sso, user)
     render_serialized(user, AdminDetailedUserSerializer, root: false)
   rescue DiscourseConnect::ParseError
