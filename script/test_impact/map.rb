@@ -60,6 +60,7 @@ module TestImpact
       boot = Hash.new { |h, path| h[path] = Set.new }
       gems = Hash.new { |h, kind| h[kind] = Set.new }
       consumers = Hash.new { |hash, name| hash[name] = Set.new }
+      registry_lookups = Hash.new { |hash, name| hash[name] = Set.new }
       backend_references = Hash.new { |hash, name| hash[name] = Set.new }
       browser_references = Hash.new { |hash, name| hash[name] = Set.new }
       seconds = Hash.new(0.0)
@@ -71,6 +72,9 @@ module TestImpact
             entry = JSON.parse(line)
             if entry["plugin_consumers"]
               entry["plugin_consumers"].each { |name, list| consumers[name].merge(list) }
+              Hash(entry["registry_lookups"]).each do |name, locations|
+                registry_lookups[name].merge(locations)
+              end
               if backend_references && entry["backend_references"]
                 entry["backend_references"].each do |name, paths|
                   backend_references[name].merge(paths)
@@ -130,6 +134,7 @@ module TestImpact
         "branch" => branch,
         "image" => image,
         "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
+        "registry_lookups" => registry_lookups.transform_values { |locations| locations.to_a.sort },
         "backend_references" => backend_references&.transform_values { |paths| paths.to_a.sort },
         "browser_references" => browser_references&.transform_values { |paths| paths.to_a.sort },
         "specs" => specs,
@@ -278,6 +283,7 @@ module TestImpact
       changes,
       css_source: nil,
       scope_stylesheets: false,
+      include_registry_lookups: false,
       scope_system: false,
       scope_backend: false,
       source: ->(_path) {},
@@ -336,6 +342,7 @@ module TestImpact
             specs,
             browser:,
             scoped:,
+            include_registry_lookups:,
             scope_system: scoped && scope_system,
             scope_backend: scoped && scope_backend,
           )
@@ -557,10 +564,29 @@ module TestImpact
         end
     end
 
-    def add_plugin_consumers(plugin, ids, specs, browser:, scoped:, scope_system:, scope_backend:)
+    def add_plugin_consumers(
+      plugin,
+      ids,
+      specs,
+      browser:,
+      scoped:,
+      include_registry_lookups:,
+      scope_system:,
+      scope_backend:
+    )
       seen = Set[plugin]
       pending = [plugin]
       while (name = pending.pop)
+        if include_registry_lookups && !browser
+          # Warm lookups can skip every integration method that populated the cache.
+          @data
+            .dig("registry_lookups", name)
+            &.each do |file, line|
+              @files
+                .dig(file, "ranges")
+                &.each { |first, _, callers| ids.merge(callers) if first == line }
+            end
+        end
         @consumers
           .fetch(name, [])
           .each do |consumer|
