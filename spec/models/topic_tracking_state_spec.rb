@@ -1238,4 +1238,35 @@ RSpec.describe TopicTrackingState do
       expect(message.user_ids).to eq([user.id])
     end
   end
+
+  context "with restricted tags under only_muted" do
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.remove_muted_tags_from_latest = "only_muted"
+    end
+
+    it "ignores hidden tags when filtering muted topics from tracking state" do
+      muted_tag = Fabricate(:tag, name: "tts-muted-tag")
+      other_visible_tag = Fabricate(:tag, name: "tts-other-tag")
+      hidden_tag = Fabricate(:tag, name: "tts-hidden-tag")
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [hidden_tag],
+      )
+      TagUser.change(user.id, muted_tag.id, NotificationLevels.all[:muted])
+      TagUser.change(user.id, hidden_tag.id, NotificationLevels.all[:muted])
+
+      hidden_only_topic = Fabricate(:post, topic: Fabricate(:topic, tags: [hidden_tag])).topic
+      Fabricate(:post, topic: Fabricate(:topic, tags: [muted_tag, hidden_tag]))
+      muted_and_visible_topic =
+        Fabricate(:post, topic: Fabricate(:topic, tags: [muted_tag, other_visible_tag])).topic
+
+      report_ids = TopicTrackingState.report(user).map(&:topic_id)
+
+      expect(report_ids).to contain_exactly(hidden_only_topic.id, muted_and_visible_topic.id)
+    end
+  end
 end
