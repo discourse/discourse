@@ -10340,6 +10340,7 @@ en:
           term: "Term"
           searches: "Searches"
           click_through_rate: "CTR"
+          search_type: "Search type"
           types:
             all_search_types: "All search types"
             header: "Header"
