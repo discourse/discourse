@@ -91,9 +91,18 @@ RSpec.describe DiscourseAi::Agents::Tools::ListUpcomingChanges do
     end
 
     it "rejects non-admin users" do
-      context.user = user
+      member_tool =
+        described_class.new(
+          {},
+          bot_user: Discourse.system_user,
+          llm: nil,
+          context: private_conversation_context(user),
+        )
 
-      expect(tool.invoke[:status]).to eq("error")
+      expect(member_tool.invoke).to eq(
+        status: "error",
+        error: I18n.t("discourse_ai.ai_bot.list_upcoming_changes.errors.not_allowed"),
+      )
     end
 
     it "rejects anonymous users" do
