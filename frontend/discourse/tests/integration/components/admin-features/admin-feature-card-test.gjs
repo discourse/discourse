@@ -31,8 +31,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       .dom(".admin-feature-card__description")
       .hasText("Block or replace words.");
     assert.dom(".admin-feature-card__badge").exists({ count: 2 });
-    assert.dom(".admin-feature-card__tab:not(.--more)").exists({ count: 4 });
-    assert.dom(".admin-feature-card__tab.--more").hasText("+2");
+    assert.dom(".admin-feature-card__tab").exists({ count: 6 }, "every tab");
     assert
       .dom(".admin-feature-card__link")
       .hasAttribute("href", "/admin/features/moderation/watched-words");
