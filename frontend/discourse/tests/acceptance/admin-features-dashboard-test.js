@@ -15,13 +15,16 @@ function dashboard(needs) {
     requests = [];
   });
   needs.pretender((server, helper) => {
-    server.get("/admin/dashboard.json", (request) => {
-      requests.push(request.queryParams);
-      return helper.response({
-        sections: [],
-        configuration: { sections: [] },
+    server.get("/admin/dashboard.json", () =>
+      helper.response({
+        sections: [{ id: "reports" }],
+        configuration: { sections: [{ id: "reports", visible: true }] },
         problems: [],
-      });
+      })
+    );
+    server.get("/admin/dashboard/sections/reports.json", (request) => {
+      requests.push(request.queryParams);
+      return helper.response({ id: "reports", data: { items: [] } });
     });
     server.get("/permalink-check.json", () =>
       helper.response({

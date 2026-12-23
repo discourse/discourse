@@ -188,6 +188,22 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       Discourse.cache.clear
     end
 
+    # parity: dashboard.traffic.cards.pending
+    it "renders the chart while the traffic cards are pending" do
+      traffic = dashboard.site_traffic
+      PageObjects::CDP
+        .new
+        .with_paused_request(%r{/traffic/cards\.json}) do |request|
+          dashboard.visit_with_pending_requests
+          request.wait
+          expect(traffic).to have_chart
+          expect(traffic).to have_top_entry_urls_loading
+        end
+      expect(traffic).to have_top_countries_empty_state
+      expect(traffic).to have_top_referrers_empty_state
+      expect(traffic).to have_top_entry_urls_empty_state
+    end
+
     # parity: dashboard.traffic.ranked-top-countries-top-referrers
     it "shows ranked top countries and top referrers when events exist in the period",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do

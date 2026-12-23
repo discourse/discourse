@@ -39,6 +39,14 @@ RSpec.describe AdminNavigationPreload do
       expect(features).to include("backups")
     end
 
+    it "leaves the dashboard out of Home's first load" do
+      sign_in(admin)
+
+      get "/admin"
+
+      expect(preloaded.keys).not_to include("adminDashboard")
+    end
+
     it "preloads moderators only what they can use" do
       sign_in(moderator)
 
@@ -57,7 +65,7 @@ RSpec.describe AdminNavigationPreload do
 
       get "/admin"
 
-      expect(response.status).to eq(404)
+      expect(response.status).to eq(403)
       expect(preloaded.keys & keys).to eq([])
     end
 

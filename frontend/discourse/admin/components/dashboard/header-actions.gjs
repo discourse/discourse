@@ -6,7 +6,8 @@ import DashboardDateRange from "discourse/admin/components/dashboard/date-range"
 import DMenu from "discourse/float-kit/components/d-menu";
 import { i18n } from "discourse-i18n";
 
-// The dashboard's date range and, for admins, its section configuration.
+// The dashboard's date range and, for admins, its section configuration
+// (`@disabled` while the sections load).
 export default class DashboardHeaderActions extends Component {
   @service currentUser;
   @service siteSettings;
@@ -21,6 +22,7 @@ export default class DashboardHeaderActions extends Component {
     />
     {{#if this.currentUser.admin}}
       <DMenu
+        @disabled={{@disabled}}
         @icon="gear"
         @identifier="db-configure"
         @label={{i18n "admin.dashboard.configure.button"}}

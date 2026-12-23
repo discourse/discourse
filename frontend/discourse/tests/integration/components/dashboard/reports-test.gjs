@@ -3,9 +3,11 @@ import { getOwner } from "@ember/owner";
 import {
   find,
   render,
+  rerender,
   settled,
   triggerEvent,
   waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DashboardReports from "discourse/admin/components/dashboard/reports";
@@ -248,6 +250,46 @@ module("Integration | Component | DashboardReports", function (hooks) {
     assert
       .dom('[data-identifier="test_source:signups"] .fake-report-renderer')
       .exists("the chart renders again once the new range's data resolves");
+  });
+
+  test("an older bulk request cannot overwrite the current period", async function (assert) {
+    registerFakeReportRenderer();
+    const requests = [];
+    pretender.post(
+      "/admin/dashboard/reports/bulk",
+      () => new Promise((resolve) => requests.push(resolve))
+    );
+    const startDate = tracked(new Date(2026, 0, 1));
+    const items = [ITEMS[0]];
+    const payload = (type) =>
+      response({
+        items: [{ key: items[0].key, data: { type, empty: false } }],
+      });
+
+    const rendering = render(
+      <template>
+        <DashboardReports
+          @data={{hash items=items}}
+          @startDate={{startDate.value}}
+        />
+      </template>
+    );
+    await waitUntil(() => requests.length === 1);
+    startDate.value = new Date(2026, 0, 1);
+    await rerender();
+    assert.strictEqual(
+      requests.length,
+      1,
+      "rerendering the same period reuses the pending request"
+    );
+    startDate.value = new Date(2026, 1, 1);
+    await waitUntil(() => requests.length === 2);
+    requests[1](payload("February"));
+    await waitFor(".fake-report-renderer");
+    requests[0](payload("January"));
+    await rendering;
+    await settled();
+    assert.dom(".fake-report-renderer").hasText("February");
   });
 
   test("does not render resize handles for a non-admin viewer", async function (assert) {
