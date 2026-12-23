@@ -8,16 +8,11 @@ const FILTERED = "[FILTERED]";
  * Site setting changes from the staff action log, newest first. Each names its
  * setting as admins see it (`settingName`) and where it lives (`settingPlace`,
  * e.g. "Discussion › Posting"); the key stays `subject`.
- *
- * @param {{ limit?: number }} [options]
  */
-export async function loadSettingChanges({ limit } = {}) {
-  const data = { action_name: "change_site_setting" };
-  if (limit) {
-    data.limit = limit;
-  }
-
-  const result = await ajax("/admin/logs/staff_action_logs.json", { data });
+export async function loadSettingChanges() {
+  const result = await ajax("/admin/logs/staff_action_logs.json", {
+    data: { action_name: "change_site_setting" },
+  });
   return withSettingNames(result.staff_action_logs);
 }
 

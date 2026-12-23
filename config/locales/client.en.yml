@@ -8239,20 +8239,28 @@ en:
             other: "%{count} settings"
         home:
           title: "Home"
-          greeting_morning: "Good morning, %{name}"
-          greeting_afternoon: "Good afternoon, %{name}"
-          greeting_evening: "Good evening, %{name}"
-          search: "Search admin or run an action…"
+          problems:
+            one: "%{count} problem"
+            other: "%{count} problems"
           recent: "Recent"
           explore: "Explore"
-          recent_changes: "Recent changes"
-          recent_changes_empty: "No settings have been changed yet."
-          updates: "Updates"
-          updates_empty: "No updates to show right now."
+          discourse: "Discourse"
+          search: "Search admin or run an action…"
           view_all: "View all"
           support: "Support"
           support_hosted: "Get help from the Discourse team"
           support_community: "Ask the Discourse community on Meta"
+          whats_new:
+            title: "What's new"
+            description: "New features and changes in recent Discourse releases."
+          upcoming_changes:
+            title: "Upcoming changes"
+            description: "Changes coming to your site, and when."
+        explore_page:
+          title: "Explore"
+          description: "Features you haven't tried yet and suggestions for your site."
+          empty: "Nothing to suggest right now."
+          all_features: "Browse all features"
         load_error:
           title: "This page couldn't load"
           retry: "Try again"

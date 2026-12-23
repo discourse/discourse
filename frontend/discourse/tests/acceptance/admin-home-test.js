@@ -5,8 +5,7 @@ import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
-const HOME_REQUESTS =
-  /^\/admin\/(features\/|version_check|whats-new|logs\/staff_action_logs|config\/site_settings)/;
+const HOME_REQUESTS = /^\/admin\/(features\/|version_check)/;
 
 const ROOT = ".sidebar-section[data-section-name='admin-root']";
 
@@ -92,13 +91,9 @@ acceptance("Admin - Home, new navigation on", function (needs) {
       .exists({ count: 1 }, "leaves out Home itself")
       .hasAttribute("href", "/admin/badges");
     assert
-      .dom("[data-group='recent'] .admin-home__view-all")
+      .dom("[data-group='recent'] h2 a")
       .hasAttribute("href", "/admin/history");
-    assert
-      .dom(".admin-home__recent-changes .admin-home__view-all")
-      .hasAttribute("href", "/admin/recent-changes");
-    assert.dom(".admin-home__updates").exists();
-    assert.dom(".admin-home__support").exists();
+    assert.dom("[data-group='discourse'] .admin-feature-tile").exists();
     assert
       .dom(`${ROOT} [data-link-name='admin_home']`)
       .hasText(i18n("admin.new_navigation.home.title"));
@@ -128,14 +123,6 @@ acceptance("Admin - Home, new navigation on, moderator", function (needs) {
     await visit("/admin");
 
     assert.dom(".admin-home").exists("shows Home");
-    assert.dom(".admin-home__updates").exists();
-    assert
-      .dom(".admin-home__recent-changes")
-      .doesNotExist("no setting changes");
-    assert.false(
-      requestedPaths().includes("/admin/logs/staff_action_logs.json"),
-      "doesn't ask for them"
-    );
 
     await click(`${ROOT} [data-link-name='admin_dashboard']`);
 

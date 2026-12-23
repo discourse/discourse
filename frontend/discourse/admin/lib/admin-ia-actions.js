@@ -1,5 +1,5 @@
 import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
-import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { tabUrl } from "discourse/admin/lib/admin-ia-destination";
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import {
@@ -116,21 +116,11 @@ function featurePage(
   };
 }
 
-function pageUrl(tab, router) {
-  try {
-    if (tab.href) {
-      return getURL(tab.href);
-    }
-    return tab.route
-      ? router.urlFor(tab.route, ...(tab.routeModels ?? []))
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 function otherPages(user) {
-  const pages = [["history", "/admin/history", "clock-rotate-left"]];
+  const pages = [
+    ["history", "/admin/history", "clock-rotate-left"],
+    ["explore_page", "/admin/explore", "lightbulb"],
+  ];
   if (user?.admin) {
     pages.push(
       ["recent_changes", "/admin/recent-changes", "list-check"],
@@ -177,9 +167,7 @@ export function featureSearchIndex(user, router) {
               label: `${label} › ${tab.name}`,
               description: tab.description ?? item.description,
               icon: item.icon,
-              url: opensElsewhere(item, tab)
-                ? pageUrl(tab, router)
-                : getURL(featurePath(item.id, tab.id)),
+              url: tabUrl(item, tab, router),
               keywords: [section.name, item.name, tab.name],
             })
           );

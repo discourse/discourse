@@ -1,7 +1,9 @@
 // Where a feature tab takes you. Tabs with settings or a component of their
 // own (an Overview) render in place; the rest open the admin page that has
 // that functionality today.
+import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import getURL from "discourse/lib/get-url";
 
 // `settingsPage`: the tab's page is where its settings are edited (a plugin's
 // own editor), so the tab opens it instead of listing them.
@@ -18,6 +20,28 @@ export function showsInPlace(item, tab) {
 
 export function opensElsewhere(item, tab) {
   return !showsInPlace(item, tab) && Boolean(tab.route || tab.href);
+}
+
+/**
+ * The URL a tab opens: its page elsewhere, or its place in the feature. Null
+ * when its page's route is missing (a plugin that's off).
+ *
+ * @param {object} item - The feature, from the registry.
+ * @param {object} tab - One of its tabs.
+ * @param {object} router - The router service.
+ * @returns {string|null}
+ */
+export function tabUrl(item, tab, router) {
+  if (!opensElsewhere(item, tab)) {
+    return getURL(featurePath(item.id, tab.id));
+  }
+  try {
+    return tab.href
+      ? getURL(tab.href)
+      : router.urlFor(tab.route, ...(tab.routeModels ?? []));
+  } catch {
+    return null;
+  }
 }
 
 /**

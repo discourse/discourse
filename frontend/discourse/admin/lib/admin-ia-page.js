@@ -51,6 +51,14 @@ function isOwnPage(found, routeInfo) {
   );
 }
 
+// "{Feature} › {tab}", or just the feature when that says it all: its only
+// tab, or one with the same name (Badges).
+function tabTitle(item, tab) {
+  return tab && item.tabs.length > 1 && tab.name !== item.name
+    ? `${item.name} › ${tab.name}`
+    : item.name;
+}
+
 /**
  * A title and icon for an admin page, for its history: "{Feature} › {tab}"
  * for a tab, "{Feature} › {name}" for a page under it (a badge, a user).
@@ -76,9 +84,7 @@ export function pageForRoute(routeInfo) {
     if (!item) {
       return { title: section.name, icon: section.icon };
     }
-    const title =
-      tab && item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
-    return { title, icon: item.icon };
+    return { title: tabTitle(item, tab), icon: item.icon };
   }
 
   const found = featureTabForRoute(routeInfo);
@@ -91,8 +97,6 @@ export function pageForRoute(routeInfo) {
         icon: item.icon,
       };
     }
-    const title =
-      item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
-    return { title, icon: item.icon };
+    return { title: tabTitle(item, tab), icon: item.icon };
   }
 }

@@ -3,7 +3,12 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 
 // A compact link to an admin page.
 const AdminFeatureTile = <template>
-  <a class="admin-feature-tile" href={{getURL @page.url}}>
+  <a
+    class="admin-feature-tile"
+    href={{getURL @page.url}}
+    rel={{if @page.external "noopener noreferrer"}}
+    target={{if @page.external "_blank"}}
+  >
     <span class="admin-feature-tile__header">
       <span class="admin-feature-card__icon">{{dIcon @page.icon}}</span>
       <span class="admin-feature-tile__title">{{@page.title}}</span>

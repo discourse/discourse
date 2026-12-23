@@ -28,6 +28,11 @@ module("Unit | Lib | admin IA page", function (hooks) {
       { title: "Appearance", icon: "paintbrush" }
     );
     assert.strictEqual(
+      pageForRoute(route("adminBadges"))?.title,
+      "Badges",
+      "a tab named like its feature isn't repeated"
+    );
+    assert.strictEqual(
       pageForRoute(route("adminEmojis.settings"))?.title,
       "Emoji & reactions › Emoji",
       "today's pages, by the tab that covers them"
