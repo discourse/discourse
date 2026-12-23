@@ -15,6 +15,17 @@ const OUTPUT = ".live-voice-settings__output-select";
 const NOISE_SUPPRESSION = ".live-voice-settings__noise-suppression-select";
 const QUALITY = ".live-voice-settings__quality-select";
 
+/** Runs `callback` as on Safari before 17.4, which has no `Promise.withResolvers`. */
+async function withoutPromiseWithResolvers(callback) {
+  const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  delete Promise.withResolvers;
+  try {
+    await callback();
+  } finally {
+    Object.defineProperty(Promise, "withResolvers", descriptor);
+  }
+}
+
 class LiveWebrtcStub extends Service {
   @tracked inputDeviceId = "system_default";
 
@@ -81,6 +92,16 @@ module("Integration | Component | LiveVoiceSettingsModal", function (hooks) {
     sinon
       .stub(navigator.mediaDevices, "getUserMedia")
       .resolves(new MediaStream());
+  });
+
+  test("renders on browsers without Promise.withResolvers", async function (assert) {
+    this.listing.resolve();
+
+    await withoutPromiseWithResolvers(() =>
+      render(<template><LiveVoiceSettingsModal @inline={{true}} /></template>)
+    );
+
+    assert.dom(INPUT).exists();
   });
 
   test("lists the devices even when the microphone can't be opened", async function (assert) {

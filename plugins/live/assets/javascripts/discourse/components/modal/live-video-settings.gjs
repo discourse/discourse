@@ -13,6 +13,7 @@ import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import liveLog from "discourse/plugins/live/discourse/lib/live/logger";
 import BackgroundBlurManager from "../../lib/live/background-blur.js";
+import deferred from "../../lib/live/deferred.js";
 import {
   cameraConstraints,
   enumerateVideoDevices,
@@ -37,7 +38,7 @@ export default class LiveVideoSettingsModal extends Component {
   #previewEpoch = 0;
 
   /** Settles at the first device listing, so a select asked before it waits instead of reading an empty list. */
-  #firstListing = Promise.withResolvers();
+  #firstListing = deferred();
 
   #onDeviceChange = () => this.refreshDevices();
   @tracked _devicesListed = false;
