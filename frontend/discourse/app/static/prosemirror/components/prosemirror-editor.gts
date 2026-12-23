@@ -326,9 +326,13 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
   }
 
   @action
-  handleAsyncPlugin(plugin: Plugin): void {
+  handleAsyncPlugins(plugins: Plugin[]): void {
+    if (this.view.isDestroyed || plugins.length === 0) {
+      return;
+    }
+
     const state = this.view.state.reconfigure({
-      plugins: [...this.view.state.plugins, plugin],
+      plugins: [...this.view.state.plugins, ...plugins],
     });
 
     this.view.updateState(state);
@@ -354,7 +358,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       dropCursor({ color: "var(--tertiary-high)", width: 4 }),
       gapCursor(),
       history(),
-      ...extractPlugins(this.extensions, params, this.handleAsyncPlugin),
+      ...extractPlugins(this.extensions, params, this.handleAsyncPlugins),
     ];
 
     this.parser = new Parser(this.extensions, params, this.args.includeDefault);

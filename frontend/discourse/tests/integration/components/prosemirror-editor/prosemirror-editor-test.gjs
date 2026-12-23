@@ -1,4 +1,5 @@
 import {
+  clearRender,
   findAll,
   render,
   settled,
@@ -469,6 +470,78 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     assert.true(state.plugin1, "plugin1's view fn was called");
     assert.true(state.plugin2, "plugin2's view fn was called");
     assert.true(state.plugin3, "plugin3's view fn was called");
+  });
+
+  test("installs each plugin returned by an async factory", async function (assert) {
+    const pending = Promise.withResolvers();
+    const extensions = [{ plugins: () => pending.promise }];
+
+    await render(
+      <template>
+        <ProsemirrorEditor @extensions={{extensions}} @value="draft" />
+      </template>
+    );
+
+    pending.resolve([
+      { props: { attributes: { "data-first": "yes" } } },
+      { props: { attributes: { "data-second": "yes" } } },
+    ]);
+    await settled();
+
+    assert
+      .dom(".ProseMirror")
+      .hasAttribute("data-first", "yes", "the first plugin runs")
+      .hasAttribute("data-second", "yes", "the second plugin runs")
+      .hasText("draft", "the document is preserved");
+  });
+
+  test("ignores a plugin that loads after teardown", async function (assert) {
+    const pending = Promise.withResolvers();
+    const extensions = [{ plugins: () => pending.promise }];
+
+    await render(
+      <template><ProsemirrorEditor @extensions={{extensions}} /></template>
+    );
+    await clearRender();
+
+    pending.resolve({
+      state: {
+        init() {
+          assert.step("initialized");
+        },
+        apply() {},
+      },
+    });
+    await settled();
+
+    assert.verifySteps([], "the destroyed editor never initializes the plugin");
+  });
+
+  test("reports a rejected plugin without interrupting other plugins", async function (assert) {
+    const error = new Error("Failed to load plugin");
+    const extensions = [
+      {
+        plugins: [
+          () => Promise.reject(error),
+          async () => [],
+          async () => ({ props: { attributes: { "data-ready": "yes" } } }),
+        ],
+      },
+    ];
+    const errors = [];
+    const collect = (event) => errors.push(event.detail.error);
+    document.addEventListener("discourse-error", collect);
+    try {
+      await render(
+        <template><ProsemirrorEditor @extensions={{extensions}} /></template>
+      );
+      assert.deepEqual(errors, [error], "reports only the failed factory");
+      assert
+        .dom(".ProseMirror")
+        .hasAttribute("data-ready", "yes", "the remaining plugin runs");
+    } finally {
+      document.removeEventListener("discourse-error", collect);
+    }
   });
 
   test("applySurround keeps a markdown fallback inline", async function (assert) {
