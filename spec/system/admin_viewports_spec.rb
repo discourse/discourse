@@ -14,7 +14,7 @@ RSpec.describe "Admin viewports with everything on" do
   # and All settings (AdminRedirects).
   let(:pages) do
     pages = {
-      "/admin/dashboard" => ".db-section.--traffic",
+      "/admin/dashboard" => "[data-section-id='traffic']",
       "/admin/users/list/active" => ".admin-feature-users .users-list",
       "/admin/site_settings/category/all_results" => ".admin-all-settings__group",
       "/admin/config/customize/themes" => ".themes-cards-container",
@@ -27,13 +27,17 @@ RSpec.describe "Admin viewports with everything on" do
 
   before { sign_in(admin) }
 
-  # The dashboard's placeholders and its chart are too wide for an instant while it loads.
+  # The dashboard's placeholders and its chart are too wide for an instant while it loads,
+  # and each section only loads once it is scrolled into view.
   def overflows_horizontally?
     wait_for_browser_condition(<<~JS)
-      !document.querySelector(".db-skeleton") &&
-        [...document.querySelectorAll(".chart-canvas")].every(
+      (() => {
+        const placeholder = document.querySelector(".db-skeleton");
+        placeholder?.scrollIntoView();
+        return !placeholder && [...document.querySelectorAll(".chart-canvas")].every(
           (canvas) => canvas.clientWidth <= canvas.parentElement.clientWidth
-        )
+        );
+      })()
     JS
     page.evaluate_script(
       "document.documentElement.scrollWidth > document.documentElement.clientWidth",
@@ -49,9 +53,8 @@ RSpec.describe "Admin viewports with everything on" do
     end
   end
 
-  # The dashboard's Traffic link arrows stick out 9px at every size.
-  def expected(overflowing:)
-    pages.keys.index_with { |path| { rendered: true, overflows: overflowing.include?(path) } }
+  def expected
+    pages.keys.index_with { { rendered: true, overflows: false } }
   end
 
   # parity: everything-on.viewport.dashboard.desktop
@@ -60,7 +63,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.desktop
   # parity: everything-on.viewport.plugin-page.desktop
   it "renders representative pages at desktop size (1280x832)" do
-    expect(results_at(1280, 832)).to eq(expected(overflowing: %w[/admin/dashboard]))
+    expect(results_at(1280, 832)).to eq(expected)
   end
 
   # parity: everything-on.viewport.dashboard.phone
@@ -69,7 +72,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.phone
   # parity: everything-on.viewport.plugin-page.phone
   it "renders representative pages at phone size (390x844)" do
-    expect(results_at(390, 844)).to eq(expected(overflowing: %w[/admin/dashboard]))
+    expect(results_at(390, 844)).to eq(expected)
   end
 
   # parity: everything-on.viewport.dashboard.tablet
@@ -78,7 +81,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.tablet
   # parity: everything-on.viewport.plugin-page.tablet
   it "renders representative pages at tablet size (744x1133)" do
-    expect(results_at(744, 1133)).to eq(expected(overflowing: %w[/admin/dashboard]))
+    expect(results_at(744, 1133)).to eq(expected)
   end
 
   context "as a moderator" do
@@ -86,7 +89,7 @@ RSpec.describe "Admin viewports with everything on" do
 
     let(:pages) do
       {
-        "/admin/dashboard" => ".db-section.--traffic",
+        "/admin/dashboard" => "[data-section-id='traffic']",
         "/admin/users/list/active" => ".admin-users-list .users-list",
         "/admin/reports" => ".admin-reports-list",
       }
@@ -94,11 +97,10 @@ RSpec.describe "Admin viewports with everything on" do
 
     before { sign_in(moderator) }
 
-    # Unlike the admin dashboard, the moderator one does not overflow.
     # parity: everything-on.viewport.moderator
     it "renders the staff pages at all three sizes without overflow" do
       [[1280, 832], [390, 844], [744, 1133]].each do |width, height|
-        expect(results_at(width, height)).to eq(expected(overflowing: []))
+        expect(results_at(width, height)).to eq(expected)
       end
     end
   end
