@@ -11,7 +11,6 @@ import DFilterInput from "discourse/ui-kit/d-filter-input";
 import { i18n } from "discourse-i18n";
 
 const PAGE_LIMIT = 24;
-const HOME_LIMIT = 6;
 
 // The admin pages this staff member used most over the last 30 days, with
 // each page's visit count and last visit.
@@ -36,14 +35,6 @@ export function historyPages(visits, filter = "", now = Date.now()) {
       }),
     }),
   }));
-}
-
-// The pages in Home's Recent: the first six, without Home itself.
-export function recentOnHome(visits) {
-  return historyPages(visits.filter(({ url }) => url !== "/admin")).slice(
-    0,
-    HOME_LIMIT
-  );
 }
 
 export default class AdminHistory extends Component {

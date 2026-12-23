@@ -382,8 +382,32 @@ export function favoritesSection(favorites) {
 }
 
 /**
- * Puts the new navigation's sections into the admin sidebar's `navMap`: the
- * pinned root, then Favorites, Features and Other.
+ * The new navigation's sections of the admin sidebar: the pinned root, then
+ * Favorites, Features and Other.
+ *
+ * @param {Object} root - Today's root section.
+ * @param {Object} options
+ * @param {Object} options.adminFeaturesFavorites - The favorites service.
+ * @param {Object} options.currentUser
+ * @param {Object} options.router
+ * @returns {Array<Object>}
+ */
+export function newNavigationSections(
+  root,
+  { adminFeaturesFavorites, currentUser, router }
+) {
+  const moderator = !currentUser.admin;
+  return [
+    pinnedRootSection(root, { moderator, router }),
+    favoritesSection(adminFeaturesFavorites),
+    featuresSection({ router, moderator }),
+    otherSection({ extraLinks: pluginRootLinks(root), moderator }),
+  ].filter(Boolean);
+}
+
+/**
+ * Puts the new navigation's sections into the admin sidebar's `navMap`, where
+ * its root section is.
  *
  * @param {Array} navMap - The sidebar's sections, changed in place.
  * @param {Object} options
@@ -398,18 +422,14 @@ export function addNewNavigationSections(
   // Plugin features; the section recomputes when they land.
   loadAdminFeatureData().catch(() => {});
   adminFeaturesFavorites.load();
-  const moderator = !currentUser.admin;
-  const afterRoot = navMap.findIndex((section) => section.name === "root");
-  const extraLinks = pluginRootLinks(navMap[afterRoot]);
-  navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], {
-    moderator,
-    router,
-  });
+  const index = navMap.findIndex((section) => section.name === "root");
   navMap.splice(
-    afterRoot + 1,
-    0,
-    favoritesSection(adminFeaturesFavorites),
-    featuresSection({ router, moderator }),
-    ...[otherSection({ extraLinks, moderator })].filter(Boolean)
+    index,
+    1,
+    ...newNavigationSections(navMap[index], {
+      adminFeaturesFavorites,
+      currentUser,
+      router,
+    })
   );
 }

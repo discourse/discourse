@@ -1,24 +1,27 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import { recentOnHome } from "discourse/admin/components/admin-history";
-import AdminHomeProblems from "discourse/admin/components/admin-home-problems";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
+import { recentOnHome } from "discourse/admin/lib/admin-ia-recent";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { versionStatus } from "discourse/admin/lib/version-status";
+import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import VersionCheck from "discourse/admin/models/version-check";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DShortcut from "discourse/ui-kit/d-shortcut";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
 const EXPLORE_LIMIT = 3;
+
+const WHATS_NEW_TAB = "what-s-new";
 
 const homeKey = (name) => `admin.new_navigation.home.${name}`;
 
@@ -48,17 +51,22 @@ function updatesCard(user, tabId, key, icon) {
 // lately, then three features to explore this week with what's new, upcoming
 // changes and support after them.
 export default class AdminHome extends Component {
+  @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
+  @service adminNavManager;
   @service adminSidebarStateManager;
   @service currentUser;
   @service router;
 
-  @tracked exploreLoaded = false;
+  @tracked pagesLoaded = false;
+
+  @tracked problemCount = 0;
 
   @tracked versionCheck = null;
 
   recentUrl = getURL("/admin/history");
   featuresUrl = getURL("/admin/features");
+  problemsUrl = getURL(featurePath("problem-checks", "problems"));
 
   constructor() {
     super(...arguments);
@@ -66,32 +74,36 @@ export default class AdminHome extends Component {
     this.#loadVersion();
   }
 
+  @cached
   get recent() {
-    return recentOnHome(this.adminFeaturesHistory.visits);
+    return recentOnHome({
+      adminFeaturesFavorites: this.adminFeaturesFavorites,
+      currentUser: this.currentUser,
+      linked: this.standingPages
+        .filter((page) => !page.external)
+        .map((page) => page.url),
+      root: this.adminNavManager.filteredNavMap.find(
+        (section) => section.name === "root"
+      ),
+      router: this.router,
+      visits: this.adminFeaturesHistory.visits,
+    });
   }
 
   get explore() {
     return explorePages({
       user: this.currentUser,
-      visits: this.adminFeaturesHistory.visits,
+      known: [...this.recent, ...this.adminFeaturesFavorites.pages],
       router: this.router,
     }).slice(0, EXPLORE_LIMIT);
   }
 
-  // Always last in Explore.
-  get standingCards() {
-    const whatsNew = updatesCard(
-      this.currentUser,
-      "what-s-new",
-      "whats_new",
-      "gift"
-    );
-    if (whatsNew && this.updateStatus) {
-      whatsNew.meta = this.updateStatus.message;
-    }
+  // Always last in Explore, so never in Recent.
+  @cached
+  get standingPages() {
     const hostedSupport = visibleFeature(this.currentUser, "support");
     return [
-      whatsNew,
+      updatesCard(this.currentUser, WHATS_NEW_TAB, "whats_new", "gift"),
       updatesCard(
         this.currentUser,
         "upcoming-changes",
@@ -111,6 +123,16 @@ export default class AdminHome extends Component {
     ].filter(Boolean);
   }
 
+  // Apart from the pages, so Recent stays put when the version loads.
+  get standingCards() {
+    const status = this.updateStatus;
+    const meta = status?.failed ? null : status?.message;
+    const whatsNewUrl = featurePath("updates", WHATS_NEW_TAB);
+    return this.standingPages.map((page) =>
+      meta && page.url === whatsNewUrl ? { ...page, meta } : page
+    );
+  }
+
   get updateStatus() {
     return this.versionCheck && versionStatus(this.versionCheck);
   }
@@ -123,12 +145,20 @@ export default class AdminHome extends Component {
   // Each section waits for what's above it, so no card moves as you reach for
   // it.
   async #loadCards() {
-    try {
-      await this.adminFeaturesHistory.load();
-    } catch {
-      // No Recent then; Recent activity says why it can't load.
-    }
-    this.exploreLoaded = true;
+    // Without its history there's no Recent; Recent activity says why it can't
+    // load. Favorites say so themselves.
+    await Promise.allSettled([
+      this.adminFeaturesHistory.load(),
+      this.adminFeaturesFavorites.load(),
+      this.#loadProblemCount(),
+    ]);
+    this.pagesLoaded = true;
+  }
+
+  // The stored problems, without running the checks. Problem checks says why
+  // they can't load.
+  async #loadProblemCount() {
+    this.problemCount = (await AdminDashboard.fetch()).problems?.length ?? 0;
   }
 
   // Updates owns the version; Home's What's new card says if it's current.
@@ -160,28 +190,27 @@ export default class AdminHome extends Component {
         </DButton>
       </DShortcut>
 
-      <AdminHomeProblems />
+      {{#if (and this.pagesLoaded this.problemCount)}}
+        <a class="admin-home__problems" href={{this.problemsUrl}}>
+          {{dIcon "triangle-exclamation"}}
+          {{i18n "admin.new_navigation.home.problems" count=this.problemCount}}
+        </a>
+      {{/if}}
 
-      {{#if this.adminFeaturesHistory.loaded}}
+      {{#if (and this.pagesLoaded this.recent.length)}}
         <section class="admin-home__group" data-group="recent">
           <h2 class="admin-home__group-title"><a href={{this.recentUrl}}>{{i18n
                 "admin.new_navigation.home.recent"
               }}</a></h2>
-          {{#if this.recent.length}}
-            <div class="admin-feature-grid">
-              {{#each this.recent as |page|}}
-                <AdminFeatureTile @page={{page}} />
-              {{/each}}
-            </div>
-          {{else}}
-            <p class="admin-home__empty">{{i18n
-                "admin.new_navigation.history.empty"
-              }}</p>
-          {{/if}}
+          <div class="admin-feature-grid">
+            {{#each this.recent as |page|}}
+              <AdminFeatureTile @page={{page}} />
+            {{/each}}
+          </div>
         </section>
       {{/if}}
 
-      {{#if this.exploreLoaded}}
+      {{#if this.pagesLoaded}}
         <section class="admin-home__group" data-group="explore">
           <h2 class="admin-home__group-title"><a
               href={{this.featuresUrl}}

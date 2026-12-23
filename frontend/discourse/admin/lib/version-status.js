@@ -3,7 +3,8 @@ import { i18n } from "discourse-i18n";
 const PREFIX = "admin.dashboard.sections.system";
 
 // Whether the installed version is up to date, from a VersionCheck: the
-// icon, CSS modifier and message the dashboard and Home show.
+// icon, CSS modifier and message the dashboard shows. Home shows the message
+// too, unless the check `failed`.
 export function versionStatus(check) {
   if (
     check.noCheckPerformed ||
@@ -13,6 +14,7 @@ export function versionStatus(check) {
       icon: "triangle-exclamation",
       className: "--critical",
       message: i18n(`${PREFIX}.update_check_failed`),
+      failed: true,
     };
   }
 

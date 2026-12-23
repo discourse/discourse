@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
@@ -41,6 +41,18 @@ module("Integration | Component | AdminHome", function (hooks) {
   test("shows search, problems, Recent and Explore in order", async function (assert) {
     pretender.get("/admin/dashboard.json", () =>
       response({ problems: [problem(1)] })
+    );
+    pretender.get("/admin/features/history.json", () =>
+      response({
+        visits: [
+          {
+            url: featurePath("branding", "logo"),
+            title: "Logo",
+            icon: "image",
+            at: new Date().toISOString(),
+          },
+        ],
+      })
     );
 
     await render(<template><AdminHome /></template>);
@@ -101,12 +113,83 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasAttribute("href", "/admin/history");
   });
 
-  test("Recent says what it's for before there are pages", async function (assert) {
+  test("Recent has no pages of cards and none the sidebar or Explore always links to", async function (assert) {
+    const at = new Date().toISOString();
+    pretender.get("/admin/features/favorites.json", () =>
+      response({
+        pages: [
+          { url: featurePath("branding", "logo"), title: "Logo" },
+          { url: featurePath("badges", "badges"), title: "Badges" },
+          { url: "/admin/all-settings?filter=title", title: "Title" },
+        ],
+      })
+    );
+    pretender.get("/admin/features/history.json", () =>
+      response({
+        visits: [
+          "/admin",
+          "/admin/dashboard",
+          "/admin/features",
+          "/admin/features/appearance",
+          featurePath("branding"),
+          `${featurePath("branding", "logo")}?x=1`,
+          featurePath("branding", "fonts"),
+          "/admin/badges",
+          "/admin/all-settings?filter=title",
+          "/admin/all-settings?filter=logo",
+          featurePath("updates", "what-s-new"),
+          "/admin/whats-new",
+          "/admin/config/upcoming-changes?filter=chat",
+        ].map((url) => ({ url, title: url, icon: "gear", at })),
+      })
+    );
+
     await render(<template><AdminHome /></template>);
 
-    assert
-      .dom("[data-group='recent'] .admin-home__empty")
-      .hasText(i18n("admin.new_navigation.history.empty"));
+    assert.deepEqual(hrefs("recent"), [
+      featurePath("branding", "fonts"),
+      "/admin/all-settings?filter=logo",
+    ]);
+    assert.false(
+      hrefs("explore").some((href) => /\/(branding|badges)$/.test(href)),
+      "Explore has no favorites' features either"
+    );
+  });
+
+  test("What's new says if the version is current, not that checking failed", async function (assert) {
+    const metaFor = async (version) => {
+      pretender.get("/admin/version_check.json", () => response(version));
+      await render(<template><AdminHome /></template>);
+      return document
+        .querySelector("[href$='/what-s-new'] .admin-feature-tile__meta")
+        ?.textContent.trim();
+    };
+    const version = {
+      updated_at: new Date().toISOString(),
+      installed_version: "3.6.0",
+      latest_version: "3.6.0",
+      missing_versions_count: 0,
+    };
+
+    assert.strictEqual(
+      await metaFor(version),
+      i18n("admin.dashboard.up_to_date")
+    );
+    assert.strictEqual(
+      await metaFor({ ...version, stale_data: true }),
+      undefined
+    );
+    assert.strictEqual(
+      await metaFor({ ...version, updated_at: null }),
+      undefined
+    );
+  });
+
+  test("leaves Recent out before there are pages", async function (assert) {
+    await render(<template><AdminHome /></template>);
+
+    assert.dom("[data-group='recent']").doesNotExist();
+    assert.dom("[data-group='explore']").exists();
   });
 
   test("leaves Recent out when it can't load", async function (assert) {
@@ -154,6 +237,36 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.verifySteps([]);
   });
 
+  test("the cards wait for the problems above them", async function (assert) {
+    let sendProblems;
+    pretender.get(
+      "/admin/dashboard.json",
+      () =>
+        new Promise((resolve) => {
+          sendProblems = () => resolve(response({ problems: [problem(1)] }));
+        })
+    );
+
+    render(<template><AdminHome /></template>);
+    await waitUntil(() => sendProblems);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.dom(".admin-feature-tile").doesNotExist();
+
+    sendProblems();
+    await settled();
+    assert.dom(".admin-home__problems").exists();
+    assert.dom("[data-group='explore']").exists();
+  });
+
+  test("shows its cards when the problems can't load", async function (assert) {
+    pretender.get("/admin/dashboard.json", () => response(500, {}));
+
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".admin-home__problems").doesNotExist();
+    assert.dom("[data-group='explore']").exists();
+  });
+
   test("says nothing about problems when there are none", async function (assert) {
     await render(<template><AdminHome /></template>);
 
@@ -195,6 +308,7 @@ module("Integration | Component | AdminHome", function (hooks) {
       response({
         visits: [
           featurePath("users", "all-users"),
+          `${featurePath("users", "all-users")}/1/sam`,
           featurePath("badges", "badges"),
         ].map((url) => ({
           url,
@@ -209,8 +323,8 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     assert.deepEqual(
       hrefs("recent"),
-      [featurePath("users", "all-users")],
-      "not a page only admins can open"
+      [`${featurePath("users", "all-users")}/1/sam`],
+      "not a page only admins can open, nor one their sidebar links to"
     );
     assert.verifySteps([], "no version check for moderators");
   });

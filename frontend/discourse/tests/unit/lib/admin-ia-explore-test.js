@@ -14,7 +14,7 @@ module("Unit | Lib | admin IA explore", function (hooks) {
   const ids = (context, { now = SUNDAY, urls = [], user } = {}) =>
     explorePages({
       user: user ?? { admin: true, staff: true },
-      visits: urls.map((url) => ({ url, title: url, at: Date.now() })),
+      known: urls.map((url) => ({ url })),
       router: getOwner(context).lookup("service:router"),
       now,
     }).map(({ id }) => id);
@@ -48,7 +48,7 @@ module("Unit | Lib | admin IA explore", function (hooks) {
     assert.true(seen.size > ids(this).length * 0.95);
   });
 
-  test("leaves out only what's in Home's Recent", function (assert) {
+  test("leaves out only the features of known pages", function (assert) {
     const week = ids(this);
 
     assert.deepEqual(
