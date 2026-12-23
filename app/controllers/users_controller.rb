@@ -1190,9 +1190,7 @@ class UsersController < ApplicationController
       revoke_approval = SiteSetting.must_approve_users? && @user.approved? && @user.email_confirmed?
       # Automatic approval only holds while the unconfirmed address would still be
       # auto-approved; staff approvals stand.
-      auto_approved =
-        SiteSetting.must_approve_users? && @user.approved? &&
-          (@user.approved_by_id.blank? || @user.approved_by_id == Discourse::SYSTEM_USER_ID)
+      auto_approved = SiteSetting.must_approve_users? && @user.auto_approved?
 
       primary_email = @user.primary_email
       primary_email.email = params[:email]
