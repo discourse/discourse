@@ -17,6 +17,7 @@ ordered = false
 enable_system_tests = nil
 retry_and_log_flaky_tests = ENV["DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS"].to_s == "1"
 exclude_patterns = []
+shard = nil
 
 parser =
   OptionParser.new do |opts|
@@ -70,6 +71,15 @@ parser =
       "--exclude-pattern=pattern",
       "Exclude files that matches against the pattern using unix-style pattern matching (comma-separated for multiple patterns)",
     ) { |pattern| exclude_patterns.concat(pattern.split(",").map(&:strip)) }
+
+    opts.on("--shard=INDEX/TOTAL", "Run a deterministic shard of spec files (1-based index)") do |s|
+      match = s.match(%r{\A(\d+)/(\d+)\z})
+      index, total = match ? [match[1].to_i, match[2].to_i] : [0, 0]
+      if total < 1 || index < 1 || index > total
+        abort "Invalid --shard value '#{s}'. Expected INDEX/TOTAL with 1 <= INDEX <= TOTAL."
+      end
+      shard = [index, total]
+    end
   end
 
 begin
@@ -102,6 +112,11 @@ end
 
 if exclude_patterns.any?
   files.reject! { |file| exclude_patterns.any? { |pattern| File.fnmatch(pattern, file) } }
+end
+
+if shard
+  shard_index, shard_total = shard
+  files = files.sort.select.with_index { |_, i| (i % shard_total) == (shard_index - 1) }
 end
 
 requires.each { |f| require(f) }
