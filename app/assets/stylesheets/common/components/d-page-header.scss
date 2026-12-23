@@ -75,6 +75,15 @@ $mobile-breakpoint: 700px;
         margin: 0;
       }
     }
+
+    // Below the title they start where it does, on one row or more.
+    .d-page-header__actions.--icons-only:not(:only-child) {
+      justify-content: flex-start;
+
+      .d-page-subheader__actions {
+        margin-left: 0;
+      }
+    }
   }
 
   .d-nav-submenu {
