@@ -1,5 +1,6 @@
 import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   loggedInUser,
@@ -170,6 +171,19 @@ acceptance("Admin - Logs - Screened", function (needs) {
 
     assert.dom(".screened-ip-addresses .admin-list-item").doesNotExist();
     assert.deepEqual(ipRequests, ["DELETE"]);
+  });
+
+  // parity: logs.screened-ips.delete.refused
+  test("an address that can't be deleted stays", async function (assert) {
+    pretender.delete("/admin/logs/screened_ip_addresses/2.json", () =>
+      response(500, {})
+    );
+    await visit("/admin/logs/screened_ip_addresses");
+    await click(".screened-ip-addresses .admin-list-item .btn-danger");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").exists();
+    assert.dom(".screened-ip-addresses .admin-list-item").exists({ count: 1 });
   });
 
   // parity: logs.screened.descriptions

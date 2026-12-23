@@ -1,4 +1,5 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { click, fillIn, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminCategoryManagementList from "discourse/admin/components/admin-category-management-list";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -131,6 +132,36 @@ module(
 
       assert.false(Boolean(this.requests.at(-1).filter));
       assert.false(Boolean(this.requests.at(-1).visibility));
+    });
+
+    // parity: category-management.type.switch
+    test("switching to another type starts without filters", async function (assert) {
+      const type = tracked(IDEAS);
+      await render(
+        <template>
+          <AdminCategoryManagementList @categoryType={{type.value}} />
+        </template>
+      );
+      await fillIn(".d-filter-controls__input", "feature");
+      type.value = { ...IDEAS, id: "support", name: "Support" };
+      await settled();
+
+      assert.strictEqual(this.requests.at(-1).type, "support");
+      assert.false(Boolean(this.requests.at(-1).filter));
+    });
+
+    // parity: category-management.long-description
+    test("cuts a long description short", async function (assert) {
+      this.categories = [{ ...CATEGORY, description_text: "a".repeat(501) }];
+      await render(
+        <template>
+          <AdminCategoryManagementList @categoryType={{IDEAS}} />
+        </template>
+      );
+
+      assert
+        .dom("tr[data-category-id] .d-table__overview-about")
+        .hasText(`${"a".repeat(497)}...`);
     });
 
     // parity: category-management.load-more
