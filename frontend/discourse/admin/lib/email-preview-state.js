@@ -130,6 +130,11 @@ export function withEmailPreview(Base) {
       return this.#sentKey.value === this.#sendKey();
     }
 
+    /** The theme for the new select, which holds the default theme as `null` rather than "". */
+    get themeValue() {
+      return this.themeId || null;
+    }
+
     get isDigest() {
       return this.emailType === "digest";
     }

@@ -1,11 +1,15 @@
 import DatePickerPast from "discourse/components/date-picker-past";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTextField from "discourse/ui-kit/d-text-field";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 
 // The email preview form and the rendered preview. `@state` holds the preview
@@ -24,18 +28,31 @@ const AdminEmailPreview = <template>
           <label for="email-preview-type-selector">{{i18n
               "admin.email.preview_type"
             }}</label>
-          <ComboBox
-            class="email-preview__type-selector"
-            @content={{@state.emailTypes}}
-            @id="email-preview-type-selector"
-            @onChange={{@state.updateEmailType}}
-            @options={{hash
-              filterable=true
-              headerAriaLabel=(i18n "admin.email.preview_type")
-            }}
-            @value={{@state.emailType}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="email-preview__type-selector"
+              @clearMode="never"
+              @id="email-preview-type-selector"
+              @onChange={{@state.updateEmailType}}
+              @options={{@state.emailTypes}}
+              @value={{@state.emailType}}
+              @valueField="value"
+            />
+          {{else}}
+            <ComboBox
+              class="email-preview__type-selector"
+              @content={{@state.emailTypes}}
+              @id="email-preview-type-selector"
+              @onChange={{@state.updateEmailType}}
+              @options={{hash
+                filterable=true
+                headerAriaLabel=(i18n "admin.email.preview_type")
+              }}
+              @value={{@state.emailType}}
+              @valueProperty="value"
+            />
+          {{/if}}
           {{#if @state.isDigest}}
             <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
             <DatePickerPast
@@ -45,49 +62,89 @@ const AdminEmailPreview = <template>
             />
           {{/if}}
           <label>{{i18n "admin.email.user"}}:</label>
-          <EmailGroupUserChooser
-            @onChange={{@state.updateUsername}}
-            @options={{hash
-              maximum=1
-              caretDownIcon="angle-down"
-              caretUpIcon="angle-up"
-            }}
-            @value={{@state.username}}
-          />
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelectUser
+              class="email-preview__user-selector"
+              @clearMode="button"
+              @onChange={{legacyPickOne @state.updateUsername}}
+              @texts={{hash ariaLabel=(i18n "admin.email.user")}}
+              @value={{@state.username}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <EmailGroupUserChooser
+              @onChange={{@state.updateUsername}}
+              @options={{hash
+                maximum=1
+                caretDownIcon="angle-down"
+                caretUpIcon="angle-up"
+              }}
+              @value={{@state.username}}
+            />
+          {{/if}}
           <label for="digest-locale-selector">{{i18n
               "admin.email.preview_locale"
             }}</label>
-          <ComboBox
-            class="email-preview__locale-selector"
-            @content={{@state.availableLocales}}
-            @id="digest-locale-selector"
-            @onChange={{@state.updateLocale}}
-            @options={{hash
-              filterable=true
-              headerAriaLabel=(i18n "admin.email.preview_locale")
-              none="admin.email.preview_user_locale"
-              clearable=true
-            }}
-            @value={{@state.locale}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelectLocale
+              class="email-preview__locale-selector"
+              @id="digest-locale-selector"
+              @noneOption={{true}}
+              @onChange={{@state.updateLocale}}
+              @texts={{hash noneLabel=(i18n "admin.email.preview_user_locale")}}
+              @value={{@state.locale}}
+            />
+          {{else}}
+            <ComboBox
+              class="email-preview__locale-selector"
+              @content={{@state.availableLocales}}
+              @id="digest-locale-selector"
+              @onChange={{@state.updateLocale}}
+              @options={{hash
+                filterable=true
+                headerAriaLabel=(i18n "admin.email.preview_locale")
+                none="admin.email.preview_user_locale"
+                clearable=true
+              }}
+              @value={{@state.locale}}
+              @valueProperty="value"
+            />
+          {{/if}}
           <label for="email-preview-theme-selector">{{i18n
               "admin.email.preview_theme"
             }}</label>
-          <ComboBox
-            class="email-preview__theme-selector"
-            @content={{@state.brandingThemes}}
-            @id="email-preview-theme-selector"
-            @onChange={{@state.updateTheme}}
-            @options={{hash
-              clearable=true
-              filterable=true
-              headerAriaLabel=(i18n "admin.email.preview_theme")
-              none="admin.email.preview_default_theme"
-            }}
-            @value={{@state.themeId}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="email-preview__theme-selector"
+              @id="email-preview-theme-selector"
+              @noneOption={{true}}
+              @onChange={{@state.updateTheme}}
+              @options={{@state.brandingThemes}}
+              @texts={{hash
+                noneLabel=(i18n "admin.email.preview_default_theme")
+              }}
+              @value={{@state.themeValue}}
+              @valueField="value"
+            />
+          {{else}}
+            <ComboBox
+              class="email-preview__theme-selector"
+              @content={{@state.brandingThemes}}
+              @id="email-preview-theme-selector"
+              @onChange={{@state.updateTheme}}
+              @options={{hash
+                clearable=true
+                filterable=true
+                headerAriaLabel=(i18n "admin.email.preview_theme")
+                none="admin.email.preview_default_theme"
+              }}
+              @value={{@state.themeId}}
+              @valueProperty="value"
+            />
+          {{/if}}
           <DButton
             class="btn-primary digest-refresh-button"
             @action={{@state.refresh}}

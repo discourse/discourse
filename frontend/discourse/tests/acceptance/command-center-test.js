@@ -9,11 +9,13 @@ import {
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import {
   acceptance,
   metaModifier,
+  updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -26,6 +28,15 @@ acceptance("Command Center - Disabled", function (needs) {
     assert
       .dom(".command-center-toggle")
       .doesNotExist("header trigger is hidden");
+
+    await click(
+      ".sidebar-section[data-section-name='community'] .sidebar-more-section-trigger"
+    );
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center']"
+      )
+      .doesNotExist("hides Command Center button in sidebar More menu");
 
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     assert
@@ -175,6 +186,177 @@ acceptance("Command Center - Enabled", function (needs) {
       .includesText(
         "Open command center",
         "lists command center in keyboard shortcuts help modal"
+      );
+  });
+
+  test("opens from Community sidebar More menu with right-aligned keyboard shortcut", async function (assert) {
+    updateCurrentUser({ admin: false });
+    await visit("/latest");
+
+    await click(
+      ".sidebar-section[data-section-name='community'] .sidebar-more-section-trigger"
+    );
+
+    assert
+      .dom(".sidebar-more-section-content .dropdown-menu__divider")
+      .doesNotExist("does not render divider for non-admins");
+    assert
+      .dom(
+        ".sidebar-more-section-content .dropdown-menu > li:last-child [data-list-item-name='command-center']"
+      )
+      .exists("renders Command Center at the end of the main More list");
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center']"
+      )
+      .exists("renders Command Center button inside Community More menu");
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center'] .sidebar-section-link-content-text"
+      )
+      .hasText(
+        i18n("command_center.modal_title"),
+        "labels button as Command center"
+      );
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center']"
+      )
+      .hasAttribute(
+        "aria-keyshortcuts",
+        /.+/,
+        "sets aria-keyshortcuts when keyboard is detected"
+      );
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center'] .sidebar-section-link-shortcut"
+      )
+      .exists("renders keyboard shortcut badge on Command Center button");
+
+    const buttonRect = find(
+      ".sidebar-more-section-content [data-list-item-name='command-center']"
+    ).getBoundingClientRect();
+    const buttonPrefixRect = find(
+      ".sidebar-more-section-content [data-list-item-name='command-center'] .sidebar-section-link-prefix"
+    ).getBoundingClientRect();
+    const labelRect = find(
+      ".sidebar-more-section-content [data-list-item-name='command-center'] .sidebar-section-link-content-text"
+    ).getBoundingClientRect();
+    const shortcutRect = find(
+      ".sidebar-more-section-content [data-list-item-name='command-center'] .sidebar-section-link-shortcut"
+    ).getBoundingClientRect();
+    const linkRect = find(
+      ".sidebar-more-section-content a.sidebar-section-link"
+    ).getBoundingClientRect();
+    const linkPrefixRect = find(
+      ".sidebar-more-section-content a.sidebar-section-link .sidebar-section-link-prefix"
+    ).getBoundingClientRect();
+    const linkLabelRect = find(
+      ".sidebar-more-section-content a.sidebar-section-link .sidebar-section-link-content-text"
+    ).getBoundingClientRect();
+    assert.true(
+      shortcutRect.left > labelRect.right,
+      "positions keyboard shortcut to the right of the label"
+    );
+    assert.true(
+      Math.abs(buttonPrefixRect.left - linkPrefixRect.left) < 1,
+      "aligns Command center icon horizontally with other More menu links"
+    );
+    assert.true(
+      Math.abs(labelRect.left - linkLabelRect.left) < 1,
+      "aligns Command center label horizontally with other More menu links"
+    );
+    assert.true(
+      Math.abs(buttonRect.height - linkRect.height) < 1,
+      "matches row height of other More menu links"
+    );
+
+    await click(
+      ".sidebar-more-section-content [data-list-item-name='command-center']"
+    );
+
+    assert
+      .dom(".sidebar-more-section-content")
+      .doesNotExist("closes More menu when opening Command Center");
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center modal from sidebar More menu");
+    assert
+      .dom(".command-center__input")
+      .isFocused("focuses Command Center input after closing More menu");
+  });
+
+  test("shows both Command center and Customize buttons for admins in Community More menu", async function (assert) {
+    updateCurrentUser({ admin: true });
+    await visit("/latest");
+
+    await click(
+      ".sidebar-section[data-section-name='community'] .sidebar-more-section-trigger"
+    );
+
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center']"
+      )
+      .exists("shows Command Center button for admins");
+    assert
+      .dom(".sidebar-more-section-content [data-list-item-name='customize']")
+      .exists("preserves Customize button for admins");
+
+    const menuItems = findAll(
+      ".sidebar-more-section-content .dropdown-menu > li"
+    );
+    const commandCenterIndex = menuItems.findIndex((item) =>
+      item.querySelector("[data-list-item-name='command-center']")
+    );
+    const dividerIndex = menuItems.findIndex((item) =>
+      item.querySelector(".dropdown-menu__divider")
+    );
+    const customizeIndex = menuItems.findIndex((item) =>
+      item.querySelector("[data-list-item-name='customize']")
+    );
+
+    assert.true(
+      commandCenterIndex >= 0,
+      "finds Command Center in Community More menu"
+    );
+    assert.true(
+      commandCenterIndex < dividerIndex,
+      "renders Command Center above the divider"
+    );
+    assert.true(
+      dividerIndex < customizeIndex,
+      "keeps Customize below the divider"
+    );
+  });
+
+  test("hides shortcut badge on Command Center sidebar button when no keyboard is detected", async function (assert) {
+    const capabilities = this.owner.lookup("service:capabilities");
+    sinon.stub(capabilities, "hasKeyboard").get(() => false);
+
+    await visit("/latest");
+
+    await click(
+      ".sidebar-section[data-section-name='community'] .sidebar-more-section-trigger"
+    );
+
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center']"
+      )
+      .exists("keeps Command Center button visible without a keyboard");
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center'] .sidebar-section-link-shortcut"
+      )
+      .doesNotExist("hides shortcut badge when no keyboard is detected");
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center']"
+      )
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "omits aria-keyshortcuts when no keyboard is detected"
       );
   });
 
@@ -668,6 +850,72 @@ acceptance("Command Center - Anonymous", function (needs) {
       "transitions to sign-up page from anonymous CTA"
     );
   });
+
+  test("opens from Community sidebar More menu for anonymous visitors", async function (assert) {
+    await visit("/latest");
+
+    await click(
+      ".sidebar-section[data-section-name='community'] .sidebar-more-section-trigger"
+    );
+
+    assert
+      .dom(".sidebar-more-section-content .dropdown-menu__divider")
+      .doesNotExist("does not render divider for anonymous visitors");
+    assert
+      .dom(
+        ".sidebar-more-section-content .dropdown-menu > li:last-child [data-list-item-name='command-center']"
+      )
+      .exists("renders Command Center at the end of the main More list");
+    assert
+      .dom(
+        ".sidebar-more-section-content [data-list-item-name='command-center']"
+      )
+      .exists("shows Command Center button in More menu for public visitors");
+
+    await click(
+      ".sidebar-more-section-content [data-list-item-name='command-center']"
+    );
+
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center modal for anonymous visitors");
+  });
+});
+
+acceptance("Command Center - Header dropdown navigation", function (needs) {
+  needs.user();
+  needs.settings({
+    enable_command_center: true,
+    navigation_menu: "header dropdown",
+  });
+
+  test("opens from Community section inside header dropdown and closes hamburger", async function (assert) {
+    await visit("/latest");
+    await click("#toggle-hamburger-menu");
+
+    assert
+      .dom(".sidebar-hamburger-dropdown [data-list-item-name='command-center']")
+      .exists("renders Command Center button inside header dropdown");
+    assert
+      .dom(
+        ".sidebar-hamburger-dropdown [data-list-item-name='command-center'] .sidebar-section-link-shortcut"
+      )
+      .exists("renders keyboard shortcut badge in header dropdown");
+
+    await click(
+      ".sidebar-hamburger-dropdown [data-list-item-name='command-center']"
+    );
+
+    assert
+      .dom(".sidebar-hamburger-dropdown")
+      .doesNotExist("closes header dropdown menu");
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center modal from header dropdown");
+    assert
+      .dom(".command-center__input")
+      .isFocused("focuses Command Center input from header dropdown");
+  });
 });
 
 acceptance("Command Center - Anonymous (login required)", function (needs) {
@@ -678,6 +926,9 @@ acceptance("Command Center - Anonymous (login required)", function (needs) {
 
   test("does not open on shortcut or show in help modal when login_required is enabled", async function (assert) {
     await visit("/");
+    assert
+      .dom("[data-list-item-name='command-center']")
+      .doesNotExist("does not render Command Center sidebar button");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     assert
       .dom(".command-center-modal")

@@ -100,6 +100,13 @@
     }
   }
 
+  &__diversity-trigger.d-select__trigger {
+    flex: 0 0 auto;
+    width: auto;
+    background: transparent;
+    border-color: transparent;
+  }
+
   .emoji {
     padding: 6px;
     width: 24px;

@@ -14,6 +14,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance, createFile } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const emojiList = [
   {
@@ -135,6 +136,19 @@ acceptance("Admin - Emoji", function (needs) {
     assert
       .dom(".admin-emoji-list tbody")
       .containsText(":partyblob:", "shows the emoji in the selected group");
+  });
+
+  test("picks the emoji group from a typeahead with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/config/emoji");
+
+    assert.dom(".d-filter-controls__dropdown").hasClass("--typeahead");
+
+    await dSelect(".d-filter-controls__dropdown").select("fun");
+
+    assert
+      .dom(".admin-emoji-list tbody .d-table__row")
+      .exists({ count: 1 }, "only emojis in the selected group are shown");
   });
 
   // ─── Select to export flow ─────────────────────────────────────────────────

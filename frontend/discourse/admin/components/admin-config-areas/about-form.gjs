@@ -11,6 +11,7 @@ import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 // The About page settings form for the about site settings in `@data`.
@@ -173,14 +174,13 @@ export default class AdminConfigAreasAboutForm extends Component {
                   <field.Control
                     class="admin-config-area-about__locale-selector-dropdown"
                     @includeNone={{false}}
-                    as |select|
-                  >
-                    {{#each this.availableLocales as |locale|}}
-                      <select.Option @value={{locale.value}}>
-                        {{locale.name}}
-                      </select.Option>
-                    {{/each}}
-                  </field.Control>
+                    @options={{this.availableLocales}}
+                    @recipe={{component
+                      DSelectLocale
+                      locales=this.availableLocales
+                    }}
+                    @valueField="value"
+                  />
                 </form.Field>
               </Form>
             </div>

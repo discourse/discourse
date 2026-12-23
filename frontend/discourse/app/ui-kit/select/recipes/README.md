@@ -17,10 +17,10 @@ exception to the kit's domain-free primitives. A recipe:
   and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
   The test lists every recipe and fails on one it doesn't list;
 - roots in its own `d-select-<recipe>` block;
-- forwards the form field arguments listed in `FORM_FIELD_ARGS`, so a field can name, describe
-  and validate it: the id, the label and description ids, the required, invalid and disabled
-  states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none leaves out
-  the last two. The same test checks each one;
+- forwards the arguments a FormKit select field passes to its recipe, listed in
+  `FORM_FIELD_ARGS`: the id, the label and description ids, the required, invalid and disabled
+  states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none, such as
+  `DSelectPeriod` and `DSelectPermission`, leaves out the last two. The same test checks each one;
 - owns its source, because its rules (exclusion, caps, held lookups) apply to every option it
   lists. A call site with its own data passes it under DSelect's name for that kind of source,
   `@options` for a local list or `@load` for a server, as the recipe's domain type (groups,
@@ -28,14 +28,25 @@ exception to the kit's domain-free primitives. A recipe:
   uses. The recipe runs its rules on those records, lists them as they are wherever it can so
   `option.record` is what the caller passed, and documents which rules it leaves to the source.
   A recipe that must build its own record from a caller's carries the caller's settings over
-  with `option.settings`. An extension changes the options through `spec.load` or `spec.content`;
+  with `option.settings`. `DSelectGroup` and `DSelectTagFilter` take `@options`, `DSelectUser`
+  takes `@load`. An extension changes the options through `spec.load` or `spec.content`;
 - passes `@suppressFooter={{not (has-block "footer")}}` with a forwarded `:footer`. A forwarded
   block always counts as passed, so without it every recipe panel ends in an empty footer;
 - never sets its own `@identifier`, which would take the call-site tier away from its callers.
 
-Each recipe's root carries its own block class, named after the recipe (`d-select-<recipe>`). Style a recipe through that
+Each recipe's root carries its own block class, named after the recipe: `d-select-category`,
+`d-select-tag`, `d-select-tag-filter`, `d-select-user` and so on. Style a recipe through that
 block, and a single place through a class the call site adds. The old select-kit names
 (`.category-chooser`, `.mini-tag-chooser`, `.tag-drop`) are never on the new controls.
+
+## In a FormKit form
+
+A FormKit field renders `DSelect` through `@type="select"`, with `@options` or a curried recipe in
+`@recipe`. The field passes the id, the label and description ids, the required, invalid and
+disabled states, `@multiple`, the none option and `@onChange`, so a call site doesn't wire them.
+The FormKit guide's Select section
+(`docs/developer-guides/docs/03-code-internals/22-form-kit.md`) lists the arguments; a recipe
+used there forwards `FORM_FIELD_ARGS` (see [What a recipe does](#what-a-recipe-does)).
 
 ## What the engine already does
 
@@ -260,6 +271,211 @@ is reachable. Both leave out the categories the user mutes only through a parent
 (`rejectIndirectlyMuted`), the set the navigation drops from its own list; a category muted
 directly stays.
 
+## User and group recipes
+
+The people family has two recipes, one per data source:
+
+- **`DSelectUser`** (kind `select-user`) picks users from the server's user search, and groups
+  or email addresses when asked. `@value` takes usernames, group names or addresses, as one
+  string or an array; it holds one unless `@multiple={{true}}`. `@onChange` emits the held
+  values and their records, whose `type` (`"user"`, `"group"` or `"email"`) tells them apart:
+  arrays when multiple, otherwise one value or `null`. The rules:
+  - `@includeGroups` offers groups: the visible ones (`"visible"`), those the user can mention
+    (`"mentionable"`) or those they can message (`"messageable"`). `@emails` offers a valid
+    typed address as an option.
+  - `@exclude` lists usernames and group names never offered, in any case.
+    `@excludeCurrentUser` adds the current user. `@includeStaged` includes staged users.
+  - Before anything is typed the picker lists the users seen last, below the call site's
+    `@extraOptions` when it passes any, and a line above them says that typing finds others (the
+    `typeHint` text). Groups are only found by typing. `@listRecent={{false}}` lists nobody, as
+    the recipients of a new message do, and the list says "Type to search for users". So does
+    `@includeStaged`, because the server doesn't mix recent users with staged ones.
+  - `@topicId` or `@categoryId` scope the search, and list that topic's or category's users
+    before anything is typed.
+  - `@searchParams` adds search parameters: camelCase keys are sent snake_cased, and unset
+    keys are not sent. Extensions override it as the `searchParams` config key; the value is
+    replaced, not merged, so an extension spreads `current.searchParams`.
+  - `@showStatus` shows each user's status in the options.
+  - `@load(term)` answers searches in place of the user search, for a call site with its own
+    endpoint. It answers in the user search's shape, `{ users, groups }`, as a value or a
+    promise, the empty query included, so it decides what is listed before anything is typed.
+    The picker still applies `@exclude` and `@excludeCurrentUser`, ranks the results and draws them;
+    the loader decides how many, with no cut at six. A search row with `disabled: true` is listed but
+    can't be picked, and its `disabledReason` is drawn in its option beside the name. An entry may
+    be an option, whose settings apply on top of the picker's. Picked records
+    carry the search row's `id` as `sourceId`, and a group's `automatic`. Held names are still looked
+    up through the user search. Keep `@load` stable and pass its inputs through `@loadContext`.
+  - Held names are looked up together, in one request per value change, and keep the
+    spelling they were given. A name nothing resolves stays as typed, with no `type`.
+  - Names match in any case, as the server matches them: a held `sam` marks the `Sam` option
+    selected, and picking that option removes it rather than adding a second chip.
+  - With `@multiple`, pasting a list that has a comma, a newline or an `@` adds every name in
+    it at once, except `@exclude` names. The list is split on commas and whitespace, and a
+    leading `@` is dropped. A single plain name is typed as usual.
+  - Options show the avatar, the username (through `formatUsername`) and the name. In a list that
+    mixes users with groups or addresses, groups get a group icon and addresses an envelope,
+    and chips speak a type word after a group or an address (`groupType`, `emailType`).
+- **`DSelectGroup`** (kind `select-group`) picks from the site's groups, filtered locally.
+  A group goes by its full name, with its name on a second line, or by its name alone when the
+  full name is missing or the same. Groups are sorted by the name shown, a call site's own
+  `@options` included. A search matches either name, whatever the case or accents.
+  `@value` and `@onChange` use group ids, or names with `@emit="names"`; both follow it, since a
+  name and a string id can't be told apart. `@automatic={{false}}` and `@everyone={{false}}`
+  leave those groups out, `@exclude` lists group ids never offered, and `@only` lists the only
+  ones offered. `@options` replaces the site's groups for a call site with its own list, as group
+  records or options; the other filters still apply, to action options too. Held names
+  match their groups in any case. `@noneOption` offers a first option that clears the group,
+  as the primary group preference does with the user's own groups. The group page's switcher
+  passes the page's groups as `@options`, leads with an "All groups" extra option, and
+  navigates in its call site.
+
+Without an `ariaLabel` text or `@ariaLabelledBy`, a user picker is named for what it offers,
+one whole string per case ("User", "User or group", "User or email", "User, group or email"),
+plural when it can hold more than one. A group picker is named "Group" or "Groups".
+
+## Topic recipes
+
+The topic family has two recipes over one source, the site search, with shared renderers, texts and
+held lookups in `recipes/topics/-internals/`:
+
+- **`DSelectTopic`** (kind `select-topic`) is the trigger form, for form fields, modals
+  included: its results float over a modal instead of resizing it. `@value` takes topic ids; it
+  holds one unless `@multiple={{true}}`. `@onChange` emits numeric ids and the topics: arrays
+  when multiple, otherwise one id or `null`.
+- **`DSelectTopicList`** (kind `select-topic-list`) is the same source over `DSelectList`, for a
+  panel that picks without a trigger. It is multiple unless `@multiple={{false}}`.
+
+Both take `@exclude`, topic ids never offered, such as the topic being worked on. A single held
+topic shows the badge of its own category beside its title, which tells similar titles apart
+(options also show the parent); chips show the title alone.
+
+Both search as the topic chooser did:
+
+- Nothing is searched until a term is typed. `@additionalFilters` (such as `status:public`)
+  joins every query, and lists topics before anything is typed.
+- A term also finds a topic by its id or a pasted URL or path on this site
+  (`search_for_id`). `@archetype` restricts a typed search to regular topics (the default) or
+  messages (`"private_message"`); `@archetype={{null}}` searches every topic the term finds.
+- Held ids are looked up together through `Topic.findByIds` (`GET /topics/lookup`), which
+  answers every topic the viewer can see, muted or not, unlike a topic list. `@topics` passes
+  topics already in hand, which need no lookup. A held id nothing answers for is named by the
+  `unresolved` text, "Topic #%{id}".
+- Options show the topic's status icons, its title with emoji, and its category badge with its
+  parents. Held topics show the title.
+
+Without an `ariaLabel` text or `@ariaLabelledBy`, a topic picker is named "Topic" or "Topics",
+or "Message" or "Messages" for messages. Its field invites a title, URL or ID, since a topic is
+found only by searching.
+
+## Permission recipe
+
+**`DSelectPermission`** (kind `select-permission`) picks one permission from a short list, as a
+static select. `@options` takes the permissions as records `{ id, name, description? }` or as
+options; each is described by its record's `description` unless the caller's settings give
+another. `@value` and `@onChange` use the permission's id. With `@onRemove`, a Remove action
+option follows the permissions after a divider; picking it closes the list and calls
+`@onRemove` instead of changing the value. A permission picker is named "Permission" unless the
+call site names it; the access control names each row's picker after its grantee.
+
+## Locale recipe
+
+**`DSelectLocale`** (kind `select-locale`) picks one or several of the site's locales, held by
+code such as `pt_BR`. It lists `available_locales`, or the `@locales` a call site passes to offer
+fewer (only the allowed interface languages, for example). Those can be wrapped with
+`selectOption(record, { disabled: true })` to show a locale that can't be picked. Each locale is named in the interface
+language (`localized_name`, "Brazilian Portuguese"), and a row adds the language's own name below
+it (`native_name`, "Português (BR)") when the two differ. Only that own name carries the
+locale's language tag (`lang="pt-BR"`), so a screen reader that follows `lang` reads each name in
+its own language. The held value and the chips show the interface-language name. A search matches
+either name, ignoring accents. `@value` and `@onChange` use the codes, an array when
+`@multiple`. `@noneOption` adds a first row that holds `null`, labelled with `texts.noneLabel`. It
+is a typeahead, because the list is long; a call site can pass `@variant` and `@icon`, as the
+composer's translation language button does. A locale picker is named "Language", or "Languages"
+when it holds several, unless the call site names it.
+
+## Badge recipe
+
+**`DSelectBadge`** (kind `select-badge`) picks one badge from a list the caller already holds.
+`@options` takes badge records (or options of them), `@value` and `@onChange` use the badge's id,
+and `@noneOption` emits `null`. Each badge shows its uploaded image, or else its icon, before its
+name, in the list and in the trigger; class-style icon names such as `fa-certificate` are
+converted. The recipe draws both in its own `:option` and `:selection` blocks, because the select
+has no notion of an image, inside the shared `d-select__glyph` (see
+[Custom option content](../../../../../../docs/developer-guides/docs/03-code-internals/34-select.md#custom-option-content)). Like any `:selection` block, the glyph is hidden while a typeahead
+trigger is focused. Unlike other recipes, it takes no `:option` or `:selection` block from the
+call site: drawing every badge the same way is what the recipe is for.
+
+`@descriptions` adds each badge's description under its name in the list, for pickers where the
+name alone doesn't say what is being granted. Descriptions may hold markup, so the recipe reads
+them as plain text without loading or running anything in them, and cuts one longer than 200
+characters short (the server allows 500).
+
+## Form template recipe
+
+**`DSelectFormTemplate`** (kind `select-form-template`) picks form templates by name. The server
+can't search them, so the recipe fetches every template the user can see once, sorts them by
+name and hands them to the select as `@options`, which searches them in the list.
+`@formTemplateIds` limits the list to those templates, and a new set of ids changes the list
+without fetching again. `@value` and `@onChange` use the template's id, or an array of ids with
+`@multiple`. The picker is named "Form template", or "Form templates" when it holds several, and
+says "No form templates yet" when there are none at all.
+
+## Color palette recipe
+
+**`DSelectColorPalette`** (kind `select-color-palette`) picks a color palette. `@palettes` takes
+the palettes as the server sends them, `{ id, name, colors, is_dark }`. `@value` and `@onChange`
+use the palette's id, or `null` for the none option.
+
+- Each option shows the palette's preview, its name and a strip of four colors: background, text,
+  accent and selected. A palette lacking one of them gets no strip, never a shorter one, so the
+  squares line up across palettes. The field shows a smaller preview and the strip.
+- A list holding both light and dark palettes is grouped under "Light" and "Dark", light first.
+  A palette that is neither, such as "Theme default", leads without a heading.
+- `@activeIds` names the palettes in use. They show an "Active" description whatever the field
+  holds, so a pick not yet saved doesn't move it.
+
+The picker is named "Color palette" unless the caller's texts name it.
+
+**`DSelectColorPaletteList`** is the same picker as a single `DSelectList` that stays open. It
+takes `@palettes`, `@activeIds`, `@value` and `@onChange` as the field does, and shows the same
+rows, grouping and "Active" descriptions. `@hideSelected` leaves the held palette out, for a
+page that shows it elsewhere. The new palette modal does that: it draws the held palette with
+`PaletteOption`, the recipe's row component, whose optional `@badge` shows "Active".
+
+## Time zone recipe
+
+**`DSelectTimezone`** (kind `select-timezone`) picks a time zone. `@value` and `@onChange` use the
+zone's IANA name, such as `Europe/Lisbon`, or `null` when the field is emptied. With `@multiple`
+they use an array of names, and `@maximum` limits how many it holds.
+
+- Zones are named "City, Country", with the country the browser's locale data gives as the
+  zone's own. Each row shows the zone's common name, its current time and its offset, with a
+  Tomorrow or Yesterday badge when its date differs from the device's. The times refresh each
+  time the list opens.
+- Only modern zone names are offered. A held legacy alias still resolves and shows.
+- Zones are grouped by region. The device's zone leads under its own heading unless it's the one held,
+  its region comes next, and UTC comes last. `@suggestDevice={{false}}` lists it like any other,
+  for a zone that is somebody else's.
+- A search matches the city, the country, the zone's name and its common name, word by word, and
+  offsets such as "utc-3" or "+5:30". "gmt" also finds UTC.
+- The closed field shows the offset beside the name. A chip shows only the name.
+
+The picker is named "Time zone" unless the caller's texts name it.
+
+## Font recipe
+
+**`DSelectFont`** (kind `select-font`) picks a font. `@fonts` takes the fonts as a font setting
+lists them, `{ value, name }`, and `@value` and `@onChange` use the font's key, such as
+`times_new_roman`.
+
+- The fonts are listed by name, each drawn in its own typeface through its `body-font-*` class.
+  The stylesheet gives a font's body and heading classes the same family, so one class serves
+  both settings.
+- The held font's class sits on the root, so the closed field and the input share one typeface
+  and nothing shifts when the input takes focus.
+
+The picker is named "Font" unless the caller's texts name it.
+
 ## Recipe config
 
 A variant that only changes configuration, such as a chooser used by advanced search, is the same
@@ -303,7 +519,8 @@ so existing arguments keep their positions:
 Code outside `DSelect`, such as markup around it, cannot read the resolved config.
 
 Use `@multiple={{false}}` for single fields. A call site that stores an array adapts between
-the recipe's single value and its array boundary.
+the recipe's single value and its array boundary; FormKit's tag chooser does this when its
+maximum is one.
 
 ## Recipe texts
 
@@ -332,6 +549,12 @@ engine keys through `@kindTexts`.
 | | `maxLoaded` | `tagging.filter_to_narrow_tags`, below the first `max_tags_in_filter_list` top tags | |
 | `DSelectTagGroup` | `ariaLabel` | `tagging.tag_group_label` while it holds at most one, otherwise `tagging.tag_groups_label` | |
 | | `placeholder` | the engine's; the category's allowed tag groups field passes `category.tag_groups_placeholder` | |
+| `DSelectTopic`, `DSelectTopicList` | `ariaLabel` | `select_topic.topic` while it holds at most one, otherwise `select_topic.topics`; `select_topic.message` / `messages` for messages | |
+| | `placeholder` (`DSelectTopic`), `searchPlaceholder` | `select_topic.search_placeholder`, or `select_topic.message_search_placeholder` for messages | |
+| | `unresolved` | `select_topic.unresolved` | `id` |
+| `DSelectLocale` | `ariaLabel` | `select_locale.language` while it holds at most one, otherwise `select_locale.languages` | |
+| `DSelectPermission` | `ariaLabel` | `select_permission.permission`; a row of grantees passes `access_control.manage.grantee_permission` | |
+| | `removeLabel`, `removeDescription` | `access_control.manage.access_permission_remove`, `access_control.manage.access_permission_remove_description` | |
 
 `DSelectTagFilter` also takes `DSelectTag`'s keys, under its own. The tag picker's placeholder
 wrappers are described under [Tag recipes](#tag-recipes).

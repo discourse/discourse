@@ -82,7 +82,14 @@ expectTypeOf(list.topic_list.filter_new_topic_ids).toEqualTypeOf<
   number[] | undefined
 >();
 expectTypeOf(list.topic_list.top_tags).toEqualTypeOf<
-  { id: number; name: string; slug: string }[] | undefined
+  | {
+      id: number;
+      name: string;
+      slug: string;
+      description?: string;
+      count?: number;
+    }[]
+  | undefined
 >();
 expectTypeOf(list.topic_list.filter_option_info).not.toBeAny();
 expectTypeOf<

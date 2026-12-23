@@ -28,7 +28,7 @@ module(
     setupRenderingTest(hooks);
 
     test("fills the general settings from the about settings", async function (assert) {
-      const data = ABOUT_SETTINGS.map((setting) => ({ setting, value: "" }));
+      const data = ABOUT_SETTINGS.map((setting) => ({ setting, value: "", choices: [] }));
       data[0].value = "My community";
 
       await render(
@@ -43,7 +43,7 @@ module(
     });
 
     test("today's About page keeps its cards collapsible", async function (assert) {
-      const data = ABOUT_SETTINGS.map((setting) => ({ setting, value: "" }));
+      const data = ABOUT_SETTINGS.map((setting) => ({ setting, value: "", choices: [] }));
 
       await render(
         <template><AdminConfigAreasAboutForm @data={{data}} /></template>

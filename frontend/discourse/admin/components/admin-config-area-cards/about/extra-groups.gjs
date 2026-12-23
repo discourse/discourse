@@ -6,6 +6,7 @@ import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 const OWN_SETTINGS = [
@@ -18,6 +19,7 @@ const OWN_SETTINGS = [
 export default class AdminConfigAreasAboutExtraGroups extends Component {
   @service site;
   @service toasts;
+  @service siteSettings;
 
   @cached
   get data() {
@@ -44,14 +46,14 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     );
   }
 
-  get orderings() {
-    if (this.args.form) {
-      return this.args.settings?.find(
-        (s) => s.setting === "about_page_extra_groups_order"
-      )?.choices;
-    }
+  get orderingOptions() {
+    const { choices } = this.args.form
+      ? this.args.settings.find(
+          (s) => s.setting === "about_page_extra_groups_order"
+        )
+      : this.args.extraGroups.aboutPageExtraGroupsOrder;
 
-    return this.args.extraGroups.aboutPageExtraGroupsOrder.choices;
+    return choices.map((ordering) => ({ id: ordering, name: ordering }));
   }
 
   @action
@@ -95,11 +97,26 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
         as |field|
       >
         <field.Control>
-          <GroupChooser
-            @content={{this.site.groups}}
-            @onChange={{field.set}}
-            @value={{field.value}}
-          />
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectGroup
+              @describedBy={{field.describedBy}}
+              @disabled={{field.disabled}}
+              @id={{field.id}}
+              @invalid={{if field.error true false}}
+              @multiple={{true}}
+              @onChange={{field.set}}
+              @texts={{hash ariaLabel=field.title}}
+              @value={{field.value}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <GroupChooser
+              @content={{this.site.groups}}
+              @onChange={{field.set}}
+              @value={{field.value}}
+            />
+          {{/if}}
         </field.Control>
       </@form.Field>
 
@@ -128,13 +145,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
         @validation="required"
         as |field|
       >
-        <field.Control as |select|>
-          {{#each this.orderings as |ordering|}}
-            <select.Option @value={{ordering}}>
-              {{ordering}}
-            </select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control @options={{this.orderingOptions}} @variant="static" />
       </@form.Field>
 
       <@form.Field
@@ -161,11 +172,26 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
           as |field|
         >
           <field.Control>
-            <GroupChooser
-              @content={{this.site.groups}}
-              @onChange={{field.set}}
-              @value={{field.value}}
-            />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectGroup
+                @describedBy={{field.describedBy}}
+                @disabled={{field.disabled}}
+                @id={{field.id}}
+                @invalid={{if field.error true false}}
+                @multiple={{true}}
+                @onChange={{field.set}}
+                @texts={{hash ariaLabel=field.title}}
+                @value={{field.value}}
+              />
+            {{else}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              <GroupChooser
+                @content={{this.site.groups}}
+                @onChange={{field.set}}
+                @value={{field.value}}
+              />
+            {{/if}}
           </field.Control>
         </form.Field>
 
@@ -193,13 +219,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.orderings as |ordering|}}
-              <select.Option @value={{ordering}}>
-                {{ordering}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control @options={{this.orderingOptions}} @variant="static" />
         </form.Field>
 
         <form.Field

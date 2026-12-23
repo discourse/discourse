@@ -25,6 +25,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import { clipboardCopy, escapeExpression } from "discourse/lib/utilities";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
@@ -37,6 +38,7 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 const CLIENT_PRESETS = {
@@ -235,6 +237,7 @@ export default class AdminMcp extends Component {
       .map((group) => ({
         id: group.id.toString(),
         name: group.name,
+        full_name: group.full_name,
       }));
   }
 
@@ -357,21 +360,26 @@ export default class AdminMcp extends Component {
     ];
   }
 
-  get primitiveRisks() {
+  get primitiveRiskOptions() {
     return [
       "all",
       ...new Set(
         this.primitives.map((primitive) => primitive.risk).filter(Boolean)
       ),
-    ];
+    ].map((id) => ({ id, name: mcpValue("primitive_risk", id) }));
   }
 
-  get primitiveStates() {
-    return ["all", "enabled", "disabled", "unavailable", "blocked"];
+  get primitiveStateOptions() {
+    return ["all", "enabled", "disabled", "unavailable", "blocked"].map(
+      (id) => ({ id, name: mcpValue("primitive_state", id) })
+    );
   }
 
   get primitiveGroupByOptions() {
-    return ["scope", "provider", "kind"];
+    return ["scope", "provider", "kind"].map((id) => ({
+      id,
+      name: i18n(`admin.config.mcp.primitives.group_by_options.${id}`),
+    }));
   }
 
   get primitiveGroupIds() {
@@ -482,8 +490,11 @@ export default class AdminMcp extends Component {
     return Boolean(this.authorizationNextCursor);
   }
 
-  get activityOutcomes() {
-    return ["all", "success", "error", "rate_limited"];
+  get activityOutcomeOptions() {
+    return ["all", "success", "error", "rate_limited"].map((id) => ({
+      id,
+      name: mcpValue("activity_outcome", id),
+    }));
   }
 
   get canLoadMoreActivity() {
@@ -1345,12 +1356,27 @@ export default class AdminMcp extends Component {
                 as |field|
               >
                 <field.Control>
-                  <GroupChooser
-                    @content={{this.availableAccessGroups}}
-                    @onChange={{field.set}}
-                    @options={{this.groupChooserOptions}}
-                    @value={{field.value}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectGroup
+                      @describedBy={{field.describedBy}}
+                      @disabled={{field.disabled}}
+                      @id={{field.id}}
+                      @invalid={{if field.error true false}}
+                      @onChange={{legacyPickOne field.set}}
+                      @options={{this.availableAccessGroups}}
+                      @texts={{hash ariaLabel=field.title}}
+                      @value={{field.value}}
+                    />
+                  {{else}}
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    <GroupChooser
+                      @content={{this.availableAccessGroups}}
+                      @onChange={{field.set}}
+                      @options={{this.groupChooserOptions}}
+                      @value={{field.value}}
+                    />
+                  {{/if}}
                 </field.Control>
               </form.Field>
             {{/if}}
@@ -1439,16 +1465,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.group_by"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveGroupByOptions as |groupBy|}}
-                <select.Option @value={{groupBy}}>{{i18n
-                    (concat
-                      "admin.config.mcp.primitives.group_by_options." groupBy
-                    )
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveGroupByOptions}}
+              @variant="static"
+            />
           </form.Field>
           <form.Field
             class="admin-mcp__filter-impact"
@@ -1463,15 +1482,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.risk"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveRisks as |risk|}}
-                <select.Option @value={{risk}}>{{mcpValue
-                    "primitive_risk"
-                    risk
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveRiskOptions}}
+              @variant="static"
+            />
           </form.Field>
           <form.Field
             @format="full"
@@ -1485,15 +1498,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.state"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveStates as |state|}}
-                <select.Option @value={{state}}>{{mcpValue
-                    "primitive_state"
-                    state
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveStateOptions}}
+              @variant="static"
+            />
           </form.Field>
         </Form>
         <Form
@@ -2141,14 +2148,9 @@ export default class AdminMcp extends Component {
           <field.Control
             aria-label={{i18n "admin.config.mcp.activity.outcome"}}
             @includeNone={{false}}
-            as |select|
-          >
-            {{#each this.activityOutcomes as |outcome|}}
-              <select.Option @value={{outcome}}>
-                {{mcpValue "activity_outcome" outcome}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+            @options={{this.activityOutcomeOptions}}
+            @variant="static"
+          />
         </form.Field>
       </Form>
       {{#if this.hasActivity}}

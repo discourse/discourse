@@ -1,10 +1,13 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -14,6 +17,8 @@ import { i18n } from "discourse-i18n";
  * @param {object} settings - The reviewable-settings model.
  */
 export default class ReviewableSettings extends Component {
+  @service siteSettings;
+
   @tracked saving = false;
   @tracked saved = false;
 
@@ -54,14 +59,28 @@ export default class ReviewableSettings extends Component {
       <h4>{{i18n "review.settings.priorities.title"}}</h4>
 
       {{#each this.scoreTypes as |rst|}}
-        <div class="reviewable-score-type">
-          <div class="title">{{rst.title}}</div>
+        <div class="reviewable-score-type" data-score-type-id={{rst.id}}>
+          <div class="title" id={{concat "reviewable-score-type-" rst.id}}>
+            {{~rst.title~}}
+          </div>
           <div class="field">
-            <ComboBox
-              @content={{@settings.reviewable_priorities}}
-              @onChange={{fn (mut rst.reviewable_priority)}}
-              @value={{rst.reviewable_priority}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                @ariaLabelledBy={{concat "reviewable-score-type-" rst.id}}
+                @clearMode="never"
+                @onChange={{fn (mut rst.reviewable_priority)}}
+                @options={{@settings.reviewable_priorities}}
+                @value={{rst.reviewable_priority}}
+                @variant="static"
+              />
+            {{else}}
+              <ComboBox
+                @content={{@settings.reviewable_priorities}}
+                @onChange={{fn (mut rst.reviewable_priority)}}
+                @value={{rst.reviewable_priority}}
+              />
+            {{/if}}
           </div>
         </div>
       {{/each}}

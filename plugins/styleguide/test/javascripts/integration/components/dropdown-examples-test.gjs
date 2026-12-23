@@ -2,6 +2,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import FutureDateInputSelectorExample from "discourse/plugins/styleguide/discourse/components/examples/atoms/dropdowns/future-date-input-selector";
 import ListSettingExample from "discourse/plugins/styleguide/discourse/components/examples/atoms/dropdowns/list-setting";
 import ListSettingNamePropertyExample from "discourse/plugins/styleguide/discourse/components/examples/atoms/dropdowns/list-setting-name-property";
 import ModalSection from "discourse/plugins/styleguide/discourse/components/sections/organisms/modal";
@@ -30,6 +31,16 @@ module(
       await dSelect(".colors .d-select").remove("c89");
 
       assert.dSelect(".colors .d-select").hasName("Pink,Purple");
+    });
+
+    test("the timeframe demo lists the timeframes", async function (assert) {
+      await render(<template><FutureDateInputSelectorExample /></template>);
+
+      assert.dom(".select-kit").doesNotExist();
+
+      await dSelect(".d-select").open();
+
+      assert.dSelect(".d-select").hasOption("custom");
     });
 
     test("the dialog demo's options are picked from their values", async function (assert) {

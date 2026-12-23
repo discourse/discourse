@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat } from "@ember/helper";
 import { service } from "@ember/service";
 import Description from "discourse/admin/components/site-settings/description";
 import Form from "discourse/components/form";
@@ -24,7 +23,7 @@ export const PRESETS = {
   busy: [2500, 5000, 10000, 1, 2, 4],
 };
 
-const CHOICES = ["automatic", ...Object.keys(PRESETS), "custom"];
+const PRESET_IDS = ["automatic", ...Object.keys(PRESETS), "custom"];
 
 export function presetFor(values) {
   if (String(values[AUTOMATIC]) === "true") {
@@ -47,6 +46,11 @@ export default class AdminHeatPresets extends Component {
   @service siteSettingChangeTracker;
 
   @tracked chosenCustom = false;
+
+  options = PRESET_IDS.map((id) => ({
+    id,
+    name: i18n(`admin.new_navigation.heat.${id}`),
+  }));
 
   choose = (preset, { set }) => {
     set("preset", preset);
@@ -112,14 +116,9 @@ export default class AdminHeatPresets extends Component {
               <field.Control
                 aria-labelledby="admin-heat-presets-title"
                 @includeNone={{false}}
-                as |select|
-              >
-                {{#each CHOICES as |choice|}}
-                  <select.Option @value={{choice}}>
-                    {{i18n (concat "admin.new_navigation.heat." choice)}}
-                  </select.Option>
-                {{/each}}
-              </field.Control>
+                @options={{this.options}}
+                @variant="static"
+              />
             </form.Field>
           </Form>
           <Description

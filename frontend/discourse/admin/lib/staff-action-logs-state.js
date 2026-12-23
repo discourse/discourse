@@ -19,6 +19,8 @@ import { i18n } from "discourse-i18n";
 export function withStaffActionLogs(Base) {
   return class StaffActionLogs extends Base {
     @service modal;
+
+    @service siteSettings;
     @service store;
 
     /** @type {import("discourse/models/result-set").default | (import("@ember/object").default & { loadingMore: boolean }) | null} */

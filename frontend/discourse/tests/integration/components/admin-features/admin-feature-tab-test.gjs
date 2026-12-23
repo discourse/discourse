@@ -225,6 +225,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
         site_settings: requestedNames(queryParams).map((name) => ({
           ...setting(name),
           type: TYPES[name] ?? "string",
+          choices: [],
         })),
       });
     });

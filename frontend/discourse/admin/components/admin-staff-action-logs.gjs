@@ -10,6 +10,7 @@ import DLoadMore from "discourse/ui-kit/d-load-more";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 function wrapParts(value) {
@@ -92,12 +93,27 @@ const AdminStaffActionLogs = <template>
     {{else}}
       <div class="staff-action-logs-controls__filters">
         {{i18n "admin.logs.staff_actions.filter"}}
-        <ComboBox
-          @content={{@state.userHistoryActions}}
-          @id="staff-action-logs-action-filter"
-          @onChange={{@state.filterActionIdChanged}}
-          @options={{hash none="admin.logs.staff_actions.all"}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @state.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="staff-action-logs-action-filter"
+            @id="staff-action-logs-action-filter"
+            @noneOption={{true}}
+            @onChange={{@state.filterActionIdChanged}}
+            @options={{@state.userHistoryActions}}
+            @texts={{hash
+              ariaLabel=(i18n "admin.logs.staff_actions.action_filter")
+              noneLabel=(i18n "admin.logs.staff_actions.all")
+            }}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@state.userHistoryActions}}
+            @id="staff-action-logs-action-filter"
+            @onChange={{@state.filterActionIdChanged}}
+            @options={{hash none="admin.logs.staff_actions.all"}}
+          />
+        {{/if}}
       </div>
     {{/if}}
 

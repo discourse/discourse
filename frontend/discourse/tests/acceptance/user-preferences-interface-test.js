@@ -8,6 +8,7 @@ import Site from "discourse/models/site";
 import userFixtures from "discourse/tests/fixtures/user-fixtures";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("User Preferences - Interface", function (needs) {
@@ -435,6 +436,260 @@ acceptance(
       assert
         .dom("link#cs-preview-light", document.body)
         .doesNotExist("stylesheet not loaded");
+    });
+  }
+);
+
+acceptance(
+  "User Preferences Color Schemes with the new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+    needs.pretender((server, helper) => {
+      server.get("/color-scheme-stylesheet/2/2.json", () =>
+        helper.response({ success: "OK" })
+      );
+      server.get("/color-scheme-stylesheet/3/2.json", () =>
+        helper.response({ new_href: "3.css" })
+      );
+      server.get("/u/charlie.json", () =>
+        helper.response(userFixtures["/u/charlie.json"])
+      );
+    });
+
+    needs.hooks.beforeEach(() => {
+      const meta = document.createElement("meta");
+      meta.name = "discourse_theme_id";
+      meta.content = "2";
+      document.head.appendChild(meta);
+    });
+
+    needs.hooks.afterEach(() => {
+      document
+        .querySelectorAll("meta[name='discourse_theme_id']")
+        .forEach((el) => el.remove());
+      removeCookie("color_scheme_id");
+      removeCookie("dark_scheme_id");
+    });
+
+    const LIGHT = ".light-color-scheme .d-select[data-trigger]";
+    const DARK = ".dark-color-scheme .d-select[data-trigger]";
+
+    test("puts the mode first, names it, and marks the palettes in use while another is picked, until it's saved", async function (assert) {
+      const site = Site.current();
+      const session = Session.current();
+      session.userColorSchemeId = null;
+      session.userDarkSchemeId = 1; // the site's default dark palette
+
+      site.set("default_dark_color_scheme", { id: 1, name: "Dark" });
+      site.set("user_color_schemes", [
+        { id: 2, name: "Cool Breeze" },
+        { id: 3, name: "Dark Night", is_dark: true },
+      ]);
+
+      await visit("/u/eviltrout/preferences/interface");
+
+      assert.deepEqual(
+        [...document.querySelectorAll(".color-scheme .control-subgroup")].map(
+          (group) => group.classList[1]
+        ),
+        ["interface-color-mode", "light-color-scheme", "dark-color-scheme"],
+        "read in the order they are shown"
+      );
+
+      const hint = i18n("user.color_schemes.interface_mode_instructions");
+      assert.dom(".interface-color-mode").includesText(hint);
+      assert.strictEqual(
+        [...document.querySelectorAll(".color-scheme .instructions")].filter(
+          (element) => element.textContent.includes(hint)
+        ).length,
+        1,
+        "the hint is shown once"
+      );
+
+      assert
+        .dom(dSelect(".interface-color-mode .d-select").combobox())
+        .hasAria("labelledby", "user-interface-color-mode-label");
+      assert
+        .dom("#user-interface-color-mode-label")
+        .hasText(i18n("user.color_schemes.interface_mode"));
+
+      assert
+        .dSelect(LIGHT)
+        .hasName("Theme default", "nothing chosen reads as the theme's");
+      assert
+        .dSelect(DARK)
+        .hasName("Theme default", "so does the site's default dark palette");
+
+      const light = dSelect(LIGHT);
+      await light.select(2);
+
+      await light.open();
+      assert
+        .dSelect(light)
+        .hasOptionDescription(
+          -1,
+          "Active",
+          "the palette in use until the pick is saved"
+        );
+      assert.dSelect(light).hasNoOptionDescription(2);
+      await light.close();
+
+      await click(".save-changes");
+
+      await light.open();
+      assert
+        .dSelect(light)
+        .hasOptionDescription(
+          2,
+          "Active",
+          "saved, the pick is the palette in use"
+        );
+      await light.close();
+
+      const dark = dSelect(DARK);
+      await dark.open();
+      assert.dSelect(DARK).hasOptions([-1, 3], "only dark palettes");
+    });
+  }
+);
+
+acceptance(
+  "User Preferences - Interface | new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+      removeCookie("text_size");
+    });
+
+    test("names each select with its caption, previews a text size, and saves the picked choices and theme", async function (assert) {
+      removeCookie("text_size");
+      Site.current().set("user_themes", [
+        { theme_id: 1, name: "A Theme", default: true },
+        { theme_id: 2, name: "Another Theme" },
+      ]);
+
+      await visit("/u/eviltrout/preferences/interface");
+
+      for (const id of [
+        "text-size-selector",
+        "home-selector",
+        "user-title-count-mode",
+        "user-send-shortcut",
+        "bookmark-after-notification-mode",
+      ]) {
+        assert.dom(`#${id}`).hasAria("labelledby", `${id}-label`);
+      }
+      assert
+        .dom("#text-size-selector-label")
+        .hasText(i18n("user.text_size.title"));
+
+      await dSelect(".text-size .d-select").select("larger");
+
+      assert.dom(document.documentElement).hasClass("text-size-larger");
+
+      const theme = dSelect("[data-setting-name='user-theme'] .d-select");
+      assert.dom(theme.combobox()).hasAria("labelledby", "user-theme-label");
+
+      await theme.select(2);
+
+      assert
+        .dom(".save-theme-alert")
+        .exists("asks to save to change the theme");
+
+      await dSelect("[data-setting-name='user-page-title'] .d-select").select(
+        "contextual"
+      );
+      await dSelect(
+        "[data-setting-name='user-send-shortcut'] .d-select"
+      ).select("meta_enter");
+      await dSelect(
+        "[data-setting-name='user-bookmark-after-notification'] .d-select"
+      ).select(2);
+      await click(".save-changes");
+
+      assert.strictEqual(putRequestData.title_count_mode, "contextual");
+      assert.strictEqual(putRequestData.send_shortcut, "meta_enter");
+      assert.strictEqual(putRequestData.bookmark_auto_delete_preference, "2");
+      assert.deepEqual(putRequestData["theme_ids[]"], ["2"]);
+    });
+
+    test("limits the interface languages, offers the site default and keeps the saved one", async function (assert) {
+      await visit("/");
+      const owner = getOwner(this);
+      Object.assign(owner.lookup("service:site-settings"), {
+        allowed_user_locales: "ja",
+        default_locale: "en",
+        content_localization_enabled: true,
+        available_locales: [
+          {
+            name: "English",
+            value: "en",
+            native_name: "English",
+            localized_name: "English",
+          },
+          {
+            name: "French (Français)",
+            value: "fr",
+            native_name: "Français",
+            localized_name: "French",
+          },
+          {
+            name: "German (Deutsch)",
+            value: "de",
+            native_name: "Deutsch",
+            localized_name: "German",
+          },
+          {
+            name: "Japanese (日本語)",
+            value: "ja",
+            native_name: "日本語",
+            localized_name: "Japanese",
+          },
+        ],
+      });
+      await visit("/u/eviltrout/preferences/interface");
+      owner
+        .lookup("controller:preferences/interface")
+        .model.set("locale", "de");
+      await settled();
+
+      assert
+        .dom("#locale-selector")
+        .hasAria("labelledby", "locale-selector-label");
+      assert
+        .dom("#understood-languages-selector")
+        .hasAria("labelledby", "understood-languages-selector-label");
+      const locale = dSelect(".pref-locale .d-select");
+      assert.dSelect(locale).hasValue("de");
+
+      await locale.open();
+      assert.dom(locale.optionElement("")).hasText(i18n("user.locale.default"));
+      assert
+        .dSelect(locale)
+        .hasOptions(
+          ["", "en", "de", "ja"],
+          "the site default, then the allowed, default and saved languages"
+        );
+      await locale.close();
+
+      await dSelect(".pref-understood-languages .d-select").select("fr");
+      await click(".save-changes");
+
+      assert.strictEqual(putRequestData.locale, "de");
+      assert.deepEqual(putRequestData["understood_languages[]"], ["fr"]);
     });
   }
 );

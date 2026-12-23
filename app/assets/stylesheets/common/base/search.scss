@@ -254,6 +254,7 @@
     }
 
     .combo-box:not(#postTime),
+    .d-select:not(#postTime),
     .control-group,
     .multi-select {
       width: 100%;
@@ -261,6 +262,7 @@
 
       .d-date-input,
       input[type="number"],
+      .d-select,
       .select-kit {
         margin-bottom: 0;
       }
