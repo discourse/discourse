@@ -159,10 +159,7 @@ acceptance("Command Center - Enabled", function (needs) {
       .doesNotExist("does not render mode chips bar");
     assert
       .dom(".command-center__footer")
-      .exists("renders footer hints bar at root");
-    assert
-      .dom(".command-center__footer-prefixes")
-      .exists("renders quick prefix buttons in footer");
+      .doesNotExist("does not render footer hints bar");
 
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     assert
@@ -744,7 +741,7 @@ acceptance("Command Center - Enabled", function (needs) {
       );
   });
 
-  test("renders g* shortcut hints, footer prefix triggers, and topic submenus", async function (assert) {
+  test("renders g* shortcut hints, prefix filtering, and topic submenus", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
 
@@ -752,10 +749,7 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom('[data-command-id="nav:latest"] .command-center__item-shortcut')
       .exists("shows g l shortcut hint on Latest navigation item");
 
-    await click(".command-center__footer-prefix");
-    assert
-      .dom(".command-center__input")
-      .hasValue("> ", "applies > prefix when clicking footer prefix hint");
+    await fillIn(".command-center__input", "> ");
     assert
       .dom('[data-command-id="action:toggle-sidebar"]')
       .exists("shows command actions in > prefix filter");

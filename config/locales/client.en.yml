@@ -7272,14 +7272,6 @@ en:
         commands: "Commands"
         entities: "Categories & tags"
         users: "Users & groups"
-      footer:
-        commands: "Commands"
-        entities: "Categories & tags"
-        users: "Users"
-        navigate: "Navigate"
-        select: "Select"
-        back: "Back"
-        close: "Close"
       actions:
         insert_link: "Insert link"
         toggle_preview: "Toggle preview"

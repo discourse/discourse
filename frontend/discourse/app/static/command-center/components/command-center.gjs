@@ -11,7 +11,6 @@ import discourseDebounce from "discourse/lib/debounce";
 import discourseLater from "discourse/lib/later";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
-import { capabilities } from "discourse/services/capabilities";
 import {
   buildContext,
   executeItem,
@@ -42,11 +41,6 @@ import { i18n } from "discourse-i18n";
 const ASYNC_DEBOUNCE_DELAY = 100;
 const ANON_ASYNC_DEBOUNCE_DELAY = 400;
 const ORDER_LOCK_DELAY = 200;
-const FOOTER_PREFIXES = [
-  { prefix: "> ", key: ">", labelKey: "command_center.footer.commands" },
-  { prefix: "# ", key: "#", labelKey: "command_center.footer.entities" },
-  { prefix: "@ ", key: "@", labelKey: "command_center.footer.users" },
-];
 const EMOJI_IMG_TAG_REGEX = /(<img\b[^>]*>)/g;
 const EMOJI_SHORTCODE_PREFIX_REGEX = /^:[^\s:]+(?::t\d)?:/;
 const EMOJI_EMOTICON_PREFIX_REGEX = /^:[^\s:]+/;
@@ -412,14 +406,6 @@ export default class CommandCenter extends Component {
     return this.subMenuStack[this.subMenuStack.length - 1] || null;
   }
 
-  get hasKeyboard() {
-    return capabilities.hasKeyboard;
-  }
-
-  get showRootFooterHints() {
-    return !this.activeSubMenu && !this.scope;
-  }
-
   get placeholderText() {
     if (this.activeSubMenu) {
       return (
@@ -589,18 +575,6 @@ export default class CommandCenter extends Component {
         ? "command_center.anon_signup_cta"
         : "command_center.anon_login_cta"
     );
-  }
-
-  @action
-  applyPrefix(prefix) {
-    this.#cancelAsyncSearch();
-    this.#asyncItemsByProvider.clear();
-    this.asyncItems = [];
-    this.query = prefix;
-    this.activeIndex = 0;
-    this.#selectedItemId = null;
-    this.#resetOrderLock();
-    this.#focusInput();
   }
 
   @action
@@ -1426,50 +1400,6 @@ export default class CommandCenter extends Component {
           <p class="command-center__empty">{{this.emptyMessage}}</p>
         {{/if}}
       </div>
-
-      {{#if (or this.showRootFooterHints this.hasKeyboard)}}
-        <div class="command-center__footer">
-          {{#if this.showRootFooterHints}}
-            <div class="command-center__footer-prefixes">
-              {{#each FOOTER_PREFIXES as |hint|}}
-                <DButton
-                  class="btn-transparent command-center__footer-prefix"
-                  @action={{fn this.applyPrefix hint.prefix}}
-                >
-                  <DShortcut @always={{true}} @keys={{hint.key}} />
-                  <span>{{i18n hint.labelKey}}</span>
-                </DButton>
-              {{/each}}
-            </div>
-          {{/if}}
-
-          {{#if this.hasKeyboard}}
-            <div class="command-center__footer-keys">
-              <span class="command-center__footer-hint">
-                <span class="command-center__footer-keypair">
-                  <DShortcut @keys="up" />
-                  <DShortcut @keys="down" />
-                </span>
-                <span>{{i18n "command_center.footer.navigate"}}</span>
-              </span>
-              <span class="command-center__footer-hint">
-                <DShortcut @keys="enter" />
-                <span>{{i18n "command_center.footer.select"}}</span>
-              </span>
-              <span class="command-center__footer-hint">
-                <DShortcut @keys="esc" />
-                <span>{{i18n
-                    (if
-                      this.activeSubMenu
-                      "command_center.footer.back"
-                      "command_center.footer.close"
-                    )
-                  }}</span>
-              </span>
-            </div>
-          {{/if}}
-        </div>
-      {{/if}}
 
       {{#if this.showAnonCta}}
         <div class="command-center__anon-cta">

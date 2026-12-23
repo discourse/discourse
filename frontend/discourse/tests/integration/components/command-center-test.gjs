@@ -58,10 +58,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .doesNotExist("does not render mode chips bar");
     assert
       .dom(".command-center__footer")
-      .exists("renders unobtrusive footer hints bar");
-    assert
-      .dom(".command-center__footer-prefixes")
-      .exists("renders prefix quick-action hints in footer");
+      .doesNotExist("does not render footer hints bar");
     assert
       .dom(".command-center__anon-cta")
       .doesNotExist("hides anonymous sign-up CTA for logged-in users");
@@ -1050,7 +1047,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
       );
   });
 
-  test("supports dynamic getChildren submenus, ArrowRight/ArrowLeft navigation on empty query, badges, and footer prefix clicks", async function (assert) {
+  test("supports dynamic getChildren submenus, ArrowRight/ArrowLeft navigation on empty query, and badges", async function (assert) {
     let performSpy = sinon.spy();
 
     registerCommandCenterProvider({
@@ -1133,11 +1130,6 @@ module("Integration | Component | CommandCenter", function (hooks) {
     assert
       .dom(".command-center__scope-back")
       .doesNotExist("pops back out of submenu via ArrowLeft on empty query");
-
-    await click(".command-center__footer-prefix");
-    assert
-      .dom(".command-center__input")
-      .hasValue("> ", "clicking first footer prefix populates > filter");
   });
 
   test("clears stale async submenu results synchronously when input changes before debounce", async function (assert) {
