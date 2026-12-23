@@ -25,4 +25,11 @@ module("Integration | Component | AdminFeatureBadges", function (hooks) {
       .exists({ count: 3 });
     assert.dom(".award-badge").exists();
   });
+
+  test("says so when the badges can't load", async function (assert) {
+    pretender.get("/admin/badges.json", () => response(500, {}));
+    await render(<template><AdminFeatureBadges /></template>);
+
+    assert.dom(".admin-load-error").exists();
+  });
 });

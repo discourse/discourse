@@ -1,4 +1,5 @@
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import Service from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -41,14 +42,20 @@ export default class AdminBadges extends Service {
   }
 
   async fetchBadges() {
+    try {
+      await this.loadBadges();
+    } catch (err) {
+      popupAjaxError(err);
+    }
+  }
+
+  // Lets errors through, for pages that show them in place.
+  @action
+  async loadBadges() {
     if (!this.badges) {
-      try {
-        this.data = await ajax("/admin/badges.json");
-        this.badges = Badge.createFromJson(this.data);
-        this.badgeGroupings = this.#groupBadges(this.data);
-      } catch (err) {
-        popupAjaxError(err);
-      }
+      this.data = await ajax("/admin/badges.json");
+      this.badges = Badge.createFromJson(this.data);
+      this.badgeGroupings = this.#groupBadges(this.data);
     }
   }
 

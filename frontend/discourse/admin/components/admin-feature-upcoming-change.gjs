@@ -4,10 +4,10 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -23,11 +23,6 @@ export default class AdminFeatureUpcomingChange extends Component {
   @tracked change = null;
   @tracked loaded = false;
   @tracked saving = false;
-
-  constructor() {
-    super(...arguments);
-    this.load();
-  }
 
   get heading() {
     return this.args.heading
@@ -65,20 +60,16 @@ export default class AdminFeatureUpcomingChange extends Component {
     return allowed.includes("staff") ? [staff ?? AUTO_GROUPS.staff.name] : [];
   }
 
+  @action
   async load() {
-    try {
-      // The statuses the Upcoming changes page lists: the ones you can switch.
-      const result = await ajax(
-        "/admin/config/upcoming-changes?filter_statuses=experimental,alpha,beta,stable"
-      );
-      this.change = result.upcoming_changes?.find(
-        (change) => change.setting === this.args.setting
-      );
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.loaded = true;
-    }
+    // The statuses the Upcoming changes page lists: the ones you can switch.
+    const result = await ajax(
+      "/admin/config/upcoming-changes?filter_statuses=experimental,alpha,beta,stable"
+    );
+    this.change = result.upcoming_changes?.find(
+      (change) => change.setting === this.args.setting
+    );
+    this.loaded = true;
   }
 
   @action
@@ -126,7 +117,7 @@ export default class AdminFeatureUpcomingChange extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
+    <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       {{#if this.change}}
         <AdminConfigAreaCard
           class="admin-feature-upcoming-change"
@@ -160,6 +151,6 @@ export default class AdminFeatureUpcomingChange extends Component {
           </:content>
         </AdminConfigAreaCard>
       {{/if}}
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }

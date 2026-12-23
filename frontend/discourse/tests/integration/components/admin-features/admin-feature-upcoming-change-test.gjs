@@ -168,6 +168,22 @@ module(
       assert.dom(".dialog-body").includesText("Not allowed");
     });
 
+    test("says so when the change can't load, and tries again", async function (assert) {
+      pretender.get("/admin/config/upcoming-changes", () => response(500, {}));
+      await render(
+        <template>
+          <AdminFeatureUpcomingChange @setting="discourse_rewind_enabled" />
+        </template>
+      );
+      assert.dom(".admin-load-error").exists();
+
+      pretender.get("/admin/config/upcoming-changes", () =>
+        response({ upcoming_changes: [change()] })
+      );
+      await click(".admin-load-error .btn-primary");
+      assert.dom(".admin-feature-upcoming-change__toggle").exists();
+    });
+
     test("shows nothing for a change the site doesn't list", async function (assert) {
       pretender.get("/admin/config/upcoming-changes", () =>
         response({ upcoming_changes: [change({ setting: "other_change" })] })

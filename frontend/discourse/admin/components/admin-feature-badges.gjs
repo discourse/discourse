@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminBadgeGroupings from "discourse/admin/components/admin-badge-groupings";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
 // Spike: Badges › Badges: the badges by grouping, each one
@@ -10,18 +10,16 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 export default class AdminFeatureBadges extends Component {
   @service adminBadges;
 
-  constructor() {
-    super(...arguments);
-    this.adminBadges.fetchBadges();
-  }
-
   @action
   updateGroupings(groupings) {
     this.adminBadges.badgeGroupings = groupings;
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{not this.adminBadges.badges}}>
+    <AdminLoadedContent
+      @load={{this.adminBadges.loadBadges}}
+      @loaded={{this.adminBadges.badges}}
+    >
       <DPageSubheader>
         <:actions as |actions|>
           <actions.Default
@@ -38,6 +36,6 @@ export default class AdminFeatureBadges extends Component {
         @groupings={{this.adminBadges.badgeGroupings}}
         @onSaved={{this.updateGroupings}}
       />
-    </DConditionalLoadingSpinner>
+    </AdminLoadedContent>
   </template>
 }
