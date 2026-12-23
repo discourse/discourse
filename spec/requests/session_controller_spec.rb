@@ -2874,6 +2874,56 @@ RSpec.describe SessionController do
       end
     end
 
+    context "when the user is suspended" do
+      fab!(:suspended_user) do
+        Fabricate(:user, name: "Original Name", suspended_till: 1.day.from_now)
+      end
+
+      before { SiteSetting.auth_overrides_name = true }
+
+      def login_with_changed_profile
+        sso = get_sso("/")
+        sso.external_id = "suspended-external-id"
+        sso.email = suspended_user.email
+        sso.username = suspended_user.username
+        sso.name = "Changed Name"
+        sso.bio = "Changed bio"
+        sso.website = "https://changed.example.com"
+        sso.location = "Changed location"
+        sso.avatar_url = "https://changed.example.com/avatar.png"
+
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+      end
+
+      def expect_refusal_without_changes
+        expect_not_enqueued_with(job: :download_avatar_from_url) { login_with_changed_profile }
+
+        expect(response.status).to eq(403)
+        expect(suspended_user.reload.name).to eq("Original Name")
+        expect(suspended_user.user_profile).to have_attributes(
+          bio_raw: nil,
+          website: nil,
+          location: nil,
+        )
+      end
+
+      it "does not update a user who has logged in with DiscourseConnect before" do
+        Fabricate(
+          :single_sign_on_record,
+          user: suspended_user,
+          external_id: "suspended-external-id",
+        )
+
+        expect_refusal_without_changes
+      end
+
+      it "does not update or link a user matched by email" do
+        expect_refusal_without_changes
+
+        expect(suspended_user.single_sign_on_record).to be_nil
+      end
+    end
+
     context "when in staff writes only mode" do
       before { Discourse.enable_readonly_mode(Discourse::STAFF_WRITES_ONLY_MODE_KEY) }
 
@@ -5652,6 +5702,38 @@ RSpec.describe SessionController do
           json = response.parsed_body
           expect(json["error_type"]).to eq("rate_limit")
         end
+      end
+
+      it "does not count second factor attempts by an IP-shaped username toward that IP" do
+        EmailToken.confirm(email_token.token)
+        ip_named_user = Fabricate(:user, username: "1.2.3.4", password: "myawesomepassword")
+
+        6.times do
+          post "/session.json",
+               params: {
+                 login: ip_named_user.username,
+                 password: "myawesomepassword",
+                 second_factor_token: "000000",
+                 second_factor_method: UserSecondFactor.methods[:totp],
+               },
+               env: {
+                 REMOTE_ADDR: "5.6.7.8",
+               }
+        end
+
+        post "/session.json",
+             params: {
+               login: user.username,
+               password: "myawesomepassword",
+               second_factor_token: "000000",
+               second_factor_method: UserSecondFactor.methods[:totp],
+             },
+             env: {
+               REMOTE_ADDR: "1.2.3.4",
+             }
+
+        expect(response.status).to eq(200)
+        expect(session[:current_user_id]).to eq(user.id)
       end
 
       it "does not count wrong-password attempts toward the per-account second factor rate limit" do
