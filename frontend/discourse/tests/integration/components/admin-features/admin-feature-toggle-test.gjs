@@ -45,6 +45,20 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
     assert.verifySteps(["chat_enabled=true"], "turns on without asking");
   });
 
+  test("loads again on the next page after a failure", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () => response(500, {}));
+    const page = <template>
+      <DialogHolder />
+      <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+    </template>;
+    await render(page);
+    assert.dom(".admin-feature-toggle").doesNotExist();
+
+    stubSiteSettings([boolSetting("chat_enabled", true)]);
+    await render(page);
+    assert.dom(".admin-feature-toggle").exists();
+  });
+
   test("turning it off names the settings that won't apply", async function (assert) {
     stubSiteSettings([
       {
