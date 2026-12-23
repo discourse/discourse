@@ -3164,6 +3164,21 @@ RSpec.describe PostAlerter do
       expect(email.subject).to eq("Re: #{topic.title}")
     end
 
+    it "sends a group smtp email via another allowed SMTP group when the incoming email group is no longer allowed on the topic" do
+      topic = incoming_email_post.topic
+      other_allowed_group = Fabricate(:smtp_group)
+      TopicAllowedGroup.create!(group: other_allowed_group, topic: topic)
+      TopicAllowedGroup.create!(group: Fabricate(:group), topic: topic)
+      TopicAllowedGroup.find_by!(group: group, topic: topic).destroy!
+      post = Fabricate(:post, topic: topic)
+
+      expect { PostAlerter.new.after_save_post(post, true) }.to change {
+        ActionMailer::Base.deliveries.size
+      }.by(1)
+
+      expect(ActionMailer::Base.deliveries.last.from).to include(other_allowed_group.email_username)
+    end
+
     it "does not send a group smtp email if smtp is not enabled for the group" do
       group.update!(smtp_enabled: false)
       topic = incoming_email_post.topic
@@ -3202,6 +3217,7 @@ RSpec.describe PostAlerter do
           post_id: post.id,
           email: topic.reload.topic_allowed_users.order(:created_at).first.user.email,
           cc_emails: %w[bar@discourse.org jim@othersite.com],
+          recipient_user_ids: topic.reload.topic_allowed_users.order(:created_at).pluck(:user_id),
         },
         at: Time.zone.now + SiteSetting.personal_email_time_window_seconds.seconds,
       ) { PostAlerter.post_created(post) }
