@@ -115,6 +115,47 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasAttribute("href", "/admin/history");
   });
 
+  test("Recent has no pages of cards and none the sidebar links to", async function (assert) {
+    const at = new Date().toISOString();
+    pretender.get("/admin/features/favorites.json", () =>
+      response({
+        pages: [
+          { url: "/admin/features/logo/logo", title: "Logo" },
+          { url: "/admin/features/badges/badges", title: "Badges" },
+          { url: "/admin/all-settings?filter=title", title: "Title" },
+        ],
+      })
+    );
+    pretender.get("/admin/features/history.json", () =>
+      response({
+        visits: [
+          "/admin",
+          "/admin/features",
+          "/admin/features/appearance",
+          "/admin/features/branding",
+          "/admin/features/logo",
+          "/admin/features/logo/logo",
+          "/admin/features/logo/logo?x=1",
+          "/admin/features/logo/mobile",
+          "/admin/features/badges/badges",
+          "/admin/all-settings?filter=title",
+          "/admin/all-settings?filter=logo",
+        ].map((url) => ({ url, title: url, icon: "gear", at })),
+      })
+    );
+
+    await render(<template><AdminHome /></template>);
+
+    assert.deepEqual(hrefs("recent"), [
+      "/admin/features/logo/mobile",
+      "/admin/all-settings?filter=logo",
+    ]);
+    assert.false(
+      hrefs("explore").some((href) => /\/(logo|badges)\//.test(href)),
+      "Explore has no favorites' features either"
+    );
+  });
+
   test("leaves Recent out before there are pages", async function (assert) {
     await render(<template><AdminHome /></template>);
 
@@ -202,12 +243,14 @@ module("Integration | Component | AdminHome", function (hooks) {
     const at = new Date().toISOString();
     pretender.get("/admin/features/history.json", () =>
       response({
-        visits: ["users/all-users", "tags/tags"].map((page) => ({
-          url: `/admin/features/${page}`,
-          title: page,
-          icon: "gear",
-          at,
-        })),
+        visits: ["users/all-users", "users/all-users/1/sam", "tags/tags"].map(
+          (page) => ({
+            url: `/admin/features/${page}`,
+            title: page,
+            icon: "gear",
+            at,
+          })
+        ),
       })
     );
 
@@ -215,8 +258,8 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     assert.deepEqual(
       hrefs("recent"),
-      ["/admin/features/users/all-users"],
-      "not a page only admins can open"
+      ["/admin/features/users/all-users/1/sam"],
+      "not a page only admins can open, nor one their sidebar links to"
     );
     assert.verifySteps([], "no version check for moderators");
   });

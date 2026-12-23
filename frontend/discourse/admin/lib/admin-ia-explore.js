@@ -1,4 +1,3 @@
-import { recentOnHome } from "discourse/admin/components/admin-history";
 import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
@@ -36,17 +35,17 @@ function featureIdFor(url, router) {
 
 /**
  * The features Home's Explore picks from, first ones first: every one with a
- * card that `user` can open, without those in Recent, in a random order that
- * holds from Sunday to Saturday.
+ * card that `user` can open, without those of the `known` pages (in Recent or
+ * Favorites), in a random order that holds from Sunday to Saturday.
  *
- * @param {{ user: Object, visits: Array<Object>, router: Object, now?: number }} options
+ * @param {{ user: Object, known: Array<Object>, router: Object, now?: number }} options
  * @returns {Array<Object>} pages for AdminFeatureTile
  */
-export function explorePages({ user, visits, router, now = Date.now() }) {
+export function explorePages({ user, known, router, now = Date.now() }) {
   const week = hashString(latestSunday(now));
   const excluded = [
     ...adminIaHiddenItems(),
-    ...recentOnHome(visits).map(({ url }) => featureIdFor(url, router)),
+    ...known.map(({ url }) => featureIdFor(url, router)),
   ];
 
   return visibleAdminIaSections(user)

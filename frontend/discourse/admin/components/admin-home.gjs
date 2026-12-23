@@ -1,11 +1,11 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import { recentOnHome } from "discourse/admin/components/admin-history";
 import AdminHomeProblems from "discourse/admin/components/admin-home-problems";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
+import { recentOnHome } from "discourse/admin/lib/admin-ia-recent";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
@@ -40,12 +40,13 @@ function updatesCard(user, tabId, key, icon) {
 // most lately, then this week's features from Explore with what's new,
 // upcoming changes and support after them.
 export default class AdminHome extends Component {
+  @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
   @service commandCenter;
   @service currentUser;
   @service router;
 
-  @tracked exploreLoaded = false;
+  @tracked pagesLoaded = false;
 
   @tracked versionCheck = null;
 
@@ -58,14 +59,20 @@ export default class AdminHome extends Component {
     this.loadVersion();
   }
 
+  @cached
   get recent() {
-    return recentOnHome(this.adminFeaturesHistory.visits);
+    return recentOnHome({
+      user: this.currentUser,
+      visits: this.adminFeaturesHistory.visits,
+      favorites: this.adminFeaturesFavorites,
+      router: this.router,
+    });
   }
 
   get explore() {
     return explorePages({
       user: this.currentUser,
-      visits: this.adminFeaturesHistory.visits,
+      known: [...this.recent, ...this.adminFeaturesFavorites.pages],
       router: this.router,
     }).slice(0, EXPLORE_LIMIT);
   }
@@ -115,12 +122,13 @@ export default class AdminHome extends Component {
   // Each section waits for what's above it, so no card moves as you reach for
   // it.
   async loadCards() {
-    try {
-      await this.adminFeaturesHistory.load();
-    } catch {
-      // No Recent then; Recent activity says why it can't load.
-    }
-    this.exploreLoaded = true;
+    // Without its history there's no Recent; Recent activity says why it can't
+    // load. Favorites say so themselves.
+    await Promise.allSettled([
+      this.adminFeaturesHistory.load(),
+      this.adminFeaturesFavorites.load(),
+    ]);
+    this.pagesLoaded = true;
   }
 
   // Updates owns the version; Home's What's new card says if it's current.
@@ -154,7 +162,7 @@ export default class AdminHome extends Component {
 
       <AdminHomeProblems />
 
-      {{#if this.recent.length}}
+      {{#if (and this.pagesLoaded this.recent.length)}}
         <section class="admin-home__group" data-group="recent">
           <h2 class="admin-home__group-title"><a href={{this.recentUrl}}>{{i18n
                 "admin.new_navigation.home.recent"
@@ -167,7 +175,7 @@ export default class AdminHome extends Component {
         </section>
       {{/if}}
 
-      {{#if this.exploreLoaded}}
+      {{#if this.pagesLoaded}}
         <section class="admin-home__group" data-group="explore">
           <h2 class="admin-home__group-title"><a
               href={{this.featuresUrl}}
