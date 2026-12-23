@@ -82,6 +82,9 @@ loaderShim("ember-route-template", () => importSync("ember-route-template"));
 loaderShim("jquery", () => importSync("jquery"));
 loaderShim("moment", () => importSync("moment"));
 loaderShim("rsvp", () => importSync("rsvp"));
+loaderShim("discourse/admin/lib/dashboard-filter-request", () =>
+  importSync("discourse/admin/lib/dashboard-filter-request")
+);
 loaderShim("discourse/truth-helpers", () =>
   importSync("discourse/truth-helpers")
 );
