@@ -195,9 +195,9 @@ module("Integration | Component | AskAiReports", function (hooks) {
     assert.strictEqual(detailRequests, 0);
     await this.observations[0].trigger();
     assert
-      .dom(".ask-ai-reports [role=alert]")
+      .dom(".ask-ai-reports .db-skeleton.--error [role=alert] p")
       .hasText(i18n("admin.dashboard.ask_ai.reports.load_failed"));
-    await click(".ask-ai-reports__retry-report");
+    await click(".ask-ai-reports [role=alert] button");
     assert
       .dom(".ask-ai-report-subjects__summary")
       .hasText("Questions about 猫");

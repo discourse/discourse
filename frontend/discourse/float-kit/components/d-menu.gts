@@ -30,7 +30,10 @@ export interface DMenuComponentArgs<Data = unknown> {
   /** The `@data` passed to the menu. */
   data?: Data;
 
-  /** Whether the menu is currently open — reflects the live instance state. */
+  /**
+   * Whether the menu is open — reflects the live instance state. It stays true while a closing
+   * menu fades out, after its trigger already reports it collapsed.
+   */
   expanded: boolean;
 
   /**
@@ -230,6 +233,11 @@ export default class DMenu<Data = unknown> extends Component<
     }>;
   }
 
+  /** Whether the trigger reports the menu open: not from the moment a close starts. */
+  get triggerExpanded(): boolean {
+    return this.menuInstance.expanded && !this.menuInstance.closing;
+  }
+
   /**
    * Filling the gaps with defaults here would produce the same merged options, but it would erase
    * the difference between "left unset" and "explicitly set to the default", which the instance
@@ -283,7 +291,7 @@ export default class DMenu<Data = unknown> extends Component<
 
   <template>
     <this.triggerComponent
-      aria-expanded={{if this.menuInstance.expanded "true" "false"}}
+      aria-expanded={{if this.triggerExpanded "true" "false"}}
       class={{dConcatClass
         "fk-d-menu__trigger"
         (if this.menuInstance.expanded "-expanded")

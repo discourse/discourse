@@ -397,6 +397,7 @@ class Post < ActiveRecord::Base
       *system_message_recipient_ids,
     ].compact
     options[:omit_nofollow] = true if omit_nofollow?
+    options[:topic_id] ||= topic_id if topic_id.present?
     options[:post_id] = id
     options
   end
@@ -413,15 +414,14 @@ class Post < ActiveRecord::Base
         uri = URI.parse(url)
         if FileHelper.is_supported_media?(File.basename(uri.path))
           raw =
-            raw.sub(
-              url,
+            raw.sub(url) do
               Rails.application.routes.url_for(
                 controller: "uploads",
                 action: "show_secure",
                 path: uri.path[1..-1],
                 host: Discourse.current_hostname,
-              ),
-            )
+              )
+            end
         end
       end
     end

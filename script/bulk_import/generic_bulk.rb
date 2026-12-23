@@ -2477,13 +2477,17 @@ class BulkImport::Generic < BulkImport::Base
          ORDER BY p.id, po.position, po.id
       SQL
 
-      poll_details.each do |poll|
-        if (placeholder = poll_mapping.delete(poll["id"]))
-          raw.gsub!(placeholder, poll_bbcode(poll))
+      begin
+        poll_details.each do |poll|
+          if (placeholder = poll_mapping.delete(poll["id"]))
+            bbcode = poll_bbcode(poll)
+            raise TypeError, "unresolved poll #{placeholder} (content #{row["id"]})" if bbcode.nil?
+            raw.gsub!(placeholder) { bbcode }
+          end
         end
+      ensure
+        poll_details.close
       end
-
-      poll_details.close
 
       # Remove placeholders for polls without options
       poll_mapping.each_value { |placeholder| raw.gsub!(placeholder, "") }
@@ -2499,7 +2503,7 @@ class BulkImport::Generic < BulkImport::Base
             "#{mention["placeholder"]} (content #{row["id"]})",
           )
         end
-        raw.gsub!(mention["placeholder"], " @#{name} ")
+        raw.gsub!(mention["placeholder"]) { " @#{name} " }
       end
     end
 
@@ -2510,7 +2514,7 @@ class BulkImport::Generic < BulkImport::Base
          WHERE id = :event_id
       SQL
 
-      raw.gsub!(event["placeholder"], event_bbcode(event_details).to_s) if event_details
+      raw.gsub!(event["placeholder"]) { event_bbcode(event_details).to_s } if event_details
     end
 
     if (quotes = placeholders&.fetch("quotes", nil))
@@ -2548,7 +2552,7 @@ class BulkImport::Generic < BulkImport::Base
             %Q|[quote="#{bbcode_parts.join(", ")}"]|
           end
 
-        raw.gsub!(quote["placeholder"], bbcode)
+        raw.gsub!(quote["placeholder"]) { bbcode }
       end
     end
 
@@ -2578,13 +2582,17 @@ class BulkImport::Generic < BulkImport::Base
             text ? "[#{text}](#{original_url})" : original_url
           end
 
+        if markdown.nil?
+          raise TypeError, "unresolved link #{link["placeholder"]} (content #{row["id"]})"
+        end
+
         # ensure that the placeholder is surrounded by whitespace unless it's at the beginning or end of the string
         placeholder = link["placeholder"]
         escaped_placeholder = Regexp.escape(placeholder)
-        raw.gsub!(/(?<!\s)#{escaped_placeholder}/, " #{placeholder}")
-        raw.gsub!(/#{escaped_placeholder}(?!\s)/, "#{placeholder} ")
+        raw.gsub!(/(?<!\s)#{escaped_placeholder}/) { " #{placeholder}" }
+        raw.gsub!(/#{escaped_placeholder}(?!\s)/) { "#{placeholder} " }
 
-        raw.gsub!(placeholder, markdown)
+        raw.gsub!(placeholder) { markdown }
       end
     end
 
@@ -2597,7 +2605,9 @@ class BulkImport::Generic < BulkImport::Base
         upload_ids,
         db: @uploads_db,
       ).tap do |result_set|
-        result_set.each { |upload| raw.gsub!("[upload|#{upload["id"]}]", upload["markdown"] || "") }
+        result_set.each do |upload|
+          raw.gsub!("[upload|#{upload["id"]}]") { upload["markdown"] || "" }
+        end
         result_set.close
       end
     end
@@ -5574,23 +5584,22 @@ class BulkImport::Generic < BulkImport::Base
           puts "WARNING: Skipping permalink #{row["url"]}: missing topic target for #{placeholder["id"]}"
           return nil
         end
-        external_url.gsub!(placeholder["placeholder"], "t/#{topic.slug}/#{topic.id}")
+        external_url.gsub!(placeholder["placeholder"]) { "t/#{topic.slug}/#{topic.id}" }
       when "category_url"
         category_id = category_id_from_imported_id(placeholder["id"])
         category = Category.find(category_id)
-        external_url.gsub!(
-          placeholder["placeholder"],
-          "c/#{category.slug_path.join("/")}/#{category.id}",
-        )
+        external_url.gsub!(placeholder["placeholder"]) do
+          "c/#{category.slug_path.join("/")}/#{category.id}"
+        end
       when "category_slug_ref"
         category_id = category_id_from_imported_id(placeholder["id"])
         category = Category.find(category_id)
-        external_url.gsub!(placeholder["placeholder"], category.slug_ref)
+        external_url.gsub!(placeholder["placeholder"]) { category.slug_ref }
       when "tag_name"
         if @tag_mapping
           tag_id = @tag_mapping[placeholder["id"]]
           tag = Tag.find(tag_id)
-          external_url.gsub!(placeholder["placeholder"], tag.name)
+          external_url.gsub!(placeholder["placeholder"]) { tag.name }
         end
       else
         raise "Unknown placeholder type: #{placeholder[:type]}"
