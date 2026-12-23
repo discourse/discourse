@@ -222,7 +222,7 @@ class DiscourseChatIntegration::ChatController < ApplicationController
         .keys
         .map(&:to_s)
         .select { |name| name.start_with?(prefix) && name != enabled && hidden.exclude?(name) }
-    { site_settings: [enabled, *others] }
+    { enabled_setting: enabled, site_settings: [enabled, *others] }
   end
 
   def permitted_provider_site_settings(provider_name)

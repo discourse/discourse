@@ -68,7 +68,10 @@ RSpec.describe "Chat Controller", type: :request do
         get "/admin/plugins/discourse-chat-integration/providers.json"
 
         providers = response.parsed_body["enabled_providers"].index_by { _1["name"] }
-        expect(providers["dummy"]["site_settings"]).to eq(["dummy_provider_enabled"])
+        expect(providers["dummy"]).to include(
+          "enabled_setting" => "dummy_provider_enabled",
+          "site_settings" => ["dummy_provider_enabled"],
+        )
         expect(providers["telegram"]["site_settings"]).to eq(
           %w[
             chat_integration_telegram_enabled
