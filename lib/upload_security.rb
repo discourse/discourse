@@ -140,15 +140,24 @@ class UploadSecurity
 
   def publicly_referenced_first_check
     return false if @creating
-    first_reference =
-      @upload
-        .upload_references
-        .joins(<<~SQL)
+    references = @upload.upload_references.joins(<<~SQL).where("posts.deleted_at IS NULL")
           LEFT JOIN posts ON upload_references.target_type = 'Post' AND upload_references.target_id = posts.id
         SQL
-        .where("posts.deleted_at IS NULL")
-        .order("upload_references.created_at ASC, upload_references.id ASC")
-        .first
+
+    if @upload.secure?
+      references = references.where(<<~SQL, upload_id: @upload.id, owner_id: @upload.user_id)
+          upload_references.target_type != 'UserProfile' OR EXISTS (
+            SELECT 1
+            FROM user_profiles
+            WHERE user_profiles.user_id = upload_references.target_id
+              AND user_profiles.user_id = :owner_id
+              AND :upload_id IN (user_profiles.profile_background_upload_id, user_profiles.card_background_upload_id)
+          )
+        SQL
+    end
+
+    first_reference =
+      references.order("upload_references.created_at ASC, upload_references.id ASC").first
     return false if first_reference.blank?
     PUBLIC_UPLOAD_REFERENCE_TYPES.include?(first_reference.target_type)
   end

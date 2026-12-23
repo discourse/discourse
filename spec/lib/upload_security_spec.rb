@@ -326,6 +326,43 @@ RSpec.describe UploadSecurity do
         end
       end
 
+      describe "when the upload is first used for a user profile bio" do
+        it "returns false" do
+          Fabricate(:user).user_profile.update!(bio_raw: "![image](#{upload.short_url})")
+          create_secure_post_reference
+          expect(security.should_be_secure?).to eq(false)
+        end
+      end
+
+      describe "when a secure upload's post is deleted and a user profile still references it" do
+        before do
+          create_secure_post_reference
+          upload.update!(secure: true)
+          post_in_secure_context.trash!
+        end
+
+        it "returns true for a bio" do
+          upload.user.user_profile.update!(bio_raw: "![image](#{upload.short_url})")
+          expect(security.should_be_secure?).to eq(true)
+        end
+
+        it "returns true for the background of a user who does not own the upload" do
+          Fabricate(:user).user_profile.update!(profile_background_upload: upload)
+          expect(security.should_be_secure?).to eq(true)
+        end
+
+        it "returns false for the upload owner's profile or card background" do
+          upload.user.user_profile.update!(profile_background_upload: upload)
+          expect(security.should_be_secure?).to eq(false)
+
+          upload.user.user_profile.update!(
+            profile_background_upload: nil,
+            card_background_upload: upload,
+          )
+          expect(described_class.new(upload, opts).should_be_secure?).to eq(false)
+        end
+      end
+
       describe "when the upload is first used for a user uploaded avatar" do
         it "returns false" do
           Fabricate(:user, uploaded_avatar: upload)
