@@ -12,7 +12,8 @@ class InlineUploads
 
     match_md_reference(markdown) do |match, src, replacement, index|
       if upload = Upload.get_from_url(src)
-        markdown = markdown.sub(match, replacement.sub!(PATH_PLACEHOLDER, "__#{upload.sha1}__"))
+        replacement.sub!(PATH_PLACEHOLDER) { "__#{upload.sha1}__" }
+        markdown = markdown.sub(match) { replacement }
       end
     end
 
@@ -133,9 +134,9 @@ class InlineUploads
           upload = Upload.get_from_url(link)
 
           if upload
-            replace_with.sub!(PLACEHOLDER, upload.short_url)
-            replace_with.sub!(PATH_PLACEHOLDER, upload.short_path)
-            markdown.sub!(match, replace_with)
+            replace_with.sub!(PLACEHOLDER) { upload.short_url }
+            replace_with.sub!(PATH_PLACEHOLDER) { upload.short_path }
+            markdown.sub!(match) { replace_with }
           else
             on_missing.call(link) if on_missing
           end
@@ -144,7 +145,7 @@ class InlineUploads
 
     markdown.scan(/(__(\h{40})__)/) do |match|
       upload = Upload.find_by(sha1: match[1])
-      markdown = markdown.sub(match[0], upload.short_path)
+      markdown = markdown.sub(match[0]) { upload.short_path }
     end
 
     markdown
@@ -231,12 +232,12 @@ class InlineUploads
 
         replacement =
           if replacement.include?(InlineUploads::PLACEHOLDER)
-            replacement.sub(InlineUploads::PLACEHOLDER, upload.short_url)
+            replacement.sub(InlineUploads::PLACEHOLDER) { upload.short_url }
           elsif replacement.include?(InlineUploads::PATH_PLACEHOLDER)
-            replacement.sub(InlineUploads::PATH_PLACEHOLDER, upload.short_path)
+            replacement.sub(InlineUploads::PATH_PLACEHOLDER) { upload.short_path }
           end
 
-        raw = raw.gsub(match, replacement)
+        raw = raw.gsub(match) { replacement }
       end
 
     # there are 6 ways to insert an image in a post

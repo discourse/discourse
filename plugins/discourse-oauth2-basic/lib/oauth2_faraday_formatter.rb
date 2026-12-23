@@ -33,7 +33,7 @@ class OAuth2LogRedactor
     end
 
     redacted_url = uri.to_s
-    redacted_url.sub!("FILTERED@", "#{FILTERED}@") if has_userinfo
+    redacted_url.sub!("FILTERED@") { "#{FILTERED}@" } if has_userinfo
 
     sensitive_values
       .compact_blank

@@ -1353,7 +1353,10 @@ class Topic < ActiveRecord::Base
       topic_user = topic_allowed_users.find_by(user_id: user.id)
 
       if topic_user
-        topic_user.destroy
+        transaction do
+          Invite.cancel_pending_private_topic_grants(self, user) if private_message?
+          topic_user.destroy!
+        end
 
         if user.id == removed_by&.id
           add_small_action(removed_by, "user_left", user.username, skip_guardian: true)

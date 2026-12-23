@@ -374,6 +374,29 @@ RSpec.describe Admin::UsersController do
         include("can_be_suspended" => true, "can_be_silenced" => true),
       )
     end
+
+    it "loads second-factor status in batches" do
+      SiteSetting.enable_local_logins = false
+      SiteSetting.enforce_second_factor_on_external_auth = true
+
+      totp_user = Fabricate(:user, ip_address: user.ip_address)
+      security_key_user = Fabricate(:user, ip_address: user.ip_address)
+      passkey_user = Fabricate(:user, ip_address: user.ip_address)
+      Fabricate(:user_second_factor_totp, user: totp_user)
+      Fabricate(:user_security_key, user: security_key_user)
+      Fabricate(:passkey_with_random_credential, user: passkey_user)
+
+      queries = track_sql_queries { get "/admin/users/#{user.id}/similar-users.json" }
+
+      expect(response.status).to eq(200)
+      users_by_id =
+        response.parsed_body["users"].index_by { |serialized_user| serialized_user["id"] }
+      expect(users_by_id[totp_user.id]["second_factor_enabled"]).to eq(true)
+      expect(users_by_id[security_key_user.id]["second_factor_enabled"]).to eq(true)
+      expect(users_by_id[passkey_user.id]).not_to have_key("second_factor_enabled")
+      expect(queries.count { |query| query.include?('FROM "user_second_factors"') }).to eq(1)
+      expect(queries.count { |query| query.include?('FROM "user_security_keys"') }).to eq(1)
+    end
   end
 
   describe "#approve" do

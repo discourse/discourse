@@ -769,8 +769,9 @@ describe DiscourseAi::Discover::DiscoveriesController do
     fab!(:source_post, :post)
 
     context "when the user is allowed to discover" do
+      include_context "with AI bot enabled"
+
       before do
-        SiteSetting.ai_bot_enabled = true
         SiteSetting.ai_bot_allowed_groups = group.id.to_s
         SiteSetting.ai_ask_ai_agent = ai_agent.id
         SiteSetting.ai_ask_ai_follow_up_agent = follow_up_agent.id
