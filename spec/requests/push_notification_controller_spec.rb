@@ -100,9 +100,34 @@ RSpec.describe PushNotificationController do
       )
     end
 
+<<<<<<< refs/backport/target
     it "should unsubscribe with existing subscription" do
       sub = { endpoint: "endpoint", keys: { p256dh: "256dh", auth: "auth" } }
       PushSubscription.create!(user: user, data: sub.to_json)
+=======
+    it "queues the confirmation for a non-default port on a trusted host" do
+      WebPush.expects(:payload_send).never
+
+      expect_enqueued_with(job: :deliver_untrusted_push_notifications) do
+        post "/push_notifications/subscribe.json",
+             params: {
+               subscription: {
+                 endpoint: "https://fcm.googleapis.com:81/fcm/send/endpoint",
+                 keys: {
+                   p256dh: "p256dh",
+                   auth: "auth",
+                 },
+               },
+               send_confirmation: true,
+             }
+      end
+
+      expect(response.status).to eq(200)
+    end
+
+    it "unsubscribes an existing subscription" do
+      PushSubscription.create!(user: user, data: subscription.to_json)
+>>>>>>> refs/backport/source
 
       post "/push_notifications/unsubscribe.json",
            params: {
