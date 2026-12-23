@@ -40,7 +40,9 @@ class PostAnalyzer
   def self.embedded_media_keys(fragment)
     doc = fragment.dup
     media = extract_embedded_media!(doc)
-    COSMETIC_MEDIA_ATTRIBUTES.each { |name| doc.xpath("descendant::*[@#{name}]").remove_attr(name) }
+    COSMETIC_MEDIA_ATTRIBUTES.each do |name|
+      doc.xpath("descendant::*[@*[local-name() = '#{name}']]").remove_attr(name)
+    end
 
     containers = media.map { |node| node.parent.name == "picture" ? node.parent : node }.to_set
     containers.merge(doc.xpath(ONEBOX_LINKS))
@@ -51,7 +53,10 @@ class PostAnalyzer
       .each do |container|
         next if containers.exclude?(container) || keys.key?(container)
 
-        key = Digest::SHA256.hexdigest(container.to_html)
+        key =
+          Digest::SHA256.hexdigest(
+            container.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML),
+          )
         container.xpath("descendant-or-self::*").each { |node| keys[node] = key }
       end
 

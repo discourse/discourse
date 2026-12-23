@@ -286,14 +286,18 @@ RSpec.describe PostAnalyzer do
     end
 
     it "keys media by its outermost container" do
-      picture_key, other_picture_key, video_key, nested_image_key = media_keys(<<~HTML)
+      keys = media_keys(<<~HTML)
           <picture><img src="/a.png"><img src="/b.png"></picture>
           <video src="/c.mp4"><img src="/d.png"></video>
         HTML
 
-      expect(picture_key).to eq(other_picture_key)
-      expect(video_key).to eq(nested_image_key)
-      expect(picture_key).not_to eq(video_key)
+      expect(keys.tally.values).to eq([2, 2])
+    end
+
+    it "distinguishes nested media from the same markup kept as text" do
+      video = '<video><iframe><video src="/a.mp4"></video></iframe></video>'
+
+      expect(media_keys("<svg>#{video}</svg>") & media_keys(video)).to be_empty
     end
 
     it "ignores a picture that is not the direct parent of its media" do
