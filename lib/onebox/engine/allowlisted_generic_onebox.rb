@@ -310,7 +310,7 @@ module Onebox
         iframes = fragment.css("iframe")
         iframes.each do |iframe|
           iframe.children.remove
-          iframe.remove_attribute("style")
+          %w[class id style].each { |name| iframe.remove_attribute(name) }
           iframe["width"] = data[:width] || "100%"
           iframe["height"] = data[:height] if data[:height].present?
           iframe["scrolling"] = "no"
