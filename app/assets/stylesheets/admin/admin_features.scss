@@ -392,6 +392,11 @@
       }
     }
   }
+
+  // The API keys list keeps its own room for the buttons
+  .admin-api_keys__items .d-table__row > .d-table__cell.key::before {
+    display: none;
+  }
 }
 
 .admin-feature-item {
