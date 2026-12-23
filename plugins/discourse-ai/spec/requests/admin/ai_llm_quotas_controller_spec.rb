@@ -5,11 +5,9 @@ RSpec.describe DiscourseAi::Admin::AiLlmQuotasController do
   fab!(:group)
   fab!(:llm_model)
 
-  before do
-    enable_current_plugin
-    sign_in(admin)
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
+
+  before { sign_in(admin) }
 
   describe "#index" do
     fab!(:quota) { Fabricate(:llm_quota, llm_model: llm_model, group: group) }

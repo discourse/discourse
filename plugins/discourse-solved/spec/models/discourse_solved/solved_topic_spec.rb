@@ -56,7 +56,7 @@ RSpec.describe DiscourseSolved::SolvedTopic do
 
         before do
           topic.update!(category:)
-          category.custom_fields["solved_topics_auto_close_hours"] = 5
+          category.solved_auto_close_hours = 5
           category.save!
           SiteSetting.solved_topics_auto_close_hours = 2
         end

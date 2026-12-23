@@ -237,7 +237,7 @@ export default apiInitializer((api) => {
     </template>
   );
 
-  api.renderInOutlet("after-sidebar-sections", UserPanel);
+  api.renderInOutlet("sidebar-footer", UserPanel);
 
   // A channel opens in the main area, never a floating panel, so chat
   // runs full page. That's chat's own per-browser preference, so it's set at
