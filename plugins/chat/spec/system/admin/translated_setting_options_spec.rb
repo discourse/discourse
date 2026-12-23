@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Translated Chat setting options" do
+  with_select_controls(false)
+
   fab!(:admin)
 
   # parity: plugin-chat.settings.translated-options

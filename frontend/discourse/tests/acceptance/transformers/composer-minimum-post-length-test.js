@@ -4,7 +4,7 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("composer-minimum-post-length transformer", function (needs) {
-  needs.user();
+  needs.user({ admin: false });
   needs.settings({
     allow_uncategorized_topics: true,
     min_first_post_length: 20,

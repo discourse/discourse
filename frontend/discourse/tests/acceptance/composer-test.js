@@ -1197,6 +1197,8 @@ acceptance(`Composer`, function (needs) {
   });
 
   test("Composer fullscreen submit button", async function (assert) {
+    updateCurrentUser({ admin: false });
+
     await visit("/t/this-is-a-test-topic/9");
     await click(".topic-post[data-post-number='1'] button.reply");
 
@@ -1609,6 +1611,7 @@ acceptance(`Composer`, function (needs) {
   });
 
   test("Does not save invalid draft", async function (assert) {
+    updateCurrentUser({ admin: false });
     this.siteSettings.min_first_post_length = 20;
 
     await visit("/");
@@ -1622,6 +1625,40 @@ acceptance(`Composer`, function (needs) {
       }),
       "shows error"
     );
+  });
+
+  test("Allows short replies for whispers and admins", async function (assert) {
+    this.siteSettings.min_post_length = 20;
+
+    await visit("/t/this-is-a-test-topic/9");
+    await click(".topic-post[data-post-number='1'] button.reply");
+    await fillIn(".d-editor-input", "ok");
+    await click("#reply-control button.create");
+
+    assert
+      .dom(".d-editor-textarea-wrapper .popup-tip.bad")
+      .doesNotExist("admin can submit a short reply without length error");
+
+    updateCurrentUser({ admin: false });
+
+    await click(".topic-post[data-post-number='1'] button.reply");
+    await fillIn(".d-editor-input", "ok");
+    await click("#reply-control button.create");
+
+    assert.dom(".d-editor-textarea-wrapper .popup-tip.bad").hasText(
+      i18n("composer.error.post_length.other", {
+        count: this.siteSettings.min_post_length,
+      }),
+      "non-admin regular reply shows minimum length error"
+    );
+
+    await click(".composer-actions-trigger");
+    await click(".composer-toggle-whisper .d-toggle-switch__checkbox");
+    await click("#reply-control button.create");
+
+    assert
+      .dom(".d-editor-textarea-wrapper .popup-tip.bad")
+      .doesNotExist("toggling whisper allows submitting a short reply");
   });
 
   test("Saves drafts that only contain quotes", async function (assert) {
