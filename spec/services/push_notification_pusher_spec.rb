@@ -359,6 +359,22 @@ RSpec.describe PushNotificationPusher do
       expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
     end
 
+    it "defers endpoints on other ports or without TLS on trusted hosts to a background job" do
+      create_untrusted_subscription("https://fcm.googleapis.com:81/fcm/send/endpoint")
+      create_untrusted_subscription("http://fcm.googleapis.com:443/fcm/send/endpoint")
+      WebPush.expects(:payload_send).never
+
+      expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
+    it "ignores blank entries in the trusted hosts setting" do
+      SiteSetting.push_notification_trusted_hosts = "fcm.googleapis.com||push.apple.com"
+      create_untrusted_subscription("https://push.attacker.test./1")
+      WebPush.expects(:payload_send).never
+
+      expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
     it "delivers only to the newest subscriptions" do
       subscriptions =
         Array.new(PushNotificationPusher::MAX_SUBSCRIPTIONS_PER_USER + 1) do |index|
