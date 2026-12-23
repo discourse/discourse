@@ -105,7 +105,7 @@ module("Integration | Component | Dashboard | Traffic", function (hooks) {
       </template>
     );
     assert
-      .dom(entryUrlCard + " [role='alert']")
+      .dom(entryUrlCard + " .db-skeleton.--error [role='alert'] p")
       .hasText(
         "Couldn't load top entry URLs.",
         "only the failed report shows an error"
