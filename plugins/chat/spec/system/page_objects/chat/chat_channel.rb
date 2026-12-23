@@ -290,7 +290,7 @@ module PageObjects
       end
 
       def has_no_search_button?
-        has_no_navbar_action?("search")
+        has_no_css?(".c-navbar__filter")
       end
 
       def click_navbar_action(id)

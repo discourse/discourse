@@ -91,8 +91,8 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  */
 
 /**
- * Register an action in the chat channel navbar. A single visible action renders as an
- * icon button, two or more are grouped in a menu.
+ * Register an action in the chat channel navbar. Actions render as icon buttons, except on
+ * mobile where two or more visible actions are grouped in a menu.
  *
  * @memberof PluginApi
  * @instance

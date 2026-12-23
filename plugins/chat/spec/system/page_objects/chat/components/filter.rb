@@ -9,11 +9,11 @@ module PageObjects
         end
 
         def not_available?
-          PageObjects::Pages::ChatChannel.new.has_no_navbar_action?("search")
+          has_no_css?(".c-navbar__filter")
         end
 
         def toggle
-          PageObjects::Pages::ChatChannel.new.click_navbar_action("search")
+          find(".c-navbar__filter").click
           self
         end
 

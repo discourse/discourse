@@ -678,6 +678,7 @@ en:
         short_title: Search
         title: Search chat
         aria_label: "Switch to chat search"
+        channel_aria_label: "Search this channel"
         close: "Close search"
         no_results: "No results found"
         sort:

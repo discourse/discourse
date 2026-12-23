@@ -13,6 +13,7 @@ export default class ChatNavbarChannelMenu extends Component {
   @service chatStateManager;
   @service currentUser;
   @service router;
+  @service site;
 
   get showActions() {
     return this.currentUser && !this.chatStateManager.isDrawerCollapsed;
@@ -22,13 +23,6 @@ export default class ChatNavbarChannelMenu extends Component {
     const channel = this.args.channel;
 
     return [
-      {
-        id: "search",
-        icon: "discourse-chat-search",
-        label: "chat.search.short_title",
-        displayed: () => this.args.canSearchChat,
-        action: () => this.args.onToggleFilter(),
-      },
       {
         id: "pins",
         icon: "thumbtack",
@@ -49,8 +43,8 @@ export default class ChatNavbarChannelMenu extends Component {
       .map((item) => ({ ...item, isActive: item.active?.(channel) }));
   }
 
-  get singleItem() {
-    return this.items.length === 1 ? this.items[0] : null;
+  get showMenu() {
+    return this.site.mobileView && this.items.length > 1;
   }
 
   @action
@@ -61,18 +55,7 @@ export default class ChatNavbarChannelMenu extends Component {
 
   <template>
     {{#if this.showActions}}
-      {{#if this.singleItem}}
-        <DButton
-          class={{dConcatClass
-            "btn-transparent c-navbar__channel-action"
-            (concat "c-navbar__" this.singleItem.id "-btn")
-            (if this.singleItem.isActive "--active")
-          }}
-          @action={{fn this.trigger this.singleItem}}
-          @icon={{this.singleItem.icon}}
-          @title={{this.singleItem.label}}
-        />
-      {{else if this.items.length}}
+      {{#if this.showMenu}}
         <DMenu
           class="btn-transparent c-navbar__channel-menu-trigger"
           @icon="ellipsis-vertical"
@@ -98,6 +81,19 @@ export default class ChatNavbarChannelMenu extends Component {
             {{/each}}
           </DDropdownMenu>
         </DMenu>
+      {{else}}
+        {{#each this.items key="id" as |item|}}
+          <DButton
+            class={{dConcatClass
+              "btn-transparent c-navbar__channel-action"
+              (concat "c-navbar__" item.id "-btn")
+              (if item.isActive "--active")
+            }}
+            @action={{fn this.trigger item}}
+            @icon={{item.icon}}
+            @title={{item.label}}
+          />
+        {{/each}}
       {{/if}}
     {{/if}}
   </template>
