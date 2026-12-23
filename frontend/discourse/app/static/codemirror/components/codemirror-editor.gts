@@ -536,10 +536,14 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
         return { from, to, severity: "warning", message };
       });
     const active = this.#warningRanges
-      ? view.state.field(this.#warningRanges)
-      : [];
+      ? view.state.field(this.#warningRanges, false)
+      : undefined;
+    // A deleted range can leave a gutter marker until the next lint pass.
+    if (!diagnostics.length) {
+      return active !== undefined && this.#replaceWarnings(view, null);
+    }
     if (
-      active.length === diagnostics.length &&
+      active?.length === diagnostics.length &&
       active.every(({ from, to, message }, index) => {
         const next = diagnostics[index];
         return from === next.from && to === next.to && message === next.message;
@@ -566,13 +570,19 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
         return mapped;
       },
     });
+    return this.#replaceWarnings(view, ranges);
+  }
+
+  #replaceWarnings(view: EditorView, ranges: StateField<Diagnostic[]> | null) {
+    const extensions = ranges
+      ? [ranges, linter(({ state }) => state.field(ranges))]
+      : [];
+    view.dispatch({ effects: this.#warnings.reconfigure(extensions) });
+    // A caller's transaction filter can reject the reconfiguration.
+    if (this.#warnings.get(view.state) !== extensions) {
+      return false;
+    }
     this.#warningRanges = ranges;
-    view.dispatch({
-      effects: this.#warnings.reconfigure([
-        ranges,
-        linter(({ state }) => state.field(ranges)),
-      ]),
-    });
     return true;
   }
 

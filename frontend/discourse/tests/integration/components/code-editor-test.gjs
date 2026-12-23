@@ -962,6 +962,63 @@ module("Integration | Component | code-editor", function (hooks) {
       .hasText("one", "fresh results refer to line two");
   });
 
+  test("clears the gutter immediately when the warned line becomes empty", async function (assert) {
+    const warnings = tracked([{ line: 2, message: "Check this" }]);
+    const value = "ok\nbad";
+
+    await render(
+      <template>
+        <CodeEditor @lineWarnings={{warnings.value}} @value={{value}} />
+      </template>
+    );
+    await waitFor(".cm-lint-marker-warning");
+
+    const view = codeEditorView();
+    const { from, to } = view.state.doc.line(2);
+    view.dispatch({ changes: { from, to } });
+    warnings.value = [];
+    await settled();
+
+    assert
+      .dom(".cm-lint-marker-warning")
+      .doesNotExist("the gutter clears without waiting for another lint pass");
+  });
+
+  test("recovers when an extension filters out a warning update", async function (assert) {
+    const warnings = tracked([{ line: 1, message: "Check this" }]);
+    const value = "one\ntwo";
+    let block = false;
+    const extensions = () =>
+      EditorState.transactionFilter.of((tr) =>
+        block && tr.reconfigured ? [] : tr
+      );
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @lineWarnings={{warnings.value}}
+          @value={{value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+
+    block = true;
+    warnings.value = [{ line: 2, message: "Check this" }];
+    await settled();
+    assert
+      .dom(".cm-lintRange-warning")
+      .hasText("one", "the filter kept the original warning");
+
+    block = false;
+    warnings.value = [...warnings.value];
+    await settled();
+    assert
+      .dom(".cm-lintRange-warning")
+      .hasText("two", "the next update applies");
+  });
+
   test("a throwing lint source does not interrupt an external replacement or later edits", async function (assert) {
     const value = tracked("one");
     const onChange = (text) => (value.value = text);

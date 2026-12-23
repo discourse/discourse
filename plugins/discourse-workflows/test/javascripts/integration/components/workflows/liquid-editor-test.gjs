@@ -1,5 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import {
+  click,
   find,
   render,
   settled,
@@ -11,6 +12,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import CodeEditor from "discourse/components/code-editor";
+import Form from "discourse/components/form";
 import { registerCodeEditorLanguage } from "discourse/lib/code-editor-languages";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -69,19 +71,34 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
     );
   });
 
-  test("forwards the field label id to the editable area", async function (assert) {
-    await renderEditor({
-      value: "",
-      showTitle: true,
-      labelId: "template-label",
-    });
+  test("the FormKit label names and focuses the Liquid editor", async function (assert) {
+    await render(
+      <template>
+        <Form as |form|>
+          <form.Field @name="body" @title="Template" @type="custom" as |field|>
+            <field.Control>
+              <LiquidControl @field={{field}} />
+            </field.Control>
+          </form.Field>
+        </Form>
+      </template>
+    );
+    await waitFor(".cm-content");
+
+    const label = find(".form-kit__container-title");
+    assert.dom(label).includesText("Template", "the field title is visible");
     assert
       .dom(".cm-content")
       .hasAttribute(
         "aria-labelledby",
-        "template-label",
-        "the editable area references the field label"
+        label.id,
+        "the editable area references the rendered label"
       );
+
+    await click(label);
+    assert
+      .dom(".cm-content")
+      .isFocused("clicking the label focuses the editor");
   });
 
   test("keeps the field editable when the grammar fails to load", async function (assert) {
