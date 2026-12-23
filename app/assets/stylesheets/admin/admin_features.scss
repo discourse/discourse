@@ -127,11 +127,6 @@
     &:hover {
       background: var(--tertiary-very-low);
     }
-
-    &.--more {
-      padding: 0.15em var(--space-2);
-      color: var(--primary-high);
-    }
   }
 }
 
@@ -274,12 +269,7 @@
   flex-direction: column;
   gap: var(--space-8);
   max-width: 60em;
-  margin: var(--space-8) auto;
-
-  &__greeting .d-page-header__title-row {
-    justify-content: center;
-    margin: 0;
-  }
+  margin: var(--space-4) auto var(--space-8);
 
   &__search {
     justify-content: flex-start;
@@ -298,6 +288,11 @@
   &__group-title {
     font-size: var(--font-up-1);
     margin: 0 0 var(--space-3);
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--primary-medium);
   }
 }
 

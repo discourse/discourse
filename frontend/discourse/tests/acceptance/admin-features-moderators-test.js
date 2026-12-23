@@ -136,12 +136,7 @@ acceptance("Admin - features for moderators", function (needs) {
   test("Home is theirs too, with the dashboard one link away", async function (assert) {
     await visit("/admin");
 
-    assert.dom(".admin-home__greeting").exists();
-    assert
-      .dom(
-        "[data-group='management'] .admin-feature-tile[href='/admin/features/tags']"
-      )
-      .doesNotExist("pages only admins can open stay out");
+    assert.dom(".admin-home__search").exists();
     assert
       .dom(".sidebar-section-link[data-link-name='admin_ia_home']")
       .hasClass("active");

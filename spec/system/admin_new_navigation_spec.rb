@@ -163,6 +163,19 @@ describe "Admin new navigation" do
     expect(AdminNotice.problem.count).to eq(1)
   end
 
+  it "shows problems on Home, where they can be dismissed" do
+    ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
+    Fabricate(:admin_notice, identifier: "host_names", priority: "low")
+
+    visit "/admin"
+    find("[data-test-site-advice-problem]", text: "default localhost hostname").find(
+      "[data-test-site-advice-ignore]",
+    ).click
+
+    expect(page).to have_no_css(".db-site-advice")
+    expect(AdminNotice.problem.count).to eq(0)
+  end
+
   it "switches a feature off from its card, once confirmed" do
     visit "/admin/features"
     toggle =
@@ -182,7 +195,7 @@ describe "Admin new navigation" do
     SiteSetting.title = "New title"
 
     visit "/admin"
-    find(".admin-home__recent-activity").click
+    find(".admin-home [data-group='recent'] h2 a").click
     expect(page).to have_current_path("/admin/history")
     find(".d-page-header a[href='/admin/recent-changes']").click
 

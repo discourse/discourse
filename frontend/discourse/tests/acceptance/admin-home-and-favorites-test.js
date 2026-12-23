@@ -78,15 +78,6 @@ acceptance("Admin - Home and Favorites", function (needs) {
       .doesNotExist();
   });
 
-  test("Home greets the admin", async function (assert) {
-    await visit("/admin");
-
-    const user = this.owner.lookup("service:current-user");
-    assert
-      .dom(".admin-home__greeting")
-      .includesText(user.name || user.username);
-  });
-
   test("admin search is the command center, not the sidebar", async function (assert) {
     await visit("/admin");
     assert.dom(".sidebar-search").doesNotExist();

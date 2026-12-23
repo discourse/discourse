@@ -25,6 +25,15 @@ module("Unit | Lib | admin IA page", function (hooks) {
       ),
       { title: "Logo › Mobile", icon: "image" }
     );
+    assert.strictEqual(
+      (
+        await pageForRoute(
+          route("adminFeatures.item.tab", { tab_id: "logo" }, item)
+        )
+      )?.title,
+      "Logo",
+      "a tab named like its feature isn't repeated"
+    );
     assert.deepEqual(
       await pageForRoute(
         route("adminFeatures.item", { item_id: "appearance" })

@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
@@ -17,6 +17,12 @@ const hrefs = (group) =>
     ...document.querySelectorAll(`[data-group='${group}'] .admin-feature-tile`),
   ].map((tile) => tile.getAttribute("href"));
 
+const problem = (id, priority = "low") => ({
+  id,
+  priority,
+  message: `Problem ${id}`,
+});
+
 module("Integration | Component | AdminHome", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -25,49 +31,140 @@ module("Integration | Component | AdminHome", function (hooks) {
       .lookup("service:current-user")
       .setProperties({ admin: true, moderator: false, staff: true });
     pretender.get("/admin/version_check.json", () => response({}));
+    pretender.post("/admin/dashboard/problems.json", () =>
+      response({ problems: [] })
+    );
   });
 
-  test("shows search, Management, recent activity and Discourse in order", async function (assert) {
+  test("shows search, problems, Recent, Explore and Discourse in order", async function (assert) {
+    pretender.get("/admin/features/explore.json", () =>
+      response({ suggestions: [{ kind: "setup_wizard" }] })
+    );
+    pretender.post("/admin/dashboard/problems.json", () =>
+      response({ problems: [problem(1)] })
+    );
+
     await render(<template><AdminHome /></template>);
 
     const blocks = [
       ".admin-home__search",
-      "[data-group='management']",
-      ".admin-home__recent-activity",
+      ".db-site-advice",
+      "[data-group='recent']",
+      "[data-group='explore']",
       "[data-group='discourse']",
     ];
-    const rendered = [...document.querySelectorAll(blocks.join(","))];
-
     assert.deepEqual(
-      rendered.map((el) =>
+      [...document.querySelectorAll(blocks.join(","))].map((el) =>
         blocks.findIndex((selector) => el.matches(selector))
       ),
-      [0, 1, 2, 3]
+      [0, 1, 2, 3, 4]
+    );
+  });
+
+  test("Recent has the first six of Recent activity, without Home", async function (assert) {
+    const pages = ["a", "b", "c", "d", "e", "f", "g"];
+    const at = new Date().toISOString();
+    pretender.get("/admin/features/history.json", () =>
+      response({
+        visits: [
+          ...pages.flatMap((page, index) =>
+            Array.from({ length: pages.length - index }, () => ({
+              url: `/admin/${page}`,
+              title: page,
+              icon: "gear",
+              at,
+            }))
+          ),
+          ...Array.from({ length: 9 }, () => ({
+            url: "/admin",
+            title: "Home",
+            icon: "house",
+            at,
+          })),
+        ],
+      })
+    );
+
+    await render(<template><AdminHome /></template>);
+
+    assert.deepEqual(
+      hrefs("recent"),
+      pages.slice(0, 6).map((page) => `/admin/${page}`)
     );
     assert
-      .dom(".admin-home__recent-activity")
+      .dom("[data-group='recent'] h2 a")
       .hasAttribute("href", "/admin/history");
   });
 
-  test("Management has Review, Users, Groups, Categories and Tags", async function (assert) {
+  test("Recent says what it's for before there are pages", async function (assert) {
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(hrefs("management"), [
-      "/admin/features/review/queue",
-      "/admin/features/users/all-users",
-      "/admin/features/groups/all-groups",
-      "/admin/features/categories/categories",
-      "/admin/features/tags/tags",
-    ]);
+    assert
+      .dom("[data-group='recent'] .admin-home__empty")
+      .hasText(i18n("admin.new_navigation.history.empty"));
   });
 
-  test("Discourse has What's new, Upcoming changes, Explore and Support", async function (assert) {
+  test("Explore has the first three of its page, or isn't there", async function (assert) {
+    await render(<template><AdminHome /></template>);
+    assert.dom("[data-group='explore']").doesNotExist("nothing to suggest");
+    assert.dom("[data-group='discourse']").exists();
+
+    pretender.get("/admin/features/explore.json", () =>
+      response({
+        suggestions: [
+          { kind: "setup_wizard" },
+          { kind: "searches_without_results", terms: ["kittens"] },
+          { kind: "feature_off", setting: "enable_badges" },
+          { kind: "feature_off", setting: "enable_google_oauth2_logins" },
+        ],
+      })
+    );
+    await render(<template><AdminHome /></template>);
+
+    assert.deepEqual(hrefs("explore"), [
+      "/wizard",
+      "/admin/logs/search_logs",
+      "/admin/features/badges/badges",
+    ]);
+    assert
+      .dom("[data-group='explore'] h2 a")
+      .hasAttribute("href", "/admin/explore");
+  });
+
+  test("shows the three most urgent problems, with a link to them all", async function (assert) {
+    pretender.post("/admin/dashboard/problems.json", () =>
+      response({
+        problems: [problem(1), problem(2), problem(3), problem(4, "high")],
+      })
+    );
+    pretender.delete("/admin/admin_notices/4", () => response({}));
+
+    await render(<template><AdminHome /></template>);
+
+    const shown = () =>
+      [...document.querySelectorAll("[data-test-site-advice-problem]")].map(
+        (el) => el.dataset.testSiteAdviceProblem
+      );
+    assert.deepEqual(shown(), ["4", "1", "2"]);
+    assert
+      .dom(".db-site-advice h3")
+      .hasText(i18n("admin.dashboard.site_advice.title", { count: 4 }));
+    assert
+      .dom(".db-site-advice__view-all")
+      .hasAttribute("href", "/admin/features/problem-checks/problems");
+
+    await click(
+      "[data-test-site-advice-problem='4'] [data-test-site-advice-ignore]"
+    );
+    assert.deepEqual(shown(), ["1", "2", "3"], "the next one takes its place");
+  });
+
+  test("Discourse has What's new, Upcoming changes and Support", async function (assert) {
     await render(<template><AdminHome /></template>);
 
     assert.deepEqual(hrefs("discourse"), [
       "/admin/features/updates/what-s-new",
       "/admin/features/updates/upcoming-changes",
-      "/admin/explore",
       "https://meta.discourse.org",
     ]);
     assert
@@ -96,15 +193,25 @@ module("Integration | Component | AdminHome", function (hooks) {
       assert.step("version check");
       return response({});
     });
+    const at = new Date().toISOString();
+    pretender.get("/admin/features/history.json", () =>
+      response({
+        visits: ["users/all-users", "tags/tags"].map((page) => ({
+          url: `/admin/features/${page}`,
+          title: page,
+          icon: "gear",
+          at,
+        })),
+      })
+    );
 
     await render(<template><AdminHome /></template>);
 
-    assert.false(
-      hrefs("management").includes("/admin/features/tags/tags"),
-      "Tags are admins' only"
+    assert.deepEqual(
+      hrefs("recent"),
+      ["/admin/features/users/all-users"],
+      "not a page only admins can open"
     );
-    assert.true(hrefs("management").includes("/admin/features/review/queue"));
-    assert.true(hrefs("discourse").includes("/admin/explore"));
     assert.verifySteps([], "no version check for moderators");
   });
 });

@@ -75,6 +75,14 @@ function isOwnPage(found, routeInfo) {
   );
 }
 
+// "{Feature} › {tab}", or just the feature when that says it all: its only tab,
+// or one with the same name (Logo).
+function tabTitle(item, tab) {
+  return tab && item.tabs.length > 1 && tab.name !== item.name
+    ? `${item.name} › ${tab.name}`
+    : item.name;
+}
+
 // Spike: a title and icon for the current admin page, for history and
 // favorites: "{Feature} › {tab}" for a tab, "{Feature} › {name}" for a page
 // under it (a report, a badge, a user). Pages the IA doesn't know about
@@ -98,11 +106,7 @@ export async function pageForRoute(routeInfo) {
   }
   if (feature) {
     const tab = feature.tabs.find((t) => t.id === tab_id);
-    const title =
-      tab && feature.tabs.length > 1
-        ? `${feature.name} › ${tab.name}`
-        : feature.name;
-    return { title, icon: feature.icon };
+    return { title: tabTitle(feature, tab), icon: feature.icon };
   }
 
   const found = featureTabForRoute(routeInfo);
@@ -115,8 +119,6 @@ export async function pageForRoute(routeInfo) {
         icon: item.icon,
       };
     }
-    const title =
-      item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
-    return { title, icon: item.icon };
+    return { title: tabTitle(item, tab), icon: item.icon };
   }
 }

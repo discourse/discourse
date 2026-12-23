@@ -2,36 +2,20 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
-import { explorePages } from "discourse/admin/lib/admin-ia-explore";
-import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
-import { ajax } from "discourse/lib/ajax";
+import {
+  exploreList,
+  loadExploreSuggestions,
+} from "discourse/admin/lib/admin-ia-explore";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
-// Spike: new features this staff member can use and hasn't opened yet.
-export function exploreSuggestions(user, visitedUrls, limit = 3) {
-  return visibleAdminIaSections(user)
-    .flatMap((section) =>
-      section.items
-        .filter((item) => item.isNew && !item.shortcut)
-        .map((item) => ({
-          url: featureUrl(item),
-          title: item.name,
-          icon: item.icon,
-          description: item.description,
-        }))
-    )
-    .filter((page) => !visitedUrls.has(page.url))
-    .slice(0, limit);
-}
-
-// Spike: the Explore page (Home's Explore card): the server's suggestions
+// Spike: the Explore page (Home shows its first three): the server's suggestions
 // (features switched off, searches without results, the setup wizard), then
 // new features this staff member hasn't opened, then a way to browse them all.
 export default class AdminExplore extends Component {
   @service adminFeaturesHistory;
   @service currentUser;
+  @service router;
 
   @tracked suggestions = [];
 
@@ -43,20 +27,15 @@ export default class AdminExplore extends Component {
   }
 
   get pages() {
-    const visited = new Set(this.adminFeaturesHistory.visits.map((v) => v.url));
-    return [
-      ...explorePages(this.suggestions),
-      ...exploreSuggestions(this.currentUser, visited, 6),
-    ];
+    return exploreList(this.suggestions, {
+      user: this.currentUser,
+      visits: this.adminFeaturesHistory.visits,
+      router: this.router,
+    });
   }
 
   async loadSuggestions() {
-    try {
-      const result = await ajax("/admin/features/explore.json");
-      this.suggestions = result.suggestions;
-    } catch {
-      // Explore still shows new features without the suggestions.
-    }
+    this.suggestions = await loadExploreSuggestions();
   }
 
   <template>
