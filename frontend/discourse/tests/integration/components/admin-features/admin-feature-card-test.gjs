@@ -2,7 +2,9 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureCard from "discourse/admin/components/admin-feature-card";
 import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
 
 const settingsTab = (id) => ({ id, name: id, hasSettings: true });
@@ -178,5 +180,35 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
         section: "Member experience",
       })
     );
+  });
+
+  test("says when a feature is off or needs setup, without a switch", async function (assert) {
+    this.currentUser.admin = true;
+    stubSiteSettings(
+      ["enable_discord_logins", "enable_github_logins", "enable_badges"].map(
+        (setting) => ({
+          setting,
+          value: setting === "enable_badges",
+          type: "bool",
+        })
+      )
+    );
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: { enable_github_logins: "Set the client ID." } })
+    );
+    const statusOf = async (section, id) => {
+      const item = findAdminIaItem(section, id);
+      await render(<template><AdminFeatureCard @item={{item}} /></template>);
+      assert.dom(".d-toggle-switch").doesNotExist();
+      return document.querySelector(".--status")?.textContent.trim();
+    };
+
+    assert.strictEqual(await statusOf("social-logins", "discord-login"), "Off");
+    assert.strictEqual(
+      await statusOf("social-logins", "github-login"),
+      "Needs setup"
+    );
+    assert.dom(".--status").hasAttribute("title", "Set the client ID.");
+    assert.strictEqual(await statusOf("engagement", "badges"), undefined);
   });
 });

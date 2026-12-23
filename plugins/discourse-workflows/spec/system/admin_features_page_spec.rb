@@ -51,11 +51,11 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
     expect(page).to have_current_path("/admin/features/workflows/advanced")
   end
 
-  it "opens on the switch to turn Workflows on while it is off" do
+  it "turns on from its page's header while it is off" do
     SiteSetting.enable_discourse_workflows = false
     visit("/admin/features/workflows")
 
-    switch = PageObjects::Components::DToggleSwitch.new(".admin-feature-upcoming-change__toggle")
+    switch = PageObjects::Components::DToggleSwitch.new(".d-page-header .d-toggle-switch__checkbox")
     expect(switch).to be_unchecked
     expect(page).to have_css("[data-name='discourse_workflows_ai_authoring_enabled']")
     switch.toggle

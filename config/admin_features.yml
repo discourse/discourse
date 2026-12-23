@@ -130,9 +130,6 @@ hidden:
   - updates
   - manage-account
   - support
-# Switches in a card's header (one tool on a tab, not the whole feature).
-card_toggles:
-  - enable_safe_mode
 features:
   - section: appearance
     item:
@@ -531,6 +528,7 @@ features:
     item:
       id: discourse-id
       icon: id-card
+      toggle_setting: enable_discourse_id
     tabs:
       - id: settings
         route: adminConfig.login.discourse-id
@@ -593,6 +591,7 @@ features:
     item:
       id: tags
       icon: tag
+      toggle_setting: tagging_enabled
     tabs:
       - id: tags
         href: /tag_groups
@@ -630,7 +629,6 @@ features:
       icon: face-grin-hearts
     tabs:
       - id: emoji
-        toggle_setting: enable_emoji
         route: adminEmojis
         covers:
           - adminEmojis.settings
@@ -638,12 +636,12 @@ features:
           - adminEmojiNew
           - adminEmojiImport
       - id: gifs
-        toggle_setting: enable_gifs
         covers:
           - adminConfig.gifs.settings
         groups:
           - id: provider
             settings:
+              - enable_gifs
               - klipy_api_key
               - klipy_content_filter
               - klipy_country
@@ -1224,6 +1222,7 @@ features:
     item:
       id: backups
       icon: box-archive
+      toggle_setting: enable_backups
     tabs:
       - id: backups
         route: admin.backups
@@ -1237,7 +1236,6 @@ features:
         groups:
           - id: schedule
             settings:
-              - enable_backups
               - backup_frequency
               - backup_time_of_day
               - maximum_backups

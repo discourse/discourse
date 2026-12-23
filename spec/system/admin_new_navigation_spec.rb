@@ -190,18 +190,21 @@ describe "Admin new navigation" do
     expect(page).to have_css("[data-test-site-advice-problem]", text: "localhost hostname")
   end
 
-  it "switches a feature off from its card, once confirmed" do
-    visit "/admin/features"
-    toggle =
-      PageObjects::Components::DToggleSwitch.new(
-        ".admin-feature-card[data-feature-id='badges'] .d-toggle-switch__checkbox",
-      )
+  it "switches a feature off in its page's header, once confirmed, and says so on its card" do
+    visit "/admin/features/badges/badges"
+    toggle = PageObjects::Components::DToggleSwitch.new(".d-page-header .d-toggle-switch__checkbox")
     toggle.toggle
     PageObjects::Components::Dialog.new.click_danger
 
     expect(toggle).to be_unchecked
 
     try_until_success { expect(SiteSetting.enable_badges).to eq(false) }
+
+    find(".d-breadcrumbs__item a[href='/admin/features/members']").click
+    expect(page).to have_css(
+      ".admin-feature-card[data-feature-id='badges'] .admin-feature-card__badge.--status",
+      text: "Off",
+    )
   end
 
   it "reverts a setting from Recent activity's Recent changes tab, found from Home" do

@@ -15,6 +15,7 @@ import {
 import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
 import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
 import {
+  allToggleChanges,
   allToggleSettings,
   toggleSettingFor,
 } from "discourse/lib/admin-ia-sections";
@@ -148,6 +149,18 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     });
 
     assert.strictEqual(toggleSettingFor("polls"), "poll_enabled");
+    assert.true(allToggleSettings().includes("poll_enabled"), "loaded too");
+  });
+
+  test("a feature that is an upcoming change is switched by it", function (assert) {
+    addAdminFeature({
+      ...polls("writing"),
+      item: { ...polls().item, upcomingChange: "poll_enabled" },
+    });
+
+    assert.strictEqual(toggleSettingFor("polls"), "poll_enabled");
+    assert.deepEqual(allToggleChanges(), ["poll_enabled"]);
+    assert.false(allToggleSettings().includes("poll_enabled"));
   });
 
   test("a plugin tab joins an existing item", function (assert) {
@@ -158,7 +171,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       tab: {
         id: "spoilers",
         name: "Spoilers",
-        toggleSetting: "spoiler_enabled",
         settings: { common: ["spoiler_enabled"], advanced: ["x"] },
         route: "adminPlugins.show.spoilers",
       },
@@ -170,10 +182,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(tab.id, "spoilers");
     assert.deepEqual(tabSettings(item, tab), { common: ["spoiler_enabled"] });
     assert.deepEqual(tabSettings(item, item.tabs.at(-1)).common, ["x"]);
-    assert.strictEqual(
-      toggleSettingFor("composer", "spoilers"),
-      "spoiler_enabled"
-    );
     assert.strictEqual(
       activeSectionId({ name: "adminPlugins.show.spoilers" }),
       "writing"
@@ -216,7 +224,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   });
 
   // Placing them (chains, `before`) is the server's: AdminFeatureData.
-  test("features plugins declare take their settings, tabs and toggles", function (assert) {
+  test("features plugins declare take their settings and tabs", function (assert) {
     const feature = (id, after) => ({
       section: "community",
       after,
@@ -231,7 +239,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     addAdminFeatureTab({
       section: "social-logins",
       item: "discord-login",
-      tab: { id: "apple", toggleSetting: "apple_enabled" },
+      tab: { id: "apple" },
     });
 
     const ids = findAdminIaSection("community").items.map((i) => i.id);
@@ -244,11 +252,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       findAdminIaItem("social-logins", "discord-login").tabs.at(-1).id,
       "apple"
     );
-    assert.strictEqual(
-      toggleSettingFor("discord-login", "apple"),
-      "apple_enabled"
-    );
-    assert.true(allToggleSettings().includes("apple_enabled"), "loaded too");
     assert.true(allToggleSettings().includes("enable_badges"));
 
     PreloadStore.remove("adminTabSettings");

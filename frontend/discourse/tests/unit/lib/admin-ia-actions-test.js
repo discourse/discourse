@@ -15,10 +15,11 @@ module("Unit | Lib | admin IA actions", function (hooks) {
 
   test("offers the opposite of a feature's current state", function (assert) {
     assert.deepEqual(labels(homeActions("chat", isOn)), ["false Chat", "chat"]);
-    assert.deepEqual(labels(homeActions("gif", isOn)), [
-      "true Emoji & reactions › GIFs",
-      "gif",
-    ]);
+    assert.deepEqual(
+      labels(homeActions("gif", isOn)),
+      ["gif"],
+      "a part of a feature is a setting on its tab"
+    );
   });
 
   test("a verb only offers that direction", function (assert) {

@@ -104,8 +104,8 @@ const backups = (tab) => <template>
 
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
-// A feature that is an upcoming change (its setting hidden from settings
-// lists) is switched on its tab's card, the tab's settings following it.
+// A tab turned on by an upcoming change (its setting hidden from settings
+// lists) has a card with it, the tab's settings following it.
 const upcomingChange = (setting, heading) => ({
   component: <template>
     <AdminFeatureUpcomingChange @heading={{heading}} @setting={{setting}} />
@@ -178,7 +178,7 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureDebug,
     embedsPage: true,
     isForm: true,
-    ownsSettings: true,
+    simpleForm: true,
   },
   "api-keys/api-keys": {
     component: AdminFeatureApiKeys,
@@ -441,7 +441,7 @@ const ADMIN_IA_FORMS = {
 const declaredForms = new Map();
 
 // A tab's form as its feature declares it in admin_features.yml (`groups`: a
-// simple form; `upcoming_change`: the setting its card switches; `link_card`:
+// simple form; `upcoming_change`: the setting on its card; `link_card`:
 // a card that opens its page elsewhere; `replaces_page` with the
 // `page_routes` it stands in for) and the component a plugin registered for
 // it (`api.registerAdminFeatureTabComponent`).
@@ -465,7 +465,7 @@ function declaredForm(key, tab) {
   const name = `admin.new_navigation.registry.tabs.${key.replaceAll("-", "_").replace("/", ".")}.name`;
   const form = {
     ...(groups && { simpleForm: true, groups: groups.map(group) }),
-    // "Settings" or "Advanced" doesn't say what the tab's card switches, so
+    // "Settings" or "Advanced" doesn't say what the tab's card turns on, so
     // the card goes by the change's own name.
     ...(setting &&
       upcomingChange(

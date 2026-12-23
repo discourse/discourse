@@ -6,6 +6,9 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
 
+const CHECKBOX = ".admin-feature-upcoming-change input[type='checkbox']";
+const SAVE = ".admin-feature-upcoming-change .btn-primary";
+
 const change = (overrides = {}) => ({
   setting: "discourse_rewind_enabled",
   humanized_name: "Discourse rewind enabled",
@@ -26,7 +29,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("shows the change as one card with its switch and announcement", async function (assert) {
+    test("shows the change as one card with its checkbox and announcement", async function (assert) {
       pretender.get("/admin/config/upcoming-changes", ({ queryParams }) => {
         assert.step(queryParams.filter_statuses);
         return response({
@@ -50,18 +53,13 @@ module(
       assert
         .dom(".admin-config-area-card__title")
         .hasText(i18n("admin.upcoming_changes.title"));
-      assert
-        .dom(".admin-config-area-card__description")
-        .includesText("fun end-of-year summary");
+      assert.dom(".form-kit").includesText("fun end-of-year summary");
       assert
         .dom(".admin-feature-upcoming-change__learn-more")
         .hasText(i18n("admin.new_navigation.upcoming_change.learn_more"))
         .hasAttribute("href", "https://meta.discourse.org/t/-/418257")
         .hasAttribute("target", "_blank");
-      assert
-        .dom(".admin-feature-upcoming-change__toggle")
-        .hasAria("checked", "false")
-        .hasAria("label", "Enable Discourse rewind enabled");
+      assert.dom(CHECKBOX).isNotChecked();
       assert.verifySteps(
         ["experimental,alpha,beta,stable"],
         "asks for the changes the Upcoming changes page lists"
@@ -86,15 +84,14 @@ module(
         .dom(".admin-config-area-card__title")
         .hasText("Discourse rewind enabled", "falls back to the change's name");
 
-      await click(".admin-feature-upcoming-change__toggle");
-      assert
-        .dom(".admin-feature-upcoming-change__toggle")
-        .hasAria("checked", "true");
+      await click(CHECKBOX);
+      assert.verifySteps([], "saves with the form");
+      await click(SAVE);
+      assert.dom(CHECKBOX).isChecked();
 
-      await click(".admin-feature-upcoming-change__toggle");
-      assert
-        .dom(".admin-feature-upcoming-change__toggle")
-        .hasAria("checked", "false");
+      await click(CHECKBOX);
+      await click(SAVE);
+      assert.dom(CHECKBOX).isNotChecked();
 
       assert.verifySteps([
         JSON.stringify({
@@ -137,7 +134,8 @@ module(
         .dom(".admin-feature-upcoming-change__learn-more")
         .doesNotExist("without an announcement there's no link");
 
-      await click(".admin-feature-upcoming-change__toggle");
+      await click(CHECKBOX);
+      await click(SAVE);
       assert.verifySteps([
         JSON.stringify({
           enabled: true,
@@ -146,7 +144,7 @@ module(
       ]);
     });
 
-    test("keeps the switch as it was when the change can't be toggled", async function (assert) {
+    test("says why when the change can't be saved", async function (assert) {
       pretender.get("/admin/config/upcoming-changes", () =>
         response({ upcoming_changes: [change()] })
       );
@@ -160,11 +158,9 @@ module(
           <AdminFeatureUpcomingChange @setting="discourse_rewind_enabled" />
         </template>
       );
-      await click(".admin-feature-upcoming-change__toggle");
+      await click(CHECKBOX);
+      await click(SAVE);
 
-      assert
-        .dom(".admin-feature-upcoming-change__toggle")
-        .hasAria("checked", "false");
       assert.dom(".dialog-body").includesText("Not allowed");
     });
 
@@ -181,7 +177,7 @@ module(
         response({ upcoming_changes: [change()] })
       );
       await click(".admin-load-error .btn-primary");
-      assert.dom(".admin-feature-upcoming-change__toggle").exists();
+      assert.dom(CHECKBOX).exists();
     });
 
     test("shows nothing for a change the site doesn't list", async function (assert) {

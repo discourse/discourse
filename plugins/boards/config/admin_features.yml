@@ -10,7 +10,6 @@ features:
     icon: table-columns
     is_new: true
     plugin: boards
+    upcoming_change: boards_enabled
   tabs:
   - id: boards
-    # Leads the tab: its setting is hidden from settings lists.
-    upcoming_change: boards_enabled

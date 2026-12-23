@@ -57,7 +57,7 @@ module("Unit | Lib | admin IA forms", function () {
     ]);
   });
 
-  test("a plugin tab's `upcomingChange` is switched on the tab's card", function (assert) {
+  test("a plugin tab's `upcomingChange` is on the tab's card", function (assert) {
     const tab = { id: "bar", upcomingChange: "foo_bar_enabled" };
     const form = adminIaForm({ id: "foo" }, tab);
 

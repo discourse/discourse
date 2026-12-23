@@ -1,9 +1,35 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import getURL from "discourse/lib/get-url";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import { i18n } from "discourse-i18n";
+
+const Switch = <template>
+  <DToggleSwitch
+    aria-label={{i18n "admin.new_navigation.toggle.label" name=@name}}
+    disabled={{if @toggle.needsSetup true}}
+    @state={{@toggle.isOn}}
+    {{on "click" @toggle.toggle}}
+  />
+  {{#if @toggle.needsSetup}}
+    <a
+      class="admin-feature-toggle__setup"
+      href={{@toggle.setupUrl}}
+      title={{@toggle.needsSetup}}
+    >{{i18n "admin.new_navigation.toggle.needs_setup"}}</a>
+  {{else}}
+    <span aria-hidden="true" class="admin-feature-toggle__state">
+      {{if
+        @toggle.isOn
+        (i18n "admin.new_navigation.toggle.state_on")
+        (i18n "admin.new_navigation.toggle.state_off")
+      }}
+    </span>
+  {{/if}}
+</template>;
 
 // Spike: switches a feature on or off with its enabling site setting, and
 // says On, Off or Needs setup: a feature that can't be turned
@@ -49,29 +75,25 @@ export default class AdminFeatureToggle extends Component {
     );
   }
 
+  // Hosting can put its own control where Discourse ID's switch is.
+  get outlet() {
+    return this.args.setting === "enable_discourse_id"
+      ? "discourse-id-toggle"
+      : null;
+  }
+
   <template>
     {{#if this.available}}
       <div class="admin-feature-toggle" data-setting={{@setting}}>
-        <DToggleSwitch
-          aria-label={{i18n "admin.new_navigation.toggle.label" name=@name}}
-          disabled={{if this.needsSetup true}}
-          @state={{this.isOn}}
-          {{on "click" this.toggle}}
-        />
-        {{#if this.needsSetup}}
-          <a
-            class="admin-feature-toggle__setup"
-            href={{this.setupUrl}}
-            title={{this.needsSetup}}
-          >{{i18n "admin.new_navigation.toggle.needs_setup"}}</a>
+        {{#if this.outlet}}
+          <PluginOutlet
+            @name={{this.outlet}}
+            @outletArgs={{lazyHash enabled=this.isOn toggleEnabled=this.toggle}}
+          >
+            <Switch @name={{@name}} @toggle={{this}} />
+          </PluginOutlet>
         {{else}}
-          <span aria-hidden="true" class="admin-feature-toggle__state">
-            {{if
-              this.isOn
-              (i18n "admin.new_navigation.toggle.state_on")
-              (i18n "admin.new_navigation.toggle.state_off")
-            }}
-          </span>
+          <Switch @name={{@name}} @toggle={{this}} />
         {{/if}}
       </div>
     {{/if}}

@@ -257,9 +257,6 @@
     "manage-account",
     "support"
   ],
-  "cardToggles": [
-    "enable_safe_mode"
-  ],
   "features": [
     {
       "section": "appearance",
@@ -996,7 +993,8 @@
       "section": "single-sign-on",
       "item": {
         "id": "discourse-id",
-        "icon": "id-card"
+        "icon": "id-card",
+        "toggleSetting": "enable_discourse_id"
       },
       "tabs": [
         {
@@ -1042,7 +1040,8 @@
       "section": "spaces",
       "item": {
         "id": "tags",
-        "icon": "tag"
+        "icon": "tag",
+        "toggleSetting": "tagging_enabled"
       },
       "tabs": [
         {
@@ -1169,7 +1168,6 @@
       "tabs": [
         {
           "id": "emoji",
-          "toggleSetting": "enable_emoji",
           "route": "adminEmojis",
           "covers": [
             "adminEmojis.settings"
@@ -1182,7 +1180,6 @@
         },
         {
           "id": "gifs",
-          "toggleSetting": "enable_gifs",
           "covers": [
             "adminConfig.gifs.settings"
           ],
@@ -1190,6 +1187,7 @@
             {
               "id": "provider",
               "settings": [
+                "enable_gifs",
                 "klipy_api_key",
                 "klipy_content_filter",
                 "klipy_country",
@@ -2231,7 +2229,8 @@
       "section": "advanced",
       "item": {
         "id": "backups",
-        "icon": "box-archive"
+        "icon": "box-archive",
+        "toggleSetting": "enable_backups"
       },
       "tabs": [
         {
@@ -2258,7 +2257,6 @@
             {
               "id": "schedule",
               "settings": [
-                "enable_backups",
                 "backup_frequency",
                 "backup_time_of_day",
                 "maximum_backups"

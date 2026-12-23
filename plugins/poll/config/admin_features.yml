@@ -6,10 +6,10 @@ tabs:
   after: formatting
   tab:
     id: polls
-    toggle_setting: poll_enabled
     groups:
     - id: who_can_use
       settings:
+      - poll_enabled
       - poll_create_allowed_groups
     - id: polls
       settings:

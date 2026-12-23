@@ -3,7 +3,10 @@ import { module, test } from "qunit";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
-import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  addAdminFeature,
+  stubSiteSettings,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -44,6 +47,30 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
 
     await click(".d-toggle-switch__checkbox");
     assert.verifySteps(["chat_enabled=true"], "turns on without asking");
+  });
+
+  test("a setting that depends on the feature follows its switch", async function (assert) {
+    const store = this.owner.lookup("service:admin-site-setting-store");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.chat_enabled = false;
+    stubSiteSettings([boolSetting("chat_enabled", false)]);
+    pretender.put("/admin/site_settings/chat_enabled", () => response({}));
+    const dependent = {
+      setting: "chat_allow_uploads",
+      depends_on: ["chat_enabled"],
+      depends_on_upcoming_change_values: { chat_enabled: false },
+    };
+
+    await render(
+      <template>
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+      </template>
+    );
+    assert.true(store.isNotInEffect(dependent));
+
+    await click(".d-toggle-switch__checkbox");
+    assert.false(store.isNotInEffect(dependent));
+    assert.true(siteSettings.chat_enabled);
   });
 
   test("loads again on the next page after a failure", async function (assert) {
@@ -157,6 +184,56 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
     await click(".dialog-footer .btn-danger");
 
     assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
+  });
+
+  test("switches a feature that is an upcoming change for the audience it allows", async function (assert) {
+    addAdminFeature({
+      section: "spaces",
+      item: { id: "boards", name: "Boards", upcomingChange: "boards_enabled" },
+      tabs: [{ id: "boards", name: "Boards" }],
+    });
+    pretender.get("/admin/config/upcoming-changes", ({ queryParams }) => {
+      assert.step(queryParams.filter_statuses);
+      return response({
+        upcoming_changes: [
+          {
+            setting: "boards_enabled",
+            upcoming_change: {
+              enabled_for: "no_one",
+              allow_enabled_for: ["everyone"],
+            },
+          },
+        ],
+      });
+    });
+    pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
+      assert.step(request.requestBody);
+      return response({ success: "OK" });
+    });
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminFeatureToggle @name="Boards" @setting="boards_enabled" />
+      </template>
+    );
+    assert.dom(".admin-feature-toggle__state").hasText("Off");
+
+    await click(".d-toggle-switch__checkbox");
+    assert.dom(".admin-feature-toggle__state").hasText("On");
+
+    await click(".d-toggle-switch__checkbox");
+    await click(".dialog-footer .btn-danger");
+    assert.dom(".admin-feature-toggle__state").hasText("Off");
+    assert.verifySteps([
+      "experimental,alpha,beta,stable",
+      JSON.stringify({
+        enabled: true,
+        setting_name: "boards_enabled",
+        group_names: [],
+      }),
+      JSON.stringify({ enabled: false, setting_name: "boards_enabled" }),
+    ]);
   });
 
   test("renders nothing when the site doesn't have the setting", async function (assert) {

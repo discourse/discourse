@@ -29,6 +29,8 @@ export default class AdminSiteSettingStore extends Service {
   byName = trackedMap();
   cacheVersion = 0;
   #revealed = trackedSet();
+  // Settings switched in a page's header since the page loaded its own.
+  #switched = trackedMap();
 
   invalidateCache() {
     this.cacheVersion++;
@@ -45,7 +47,13 @@ export default class AdminSiteSettingStore extends Service {
     return settings;
   }
 
+  switched(name, value) {
+    this.#switched.set(name, value);
+    this.byName.get(name)?.set("value", String(value));
+  }
+
   register(settings) {
+    this.#switched.clear();
     settings.forEach((setting) => {
       this.byName.set(setting.setting, setting);
     });
@@ -110,6 +118,7 @@ export default class AdminSiteSettingStore extends Service {
       const parentValue =
         parent?.buffered?.get("value") ??
         parent?.value ??
+        this.#switched.get(name) ??
         setting.depends_on_upcoming_change_values?.[name] ??
         this.siteSettings[name];
 

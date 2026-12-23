@@ -8,10 +8,7 @@ import SettingDefinitionField from "discourse/components/setting-definition-fiel
 import { i18n } from "discourse-i18n";
 import AiFeaturesList from "../../../../components/ai-features-list.gjs";
 import AiSentimentEndpointsSetting from "../../../../components/ai-sentiment-endpoints-setting.gjs";
-import {
-  findSetting,
-  isSettingVisible,
-} from "../../../../lib/site-settings-form.js";
+import { findSetting } from "../../../../lib/site-settings-form.js";
 
 export default <template>
   {{#if @controller.showBackLink}}
@@ -76,7 +73,10 @@ export default <template>
                   as |form data|
                 >
                   {{#if editor.settingGroups.length}}
-                    {{#each editor.settingGroups as |group|}}
+                    {{#each
+                      (@controller.shownGroups editor data) key="key"
+                      as |group|
+                    }}
                       <form.Section @title={{i18n group.titleKey}}>
                         {{#if group.descriptionKey}}
                           <p class="ai-feature-editor__section-description">
@@ -88,11 +88,7 @@ export default <template>
                             (findSetting editor.feature_settings settingName)
                             as |setting|
                           }}
-                            {{#if
-                              (isSettingVisible
-                                editor.feature_settings setting data
-                              )
-                            }}
+                            {{#if (@controller.isSettingVisible setting data)}}
                               {{#let
                                 (@controller.missingChoicesLink setting)
                                 as |createLink|
@@ -166,9 +162,7 @@ export default <template>
                     {{/each}}
                   {{else}}
                     {{#each editor.feature_settings as |setting|}}
-                      {{#if
-                        (isSettingVisible editor.feature_settings setting data)
-                      }}
+                      {{#if (@controller.isSettingVisible setting data)}}
                         <SettingDefinitionField
                           @definition={{@controller.settingDefinition setting}}
                           @disabled={{setting.locked}}

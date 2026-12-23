@@ -6,5 +6,4 @@ tabs:
   after: polls
   tab:
     id: templates
-    toggle_setting: discourse_templates_enabled
 settings_tab: composer/templates

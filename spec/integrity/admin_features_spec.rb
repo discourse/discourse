@@ -102,21 +102,20 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(unplaced).to eq([])
   end
 
-  # One place to turn a feature on and off: the switch in its header. A plugin
-  # behind an upcoming change (a hidden setting) is turned on there instead,
-  # and AI spans many features, so its Overview says how to turn it on.
+  # One place to turn a feature on and off: the switch in its header. AI spans
+  # many features, so its Overview says how to turn it on, and Cake day is one
+  # part of Anniversaries, so it's a checkbox on its tab.
   it "gives a plugin's feature the switch of the plugin's setting" do
     without_switch =
       plugins.filter_map do |plugin|
         name, declared = plugin.values_at(:name, :declared)
-        next if name == "discourse-ai"
+        next if %w[discourse-ai discourse-cakeday].include?(name)
         own = (declared[:features] || []).select { _1.dig(:item, :plugin) == name }
         enabling = plugin[:source][/^enabled_site_setting :(\w+)/, 1]
         setting = settings_in(File.join(plugin[:dir], "config/settings.yml")).to_h[enabling]
         next if own.empty? || !setting || setting["hidden"]
 
-        switches =
-          own.flat_map { |feature| [feature[:item], *feature[:tabs]].pluck(:toggle_setting) }
+        switches = own.map { _1.dig(:item, :toggle_setting) }
         name if !switches.include?(enabling)
       end
 
@@ -124,8 +123,8 @@ RSpec.describe "Bundled plugins' admin features" do
   end
 
   # Its setting is hidden from settings lists, so without this the plugin's
-  # page doesn't say that it is off. An Overview says it with a setup step. A
-  # conceptual change can't be switched in the admin.
+  # page doesn't say that it is off. A conceptual change can't be switched in
+  # the admin.
   it "shows the upcoming change that turns a plugin on" do
     without_switch =
       plugins.filter_map do |plugin|
@@ -135,8 +134,11 @@ RSpec.describe "Bundled plugins' admin features" do
         status = setting["upcoming_change"]&.dig("status") if setting
         next if !plugin[:declares] || status.nil? || status == "conceptual"
 
-        tabs = declared_tabs(declared).map(&:last)
-        name if tabs.none? { _1[:overview] || _1[:upcoming_change] == enabling }
+        shown = [
+          *declared[:features]&.map { _1.dig(:item, :upcoming_change) },
+          *declared_tabs(declared).map { _2[:upcoming_change] },
+        ]
+        name if shown.exclude?(enabling)
       end
 
     expect(without_switch).to eq([])

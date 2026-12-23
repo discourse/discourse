@@ -146,7 +146,6 @@ function build(data) {
     groups: data.groups ?? [],
     sidebar: data.sidebar ?? [],
     hidden: data.hidden ?? [],
-    cardToggles: data.cardToggles ?? [],
   };
 }
 
@@ -206,44 +205,42 @@ export function adminIaHiddenItems() {
   return coreMap().hidden;
 }
 
-// Settings that switch one card's tool on a tab, in the card's header.
-export function adminIaCardToggles() {
-  return coreMap().cardToggles;
-}
-
 const allItems = () =>
   adminIaCoreSections().flatMap((section) => section.items);
 
 /**
- * The site setting that switches a feature (or one of its tabs) on and off:
- * `toggle_setting` in config/admin_features.yml, core's or a plugin's.
- * Settings a site doesn't have (plugin not installed) are skipped at
- * runtime, so a feature only gets a toggle where it can be switched.
+ * The site setting that switches a whole feature on and off, with the switch in
+ * its page's header: `toggle_setting` in config/admin_features.yml (core's or a
+ * plugin's), or `upcoming_change` when the feature is one. What only turns part
+ * of a feature on is a checkbox among its settings. Settings a site doesn't have
+ * (plugin not installed) are skipped at runtime, so a feature only gets a
+ * switch where it can be switched.
  *
  * @param {string} itemId
- * @param {string} [tabId]
  * @returns {string|undefined}
  */
-export function toggleSettingFor(itemId, tabId) {
-  const items = allItems().filter((item) => item.id === itemId);
-  if (!tabId) {
-    return items.find((item) => item.toggleSetting)?.toggleSetting;
-  }
-  return items
-    .flatMap((item) => item.tabs)
-    .find((tab) => tab.id === tabId && tab.toggleSetting)?.toggleSetting;
+export function toggleSettingFor(itemId) {
+  const item = allItems().find(
+    ({ id, toggleSetting, upcomingChange }) =>
+      id === itemId && (toggleSetting || upcomingChange)
+  );
+  return item?.toggleSetting ?? item?.upcomingChange;
 }
 
-// Every setting that switches a feature, a tab or a card (`card_toggles`) on
-// and off.
+const itemValues = (key) => [
+  ...new Set(
+    allItems()
+      .map((item) => item[key])
+      .filter(Boolean)
+  ),
+];
+
+// Every setting that switches a feature on and off…
 export function allToggleSettings() {
-  return [
-    ...new Set(
-      allItems()
-        .flatMap((item) => [item, ...item.tabs])
-        .map((entry) => entry.toggleSetting)
-        .concat(adminIaCardToggles())
-        .filter(Boolean)
-    ),
-  ];
+  return itemValues("toggleSetting");
+}
+
+// …and every upcoming change that does.
+export function allToggleChanges() {
+  return itemValues("upcomingChange");
 }

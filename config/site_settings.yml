@@ -4627,7 +4627,7 @@ developer:
     default: true
     client: true
     admin_tab: debug/debug
-    admin_level: form
+    admin_level: common
   include_associated_account_ids:
     default: false
     hidden: true

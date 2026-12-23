@@ -1,19 +1,31 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
+import {
+  isChangeOn,
+  switchableChanges,
+  switchChange,
+} from "discourse/admin/lib/upcoming-change-switch";
 import SiteSetting from "discourse/admin/models/site-setting";
-import { allToggleSettings } from "discourse/lib/admin-ia-sections";
+import {
+  allToggleChanges,
+  allToggleSettings,
+} from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import { humanizeList } from "discourse/lib/text";
 import { i18n } from "discourse-i18n";
 
 // Spike: current values of the settings that switch features on and off,
-// loaded once, changed through the normal site setting update. A switch
+// loaded once, changed through the normal site setting update (or, for a
+// feature that is an upcoming change, as the Upcoming changes page does). A switch
 // that's off and can't be turned on yet (its setting's validation refuses,
 // e.g. a login provider without credentials) "needs setup".
 export default class AdminFeatureToggles extends Service {
+  @service adminSiteSettingStore;
   @service dialog;
   @service session;
+  @service site;
+  @service siteSettings;
   @service toasts;
 
   @tracked values = {};
@@ -22,6 +34,7 @@ export default class AdminFeatureToggles extends Service {
   // The settings each switch's setting leaves out of effect when it's off.
   dependents = {};
 
+  #changes = new Map();
   #loading;
   #failed = false;
 
@@ -29,14 +42,21 @@ export default class AdminFeatureToggles extends Service {
   // so a failure here doesn't cover it with a dialog.
   load() {
     this.#failed = false;
-    this.#loading ??= ajax("/admin/config/site_settings.json", {
-      data: { filter_names: allToggleSettings() },
-    })
-      .then((result) => {
+    this.#loading ??= Promise.all([
+      ajax("/admin/config/site_settings.json", {
+        data: { filter_names: allToggleSettings() },
+      }),
+      this.#loadChanges(),
+    ])
+      .then(([result]) => {
         const bools = result.site_settings.filter((s) => s.type === "bool");
-        this.values = Object.fromEntries(
-          bools.map((s) => [s.setting, String(s.value) === "true"])
-        );
+        this.values = Object.fromEntries([
+          ...bools.map((s) => [s.setting, String(s.value) === "true"]),
+          ...[...this.#changes].map(([name, change]) => [
+            name,
+            isChangeOn(change),
+          ]),
+        ]);
         this.dependents = Object.fromEntries(
           bools.map((s) => [
             s.setting,
@@ -111,8 +131,22 @@ export default class AdminFeatureToggles extends Service {
     });
   }
 
+  async #loadChanges() {
+    const names = allToggleChanges();
+    if (names.length) {
+      const changes = await switchableChanges();
+      this.#changes = new Map(
+        changes
+          .filter(({ setting }) => names.includes(setting))
+          .map((change) => [change.setting, change])
+      );
+    }
+  }
+
   async #loadNeedsSetup() {
-    const off = Object.keys(this.values).filter((name) => !this.values[name]);
+    const off = Object.keys(this.values).filter(
+      (name) => !this.values[name] && !this.#changes.has(name)
+    );
     if (!off.length) {
       return;
     }
@@ -130,7 +164,18 @@ export default class AdminFeatureToggles extends Service {
     const previous = this.isOn(setting);
     this.values = { ...this.values, [setting]: value };
     try {
-      await SiteSetting.update(setting, value);
+      const change = this.#changes.get(setting);
+      if (change) {
+        await switchChange(change, value, this.site);
+        this.adminSiteSettingStore.invalidateCache();
+      } else {
+        await SiteSetting.update(setting, value);
+      }
+      // What the page says about the feature follows its switch.
+      if (setting in this.siteSettings) {
+        this.siteSettings[setting] = value;
+      }
+      this.adminSiteSettingStore.switched(setting, value);
       this.session.requiresRefresh = true;
       if (!value) {
         // Turning one off can leave it unable to come back on (e.g. a

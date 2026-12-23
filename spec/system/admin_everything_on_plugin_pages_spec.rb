@@ -205,7 +205,7 @@ RSpec.describe "Plugin admin pages with everything on" do
     expect(page).to have_css("[data-group='post_bottom'] [data-name='adbutler_nth_post']")
 
     visit("/admin/features/anniversaries/rewind")
-    expect(page).to have_css(".admin-feature-upcoming-change__toggle")
+    expect(page).to have_css(".admin-feature-upcoming-change [data-name='enabled']")
 
     visit("/admin/features/styleguide")
     expect(page).to have_css(".admin-feature-link-card a[href='/styleguide']")

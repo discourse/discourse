@@ -10,7 +10,7 @@ features:
     icon: video
     is_new: true
     plugin: live
-    toggle_setting: live_enabled
+    upcoming_change: live_enabled
   tabs:
   - id: live-rooms
     route: adminPlugins.show.live-rooms

@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
-import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import { adminTabKind } from "discourse/admin/lib/admin-ia-destination";
 import {
@@ -38,10 +37,6 @@ export default class AdminFeatureTab extends Component {
     return showsSimpleForm(this.args.item, this.args.tab);
   }
 
-  get toggleSetting() {
-    return toggleSettingFor(this.args.item?.id, this.args.tab.id);
-  }
-
   // The feature's header already shows its description.
   get description() {
     const { description } = this.args.tab;
@@ -67,12 +62,12 @@ export default class AdminFeatureTab extends Component {
     if (this.form?.ownsSettings) {
       return [];
     }
-    return this.#withoutToggles(this.args.settings.common);
+    return this.#withoutSwitch(this.args.settings.common);
   }
 
   // A simple form also shows the settings placed on the tab's form.
   get formNames() {
-    return [...this.common, ...this.#withoutToggles(this.args.settings.form)];
+    return [...this.common, ...this.#withoutSwitch(this.args.settings.form)];
   }
 
   // Under an embedded page, an untitled card wouldn't say whose settings
@@ -115,23 +110,15 @@ export default class AdminFeatureTab extends Component {
     return this.simpleForm ? this.formNames : this.common;
   }
 
-  // The feature's and the tab's on/off switches already edit their setting
-  // (and save at once), so the lists leave it out.
-  #withoutToggles(names) {
-    const toggles = [toggleSettingFor(this.args.item?.id), this.toggleSetting];
-    return (names ?? []).filter((name) => !toggles.includes(name));
+  // The feature's switch in the header already edits its setting (and saves at
+  // once), so the lists leave it out.
+  #withoutSwitch(names) {
+    const setting = toggleSettingFor(this.args.item?.id);
+    return (names ?? []).filter((name) => name !== setting);
   }
 
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
-      {{#if this.toggleSetting}}
-        <div class="admin-feature-tab__bar">
-          <AdminFeatureToggle
-            @name={{@tab.name}}
-            @setting={{this.toggleSetting}}
-          />
-        </div>
-      {{/if}}
       {{#if this.description}}
         <p class="admin-feature-tab__description">{{this.description}}</p>
       {{/if}}

@@ -24,7 +24,7 @@ describe "Admin Customize Emoji Page" do
 
   it "can see emoji site settings" do
     emojis_page.visit_page
-    expect(page).to have_css(".admin-feature-toggle[data-setting='enable_emoji']")
+    expect(settings_page).to have_setting("enable_emoji")
     expect(settings_page).to have_setting("enable_emoji_shortcuts")
   end
 end

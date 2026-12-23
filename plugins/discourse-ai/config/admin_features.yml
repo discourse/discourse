@@ -180,6 +180,7 @@ features:
     icon: lightbulb
     is_new: true
     plugin: discourse-ai
+    toggle_setting: inferred_concepts_enabled
   tabs:
   - id: concepts
     route: adminPlugins.show.discourse-ai-concepts
@@ -242,6 +243,7 @@ features:
     heading: member_experience
     icon: image
     plugin: discourse-ai
+    toggle_setting: ai_post_image_captions_enabled
   tabs:
   - id: settings
     route: adminPlugins.show.discourse-ai-features.edit
@@ -295,6 +297,7 @@ features:
     icon: fab-discord
     ai: true
     plugin: discourse-ai
+    toggle_setting: ai_discord_search_enabled
   tabs:
   - id: settings
     route: adminPlugins.show.discourse-ai-features.edit
@@ -339,7 +342,6 @@ tabs:
     route_models:
     - discourse-ai
     settings_page: true
-    toggle_setting: ai_translation_enabled
     plugin: discourse-ai
 - section: engagement
   item: search

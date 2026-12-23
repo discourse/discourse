@@ -4,10 +4,14 @@ class Admin::FeaturesController < Admin::StaffController
   # Which of these feature switches can't be turned
   # on yet, and why: their setting's own validation (a validator or a
   # `validate_<name>` check) refuses `true`, e.g. a login provider without
-  # its credentials.
+  # its credentials. Checking Discourse ID's would register the site with it, so
+  # that one is only checked when it's turned on.
+  CHECKED_ON_ENABLE = %i[enable_discourse_id].freeze
+
   def setup
     names =
-      Array(params[:settings]).map(&:to_s).select { SiteSetting.has_setting?(_1) }.map(&:to_sym)
+      Array(params[:settings]).map(&:to_s).select { SiteSetting.has_setting?(_1) }.map(&:to_sym) -
+        CHECKED_ON_ENABLE
     needs_setup =
       names.filter_map do |name|
         next if SiteSetting.type_supervisor.get_type(name) != :bool || SiteSetting.get(name)

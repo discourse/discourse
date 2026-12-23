@@ -25,13 +25,10 @@ function toggleableFeatures() {
     .flatMap((section) =>
       section.items
         .filter((item) => !item.shortcut)
-        .flatMap((item) => [
-          { name: item.name, setting: toggleSettingFor(item.id) },
-          ...(item.tabs ?? []).map((tab) => ({
-            name: `${item.name} › ${tab.name}`,
-            setting: toggleSettingFor(item.id, tab.id),
-          })),
-        ])
+        .map((item) => ({
+          name: item.name,
+          setting: toggleSettingFor(item.id),
+        }))
     )
     .filter((feature) => feature.setting);
 }

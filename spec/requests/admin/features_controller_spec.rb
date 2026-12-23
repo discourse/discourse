@@ -29,6 +29,12 @@ RSpec.describe Admin::FeaturesController do
       expect(needs_setup("enable_google_oauth2_logins")).to eq({})
     end
 
+    it "doesn't register the site with Discourse ID to find out" do
+      DiscourseId::Register.expects(:call).never
+
+      expect(needs_setup("enable_discourse_id")).to eq({})
+    end
+
     it "is not found for moderators" do
       sign_in(moderator)
       get "/admin/features/setup.json", params: { settings: ["enable_badges"] }

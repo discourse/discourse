@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
-import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import AdminFeatureStatus from "discourse/admin/components/admin-feature-status";
 import {
   firstTab,
   leavesAdmin,
@@ -9,7 +9,6 @@ import {
   tabUrl,
 } from "discourse/admin/lib/admin-ia-destination";
 import { shortcutPath } from "discourse/admin/lib/admin-ia-registry";
-import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import DPill from "discourse/ui-kit/d-pill";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -50,10 +49,6 @@ export default class AdminFeatureCard extends Component {
     return item.shortcut
       ? getURL(shortcutPath(item, this.currentUser))
       : this.tabHref(this.opens);
-  }
-
-  get toggleSetting() {
-    return toggleSettingFor(this.args.item.id, this.args.tab?.id);
   }
 
   // Invites and Domain are placeholders until they're built.
@@ -108,6 +103,9 @@ export default class AdminFeatureCard extends Component {
             @type="info"
           />
         {{/if}}
+        {{#unless (or @tab @item.shortcut)}}
+          <AdminFeatureStatus @item={{@item}} />
+        {{/unless}}
         {{#unless @hideModeratorBadge}}
           <AdminFeatureModeratorBadge @item={{this.subject}} />
         {{/unless}}
@@ -138,12 +136,6 @@ export default class AdminFeatureCard extends Component {
           {{/each}}
         </ul>
       {{/if}}
-      {{#unless @item.shortcut}}
-        <AdminFeatureToggle
-          @name={{this.subject.name}}
-          @setting={{this.toggleSetting}}
-        />
-      {{/unless}}
     </div>
   </template>
 }

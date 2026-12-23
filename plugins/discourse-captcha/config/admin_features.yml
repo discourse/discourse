@@ -6,10 +6,10 @@ tabs:
   after: settings
   tab:
     id: captcha
-    toggle_setting: discourse_captcha_enabled
     groups:
     - id: provider
       settings:
+      - discourse_captcha_enabled
       - discourse_captcha_provider
     - id: credentials
       settings:

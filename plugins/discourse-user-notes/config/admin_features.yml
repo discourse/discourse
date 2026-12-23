@@ -6,5 +6,4 @@ tabs:
   after: all-users
   tab:
     id: user-notes
-    toggle_setting: user_notes_enabled
 settings_tab: users/user-notes
