@@ -178,7 +178,7 @@ class UrlHelper
     if url.start_with?("/#{Discourse.store.upload_path}/")
       "#{Discourse.asset_host}#{url}"
     else
-      url.sub(Discourse.base_url_no_prefix, Discourse.asset_host)
+      url.sub(Discourse.base_url_no_prefix) { Discourse.asset_host }
     end
   end
 

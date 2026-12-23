@@ -1468,6 +1468,7 @@ en:
           mcp_group_count: "%{name}, %{count} of %{total} tools selected"
           mcp_group_ratio: "%{count} / %{total}"
           mcp_tool_unavailable: "The MCP server currently does not list this tool."
+          tool_unavailable: "Not available on this site right now. The agent does not use it until it is available again."
           mcp_use_server: "Use this server’s tools when available"
           mcp_no_tools: "The server currently lists no tools."
           mcp_server_assigned: "Assigned"

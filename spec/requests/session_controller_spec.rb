@@ -25,6 +25,22 @@ RSpec.describe SessionController do
 
     before { SiteSetting.enable_local_logins_via_email = true }
 
+    it "explains password removal only for an unverified registration" do
+      user.update!(active: false)
+
+      get "/session/email-login/#{email_token.token}.json"
+
+      expect(response.parsed_body["password_removal_required"]).to eq(true)
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      expect(user).not_to be_active
+      expect(email_token.reload).not_to be_confirmed
+      expect(session[:current_user_id]).to be_nil
+
+      user.update!(active: true)
+      get "/session/email-login/#{email_token.token}.json"
+      expect(response.parsed_body).not_to have_key("password_removal_required")
+    end
+
     context "when local logins via email disabled" do
       before { SiteSetting.enable_local_logins_via_email = false }
 
@@ -241,6 +257,93 @@ RSpec.describe SessionController do
     end
 
     context "with valid token" do
+      it "prevents a pre-registrant from signing in after the email owner verifies their address" do
+        get "/session/hp.json"
+        signup_challenge = response.parsed_body
+        post "/users.json",
+             params: {
+               email: "email-owner@example.com",
+               username: "preregistered-owner",
+               password: "attacker-chosen-password",
+               password_confirmation: signup_challenge["value"],
+               challenge: signup_challenge["challenge"].reverse,
+             }
+        expect(response.parsed_body["success"]).to eq(true)
+        preregistered = User.find_by_email("email-owner@example.com")
+        expect(preregistered).not_to be_active
+
+        post "/session.json",
+             params: {
+               login: preregistered.username,
+               password: "attacker-chosen-password",
+             }
+        expect(session[:current_user_id]).to be_nil
+
+        token = Fabricate(:email_token, user: preregistered, scope: EmailToken.scopes[:email_login])
+        post "/session/email-login/#{token.token}.json"
+        expect(session[:current_user_id]).to eq(preregistered.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(response.cookies).not_to have_key("unverified_password_removed")
+
+        private_topic = Fabricate(:private_message_topic, user: admin, recipient: preregistered)
+        private_post =
+          Fabricate(:post, topic: private_topic, user: admin, raw: "Private message for 猫")
+        get "/t/#{private_topic.id}.json"
+        expect(response.parsed_body.dig("post_stream", "posts", 0, "cooked")).to eq(
+          private_post.cooked,
+        )
+
+        attacker = ActionDispatch::Integration::Session.new(Rails.application)
+        attacker.post "/session.json",
+                      params: {
+                        login: preregistered.username,
+                        password: "attacker-chosen-password",
+                      }
+        expect(attacker.response.parsed_body["error"]).to be_present
+        attacker.get "/session/current.json"
+        expect(attacker.response.status).to eq(404)
+        attacker.get "/t/#{private_topic.id}.json"
+        expect(attacker.response.status).to eq(404)
+        expect(attacker.response.body).not_to include(private_post.cooked)
+      end
+
+      it "preserves the password of a verified account that was later deactivated" do
+        user.activate
+        user.deactivate(Discourse.system_user)
+        post "/session/email-login/#{email_token.token}.json"
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      end
+
+      it "preserves a previously verified password after an email change and admin deactivation" do
+        user.activate
+        user.update_last_seen!(Time.zone.now, force: true)
+        user.update!(email: "changed-email@example.com")
+        user.deactivate(Discourse.system_user)
+
+        post "/session/email-login/#{email_token.token}.json"
+
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      end
+
+      it "removes the earlier password before approval and lets the approved owner sign in by email" do
+        SiteSetting.must_approve_users = true
+        user.update!(active: false, approved: false)
+        post "/session/email-login/#{email_token.token}.json"
+
+        expect(response.parsed_body["error"]).to eq(I18n.t("login.not_approved"))
+        expect(user.reload).not_to have_password
+
+        user.update!(approved: true)
+        next_token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+        post "/session/email-login/#{next_token.token}.json"
+
+        expect(session[:current_user_id]).to eq(user.id)
+      end
+
       it "returns success and grants fresh login session trust" do
         freeze_time
         post "/session/email-login/#{email_token.token}.json"
@@ -988,12 +1091,19 @@ RSpec.describe SessionController do
     end
 
     it "renders an error for a wrong code" do
+      user.update!(active: false)
       wrong_code = code == "000000" ? "000001" : "000000"
 
-      post "/session/login-code/verify.json", params: { email: user.email, login_code: wrong_code }
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             login_code: wrong_code,
+             confirm_password_removal: true,
+           }
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+      expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
       expect(session[:current_user_id]).to be_nil
     end
 
@@ -1046,6 +1156,85 @@ RSpec.describe SessionController do
       expect(response.parsed_body["failed"]).to eq("FAILED")
     end
 
+    it "removes an unverified registration password before logging in with a code" do
+      user.update!(active: false)
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
+
+      expect(response.parsed_body).to eq("password_removal_required" => true)
+      expect(session[:current_user_id]).to be_nil
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      expect(user).not_to be_active
+      expect(login_code.reload.consumed_at).to be_nil
+
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             login_code: code,
+             confirm_password_removal: true,
+           }
+
+      expect(session[:current_user_id]).to eq(user.id)
+      expect(response.parsed_body["redirect_url"]).to be_nil
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
+    end
+
+    context "when activation fails validation" do
+      before do
+        user.update!(active: false)
+        field = Fabricate(:user_field, show_on_profile: true)
+        user.set_user_field(field.id, "newlyblocked")
+        user.custom_fields["activation_reminder"] = true
+        user.save!
+        Fabricate(:watched_word, word: "newlyblocked", action: WatchedWord.actions[:block])
+      end
+
+      it "returns an error without signing in or consuming the login code" do
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+             }
+
+        expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+        expect(session[:current_user_id]).to be_nil
+        expect(login_code.reload.consumed_at).to be_nil
+      end
+
+      it "returns an error without signing in or redeeming the invite" do
+        invite = Fabricate(:invite, email: nil)
+
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+             }
+
+        expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+        expect(session[:current_user_id]).to be_nil
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(invite.reload).not_to be_redeemed
+      end
+    end
+
+    it "preserves a provider handoff after removing an unverified password" do
+      host! Discourse.current_hostname
+      user.update!(active: false)
+      begin_discourse_connect_provider_handoff
+
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             login_code: code,
+             confirm_password_removal: true,
+           }
+      expect(cookies[:sso_payload]).to be_blank
+      expect(response.status).to eq(302)
+      expect(response.location).to start_with("http://ask.example.com/sso")
+    end
+
     it "activates the address the code was sent to when the primary email was changed before verification" do
       deactivated_user =
         Fabricate(:user, email: "person@example.com", password: "supersecurepassword")
@@ -1066,6 +1255,7 @@ RSpec.describe SessionController do
            params: {
              email: secondary_code.email,
              login_code: secondary_code.code,
+             confirm_password_removal: true,
            }
       expect(response.status).to eq(200)
 
@@ -1144,10 +1334,25 @@ RSpec.describe SessionController do
                login_code: code,
              }
 
+        expect(response.parsed_body).to eq("password_removal_required" => true)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(invite.reload).not_to be_redeemed
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+               confirm_password_removal: true,
+             }
+
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to be_nil
         expect(invite.reload).to be_redeemed
         expect(login_code.reload.consumed_at).to be_present
+        expect(response.parsed_body["redirect_url"]).to eq(topic.relative_url)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
 
         get "/session/current.json"
 
@@ -1322,6 +1527,7 @@ RSpec.describe SessionController do
                invite_key: invite.invite_key,
                email: secondary_code.email,
                login_code: secondary_code.code,
+               confirm_password_removal: true,
              }
         expect(response.status).to eq(200)
 
@@ -2375,6 +2581,49 @@ RSpec.describe SessionController do
     context "when the user has TOTP enabled" do
       let!(:user_second_factor) { Fabricate(:user_second_factor_totp, user: user) }
 
+      it "requires both password removal confirmation and a valid second factor" do
+        user.update!(active: false)
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
+        expect(response.parsed_body).to eq("password_removal_required" => true)
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+             },
+             as: :json
+        expect(response.parsed_body["second_factor_required"]).to eq(true)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+               second_factor_token: "0000",
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+        expect(response.parsed_body["error"]).to eq(I18n.t("login.invalid_second_factor_code"))
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+               second_factor_token: ROTP::TOTP.new(user_second_factor.data).now,
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
+        expect(login_code.reload.consumed_at).to be_present
+      end
+
       it "requires a second factor without consuming the code" do
         post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
@@ -3127,19 +3376,20 @@ RSpec.describe SessionController do
       let(:invite) { Fabricate(:invite, email: invite_email, invited_by: admin) }
       let(:invite_email) { nil }
 
-      def login_with_sso(email: "bob@bob.com")
+      def login_with_sso(email: "bob@bob.com", require_activation: false)
         sso = get_sso("/")
         sso.external_id = "666"
         sso.email = email
         sso.name = "Sam Saffron"
         sso.username = "sam"
+        sso.require_activation = require_activation
 
         get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers:
       end
 
-      def login_with_sso_and_invite(invite_key = invite.invite_key)
+      def login_with_sso_and_invite(invite_key = invite.invite_key, require_activation: false)
         server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY] = invite_key
-        login_with_sso
+        login_with_sso(require_activation:)
       end
 
       it "does not redeem an invite that was only loaded by the victim's browser" do
@@ -3230,6 +3480,18 @@ RSpec.describe SessionController do
         expect(response.status).to eq(302)
       end
 
+      it "redeems a domain-scoped invite when the provider uses uppercase in the email domain" do
+        user = Fabricate(:user, email: "user@example.com")
+        invite.update!(domain: "example.com")
+        post "/invites/#{invite.invite_key}/sso"
+
+        login_with_sso(email: "user@EXAMPLE.COM")
+
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(invite.redeemed_by_user?(user)).to eq(true)
+      end
+
       it "errors if the invite key is invalid" do
         login_with_sso_and_invite("wrong")
         expect(response.status).to eq(400)
@@ -3284,6 +3546,412 @@ RSpec.describe SessionController do
         expect(user.active).to eq(true)
         expect(session[:current_user_id]).to eq(user.id)
         expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to eq(nil)
+      end
+
+      it "completes only the consumed PM invite when DiscourseConnect verifies the invited address" do
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+        staff_invite =
+          Fabricate(:invite, invited_by: admin, email: pm_invite.email, moderator: true)
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+
+        login_with_sso_and_invite(pm_invite.invite_key, require_activation: true)
+        expect(response).to redirect_to("/")
+        expect(pm_invite.reload).to be_redeemed
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        login_with_sso
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user).not_to be_moderator
+        expect(staff_invite.reload).to be_redeemable
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+        sign_out
+        login_with_sso
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      end
+
+      it "redeems pending PM invites when the recipient retries a general invite after verification" do
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        login_with_sso_and_invite(require_activation: true)
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email("bob@bob.com")
+        expect(user).not_to be_active
+        expect(invite.reload).not_to be_redeemed
+        expect(pm_invite.reload).not_to be_redeemed
+        expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_blank
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        login_with_sso_and_invite
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+        expect(pm_invite.reload).to be_redeemed
+      end
+
+      it "completes the PM grant deferred by a general invite on a later verified login" do
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: admin)
+        topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: topic, user: admin)
+        pm_invite.topics << topic
+        revoked_topic = Fabricate(:private_message_topic, user: admin)
+        pm_invite.topics << revoked_topic
+        group = Fabricate(:group)
+        pm_invite.groups << group
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+
+        login_with_sso_and_invite(require_activation: true)
+        expect(response).to redirect_to("/")
+        expect(invite.reload).to be_redeemed
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+
+        revoked_topic.allowed_users << user
+        expect(revoked_topic.remove_allowed_user(admin, user)).to eq(true)
+
+        later_topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: later_topic, user: admin)
+        pm_invite.topics << later_topic
+
+        login_with_sso
+        expect(response).to redirect_to("/")
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+        get "/t/#{later_topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: revoked_topic)).to eq(false)
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+      end
+
+      it "withholds deferred PM access when DiscourseConnect verifies a different address" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+
+        login_with_sso_and_invite(pm_invite.invite_key, require_activation: true)
+        expect(response).to redirect_to("/")
+        expect(pm_invite.reload).to be_redeemed
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email).to eq(pm_invite.email)
+        expect(session[:current_user_id]).to eq(user.id)
+
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = user.email
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+        sso.nonce = get_sso("/").nonce
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "consumes PM invites from different inviters on trusted login and preserves later removals" do
+        pm_invites =
+          2.times.map do
+            inviter = Fabricate(:user, trust_level: TrustLevel[2])
+            pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+            topic = Fabricate(:private_message_topic, user: inviter)
+            Fabricate(:post, topic: topic, user: inviter)
+            TopicInvite.create!(invite: pm_invite, topic: topic)
+            pm_invite
+          end
+        topics = pm_invites.flat_map(&:topics)
+
+        login_with_sso_and_invite
+
+        user = User.find_by_email("bob@bob.com")
+        expect(user).to be_active
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(pm_invites.map { |pm_invite| pm_invite.reload.redemption_count }).to eq([1, 1])
+        expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          *topics.map(&:id),
+        )
+
+        TopicAllowedUser.where(user: user, topic: topics).destroy_all
+        sign_out
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = user.email
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(TopicAllowedUser.where(user: user, topic: topics)).to be_empty
+      end
+
+      it "keeps a legacy PM removal in effect after DiscourseConnect login" do
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+        Fabricate(:invited_user, invite: invite, user: user, redeemed_at: Time.zone.now)
+        TopicAllowedUser.create!(topic: topic, user: user).destroy!
+
+        login_with_sso
+
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(pm_invite.reload).to be_redeemable
+      end
+
+      it "uses only the PM grant from a separate invite when a verified recipient awaits approval" do
+        SiteSetting.must_approve_users = true
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: admin)
+        topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: topic, user: admin)
+        pm_invite.topics << topic
+        group = Fabricate(:group)
+        pm_invite.groups << group
+
+        login_with_sso_and_invite
+
+        expect(response.status).to eq(403)
+        user = User.find_by_email(pm_invite.email)
+        expect(user).not_to be_approved
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+        expect(pm_invite.topics.exists?(topic.id)).to eq(false)
+      end
+
+      it "redeems the remaining group grant only after explicit acceptance with a verified address" do
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: admin)
+        topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: topic, user: admin)
+        pm_invite.topics << topic
+        group = Fabricate(:group)
+        pm_invite.groups << group
+
+        post "/invites/#{invite.invite_key}/sso"
+        login_with_sso
+
+        user = User.find_by_email(pm_invite.email)
+        expect(invite.reload.redeemed_by_user?(user)).to eq(true)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+
+        post "/invites/#{pm_invite.invite_key}/sso"
+        login_with_sso(require_activation: true)
+
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+
+        post "/invites/#{pm_invite.invite_key}/sso"
+        login_with_sso
+
+        expect(response).to redirect_to("/")
+        expect(group.users.exists?(user.id)).to eq(true)
+        expect(pm_invite.reload.redeemed_by_user?(user)).to eq(true)
+      end
+
+      it "does not restore a removed PM grant when a DiscourseConnect user awaiting approval confirms a password reset" do
+        SiteSetting.must_approve_users = true
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        login_with_sso_and_invite(pm_invite.invite_key)
+        expect(response.status).to eq(403)
+
+        user = User.find_by_email("bob@bob.com")
+        expect(user).to be_active
+        expect(user.approved).to eq(false)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+
+        token =
+          user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:password_reset])
+        EmailToken.confirm(token.token, scope: EmailToken.scopes[:password_reset])
+
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      end
+
+      it "withholds PM access when an account with a retained unverified address later redeems its first invite" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = pm_invite.email
+        sso.username = "sam"
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email(pm_invite.email)
+        expect(user).not_to be_active
+        expect(user.invited_user).to be_blank
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email).to eq(pm_invite.email)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+        expect(session[:current_user_id]).to eq(user.id)
+
+        server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY] = invite.invite_key
+        sso.nonce = get_sso("/").nonce
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(invite.reload).to be_redeemed
+
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+
+        delete "/session/#{user.username}.json", xhr: true
+        expect(response.status).to eq(200)
+        expect(session[:current_user_id]).to be_blank
+        UsersController.any_instance.stubs(:honeypot_value).returns(nil)
+        UsersController.any_instance.stubs(:challenge_value).returns(nil)
+        token = Jobs::CriticalUserEmail.jobs.first["args"].first["email_token"]
+        put "/u/activate-account/#{token}.json"
+        expect(response.status).to eq(200)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+        delete "/session/#{user.username}.json", xhr: true
+        expect(response.status).to eq(200)
+        token = user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
+        put "/u/activate-account/#{token.token}.json"
+        expect(response.status).to eq(200)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "keeps private PM details out of redirects when SSO has not verified the invited address" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = pm_invite.email
+        sso.username = "sam"
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email(pm_invite.email)
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+
+        server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY] = pm_invite.invite_key
+        sso.nonce = get_sso("/").nonce
+        sso.email = pm_invite.email
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+
+        expect(response).to redirect_to("/")
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      end
+
+      it "withholds PM access on direct invite redemption by an active account with a retained unverified address" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = pm_invite.email
+        sso.username = "sam"
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email(pm_invite.email)
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email).to eq(pm_invite.email)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+        expect(session[:current_user_id]).to eq(user.id)
+
+        put "/invites/show/#{invite.invite_key}.json"
+        expect(response.status).to eq(404)
+        expect(invite.reload).not_to be_redeemed
+
+        SiteSetting.enable_discourse_connect = false
+        put "/invites/show/#{invite.invite_key}.json"
+        expect(response.status).to eq(200)
+        expect(invite.reload).to be_redeemed
+        expect(pm_invite.reload).to be_redeemable
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
       end
 
       it "creates the user account and redeems the invite but does not approve the user if must_approve_users is enabled" do

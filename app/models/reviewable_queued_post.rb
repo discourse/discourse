@@ -112,7 +112,19 @@ class ReviewableQueuedPost < Reviewable
       raise Discourse::InvalidParameters.new(:tags)
     end
     if result[:tags].is_a?(Array)
-      result[:tags] = result[:tags].map { |t| t.is_a?(Hash) ? t["name"] : t }
+      result[:tags] = result[:tags].filter_map do |t|
+        if t.is_a?(Hash)
+          name = t["name"] || t[:name]
+          if name.is_a?(String) && name.present?
+            name
+          elsif (id = t["id"].presence || t[:id].presence).is_a?(Integer) ||
+                (id.is_a?(String) && id.match?(/\A\d+\z/))
+            { id: id.to_i }
+          end
+        elsif t.is_a?(String) && t.present?
+          t
+        end
+      end
     end
     result
   end
@@ -259,7 +271,63 @@ class ReviewableQueuedPost < Reviewable
     super.tap { update_column(:target_created_by_id, nil) }
   end
 
+  protected
+
+  def apply_field_updates(params, performed_by)
+    payload_params = params[:payload]
+    if topic_id.blank? && payload_params.respond_to?(:key?) &&
+         (payload_params.key?(:tags) || payload_params.key?("tags"))
+      raw_tags = payload_params.key?(:tags) ? payload_params[:tags] : payload_params["tags"]
+      raise Discourse::InvalidParameters.new(:tags) if raw_tags.present? && !raw_tags.is_a?(Array)
+
+      if SiteSetting.tagging_enabled || raw_tags.present?
+        target_category =
+          params.key?(:category_id) ? Category.find_by(id: params[:category_id]) : category
+        preview_topic = Topic.new(category:, user: target_created_by)
+        selection =
+          DiscourseTagging::TagSelection.new(
+            topic: preview_topic,
+            guardian: performed_by.guardian,
+            category: target_category,
+            tags: raw_tags.presence || [],
+            current_tag_names: current_payload_tag_names,
+          )
+
+        if !selection.valid?
+          errors.merge!(preview_topic.errors)
+          return false
+        end
+
+        resolved_tags = selection.resolved_tags.map(&:name)
+      end
+    end
+
+    super
+    payload["tags"] = resolved_tags unless resolved_tags.nil?
+    true
+  end
+
   private
+
+  def current_payload_tag_names
+    raw = payload["tags"]
+    return [] if !raw.is_a?(Array)
+
+    names =
+      raw
+        .filter_map { |t| t.is_a?(Hash) ? (t["name"] || t[:name]) : t }
+        .grep(String)
+        .reject(&:blank?)
+    return [] if names.empty?
+
+    existing = Tag.where_name(names).includes(:target_tag).index_by { |t| t.name.downcase }
+    names
+      .map do |name|
+        tag = existing[name.downcase]
+        tag ? (tag.target_tag&.name || tag.name) : name
+      end
+      .uniq
+  end
 
   def build_approve_action(actions, consistent_answers:)
     return if approved?
