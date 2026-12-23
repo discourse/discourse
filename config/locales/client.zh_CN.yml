@@ -3234,6 +3234,28 @@ zh_CN:
       favorites: "收藏夹"
       selected_icon: "所选图标：%{iconName}"
       clear: "清除图标"
+    d_select:
+      placeholder: "选择…"
+      add_placeholder: "添加…"
+      search_placeholder: "搜索…"
+      no_results: "找不到结果"
+      aria_label: "选项"
+      footer_label: "操作"
+      clear_all: "全部清除"
+      minimum:
+        other: "至少选择 %{count} 个条目。"
+      remove_selected: "移除 %{item}"
+      selected_count:
+        other: "已选择 %{count} 个"
+      option_added: "添加了 %{item}"
+      option_removed: "移除了 %{item}"
+      retry: "重试"
+      results_count:
+        other: "%{count} 个结果"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "无"
+      loading_label: "正在加载…"
     shared_drafts:
       title: "共享草稿"
       notice: "此话题只对可以发布共享草稿的用户可见。"
@@ -3447,6 +3469,8 @@ zh_CN:
       yourself_confirm:
         title: "您是否忘记添加收件人？"
         body: "目前，此消息只发给您自己！"
+      slow_mode:
+        can_post_status: "您现在可以发帖了。"
       user_not_seen_in_a_while:
         single: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系 %{usernames}。"
         multiple: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系他们。"
@@ -3603,18 +3627,6 @@ zh_CN:
       reviewable_items: "需要审核的条目"
       watching_first_post_label: "新建话题"
       user_moved_post: "%{username} 移动了帖子"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}、%{username2}</span> %{description}"
-      liked_many:
-        other: "<span class='multi-user'>%{username} 和其他 %{count} 人</span>%{description}"
       liked_by_2_users: "%{username}、%{username2}"
       liked_by_multiple_users:
         other: "%{username} 和其他 %{count} 人"
@@ -3624,25 +3636,13 @@ zh_CN:
         other: "您的帖子中有 %{count} 个新回复"
       liked_consolidated_description:
         other: "点赞了您的 %{count} 个帖子"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         other: "点赞了您的 %{count} 个帖子"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> 已接受您的邀请"
       invitee_accepted_your_invitation: "接受了您的邀请"
-      moved_post: "<span>%{username}</span> 移动了%{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "获得了 '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>新话题</span> %{description}"
       membership_request_accepted: "加入 '%{group_name}' 的成员资格请求已被接受"
       membership_request_consolidated:
         other: "%{count} 个未处理的加入 '%{group_name}' 的成员资格请求"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}、%{username2}</span> %{description}"
       new_features: "有新功能可用！"
       admin_problems: "网站信息中心有新建议"
       upcoming_changes:
@@ -4288,6 +4288,7 @@ zh_CN:
       slow_mode_notice:
         edit: "编辑"
         ends_on: "%{date}后结束"
+        member_can_post_detail: "您现在可以发帖了。"
         units:
           minute:
             other: "%{count} 分钟"
@@ -5838,7 +5839,6 @@ zh_CN:
       new_personal_message: "新个人消息"
       create: "创建"
       menu: "菜单"
-      more: "更多"
       menu_with_reviewables:
         other: "菜单， %{count} 项待审核"
       back: "返回"

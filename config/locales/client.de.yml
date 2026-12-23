@@ -1155,7 +1155,7 @@ de:
       types:
         reviewable_flagged_profile:
           title: "Gemeldetes Profil"
-          noun: "profil"
+          noun: "Profil"
         reviewable_flagged_post:
           title: "Gemeldeter Beitrag"
           flagged_by: "Gemeldet von"
@@ -3073,6 +3073,8 @@ de:
       confirm_title: Weiter zu %{site_name}
       logging_in_as: Anmeldung als %{email}
       confirm_button: Anmeldung fertigstellen
+      password_removal_explanation: "Bei einer früheren Registrierung mit deiner E-Mail-Adresse wurde ein Passwort festgelegt, das Konto wurde jedoch nie aktiviert. Zum Schutz deines Kontos wird dieses Passwort entfernt, wenn du fortfährst, damit niemand sonst es verwenden kann. Du kannst dich weiterhin per E-Mail anmelden."
+      confirm_password_removal: "Ohne dieses Passwort fortfahren"
     code_login:
       login_title: "Mit einem Code anmelden"
       email_label: "E-Mail-Adresse"
@@ -3407,6 +3409,86 @@ de:
       favorites: "Favoriten"
       selected_icon: "Ausgewähltes Symbol: %{iconName}"
       clear: "Symbol abwählen"
+    d_select:
+      create_option: "„%{label}“ hinzufügen"
+      type_to_add: "Tippe, um einen neuen Eintrag hinzuzufügen"
+      search_or_add: "Suchen oder neu hinzufügen"
+      placeholder: "Auswählen …"
+      add_placeholder: "Hinzufügen …"
+      search_placeholder: "Suchen …"
+      no_results: "Keine Ergebnisse gefunden"
+      no_results_for: "Keine Ergebnisse für „%{query}“"
+      aria_label: "Optionen"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, %{count} ausgewählt"
+        other: "%{label}, %{count} ausgewählt"
+      footer_label: "Aktionen"
+      clear: "Auswahl aufheben"
+      selection_cleared: "Auswahl aufgehoben"
+      clear_all: "Alle löschen"
+      min_chars:
+        one: "Gib noch %{count} weiteres Zeichen ein …"
+        other: "Gib noch %{count} weitere Zeichen ein …"
+      maximum:
+        one: "Du kannst nur %{count} Element auswählen. Entferne eines, um ein anderes hinzuzufügen."
+        other: "Du kannst nur %{count} Elemente auswählen. Entferne eines, um ein anderes hinzuzufügen."
+      minimum:
+        one: "Wähle mindestens %{count} Eintrag aus."
+        other: "Wähle mindestens %{count} Einträge aus."
+      remove_hint: "Drücke die Rücktaste oder Entf, um den Eintrag zu entfernen"
+      locked_hint: "Kann nicht entfernt werden"
+      chips_label: "Ausgewählte Elemente"
+      strip_label: "Ausgewählte Elemente"
+      remove_selected: "%{item} entfernen"
+      chips_hint: "Drücke die linke Pfeiltaste, um zu den ausgewählten Elementen zu gelangen."
+      chips_hint_rtl: "Drücke die rechte Pfeiltaste, um zu den ausgewählten Elementen zu gelangen."
+      selected_options_hint: "Die ausgewählten Elemente werden angezeigt, wenn du die Liste öffnest."
+      selected_count:
+        one: "%{count} ausgewählt"
+        other: "%{count} ausgewählt"
+      updating_selection: "Auswahl wird aktualisiert …"
+      paste_cancelled: "Einfügen abgebrochen"
+      option_selected: "%{item} ausgewählt"
+      option_added: "%{item} hinzugefügt"
+      options_added:
+        one: "%{count} hinzugefügt"
+        other: "%{count} hinzugefügt"
+      options_not_added_held:
+        one: "%{count} nicht hinzugefügt: bereits ausgewählt"
+        other: "%{count} nicht hinzugefügt: bereits ausgewählt"
+      options_not_added_limit:
+        one: "%{count} nicht hinzugefügt: Limit überschritten"
+        other: "%{count} nicht hinzugefügt: Limit überschritten"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "Alle bereits ausgewählt"
+      option_removed: "%{item} entfernt"
+      options_removed:
+        one: "%{count} entfernt"
+        other: "%{count} entfernt"
+      load_error: "Ergebnisse konnten nicht geladen werden."
+      retry: "Erneut versuchen"
+      unresolved_value: "Unbekanntes Element (%{value})"
+      results_count:
+        one: "%{count} Ergebnis"
+        other: "%{count} Ergebnisse"
+      results_loaded:
+        one: "%{count} Ergebnis geladen"
+        other: "%{count} Ergebnisse geladen"
+      filtered_results: "%{results} für „%{query}“, %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "%{count} davon ausgewählt"
+        other: "%{count} davon ausgewählt"
+      none_of_results_selected: "keines davon ausgewählt"
+      max_loaded: "Es werden nur die ersten Ergebnisse angezeigt. Tippe weiter, um sie einzugrenzen."
+      still_loading: "Wird noch geladen …"
+      loading_more: "Weitere Ergebnisse werden geladen …"
+      loading_complete: "Weitere Ergebnisse geladen"
+      compact_count: "%{count}"
+      more_chips: "+%{count} "
+      none_label: "Keine Erfassung"
+      loading_label: "Wird geladen …"
     shared_drafts:
       title: "Gemeinsame Entwürfe"
       notice: "Dieses Thema ist nur für diejenigen sichtbar, die gemeinsame Entwürfe veröffentlichen können."
@@ -3809,19 +3891,6 @@ de:
       reviewable_items: "Elemente, die eine Überprüfung benötigen"
       watching_first_post_label: "Neues Thema"
       user_moved_post: "%{username} verschob"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} und %{count} andere Person</span> %{description}"
-        other: "<span class='multi-user'>%{username} und %{count} andere</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} und %{count} andere Person"
@@ -3835,27 +3904,15 @@ de:
       liked_consolidated_description:
         one: "gefällt %{count} deiner Beiträge"
         other: "gefallen %{count} deiner Beiträge"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "verlinkte %{count} deiner Beiträge"
         other: "verlinkte %{count} deiner Beiträge"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> hat deine Einladung angenommen"
       invitee_accepted_your_invitation: "hat deine Einladung angenommen"
-      moved_post: "<span>%{username}</span> hat %{description} verschoben"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Du hast „%{description}“ verliehen bekommen"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Neues Thema</span> %{description}"
       membership_request_accepted: "Mitgliedschaft akzeptiert in „%{group_name}“"
       membership_request_consolidated:
         one: "%{count} offene Mitgliedschaftsanfrage für '%{group_name}'"
         other: "%{count} offene Mitgliedschaftsanfragen für „%{group_name}“"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Neue Funktionen verfügbar!"
       admin_problems: "Neue Ratschläge auf deinem Website-Dashboard"
       upcoming_changes:
@@ -5269,7 +5326,7 @@ de:
           current_layout: "Layout: %{layout}"
           rendered: "Formatiert"
           raw: "Quelltext"
-          unified: "Vereinheitlicht"
+          unified: "Vereint"
           split: "Nebeneinander"
           before: "Vorher"
           after: "Nachher"
@@ -6263,7 +6320,6 @@ de:
       new_personal_message: "Neue persönliche Nachricht"
       create: "Erstellen"
       menu: "Menü"
-      more: "Mehr"
       menu_with_reviewables:
         one: "Menü, %{count} Element zur Überprüfung"
         other: "Menü, %{count} Elemente zur Überprüfung"
@@ -9768,8 +9824,8 @@ de:
         title: "Formularvorlagen"
         back: "Zurück zu den Formularvorlagen"
         translation_removal_confirm:
-          one: "Durch diese Änderung wird %{count} Übersetzung entfernt (%{languages}). Übersetzungen von entfernten Feldern, entfernten Auswahlmöglichkeiten und umbenannten Auswahlmöglichkeiten können nicht beibehalten werden. Trotzdem speichern?"
-          other: "Durch diese Änderung werden %{count} Übersetzungen entfernt (%{languages}). Übersetzungen von entfernten Feldern, entfernten Auswahlmöglichkeiten und umbenannten Auswahlmöglichkeiten können nicht beibehalten werden. Trotzdem speichern?"
+          one: "Durch diese Änderung wird %{count} Übersetzung entfernt (%{languages}). Übersetzungen entfernter Felder und entfernter Auswahlmöglichkeiten können nicht beibehalten werden. Trotzdem speichern?"
+          other: "Durch diese Änderung werden %{count} Übersetzungen entfernt (%{languages}). Übersetzungen entfernter Felder und entfernter Auswahlmöglichkeiten können nicht beibehalten werden. Trotzdem speichern?"
         help: "Erstelle eine Formularvorlagenstruktur, die zum Erstellen neuer Themen verwendet werden kann."
         new_template: "Neue Vorlage"
         list_table:
@@ -10043,7 +10099,7 @@ de:
           help: "Bots sind Benutzerkonten, die sich nicht anmelden können und für Integrationen und automatisiertes Veröffentlichen gedacht sind."
           interactive_bot: "Interaktiv"
           interactive_column: "Interaktiv?"
-          interactive_bot_description: "Den Bot über Erwähnungen, Antworten und persönliche Nachrichten benachrichtigen. Ihn in der DM-Auswahl des Chats anzeigen."
+          interactive_bot_description: "Den Bot über Erwähnungen, Antworten und persönliche Nachrichten benachrichtigen. Ihn in der DN-Auswahl des Chats anzeigen."
           generate_api_key: "API-Schlüssel generieren"
           generate_api_key_description: "Nur erforderlich für externe Dienste, die als dieser Bot agieren. Discourse-Plug-ins benötigen keinen."
           scope_mode_description: "Der Schlüssel hat nur die Berechtigungen dieses Bots."

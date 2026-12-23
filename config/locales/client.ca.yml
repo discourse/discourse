@@ -1741,6 +1741,20 @@ ca:
     filter_controls:
       reset: "Restableix"
       sort_label: "Ordena per"
+    d_select:
+      no_results: "No hi ha resultats"
+      aria_label: "Opcions"
+      footer_label: "Accions"
+      minimum:
+        one: "Selecciona almenys %{count} element."
+        other: "Seleccioneu almenys %{count}elements."
+      option_removed: "Ha suprimit %{item}"
+      results_count:
+        one: "%{count} resultat"
+        other: "%{count} resultats"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Cap"
     shared_drafts:
       title: "Esborranys compartits"
       destination_category: "Categoria de destinació"
@@ -1862,34 +1876,12 @@ ca:
       post_approved: "La vostra publicació ha estat aprovada"
       reviewable_items: "elements que requereixen revisió"
       watching_first_post_label: "Tema nou"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         one: "li agrada %{count} de les vostres publicacions"
         other: " %{count} de les vostres publicacions té 'M'agrada'"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> ha acceptat la vostra invitació"
-      moved_post: "<span>%{username}</span> ha mogut %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Heu guanyat '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Tema nou</span> %{description}"
       membership_request_accepted: "Membre acceptat en '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       admin_problems: "Nou consell al tauler de control del vostre lloc web"
       dismiss_confirmation:
         dismiss: "Descarta-ho"
@@ -3036,7 +3028,6 @@ ca:
     mobile_tab_bar:
       new_topic: "Tema nou"
       create: "Crea"
-      more: "Més"
       back: "Enrere"
       topics: "Temes"
       drafts:

@@ -20,6 +20,7 @@ th:
         column_status: สถานะ
         themes: ธีม
         theme_name: ชื่อธีม
+        theme_description: รายละเอียด
         edit: แก้ไข
         preview: แสดงตัวอย่าง
         export: ส่งออก

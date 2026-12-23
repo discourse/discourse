@@ -147,7 +147,6 @@ tr_TR:
         out_of_sequence: "Geçiş '%{name}' sıra dışında. Bu tema için son geçiş, yeni geçişten daha yüksek olan %{current} sürüm numarasına sahipti"
         syntax_error: "'%{name}' geçişi çalıştırılamadı çünkü bir sözdizimi hatası var: %{error}"
         exceeded_memory_limit: "'%{name}' geçişi bellek limitini aştığı için başarısız oldu"
-        timed_out: "Geçiş '%{name}' zaman aşımına uğradı"
         no_exported_function: "Geçiş '%{name}', geçiş gerçekleştirmek için bir işlev dışa aktarmaz"
         default_export_not_a_function: "Migration '%{name}' bir işlev olmayan varsayılan bir dışa aktarıma sahip. Varsayılan dışa aktarma, geçişi gerçekleştiren işlev olmalı"
         no_returned_value: "Migration '%{name}' herhangi bir değer döndürmedi (ya da boş veya tanımsız döndürdü). Bir Harita nesnesi döndürmeli"
@@ -4772,6 +4771,9 @@ tr_TR:
     required_tags_from_group:
       one: "En az %{count} %{tag_group_name} etiketi eklemelisiniz. Bu gruptaki etiketler şunlardır: %{tags}."
       other: "En az %{count} %{tag_group_name} etiketi eklemelisiniz. Bu gruptaki etiketler şunlardır: %{tags}."
+    required_tags_from_group_without_names:
+      one: "En az %{count} %{tag_group_name} etiketi eklemelisiniz."
+      other: "En az %{count} %{tag_group_name} etiketi eklemelisiniz."
     limited_to_one_tag_from_group: "%{tags} etiketleri aynı anda kullanılamaz. Lütfen bunlardan yalnızca birini ekleyin."
     invalid_target_tag: "bir eş anlamlının eş anlamlısı olamaz"
     synonyms_exist: "eş anlamlılar mevcutken izin verilmez"

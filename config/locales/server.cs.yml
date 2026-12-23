@@ -143,7 +143,6 @@ cs:
         out_of_sequence: "Migrace '%{name}' je mimo pořadí. Poslední migrace pro toto téma měla číslo verze %{current} , které je vyšší než nová migrace"
         syntax_error: "Nepodařilo se spustit migraci '%{name}', protože obsahuje chybu syntaxe: %{error}"
         exceeded_memory_limit: "Migrace '%{name}' se nezdařila, protože překročila limit paměti"
-        timed_out: "Časový limit migrace '%{name}' vypršel"
         no_exported_function: "Migrace '%{name}' neexportuje funkci k provedení migrace"
         default_export_not_a_function: "Migrace '%{name}' má výchozí export, který není funkcí. Výchozí export musí být funkce, která provádí migraci"
         no_returned_value: "Migrace '%{name}' nevrátila žádnou hodnotu (nebo vrátila hodnotu null nebo nedefinovanou). Musí vrátit objekt Map"

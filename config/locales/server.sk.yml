@@ -139,7 +139,6 @@ sk:
         out_of_sequence: "Migrácia '%{name}' je mimo poradia. Posledná migrácia pre túto tému mala číslo verzie %{current} , ktoré je vyššie ako nová migrácia."
         syntax_error: "Nepodarilo sa spustiť migráciu '%{name}', pretože obsahuje chybu syntaxe: %{error}"
         exceeded_memory_limit: "Migrácia '%{name}' zlyhala, pretože prekročila limit pamäte"
-        timed_out: "Časový limit migrácie „%{name}“ vypršal"
         no_exported_function: "Migrácia '%{name}' neexportuje funkciu na vykonanie migrácie"
         default_export_not_a_function: "Migrácia '%{name}' má predvolený export, ktorý nie je funkciou. Predvolený export musí byť funkcia, ktorá vykoná migráciu"
         no_returned_value: "Migrácia '%{name}' nevrátila žiadnu hodnotu (alebo vrátila nulovú alebo nedefinovanú). Musí vrátiť objekt Mapy"

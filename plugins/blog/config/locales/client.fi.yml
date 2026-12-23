@@ -29,6 +29,7 @@ fi:
         new_theme_short: Uusi teema
         themes: Teemat
         theme_name: Teeman nimi
+        theme_description: Kuvaus
         edit: Muokkaa
         activate: Aktivoi
         preview: Esikatselu

@@ -1331,6 +1331,15 @@ sw:
     filter_controls:
       reset: "Weka/Anzisha Upya"
       sort_label: "Panga kwa"
+    d_select:
+      no_results: "Hakuna Majibu Yaliyopatikana"
+      aria_label: "Machaguo"
+      footer_label: "Vitendo"
+      minimum:
+        one: " Chagua japo kitu %{count}."
+        other: " Chagua japo vitu %{count}."
+      option_removed: "Amemtoa %{item}"
+      none_label: "Hakuna"
     shared_drafts:
       title: "Maswadajaribio Gawiza"
       destination_category: "Kategoria Pokezi"
@@ -1433,27 +1442,8 @@ sw:
       none: "Imeshindwa kupakia taarifa kwa mda huu."
       empty: "Hakuna taarifa zilizopatikana."
       watching_first_post_label: "Mada Mpya"
-      mentioned: "<span>%{jina la mtumiaji} </span>%{maelezo}"
-      group_mentioned: "<span>%{jina la mtumiaji} </span>%{maelezo}"
-      quoted: "<span>%{jina la mtumiaji}</span> %{maelezo}"
-      bookmark_reminder: "<span>%{jina la mtumiaji}</span> %{maelezo}"
-      replied: "<span>%{jina la mtumiaji} </span> %{maelezo}"
-      posted: "<span>%{jina la mtumiaji} </span> %{maelezo}"
-      edited: "<span>%{jina la mtumiaji} </span> %{maelezo}"
-      liked: "<span>%{jina la mtumiaji}</span> %{maelezo}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
-      liked_consolidated: "<span>%{jina la mtumiaji}</span> %{maelezo}"
-      private_message: "<span>%{jina la mtumiaji}</span> %{maelezo}"
-      invited_to_private_message: "<p><span>%{jina la mtumiaji}</span> %{maelezo}"
-      invited_to_topic: "<span>%{jina la mtumiaji}</span> %{maelezo}"
-      invitee_accepted: "<span>%{jina la mtumiaji}</span> amekubali mwaliko wako"
-      moved_post: "<span>%{jina la mtumiaji}</span> amehama %{maelezo}"
-      linked: "<span>%{jina la mtumiaji}</span> %{maelezo}"
       granted_badge: "Umepata '%{maelezo}'"
-      topic_reminder: "<span>%{jina la mtumiaji}</span> %{maelezo}"
-      watching_first_post: "<span>Mada Mpya</span> %{maelezo}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       dismiss_confirmation:
         dismiss: "Ondosha"
         cancel: "Ghairi"
@@ -2384,7 +2374,6 @@ sw:
     mobile_tab_bar:
       new_topic: "Mada Mpya"
       create: "Tengeneza"
-      more: "Zaidi"
       back: "Iliyopita"
       topics: "Mada"
     trust_levels:

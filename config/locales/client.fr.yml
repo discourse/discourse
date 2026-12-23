@@ -3073,6 +3073,8 @@ fr:
       confirm_title: Continuer vers %{site_name}
       logging_in_as: Connexion en tant que %{email}
       confirm_button: Complétez la connexion
+      password_removal_explanation: "Une inscription antérieure avec votre adresse e-mail comprenait un mot de passe, mais n'a jamais été activée. Pour protéger votre compte, si vous continuez, ce mot de passe sera supprimé afin que personne d'autre ne puisse l'utiliser. Vous pouvez continuer à vous connecter par e-mail."
+      confirm_password_removal: "Continuer sans ce mot de passe"
     code_login:
       login_title: "Se connecter avec un code"
       email_label: "E-mail"
@@ -3407,6 +3409,86 @@ fr:
       favorites: "Favoris"
       selected_icon: "Icône sélectionnée : %{iconName}"
       clear: "Effacer l'icône"
+    d_select:
+      create_option: "Ajouter « %{label} »"
+      type_to_add: "Saisissez du texte pour en ajouter un nouveau"
+      search_or_add: "Rechercher ou en ajouter un nouveau"
+      placeholder: "Sélectionnez…"
+      add_placeholder: "Ajouter…"
+      search_placeholder: "Recherche…"
+      no_results: "Aucun résultat trouvé"
+      no_results_for: "Aucun résultat pour « %{query} »"
+      aria_label: "Options"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, %{count} sélectionné"
+        other: "%{label}, %{count} sélectionnés"
+      footer_label: "Actions"
+      clear: "Effacer la sélection"
+      selection_cleared: "Sélection effacée"
+      clear_all: "Tout effacer"
+      min_chars:
+        one: "Saisissez encore %{count} caractère…"
+        other: "Saisissez encore %{count} caractères…"
+      maximum:
+        one: "Vous ne pouvez sélectionner que %{count} élément. Supprimez-en un pour en ajouter un autre."
+        other: "Vous ne pouvez sélectionner que %{count} éléments. Supprimez-en un pour en ajouter un autre."
+      minimum:
+        one: "Sélectionnez au moins %{count} élément."
+        other: "Sélectionnez au moins %{count} éléments."
+      remove_hint: "Appuyez sur Retour arrière ou Suppr pour supprimer"
+      locked_hint: "Impossible à supprimer"
+      chips_label: "Éléments sélectionnés"
+      strip_label: "Éléments sélectionnés"
+      remove_selected: "Supprimer %{item}"
+      chips_hint: "Appuyez sur la flèche gauche pour accéder aux éléments sélectionnés."
+      chips_hint_rtl: "Appuyez sur la flèche droite pour accéder aux éléments sélectionnés."
+      selected_options_hint: "Les éléments sélectionnés sont répertoriés à l'ouverture de la liste."
+      selected_count:
+        one: "Sélection : %{count}"
+        other: "Sélection : %{count}"
+      updating_selection: "Mise à jour de la sélection…"
+      paste_cancelled: "Collage annulé"
+      option_selected: "Sélectionné : %{item}"
+      option_added: "Ajout de %{item}"
+      options_added:
+        one: "%{count} ajouté"
+        other: "%{count} ajoutés"
+      options_not_added_held:
+        one: "%{count} non ajouté : déjà sélectionné"
+        other: "%{count} non ajoutés : déjà sélectionnés"
+      options_not_added_limit:
+        one: "%{count} non ajouté : limite dépassée"
+        other: "%{count} non ajoutés : limite dépassée"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "Tous déjà sélectionnés"
+      option_removed: "Suppression de %{item}"
+      options_removed:
+        one: "%{count} supprimé"
+        other: "%{count} supprimés"
+      load_error: "Impossible de charger les résultats."
+      retry: "Réessayer"
+      unresolved_value: "Élément inconnu (%{value})"
+      results_count:
+        one: "%{count} résultat"
+        other: "%{count} résultats"
+      results_loaded:
+        one: "%{count} résultat chargé"
+        other: "%{count} résultats chargés"
+      filtered_results: "%{results} pour « %{query} », %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "dont %{count} sélectionné"
+        other: "dont %{count} sélectionnés"
+      none_of_results_selected: "aucun sélectionné"
+      max_loaded: "Seuls les premiers résultats sont affichés. Continuez à saisir pour affiner la recherche."
+      still_loading: "Chargement toujours en cours…"
+      loading_more: "Chargement de résultats supplémentaires…"
+      loading_complete: "Résultats supplémentaires chargés"
+      compact_count: "%{count}"
+      more_chips: "+ %{count}"
+      none_label: "Jamais"
+      loading_label: "Chargement…"
     shared_drafts:
       title: "Brouillons partagés"
       notice: "Ce sujet n'est visible que par ceux qui peuvent publier des brouillons partagés."
@@ -3809,19 +3891,6 @@ fr:
       reviewable_items: "éléments en attente d'examen"
       watching_first_post_label: "Nouveau sujet"
       user_moved_post: "%{username} a été déplacé(e)"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} et %{count} autre personne</span> %{description}"
-        other: "<span class='multi-user'>%{username} et %{count} autres personnes</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} et %{count} autre utilisateur"
@@ -3835,27 +3904,15 @@ fr:
       liked_consolidated_description:
         one: "a aimé %{count} de vos messages"
         other: "a aimé %{count} de vos messages"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "a créé des liens avec %{count} de vos messages"
         other: "a créé des liens avec %{count} de vos messages"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> a accepté votre invitation"
       invitee_accepted_your_invitation: "a accepté votre invitation"
-      moved_post: "<span>%{username}</span> a déplacé %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Vous avez obtenu le badge « %{description} »"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nouveau sujet</span> %{description}"
       membership_request_accepted: "Adhésion acceptée dans « %{group_name} »"
       membership_request_consolidated:
         one: "%{count} demande d'adhésion ouverte pour « %{group_name} »"
         other: "%{count} demandes d'adhésion ouvertes pour « %{group_name} »"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nouvelles fonctionnalités disponibles !"
       admin_problems: "De nouveaux conseils sur votre tableau de bord"
       upcoming_changes:
@@ -6263,7 +6320,6 @@ fr:
       new_personal_message: "Nouveau message personnel"
       create: "Créer"
       menu: "Menu"
-      more: "Plus"
       menu_with_reviewables:
         one: "Menu, %{count} élément à examiner"
         other: "Menu, %{count} éléments à examiner"
@@ -9768,8 +9824,8 @@ fr:
         title: "Modèles de formulaires"
         back: "Retour aux modèles de formulaire"
         translation_removal_confirm:
-          one: "Cette modification supprime %{count} traduction (%{languages}). Les traductions des champs supprimés, des choix supprimés et des choix renommés ne peuvent pas être conservées. Enregistrer quand même ?"
-          other: "Cette modification supprime %{count} traductions (%{languages}). Les traductions des champs supprimés, des choix supprimés et des choix renommés ne peuvent pas être conservées. Enregistrer quand même ?"
+          one: "Cette modification supprime %{count} traduction (%{languages}). Les traductions des champs et des choix supprimés ne peuvent pas être conservées. Enregistrer quand même ?"
+          other: "Cette modification supprime %{count} traductions (%{languages}). Les traductions des champs et des choix supprimés ne peuvent pas être conservées. Enregistrer quand même ?"
         help: "Créez une structure de modèle de formulaire qui peut être utilisée pour créer de nouveaux sujets."
         new_template: "Nouveau modèle"
         list_table:

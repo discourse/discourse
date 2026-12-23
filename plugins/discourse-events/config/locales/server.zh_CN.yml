@@ -101,6 +101,12 @@ zh_CN:
     livestream_zoom_sdk_secret: "Zoom Meeting SDK 客户端密钥。"
     livestream_embeddable_chat_allowed_paths: "允许嵌入式直播聊天的路径。"
     livestream_enable_modal_chat_on_mobile: "在移动设备上以模态框形式显示直播聊天信息。"
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_calendar_event_list:
+          read_private:
+            name: "阅读私信"
   discourse_events:
     reminder:
       subjects:

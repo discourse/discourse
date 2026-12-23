@@ -2285,6 +2285,19 @@ ro:
     filter_controls:
       reset: "Resetare"
       sort_label: "Sortează după"
+    d_select:
+      placeholder: "Selectează..."
+      search_placeholder: "Caută…"
+      no_results: "Nu s-au găsit rezultate"
+      aria_label: "Opțiuni"
+      footer_label: "Acțiuni"
+      clear_all: "Șterge tot"
+      remove_selected: "Înlătură %{item}"
+      option_added: "%{item} a fost adăugată"
+      option_removed: "%{item} a fost eliminată"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nimic"
     composer:
       emoji: "Emoji :)"
       options: "Opțiuni"
@@ -2460,30 +2473,8 @@ ro:
       none: "Nu pot încărca notificările în acest moment."
       empty: "Nu au fost găsite notificări."
       watching_first_post_label: "Discuție nouă"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> ți-a acceptat invitația"
-      moved_post: "<span>%{username}</span> a mutat %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ai câștigat '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Subiect nou</span> %{description}"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       dismiss_confirmation:
         body:
           default:
@@ -3754,7 +3745,6 @@ ro:
     mobile_tab_bar:
       new_topic: "Subiect nou"
       create: "Creează"
-      more: "Mai multe"
       back: "Înapoi"
       topics: "Discuții"
       drafts:

@@ -150,7 +150,6 @@ zh_TW:
         out_of_sequence: "遷移「%{name}」的順序不正確。此佈景主題上一次遷移的版本號為 %{current}，高於新遷移的版本號"
         syntax_error: "遷移「%{name}」有語法錯誤，因而無法執行：%{error}"
         exceeded_memory_limit: "遷移「%{name}」因超過記憶體限制而失敗"
-        timed_out: "遷移「%{name}」逾時"
         no_exported_function: "遷移「%{name}」未匯出用來執行遷移的函式"
         default_export_not_a_function: "遷移「%{name}」的預設匯出不是函式。預設匯出必須是執行遷移的函式"
         no_returned_value: "遷移「%{name}」未傳回任何值（或傳回 null 或 undefined）。它必須傳回 Map 物件"

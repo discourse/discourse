@@ -444,21 +444,37 @@ pt_BR:
       catalog_names:
         change_topic_category: "Alterar categoria do tópico"
         change_topic_tags: "Alterar tags do tópico"
+        search_tag_groups: "Pesquisar grupos de tags"
+        list_tag_groups: "Listar grupos de tags"
+        get_tag_group: "Obter grupo de tags"
         create_category: "Criar categoria"
         create_tag: "Criar tag"
         delete_category: "Excluir categoria"
         get_review_queue_count: "Contar itens da fila de revisão"
         get_reviewable: "Obter item da fila de revisão"
+        list_reviewable_topics: "Listar tópicos na fila de revisão"
         get_post_revision: "Obter revisão da postagem"
         get_user_moderation_summary: "Obter resumo de moderação do(a) usuário(a)"
         edit_category: "Atualizar categoria"
         edit_tag: "Atualizar tag"
         find_category: "Encontrar categorias"
+        list_groups: "Listar grupos"
+        get_group: "Obter grupo"
+        list_group_members: "Listar membros do grupo"
+        list_group_membership_requests: "Listar pedidos de associação ao grupo"
+        list_group_posts: "Listar postagens do grupo"
         get_category: "Obter configurações da categoria"
+        get_current_user: "Obter usuário(a) atual"
+        list_bookmarks: "Listar favoritos"
+        list_notifications: "Listar notificações"
+        get_draft: "Obter rascunho"
         get_user: "Obter usuário(a)"
         get_user_summary: "Obter resumo do(a) usuário(a)"
         list_user_posts: "Listar postagens de usuários"
+        list_user_actions: "Listar atividade de usuários"
+        list_directory_items: "Listar diretório de usuários(as)"
         get_setup_guide: "Obter guia de configuração do site"
+        list_reports: "Listar relatórios"
         get_source_version: "Obter versão do código-fonte"
         read_source: "Ler código-fonte"
         search_source: "Pesquisar código-fonte"
@@ -1053,6 +1069,22 @@ pt_BR:
           max_invocations:
             name: "Máximo de invocações"
             description: "Número máximo de vezes que esta ferramenta pode ser executada durante um turno do agente; deixe em branco para não ter limite"
+        discourse_list_groups:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir grupos que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_get_group:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir grupos que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_list_group_members:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir membros do grupo que a pessoa solicitante tem permissão para ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_list_group_posts:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir postagens que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
         discourse_get_post_replies:
           read_private:
             name: "Ler conteúdo privado"
@@ -1069,10 +1101,22 @@ pt_BR:
           read_private:
             name: "Ler conteúdo privado"
             description: "Incluir postagens que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_list_user_actions:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir atividades que o(a) solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_list_directory_items:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Listar o diretório como o(a) solicitante o vê. O agente pode usar resultados privados em conversas compartilhadas."
         discourse_get_topic_view_stats:
           read_private:
             name: "Ler conteúdo privado"
             description: "Incluir contagens de visualizações de tópicos que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_search_tag_groups:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir grupos de tags e tags que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
         discourse_list_latest_posts:
           read_private:
             name: "Ler conteúdo privado"
@@ -1151,6 +1195,9 @@ pt_BR:
         delete_topic: "Excluir tópico"
         edit_post: "Editar postagem"
         change_topic_tags: "Editar tags do tópico"
+        discourse_search_tag_groups: "Pesquisar grupos de tags"
+        discourse_list_tag_groups: "Listar grupos de tags"
+        discourse_get_tag_group: "Obter grupo de tags"
         create_tag: "Criar tag"
         edit_tag: "Editar tag"
         create_category: "Criar categoria"
@@ -1162,17 +1209,29 @@ pt_BR:
         set_slow_mode: "Definir modo lento"
         move_posts: "Mover postagens"
         grant_badge: "Conceder emblema"
+        discourse_current_user_get: "Obter usuário(a) atual"
         discourse_get_user: "Obter usuário(a)"
         discourse_get_user_summary: "Obter resumo do(a) usuário(a)"
         discourse_list_user_posts: "Listar postagens do(a) usuário(a)"
+        discourse_list_user_actions: "Listar atividade do(a) usuário(a)"
+        discourse_list_directory_items: "Listar diretório de usuários(as)"
         list_reviewables: "Listar fila de revisão"
         discourse_get_review_queue_count: "Contar fila de revisão"
         discourse_get_reviewable: "Obter item da fila de revisão"
+        discourse_list_reviewable_topics: "Listar tópicos na fila de revisão"
         discourse_get_post_revision: "Obter revisão da postagem"
         discourse_get_user_moderation_summary: "Obter resumo de moderação do(a) usuário(a)"
         perform_reviewable_action: "Ação na fila de revisão"
         add_reviewable_note: "Adicionar nota à fila de revisão"
         assign: "Atribuir tópico"
+        discourse_list_groups: "Listar grupos"
+        discourse_get_group: "Obter grupo"
+        discourse_list_group_members: "Listar membros do grupo"
+        discourse_list_group_membership_requests: "Listar pedidos de associação ao grupo"
+        discourse_list_group_posts: "Listar postagens do grupo"
+        discourse_bookmark_list: "Listar favoritos"
+        discourse_notification_list: "Listar notificações"
+        discourse_get_draft: "Obter rascunho"
         mark_as_solved: "Marcar como resolvido"
         search: "Pesquisar"
         tags: "Listar etiquetas"
@@ -1195,6 +1254,7 @@ pt_BR:
         list_upcoming_changes: "Listar alterações previstas"
         list_mcp_activity: "Listar a atividade dos seus agentes de IA"
         discourse_get_setup_guide: "Obter guia de configuração do site"
+        discourse_list_reports: "Listar relatórios"
         discourse_source_version: "Obter versão do código-fonte"
         discourse_read_source: "Ler código-fonte"
         discourse_search_source: "Pesquisar código-fonte"
@@ -1250,6 +1310,9 @@ pt_BR:
         delete_topic: "Exclua um tópico"
         edit_post: "Editar o conteúdo de uma postagem"
         change_topic_tags: "Editar as tags de um tópico"
+        discourse_search_tag_groups: "Encontrar grupos de tags pelo nome, com suas tags visíveis"
+        discourse_list_tag_groups: "Listar grupos de tags com suas tags e permissões"
+        discourse_get_tag_group: "Ler as tags e permissões de um grupo de tags"
         create_tag: "Criar uma nova tag"
         edit_tag: "Renomear uma tag ou alterar sua descrição"
         create_category: "Criar uma nova categoria"
@@ -1261,17 +1324,29 @@ pt_BR:
         set_slow_mode: "Ativar ou desativar o modo lento em um tópico, opcionalmente limitando quem pode responder e exibindo um aviso"
         move_posts: "Mover postagens para um tópico novo ou existente"
         grant_badge: "Conceder um emblema a um(a) usuário(a)"
+        discourse_current_user_get: "Identificar a pessoa que o agente está ajudando"
         discourse_get_user: "Ler o perfil de um(a) usuário(a)"
         discourse_get_user_summary: "Ler o resumo de atividades de um(a) usuário(a)"
         discourse_list_user_posts: "Listar os tópicos e respostas de um(a) usuário(a)"
+        discourse_list_user_actions: "Listar a atividade de um(a) usuário(a), como curtidas, respostas e menções"
+        discourse_list_directory_items: "Listar usuários(as) do diretório de usuários(as) com suas estatísticas"
         list_reviewables: "Listar itens pendentes na fila de revisão, com filtragem opcional"
         discourse_get_review_queue_count: "Contar os itens pendentes na fila de revisão"
         discourse_get_reviewable: "Ler um item da fila de revisão"
+        discourse_list_reviewable_topics: "Listar os tópicos com itens pendentes na fila de revisão"
         discourse_get_post_revision: "Ler uma revisão de uma postagem"
         discourse_get_user_moderation_summary: "Ler o histórico de moderação de um(a) usuário(a)"
         perform_reviewable_action: "Realizar uma ação em um item da fila de revisão"
         add_reviewable_note: "Adicionar uma nota a um item da fila de revisão"
         assign: "Atribuir ou cancelar a atribuição de um tópico a um(a) usuário(a) ou grupo"
+        discourse_list_groups: "Listar os grupos do site"
+        discourse_get_group: "Ler os detalhes de um grupo"
+        discourse_list_group_members: "Listar os membros de um grupo"
+        discourse_list_group_membership_requests: "Listar os pedidos pendentes para entrar em um grupo que você gerencia"
+        discourse_list_group_posts: "Listar postagens recentes dos membros de um grupo"
+        discourse_bookmark_list: "Listar seus próprios favoritos"
+        discourse_notification_list: "Listar suas próprias notificações"
+        discourse_get_draft: "Ler um dos seus próprios rascunhos salvos"
         mark_as_solved: "Marcar ou desmarcar uma postagem como solução aceita"
         search: "Pesquisar todos os tópicos públicos no fórum"
         tags: "Listar todas as etiquetas no fórum"
@@ -1296,6 +1371,7 @@ pt_BR:
         list_upcoming_changes: "Listar as alterações previstas disponíveis e o status de implementação de cada uma"
         list_mcp_activity: "Listar os agentes de IA que você conectou via MCP e o que eles fizeram recentemente"
         discourse_get_setup_guide: "Obter o guia de configuração deste site, com suas configurações atuais"
+        discourse_list_reports: "Listar os relatórios de administração que você pode abrir"
         discourse_source_version: "Informar a versão do Discourse e a revisão do Git deste site"
         discourse_read_source: "Ler um arquivo de código-fonte no checkout do Discourse deste site"
         discourse_search_source: "Encontrar texto nos arquivos de código-fonte do Discourse deste site"
@@ -1340,6 +1416,9 @@ pt_BR:
         delete_topic: "Excluindo tópico %{topic_id} (excluído: %{deleted})"
         edit_post: "Editando postagem %{post_id}"
         change_topic_tags: "Editando tags no tópico %{topic_id}: %{tags}"
+        discourse_search_tag_groups: "Grupos de tags pesquisados"
+        discourse_list_tag_groups: "Grupos de tags listados"
+        discourse_get_tag_group: "Leu o grupo de tags %{tag_group_id}"
         create_tag: "Criando a tag \"%{name}\""
         edit_tag: "Editando a tag \"%{name}\" (%{fields})"
         create_category: "Criando a categoria \"%{name}\""
@@ -1351,17 +1430,29 @@ pt_BR:
         set_slow_mode: "Definindo modo lento no tópico %{topic_id} (%{slow_mode_seconds} s)"
         move_posts: "Movendo postagens %{post_ids} do tópico %{topic_id}"
         grant_badge: "Concedendo emblema \"%{badge_name}\" a %{username}"
+        discourse_current_user_get: "Identificou a pessoa que o agente está ajudando"
         discourse_get_user: "Leu o perfil de %{username}"
         discourse_get_user_summary: "Leu o resumo de atividades de %{username}"
         discourse_list_user_posts: "Listou as postagens de %{username}"
+        discourse_list_user_actions: "Listou a atividade de %{username}"
+        discourse_list_directory_items: "Listou o diretório de usuários(as)"
         list_reviewables: "Listando itens da fila de revisão (tipo: %{type})"
         discourse_get_review_queue_count: "Fila de revisão contada"
         discourse_get_reviewable: "Item %{reviewable_id} da fila de revisão lido"
+        discourse_list_reviewable_topics: "Listou os tópicos na fila de revisão"
         discourse_get_post_revision: "Revisão da postagem %{post_id} lida"
         discourse_get_user_moderation_summary: "Histórico de moderação de %{username} lido"
         perform_reviewable_action: "Executando %{action} no item revisável %{reviewable_id}"
         add_reviewable_note: "Adicionando nota ao item revisável %{reviewable_id}"
         assign: "Atribuindo tópico %{topic_id} (atribuído: %{assigned})"
+        discourse_list_groups: "Grupos listados"
+        discourse_get_group: "Ler um grupo"
+        discourse_list_group_members: "Membros de %{name} listados"
+        discourse_list_group_membership_requests: "Listou os pedidos para entrar em %{name}"
+        discourse_list_group_posts: "Postagens dos membros de %{name} listadas"
+        discourse_bookmark_list: "Seus favoritos foram listados"
+        discourse_notification_list: "Suas notificações foram listadas"
+        discourse_get_draft: "Ler seu rascunho %{draft_key}"
         mark_as_solved: "Marcando postagem %{post_id} como resolvida (resolvida: %{solved})"
         read: "Lendo: <a href='%{url}'>%{title}</a>"
         read_post: "Lendo postagem: <a href='%{url}'>%{title}</a>"
@@ -1414,6 +1505,7 @@ pt_BR:
           other: "%{count} destinos encontrados"
         read_site_setting: "Lendo configuração do site %{setting_name}"
         discourse_get_setup_guide: "Ler o guia de configuração do site"
+        discourse_list_reports: "Listou os relatórios de administração"
         discourse_source_version: "Verificou a versão do Discourse do site"
         discourse_read_source: "Leu o arquivo de código-fonte %{path}"
         discourse_search_source: "Pesquisou \"%{query}\" no código-fonte"
@@ -1690,6 +1782,22 @@ pt_BR:
       get_source_version:
         errors:
           not_allowed: "Somente administradores podem verificar a versão do código-fonte do site."
+      get_current_user:
+        errors:
+          not_allowed: "Não há nenhuma pessoa conectada para identificar."
+      get_draft:
+        errors:
+          private_conversation_required: "Os rascunhos só podem ser lidos em uma conversa privada com o assistente."
+          private_message_draft: "Os rascunhos de mensagens pessoais não estão disponíveis para o assistente."
+      list_bookmarks:
+        errors:
+          private_conversation_required: "Os favoritos só podem ser listados em uma conversa privada com o assistente."
+      list_notifications:
+        errors:
+          private_conversation_required: "As notificações só podem ser listadas em uma conversa privada com o assistente."
+      list_reports:
+        errors:
+          not_allowed: "Somente a equipe pode listar os relatórios do site."
       source:
         errors:
           not_allowed: "Somente administradores podem ler o código-fonte do site."
@@ -1702,6 +1810,17 @@ pt_BR:
       themes:
         errors:
           not_allowed: "Somente administradores(as) podem ler os temas do site."
+      tag_groups:
+        errors:
+          not_allowed: "Somente a equipe pode ler as configurações de grupos de tags."
+          unavailable: "As tags estão desativadas neste site."
+      groups:
+        errors:
+          not_allowed: "Estas informações do grupo não estão disponíveis para o agente."
+      list_group_membership_requests:
+        errors:
+          not_allowed: "Somente pessoas que podem gerenciar este grupo podem ver os pedidos de associação dele."
+          private_conversation_required: "Os pedidos de associação só podem ser listados em uma conversa privada com o assistente."
       list_upcoming_changes:
         errors:
           not_allowed: "Somente administradores podem visualizar as alterações previstas."

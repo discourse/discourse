@@ -30,6 +30,7 @@ vi:
         new_theme_short: Theme mới
         themes: Themes
         theme_name: Tên chủ đề
+        theme_description: Mô tả
         edit: Sửa
         activate: Kích hoạt
         preview: Xem trước

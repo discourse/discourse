@@ -423,7 +423,7 @@ es:
         out_of_sequence: "La migración «%{name}» está fuera de secuencia. La última migración de este tema tenía el número de versión %{current}, que es superior al de la nueva migración."
         syntax_error: "No se ha podido ejecutar la migración «%{name}» porque tiene un error de sintaxis: %{error}"
         exceeded_memory_limit: "La migración «%{name}» ha fallado porque ha superado el límite de memoria"
-        timed_out: "El tiempo de espera de la migración «%{name}» ha finalizado"
+        out_of_fuel: "La migración «%{name}» ha agotado todo su combustible"
         no_exported_function: "La migración «%{name}» no exporta una función para realizar la migración"
         default_export_not_a_function: "La migración «%{name}» tiene una exportación por defecto que no es una función. La exportación por defecto debe ser la función que realiza la migración"
         no_returned_value: "La migración «%{name}» no devolvió ningún valor (o devolvió null o undefined). Debe devolver un objeto Mapa"
@@ -1067,6 +1067,7 @@ es:
               unable_to_update: "Hubo un error actualizando ese tema."
               unable_to_tag: "Hubo un error al etiquetar el tema."
               unable_to_unlist: "Lo sentimos, no puedes crear un tema no listado."
+              featured_links_disabled: "Los enlaces destacados están desactivados en este sitio."
             featured_link:
               invalid: "no es válido. La URL debería incluir http:// o https://."
               not_allowed: "no está permitido en esta categoría."
@@ -3074,6 +3075,7 @@ es:
     enable_auto_grid_images: "Recubre automáticamente las imágenes en etiquetas [grid] al cargar 3 o más imágenes en el editor."
     enable_composer_redesign: "Activar el editor rediseñado."
     enable_new_reordering_controls: "Usar los controles de reordenación compartidos en los ajustes de tipo lista, las listas de administración, las columnas del directorio de usuarios y los enlaces de la barra lateral, de modo que todos tengan el mismo tirador de arrastre, el mismo menú para mover y compatibilidad con el teclado."
+    enable_new_select_controls: "Sustituir los menús desplegables por los nuevos controles de selección a medida que se convierta cada tipo de menú desplegable."
     enable_main_outlet_grid_layout_change: "Colocar el editor dentro de la cuadrícula del diseño principal para que los temas puedan situarlo en una columna de la cuadrícula, y usar una barra lateral más estrecha."
     flaggable_user_profiles: "Permitir que los miembros denuncien perfiles para que los revisen los moderadores y que los visitantes denuncien contenido ilegal en perfiles públicos cuando la denuncia anónima esté activada."
     review_queue_consistent_answers: 'Usa «Aprobar» y «Rechazar» para registros, publicaciones en cola y revisiones de publicaciones ya publicadas. Las denuncias y el historial de revisión muestran si se encontró un problema.'
@@ -5865,7 +5867,11 @@ es:
     required_tags_from_group:
       one: "Debes incluir al menos %{count} etiqueta de %{tag_group_name}. Las etiquetas en este grupo son: %{tags}."
       other: "Debes incluir al menos %{count} etiquetas de %{tag_group_name}. Las etiquetas en este grupo son: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Debes incluir al menos %{count} etiqueta %{tag_group_name}."
+      other: "Debes incluir al menos %{count} etiquetas %{tag_group_name}."
     limited_to_one_tag_from_group: "Las etiquetas %{tags} no pueden utilizarse simultáneamente. Incluye solo una de ellas."
+    limited_to_one_tag_from_group_without_names: "Algunas de las etiquetas de este tema no se pueden usar simultáneamente."
     invalid_target_tag: "no puede ser el sinónimo de un sinónimo"
     synonyms_exist: "no está permitido mientras existan sinónimos"
     user_not_permitted: "No tienes permisos para etiquetar temas"

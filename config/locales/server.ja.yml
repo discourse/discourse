@@ -138,7 +138,6 @@ ja:
         out_of_sequence: "以降 '%{name}' のシーケンスが正しくありません。このテーマの最後の移行のバージョン番号は %{current} であり、新しい移行より上位です"
         syntax_error: "移行 '%{name}' を実行できませんでした。構文エラーがあります: %{error}"
         exceeded_memory_limit: "移行 '%{name}' は失敗しました。メモリ制限を超えています"
-        timed_out: "移行 '%{name}' はタイムアウトしました"
         no_exported_function: "移行 '%{name}' は移行を実行する関数をエクスポートしません"
         default_export_not_a_function: "移行 '%{name}' には関数でないデフォルトのエクスポートがあります。デフォルトのエクスポートは移行を実行する関数である必要があります"
         no_returned_value: "移行 '%{name}' は値を返しませんでした (または null または undefined を返しました)。Map オブジェクトを返す必要があります"

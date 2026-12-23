@@ -142,7 +142,6 @@ hu:
         out_of_sequence: "A(z) '%{name}' migráció nem megfelelő. A téma legutóbbi áttelepítésének verziószáma %{current} volt, amely magasabb, mint az új migrációé"
         syntax_error: "A(z) '%{name}' migráció futtatása nem sikerült, mert szintaktikai hibája van: %{error}"
         exceeded_memory_limit: "A(z) '%{name}' migrálása meghiúsult, mert túllépte a memóriakorlátot"
-        timed_out: "A(z) '%{name}' migráció időtúllépést szenvedett"
         no_exported_function: "A(z) '%{name}' áttelepítés nem exportál függvényt az áttelepítés végrehajtásához"
         default_export_not_a_function: "A(z) '%{name}' áttelepítésnek van egy alapértelmezett exportálása, amely nem függvény. Az alapértelmezett exportálásnak az áttelepítést végrehajtó funkciónak kell lennie"
         no_returned_value: "A(z) '%{name}' migráció nem adott vissza értéket (vagy null vagy undefined). Egy Map objektumot kell visszaadnia"

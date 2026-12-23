@@ -140,7 +140,6 @@ he:
         out_of_sequence: "ההסבה ‚%{name}’ חרגה מהרצף. להסבה האחרונה לערכת העיצוב הזאת תועדה גרסה מספר %{current} שהיא עדכנית יותר מההסבה החדשה"
         syntax_error: "הרצת ההסבה ‚%{name}’ נכשלה עקב שגיאת תחביר: %{error}"
         exceeded_memory_limit: "ההסבה ‚%{name}’ נכשלה כי היא חרגע מכמות הזיכרון המרבית"
-        timed_out: "תם זמן ההסבה ‚%{name}’"
         no_exported_function: "ההסבה ‚%{name}’ לא מייצאת פונקציה לביצוע ההסבה"
         default_export_not_a_function: "להסבה ‚%{name}’ יש ייצוא ברירת מחדל שאינו פונקציה. ייצוא ברירת המחדל חייב להיות הפונקציה שמבצעת את ההסבה"
         no_returned_value: "ההסבה ‚%{name}’ לא החזירה אף ערך (או שהחזירה ערך ריק או לא מוגדר). חייב לחזור עצם מסוג מפה (Map)"
@@ -4711,6 +4710,10 @@ he:
       one: "עליך לכלול לפחות תגית %{tag_group_name} %{count}. התגיות בקבוצה הזאת הן: %{tags}."
       two: "עליך לכלול לפחות %{count} תגיות %{tag_group_name}. התגיות בקבוצה הזאת הן: %{tags}."
       other: "עליך לכלול לפחות %{count} תגיות %{tag_group_name}. התגיות בקבוצה הזאת הן: %{tags}."
+    required_tags_from_group_without_names:
+      one: "עליך לכלול תגית %{tag_group_name} %{count} לפחות"
+      two: "עליך לכלול %{count} תגיות %{tag_group_name} לפחות"
+      other: "עליך לכלול %{count} תגיות %{tag_group_name} לפחות"
     limited_to_one_tag_from_group: "אי אפשר להשתמש בתגיות %{tags} בו־זמנית. נא לכלול רק אחת מהן."
     invalid_target_tag: "לא יכול להיות מילה נרדפת של מילה נרדפת"
     synonyms_exist: "אסור לשימוש כל עוד קיימות מילים נרדפות"
