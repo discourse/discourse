@@ -43,7 +43,8 @@ describe "Admin Backups Page" do
     expect(backups_page).to have_css(backups_page.row_button_selector("restore"))
 
     backups_page.click_tab("settings")
-    expect(page).to have_css(".admin-settings-form [data-name='enable_backups']")
+    expect(page).to have_css(".admin-settings-form [data-name='maximum_backups']")
+    expect(page).to have_css(".d-page-header [data-setting='enable_backups']")
   end
 
   it "saves a backup setting from the changes banner" do
