@@ -9,6 +9,11 @@ module PageObjects
         self
       end
 
+      # A normal visit waits for all requests, including ones paused by the test.
+      def visit_with_pending_requests
+        page.execute_script("window.location.assign(arguments[0])", "#{page.server.base_url}/admin")
+      end
+
       def visit_with_query(params)
         page.visit("/admin?#{params.to_query}")
         has_css?(".db-main [data-section-id], .db-main__empty, .nav-pills")
@@ -241,6 +246,51 @@ module PageObjects
       def move_section_up(id)
         within(".db-configure__row[data-section-id='#{id}']") do
           find(".db-configure__arrow:first-child").click
+        end
+        self
+      end
+
+      def has_section_loading?(id)
+        has_css?("[data-section-id='#{id}'] .db-skeleton")
+      end
+
+      def has_no_section_loading?(id)
+        has_no_css?("[data-section-id='#{id}'] .db-skeleton")
+      end
+
+      def has_highlights_content?
+        has_css?("[data-section-id='highlights'] .db-kpi")
+      end
+
+      def has_section_error?(id)
+        has_css?("[data-section-id='#{id}'] [role='alert']")
+      end
+
+      def has_no_section_error?(id)
+        has_no_css?("[data-section-id='#{id}'] [role='alert']")
+      end
+
+      def retry_section(id)
+        within("[data-section-id='#{id}']") { click_button("Retry", exact: true) }
+      end
+
+      def scroll_to_section(id)
+        scroll_to(find("[data-section-id='#{id}']"))
+      end
+
+      def fail_next_section_request(id)
+        page.driver.with_browser_page do |browser|
+          browser.route(
+            "**/admin/dashboard/sections/#{id}.json*",
+            ->(route, _request) do
+              route.fulfill(
+                status: 500,
+                contentType: "application/json",
+                body: %({"id":"#{id}","error":true}),
+              )
+            end,
+            times: 1,
+          )
         end
         self
       end

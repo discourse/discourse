@@ -9,6 +9,47 @@ describe "Admin Dashboard Redesign" do
 
   before { sign_in(current_user) }
 
+  context "with progressive section loading" do
+    let(:cdp) { PageObjects::CDP.new }
+
+    before do
+      AdminDashboardSectionConfiguration.update(
+        [{ id: "highlights", visible: true }, { id: "traffic", visible: true }],
+        actor: current_user,
+      )
+    end
+
+    it "shows highlights while traffic is still waiting for a response" do
+      cdp.with_paused_request(%r{/admin/dashboard/sections/traffic\.json}) do |request|
+        dashboard.visit_with_pending_requests
+        request.wait
+        expect(dashboard).to have_highlights_content
+        expect(dashboard).to have_section_loading("traffic")
+      end
+      expect(dashboard).to have_no_section_loading("traffic")
+      expect(dashboard).to have_no_section_error("traffic")
+    end
+
+    it "defers offscreen data until staff scroll to the section" do
+      dashboard.visit
+      expect(dashboard).to have_highlights_content
+      expect(dashboard).to have_section_loading("search")
+      dashboard.scroll_to_section("search")
+      expect(dashboard).to have_no_section_loading("search")
+      expect(dashboard).to have_no_section_error("search")
+    end
+
+    it "lets staff retry a failed section while other sections stay visible" do
+      dashboard.fail_next_section_request("traffic").visit
+      expect(dashboard).to have_section_error("traffic")
+      expect(dashboard).to have_highlights_content
+      dashboard.retry_section("traffic")
+      expect(dashboard).to have_no_section_error("traffic")
+      expect(dashboard).to have_no_section_loading("traffic")
+      expect(dashboard).to have_highlights_content
+    end
+  end
+
   it "allows a user to use a preset range or select a custom range",
      time: Time.utc(2026, 5, 26, 12, 0, 0) do
     dashboard.visit

@@ -261,6 +261,29 @@ $db-bar-height: var(--space-2);
   color: var(--tertiary);
 }
 
+.db-section-container {
+  position: relative;
+  container: dashboard-section / inline-size;
+
+  &__loading {
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 0;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block-end: var(--space-2);
+  }
+
+  &__error-message {
+    margin: 0;
+  }
+}
+
 .db-section {
   display: flex;
   flex-direction: column;
@@ -360,6 +383,21 @@ $db-bar-height: var(--space-2);
     }
   }
 
+  @container dashboard-section (width < 40rem) {
+    &__subheader {
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    &__metrics {
+      gap: var(--space-4);
+    }
+
+    &__metric-label {
+      white-space: normal;
+    }
+  }
+
   &__callout {
     background: var(--primary-very-low);
     border: 1px solid var(--content-border-color);
@@ -385,16 +423,6 @@ $db-bar-height: var(--space-2);
     .chart-canvas-container {
       height: 100%;
     }
-  }
-
-  &__traffic-chart-shell {
-    height: 100%;
-    border-radius: var(--d-border-radius-large);
-    background: linear-gradient(
-      135deg,
-      var(--primary-very-low),
-      var(--primary-low)
-    );
   }
 
   &__traffic-chart-message {
@@ -464,12 +492,6 @@ $db-bar-height: var(--space-2);
     &:visited,
     &:active {
       color: var(--primary);
-    }
-
-    .db-link-arrow {
-      top: 0;
-      inset-inline-end: calc(var(--space-6) * -1);
-      margin-inline-start: var(--space-4);
     }
   }
 

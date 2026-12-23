@@ -257,10 +257,17 @@ class ReviewablesController < ApplicationController
           if reviewable.payload["title"]
             result[:fancy_title] = ERB::Util.html_escape(reviewable.payload["title"])
           end
+          if result.dig(:payload, :tags) && reviewable.payload["tags"].is_a?(Array)
+            hidden = DiscourseTagging.hidden_tag_names(guardian)
+            result =
+              result.merge(
+                payload: result[:payload].merge(tags: reviewable.payload["tags"] - hidden),
+              )
+          end
         end
         render json: result
       else
-        render_json_error(reviewable.errors)
+        render_json_error(reviewable)
       end
     rescue Reviewable::UpdateConflict
       render_json_error(I18n.t("reviewables.conflict"), status: 409)

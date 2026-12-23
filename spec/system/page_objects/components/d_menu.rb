@@ -17,6 +17,7 @@ module PageObjects
 
       def expand
         raise "DMenu is already expanded" if is_expanded?
+        wait_until_closed
         component.click
       end
 
@@ -31,6 +32,13 @@ module PageObjects
 
       def is_collapsed?
         !is_expanded?
+      end
+
+      # A closing menu reports collapsed at once but stays on the page, its trigger still
+      # `-expanded`, until it is removed. A click before then only joins that close.
+      def wait_until_closed
+        component.assert_matches_selector(":not(.-expanded)")
+        page.assert_no_selector(portal_with_identifier_selector) if @identifier
       end
 
       def portal_with_identifier_selector

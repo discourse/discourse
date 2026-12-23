@@ -1858,7 +1858,16 @@ module(
         // Don't settle: the panel must close while the hint is still waiting to be spoken.
         await dSelect().search("a", { settle: false });
         assert.dom(".d-select__min-chars").exists("the hint is showing");
-        await dSelect(".d-select").close();
+        // A close removes the panel only after a paint. Holding the frames keeps it on the page
+        // until the paint wait gives up, well past the hint's delay.
+        const sandbox = sinon.createSandbox();
+        sandbox.stub(document, "hidden").value(false);
+        sandbox.stub(window, "requestAnimationFrame");
+        try {
+          await dSelect(".d-select").close();
+        } finally {
+          sandbox.restore();
+        }
 
         assert.dom(".d-select__min-chars").doesNotExist("the panel closed");
         assert.deepEqual(hints(), []);

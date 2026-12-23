@@ -365,6 +365,9 @@ export default class AgentEditor extends Component {
       data?.default_llm_id
     );
     return this.allTools.filter((tool) => {
+      if (tool.unavailable) {
+        return false;
+      }
       if (!tool.native) {
         return true;
       }
@@ -405,9 +408,15 @@ export default class AgentEditor extends Component {
   selectedToolsWithTokens(tools) {
     return (tools || []).map((toolId) => {
       const tool = this.allTools.find((t) => t.id === toolId);
+      // the agent also skips saved tools that are missing from the catalog
+      const unavailable = !tool || tool.unavailable === true;
       return {
         id: toolId,
         name: tool?.name || toolId,
+        help: unavailable
+          ? i18n("discourse_ai.ai_agent.tools_modal.tool_unavailable")
+          : undefined,
+        unavailable,
         native: tool?.native,
         deferable: tool?.deferable === true,
         tokenCount: tool?.token_count || 0,
@@ -447,7 +456,7 @@ export default class AgentEditor extends Component {
         ],
         selectionDisabled: data.system,
         llms: this.args.agents.resultSetMeta.llms,
-        forceableTools: this.allTools,
+        forceableTools: available,
         forcedToolStrategies: this.forcedToolStrategies,
         data: {
           forcedTools: data.forcedTools,
