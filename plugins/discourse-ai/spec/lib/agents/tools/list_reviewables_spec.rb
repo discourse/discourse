@@ -11,8 +11,12 @@ RSpec.describe DiscourseAi::Agents::Tools::ListReviewables do
 
   def tool(params = nil, user: admin, **kwargs)
     params ||= kwargs
-    ctx = DiscourseAi::Agents::BotContext.new(user: user)
-    described_class.new(params, bot_user: bot_user, llm: llm, context: ctx)
+    described_class.new(
+      params,
+      bot_user: bot_user,
+      llm: llm,
+      context: private_conversation_context(user),
+    )
   end
 
   it "returns an error when user cannot see review queue" do
