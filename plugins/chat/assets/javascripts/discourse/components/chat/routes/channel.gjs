@@ -3,7 +3,6 @@ import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import AdminOnboardingBanner from "discourse/components/admin-onboarding/banner";
-import HeaderDropdown from "discourse/components/header/dropdown";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -17,19 +16,7 @@ import FullPageChat from "discourse/plugins/chat/discourse/components/full-page-
 const ChannelActions = <template>
   <NavbarActions as |a|>
     {{#if @canSearchChat}}
-      {{#if @inSiteHeader}}
-        {{! The site header's own search icon, searching this channel }}
-        <ul class="icons d-header-icons c-header__search">
-          <HeaderDropdown
-            class="search-dropdown"
-            @icon="magnifying-glass"
-            @onClick={{@onToggleFilter}}
-            @title="chat.search.channel_aria_label"
-          />
-        </ul>
-      {{else}}
-        <a.Filter @onToggleFilter={{@onToggleFilter}} />
-      {{/if}}
+      <a.Filter @onToggleFilter={{@onToggleFilter}} />
     {{/if}}
 
     <PluginOutlet
@@ -152,7 +139,6 @@ export default class ChatRoutesChannel extends Component {
               <ChannelActions
                 @canSearchChat={{this.canSearchChat}}
                 @channel={{@channel}}
-                @inSiteHeader={{true}}
                 @mobileView={{this.site.mobileView}}
                 @onToggleFilter={{this.toggleIsFiltering}}
               />
