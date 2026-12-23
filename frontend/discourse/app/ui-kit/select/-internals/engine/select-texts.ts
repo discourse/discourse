@@ -197,7 +197,20 @@ export const REQUIRED_SELECT_TEXTS: ReadonlySet<string> = new Set([
  * Text keys reserved for the recipes. A `forAll` extension may set them for every select,
  * so selects whose kind lacks one of them don't warn about it.
  */
-export const RECIPE_TEXT_KEYS: ReadonlySet<string> = new Set<string>();
+export const RECIPE_TEXT_KEYS: ReadonlySet<string> = new Set([
+  "readOnlyDescription",
+  "familyFooter",
+  "removeFilter",
+  "noSubcategories",
+  "requiredTagGroup",
+  "requiredTagGroupRemaining",
+  "minimumPlaceholder",
+  "minimumRemaining",
+  "addMoreTags",
+  "tagCountBadge",
+  "tagCount",
+  "noTags",
+]);
 
 /** Whether a key is one of the engine's own texts. */
 export function isCoreTextKey(key: string): key is SelectCoreTextKey {

@@ -39,7 +39,7 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/themes/themes" => ".admin-feature-item",
       "/admin/features/reports/reports/signups" => ".admin-report",
       "/admin/features/logo/logo" => ".admin-logo-form",
-      "/admin/features/dashboard/highlights" => ".db-section__row-block-title",
+      "/admin/features/dashboard/highlights" => "[data-section-id='traffic']",
       "/admin/features/uploads-and-previews/files" => ".file-size-picker",
       "/admin/features/mcp-server/access" => ".admin-mcp__access-row",
       "/admin/features/problem-checks/checks" => ".admin-problem-checks__items tbody tr",
@@ -61,6 +61,19 @@ RSpec.describe "Admin feature pages at three viewports" do
     end
   end
 
+  # The dashboard's sections load once in view, and its chart is too wide for an instant.
+  def load_dashboard_sections
+    wait_for_browser_condition(<<~JS)
+      (() => {
+        const placeholder = document.querySelector(".db-skeleton");
+        placeholder?.scrollIntoView();
+        return !placeholder && [...document.querySelectorAll(".chart-canvas")].every(
+          (canvas) => canvas.clientWidth <= canvas.parentElement.clientWidth
+        );
+      })()
+    JS
+  end
+
   # Yields on each page, so a check can share its load.
   def overflowing_pages(width, height, user: admin, paths: pages)
     sign_in(user)
@@ -68,6 +81,7 @@ RSpec.describe "Admin feature pages at three viewports" do
       paths.filter_map do |path, selector|
         visit(path)
         expect(page).to have_css(selector)
+        load_dashboard_sections
         yield path if block_given?
         widest = page.evaluate_script(<<~JS)
           (() => {

@@ -458,6 +458,9 @@ Discourse::Application.routes.draw do
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new
+      get "dashboard/sections/traffic/cards" => "dashboard#traffic_cards",
+          :constraints => AdminConstraint.new
+      get "dashboard/sections/:section_id" => "dashboard#section"
       put "dashboard/configuration" => "dashboard#update_configuration",
           :constraints => AdminConstraint.new
       put "dashboard/sections/:section_id/settings/:setting_key" =>
