@@ -290,6 +290,34 @@ RSpec.describe TopicsController do
       end
     end
 
+    it "rejects a split when a reply it includes would make a whisper the first post" do
+      SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
+      question = Fabricate(:post, user: post_author1, created_at: 3.hours.ago)
+      topic = question.topic
+      whisper =
+        Fabricate(
+          :post,
+          user: admin,
+          topic:,
+          post_type: Post.types[:whisper],
+          created_at: 2.hours.ago,
+        )
+      reply = Fabricate(:post, topic:, created_at: 1.hour.ago)
+      PostReply.create!(post: question, reply: whisper)
+      sign_in(trust_level_4)
+
+      post "/t/#{topic.id}/move-posts.json",
+           params: {
+             title: "A topic split from another",
+             post_ids: [reply.id],
+             reply_post_ids: [question.id],
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to eq([I18n.t("move_posts.first_post_is_whisper")])
+      expect(whisper.reload.topic).to eq(topic)
+    end
+
     describe "moving posts as a group moderator" do
       fab!(:category_moderation_group) do
         Fabricate(:category_moderation_group, category:, group: group_user.group)
@@ -962,6 +990,21 @@ RSpec.describe TopicsController do
         sign_in(user)
         post "/t/111/merge-topic.json", params: { destination_topic_id: 345 }
         expect(response).to be_forbidden
+      end
+
+      it "rejects a chronological merge that would make a whisper the first post" do
+        dest_post = Fabricate(:post, topic: dest_topic)
+        p1.update!(created_at: dest_post.created_at - 1.hour, post_type: Post.types[:whisper])
+        sign_in(moderator)
+
+        post "/t/#{topic.id}/merge-topic.json",
+             params: {
+               destination_topic_id: dest_topic.id,
+               chronological_order: "true",
+             }
+
+        expect(response.status).to eq(422)
+        expect(dest_topic.first_post).to eq(dest_post)
       end
 
       it "moves posts in chronological order" do
@@ -5856,6 +5899,34 @@ RSpec.describe TopicsController do
 
         expect(response.status).to eq(200)
         expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(2)
+      end
+
+      it "does not match topics by a restricted tag_name" do
+        hidden_tag = Fabricate(:tag, name: "bulk-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        TopicTag.create!(topic_id: topic.id, tag_id: hidden_tag.id)
+
+        post1 = create_post(user: user, topic_id: topic.id)
+        create_post(user: post_author2, topic_id: topic.id)
+
+        put "/topics/bulk.json",
+            params: {
+              tag_name: hidden_tag.name,
+              filter: "unread",
+              operation: {
+                type: "dismiss_posts",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topic_ids"]).to eq([])
+        expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(1)
       end
 
       it "appends tags by id and by name" do
