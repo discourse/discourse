@@ -4414,6 +4414,11 @@ RSpec.describe UsersController do
       end
 
       it "only sets backgrounds to uploads the staff user can see" do
+        current_background = Fabricate(:upload)
+        user.user_profile.update!(
+          profile_background_upload: current_background,
+          card_background_upload: current_background,
+        )
         upload =
           Fabricate(
             :secure_upload,
@@ -4429,8 +4434,8 @@ RSpec.describe UsersController do
         put "/u/#{user.username}.json", params: params
 
         expect(response.status).to eq(200)
-        expect(user.reload.profile_background_upload).to eq(nil)
-        expect(user.card_background_upload).to eq(nil)
+        expect(user.reload.profile_background_upload).to eq(current_background)
+        expect(user.card_background_upload).to eq(current_background)
 
         sign_in(admin)
         put "/u/#{user.username}.json", params: params
