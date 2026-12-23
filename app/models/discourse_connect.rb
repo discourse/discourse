@@ -343,6 +343,11 @@ class DiscourseConnect < DiscourseConnectBase
     @email_changed = false
 
     if SiteSetting.auth_overrides_email && email.present? && user.email != Email.downcase(email)
+      if SiteSetting.must_approve_users? && !user.active? && user.auto_approved? &&
+           !EmailValidator.can_auto_approve_user?(email)
+        user.assign_attributes(approved: false, approved_by: nil, approved_at: nil)
+      end
+
       user.email = email
       user.active = false if require_activation
       @email_changed = true

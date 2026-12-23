@@ -1575,6 +1575,10 @@ class User < ActiveRecord::Base
     end
   end
 
+  def auto_approved?
+    approved? && !staff? && (approved_by_id.blank? || approved_by_id == Discourse::SYSTEM_USER_ID)
+  end
+
   def revoke_approval!
     update!(approved: false, approved_by: nil, approved_at: nil)
   end
