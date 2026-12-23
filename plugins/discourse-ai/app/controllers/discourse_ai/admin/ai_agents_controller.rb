@@ -462,7 +462,6 @@ module DiscourseAi
             :temperature,
             :thinking_effort,
             :default_llm_id,
-            :user_id,
             :vision_enabled,
             :vision_max_pixels,
             :rag_chunk_tokens,
