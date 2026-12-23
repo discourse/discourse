@@ -647,6 +647,15 @@ en:
     period_chooser:
       aria_label: "Filter by period"
 
+    select_period:
+      aria_label: "Filter by period"
+      custom_range: "Custom…"
+      custom_range_title: "Custom date range"
+      custom_range_apply: "Apply"
+      custom_range_start: "From"
+      custom_range_end: "To"
+      custom_range_order: "The end date can’t be before the start date."
+
     related_messages:
       title: "Related Messages"
       pill: "Related Messages"
@@ -7079,6 +7088,11 @@ en:
 
     form_template_chooser:
       select_template: "Select form templates"
+    select_form_template:
+      label: "Form template"
+      label_multiple: "Form templates"
+      placeholder: "Select form templates"
+      none_yet: "No form templates yet"
     form_templates:
       upload_field:
         type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
