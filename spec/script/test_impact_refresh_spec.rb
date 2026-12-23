@@ -91,6 +91,58 @@ RSpec.describe TestImpact::Refresh do
     end
   end
 
+  it "keeps prior Ruby callers only for whole-file fallback on unchanged inputs" do
+    model = "app/models/user.rb"
+    other = "spec/models/other_spec.rb"
+    base = recording("a" * 40, backend => { files: { model => [[2, 5]] } }, other => {})
+    fresh = recording(head, other => { files: { model => [[2, 5]] } }, backend => {})
+    plan = { mode: "incremental", refresh: [backend, other], reuse: [], changed: [] }
+    update = described_class.new(base, plan[:refresh])
+    candidate = update.candidate(plan, fresh, head:, **environment)
+    change = TestImpact::Diff::Change.new(old_path: model, new_path: model, hunks: [[12, 13]])
+    expect(candidate.select([change]).specs).to contain_exactly(backend, other)
+    expect(candidate.specs_covering([model])).to eq([other])
+    [backend, model].each do |changed|
+      map = update.candidate(plan.merge(changed: [changed]), fresh, head:, **environment)
+      expect(map.select([change]).specs).to eq([other])
+    end
+    change.hunks = [[3, 3]]
+    expect(candidate.select([change]).specs).to eq([other])
+  end
+
+  it "keeps missing scripts for unchanged system specs after a partial browser recording" do
+    other = "spec/system/other_spec.rb"
+    base = recording("a" * 40, system_spec => { files: { script => [[2, 5]] } }, other => {})
+    fresh = recording(head, other => { files: { script => [[2, 5]] } }, system_spec => {})
+    plan = { mode: "incremental", refresh: [system_spec, other], reuse: [], changed: [] }
+    update = described_class.new(base, plan[:refresh])
+    candidate = update.candidate(plan, fresh, head:, **environment)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "shadow.gz")
+      candidate.dump_candidate(path)
+      saved = TestImpact::Map.load(path, shadow: true)
+      expect(saved.specs_covering([script])).to contain_exactly(system_spec, other)
+      expect(
+        TestImpact::Map.load(path, shadow: true, retained: false).specs_covering([script]),
+      ).to eq([other])
+    end
+    [system_spec, script].each do |changed|
+      map = update.candidate(plan.merge(changed: [changed]), fresh, head:, **environment)
+      expect(map.specs_covering([script])).to eq([other])
+    end
+  end
+
+  it "replaces coverage for scripts still observed during refresh" do
+    base = recording("a" * 40, system_spec => { files: { script => [[2, 5]] } })
+    fresh = recording(head, system_spec => { files: { script => [[7, 9]] } })
+    plan = { mode: "incremental", refresh: [system_spec], reuse: [], changed: [] }
+    update = described_class.new(base, [system_spec])
+    candidate = update.candidate(plan, fresh, head:, **environment)
+    expect(candidate.backend_coverage([system_spec]).fetch(system_spec)).to eq(
+      [["files", script, 7, 9]],
+    )
+  end
+
   it "invalidates cross-plugin CSS users and JS callers below an edit" do
     expect(previous.specs_covering([style])).to contain_exactly(system_spec, browser)
     expect(previous.specs_covering([script])).to eq([browser])

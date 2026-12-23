@@ -38,7 +38,16 @@ module TestImpact
 
     EXCLUDED = %r{\A(?:vendor|node_modules|tmp|public|frontend)/|_spec\.rb\z}
 
-    NOTES = %i[settings keys locales reads stylesheet_hash_reads tables gems].freeze
+    NOTES = %i[
+      settings
+      keys
+      locales
+      reads
+      stylesheet_hash_reads
+      cached_stylesheet_reads
+      tables
+      gems
+    ].freeze
 
     # The tables a query names. Aliases and CTE names are dropped by keeping
     # only names of real tables.
@@ -454,10 +463,16 @@ module TestImpact
       methods = coverage[:methods] || {}
       known = (@methods[path] ||= { ranges: Set.new, inside: Set.new })
       ran = []
-      methods.each do |(_klass, _name, first, _, last, _), count|
+      methods.each do |(_klass, name, first, _, last, _), count|
         range = [first, last]
         known[:inside].merge(first..last) if known[:ranges].add?(range)
-        ran << range if count > 0
+        next if count <= 0
+        ran << range
+        # Only the first lookup on a worker reads the transformation stylesheet.
+        if name == :color_transformation_variables && path == "app/models/color_scheme.rb"
+          stylesheet = relative(ColorScheme::COLOR_TRANSFORMATION_FILE)
+          note(:cached_stylesheet_reads, stylesheet) if stylesheet
+        end
       end
 
       run_start = nil

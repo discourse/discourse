@@ -380,6 +380,11 @@ the lookup, even across plugins.
 This leaves application caches intact. Older maps need a new plugin scan to
 pick up these markers.
 
+The color scheme caches transformation variable names after the first
+read. A recording tags callers of the lookup separately so shadow selection
+can include them when the transformation stylesheet changes. Existing maps
+need a fresh recording to capture warm lookups.
+
 ### Comparing replacement and conservative merging
 
 The report keeps two comparisons against the same full recording. `drift`
@@ -422,6 +427,16 @@ remaps reused rows by test path, and rejects missing refresh recordings.
 A full recording can stand in for `fresh.gz` to simulate the update. Only
 the planned rows are taken from it. Global plugin and gem metadata comes
 from the fresh map, so partial runs may lack information from other jobs.
+
+For an unchanged system spec, the candidate retains prior JavaScript ranges
+if the refresh missed an entire unchanged script still covered by another
+test. A fresh observation of that script replaces the old ranges for the spec.
+For an unchanged Ruby file still covered by other specs, the candidate keeps
+previous callers that lost all coverage of that file during refresh. This
+only applies when a hunk outside recorded methods requires the whole file.
+A method edit still uses the fresh method coverage. Changed specs and changed
+source files are excluded from both forms of retention.
+Load with `retained: false` to measure the candidate without this layer.
 
 Ordinary map loading rejects the candidate. Inspect it with
 `TestImpact::Map.load(path, shadow: true)` and compare against a separate

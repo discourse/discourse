@@ -44,6 +44,36 @@ module TestImpact
       end
     end
 
+    # A partial browser recording can omit scripts seen in the previous run.
+    # For Ruby, retain only the caller for whole-file fallbacks, never method hits.
+    def missing_file_coverage(candidate, refresh, changed)
+      eligible = (refresh - changed).to_set
+      return {} if eligible.empty?
+      eligible_specs = @specs.map { |spec| spec if eligible.include?(spec) }
+      rows = Hash.new { |hash, spec| hash[spec] = [] }
+      @files.each do |path, file|
+        ruby = path.end_with?(".rb")
+        next if !ruby && !JS_SOURCE.match?(path)
+        next if changed.include?(path)
+        ranges = candidate.dig("files", path, "ranges")
+        next unless ranges&.any?
+        observed = ranges.flat_map(&:last).uniq.map { |id| candidate["specs"].fetch(id) }.to_set
+        file["ranges"].each do |first, last, callers|
+          callers.each do |id|
+            spec = eligible_specs.fetch(id)
+            next if !spec || observed.include?(spec)
+            if ruby
+              rows[spec] << ["fallback", path]
+              observed << spec
+            elsif spec.include?("/system/") && spec.end_with?("_spec.rb")
+              rows[spec] << ["files", path, first, last]
+            end
+          end
+        end
+      end
+      rows
+    end
+
     def refresh_from(previous, plan)
       reuse = previous.specs & plan.fetch(:reuse)
       refresh = specs & plan.fetch(:refresh)
@@ -71,6 +101,7 @@ module TestImpact
           "ranges" => ranges.map { |range, ids| [*range, ids] }.sort,
         }
       end
+      result["retained"] = previous.missing_file_coverage(result, refresh, plan.fetch(:changed))
       self.class.new(result)
     end
   end

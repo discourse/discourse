@@ -21,6 +21,55 @@ RSpec.describe TestImpact::Recorder do
     end
   end
 
+  it "tracks warm color transformation lookups only in shadow selection" do
+    Dir.mktmpdir do |dir|
+      copy_recorder(dir)
+      FileUtils.mkdir_p("#{dir}/app/models")
+      File.write("#{dir}/colors.scss", "$color: red;")
+      File.write("#{dir}/app/models/color_scheme.rb", <<~RUBY)
+        class ColorScheme
+          COLOR_TRANSFORMATION_FILE = File.expand_path("colors.scss")
+          def self.color_transformation_variables
+            @variables ||= File.readlines(COLOR_TRANSFORMATION_FILE)
+          end
+        end
+      RUBY
+      script = <<~RUBY
+        require "pathname"
+        require_relative "script/test_impact/recorder"
+        recorder = TestImpact::Recorder.start
+        require_relative "app/models/color_scheme"
+        recorder.hook_reads
+        %w[cold warm other].each do |name|
+          recorder.reset
+          ColorScheme.color_transformation_variables unless name == "other"
+          recorder.record("spec/\#{name}_spec.rb")
+        end
+        recorder.finish
+      RUBY
+      output, status =
+        Open3.capture2e(
+          { "TEST_IMPACT_RECORD_DIR" => dir },
+          RbConfig.ruby,
+          "-e",
+          script,
+          chdir: dir,
+        )
+      expect(status).to be_success, output
+      map = TestImpact::Map.build(Dir["#{dir}/*.gz"])
+      change = TestImpact::Diff::Change.new(old_path: "colors.scss", new_path: "colors.scss")
+      expect(map.select([change]).specs).to eq(["spec/cold_spec.rb"])
+      expect(map.specs_covering(["colors.scss"])).to contain_exactly(
+        "spec/cold_spec.rb",
+        "spec/warm_spec.rb",
+      )
+      expect(map.select([change], scope_stylesheets: true).specs).to contain_exactly(
+        "spec/cold_spec.rb",
+        "spec/warm_spec.rb",
+      )
+    end
+  end
+
   it "separates stylesheet cache hashing from direct reads of the same stylesheet" do
     Dir.mktmpdir do |dir|
       copy_recorder(dir)
