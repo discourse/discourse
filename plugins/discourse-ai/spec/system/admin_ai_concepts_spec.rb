@@ -517,5 +517,20 @@ describe "Admin AI concepts" do
 
     expect(page).to have_css(".ai-concepts-activity__breadcrumbs")
     screenshot_marker(label: "ai-concept-activity-zoomed", only: :desktop)
+
+    find(".ai-concepts-activity__breadcrumb-link").click
+    expect(page).to have_css(".ai-concepts-activity__group", count: 3)
+
+    find(".header-sidebar-toggle button").click
+    expect(page).to have_no_css("#d-sidebar")
+    screenshot_marker(label: "ai-concept-activity-sidebar-collapsed", only: :desktop)
+
+    first(".ai-concepts-activity__rank-item").click
+    expect(page).to have_css(".ai-concepts-activity__details")
+    expect(page).to have_css(".ai-concepts-activity__topics")
+    screenshot_marker(label: "ai-concept-activity-sidebar-collapsed-details", only: :desktop)
+
+    find(".header-sidebar-toggle button").click
+    expect(page).to have_css("#d-sidebar")
   end
 end
