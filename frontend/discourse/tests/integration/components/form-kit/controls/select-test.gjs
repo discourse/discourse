@@ -1184,7 +1184,8 @@ module(
      */
     async function deprecationsFiredBy(steps) {
       const fired = [];
-      const record = (message, options) => fired.push(options?.id);
+      const record = (message, options) =>
+        fired.push({ id: options?.id, url: options?.url });
       const warnStub = sinon.stub(console, "warn");
       const counterStub = sinon.stub(
         DeprecationCounter.prototype,
@@ -1224,9 +1225,15 @@ module(
 
       assert.deepEqual(
         fired.filter(
-          (id) => id === "discourse.legacy-select.form-kit-option-yield"
+          ({ id }) => id === "discourse.legacy-select.form-kit-option-yield"
         ),
-        ["discourse.legacy-select.form-kit-option-yield"]
+        [
+          {
+            id: "discourse.legacy-select.form-kit-option-yield",
+            url: "https://meta.discourse.org/t/-/420984",
+          },
+        ],
+        "once, linking to the upgrade topic"
       );
     });
 
@@ -1244,7 +1251,9 @@ module(
       );
 
       assert.false(
-        fired.includes("discourse.legacy-select.form-kit-option-yield")
+        fired.some(
+          ({ id }) => id === "discourse.legacy-select.form-kit-option-yield"
+        )
       );
     });
   }

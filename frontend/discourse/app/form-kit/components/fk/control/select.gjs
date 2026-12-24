@@ -8,6 +8,7 @@ import FKSelectNative, {
 } from "discourse/form-kit/components/fk/control/select-native";
 import deprecated from "discourse/lib/deprecated";
 import { makeArray } from "discourse/lib/helpers";
+import { SELECT_CONTROLS_UPGRADE_URL } from "discourse/lib/select-kit-modify-class-deprecation";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { recordOf, selectOption } from "discourse/ui-kit/select/select-engine";
@@ -163,6 +164,7 @@ export default class FKControlSelect extends FKBaseControl {
       {
         id: "discourse.legacy-select.form-kit-option-yield",
         since: "2026.12",
+        url: SELECT_CONTROLS_UPGRADE_URL,
       }
     );
     return { Option };
