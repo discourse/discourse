@@ -237,7 +237,7 @@ module DiscourseDataExplorer
             invalid_format string, "The specified #{klass_name} was not found"
           end
         elsif type == :user_id
-          value = find_user_ids([string], opts).first
+          value = find_user_ids([string], opts)[string]
           invalid_format string, "The user named #{string} was not found" if value.blank?
         elsif type == :post_id
           if string =~ %r{/t/[^/]+/(\d+)(\?u=.*)?$}
@@ -276,11 +276,11 @@ module DiscourseDataExplorer
       when :user_list
         entries = string.split(",")
         invalid_format string, "can't be empty" if entries.empty?
-        value = find_user_ids(entries, opts)
-        missing_index = value.index(nil)
-        if missing_index
-          invalid_format string, "The user named #{entries[missing_index]} was not found"
-        end
+        user_ids = find_user_ids(entries, opts)
+        value =
+          entries.map do |entry|
+            user_ids[entry] || invalid_format(string, "The user named #{entry} was not found")
+          end
       when :group_list
         value = string.split(",").map { |s| Group.where(name: s).first.name }
         invalid_format string, "The group with id #{string} was not found" if value.length == 0
@@ -293,20 +293,10 @@ module DiscourseDataExplorer
 
     private
 
-    def find_user_ids(usernames_or_emails, opts)
+    def find_user_ids(values, opts)
       runner = opts[:current_user]
-      keys =
-        usernames_or_emails.map do |entry|
-          entry.include?("@") ? Email.downcase(entry) : User.normalize_username(entry)
-        end
-      emails, usernames = keys.compact.partition { |key| key.include?("@") }
-
-      user_ids = User.where(username_lower: usernames).pluck(:username_lower, :id).to_h
-      if emails.present? && (runner.nil? || runner.guardian.can_see_emails?)
-        user_ids.merge!(User.with_email(emails).pluck("lower(user_emails.email)", :id).to_h)
-      end
-
-      user_ids.values_at(*keys)
+      allow_emails = runner.nil? || runner.guardian.can_see_emails?
+      User.ids_by_username_or_email(values, allow_emails:)
     end
 
     def invalid_format(string, msg = nil)
