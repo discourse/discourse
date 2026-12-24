@@ -7,6 +7,13 @@ module DiscourseAi
       EDIT_DELAY_MINUTES = 10
       MAX_AGE_TO_SCAN = 1.day
       MAX_RAW_SCAN_LENGTH = 5000
+      MAX_AUTHOR_TEXT_LENGTH = 500
+      MAX_RECENT_AUTHOR_POSTS = 3
+      # A spam verdict silences the author, and people also paste drafts or read little.
+      AUTHOR_ACTIVITY_NOTE = <<~TEXT.squish
+        Author activity is supporting evidence only. Low read or typing time can have innocent
+        causes, such as pasting a draft, so never treat a post as spam on activity alone.
+      TEXT
 
       SHOULD_SCAN_POST_CUSTOM_FIELD = "discourse_ai_should_scan_post"
 
@@ -500,6 +507,7 @@ module DiscourseAi
             context << "- Registration Location: #{info[:registration]}\n" if info[:registration]
             context << "- Last Location: #{info[:last]}\n" if info[:last]
           end
+          context.concat(author_activity(post, user))
         end
 
         context << "\nPost Content (first #{MAX_RAW_SCAN_LENGTH} chars):\n"
@@ -514,6 +522,55 @@ module DiscourseAi
         end
 
         DiscoursePluginRegistry.apply_modifier(:ai_spam_scanner_target_content_msg, user_msg, post)
+      end
+
+      def self.author_activity(post, user)
+        minutes_since_signup = ((post.created_at - user.created_at) / 1.minute).floor.clamp(0..)
+        lines = ["- Minutes from signup to this post: #{minutes_since_signup}"]
+
+        if stat = user.user_stat
+          lines << "- Read time: #{stat.time_read} seconds, topics entered: #{stat.topics_entered}, days visited: #{stat.days_visited}"
+        end
+
+        if composer = composer_activity(post)
+          lines << composer
+        end
+
+        if bio = user.user_profile&.bio_raw.presence
+          lines << "- Bio: #{bio.squish.truncate(MAX_AUTHOR_TEXT_LENGTH)}"
+        end
+
+        recent_posts = recent_public_posts(post, user)
+        if recent_posts.present?
+          lines << "- Other recent posts by this author:"
+          recent_posts.each { |raw| lines << "  - #{raw.squish.truncate(MAX_AUTHOR_TEXT_LENGTH)}" }
+        end
+
+        lines << AUTHOR_ACTIVITY_NOTE
+      end
+
+      # The times cover the original draft, so they can't be compared with edited text. Posts made
+      # by email or API have none.
+      def self.composer_activity(post)
+        return if post.via_email? || post.version > 1 || post.self_edits > 0
+
+        typing = post.post_stat&.typing_duration_msecs.to_i
+        open = post.post_stat&.composer_open_duration_msecs.to_i
+        return if typing.zero? && open.zero?
+
+        "- Composer: #{typing / 1000.0} seconds typing, #{open / 1000.0} seconds open, for #{post.raw.length} characters"
+      end
+
+      # Limited to what anonymous visitors can read, so private content is never sent.
+      def self.recent_public_posts(post, user)
+        Post
+          .public_posts
+          .secured(Guardian.new)
+          .where(user_id: user.id)
+          .where.not(id: post.id)
+          .order(created_at: :desc)
+          .limit(MAX_RECENT_AUTHOR_POSTS)
+          .pluck(:raw)
       end
 
       def self.location_info(user)

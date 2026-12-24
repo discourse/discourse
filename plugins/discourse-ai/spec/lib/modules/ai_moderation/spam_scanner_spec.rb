@@ -730,6 +730,72 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
     expect(context).to include(user.email)
   end
 
+  describe "author activity in context" do
+    def sent_message
+      DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do
+        described_class.test_post(post)[:sent_message]
+      end
+    end
+
+    it "includes signup delay, reading time and bio" do
+      user.update!(created_at: post.created_at - 7.minutes)
+      user.user_stat.update!(time_read: 65, topics_entered: 1, days_visited: 2)
+      user.user_profile.update!(bio_raw: "I sell AI receptionists")
+
+      expect(sent_message).to include(
+        "- Minutes from signup to this post: 7",
+        "- Read time: 65 seconds, topics entered: 1, days visited: 2",
+        "- Bio: I sell AI receptionists",
+        described_class::AUTHOR_ACTIVITY_NOTE,
+      )
+    end
+
+    it "compares typing time with post length" do
+      PostStat.create!(post: post, typing_duration_msecs: 1200, composer_open_duration_msecs: 4500)
+
+      expect(sent_message).to include(
+        "- Composer: 1.2 seconds typing, 4.5 seconds open, for #{post.raw.length} characters",
+      )
+    end
+
+    it "omits composer times that say nothing about the current text" do
+      stat =
+        PostStat.create!(
+          post: post,
+          typing_duration_msecs: 1200,
+          composer_open_duration_msecs: 4500,
+        )
+
+      post.update!(self_edits: 1)
+      expect(sent_message).not_to include("- Composer:")
+
+      post.update!(self_edits: 0, via_email: true)
+      expect(sent_message).not_to include("- Composer:")
+
+      post.update!(via_email: false)
+      stat.update!(typing_duration_msecs: 0, composer_open_duration_msecs: 0)
+      expect(sent_message).not_to include("- Composer:")
+    end
+
+    it "includes only the author's latest posts that anyone can read" do
+      group = Fabricate(:group)
+      private_topic = Fabricate(:topic, category: Fabricate(:private_category, group: group))
+      Fabricate(:post, user: user, raw: "Oldest public post by this author")
+      public_posts =
+        3.times.map { |i| Fabricate(:post, user: user, raw: "Recent public post number #{i}") }
+      Fabricate(:post, user: user, topic: private_topic, raw: "Text from a private category")
+      Fabricate(:private_message_post, user: user, raw: "Text from a personal message")
+      Fabricate(:post, user: user, raw: "Text from a deleted post").trash!
+      Fabricate(:post, raw: "Text from somebody else entirely")
+
+      message = sent_message
+
+      expect(message).to include(*public_posts.map(&:raw))
+      expect(message).not_to include("Oldest public post")
+      expect(message).not_to include("Text from")
+    end
+  end
+
   describe "the :ai_spam_scanner_target_content_msg modifier" do
     fab!(:post_with_upload) do
       post = Fabricate(:post_with_uploaded_image, user: user, topic: topic)
