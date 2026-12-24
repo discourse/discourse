@@ -126,6 +126,17 @@ RSpec.describe Admin::Config::SiteSettingsController do
         )
       end
 
+      # parity: localization.default-locale
+      it "returns the default locale with the localization area, though no settings file lists it" do
+        names = ->(area) do
+          get "/admin/config/site_settings.json", params: { filter_area: area }
+          response.parsed_body["site_settings"].map { _1["setting"] }
+        end
+
+        expect(names.("localization")).to include("default_locale", "allowed_user_locales")
+        expect(names.("flags")).not_to include("default_locale")
+      end
+
       it "returns only admin API key settings for the api_keys area" do
         get "/admin/config/site_settings.json", params: { filter_area: "api_keys" }
         expect(response.status).to eq(200)
