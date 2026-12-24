@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class UppyBackupUploader extends Component {
@@ -20,7 +21,8 @@ export default class UppyBackupUploader extends Component {
         title={{i18n "admin.backups.upload.title"}}
         ...attributes
       >
-        {{this.uploadButtonText}}
+        {{dIcon "upload"}}
+        <span class="d-button-label">{{this.uploadButtonText}}</span>
         {{! Render modifiers don't autotrack, so upload state changes don't rebind the input }}
         <input
           accept=".gz"
