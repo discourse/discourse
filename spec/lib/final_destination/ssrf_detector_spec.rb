@@ -4,7 +4,7 @@ describe FinalDestination::SSRFDetector do
   describe "site setting parsing" do
     it "can parse the blocked_ip_blocks and allowed_internal_hosts settings when the delimiter is pipe" do
       SiteSetting.blocked_ip_blocks = "13.134.89.0/24|73.234.19.0/30\n"
-      SiteSetting.allowed_internal_hosts = "awesomesauce.com\n|goodbye.net"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("awesomesauce.com\n|goodbye.net")
 
       expect(described_class.blocked_ip_blocks).to eq(%w[13.134.89.0/24 73.234.19.0/30])
       expect(described_class.allowed_internal_hosts).to eq(
@@ -18,7 +18,7 @@ describe FinalDestination::SSRFDetector do
 
     it "can parse the blocked_ip_blocks and allowed_internal_hosts settings when the delimiter is newline" do
       SiteSetting.blocked_ip_blocks = "13.134.89.0/24\n73.234.19.0/30\n\n"
-      SiteSetting.allowed_internal_hosts = "awesomesauce.com\n\ngoodbye.net\n\n"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("awesomesauce.com\n\ngoodbye.net\n\n")
 
       expect(described_class.blocked_ip_blocks).to eq(%w[13.134.89.0/24 73.234.19.0/30])
       expect(described_class.allowed_internal_hosts).to eq(
@@ -103,7 +103,7 @@ describe FinalDestination::SSRFDetector do
 
   describe ".host_bypasses_checks?" do
     it "returns true for URLs when allowed_internal_hosts allows the host" do
-      SiteSetting.allowed_internal_hosts = "allowedhost1.com|allowedhost2.com"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("allowedhost1.com|allowedhost2.com")
       expect(described_class.host_bypasses_checks?("allowedhost1.com")).to eq(true)
       expect(described_class.host_bypasses_checks?("allowedhost2.com")).to eq(true)
     end
@@ -160,7 +160,7 @@ describe FinalDestination::SSRFDetector do
     end
 
     it "bypasses filtering for allowlisted hosts" do
-      SiteSetting.allowed_internal_hosts = "example.com"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("example.com")
       described_class.stubs(:lookup_ips).returns(["127.0.0.1"])
       expect(described_class.lookup_and_filter_ips("example.com")).to eq(["127.0.0.1"])
     end

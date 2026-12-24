@@ -76,7 +76,8 @@ class FinalDestination
           nil
         end
 
-      hosts += SiteSetting.allowed_internal_hosts.split(/[|\n]/).filter_map { |h| h.strip.presence }
+      hosts +=
+        GlobalSetting.allowed_internal_hosts.to_s.split(/[|\n]/).filter_map { |h| h.strip.presence }
 
       hosts
     end
