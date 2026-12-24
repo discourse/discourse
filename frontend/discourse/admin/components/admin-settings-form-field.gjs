@@ -54,11 +54,7 @@ export default class AdminSettingsFormField extends Component {
 
   // Read on render, so dependents follow their parents' unsaved values.
   get isShown() {
-    const setting = this.args.setting;
-    return (
-      setting.depends_behavior !== "hidden" ||
-      this.adminSiteSettingStore.dependenciesSatisfied(setting)
-    );
+    return !this.adminSiteSettingStore.isHidden(this.args.setting);
   }
 
   // A setting that won't apply says which settings it depends on.

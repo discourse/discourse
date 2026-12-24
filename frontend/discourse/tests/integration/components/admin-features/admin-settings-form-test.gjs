@@ -249,6 +249,35 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert.dom("input[name='max_likes_per_day']").hasValue("80");
   });
 
+  test("a card shows once one of its settings does", async function (assert) {
+    stubSiteSettings([
+      ...SETTINGS,
+      {
+        setting: "restore_note",
+        humanized_name: "restore_note",
+        type: "string",
+        value: "",
+        depends_on: ["allow_restore"],
+        depends_on_humanized_names: ["allow_restore"],
+        depends_behavior: "hidden",
+      },
+    ]);
+    const names = ["allow_restore", "restore_note"];
+    const groups = [{ id: "notes", settings: ["restore_note"] }];
+
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{groups}} @names={{names}} />
+      </template>
+    );
+
+    assert.dom("[data-group='notes']").doesNotExist();
+
+    await click("[data-name='allow_restore'] input");
+
+    assert.dom("[data-group='notes'] [data-name='restore_note']").exists();
+  });
+
   test("dependent settings follow their parents' unsaved values", async function (assert) {
     stubSiteSettings(
       [

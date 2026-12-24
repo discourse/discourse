@@ -145,6 +145,16 @@ export default class AdminSettingsForm extends Component {
     return this.settings.map((s) => s.buffered.get("value"));
   }
 
+  // Read on render, not in `cards`: new cards would rebuild their fields.
+  @action
+  isShown(card) {
+    return (
+      card.component ||
+      card.setupOf ||
+      card.settings.some((s) => !this.adminSiteSettingStore.isHidden(s))
+    );
+  }
+
   @action
   async load() {
     const request = (this.#loading = this.adminSiteSettingStore.load({
@@ -215,44 +225,49 @@ export default class AdminSettingsForm extends Component {
         as |form data|
       >
         {{#each this.cards as |card|}}
-          <AdminConfigAreaCard
-            class="admin-settings-form__card"
-            data-group={{card.id}}
-            @description={{card.description}}
-            @heading={{card.heading}}
-          >
-            <:content>
-              {{#if card.component}}
-                <card.component
-                  @data={{data}}
-                  @field={{component
-                    AdminSettingsFormField
-                    form=form
-                    withoutValidation=true
-                  }}
-                  @form={{form}}
-                  @settings={{card.settings}}
-                />
-                {{#each card.settings as |setting|}}
-                  {{#if setting.validationMessage}}
-                    <SettingValidationMessage
-                      @message={{setting.validationMessage}}
+          {{#if (this.isShown card)}}
+            <AdminConfigAreaCard
+              class="admin-settings-form__card"
+              data-group={{card.id}}
+              @description={{card.description}}
+              @heading={{card.heading}}
+            >
+              <:content>
+                {{#if card.component}}
+                  <card.component
+                    @data={{data}}
+                    @field={{component
+                      AdminSettingsFormField
+                      form=form
+                      withoutValidation=true
+                    }}
+                    @form={{form}}
+                    @settings={{card.settings}}
+                  />
+                  {{#each card.settings as |setting|}}
+                    {{#if setting.validationMessage}}
+                      <SettingValidationMessage
+                        @message={{setting.validationMessage}}
+                      />
+                    {{/if}}
+                  {{/each}}
+                {{else}}
+                  {{#each card.settings as |setting|}}
+                    <AdminSettingsFormField
+                      @form={{form}}
+                      @setting={{setting}}
                     />
-                  {{/if}}
-                {{/each}}
-              {{else}}
-                {{#each card.settings as |setting|}}
-                  <AdminSettingsFormField @form={{form}} @setting={{setting}} />
-                {{/each}}
-              {{/if}}
-              {{#if card.setupOf}}
-                <AdminFeatureSetup
-                  @item={{card.setupOf}}
-                  @settings={{card.settings}}
-                />
-              {{/if}}
-            </:content>
-          </AdminConfigAreaCard>
+                  {{/each}}
+                {{/if}}
+                {{#if card.setupOf}}
+                  <AdminFeatureSetup
+                    @item={{card.setupOf}}
+                    @settings={{card.settings}}
+                  />
+                {{/if}}
+              </:content>
+            </AdminConfigAreaCard>
+          {{/if}}
         {{/each}}
         {{yield}}
       </Form>
