@@ -15,7 +15,7 @@ export default <template>
           class="create-coupon"
           @action={{@controller.openCreateForm}}
           @icon="plus"
-          @label="discourse_subscriptions.admin.coupons.create"
+          @label="discourse_subscriptions.admin.coupons.add"
         />
       </:actions>
     </DPageSubheader>

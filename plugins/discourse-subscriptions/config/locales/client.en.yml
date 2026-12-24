@@ -435,7 +435,7 @@ en:
           operations:
             create: Create New Product
             update: Update Product
-            new: New Product
+            new: Add product
             destroy:
               confirm: Are you sure you want to destroy this product?
           product:
@@ -456,7 +456,7 @@ en:
         plans:
           title: Pricing Plans
           operations:
-            add: Add New Plan
+            add: Add plan
             create: Create Plan
             update: Update Plan
             create_help: Once a pricing plan is created, only its nickname, trial period and user group can be updated.
@@ -485,6 +485,7 @@ en:
           times_redeemed: Times Redeemed
           active: Active?
           actions: Actions
+          add: Add coupon
           create: Create Coupon
           promo_code: Promo Code (case-insensitive)
         subscriptions:
