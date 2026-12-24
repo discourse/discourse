@@ -43,6 +43,20 @@ module Documentation
             category.custom_fields[CUSTOM_FIELD] == false
           end
 
+          def simple_mode_enabled?(category)
+            return false unless SiteSetting.documentation_simple_mode && category
+
+            fields = category.custom_fields
+            is_documentation =
+              if fields.key?(CUSTOM_FIELD)
+                fields[CUSTOM_FIELD] == true
+              else
+                category.doc_index_topic_id.present?
+              end
+
+            is_documentation && fields[SIMPLE_MODE_FIELD] != false
+          end
+
           def find_matches
             return ::Category.none if !visible? || !plugin_enabled?
 
