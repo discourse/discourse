@@ -23,6 +23,7 @@ export default class AiToolListEditor extends Component {
   @service router;
   @service dialog;
   @service modal;
+  @service pageHeaderActions;
 
   @tracked expandedCategory = null;
 
@@ -118,6 +119,17 @@ export default class AiToolListEditor extends Component {
         this.expandedCategory = category;
         this.#newToolMenu.show();
       });
+    });
+  }
+
+  // The empty list's menu is the only one when the page header takes the
+  // actions; it does so once it has rendered.
+  @action
+  registerEmptyNewToolMenu(menu) {
+    schedule("afterRender", () => {
+      if (this.pageHeaderActions.slot) {
+        this.registerNewToolMenu(menu);
+      }
     });
   }
 
@@ -252,6 +264,7 @@ export default class AiToolListEditor extends Component {
       <DPageSubheader
         @collapseMoreActions={{this.hasAnyItems}}
         @descriptionLabel={{i18n "discourse_ai.tools.subheader_description"}}
+        @hideHeaderActions={{not this.hasAnyItems}}
         @learnMoreUrl="https://meta.discourse.org/t/ai-bot-custom-tools/314103"
         @titleLabel={{i18n "discourse_ai.tools.short_title"}}
       >
@@ -500,6 +513,7 @@ export default class AiToolListEditor extends Component {
               @icon="plus"
               @label={{i18n "discourse_ai.tools.new"}}
               @onClose={{this.resetMenuState}}
+              @onRegisterApi={{this.registerEmptyNewToolMenu}}
               @placement="bottom-end"
               @triggerClass="btn-default btn-small ai-tool-list-editor__empty-new-button"
             >

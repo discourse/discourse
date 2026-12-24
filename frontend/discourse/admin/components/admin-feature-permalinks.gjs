@@ -22,6 +22,7 @@ export default class AdminFeaturePermalinks extends Component {
   <template>
     <DPageSubheader
       @descriptionLabel={{i18n "admin.config.permalinks.header_description"}}
+      @hideHeaderActions={{not this.permalinks.length}}
       @titleLabel={{i18n "admin.config.permalinks.title"}}
     >
       <:actions as |actions|>

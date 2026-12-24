@@ -23,6 +23,7 @@ export default class AdminFeatureWebhooks extends Component {
   <template>
     <DPageSubheader
       @descriptionLabel={{i18n "admin.config.webhooks.header_description"}}
+      @hideHeaderActions={{not this.webhooks.content.length}}
       @titleLabel={{i18n "admin.config.webhooks.title"}}
     >
       <:actions as |actions|>

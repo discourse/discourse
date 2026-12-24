@@ -1663,6 +1663,7 @@ export default class AdminMcp extends Component {
     {{else if (eq @section "clients")}}
       <DPageSubheader
         @descriptionLabel={{i18n "admin.config.mcp.clients.description"}}
+        @hideHeaderActions={{not this.hasClients}}
         @learnMoreUrl="https://meta.discourse.org/t/connecting-your-apps-to-discourse-mcp-server/411637#p-2033870-connecting-apps-via-oauth-2"
         @titleLabel={{i18n "admin.config.mcp.clients.title"}}
       >

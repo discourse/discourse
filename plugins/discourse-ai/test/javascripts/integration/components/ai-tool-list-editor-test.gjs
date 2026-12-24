@@ -209,6 +209,8 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
     pageHeaderActions.slot = find(".page-header");
     await settled();
     assert.dom(`.page-header ${IMPORT_BUTTON}`).exists();
+    assert.dom(".page-header .btn").exists({ count: 1 }, "adding is below");
+    assert.dom(".ai-tool-list-editor__empty-new-button").exists();
 
     pageHeaderActions.slot = null;
     await this.renderTools([{ id: 1, name: "Weather" }]);

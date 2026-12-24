@@ -57,6 +57,17 @@ export default class AdminFeatureApiKeys extends Component {
     return { username: this.filters.username ?? null };
   }
 
+  // ApiKeysList has its own add button then.
+  get isEmptyWithoutFilters() {
+    const { created_by_id, username, uses_default } = this.filters;
+    return (
+      !this.apiKeys?.content.length &&
+      !created_by_id &&
+      !username &&
+      !uses_default
+    );
+  }
+
   @action
   async load() {
     const sequence = ++this.#sequence;
@@ -106,6 +117,7 @@ export default class AdminFeatureApiKeys extends Component {
   <template>
     <DPageSubheader
       @descriptionLabel={{i18n "admin.config.api_keys.header_description"}}
+      @hideHeaderActions={{this.isEmptyWithoutFilters}}
       @titleLabel={{i18n "admin.config.api_keys.title"}}
     >
       <:actions as |actions|>

@@ -27,11 +27,13 @@ export default class AdminFeatureEmoji extends Component {
           @label="admin.emoji.import"
           @route="adminEmojiImport"
         />
-        <actions.Primary
-          class="admin-emoji__add"
-          @label="admin.emoji.add"
-          @route="adminEmojiNew"
-        />
+        {{#if this.adminEmojis.emojis.length}}
+          <actions.Primary
+            class="admin-emoji__add"
+            @label="admin.emoji.add"
+            @route="adminEmojiNew"
+          />
+        {{/if}}
       </:actions>
     </DPageSubheader>
     <EmojisList />

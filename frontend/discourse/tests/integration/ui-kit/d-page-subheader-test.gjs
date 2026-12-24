@@ -317,6 +317,31 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
     assert.dom(".header .import + .add").exists();
     assert.dom(".d-page-actions__more").doesNotExist();
   });
+
+  test("@hideHeaderActions leaves the actions out of the page header only", async function (assert) {
+    await render(
+      <template>
+        <div class="header"></div>
+        <DPageSubheader
+          @collapseMoreActions={{false}}
+          @hideHeaderActions={{true}}
+        >
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Default class="import" @translatedLabel="Import" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+    assert.dom(".d-page-subheader .add").exists();
+
+    this.owner.lookup("service:page-header-actions").slot = find(".header");
+    await settled();
+    assert.dom(".add").doesNotExist();
+    assert.dom(".header .import").exists();
+  });
 });
 
 module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
@@ -397,5 +422,31 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
     await click(".header .d-page-subheader-mobile-actions-trigger");
     assert.dom(".d-page-subheader__mobile-actions .edit").exists();
     assert.dom(".d-page-subheader__mobile-actions .import").exists();
+  });
+
+  test("in the page header, a second action that comes later makes it a menu", async function (assert) {
+    const loaded = tracked(false);
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default class="import" @translatedLabel="Import" />
+            {{#if loaded.value}}
+              <actions.Primary class="add" @translatedLabel="Add" />
+            {{/if}}
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    this.owner.lookup("service:page-header-actions").slot = find(".header");
+    await settled();
+    assert.dom(".header .import").exists();
+
+    loaded.value = true;
+    await settled();
+    await click(".header .d-page-subheader-mobile-actions-trigger");
+    assert.dom(".d-page-subheader__mobile-actions .add").exists();
   });
 });

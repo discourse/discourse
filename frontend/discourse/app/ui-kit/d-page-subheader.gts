@@ -44,6 +44,12 @@ interface DPageSubheaderSignature {
     actionsInPlace?: boolean;
 
     /**
+     * Leaves `actions` out of the page header, for an empty list whose empty
+     * state has the same button. `moreActions` still show there.
+     */
+    hideHeaderActions?: boolean;
+
+    /**
      * Whether `moreActions` sit in a menu in the page header, rather than
      * before the others. Defaults to `true`.
      */
@@ -96,7 +102,9 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
 
   <template>
     {{#let (and (has-block "actions") this.inHeader) as |inHeader|}}
-      {{#if inHeader}}
+      {{#if
+        (and inHeader (or (not @hideHeaderActions) (has-block "moreActions")))
+      }}
         <DPageHeaderActions
           @hasMore={{and (has-block "moreActions") this.collapsesMoreActions}}
         >
@@ -104,7 +112,9 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
             {{#unless this.collapsesMoreActions}}
               {{yield actions to="moreActions"}}
             {{/unless}}
-            {{yield actions to="actions"}}
+            {{#unless @hideHeaderActions}}
+              {{yield actions to="actions"}}
+            {{/unless}}
           </:default>
           <:more as |actions|>{{yield actions to="moreActions"}}</:more>
         </DPageHeaderActions>
