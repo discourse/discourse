@@ -9,6 +9,16 @@ describe "AI Tool List Editor Dropdown" do
     sign_in(admin)
   end
 
+  it "opens the image generation presets from a link, with the button in the page header" do
+    SiteSetting.admin_new_navigation = true
+    Fabricate(:ai_tool)
+
+    visit "/admin/plugins/discourse-ai/ai-tools?presetCategory=image_generation"
+
+    expect(page).to have_css(".d-page-header .ai-tool-list-editor__new-button.-expanded")
+    expect(page).to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
+  end
+
   # parity: plugin-ai.tools.list.presets
   # parity: plugin-ai.tools.list.description
   it "organizes image generation presets by provider and lets the admin return to the main menu" do
