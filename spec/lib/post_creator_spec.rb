@@ -773,6 +773,7 @@ RSpec.describe PostCreator do
     end
 
     it "skips minimum post length for whispers and admins" do
+      Fabricate(:post, topic: topic)
       SiteSetting.min_post_length = 20
       SiteSetting.body_min_entropy = 7
       moderator = Fabricate(:moderator)
