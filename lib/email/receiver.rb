@@ -1050,8 +1050,7 @@ module Email
         validate_user(user) unless group_inbox_message?(post.topic)
         raise ReplyNotAllowedError if !Guardian.new(user).can_create_post?(post&.topic)
 
-        if destination.user_id != user.id &&
-             (@from_email_substituted || !forwarded_reply_key?(destination, user))
+        if destination.user_id != user.id && !forwarded_reply_key?(destination, user)
           raise ReplyUserNotMatchingError,
                 "post_reply_key.user_id => #{destination.user_id.inspect}, user.id => #{user.id.inspect}"
         end
@@ -1154,6 +1153,8 @@ module Email
     end
 
     def forwarded_reply_key?(post_reply_key, user)
+      return false if user != @from_user || @mail.from&.map(&:downcase) != [@from_email]
+
       incoming_emails =
         IncomingEmail
           .joins(:post)
