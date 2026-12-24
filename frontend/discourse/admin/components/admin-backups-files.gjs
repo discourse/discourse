@@ -60,6 +60,7 @@ export default class AdminBackupsFiles extends Component {
           {{#if this.siteSettings.enable_backups}}
             <UppyBackupUploader
               class={{wrapped.buttonClass}}
+              @icon={{if @embedded "upload"}}
               @secondary={{@embedded}}
               @uppyUpload={{this.adminBackups.uppyUpload}}
             />
