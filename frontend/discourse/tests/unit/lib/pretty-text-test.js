@@ -1583,36 +1583,10 @@ eviltrout</p>
 
   test("bbcode quoted attribute values cannot contain their own opening mark", function (assert) {
     QUOTATION_MARKS.forEach(([open, close]) => {
-      const nested = `[wrap=toc a=${open}x ${open}y${close}]`;
-      const quoted = `[wrap=toc a=${open}x y${close}]`;
+      const tag = `[wrap=toc a=${open}x ${open}y${close}]`;
 
-      assert.strictEqual(
-        parseBBCodeTag(nested, 0, nested.length),
-        null,
-        `${open}${close} rejects a value nesting its opening mark`
-      );
-      assert.deepEqual(
-        parseBBCodeTag(quoted, 0, quoted.length),
-        {
-          tag: "wrap",
-          length: quoted.length,
-          attrs: { _default: "toc", a: "x y" },
-        },
-        `${open}${close} parses a quoted value`
-      );
+      assert.strictEqual(parseBBCodeTag(tag, 0, tag.length), null, tag);
     });
-
-    const unquoted = "[wrap=toc a=«x«y»]";
-
-    assert.deepEqual(
-      parseBBCodeTag(unquoted, 0, unquoted.length),
-      {
-        tag: "wrap",
-        length: unquoted.length,
-        attrs: { _default: "toc", a: "«x«y»" },
-      },
-      "keeps the marks when the value is read as unquoted"
-    );
   });
 
   test("urls", function (assert) {

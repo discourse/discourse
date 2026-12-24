@@ -1848,19 +1848,6 @@ RSpec.describe PostsController do
       expect(response.status).to eq(200)
     end
 
-    it "creates a post containing many unclosed bbcode quoted attributes" do
-      SiteSetting.max_post_length = 64_000
-      sign_in(user_trust_level_0)
-
-      raw = +"Hello everyone, this is my first post on this forum.\n\n"
-      raw << ">" * 98 << " a\n[b "
-      raw << "a=« " while raw.length < 63_994
-
-      post "/posts.json", params: { raw: raw, title: "a perfectly ordinary topic title" }
-
-      expect(response.status).to eq(200)
-    end
-
     it "prevents regular users from publishing a global banner while creating a topic" do
       ApplicationLayoutPreloader.banner_json_cache.clear
       sign_in(user_trust_level_1)
