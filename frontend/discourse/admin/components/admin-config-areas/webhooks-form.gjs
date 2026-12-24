@@ -10,14 +10,17 @@ import GroupSelector from "discourse/components/group-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { AUTO_GROUPS } from "discourse/lib/constants";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasWebhookForm extends Component {
   @service router;
+  @service site;
   @service siteSettings;
   @service store;
 
@@ -32,6 +35,21 @@ export default class AdminConfigAreasWebhookForm extends Component {
     super(...arguments);
 
     this.#loadExtras();
+  }
+
+  /**
+   * The groups the filter offers. The everyone group and the pseudogroups have no members
+   * a webhook event could match, so they are left out.
+   *
+   * @returns {Array<object>} The site's groups without everyone and the pseudogroups.
+   */
+  get filterGroups() {
+    const excluded = [
+      AUTO_GROUPS.everyone.id,
+      AUTO_GROUPS.anonymous_users.id,
+      AUTO_GROUPS.logged_in_users.id,
+    ];
+    return this.site.groups.filter((group) => !excluded.includes(group.id));
   }
 
   get webhook() {
@@ -265,11 +283,28 @@ export default class AdminConfigAreasWebhookForm extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <GroupSelector
-                      @groupFinder={{this.webhook.groupFinder}}
-                      @groupNames={{field.value}}
-                      @onChange={{field.set}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectGroup
+                        @describedBy={{field.describedBy}}
+                        @disabled={{field.disabled}}
+                        @emit="names"
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @multiple={{true}}
+                        @onChange={{field.set}}
+                        @options={{this.filterGroups}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      <GroupSelector
+                        @groupFinder={{this.webhook.groupFinder}}
+                        @groupNames={{field.value}}
+                        @onChange={{field.set}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 

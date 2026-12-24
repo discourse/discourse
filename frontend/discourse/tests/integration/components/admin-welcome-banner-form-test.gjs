@@ -57,5 +57,36 @@ module(
         .field("headerNewMembers")
         .hasValue("fr: js.welcome_banner.header.new_members");
     });
+
+    test("picks the themes that show the banner", async function (assert) {
+      pretender.get(
+        "/admin/config/welcome-banner/themes-with-setting.json",
+        () =>
+          response({
+            themes: [
+              { id: 1, name: "Foundation", enable_welcome_banner: true },
+              { id: 2, name: "Horizon", enable_welcome_banner: false },
+              { id: 3, name: "Gothic", enable_welcome_banner: false },
+            ],
+          })
+      );
+
+      await render(<template><AdminWelcomeBannerForm /></template>);
+
+      const themes = dSelect("[data-name='enabledThemes'] .d-select");
+      assert
+        .dSelect(themes)
+        .hasChips([1], "the themes with the banner on are held");
+
+      await themes.search("hor");
+      assert.dSelect(themes).hasOption(2);
+      assert.dSelect(themes).hasNoOption(3, "the search filters by name");
+
+      await themes.select(2);
+      await themes.remove(1);
+      assert
+        .dSelect(themes)
+        .hasChipNames(["Horizon"], "the form holds the picked themes");
+    });
   }
 );
