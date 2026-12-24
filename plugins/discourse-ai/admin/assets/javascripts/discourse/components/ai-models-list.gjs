@@ -177,7 +177,7 @@ export default class AiModelsList extends Component {
           <actions.Primary
             class="ai-models-list__new-button"
             @icon="plus"
-            @label="discourse_ai.models.new"
+            @label="discourse_ai.models.add"
             @route="adminPlugins.show.discourse-ai-models.new"
           />
         </:actions>
@@ -279,7 +279,7 @@ export default class AiModelsList extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaClass="ai-models-list__empty-new-button"
-          @ctaLabel="discourse_ai.models.new"
+          @ctaLabel="discourse_ai.models.add"
           @ctaRoute="adminPlugins.show.discourse-ai-models.new"
           @emptyLabel="discourse_ai.models.empty"
         />

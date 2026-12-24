@@ -22,7 +22,7 @@ const ColorPalettes = <template>
           class="create-new-palette"
           @action={{@palettes.newColorScheme}}
           @icon="plus"
-          @label="admin.customize.new"
+          @label="admin.customize.colors.add"
         />
       </PluginOutlet>
     </:actions>

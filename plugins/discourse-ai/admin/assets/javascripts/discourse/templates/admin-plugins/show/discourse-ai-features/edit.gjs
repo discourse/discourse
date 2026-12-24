@@ -105,7 +105,7 @@ export default <template>
                                     </span>
                                     <p>{{i18n createLink.descriptionKey}}</p>
                                     <LinkTo
-                                      class="btn btn-primary btn-small"
+                                      class="btn btn-default btn-small"
                                       @query={{createLink.query}}
                                       @route={{createLink.route}}
                                     >{{i18n createLink.labelKey}}</LinkTo>

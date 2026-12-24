@@ -606,7 +606,7 @@ en:
             room_error: "Could not list participants: %{error}"
             no_rooms: "No live calls are using LiveKit right now."
         rooms_title: "Live rooms"
-        create_room: "New room"
+        create_room: "Add room"
         edit: "Edit"
         update: "Update"
         create: "Create"

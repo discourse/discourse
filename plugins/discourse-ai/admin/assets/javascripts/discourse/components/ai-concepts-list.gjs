@@ -520,7 +520,7 @@ export default class AiConceptsList extends Component {
           <actions.Primary
             class="ai-concepts-list__new-btn"
             @icon="plus"
-            @label="discourse_ai.concepts.new"
+            @label="discourse_ai.concepts.add"
             @route="adminPlugins.show.discourse-ai-concepts.new"
           />
         </:actions>
@@ -785,7 +785,7 @@ export default class AiConceptsList extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           class="ai-concepts-list__empty"
-          @ctaLabel={{unless this.canRunCuration "discourse_ai.concepts.new"}}
+          @ctaLabel={{unless this.canRunCuration "discourse_ai.concepts.add"}}
           @ctaRoute={{unless
             this.canRunCuration
             "adminPlugins.show.discourse-ai-concepts.new"
@@ -828,7 +828,7 @@ export default class AiConceptsList extends Component {
               <DButton
                 class="btn-default ai-concepts-list__empty-new-btn"
                 @icon="plus"
-                @label="discourse_ai.concepts.new"
+                @label="discourse_ai.concepts.add"
                 @route="adminPlugins.show.discourse-ai-concepts.new"
               />
             </div>

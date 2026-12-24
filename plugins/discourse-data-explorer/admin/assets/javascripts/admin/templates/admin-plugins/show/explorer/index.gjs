@@ -31,7 +31,7 @@ export default <template>
         </actions.Wrapped>
         <actions.Primary
           @icon="plus"
-          @label="explorer.new_query"
+          @label="explorer.add_query"
           @route="adminPlugins.show.explorer.new"
         />
       </:actions>
