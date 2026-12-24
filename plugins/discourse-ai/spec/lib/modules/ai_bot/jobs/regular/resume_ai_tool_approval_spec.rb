@@ -129,6 +129,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
 
     it "requires another approval for a subsequent action and resumes again" do
       requester.update!(admin: true)
+      topic.topic_allowed_users.find_by!(user: admin).destroy!
       ai_agent.update!(tools: ["CreateCategory"])
       reviewable.perform(admin, :approve, post_id: approval_post.id)
       next_tool_call =
@@ -291,6 +292,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
 
     it "queues chat approvals with the original context and resumes subsequent approvals" do
       requester.update!(admin: true)
+      channel.chatable.direct_message_users.find_by!(user: admin).destroy!
       ai_agent.update!(tools: ["CreateCategory"])
       bot =
         DiscourseAi::Agents::Bot.as(
