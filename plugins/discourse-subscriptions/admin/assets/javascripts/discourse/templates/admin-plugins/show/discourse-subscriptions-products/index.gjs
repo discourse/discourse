@@ -15,7 +15,7 @@ export default <template>
       <:default as |actions|>
         <actions.Primary
           @icon="plus"
-          @label="discourse_subscriptions.admin.products.operations.new"
+          @label="discourse_subscriptions.admin.products.operations.add"
           @route="adminPlugins.show.discourse-subscriptions-products.show"
           @routeModels="new"
         />
