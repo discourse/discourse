@@ -86,6 +86,17 @@ RSpec.describe Admin::Config::SiteSettingsController do
         )
       end
 
+      # parity: localization.default-locale
+      it "returns the default locale by name, only when asked for" do
+        names = ->(*filter) do
+          get "/admin/config/site_settings.json", params: { filter_names: filter }
+          response.parsed_body["site_settings"].map { _1["setting"] }
+        end
+
+        expect(names.("default_locale", "title")).to contain_exactly("default_locale", "title")
+        expect(names.("title")).to eq(["title"])
+      end
+
       it "includes setting history flags in one query when filtered by plugin" do
         plugins = Discourse.plugins_by_name.merge("test-plugin" => Plugin::Instance.new)
         plugin_settings =
