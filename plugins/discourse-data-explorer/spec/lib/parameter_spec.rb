@@ -143,10 +143,10 @@ RSpec.describe DiscourseDataExplorer::Parameter do
 
       let(:user_list_param) { param("users", :user_list, nil, false) }
 
-      it "returns the user ids for usernames and email addresses in the order given" do
-        expect(user_list_param.cast_to_ruby("#{other_user.email},#{user.username}")).to eq(
-          [other_user.id, user.id],
-        )
+      it "returns the user ids in the order given, ignoring case and keeping duplicates" do
+        value = "#{other_user.email.upcase},#{user.username.upcase},#{other_user.username}"
+
+        expect(user_list_param.cast_to_ruby(value)).to eq([other_user.id, user.id, other_user.id])
       end
 
       it "raises a validation error if a user does not exist" do
