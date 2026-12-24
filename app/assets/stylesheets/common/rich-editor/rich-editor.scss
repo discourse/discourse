@@ -425,6 +425,47 @@
     }
   }
 
+  .composer-code-block-preview-node {
+    > .ai-badge {
+      justify-self: end;
+      margin: var(--space-1);
+    }
+
+    &[data-code-ai="true"] .composer-preview-node__preview {
+      grid-row: 2;
+    }
+
+    &.--source > .ai-badge {
+      visibility: hidden;
+    }
+
+    &[data-code-ai="true"] .composer-preview-node__source {
+      grid-row: span 2;
+    }
+
+    .composer-preview-node__preview {
+      max-height: var(--composer-preview-node-source-max-height, 14lh);
+      overflow: auto;
+    }
+
+    .composer-preview-node__source pre {
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+      padding-block-start: var(--space-6);
+
+      code {
+        min-height: 0;
+        flex: 1;
+        overflow: auto;
+      }
+    }
+
+    .code-language-select {
+      top: var(--space-1);
+    }
+  }
+
   .onebox-loading {
     border-radius: var(--d-border-radius);
     padding: 0 0.125rem;
