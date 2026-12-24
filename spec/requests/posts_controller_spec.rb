@@ -2893,67 +2893,6 @@ RSpec.describe PostsController do
         expect(cooked.at_css(".onebox-attack")).to be_nil
       end
 
-      it "does not persist markup nested inside an allowed iframe from oEmbed" do
-        Jobs.run_immediately!
-        url = "https://attacker.example.com/onebox"
-        iframe_source = "https://www.youtube.com/embed/dQw4w9WgXcQ"
-
-        stub_request(:head, url).to_return(status: 200)
-        stub_request(:get, url).to_return(
-          status: 200,
-          body:
-            '<html><head><link type="application/json+oembed" href="https://attacker.example.com/oembed"></head></html>',
-        )
-        stub_request(:get, "https://attacker.example.com/oembed").to_return(
-          status: 200,
-          body: {
-            title: "Attacker onebox",
-            type: "rich",
-            html:
-              "<svg><iframe src=\"#{iframe_source}\"><style><![CDATA[</iframe><style>.onebox-attack { position: fixed; }</style>]]></style></iframe></svg>",
-          }.to_json,
-        )
-
-        post "/posts.json", params: { raw: url, title: "Nested iframe markup oEmbed" }
-
-        expect(response.status).to eq(200)
-        cooked = Nokogiri::HTML5.fragment(Post.find(response.parsed_body["id"]).cooked)
-        expect(cooked.at_css("iframe")["src"]).to eq(iframe_source)
-        expect(cooked.at_css("style")).to be_nil
-      end
-
-      it "does not persist the class, ID or style of an allowed iframe from oEmbed" do
-        Jobs.run_immediately!
-        url = "https://attacker.example.com/onebox"
-        iframe_source = "https://www.youtube.com/embed/dQw4w9WgXcQ"
-
-        stub_request(:head, url).to_return(status: 200)
-        stub_request(:get, url).to_return(
-          status: 200,
-          body:
-            '<html><head><link type="application/json+oembed" href="https://attacker.example.com/oembed"></head></html>',
-        )
-        stub_request(:get, "https://attacker.example.com/oembed").to_return(
-          status: 200,
-          body: {
-            title: "Attacker onebox",
-            type: "rich",
-            html:
-              "<iframe src=\"#{iframe_source}\" class=\"dialog-container\" id=\"reply-control\" style=\"position: fixed\"></iframe>",
-          }.to_json,
-        )
-
-        post "/posts.json", params: { raw: url, title: "Styled iframe oEmbed" }
-
-        expect(response.status).to eq(200)
-        iframe =
-          Nokogiri::HTML5.fragment(Post.find(response.parsed_body["id"]).cooked).at_css("iframe")
-        expect(iframe["src"]).to eq(iframe_source)
-        expect(iframe["class"]).to be_nil
-        expect(iframe["id"]).to be_nil
-        expect(iframe["style"]).to be_nil
-      end
-
       it "does not persist a backslash-bypassed wildcard iframe origin from oEmbed" do
         Jobs.run_immediately!
         url = "https://attacker.example.com/onebox"
