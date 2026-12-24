@@ -30,7 +30,7 @@ RSpec.describe Categories::UpdateManagedCategory do
     end
 
     after do
-      UserHistory.where(category_id: category.id).delete_all
+      UserHistory.where(acting_user: [admin, manager]).delete_all
       grant.destroy!
       category.reload.destroy!
       [visible_group, hidden_group, manager, admin, category.user].each(&:destroy!)
@@ -59,6 +59,36 @@ RSpec.describe Categories::UpdateManagedCategory do
         category: Category.find(category.id),
         attributes:,
         log_attributes: attributes.dup,
+      )
+    end
+
+    def rename_as_manager
+      described_class.call(
+        guardian: User.find(manager.id).guardian,
+        params: {
+          category_id: category.id,
+        },
+        attributes: {
+          name: "Renamed by manager",
+        },
+        submitted_keys: [:name],
+        requested_permissions: {
+        },
+      )
+    end
+
+    def revoke_manager_as_admin
+      Categories::UpdateCategory.call(
+        guardian: User.find(admin.id).guardian,
+        params: {
+          category_id: category.id,
+          acl_entries: [],
+        },
+        category: Category.find(category.id),
+        attributes: {
+        },
+        log_attributes: {
+        },
       )
     end
 
@@ -134,6 +164,15 @@ RSpec.describe Categories::UpdateManagedCategory do
         [visible_group.id, create_post],
         [hidden_group.id, readonly],
       )
+    end
+
+    it "rejects the save when an admin is removing the role of a manager who can still read" do
+      visible_group.add(manager)
+
+      result = overlap(first: -> { revoke_manager_as_admin }, second: -> { rename_as_manager })
+
+      expect(result).to fail_a_policy(:still_manages_category)
+      expect(category.reload.name).not_to eq("Renamed by manager")
     end
 
     it "replaces the manager's permissions when the admin saves last" do

@@ -68,6 +68,7 @@ module Categories
       step :lock_category
       step :resolve_permissions
       step :snapshot
+      policy :still_manages_category
       step :update_category
       policy :visibility_unchanged
       policy :reach_preserved
@@ -125,6 +126,11 @@ module Categories
       context[:old_permissions] = category.permissions_params.presence ||
         { Group[:everyone].name => 1 }
       context[:reach_before] = manageable_ids(guardian.user)
+    end
+
+    # The role may have been removed while this save waited for the lock.
+    def still_manages_category(category:)
+      context[:reach_before].include?(category.id)
     end
 
     def update_category(category:, attributes:)

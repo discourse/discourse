@@ -787,6 +787,7 @@ class CategoriesController < ApplicationController
       on_failed_contract { raise Discourse::InvalidParameters }
       on_model_not_found(:category) { raise Discourse::NotFound }
       on_failed_policy(:can_manage_category) { raise Discourse::InvalidAccess }
+      on_failed_policy(:still_manages_category) { raise Discourse::InvalidAccess }
       on_failed_policy(:attributes_allowed) { raise Discourse::InvalidParameters }
       on_failed_step(:resolve_permissions) do |step|
         render_json_error(step.error, status: :unprocessable_entity)
