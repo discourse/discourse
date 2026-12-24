@@ -122,7 +122,7 @@ module(
       });
     });
 
-    test("period: hands back the picked period and checks it", async function (assert) {
+    test("period: hands back the picked period and holds it", async function (assert) {
       const value = tracked("monthly");
       const changes = [];
       const onChange = (period) => {
@@ -142,11 +142,6 @@ module(
 
       await select.open();
       assert.dSelect(select).hasSelectedOption("yearly");
-      assert.strictEqual(
-        select.option("yearly").markerIcon,
-        "check",
-        "the held period is checked"
-      );
     });
 
     test("period: a divider sets all time apart from the periods with dates", async function (assert) {
@@ -260,11 +255,6 @@ module(
         description: "Nov 1, 2026 – Nov 15, 2026",
       });
       assert.dSelect(select).hasSelectedOption("custom");
-      assert.strictEqual(
-        select.option("custom").markerIcon,
-        "check",
-        "the held range is checked like a held period"
-      );
 
       await select.select("custom");
       assert.dom(".d-modal__title-text").hasText("Dates (UTC)");

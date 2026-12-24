@@ -251,9 +251,9 @@ export interface DSelectSignature {
     /**
      * The marker of the held options: an icon shown on held options, or a pair,
      * `{ selected, unselected }`, that shows `selected` on held options and `unselected` on the
-     * others. A single select shows a check by default, with room for it only while it holds a
-     * value or its none option, and `false` leaves it without a marker. A multi-select draws a
-     * checkbox by default, and `false` asserts there. Extensions can set it with a `markerIcon` config step.
+     * others. A single select has no marker without one; with one, it keeps room for it only
+     * while it holds a value or its none option. A multi-select draws a checkbox by default, and
+     * `false` asserts there. Extensions can set it with a `markerIcon` config step.
      */
     markerIcon?: SelectMarkerIcon | false | null;
     /**

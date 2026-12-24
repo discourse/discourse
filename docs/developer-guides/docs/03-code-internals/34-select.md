@@ -244,8 +244,8 @@ the list, but use it only when a design needs it.
 
 ### Markers
 
-A multi-select draws a checkbox on each option, and a single select a check on its held option.
-`@markerIcon` changes the marker, and `false` leaves a single select without one:
+A multi-select draws a checkbox on each option. A single select draws no marker; `aria-selected`
+tells assistive technology which option is held. `@markerIcon` changes the marker:
 
 - An icon, such as `"check"`, shows on held options only.
 - A pair, `(hash selected="far-circle-dot" unselected="far-circle")`, shows `selected` on held
