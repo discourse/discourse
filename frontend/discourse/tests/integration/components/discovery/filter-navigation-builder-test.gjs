@@ -261,9 +261,11 @@ module(
         ".filter-navigation-token__editor .filter-navigation__tip-item"
       );
       const chip = ".filter-navigation-token__value";
+      assert.dom(".filter-navigation-token").hasClass("--excluded");
+      assert.dom(".filter-navigation-token__exclude-icon").exists();
       assert
         .dom(chip)
-        .hasText("-status: open")
+        .hasText("open")
         .hasAttribute("aria-label", "Change excluded status: open");
       assert.deepEqual(this.changes.at(-1), ["-status:open", true]);
 
@@ -271,6 +273,8 @@ module(
       assert.dom(`${mode} input[value='exclude']`).isChecked();
       await fillIn(".filter-navigation-token__editor-input", "clo");
       await click(`${mode} input[value='include']`);
+      assert.dom(".filter-navigation-token").doesNotHaveClass("--excluded");
+      assert.dom(".filter-navigation-token__exclude-icon").doesNotExist();
       assert.dom(chip).hasText("closed");
       assert.deepEqual(this.changes.at(-1), ["status:closed", true]);
     });
@@ -421,6 +425,41 @@ module(
       assert.dom("[data-token='-score:2'] .d-icon-star").exists();
     });
 
+    test("in: chips pick per-value icons and fall back to box-archive", async function (assert) {
+      await render(
+        <template>
+          <FilterNavigationBuilder
+            @initialInputValue="in:bookmarked in:pinned in:muted in:watching,tracking in:untagged in:new"
+            @onChange={{this.onChange}}
+            @tips={{this.tips}}
+          />
+        </template>
+      );
+
+      assert.dom("[data-token='in:bookmarked'] .d-icon-bookmark").exists();
+      assert.dom("[data-token='in:pinned'] .d-icon-thumbtack").exists();
+      assert.dom("[data-token='in:muted'] .d-icon-bell-slash").exists();
+      assert.dom("[data-token='in:watching,tracking'] .d-icon-bell").exists();
+      assert.dom("[data-token='in:untagged'] .d-icon-tag").exists();
+      assert.dom("[data-token='in:new'] .d-icon-box-archive").exists();
+    });
+
+    test("distinguishes created-by and user/users icons", async function (assert) {
+      await render(
+        <template>
+          <FilterNavigationBuilder
+            @initialInputValue="created-by:alice user:bob users:carol"
+            @onChange={{this.onChange}}
+            @tips={{this.tips}}
+          />
+        </template>
+      );
+
+      assert.dom("[data-token='created-by:alice'] .d-icon-user-pen").exists();
+      assert.dom("[data-token='user:bob'] .d-icon-user").exists();
+      assert.dom("[data-token='users:carol'] .d-icon-user").exists();
+    });
+
     test("number and date filters get literal labels", async function (assert) {
       await render(
         <template>
@@ -435,11 +474,9 @@ module(
       const label = (token) =>
         `.filter-navigation-token[data-token='${token}'] .filter-navigation-token__value`;
 
-      assert.dom(label("likes-min:5")).hasText("At least 5 likes");
-      assert.dom(label("views-max:1")).hasText("At most 1 view");
-      assert
-        .dom(label("created-after:7"))
-        .hasText("Created in the last 7 days");
+      assert.dom(label("likes-min:5")).hasText("5+ likes");
+      assert.dom(label("views-max:1")).hasText("Up to 1 view");
+      assert.dom(label("created-after:7")).hasText("Created last 7 days");
       assert.dom(label("activity-before:0")).hasText("No activity today");
       assert
         .dom(label("latest-post-after:2026-01-15"))
@@ -471,7 +508,7 @@ module(
       await fillIn(".filter-navigation-token__relative-amount", "14");
       assert
         .dom(".filter-navigation-token__editor")
-        .doesNotIncludeText("Created in the last 14 days");
+        .doesNotIncludeText("Created last 14 days");
 
       await triggerKeyEvent(
         ".filter-navigation-token__relative-amount",
@@ -513,9 +550,11 @@ module(
       await fillIn(amount, "");
       assert.dom(apply).isDisabled();
       await fillIn(unit, "y");
+      await fillIn(amount, "10000");
+      assert.dom(apply).isDisabled();
       await fillIn(amount, "1");
       await triggerKeyEvent(amount, "keydown", "Enter");
-      assert.dom(chip).hasText("Created in the last year");
+      assert.dom(chip).hasText("Created last year");
       assert.deepEqual(this.changes.at(-1), ["created-after:1y", true]);
     });
 
@@ -999,11 +1038,17 @@ module(
         );
 
         const chip = ".filter-navigation-token__value";
-        assert.dom(chip).hasText("-category: Bugs only");
+        assert.dom(".filter-navigation-token").hasClass("--excluded");
+        assert.dom(".filter-navigation-token__exclude-icon").exists();
+        assert.dom(chip).hasText("Bugs only");
+        assert
+          .dom(`${chip} .badge-category__name`)
+          .hasText("Bugs", "keeps the category badge when excluded");
         await click(chip);
         await click(
           ".filter-navigation-token__match-mode input[value='include']"
         );
+        assert.dom(".filter-navigation-token").doesNotHaveClass("--excluded");
         assert.dom(chip).hasText("Bugs only");
         assert.deepEqual(this.changes.at(-1), ["=category:bugs", true]);
       });

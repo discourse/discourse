@@ -14,8 +14,8 @@ en:
   js:
     filter:
       token_label:
-        event_after_date: "Events starting on or after %{date}"
-        event_before_date: "Events starting before %{date}"
+        event_after_date: "Events from %{date}"
+        event_before_date: "Events before %{date}"
     notifications:
       titles:
         event_reminder: "event reminder"

@@ -8,11 +8,11 @@ en:
     filter:
       token_label:
         votes_min:
-          one: "At least %{count} vote"
-          other: "At least %{count} votes"
+          one: "%{count}+ vote"
+          other: "%{count}+ votes"
         votes_max:
-          one: "At most %{count} vote"
-          other: "At most %{count} votes"
+          one: "Up to %{count} vote"
+          other: "Up to %{count} votes"
     category:
       sort_options:
         votes: "Votes"

@@ -18,7 +18,7 @@ acceptance("Discovery filter", function (needs) {
   });
 
   test("the filter builder is scoped to the filter page", async function (assert) {
-    this.siteSettings.enable_topic_filter_builder = true;
+    this.siteSettings.easy_filter_builder = true;
     await visit("/filter");
     assert.dom(".filter-navigation-builder__add").exists();
 
@@ -28,7 +28,7 @@ acceptance("Discovery filter", function (needs) {
   });
 
   test("remembers the selected filter editor on return visits", async function (assert) {
-    this.siteSettings.enable_topic_filter_builder = true;
+    this.siteSettings.easy_filter_builder = true;
     const url = "/filter?q=topic%3A11557";
     await visit(url);
     await click(".filter-navigation-builder__add");
@@ -54,7 +54,7 @@ acceptance("Discovery filter", function (needs) {
     assert.dom(".filter-navigation-token[data-token='topic:11557']").exists();
 
     await visit("/latest");
-    this.siteSettings.enable_topic_filter_builder = false;
+    this.siteSettings.easy_filter_builder = false;
     await visit(url);
     assert.dom(".topic-query-filter__filter-term").hasValue("topic:11557");
     assert.dom(".topic-query-filter__mode-toggle").doesNotExist();

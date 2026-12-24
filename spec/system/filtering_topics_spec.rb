@@ -48,7 +48,7 @@ describe "Filtering topics" do
     end
 
     it "displays matching topics for a status query-string filter" do
-      SiteSetting.enable_topic_filter_builder = true
+      SiteSetting.easy_filter_builder = true
       sign_in(user)
 
       visit("/filter")
@@ -87,7 +87,7 @@ describe "Filtering topics" do
   end
 
   it "combines categories in one chip and returns topics from either category" do
-    SiteSetting.enable_topic_filter_builder = true
+    SiteSetting.easy_filter_builder = true
     SiteSetting.slug_generation_method = "encoded"
     bugs = Fabricate(:category, name: "Bugs")
     parent = Fabricate(:category, name: "日本語")
@@ -118,7 +118,7 @@ describe "Filtering topics" do
     fab!(:topic_with_tag_and_tag2) { Fabricate(:topic, tags: [tag, tag2]) }
 
     it "lets guests select the untagged filter" do
-      SiteSetting.enable_topic_filter_builder = true
+      SiteSetting.easy_filter_builder = true
       untagged = Fabricate(:topic)
       visit("/filter")
 
@@ -130,7 +130,7 @@ describe "Filtering topics" do
     end
 
     it "combines tags and switches between matching all and any" do
-      SiteSetting.enable_topic_filter_builder = true
+      SiteSetting.easy_filter_builder = true
       sign_in(user)
       visit("/filter")
 
@@ -149,7 +149,7 @@ describe "Filtering topics" do
     end
 
     it "excludes tagged topics from the filter button" do
-      SiteSetting.enable_topic_filter_builder = true
+      SiteSetting.easy_filter_builder = true
       sign_in(user)
       visit("/filter")
 

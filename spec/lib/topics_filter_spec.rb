@@ -2035,6 +2035,16 @@ RSpec.describe TopicsFilter do
       expect(filtered("created-before:1y")).to contain_exactly(before_year.id, year.id)
     end
 
+    it "rejects out-of-range relative dates instead of overflowing" do
+      topic = Fabricate(:topic)
+      filter = TopicsFilter.new(guardian: Guardian.new)
+
+      expect(filter.filter_from_query_string("created-after:10000y").pluck(:id)).to include(
+        topic.id,
+      )
+      expect(filter.invalid_filters).to eq(["created-after:10000y"])
+    end
+
     it_behaves_like "filtering for topics by date column", "activity", :bumped_at
     it_behaves_like "filtering for topics by date column", "created", :created_at
     it_behaves_like "filtering for topics by date column", "latest-post", :last_posted_at

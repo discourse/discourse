@@ -7,7 +7,7 @@ RSpec.describe "Filtering events by start date" do
   end
 
   before do
-    SiteSetting.enable_topic_filter_builder = true
+    SiteSetting.easy_filter_builder = true
     SiteSetting.discourse_events_enabled = true
     SiteSetting.discourse_post_event_enabled = true
   end
@@ -17,9 +17,9 @@ RSpec.describe "Filtering events by start date" do
     query = "event-after:#{year}-01-10 event-before:#{year}-02-01"
     visit("/filter?#{URI.encode_www_form(q: query)}")
 
-    after_label = "Events starting on or after Jan 10, #{year}"
+    after_label = "Events from Jan 10, #{year}"
     expect(filter).to have_token("event-after", text: after_label)
-    expect(filter).to have_token("event-before", text: "Events starting before Feb 1, #{year}")
+    expect(filter).to have_token("event-before", text: "Events before Feb 1, #{year}")
 
     find(".filter-navigation-token__value", text: after_label).click
     expect(calendar.visible_pikaday).to have_css("td.is-selected", text: "10")
@@ -27,6 +27,6 @@ RSpec.describe "Filtering events by start date" do
     expect(filter).to have_query("event-after:#{year}-01-15 event-before:#{year}-02-01")
 
     page.refresh
-    expect(filter).to have_token("event-after", text: "Events starting on or after Jan 15, #{year}")
+    expect(filter).to have_token("event-after", text: "Events from Jan 15, #{year}")
   end
 end

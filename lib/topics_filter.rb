@@ -490,7 +490,8 @@ class TopicsFilter
   private_constant :YYYY_MM_DD_REGEXP
 
   RELATIVE_DATE_UNITS = { "d" => :days, "w" => :weeks, "mo" => :months, "y" => :years }.freeze
-  private_constant :RELATIVE_DATE_UNITS
+  MAX_RELATIVE_DATE_AMOUNT = { "d" => 365_000, "w" => 52_000, "mo" => 12_000, "y" => 1_000 }.freeze
+  private_constant :RELATIVE_DATE_UNITS, :MAX_RELATIVE_DATE_AMOUNT
 
   def filter_arguments(filter, pairs)
     {
@@ -511,8 +512,12 @@ class TopicsFilter
           "#{match_data[:year].to_i}-#{match_data[:month].to_i}-#{match_data[:day].to_i}",
         )
       elsif match_data = value.match(/\A(?<amount>\d+)(?<unit>d|w|mo|y)?\z/)
-        unit = RELATIVE_DATE_UNITS.fetch(match_data[:unit] || "d")
-        Time.zone.today.advance(unit => -match_data[:amount].to_i).beginning_of_day
+        amount = match_data[:amount].to_i
+        unit_key = match_data[:unit] || "d"
+        if amount <= MAX_RELATIVE_DATE_AMOUNT.fetch(unit_key)
+          date = Time.zone.today.advance(RELATIVE_DATE_UNITS.fetch(unit_key) => -amount)
+          date.beginning_of_day if date.year >= 1000
+        end
       end
     when "likes-min", "likes-max", "likes-op-min", "likes-op-max", "posts-min", "posts-max",
          "posters-min", "posters-max", "views-min", "views-max"

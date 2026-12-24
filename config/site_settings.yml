@@ -4943,7 +4943,7 @@ experimental:
       status: "experimental"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/415332"
-  enable_topic_filter_builder:
+  easy_filter_builder:
     default: false
     client: true
     hidden: true

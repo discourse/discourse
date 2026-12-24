@@ -3,14 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
-import FilterNavigationToken, {
-  filterEditorData,
-  FilterTokenEditor,
-} from "discourse/components/discovery/filter-navigation-token";
-import FilterPickerList from "discourse/components/discovery/filter-picker-list";
+import { modifier } from "ember-modifier";
+import { filterEditorData } from "discourse/components/discovery/filter-builder/helpers";
+import FilterPickerList from "discourse/components/discovery/filter-builder/picker-list";
+import FilterNavigationToken from "discourse/components/discovery/filter-builder/token";
+import FilterTokenEditor from "discourse/components/discovery/filter-builder/token-editor";
 import DMenu from "discourse/float-kit/components/d-menu";
 import withEventValue from "discourse/helpers/with-event-value";
 import {
@@ -21,6 +19,7 @@ import {
 import { searchFilterOptions } from "discourse/lib/filter-suggestions";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
 // most used first: where, what, who, then state, time and activity counts
@@ -57,10 +56,10 @@ const FILTER_ORDER = [
 ];
 
 class AddFilterMenu extends Component {
-  @tracked search = "";
-
   /** The filter picked from the list, whose values now take its place. */
   @tracked chosen = null;
+
+  @tracked search = "";
 
   inputId = `filter-picker-${guidFor(this)}`;
   labelFor = (tip) => tip.name.replace(/:$/, "");
@@ -81,8 +80,8 @@ class AddFilterMenu extends Component {
   }
 
   @action
-  updateSearch(value) {
-    this.search = value;
+  backToFilters() {
+    this.chosen = null;
   }
 
   @action
@@ -103,13 +102,8 @@ class AddFilterMenu extends Component {
   }
 
   @action
-  backToFilters() {
-    this.chosen = null;
-  }
-
-  @action
-  focusInput(element) {
-    element.focus();
+  updateSearch(value) {
+    this.search = value;
   }
 
   <template>
@@ -133,7 +127,7 @@ class AddFilterMenu extends Component {
             type="text"
             value={{this.search}}
             {{on "input" (withEventValue this.updateSearch)}}
-            {{didInsert this.focusInput}}
+            {{dAutoFocus}}
           />
           {{#if @onEditAsText}}
             <DButton
@@ -190,6 +184,22 @@ export default class FilterNavigationBuilder extends Component {
 
   creatorKinds = new Map();
 
+  syncInitial = modifier((_element, [initialValue, tips]) => {
+    if (initialValue === this.#lastInitial && tips === this.#lastTips) {
+      return;
+    }
+    this.#lastInitial = initialValue;
+    this.#lastTips = tips;
+
+    const incoming = this.#initialTokens;
+    if (incoming.join(" ") !== this.tokens.join(" ")) {
+      this.tokens = incoming;
+    }
+  });
+
+  #lastInitial;
+  #lastTips;
+
   constructor() {
     super(...arguments);
     for (const group of this.site.groups || []) {
@@ -199,7 +209,14 @@ export default class FilterNavigationBuilder extends Component {
       this.creatorKinds.set("me", "user");
       this.creatorKinds.set(this.currentUser.username.toLowerCase(), "user");
     }
+    this.#lastInitial = this.args.initialInputValue;
+    this.#lastTips = this.args.tips;
     this.tokens = this.#initialTokens;
+  }
+
+  // spelled out until there is something to compare the bare "+" against
+  get addLabel() {
+    return this.hasChips ? null : i18n("filter.add_filter");
   }
 
   get filters() {
@@ -229,25 +246,12 @@ export default class FilterNavigationBuilder extends Component {
     return this.tokens.length > 0;
   }
 
-  // spelled out until there is something to compare the bare "+" against
-  get addLabel() {
-    return this.hasChips ? null : i18n("filter.add_filter");
-  }
-
   get #initialTokens() {
     return groupFilterTokens(
       splitFilterQuery(this.args.initialInputValue),
       this.args.tips,
       this.creatorKinds
     );
-  }
-
-  @action
-  syncFromInitialValue() {
-    const incoming = this.#initialTokens;
-    if (incoming.join(" ") !== this.tokens.join(" ")) {
-      this.tokens = incoming;
-    }
   }
 
   @action
@@ -259,6 +263,17 @@ export default class FilterNavigationBuilder extends Component {
       this.creatorKinds
     );
     this.#submit();
+  }
+
+  @action
+  editAsText() {
+    this.args.onEditAsText?.();
+  }
+
+  @action
+  editAsTextFromMenu(close) {
+    close();
+    this.args.onEditAsText();
   }
 
   @action
@@ -277,17 +292,6 @@ export default class FilterNavigationBuilder extends Component {
     this.#submit();
   }
 
-  @action
-  editAsText() {
-    this.args.onEditAsText?.();
-  }
-
-  @action
-  editAsTextFromMenu(close) {
-    close();
-    this.args.onEditAsText();
-  }
-
   #submit() {
     this.args.onChange(this.tokens.join(" "), true);
   }
@@ -295,7 +299,7 @@ export default class FilterNavigationBuilder extends Component {
   <template>
     <div
       class="filter-navigation-builder"
-      {{didUpdate this.syncFromInitialValue @initialInputValue @tips}}
+      {{this.syncInitial @initialInputValue @tips}}
     >
       {{#each this.tokens as |raw index|}}
         <FilterNavigationToken
@@ -338,7 +342,6 @@ export default class FilterNavigationBuilder extends Component {
           />
         </:content>
       </DMenu>
-
     </div>
   </template>
 }

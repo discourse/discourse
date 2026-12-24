@@ -39,7 +39,7 @@ export default class DiscoveryFilterNavigation extends Component {
 
   get builderMode() {
     return (
-      this.siteSettings.enable_topic_filter_builder &&
+      this.siteSettings.easy_filter_builder &&
       !this.textMode &&
       !this.queryLabel
     );
@@ -124,7 +124,7 @@ export default class DiscoveryFilterNavigation extends Component {
             @onChange={{this.updateQueryString}}
             @tips={{@tips}}
           />
-          {{#if this.siteSettings.enable_topic_filter_builder}}
+          {{#if this.siteSettings.easy_filter_builder}}
             <DButton
               class="topic-query-filter__mode-toggle btn-default"
               @action={{fn this.setTextMode false}}
