@@ -2,43 +2,6 @@
 
 Discourse uses **request specs** (`spec/requests/`) rather than controller specs to test controllers. They drive real HTTP requests against the Rails router, so they verify routing, middleware, controller actions, and response payloads end-to-end.
 
-## File and Top-Level Naming
-
-The `Discourse/RequestSpecStructure` cop enforces these rules:
-
-- **File**: mirror the controller's path. `app/controllers/admin/groups_controller.rb` is tested in `spec/requests/admin/groups_controller_spec.rb`.
-- **Top-level**: one `RSpec.describe` per file, with the full controller constant (e.g. `RSpec.describe Admin::GroupsController do`), not a string.
-- **Everything else goes elsewhere**: specs that span controllers, or test middleware, plugin hooks or controller class methods, belong in `spec/integration`, and API documentation specs belong in `spec/api`.
-
-```rb
-# frozen_string_literal: true
-
-RSpec.describe BookmarksController do
-  fab!(:user)
-
-  describe "#create" do
-    # ...
-  end
-end
-```
-
-## Group by Controller Action
-
-**One `describe` block per controller action**, named `"#action_name"`. Every group directly inside the controller's block must be an action:
-
-```rb
-describe "#index" do
-end
-
-describe "#create" do
-end
-
-describe "#destroy" do
-end
-```
-
-The `#` prefix identifies an instance method. Each action's describe block is the home for all scenarios that hit that action — signed-in vs anonymous, permission variations, parameter variations, etc.
-
 ## Scenarios Within an Action
 
 Use `context` blocks for scenarios within an action — pair positive and negative cases:

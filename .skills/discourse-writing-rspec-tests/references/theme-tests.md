@@ -15,8 +15,7 @@ theme/
           sidebar.rb
 ```
 
-- Tests go in `spec/system`
-- Files must match `*_spec.rb` pattern
+Tests go in `spec/system`.
 
 ## Test Structure
 
