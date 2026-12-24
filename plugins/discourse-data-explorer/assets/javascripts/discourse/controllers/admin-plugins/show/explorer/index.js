@@ -16,7 +16,8 @@ import { findQueries } from "discourse/plugins/discourse-data-explorer/discourse
 export default class PluginsExplorerController extends Controller {
   @service dialog;
   @service router;
-  @service siteSettings;
+  // eslint-disable-next-line discourse/no-unused-services
+  @service siteSettings; // used in the route template
   @service store;
   @service toasts;
   @service warpStore;
@@ -65,15 +66,6 @@ export default class PluginsExplorerController extends Controller {
 
   get textFilter() {
     return this._currentFilter;
-  }
-
-  /**
-   * Whether the tag filter renders the new select controls.
-   *
-   * @returns {boolean} The `enable_new_select_controls` setting.
-   */
-  get newSelectControls() {
-    return this.siteSettings.enable_new_select_controls;
   }
 
   /**
