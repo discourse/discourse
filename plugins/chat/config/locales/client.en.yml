@@ -756,6 +756,7 @@ en:
         name: "Name"
         name_placeholder: "name..."
         new: "New incoming webhook"
+        add: "Add incoming webhook"
         none: "No existing incoming webhooks created."
         no_emoji: "No Emoji selected"
         post_to: "Post to"

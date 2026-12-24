@@ -24,11 +24,24 @@ export default class AiToolListEditor extends Component {
   @service dialog;
   @service modal;
   @service pageHeaderActions;
+  @service siteSettings;
 
   @tracked expandedCategory = null;
 
   #isOpeningCategory = false;
   #newToolMenu;
+
+  get addMcpServerLabel() {
+    return this.siteSettings.admin_new_navigation
+      ? "discourse_ai.mcp_servers.add"
+      : "discourse_ai.mcp_servers.new";
+  }
+
+  get addToolLabel() {
+    return this.siteSettings.admin_new_navigation
+      ? "discourse_ai.tools.add"
+      : "discourse_ai.tools.new";
+  }
 
   get sortedTools() {
     return [...(this.args.tools.content || [])].sort((a, b) =>
@@ -273,12 +286,12 @@ export default class AiToolListEditor extends Component {
             class="ai-tool-list-editor__new-mcp-button"
             @action={{this.routeToNewMcpServer}}
             @icon="plus"
-            @label="discourse_ai.mcp_servers.new"
+            @label={{this.addMcpServerLabel}}
           />
           <actions.Wrapped>
             <DMenu
               @icon="plus"
-              @label={{i18n "discourse_ai.tools.new"}}
+              @label={{i18n this.addToolLabel}}
               @onClose={{this.resetMenuState}}
               @onRegisterApi={{this.registerNewToolMenu}}
               @placement="bottom-end"
@@ -511,7 +524,7 @@ export default class AiToolListEditor extends Component {
           <div class="ai-tool-list-editor__empty-list-buttons">
             <DMenu
               @icon="plus"
-              @label={{i18n "discourse_ai.tools.new"}}
+              @label={{i18n this.addToolLabel}}
               @onClose={{this.resetMenuState}}
               @onRegisterApi={{this.registerEmptyNewToolMenu}}
               @placement="bottom-end"
@@ -589,7 +602,7 @@ export default class AiToolListEditor extends Component {
               class="btn-default btn-small ai-tool-list-editor__empty-new-mcp-button"
               @action={{this.routeToNewMcpServer}}
               @icon="plus"
-              @label="discourse_ai.mcp_servers.new"
+              @label={{this.addMcpServerLabel}}
             />
           </div></AdminConfigAreaEmptyList>
       {{/if}}

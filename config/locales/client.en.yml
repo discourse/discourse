@@ -11232,6 +11232,7 @@ en:
           other: "This change removes %{count} translations (%{languages}). Translations of removed fields and removed choices cannot be kept. Save anyway?"
         help: "Create a form template structure that can be used to create new topics."
         new_template: "New Template"
+        add: "Add form template"
         list_table:
           headings:
             name: "Name"

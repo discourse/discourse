@@ -69,6 +69,7 @@ en:
         house_ads:
           title: "House Ads"
           new: "New"
+          add: "Add house ad"
           settings: "Settings"
           new_name: "New House Ad"
           save: "Save"

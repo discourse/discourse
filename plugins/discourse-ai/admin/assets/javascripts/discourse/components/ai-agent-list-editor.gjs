@@ -95,6 +95,12 @@ export default class AiAgentListEditor extends Component {
     return ["name", "description"];
   }
 
+  get addLabel() {
+    return this.siteSettings.admin_new_navigation
+      ? "discourse_ai.ai_agent.add"
+      : "discourse_ai.ai_agent.new";
+  }
+
   get hasAgents() {
     return (this.args.agents?.content?.length || 0) > 0;
   }
@@ -336,9 +342,9 @@ export default class AiAgentListEditor extends Component {
                 <combo.Button
                   class="ai-agent-list-editor__new-button"
                   @action={{this.newAgent}}
-                  @ariaLabel="discourse_ai.ai_agent.new"
+                  @ariaLabel={{this.addLabel}}
                   @icon="plus"
-                  @label="discourse_ai.ai_agent.new"
+                  @label={{this.addLabel}}
                 />
                 <combo.Menu
                   aria-label={{i18n "discourse_ai.ai_agent.duplicate"}}
@@ -575,7 +581,7 @@ export default class AiAgentListEditor extends Component {
           <AdminConfigAreaEmptyList
             @ctaAction={{this.newAgent}}
             @ctaClass="ai-agent-list-editor__empty-new-button"
-            @ctaLabel="discourse_ai.ai_agent.new"
+            @ctaLabel={{this.addLabel}}
             @emptyLabel="discourse_ai.ai_agent.no_agents"
           />
         {{/if}}
