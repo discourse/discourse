@@ -1,4 +1,4 @@
-import { findAll, visit } from "@ember/test-helpers";
+import { currentURL, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -36,6 +36,9 @@ function stubPlugin(server, helper) {
         gamification_recalculate_scores_remaining: 5,
       },
     })
+  );
+  server.get("/admin/config/site_settings.json", () =>
+    helper.response({ site_settings: [] })
   );
   server.get("/admin/features/registry.json", () =>
     helper.response({
@@ -97,6 +100,18 @@ acceptance("Gamification leaderboards, new navigation on", function (needs) {
         "href",
         "/admin/features/members/gamification/leaderboards"
       );
+  });
+
+  test("leaving a page under the tab for another feature page", async function (assert) {
+    addGamificationFeature();
+
+    await visit(`${LEADERBOARDS}/new`);
+    await visit("/admin/features");
+
+    assert.strictEqual(currentURL(), "/admin/features");
+    assert
+      .dom(".d-breadcrumbs")
+      .doesNotIncludeText(i18n("gamification.leaderboard.title"));
   });
 
   test("the list's button says Add", async function (assert) {

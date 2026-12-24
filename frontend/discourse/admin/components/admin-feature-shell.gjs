@@ -43,12 +43,15 @@ export default class AdminFeatureShell extends Component {
     return HEADLESS_ACTIONS.some((action) => segments.includes(action));
   }
 
+  // The tab's crumb reads these once more when the page closes and no feature
+  // is left.
   get tabName() {
-    return tabNameInFeature(this.feature.item, this.feature.tab);
+    const { feature } = this;
+    return feature && tabNameInFeature(feature.item, feature.tab);
   }
 
   get tabPath() {
-    return featureTabUrl(this.feature);
+    return this.feature && featureTabUrl(this.feature);
   }
 
   // A detail page's trail names its tab, unless the page's own crumbs do.
