@@ -510,6 +510,30 @@ export default class AdminMcp extends Component {
     return this.primitiveRisk !== "all" || this.primitiveState !== "all";
   }
 
+  // Today's page mentions a filter even without one.
+  get authorizationsEmptyText() {
+    const filtered =
+      !this.siteSettings.admin_new_navigation || this.authorizationFilter;
+    return i18n(
+      filtered
+        ? "admin.config.mcp.authorizations.empty"
+        : "admin.config.mcp.authorizations.none"
+    );
+  }
+
+  // The period is always set; only a search or an outcome narrows it.
+  get activityEmptyText() {
+    const filtered =
+      !this.siteSettings.admin_new_navigation ||
+      this.activityFilter ||
+      this.activityOutcome !== "all";
+    return i18n(
+      filtered
+        ? "admin.config.mcp.activity.empty"
+        : "admin.config.mcp.activity.none"
+    );
+  }
+
   get canLoadMoreActivity() {
     return Boolean(this.activityNextCursor);
   }
@@ -2192,7 +2216,7 @@ export default class AdminMcp extends Component {
               <tr class="d-table__row"><td
                   class="d-table__cell"
                   colspan="6"
-                >{{i18n "admin.config.mcp.authorizations.empty"}}</td></tr>
+                >{{this.authorizationsEmptyText}}</td></tr>
             {{/each}}
           </tbody>
         </table>
@@ -2353,9 +2377,10 @@ export default class AdminMcp extends Component {
                   >{{i18n "admin.config.mcp.activity.request_id"}}</div><code
                   >{{event.request_id}}</code></td></tr>{{else}}<tr
                 class="d-table__row"
-              ><td class="d-table__cell" colspan="6">{{i18n
-                    "admin.config.mcp.activity.empty"
-                  }}</td></tr>{{/each}}</tbody>
+              ><td
+                  class="d-table__cell"
+                  colspan="6"
+                >{{this.activityEmptyText}}</td></tr>{{/each}}</tbody>
         </table>
       </DLoadMore>
       <DConditionalLoadingSpinner @condition={{this.activityLoading}} />

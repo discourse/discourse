@@ -7735,6 +7735,7 @@ en:
             status: "Status"
             actions: "Actions"
             empty: "No MCP authorizations match this filter."
+            none: "No one has authorized an MCP client yet."
           activity:
             title: "Activity and diagnostics"
             description: "Review MCP activity."
@@ -7752,6 +7753,7 @@ en:
             duration_value: "%{milliseconds} ms"
             request_id: "Request ID"
             empty: "No activity matches this filter."
+            none: "No MCP activity in this period."
           values:
             server_status:
               available: "Available"

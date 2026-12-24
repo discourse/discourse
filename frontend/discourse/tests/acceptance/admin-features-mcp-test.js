@@ -1,6 +1,8 @@
 import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const TAB = "/admin/features/developers/mcp-server";
 
@@ -250,6 +252,33 @@ acceptance("Admin - MCP server pages, new navigation on", function (needs) {
     await select(".d-filter-controls__dropdown", "error");
     await click(".d-filter-controls__reset");
     assert.dom(".d-filter-controls__dropdown").hasValue("all");
+  });
+
+  test("empty lists only mention a filter when there is one", async function (assert) {
+    pretender.get("/admin/mcp/authorizations.json", () =>
+      response({ authorizations: [], meta: {} })
+    );
+    pretender.get("/admin/mcp/activity.json", () =>
+      response({ activity: [], metrics: {}, meta: {} })
+    );
+
+    await visit(`${TAB}/authorizations`);
+    assert
+      .dom(".admin-mcp")
+      .includesText(i18n("admin.config.mcp.authorizations.none"));
+    await fillIn(".d-filter-controls__input", "nothing");
+    assert
+      .dom(".admin-mcp")
+      .includesText(i18n("admin.config.mcp.authorizations.empty"));
+
+    await visit(`${TAB}/activity`);
+    assert
+      .dom(".admin-mcp__activity-table")
+      .includesText(i18n("admin.config.mcp.activity.none"));
+    await select(".d-filter-controls__dropdown", "error");
+    assert
+      .dom(".admin-mcp__activity-table")
+      .includesText(i18n("admin.config.mcp.activity.empty"));
   });
 
   test("new client opens under the tab", async function (assert) {
