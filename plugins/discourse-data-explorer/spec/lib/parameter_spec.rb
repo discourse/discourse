@@ -99,6 +99,8 @@ RSpec.describe DiscourseDataExplorer::Parameter do
 
     describe "user_id type" do
       fab!(:user)
+      fab!(:moderator)
+
       it "raises an error if no such user exists" do
         expect {
           param("user_id", :user_id, nil, false).cast_to_ruby("user_not_exist")
@@ -111,6 +113,65 @@ RSpec.describe DiscourseDataExplorer::Parameter do
       it "returns the user id if the user exists" do
         expect(param("user_id", :user_id, nil, false).cast_to_ruby(user.username)).to eq(user.id)
         expect(param("user_id", :user_id, nil, false).cast_to_ruby(user.email)).to eq(user.id)
+      end
+
+      it "returns the user id for an email address when the runner can see emails" do
+        SiteSetting.moderators_view_emails = true
+
+        user_id =
+          param("user_id", :user_id, nil, false).cast_to_ruby(user.email, current_user: moderator)
+
+        expect(user_id).to eq(user.id)
+      end
+
+      it "raises an error for an email address when the runner cannot see emails" do
+        SiteSetting.moderators_view_emails = false
+
+        expect {
+          param("user_id", :user_id, nil, false).cast_to_ruby(user.email, current_user: moderator)
+        }.to raise_error(DiscourseDataExplorer::ValidationError)
+      end
+
+      it "returns the user id for a username when the runner cannot see emails" do
+        SiteSetting.moderators_view_emails = false
+
+        user_id =
+          param("user_id", :user_id, nil, false).cast_to_ruby(
+            user.username,
+            current_user: moderator,
+          )
+
+        expect(user_id).to eq(user.id)
+      end
+    end
+
+    describe "user_list type" do
+      fab!(:user)
+      fab!(:other_user, :user)
+
+      let(:user_list_param) { param("users", :user_list, nil, false) }
+
+      it "returns a user id for each entry in the order given" do
+        value = "#{other_user.email},#{user.username},#{other_user.username}"
+
+        user_ids = user_list_param.cast_to_ruby(value)
+
+        expect(user_ids).to eq([other_user.id, user.id, other_user.id])
+      end
+
+      it "raises an error naming the entry that matches no user" do
+        expect { user_list_param.cast_to_ruby("#{user.username},user_not_exist") }.to raise_error(
+          DiscourseDataExplorer::ValidationError,
+          /The user named user_not_exist was not found/,
+        )
+      end
+
+      it "raises an error for an email address when the runner cannot see emails" do
+        value = "#{other_user.username},#{user.email}"
+
+        expect {
+          user_list_param.cast_to_ruby(value, current_user: Fabricate(:user))
+        }.to raise_error(DiscourseDataExplorer::ValidationError)
       end
     end
 
