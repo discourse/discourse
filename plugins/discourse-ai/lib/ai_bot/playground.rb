@@ -738,10 +738,35 @@ module DiscourseAi
 
         nil
       rescue => e
+<<<<<<< refs/backport/target
         if reply_post
           details = e.message.to_s
           reply =
             "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{I18n.t("discourse_ai.ai_bot.reply_error", details: details)}"
+=======
+        error_message =
+          if e.is_a?(LlmQuotaUsage::QuotaExceededError)
+            I18n.t("discourse_ai.ai_bot.reply_error", details: e.message)
+          else
+            I18n.t("discourse_ai.ai_bot.unexpected_reply_error")
+          end
+        if !reply_post && context&.partial_raw_context.present?
+          failure_reply = "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{error_message}"
+          reply_post =
+            PostCreator.create!(
+              bot.bot_user,
+              topic_id: post.topic_id,
+              raw: failure_reply,
+              skip_validations: true,
+              skip_guardian: true,
+              post_type: post_type,
+              custom_fields: ai_custom_fields(authorization_user_id: authorization_user_id),
+            )
+        end
+        if reply_post
+          reply = original_reply_raw if existing_reply_post && reply.blank?
+          reply = "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{error_message}"
+>>>>>>> refs/backport/source
           reply_post.revise(
             bot.bot_user,
             { raw: reply },
