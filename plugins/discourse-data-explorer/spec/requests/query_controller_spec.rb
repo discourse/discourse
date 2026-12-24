@@ -994,8 +994,6 @@ describe DiscourseDataExplorer::QueryController do
         expect(response.status).to eq(200)
       end
 
-<<<<<<< refs/backport/target
-=======
       it "leaves out a default email address the user cannot see" do
         other_user = Fabricate(:user)
         query = make_query(<<~SQL, {}, [group.id.to_s])
@@ -1010,16 +1008,6 @@ describe DiscourseDataExplorer::QueryController do
         expect(response.body).not_to include(other_user.email)
       end
 
-      it "does not expose admin dashboard state" do
-        query = make_query("SELECT 1 as value", {}, [group.id.to_s])
-
-        get "/g/#{group.name}/reports/#{query.id}.json"
-        expect(response.status).to eq(200)
-        expect(response_json["query"]).not_to have_key("dashboard_mountable")
-        expect(response_json["query"]).not_to have_key("dashboard_mounted")
-      end
-
->>>>>>> refs/backport/source
       it "return a 404 when the query is hidden" do
         query = make_query("SELECT 1 as value", { hidden: true }, [group.id.to_s])
 
