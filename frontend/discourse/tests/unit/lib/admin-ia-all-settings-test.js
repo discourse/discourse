@@ -4,6 +4,7 @@ import {
   settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
+import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import PreloadStore from "discourse/lib/preload-store";
 import { setupTabSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { i18n } from "discourse-i18n";
@@ -78,6 +79,23 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     assert.deepEqual(subheadings(legacy.siteSettings), [
       ["Branding", ["old_font"]],
       ["Discussion", ["title_prettify"]],
+    ]);
+  });
+
+  test("settings keep their feature while its tab's page isn't loaded", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "localization/site-texts": { common: ["a_text_setting"] },
+    });
+    setAdminIaRouter({
+      urlFor() {
+        throw new Error("There is no such route");
+      },
+    });
+    const [group] = groupAllSettings([setting("a_text_setting")]);
+
+    assert.strictEqual(group.name, "Localization");
+    assert.deepEqual(subheadings(group.siteSettings), [
+      ["Site texts", ["a_text_setting"]],
     ]);
   });
 

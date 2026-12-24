@@ -132,12 +132,13 @@ function withAdvancedTab(item) {
   return { ...item, tabs: [...tabs, advanced] };
 }
 
-export function adminIaSections() {
+// `everyTab` keeps the tabs left out while a plugin or setting is off.
+export function adminIaSections({ everyTab = false } = {}) {
   const sections = adminIaMapSections().map((section) => {
     const items = section.items
       .map((item) => (item.plugin ? item : withoutSamePageTabs(item)))
       .map(withOverviewAccess)
-      .map(withoutUnloadedTabs)
+      .map((item) => (everyTab ? item : withoutUnloadedTabs(item)))
       .filter((item) => item.shortcut || item.tabs.length)
       .map(inTabOrder)
       .map(withAdvancedTab);

@@ -163,7 +163,8 @@ module SiteSettingExtension
   # Where a setting shows in the new admin navigation, from its
   # `admin_tab: item/tab` and `admin_level:` attributes.
   def admin_placements
-    @admin_placements ||= {}
+    # default_locale isn't in site_settings.yml, so it's placed here.
+    @admin_placements ||= { default_locale: { tab: "localization/languages", level: "common" } }
   end
 
   # { "item/tab" => { "common" => [names], ... } }, in settings file order.

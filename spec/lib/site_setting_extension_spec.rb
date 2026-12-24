@@ -566,6 +566,9 @@ RSpec.describe SiteSettingExtension do
 
     it "groups settings by tab and level, advanced by default" do
       expect(settings.admin_tab_settings).to eq(
+        "localization/languages" => {
+          "common" => ["default_locale"],
+        },
         "posting/general" => {
           "common" => ["test_setting"],
           "advanced" => ["test_setting2"],
@@ -612,6 +615,9 @@ RSpec.describe SiteSettingExtension do
       end
 
       expect(settings.admin_tab_settings).to eq(
+        "localization/languages" => {
+          "common" => ["default_locale"],
+        },
         "posting/general" => {
           "common" => ["plain"],
           "advanced" => ["rare"],

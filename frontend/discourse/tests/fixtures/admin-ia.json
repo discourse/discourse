@@ -18,6 +18,7 @@
         "discourse-login-with-amazon",
         "discourse-lti",
         "discourse-microsoft-auth",
+        "discourse-narrative-bot",
         "discourse-oauth2-basic",
         "discourse-openid-connect"
       ]
@@ -1521,6 +1522,7 @@
             {
               "id": "member_languages",
               "settings": [
+                "default_locale",
                 "allowed_user_locales",
                 "set_locale_from_accept_language_header",
                 "support_mixed_text_direction"
@@ -1950,11 +1952,13 @@
         },
         {
           "id": "posts-and-topics",
-          "route": "adminEmbedding.postsAndTopics"
+          "route": "adminEmbedding.postsAndTopics",
+          "hasSettings": true
         },
         {
           "id": "crawlers",
-          "route": "adminEmbedding.crawlers"
+          "route": "adminEmbedding.crawlers",
+          "hasSettings": true
         },
         {
           "id": "settings",

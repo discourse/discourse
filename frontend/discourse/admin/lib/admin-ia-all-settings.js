@@ -16,22 +16,21 @@ const NO_HOME_GROUP = "no-other-home";
 const NO_HOME_ORDER = Number.MAX_SAFE_INTEGER - 1;
 const LEGACY_ORDER = Number.MAX_SAFE_INTEGER;
 
+// Settings keep their place while the plugin they belong to is off.
 export function settingHomes() {
   const homes = new Map();
-  for (const section of adminIaSections()) {
+  for (const section of adminIaSections({ everyTab: true })) {
     for (const item of section.items) {
       const tabs = item.tabs ?? [];
       tabs.forEach((tab, tabIndex) => {
         const label = [item.name, tabs.length > 1 ? tab.name : null]
           .filter(Boolean)
           .join(" › ");
-        const url = featurePath(item.id, tab.id);
         for (const [level, names] of Object.entries(tabSettings(item, tab))) {
           const legacy = level === "legacy";
           for (const name of names) {
             homes.set(name, {
               label,
-              url,
               group: legacy
                 ? legacyGroup()
                 : {

@@ -272,6 +272,25 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(apart).to eq([])
   end
 
+  # Without a tab, a setting is only in All settings, under "No other home".
+  # Automation is all UI: its switch is on its page.
+  it "gives every visible setting a tab" do
+    homeless =
+      settings_files.flat_map do |file, settings_tab|
+        next [] if settings_tab || file.to_s.include?("/plugins/automation/")
+        YAML
+          .safe_load_file(file, aliases: true)
+          .values
+          .flat_map { _1.is_a?(Hash) ? _1.to_a : [] }
+          .filter_map do |name, opts|
+            opts = {} if !opts.is_a?(Hash)
+            name if !opts["hidden"] && !opts["admin_tab"]
+          end
+      end
+
+    expect(homeless).to eq([])
+  end
+
   def config_area_hidden_settings
     Admin::Config::SiteSettingsController::ADMIN_CONFIG_AREA_ALLOWLISTED_HIDDEN_SETTINGS.map(&:to_s)
   end
