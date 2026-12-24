@@ -33,11 +33,11 @@ module DiscourseDataExplorer
       end
     end
 
-    def to_hash
+    def to_hash(guardian: nil)
       {
         identifier: @identifier,
         type: @type,
-        default: @default,
+        default: default_for(guardian),
         nullable: @nullable,
         internal: internal?,
       }
@@ -138,7 +138,7 @@ module DiscourseDataExplorer
         return current_user.id
       end
 
-      string = @default unless string
+      string = default_for(opts[:current_user]&.guardian) unless string
       # Since we allow passing a JSON object for the params, the most straightforward way to
       # check that the value is valid is to convert it back to a string.
       string = string.to_s
@@ -293,10 +293,19 @@ module DiscourseDataExplorer
 
     private
 
+    def default_for(guardian)
+      return default if can_use_emails?(guardian)
+
+      default if %i[user_id user_list].exclude?(type) || default.to_s.exclude?("@")
+    end
+
     def find_user_ids(values, opts)
-      runner = opts[:current_user]
-      allow_emails = runner.nil? || runner.guardian.can_see_emails?
+      allow_emails = can_use_emails?(opts[:current_user]&.guardian)
       User.ids_by_username_or_email(values, allow_emails:)
+    end
+
+    def can_use_emails?(guardian)
+      guardian.nil? || guardian.can_see_emails?
     end
 
     def invalid_format(string, msg = nil)
