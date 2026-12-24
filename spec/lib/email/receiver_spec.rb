@@ -3959,13 +3959,23 @@ RSpec.describe Email::Receiver do
           IncomingEmail.last.update!(cc_addresses: Discourse.system_user.email)
           mail = Mail.new(email(:reply_user_not_matching_but_known))
           mail.from = "stranger@bar.com"
-          mail.cc = mail.to
           mail.to = "category@bar.com"
-          mail.subject = "x"
 
-          expect { Email::Receiver.new(mail.to_s).process! }.to raise_error(
-            Email::Receiver::InvalidPost,
-          ).and not_change { topic.posts.count }
+          expect {
+            Email::Receiver.new(mail.to_s, destinations: [post_reply_key]).process!
+          }.to raise_error(Email::Receiver::ReplyUserNotMatchingError)
+        end
+
+        it "rejects a From header that cannot be parsed" do
+          raw =
+            email(:reply_user_not_matching_but_known).sub(
+              "<bob@bar.com>\nTo:",
+              "[mailto:bob@bar.com]\nTo:",
+            )
+
+          expect { Email::Receiver.new(raw).process! }.to raise_error(
+            Email::Receiver::ReplyUserNotMatchingError,
+          )
         end
 
         it "rejects a From header with several addresses" do
