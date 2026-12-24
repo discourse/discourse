@@ -5,6 +5,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import { i18n } from "discourse-i18n";
 import AdminTable from "../admin-table.gjs";
 import EmptyState from "../empty-state.gjs";
@@ -144,7 +145,7 @@ export default class CredentialsManager extends PaginatedListManager {
           <div class="d-table__mobile-label">
             {{i18n "discourse_workflows.credentials.created"}}
           </div>
-          {{credential.created_at}}
+          {{dFormatDate credential.created_at format="medium"}}
         </td>
         <td class="d-table__cell --controls">
           <div class="d-table__cell-actions">

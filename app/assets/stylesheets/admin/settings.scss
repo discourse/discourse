@@ -109,9 +109,11 @@
     }
 
     .setting-label {
-      @include viewport.until(md) {
+      @include viewport.until(sm) {
         margin-left: 0;
+      }
 
+      @include viewport.until(md) {
         h3 {
           margin-bottom: 6px;
         }

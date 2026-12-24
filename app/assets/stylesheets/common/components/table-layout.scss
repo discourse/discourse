@@ -209,6 +209,12 @@
     &:has(.btn ~ .btn) > .d-table__cell.--overview::before {
       width: var(--d-table-controls-width, 7.25em);
     }
+
+    // Scripts with tall letters (Arabic, Thai) would make the buttons higher
+    // than the float.
+    > .d-table__cell.--controls .btn {
+      line-height: var(--line-height-medium);
+    }
   }
 }
 
