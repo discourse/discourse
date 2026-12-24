@@ -16,6 +16,7 @@ describe "Admin House Ad" do
 
     it "navigates from plugins page to house ads without routing errors" do
       page.visit "/admin/plugins"
+      expect(page).to have_css("tr[data-plugin-name='discourse-adplugin']")
       expect(page).to have_no_css(".alert-error")
 
       find("tr[data-plugin-name='discourse-adplugin'] a.admin-plugins-list__name").click

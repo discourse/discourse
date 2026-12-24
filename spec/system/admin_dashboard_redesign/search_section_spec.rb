@@ -156,8 +156,12 @@ describe "Admin Dashboard Redesign | Search section" do
       "term" => "ruby",
     )
 
-    dashboard.visit
+    page.go_back
+    expect(page).to have_current_path("/admin?range=last_7_days")
+    expect(dashboard).to have_active_period("last_7_days")
+
     dashboard.select_preset("last_3_months")
+    expect(dashboard).to have_active_period("last_3_months")
 
     expect(dashboard.search).to have_headline(
       "Members ran 90 on-site searches in the last 3 months",

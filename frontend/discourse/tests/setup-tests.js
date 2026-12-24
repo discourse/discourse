@@ -4,6 +4,7 @@ import "./loader-shims";
 import "discourse/static/markdown-it";
 /* eslint-enable simple-import-sort/imports */
 
+import { ASYNC_OBSERVERS, SYNC_OBSERVERS } from "@ember/-internals/metal";
 import { getOwner } from "@ember/owner";
 import { run } from "@ember/runloop";
 import {
@@ -14,6 +15,8 @@ import {
 } from "@ember/test-helpers";
 import $ from "jquery";
 import "message-bus-client";
+// Captures `setTimeout` when evaluated, so it must load before a test can fake timers
+import "pikaday";
 import * as FakerModule from "@faker-js/faker";
 import QUnit from "qunit";
 import sinon from "sinon";
@@ -23,6 +26,7 @@ import { setLoadedFaker } from "discourse/lib/load-faker";
 import PreloadStore from "discourse/lib/preload-store";
 import { loadSprites } from "discourse/lib/svg-sprite-loader";
 import { resetSettings as resetThemeSettings } from "discourse/lib/theme-settings-store";
+import { WebauthnAbortHandler } from "discourse/lib/webauthn";
 import { resetCategoryCache } from "discourse/models/category";
 import Session from "discourse/models/session";
 import User from "discourse/models/user";
@@ -191,6 +195,22 @@ function reportMemoryUsageAfterTests() {
   });
 }
 
+/**
+ * Sends the reporter how many tests this page will run, as soon as the run
+ * starts. `runStart` counts only the tests that pass the active filters,
+ * unlike the `totalTests` that `QUnit.begin` receives.
+ */
+function reportTestTotal() {
+  QUnit.on("runStart", ({ testCounts }) => {
+    window.Testem.useCustomAdapter(function (socket) {
+      socket.emit("test-metadata", "test-total", {
+        page: window.location.href,
+        total: testCounts.total,
+      });
+    });
+  });
+}
+
 function writeSummaryLine(message) {
   // eslint-disable-next-line no-console
   console.log(`\n${message}\n`);
@@ -231,6 +251,13 @@ export default async function setupTests(config) {
   }
 
   await loadSprites(setupData.svgSpritePath, "fontawesome");
+
+  const headlessTestem =
+    window.Testem && navigator.userAgent.includes("HeadlessChrome");
+  const preexistingObserved = new Set([
+    ...ASYNC_OBSERVERS.keys(),
+    ...SYNC_OBSERVERS.keys(),
+  ]);
 
   let app;
   QUnit.testStart(async function (ctx) {
@@ -303,6 +330,16 @@ export default async function setupTests(config) {
   QUnit.testDone(function () {
     testCleanup(getOwner(app), app);
 
+    // A pending ceremony never settles in headless Chrome, so it would retain the app
+    WebauthnAbortHandler.controller?.abort();
+
+    // Test modules can keep fakes after the test; their unformatted error stacks,
+    // call history and pending timers would retain the test's owner
+    for (const fake of sinon.getFakes()) {
+      delete fake.stackTraceError;
+    }
+    sinon.resetHistory();
+    sinon.clock?.reset();
     sinon.restore();
 
     // Destroy the previous Application so its entire dependency graph
@@ -311,6 +348,21 @@ export default async function setupTests(config) {
     run(() => {
       app.destroy();
     });
+
+    // Ember keeps observed objects in global maps until they're destroyed,
+    // which models never are
+    for (const map of [ASYNC_OBSERVERS, SYNC_OBSERVERS]) {
+      for (const observed of map.keys()) {
+        if (!preexistingObserved.has(observed)) {
+          map.delete(observed);
+        }
+      }
+    }
+
+    // The inspector shim's global list would otherwise pin the destroyed app's registry.
+    globalThis.emberInspectorApps = globalThis.emberInspectorApps?.filter(
+      (entry) => entry.app !== app
+    );
 
     resetPretender();
     clearPresenceState();
@@ -331,6 +383,11 @@ export default async function setupTests(config) {
 
     window.MessageBus.unsubscribe("*");
     localStorage.clear();
+    if (headlessTestem) {
+      // Chrome keeps logged objects alive for DevTools even when it's closed
+      // eslint-disable-next-line no-console
+      console.clear();
+    }
     enableLoadMoreObserver();
 
     // Release the app reference so the destroyed app isn't retained
@@ -362,8 +419,18 @@ export default async function setupTests(config) {
   // forces 0 as duration for all jquery animations
   $.fx.off = true;
 
-  setupToolbar();
+  if (headlessTestem) {
+    // Nobody sees this report, and it keeps every passed test's DOM to unhide later
+    QUnit.config.reporters.html = false;
+  } else {
+    setupToolbar();
+  }
   reportMemoryUsageAfterTests();
+  // With load balancing, test modules load one at a time after the run
+  // starts, so no page knows its total up front.
+  if (window.Testem && !getUrlParameter("loadBalance")) {
+    reportTestTotal();
+  }
   patchFailedAssertion();
 
   setLoadedFaker(FakerModule);

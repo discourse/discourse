@@ -80,12 +80,6 @@ describe "Category Localizations" do
         expect(form.field("locale")).to have_value(SiteSetting.default_locale)
       end
 
-      it "loads the saved locale correctly" do
-        category_page.visit_edit_localizations(category)
-
-        expect(form.field("locale")).to have_value("en")
-      end
-
       it "allows setting and persisting the category locale" do
         category_without_locale = Fabricate(:category, locale: nil)
         category_page.visit_edit_localizations(category_without_locale)
@@ -99,13 +93,9 @@ describe "Category Localizations" do
       describe "when editing a category with no category localizations" do
         fab!(:mono_category, :category)
 
-        it "should show info hint to add new localizations" do
+        it "shows the hint and lets the user add new localizations" do
           category_page.visit_edit_localizations(mono_category)
           expect(form).to have_an_alert(I18n.t("js.category.localization.hint"))
-        end
-
-        it "should allow you to add new localizations" do
-          category_page.visit_edit_localizations(mono_category)
           category_page.find(".edit-category-tab-localizations .add-localization").click
           form.field("localizations.0.locale").select("es")
           form.field("localizations.0.name").fill_in("Solicitud de función")
@@ -150,10 +140,11 @@ describe "Category Localizations" do
       end
 
       describe "when editing a category with localizations" do
-        it "allows you to delete localizations" do
+        it "loads the saved locale and lets the user delete a localization" do
           expect(CategoryLocalization.where(category_id: category.id).count).to eq(2)
           category_page.visit_edit_localizations(category)
 
+          expect(form.field("locale")).to have_value("en")
           expect(category_page).to have_selector(
             ".edit-category-tab-localizations .form-kit__collection .form-kit__row",
             count: 2,

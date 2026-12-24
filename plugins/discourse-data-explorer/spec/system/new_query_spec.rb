@@ -37,7 +37,13 @@ describe "Data explorer new query" do
     expect(query_runner).to have_query_description("A test description")
   end
 
-  it "creates a query with name only" do
+  it "navigates to the new query page from the index" do
+    visit("/admin/plugins/discourse-data-explorer/queries")
+    find(".d-page-subheader .btn-primary").click
+    expect(page).to have_current_path("/admin/plugins/discourse-data-explorer/queries/new")
+  end
+
+  it "creates a query with name only from a fresh new-query page" do
     query_runner.visit_new_query.fill_new_query_name("Name Only Query").submit_new_query
 
     query = DiscourseDataExplorer::Query.last

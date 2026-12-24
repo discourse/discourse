@@ -7,9 +7,9 @@ describe "Admin About Config Area Page" do
   let(:config_area) { PageObjects::Pages::AdminAboutConfigArea.new }
   let(:about_page) { PageObjects::Pages::About.new }
 
-  let!(:extra_group_1) { Fabricate(:group, name: "extra1") }
-  let!(:extra_group_2) { Fabricate(:group, name: "extra2") }
-  let!(:extra_group_3) { Fabricate(:group, name: "extra3") }
+  fab!(:extra_group_1) { Fabricate(:group, name: "extra1") }
+  fab!(:extra_group_2) { Fabricate(:group, name: "extra2") }
+  fab!(:extra_group_3) { Fabricate(:group, name: "extra3") }
 
   before { sign_in(admin) }
 

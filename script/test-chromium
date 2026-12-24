@@ -1,0 +1,38 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+
+require "mini_capybara_driver"
+require "mini_capybara_driver/chromium_installation"
+
+if ENV["GITHUB_ACTIONS"] == "true" && MiniCapybaraDriver.chromium_headless_mode == :shell
+  ARGV << "--headless-shell"
+end
+
+if ARGV.delete("--install")
+  require "zip"
+
+  unless Zip::File.respond_to?(:extract_all)
+    Zip::File.define_singleton_method(:extract_all) do |archive, directory|
+      Zip::File.open(archive) do |zip|
+        zip.each do |entry|
+          next unless entry.file? && entry.name_safe?
+
+          FileUtils.mkdir_p(File.join(directory, File.dirname(entry.name)))
+          entry.extract(destination_directory: directory)
+        end
+      end
+    end
+  end
+
+  ARGV.unshift("install", "chromium")
+  load Gem.bin_path("mini_capybara_driver", "mini_capybara_driver")
+else
+  headless_shell = ARGV.include?("--headless-shell")
+  begin
+    puts MiniCapybaraDriver::ChromiumInstallation.new(headless_shell:).path
+  rescue MiniCapybaraDriver::ChromiumInstallation::Error => e
+    abort e.message.sub("mini_capybara_driver install chromium", "script/test-chromium --install")
+  end
+end

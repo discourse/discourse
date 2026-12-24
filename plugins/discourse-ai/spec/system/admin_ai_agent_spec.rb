@@ -7,11 +7,9 @@ RSpec.describe "Admin AI agent configuration" do
   let(:agent_editor_page) { PageObjects::Pages::AdminAiAgent.new }
   let(:mcp_tool_selector_modal) { PageObjects::Modals::AiAgentMcpToolSelector.new }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-    sign_in(admin)
-  end
+  include_context "with AI bot enabled"
+
+  before { sign_in(admin) }
 
   it "allows creation of a agent" do
     visit "/admin/plugins/discourse-ai/ai-agents"
@@ -100,8 +98,7 @@ RSpec.describe "Admin AI agent configuration" do
     agent = Fabricate(:ai_agent, priority: false)
     updated_name = "Update agent 1"
 
-    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit"
-
+    agent_editor_page.visit_edit(agent)
     form.field("name").fill_in(updated_name)
     form.field("priority").toggle
 

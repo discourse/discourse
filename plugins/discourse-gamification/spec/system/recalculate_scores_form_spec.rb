@@ -43,6 +43,7 @@ describe "Recalculate Scores Form" do
     recalculate_scores_modal.select_update_range(value: 5)
     expect(recalculate_scores_modal.custom_since_date).to be_visible
 
+    expect(page).to have_css(".pika-single", visible: :all)
     recalculate_scores_modal.fill_since_date(today)
     expect(recalculate_scores_modal.custom_since_date.value).to eq(today)
   end
@@ -59,7 +60,7 @@ describe "Recalculate Scores Form" do
       )
       expect(recalculate_scores_modal).to have_button("apply-section", disabled: true)
 
-      expect(Jobs::RecalculateScores.jobs.count).to eq(1)
+      try_until_success { expect(Jobs::RecalculateScores.jobs.count).to eq(1) }
     end
   end
 

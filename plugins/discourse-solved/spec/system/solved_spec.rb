@@ -30,7 +30,7 @@ describe "Solved" do
     SiteSetting.display_name_on_posts = true
   end
 
-  it "accepts post as solution and shows in OP" do
+  it "shows and collapses the accepted solution in the opening post, then removes it" do
     sign_in(accepter)
     visit_solver_post(2)
 
@@ -42,15 +42,7 @@ describe "Solved" do
     verify_solution_excerpt_expanded(2)
     toggle_solution_excerpt(2)
     verify_solution_excerpt_collapsed(2)
-  end
 
-  it "accepts and unaccepts post as solution" do
-    sign_in(accepter)
-    visit_solver_post(2)
-
-    verify_solution_unaccepted_state(2)
-    accept_solution(2)
-    verify_solution_accepted_state(2)
     verify_solution_info_present
 
     unaccept_solution(2)
@@ -131,43 +123,30 @@ describe "Solved" do
     verify_solution_excerpt_expanded(2)
   end
 
-  describe "solution excerpt formatting" do
-    it "preserves code blocks in the solution excerpt" do
-      raw = <<~RAW
-        Here's the solution:
+  it "preserves code blocks and images in the solution excerpt" do
+    upload = Fabricate(:upload)
+    raw = <<~RAW
+      Here's the solution:
 
-        ```ruby
-        def hello
-          puts "world"
-        end
-        ```
-
-        Hope this helps!
-      RAW
-      code_solution_post = Fabricate(:post, topic:, user: admin, raw:)
-      solved_topic = Fabricate(:solved_topic, topic:)
-      Fabricate(:topic_answer, solved_topic:, post: code_solution_post, accepter:)
-      sign_in(accepter)
-      topic_page.visit_topic(topic)
-
-      within(ACCEPTED_ANSWER_CONTENT_SELECTOR) do
-        expect(page).to have_css("pre code.lang-ruby")
-        expect(page).to have_content("def hello")
-        expect(page).to have_content('puts "world"')
+      ```ruby
+      def hello
+        puts "world"
       end
-    end
+      ```
 
-    it "preserves images in the solution excerpt" do
-      upload = Fabricate(:upload)
-      raw = "Check this image: ![test image](#{upload.short_url})"
-      image_solution_post = Fabricate(:post, topic:, user: admin, raw:)
-      solved_topic = Fabricate(:solved_topic, topic:)
-      Fabricate(:topic_answer, solved_topic:, post: image_solution_post, accepter:)
+      Hope this helps! ![test image](#{upload.short_url})
+    RAW
+    formatted_solution = Fabricate(:post, topic:, user: admin, raw:)
+    solved_topic = Fabricate(:solved_topic, topic:)
+    Fabricate(:topic_answer, solved_topic:, post: formatted_solution, accepter:)
+    sign_in(accepter)
+    topic_page.visit_topic(topic)
 
-      sign_in(accepter)
-      topic_page.visit_topic(topic)
-
-      within(ACCEPTED_ANSWER_CONTENT_SELECTOR) { expect(page).to have_css("img") }
+    within(ACCEPTED_ANSWER_CONTENT_SELECTOR) do
+      expect(page).to have_css("pre code.lang-ruby")
+      expect(page).to have_content("def hello")
+      expect(page).to have_content('puts "world"')
+      expect(page).to have_css("img")
     end
   end
 

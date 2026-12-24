@@ -2,11 +2,12 @@
 
 describe "Admin AI translations" do
   fab!(:admin)
+  fab!(:llm_model, :fake_model)
   let(:translations_page) { PageObjects::Pages::AdminAiTranslations.new }
 
   before do
     enable_current_plugin
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = llm_model.id
 
     allow(DiscourseAi::Translation).to receive(:has_llm_model?).and_return(true)
     allow(DiscourseAi::Translation::Progress).to receive(:fetch).and_return(
@@ -120,17 +121,9 @@ describe "Admin AI translations" do
       expect(page).to have_current_path("/admin/config/localization")
     end
 
-    it "toggles the selected target for the upcoming details panel" do
-      translations_page.toggle_target("post")
-      expect(translations_page).to have_expanded_target("post")
-
-      translations_page.toggle_target("post")
-      expect(translations_page).to have_no_expanded_target
-    end
-
     it "loads and reuses per-target locale details when a card is expanded" do
       translations_page.toggle_target("post")
-
+      expect(translations_page).to have_expanded_target("post")
       expect(translations_page).to have_detail_table
       expect(translations_page).to have_detail_row(
         locale: "en",
@@ -140,6 +133,7 @@ describe "Admin AI translations" do
       )
 
       translations_page.toggle_target("post")
+      expect(translations_page).to have_no_expanded_target
       expect(translations_page).to have_no_detail_table
 
       translations_page.toggle_target("post")

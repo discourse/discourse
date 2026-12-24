@@ -45,7 +45,7 @@ describe "Private Message" do
       expect(composer).to have_no_action_id("create_private_message")
     end
 
-    it "can switch between topic and personal message modes" do
+    it "offers the personal message action in a new topic and lets the user switch back" do
       visit "/new-topic"
       expect(composer).to be_opened
 

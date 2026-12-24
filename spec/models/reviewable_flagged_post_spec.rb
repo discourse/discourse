@@ -508,8 +508,8 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
   end
 
   describe "#perform_delete_and_agree_replies" do
-    let(:flagged_post) { Fabricate(:reviewable_flagged_post) }
-    let!(:reply) { create_reply(flagged_post.target) }
+    fab!(:flagged_post, :reviewable_flagged_post)
+    fab!(:reply) { create_reply(flagged_post.target) }
 
     before { flagged_post.target.update(reply_count: 1) }
 

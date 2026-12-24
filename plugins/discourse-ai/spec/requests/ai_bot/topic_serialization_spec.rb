@@ -4,11 +4,9 @@ RSpec.describe "AI Bot Post Serializer" do
   fab!(:current_user, :user)
   fab!(:bot_user, :user)
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-    sign_in(current_user)
-  end
+  include_context "with AI bot enabled"
+
+  before { sign_in(current_user) }
 
   describe "llm_name in post serializer" do
     it "includes llm_name when custom field is set in a PM" do
