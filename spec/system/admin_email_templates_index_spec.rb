@@ -59,9 +59,7 @@ describe "Admin Email Templates Page" do
       )
       email_templates_page.visit
 
-      expect(email_templates_page.only_overridden_checkbox.checked?).to be_falsey
-
-      email_templates_page.only_overridden_checkbox.click
+      email_templates_page.filter_controls.select_dropdown_value("true")
 
       expect(email_templates_page).to have_exact_count_templates_shown(1)
       expect(email_templates_page.template("user_notifications.user_replied_pm")).to be_overridden

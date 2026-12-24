@@ -20,6 +20,11 @@ const parseDate = (value) => (value ? moment(value) : null);
 export default class AdminFeatureStaffActionLogs extends Component {
   state = this.#createState();
 
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.state.cancelSearch();
+  }
+
   #createState() {
     const state = StaffActionLogsState.create();
     setOwner(state, getOwner(this));
@@ -35,7 +40,11 @@ export default class AdminFeatureStaffActionLogs extends Component {
     });
     const filters = parseFilters(savedFilters);
     if (filters) {
-      state.set("filters", EmberObject.create(filters));
+      state.setProperties({
+        filters: EmberObject.create(filters),
+        initialSearch: filters.search,
+        search: filters.search,
+      });
     }
     state.onFiltersChange = (changed) => {
       const empty = Object.keys(changed).length === 0;

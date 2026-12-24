@@ -91,26 +91,32 @@ const AdminStaffActionLogs = <template>
     @dropdownOptions={{@state.actionOptions}}
     @dropdownValue={{@state.actionValue}}
     @dropdownVariant="typeahead"
+    @initialTextFilter={{@state.initialSearch}}
+    @inputPlaceholder={{@state.searchPlaceholder}}
     @onDropdownFilterChange={{@state.selectAction}}
     @onResetFilters={{@state.clearFilters}}
+    @onTextFilterChange={{@state.changeSearch}}
     @showNoResults={{false}}
-    @showTextFilter={{false}}
   >
-    <:additionalFilters>
-      {{#each @state.rowFilters as |filter|}}
-        <DButton
-          class="btn-default staff-action-logs-filter"
-          @action={{fn @state.clearFilter filter.key}}
-          @suffixIcon="xmark"
-          @translatedLabel={{i18n
-            "admin.logs.staff_actions.active_filter"
-            label=(i18n filter.label)
-            value=filter.value
-          }}
-          @translatedTitle={{filter.value}}
-        />
-      {{/each}}
-    </:additionalFilters>
+    <:aboveContent>
+      {{#if @state.rowFilters.length}}
+        <div class="staff-action-logs-filters">
+          {{#each @state.rowFilters as |filter|}}
+            <DButton
+              class="btn-default staff-action-logs-filter"
+              @action={{fn @state.clearFilter filter.key}}
+              @suffixIcon="xmark"
+              @translatedLabel={{i18n
+                "admin.logs.staff_actions.active_filter"
+                label=(i18n filter.label)
+                value=filter.value
+              }}
+              @translatedTitle={{filter.value}}
+            />
+          {{/each}}
+        </div>
+      {{/if}}
+    </:aboveContent>
   </DFilterControls>
 
   {{#if @state.model.content}}

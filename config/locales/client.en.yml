@@ -10470,6 +10470,7 @@ en:
           body: "Body"
           revert: "Revert Changes"
           revert_confirm: "Are you sure you want to revert your changes?"
+          all_templates: "All templates"
           search_templates: "Filter by template name..."
           no_templates_found: "No templates match your filters."
           edit: "Edit"
@@ -11001,6 +11002,8 @@ en:
           do_nothing: "do nothing"
         staff_actions:
           all_actions: "All actions"
+          search_placeholder: "Search by user, subject or details"
+          search_placeholder_moderator: "Search by user or subject"
           title: "Staff actions"
           active_filter: "%{label}: %{value}"
           staff_user: "User"

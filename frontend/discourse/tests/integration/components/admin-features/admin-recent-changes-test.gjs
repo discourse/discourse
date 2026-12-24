@@ -61,7 +61,7 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
       })
     );
     const shownFor = async (term) => {
-      await fillIn(".admin-recent-changes .filter-input", term);
+      await fillIn(".d-filter-controls__input", term);
       return findAll("[data-change-id]").map((row) => row.dataset.changeId);
     };
 

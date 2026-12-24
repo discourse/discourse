@@ -5,9 +5,8 @@ import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { relativeAge } from "discourse/lib/formatter";
-import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import { i18n } from "discourse-i18n";
 
 const PAGE_LIMIT = 24;
@@ -49,8 +48,6 @@ export default class AdminHistory extends Component {
 
   load = () => this.adminFeaturesHistory.load();
 
-  clear = () => this.adminFeaturesHistory.clear();
-
   get pages() {
     return historyPages(this.adminFeaturesHistory.visits, this.filter);
   }
@@ -67,25 +64,14 @@ export default class AdminHistory extends Component {
         @load={{this.load}}
         @loaded={{this.adminFeaturesHistory.loaded}}
       >
-        <div class="admin-history__controls">
-          <DFilterInput
-            class="admin-history__filter"
-            placeholder={{i18n
-              "admin.new_navigation.history.filter_placeholder"
-            }}
-            @containerClass="admin-nav-filter"
-            @filterAction={{this.updateFilter}}
-            @icons={{hash left="magnifying-glass"}}
-            @onClearInput={{this.clearFilter}}
-            @value={{this.filter}}
-          />
-          <DButton
-            class="btn-default admin-history__clear"
-            @action={{this.clear}}
-            @icon="trash-can"
-            @label="admin.new_navigation.history.clear"
-          />
-        </div>
+        <DFilterControls
+          @inputPlaceholder={{i18n
+            "admin.new_navigation.history.filter_placeholder"
+          }}
+          @onResetFilters={{this.clearFilter}}
+          @onTextFilterChange={{this.updateFilter}}
+          @showNoResults={{false}}
+        />
         {{#if this.pages.length}}
           <div class="admin-history__pages">
             {{#each this.pages as |page|}}

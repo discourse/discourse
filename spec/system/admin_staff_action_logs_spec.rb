@@ -33,6 +33,21 @@ describe "Admin staff action logs" do
 
   before { sign_in(current_user) }
 
+  it "searches the log" do
+    visit "/admin/logs/staff_action_logs"
+    filters = PageObjects::Components::DFilterControls.new(".d-filter-controls")
+    expect(page).to have_field(
+      placeholder: I18n.t("admin_js.admin.logs.staff_actions.search_placeholder"),
+    )
+
+    filters.type_in_search("flag upd")
+    expect(page).to have_css("[data-user-history-id]", count: 1)
+    expect(staff_action_logs_page.log_row(history_3)).to have_content("flag updated")
+
+    filters.click_reset_button
+    expect(staff_action_logs_page.log_row(history_1)).to have_content("enforce_second_factor")
+  end
+
   it "shows scheduled restrictions alongside their reasons" do
     user = Fabricate(:user, username: "example_user")
     created_at = 3.hours.ago

@@ -6,7 +6,7 @@ import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
 import { listedAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -62,14 +62,13 @@ export default class AdminFeaturesIndex extends Component {
     </DPageHeader>
 
     <div class="admin-feature-list">
-      <DFilterInput
-        class="admin-feature-list__filter"
-        placeholder={{i18n "admin.new_navigation.features.filter_placeholder"}}
-        @containerClass="admin-nav-filter"
-        @filterAction={{this.updateFilter}}
-        @icons={{hash left="magnifying-glass"}}
-        @onClearInput={{this.clearFilter}}
-        @value={{this.filter}}
+      <DFilterControls
+        @inputPlaceholder={{i18n
+          "admin.new_navigation.features.filter_placeholder"
+        }}
+        @onResetFilters={{this.clearFilter}}
+        @onTextFilterChange={{this.updateFilter}}
+        @showNoResults={{false}}
       />
 
       {{#each this.sections as |featureSection|}}

@@ -1,9 +1,10 @@
-import { click, currentURL, select, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const ACTION = ".d-filter-controls__dropdown";
+const SEARCH = ".d-filter-controls__input";
 const RESET = ".d-filter-controls__reset";
 
 acceptance("Admin - Logs - Staff actions", function (needs) {
@@ -53,6 +54,31 @@ acceptance("Admin - Logs - Staff actions", function (needs) {
     assert.strictEqual(requests.at(-1).action_id, undefined);
     assert.dom(ACTION).hasValue("all");
     assert.false(currentURL().includes("filters="));
+  });
+
+  test("searches next to the action, and keeps the search in the URL", async function (assert) {
+    await visit("/admin/logs/staff_action_logs");
+    await select(ACTION, "delete_topic");
+    await fillIn(SEARCH, " sam ");
+
+    assert.strictEqual(requests.at(-1).search, "sam");
+    assert.strictEqual(requests.at(-1).action_name, "delete_topic");
+
+    assert.true(currentURL().includes(encodeURIComponent('"search":"sam"')));
+
+    await click(RESET);
+    assert.dom(SEARCH).hasValue("");
+    assert.strictEqual(requests.at(-1).search, undefined);
+    assert.strictEqual(requests.at(-1).action_name, undefined);
+    assert.false(currentURL().includes("filters="));
+  });
+
+  test("a search opened from a link fills in the box", async function (assert) {
+    const filters = encodeURIComponent('{"search":"sam"}');
+    await visit(`/admin/logs/staff_action_logs?filters=${filters}`);
+
+    assert.dom(SEARCH).hasValue("sam");
+    assert.strictEqual(requests.at(-1).search, "sam");
   });
 
   // parity: logs.staff-actions.filter.from-row

@@ -5,6 +5,7 @@ import {
   fillIn,
   find,
   focus,
+  select,
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
@@ -115,7 +116,7 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
     await visit("/admin/email/templates?filter=login&overridden=true");
 
     assert.dom(".d-filter-controls__input").hasValue("login");
-    assert.dom("#toggle-overridden").isChecked();
+    assert.dom(".d-filter-controls__dropdown").hasValue("true");
     assert.dom("tr.email-templates-list__row").exists({ count: 1 });
 
     await fillIn(".d-filter-controls__input", "sign");
@@ -124,22 +125,30 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
       "/admin/features/email-settings/templates?filter=sign&overridden=true"
     );
 
-    await click("#toggle-overridden");
+    await select(".d-filter-controls__dropdown", "all");
     assert.strictEqual(
       currentURL(),
       "/admin/features/email-settings/templates?filter=sign"
     );
     assert.dom("tr.email-templates-list__row").exists({ count: 1 });
+
+    await select(".d-filter-controls__dropdown", "true");
+    await click(".d-filter-controls__reset");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/email-settings/templates"
+    );
+    assert.dom("tr.email-templates-list__row").exists({ count: 3 });
   });
 
   test("does not retain overridden state across visits", async function (assert) {
     await visit("/admin/email/templates?overridden=true");
-    assert.dom("#toggle-overridden").isChecked();
+    assert.dom(".d-filter-controls__dropdown").hasValue("true");
 
     await visit("/admin/customize/site_texts");
     await visit("/admin/email/templates");
 
-    assert.dom("#toggle-overridden").isNotChecked();
+    assert.dom(".d-filter-controls__dropdown").hasValue("all");
     assert.dom("tr.email-templates-list__row").exists({ count: 3 });
   });
 });

@@ -119,23 +119,12 @@
   }
 }
 
-// On phones the filters set from a row go below the action's.
-.d-filter-controls:has(.staff-action-logs-filter) {
-  @include viewport.until(sm) {
-    flex-wrap: wrap;
-
-    .d-filter-controls__dropdowns {
-      display: contents;
-    }
-
-    .d-filter-controls__dropdown {
-      flex-basis: calc(100% - 4em);
-    }
-
-    .staff-action-logs-filter {
-      order: 1;
-    }
-  }
+// The filters set from a row, below the search and the action's.
+.staff-action-logs-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
 }
 
 .staff-action-logs-filter {

@@ -2,11 +2,6 @@
 
 // Spike: All features and section pages of the admin navigation.
 
-// The filter on All features, History and Recent changes (DFilterInput).
-.admin-nav-filter {
-  max-width: 24em;
-}
-
 // Not `.admin-features`: that's also the route class on `.admin-contents`
 // around every feature page.
 .admin-feature-list {
@@ -320,12 +315,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-
-  &__controls {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-  }
 
   &__pages {
     display: flex;

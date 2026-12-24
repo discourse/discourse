@@ -1,5 +1,5 @@
 import EmberObject, { action, computed } from "@ember/object";
-import { scheduleOnce } from "@ember/runloop";
+import { cancel, scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminStaffActionLogComponent from "discourse/admin/components/modal/staff-action-log-change";
 import StaffActionLogDetailsModal from "discourse/admin/components/modal/staff-action-log-details";
@@ -9,6 +9,8 @@ import {
   PERIOD_CUSTOM,
   PRESET_LABEL_KEYS,
 } from "discourse/admin/lib/dashboard-date-range";
+import discourseDebounce from "discourse/lib/debounce";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import { i18n } from "discourse-i18n";
@@ -20,6 +22,7 @@ const ALL_TIME = "all";
 // staff action logs page (whose controller mirrors the filters in the URL
 // through `onFiltersChange`) and the Logs & screening feature tab.
 export default class StaffActionLogsState extends EmberObject {
+  @service currentUser;
   @service modal;
   @service store;
 
@@ -32,8 +35,14 @@ export default class StaffActionLogsState extends EmberObject {
   /** @type {import("discourse/models/result-set").default | (import("@ember/object").default & { loadingMore: boolean }) | null} */
   model = null;
 
-  /** @type {import("@ember/object").default & { action_name?: string, action_id?: number, custom_type?: string, acting_user?: string, target_user?: string, subject?: string } | null} */
+  /** @type {import("@ember/object").default & { action_name?: string, action_id?: number, custom_type?: string, acting_user?: string, target_user?: string, subject?: string, search?: string } | null} */
   filters = null;
+
+  /** What the search starts with. @type {string | undefined} */
+  initialSearch;
+
+  /** The typed search, in `filters` once it applies. @type {string | undefined} */
+  search;
 
   /** @type {{ id: string, action_id: number, name: string, name_raw: string }[] | null} */
   userHistoryActions = null;
@@ -95,6 +104,15 @@ export default class StaffActionLogsState extends EmberObject {
         value: filters?.subject,
       },
     ].filter((filter) => filter.value);
+  }
+
+  // Moderators' searches don't cover the details: some are hidden from them.
+  get searchPlaceholder() {
+    return i18n(
+      this.currentUser.admin
+        ? "admin.logs.staff_actions.search_placeholder"
+        : "admin.logs.staff_actions.search_placeholder_moderator"
+    );
   }
 
   get periodPresets() {
@@ -183,7 +201,28 @@ export default class StaffActionLogsState extends EmberObject {
   }
 
   @action
+  changeSearch(event) {
+    this.search = event.target.value.trim();
+    this._searchDebounce = discourseDebounce(
+      this,
+      this.applySearch,
+      INPUT_DELAY
+    );
+  }
+
+  applySearch() {
+    if (this.search !== (this.filters?.search ?? "")) {
+      this.changeFilters({ search: this.search || null });
+    }
+  }
+
+  cancelSearch() {
+    cancel(this._searchDebounce);
+  }
+
+  @action
   clearFilters() {
+    this.cancelSearch();
     this.changeFilters(
       Object.fromEntries(Object.keys(this.filters).map((key) => [key, null]))
     );
@@ -270,6 +309,7 @@ export default class StaffActionLogsState extends EmberObject {
   }
 
   _refresh() {
+    const request = (this._lastRequest = {});
     this.store
       .findAll("staff-action-log", {
         ...this.filters,
@@ -277,6 +317,10 @@ export default class StaffActionLogsState extends EmberObject {
         end_date: this.endDate?.toISOString(),
       })
       .then((result) => {
+        // A slower, earlier search would replace the latest one's results.
+        if (request !== this._lastRequest) {
+          return;
+        }
         this.set("model", result);
 
         if (!this.userHistoryActions) {

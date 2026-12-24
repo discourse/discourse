@@ -114,7 +114,10 @@ acceptance("Admin - features: sections and cards", function (needs) {
       )
       .doesNotExist("a section with no features is left out");
 
-    await fillIn(".admin-feature-list__filter", "watched words");
+    await fillIn(
+      ".admin-feature-list .d-filter-controls__input",
+      "watched words"
+    );
     assert.dom(".admin-feature-card").exists({ count: 1 });
     assert.dom(".admin-feature-card[data-feature-id='watched-words']").exists();
   });
