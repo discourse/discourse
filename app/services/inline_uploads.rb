@@ -3,6 +3,7 @@
 class InlineUploads
   PLACEHOLDER = "__replace__"
   PATH_PLACEHOLDER = "__replace_path__"
+  IMG_TAG_REGEXP = /<img [^>\n]+>/i
 
   UPLOAD_REGEXP_PATTERN = "/original/(\\dX/(?:\\h/)*\\h{40}[a-zA-Z0-9.]*)(\\?v=\\d+)?"
   private_constant :UPLOAD_REGEXP_PATTERN
@@ -208,7 +209,7 @@ class InlineUploads
   end
 
   def self.match_img(markdown, external_src: false, uploads: nil)
-    markdown.scan(%r{(<(?!img)[^<>]+/?>)?(\s*)(<img [^>\n]+>)}i) do |match|
+    markdown.scan(%r{(<(?!img)[^<>]+/?>)?(\s*)(#{IMG_TAG_REGEXP})}i) do |match|
       node = Nokogiri::HTML5.fragment(match[2].strip).children[0]
       src = node&.attributes&.[]("src")&.value
 
