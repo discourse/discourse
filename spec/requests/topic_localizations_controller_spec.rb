@@ -157,6 +157,151 @@ describe TopicLocalizationsController do
         end
       end
     end
+
+    context "with author localization" do
+      fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:author_topic) { Fabricate(:topic, user: author) }
+      fab!(:other_user, :user)
+
+      before { group.remove(author) }
+
+      context "for topic authors" do
+        it "allows topic author to create localization on their own topic" do
+          sign_in(author)
+
+          SiteSetting.content_localization_allow_author_localization = false
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: author_topic.id,
+                   locale:,
+                   title:,
+                 }
+          }.not_to change { TopicLocalization.count }
+
+          SiteSetting.content_localization_allow_author_localization = true
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: author_topic.id,
+                   locale:,
+                   title:,
+                 }
+          }.to change { TopicLocalization.count }.by(1)
+          expect(response.status).to eq(201)
+          localization = TopicLocalization.last
+          expect(localization.localizer_user_id).to eq(author.id)
+        end
+
+        it "denies topic author from creating localization on others' topics" do
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: topic.id,
+                   locale:,
+                   title:,
+                 }
+          }.not_to change { TopicLocalization.count }
+          expect(response.status).to eq(403)
+        end
+
+        it "rejects an oversized localized title and never serves it to readers" do
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          put "/topic_localizations/#{author_topic.id}/locale.json", params: { locale: "ja" }
+          expect(response.status).to eq(200)
+
+          oversized_title = "a" * (SiteSetting.max_topic_title_length + 1)
+
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: author_topic.id,
+                   locale: SiteSetting.default_locale,
+                   title: oversized_title,
+                 }
+          }.not_to change { TopicLocalization.count }
+
+          expect(response.status).to eq(400)
+          expect(response.parsed_body["errors"].first).to include("Title is too long")
+
+          sign_out
+          get "/latest"
+
+          expect(response.status).to eq(200)
+          expect(response.body).not_to include(oversized_title)
+        end
+
+        it "only accepts locales the site localizes into" do
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          %w[x1 fr].each do |rejected_locale|
+            expect {
+              post "/topic_localizations/create_or_update.json",
+                   params: {
+                     topic_id: author_topic.id,
+                     locale: rejected_locale,
+                     title: "Translated title",
+                   }
+            }.not_to change { TopicLocalization.count }
+
+            expect(response.status).to eq(400)
+          end
+
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: author_topic.id,
+                   locale: SiteSetting.default_locale,
+                   title: "Translated title",
+                 }
+          }.to change { TopicLocalization.count }.by(1)
+          expect(response.status).to eq(201)
+        end
+      end
+
+      describe "updates for topic authors" do
+        it "allows topic author to update localization on their own topic" do
+          Fabricate(:topic_localization, topic: author_topic, locale:, title: "Old title")
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: author_topic.id,
+                   locale:,
+                   title:,
+                 }
+          }.not_to change { TopicLocalization.count }
+          expect(response.status).to eq(200)
+          localization = TopicLocalization.find_by(topic: author_topic, locale:)
+          expect(localization.title).to eq(title)
+          expect(localization.localizer_user_id).to eq(author.id)
+        end
+
+        it "denies topic author from updating localization on others' topics" do
+          Fabricate(:topic_localization, topic: topic, locale:, title: "Old title")
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: topic.id,
+                   locale:,
+                   title:,
+                 }
+          }.not_to change { TopicLocalization.count }
+          expect(response.status).to eq(403)
+        end
+      end
+    end
   end
 
   describe "#update_locale" do
@@ -213,202 +358,73 @@ describe TopicLocalizationsController do
   end
 
   describe "#destroy" do
-    fab!(:topic_localization) { Fabricate(:topic_localization, topic:, locale: "ja") }
+    context "with an existing localization" do
+      fab!(:topic_localization) { Fabricate(:topic_localization, topic:, locale: "ja") }
 
-    it "destroys the localization" do
-      expect {
-        delete "/topic_localizations/destroy.json", params: { topic_id: topic.id, locale: "ja" }
-      }.to change { TopicLocalization.count }.by(-1)
-      expect(response.status).to eq(204)
-    end
-
-    it "returns forbidden if user not allowed" do
-      group.remove(user)
-      expect {
-        delete "/topic_localizations/destroy.json", params: { topic_id: topic.id, locale: "ja" }
-      }.not_to change { TopicLocalization.count }
-      expect(response.status).to eq(403)
-    end
-
-    it "returns not found if localization is missing" do
-      expect {
-        delete "/topic_localizations/destroy.json", params: { topic_id: -1, locale: "ja" }
-      }.not_to change { TopicLocalization.count }
-      expect(response.status).to eq(404)
-    end
-
-    it_behaves_like "a route that hides inaccessible topics" do
-      let(:make_request) do
-        ->(topic_id) { delete "/topic_localizations/destroy.json", params: { topic_id:, locale: } }
-      end
-    end
-  end
-
-  context "with author localization" do
-    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
-    fab!(:author_topic) { Fabricate(:topic, user: author) }
-    fab!(:other_user, :user)
-
-    before { group.remove(author) }
-
-    describe "#create_or_update for topic authors" do
-      it "allows topic author to create localization on their own topic" do
-        sign_in(author)
-
-        SiteSetting.content_localization_allow_author_localization = false
+      it "destroys the localization" do
         expect {
-          post "/topic_localizations/create_or_update.json",
-               params: {
-                 topic_id: author_topic.id,
-                 locale:,
-                 title:,
-               }
-        }.not_to change { TopicLocalization.count }
-
-        SiteSetting.content_localization_allow_author_localization = true
-        expect {
-          post "/topic_localizations/create_or_update.json",
-               params: {
-                 topic_id: author_topic.id,
-                 locale:,
-                 title:,
-               }
-        }.to change { TopicLocalization.count }.by(1)
-        expect(response.status).to eq(201)
-        localization = TopicLocalization.last
-        expect(localization.localizer_user_id).to eq(author.id)
-      end
-
-      it "denies topic author from creating localization on others' topics" do
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        expect {
-          post "/topic_localizations/create_or_update.json",
-               params: {
-                 topic_id: topic.id,
-                 locale:,
-                 title:,
-               }
-        }.not_to change { TopicLocalization.count }
-        expect(response.status).to eq(403)
-      end
-
-      it "rejects an oversized localized title and never serves it to readers" do
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        put "/topic_localizations/#{author_topic.id}/locale.json", params: { locale: "ja" }
-        expect(response.status).to eq(200)
-
-        oversized_title = "a" * (SiteSetting.max_topic_title_length + 1)
-
-        expect {
-          post "/topic_localizations/create_or_update.json",
-               params: {
-                 topic_id: author_topic.id,
-                 locale: SiteSetting.default_locale,
-                 title: oversized_title,
-               }
-        }.not_to change { TopicLocalization.count }
-
-        expect(response.status).to eq(400)
-        expect(response.parsed_body["errors"].first).to include("Title is too long")
-
-        sign_out
-        get "/latest"
-
-        expect(response.status).to eq(200)
-        expect(response.body).not_to include(oversized_title)
-      end
-
-      it "only accepts locales the site localizes into" do
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        %w[x1 fr].each do |rejected_locale|
-          expect {
-            post "/topic_localizations/create_or_update.json",
-                 params: {
-                   topic_id: author_topic.id,
-                   locale: rejected_locale,
-                   title: "Translated title",
-                 }
-          }.not_to change { TopicLocalization.count }
-
-          expect(response.status).to eq(400)
-        end
-
-        expect {
-          post "/topic_localizations/create_or_update.json",
-               params: {
-                 topic_id: author_topic.id,
-                 locale: SiteSetting.default_locale,
-                 title: "Translated title",
-               }
-        }.to change { TopicLocalization.count }.by(1)
-        expect(response.status).to eq(201)
-      end
-    end
-
-    describe "#create_or_update updates for topic authors" do
-      it "allows topic author to update localization on their own topic" do
-        Fabricate(:topic_localization, topic: author_topic, locale:, title: "Old title")
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        expect {
-          post "/topic_localizations/create_or_update.json",
-               params: {
-                 topic_id: author_topic.id,
-                 locale:,
-                 title:,
-               }
-        }.not_to change { TopicLocalization.count }
-        expect(response.status).to eq(200)
-        localization = TopicLocalization.find_by(topic: author_topic, locale:)
-        expect(localization.title).to eq(title)
-        expect(localization.localizer_user_id).to eq(author.id)
-      end
-
-      it "denies topic author from updating localization on others' topics" do
-        Fabricate(:topic_localization, topic: topic, locale:, title: "Old title")
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        expect {
-          post "/topic_localizations/create_or_update.json",
-               params: {
-                 topic_id: topic.id,
-                 locale:,
-                 title:,
-               }
-        }.not_to change { TopicLocalization.count }
-        expect(response.status).to eq(403)
-      end
-    end
-
-    describe "#destroy for topic authors" do
-      it "allows topic author to destroy localization on their own topic" do
-        Fabricate(:topic_localization, topic: author_topic, locale:, title: "Title")
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        expect {
-          delete "/topic_localizations/destroy.json", params: { topic_id: author_topic.id, locale: }
+          delete "/topic_localizations/destroy.json", params: { topic_id: topic.id, locale: "ja" }
         }.to change { TopicLocalization.count }.by(-1)
         expect(response.status).to eq(204)
       end
 
-      it "denies topic author from destroying localization on others' topics" do
-        Fabricate(:topic_localization, topic: topic, locale:, title: "Title")
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
+      it "returns forbidden if user not allowed" do
+        group.remove(user)
         expect {
-          delete "/topic_localizations/destroy.json", params: { topic_id: topic.id, locale: }
+          delete "/topic_localizations/destroy.json", params: { topic_id: topic.id, locale: "ja" }
         }.not_to change { TopicLocalization.count }
         expect(response.status).to eq(403)
+      end
+
+      it "returns not found if localization is missing" do
+        expect {
+          delete "/topic_localizations/destroy.json", params: { topic_id: -1, locale: "ja" }
+        }.not_to change { TopicLocalization.count }
+        expect(response.status).to eq(404)
+      end
+
+      it_behaves_like "a route that hides inaccessible topics" do
+        let(:make_request) do
+          ->(topic_id) do
+            delete "/topic_localizations/destroy.json", params: { topic_id:, locale: }
+          end
+        end
+      end
+    end
+
+    context "with author localization" do
+      fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:author_topic) { Fabricate(:topic, user: author) }
+      fab!(:other_user, :user)
+
+      before { group.remove(author) }
+
+      context "for topic authors" do
+        it "allows topic author to destroy localization on their own topic" do
+          Fabricate(:topic_localization, topic: author_topic, locale:, title: "Title")
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          expect {
+            delete "/topic_localizations/destroy.json",
+                   params: {
+                     topic_id: author_topic.id,
+                     locale:,
+                   }
+          }.to change { TopicLocalization.count }.by(-1)
+          expect(response.status).to eq(204)
+        end
+
+        it "denies topic author from destroying localization on others' topics" do
+          Fabricate(:topic_localization, topic: topic, locale:, title: "Title")
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          expect {
+            delete "/topic_localizations/destroy.json", params: { topic_id: topic.id, locale: }
+          }.not_to change { TopicLocalization.count }
+          expect(response.status).to eq(403)
+        end
       end
     end
   end

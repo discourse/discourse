@@ -13,4 +13,4 @@ required.
 
 It ships as an included theme under **Admin → Plugins → Blog → Themes**. Preview
 or activate it from its card, or use **Customize** to create an editable draft.
-Rendering coverage is in `spec/requests/themes_spec.rb` under "Broadsheet preset".
+Rendering coverage is in `spec/integration/themes_spec.rb` under "Broadsheet preset".

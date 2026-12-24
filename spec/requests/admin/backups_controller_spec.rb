@@ -1069,64 +1069,65 @@ RSpec.describe Admin::BackupsController do
     end
   end
 
-  describe "S3 multipart uploads" do
-    let(:upload_type) { "backup" }
-    let(:test_bucket_prefix) { "test_#{Discourse.test_env_number}" }
-    let(:backup_file_exists_response) { { status: 404 } }
-    let(:mock_multipart_upload_id) do
-      "ibZBv_75gd9r8lH_gqXatLdxMVpAlj6CFTR.OwyF3953YdwbcQnMA2BLGn8Lx12fQNICtMw5KyteFeHw.Sjng--"
-    end
-
-    before do
-      setup_s3
-      SiteSetting.enable_direct_s3_uploads = true
-      SiteSetting.s3_backup_bucket = "s3-backup-bucket"
-      SiteSetting.backup_location = BackupLocationSiteSetting::S3
-      stub_request(
-        :head,
-        "https://s3-backup-bucket.s3.dualstack.us-west-1.amazonaws.com/",
-      ).to_return(status: 200, body: "", headers: {})
-      stub_request(
-        :head,
-        "https://s3-backup-bucket.s3.dualstack.us-west-1.amazonaws.com/default/test.tar.gz",
-      ).to_return(backup_file_exists_response)
-    end
-
-    shared_examples "multipart uploads not allowed" do
-      it "prevents multipart uploads with a 404 response" do
-        post "/admin/backups/create-multipart.json",
-             params: {
-               file_name: "test.tar.gz",
-               upload_type: upload_type,
-               file_size: 4098,
-             }
-        expect(response.status).to eq(404)
+  describe "#create_multipart" do
+    describe "S3 multipart uploads" do
+      let(:upload_type) { "backup" }
+      let(:test_bucket_prefix) { "test_#{Discourse.test_env_number}" }
+      let(:backup_file_exists_response) { { status: 404 } }
+      let(:mock_multipart_upload_id) do
+        "ibZBv_75gd9r8lH_gqXatLdxMVpAlj6CFTR.OwyF3953YdwbcQnMA2BLGn8Lx12fQNICtMw5KyteFeHw.Sjng--"
       end
-    end
 
-    context "when logged in as a moderator" do
-      before { sign_in(moderator) }
+      before do
+        setup_s3
+        SiteSetting.enable_direct_s3_uploads = true
+        SiteSetting.s3_backup_bucket = "s3-backup-bucket"
+        SiteSetting.backup_location = BackupLocationSiteSetting::S3
+        stub_request(
+          :head,
+          "https://s3-backup-bucket.s3.dualstack.us-west-1.amazonaws.com/",
+        ).to_return(status: 200, body: "", headers: {})
+        stub_request(
+          :head,
+          "https://s3-backup-bucket.s3.dualstack.us-west-1.amazonaws.com/default/test.tar.gz",
+        ).to_return(backup_file_exists_response)
+      end
 
-      include_examples "multipart uploads not allowed"
-    end
+      shared_examples "multipart uploads not allowed" do
+        it "prevents multipart uploads with a 404 response" do
+          post "/admin/backups/create-multipart.json",
+               params: {
+                 file_name: "test.tar.gz",
+                 upload_type: upload_type,
+                 file_size: 4098,
+               }
+          expect(response.status).to eq(404)
+        end
+      end
 
-    context "when logged in as a non-staff user" do
-      before { sign_in(user) }
+      context "when logged in as a moderator" do
+        before { sign_in(moderator) }
 
-      include_examples "multipart uploads not allowed"
-    end
+        include_examples "multipart uploads not allowed"
+      end
 
-    context "when the user is admin" do
-      before { sign_in(admin) }
+      context "when logged in as a non-staff user" do
+        before { sign_in(user) }
 
-      def stub_create_multipart_backup_request
-        BackupRestore::S3BackupStore
-          .any_instance
-          .stubs(:temporary_upload_path)
-          .returns(
-            "temp/default/#{test_bucket_prefix}/28fccf8259bbe75b873a2bd2564b778c/2u98j832nx93272x947823.gz",
-          )
-        create_multipart_result = <<~XML
+        include_examples "multipart uploads not allowed"
+      end
+
+      context "when the user is admin" do
+        before { sign_in(admin) }
+
+        def stub_create_multipart_backup_request
+          BackupRestore::S3BackupStore
+            .any_instance
+            .stubs(:temporary_upload_path)
+            .returns(
+              "temp/default/#{test_bucket_prefix}/28fccf8259bbe75b873a2bd2564b778c/2u98j832nx93272x947823.gz",
+            )
+          create_multipart_result = <<~XML
         <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n
         <InitiateMultipartUploadResult>
            <Bucket>s3-backup-bucket</Bucket>
@@ -1134,92 +1135,93 @@ RSpec.describe Admin::BackupsController do
            <UploadId>#{mock_multipart_upload_id}</UploadId>
         </InitiateMultipartUploadResult>
         XML
-        stub_request(
-          :post,
-          "https://s3-backup-bucket.s3.dualstack.us-west-1.amazonaws.com/temp/default/#{test_bucket_prefix}/28fccf8259bbe75b873a2bd2564b778c/2u98j832nx93272x947823.gz?uploads",
-        ).to_return(status: 200, body: create_multipart_result)
-      end
-
-      it "creates the multipart upload" do
-        stub_create_multipart_backup_request
-        post "/admin/backups/create-multipart.json",
-             params: {
-               file_name: "test.tar.gz",
-               upload_type: upload_type,
-               file_size: 4098,
-             }
-        expect(response.status).to eq(200)
-        result = response.parsed_body
-
-        external_upload_stub =
-          ExternalUploadStub.where(
-            unique_identifier: result["unique_identifier"],
-            original_filename: "test.tar.gz",
-            created_by: admin,
-            upload_type: upload_type,
-            key: result["key"],
-            multipart: true,
-          )
-        expect(external_upload_stub.exists?).to eq(true)
-      end
-
-      context "when readonly mode is enabled" do
-        before { Discourse.enable_readonly_mode }
+          stub_request(
+            :post,
+            "https://s3-backup-bucket.s3.dualstack.us-west-1.amazonaws.com/temp/default/#{test_bucket_prefix}/28fccf8259bbe75b873a2bd2564b778c/2u98j832nx93272x947823.gz?uploads",
+          ).to_return(status: 200, body: create_multipart_result)
+        end
 
         it "creates the multipart upload" do
           stub_create_multipart_backup_request
-
           post "/admin/backups/create-multipart.json",
                params: {
                  file_name: "test.tar.gz",
                  upload_type: upload_type,
                  file_size: 4098,
                }
-
           expect(response.status).to eq(200)
+          result = response.parsed_body
+
+          external_upload_stub =
+            ExternalUploadStub.where(
+              unique_identifier: result["unique_identifier"],
+              original_filename: "test.tar.gz",
+              created_by: admin,
+              upload_type: upload_type,
+              key: result["key"],
+              multipart: true,
+            )
+          expect(external_upload_stub.exists?).to eq(true)
         end
-      end
 
-      context "when backup of same filename already exists" do
-        let(:backup_file_exists_response) { { status: 200, body: "" } }
+        context "when readonly mode is enabled" do
+          before { Discourse.enable_readonly_mode }
 
-        it "throws an error" do
-          post "/admin/backups/create-multipart.json",
-               params: {
-                 file_name: "test.tar.gz",
-                 upload_type: upload_type,
-                 file_size: 4098,
-               }
-          expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to include(I18n.t("backup.file_exists"))
+          it "creates the multipart upload" do
+            stub_create_multipart_backup_request
+
+            post "/admin/backups/create-multipart.json",
+                 params: {
+                   file_name: "test.tar.gz",
+                   upload_type: upload_type,
+                   file_size: 4098,
+                 }
+
+            expect(response.status).to eq(200)
+          end
         end
-      end
 
-      context "when filename is invalid" do
-        it "throws an error" do
-          post "/admin/backups/create-multipart.json",
-               params: {
-                 file_name: "blah $$##.tar.gz",
-                 upload_type: upload_type,
-                 file_size: 4098,
-               }
-          expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to include(I18n.t("backup.invalid_filename"))
+        context "when backup of same filename already exists" do
+          let(:backup_file_exists_response) { { status: 200, body: "" } }
+
+          it "throws an error" do
+            post "/admin/backups/create-multipart.json",
+                 params: {
+                   file_name: "test.tar.gz",
+                   upload_type: upload_type,
+                   file_size: 4098,
+                 }
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(I18n.t("backup.file_exists"))
+          end
         end
-      end
 
-      context "when extension is invalid" do
-        it "throws an error" do
-          post "/admin/backups/create-multipart.json",
-               params: {
-                 file_name: "test.png",
-                 upload_type: upload_type,
-                 file_size: 4098,
-               }
-          expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to include(
-            I18n.t("backup.backup_file_should_be_tar_gz"),
-          )
+        context "when filename is invalid" do
+          it "throws an error" do
+            post "/admin/backups/create-multipart.json",
+                 params: {
+                   file_name: "blah $$##.tar.gz",
+                   upload_type: upload_type,
+                   file_size: 4098,
+                 }
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(I18n.t("backup.invalid_filename"))
+          end
+        end
+
+        context "when extension is invalid" do
+          it "throws an error" do
+            post "/admin/backups/create-multipart.json",
+                 params: {
+                   file_name: "test.png",
+                   upload_type: upload_type,
+                   file_size: 4098,
+                 }
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(
+              I18n.t("backup.backup_file_should_be_tar_gz"),
+            )
+          end
         end
       end
     end

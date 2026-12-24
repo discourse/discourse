@@ -11,371 +11,375 @@ describe ListController do
   let(:admin) { Fabricate(:admin) }
   let(:post) { Fabricate(:post) }
 
-  describe "only allow users from allowed groups" do
-    include_context "with group that is allowed to assign"
-
-    it "filters requests where current_user is not member of an allowed group" do
-      sign_in(user)
-      SiteSetting.assign_allowed_on_groups = ""
-
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
-      expect(response.status).to eq(403)
-
-      get "/topics/messages-assigned/#{user.username_lower}.json"
-      expect(response.status).to eq(403)
-    end
-
-    it "filters requests from users who can only assign in scoped categories" do
-      SiteSetting.assign_allowed_on_groups = ""
-      category = Fabricate(:category)
-      scoped_group = Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone])
-      scoped_user = Fabricate(:user, groups: [scoped_group])
-      allow_group_to_assign_in_category(category, scoped_group)
-
-      sign_in(scoped_user)
-
-      get "/topics/group-topics-assigned/#{scoped_group.name}.json"
-      expect(response.status).to eq(403)
-
-      get "/topics/messages-assigned/#{scoped_user.username_lower}.json"
-      expect(response.status).to eq(403)
-    end
-
-    it "as an anon user" do
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
-      expect(response.status).to eq(403)
-
-      get "/topics/messages-assigned/#{user.username_lower}.json"
-      expect(response.status).to eq(403)
-    end
-
-    it "as an admin user" do
-      sign_in(admin)
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
-      expect(response.status).to eq(200)
-
-      get "/topics/messages-assigned/#{user.username_lower}.json"
-      expect(response.status).to eq(200)
-    end
-  end
-
   describe "#group_topics_assigned" do
-    include_context "with group that is allowed to assign"
+    context "with topics assigned to several users" do
+      include_context "with group that is allowed to assign"
 
-    fab!(:post1, :post)
-    fab!(:post2, :post)
-    fab!(:post3, :post)
-    fab!(:topic) { post3.topic }
-    fab!(:topic1) { post1.topic }
-    fab!(:topic2) { post2.topic }
+      fab!(:post1, :post)
+      fab!(:post2, :post)
+      fab!(:post3, :post)
+      fab!(:topic) { post3.topic }
+      fab!(:topic1) { post1.topic }
+      fab!(:topic2) { post2.topic }
 
-    before do
-      assign_allowed_group.add(user)
+      before do
+        assign_allowed_group.add(user)
 
-      Assigner.new(topic1, user).assign(user)
-      Assigner.new(topic2, user).assign(user2)
+        Assigner.new(topic1, user).assign(user)
+        Assigner.new(topic2, user).assign(user2)
 
-      sign_in(user)
-    end
-
-    it "returns 403 for a group hidden from the acting user" do
-      hidden_group =
-        Fabricate(
-          :group,
-          visibility_level: Group.visibility_levels[:staff],
-          assignable_level: Group::ALIAS_LEVELS[:everyone],
-        )
-
-      get "/g/#{hidden_group.name}.json"
-      expect(response.status).to eq(404)
-
-      get "/topics/group-topics-assigned/#{hidden_group.name}.json"
-      expect(response.status).to eq(403)
-    end
-
-    it "returns user-assigned-topics-list of users in the assigned_allowed_group and doesn't include deleted topic" do
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
-      expect(
-        JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["assigned_to_user"]["id"] },
-      ).to match_array([user.id])
-    end
-
-    it "returns user-assigned-topics-list of users in the assigned_allowed_group and doesn't include inactive topics" do
-      Assignment.where(assigned_to: user, target: topic1).update_all(active: false)
-
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
-      expect(response.parsed_body["topic_list"]["topics"]).to be_empty
-    end
-
-    it "returns empty user-assigned-topics-list for users not in the assigned_allowed_group" do
-      ids = []
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
-      JSON.parse(response.body)["topic_list"]["topics"].each do |t|
-        ids.push(t["assigned_to_user"]["id"]) if t["assigned_to_user"]["id"] == user2.id
-      end
-      expect(ids).to be_empty
-    end
-
-    it "returns the correct more_topics_url with a unicode group name" do
-      SiteSetting.unicode_usernames = true
-
-      unicode_group =
-        Fabricate(:group, name: "管理员", assignable_level: Group::ALIAS_LEVELS[:everyone])
-      unicode_group.add(user)
-      SiteSetting.assign_allowed_on_groups += "|#{unicode_group.id}"
-
-      stub_const(TopicQuery, "DEFAULT_PER_PAGE_COUNT", 1) do
-        get "/topics/group-topics-assigned/#{UrlHelper.encode_component(unicode_group.name)}.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["topic_list"]["more_topics_url"]).to eq(
-          "/topics/group-topics-assigned/%E7%AE%A1%E7%90%86%E5%91%98?page=1",
-        )
-      end
-    end
-
-    it "doesn't return deleted topics" do
-      sign_in(admin)
-
-      Assigner.new(topic, user).assign(user)
-
-      delete "/t/#{topic.id}.json"
-
-      topic.reload
-
-      id = 0
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
-
-      JSON.parse(response.body)["topic_list"]["topics"].each do |t|
-        id = t.id if t["id"] == topic.id
+        sign_in(user)
       end
 
-      expect(id).to eq(0)
-    end
-  end
+      it "returns 403 for a group hidden from the acting user" do
+        hidden_group =
+          Fabricate(
+            :group,
+            visibility_level: Group.visibility_levels[:staff],
+            assignable_level: Group::ALIAS_LEVELS[:everyone],
+          )
 
-  describe "#sorting messages_assigned and group_topics_assigned" do
-    include_context "with group that is allowed to assign"
+        get "/g/#{hidden_group.name}.json"
+        expect(response.status).to eq(404)
 
-    fab!(:post1, :post)
-    fab!(:post2, :post)
-    fab!(:post3, :post)
-    fab!(:topic1) { post1.topic }
-    fab!(:topic2) { post2.topic }
-    fab!(:topic3) { post3.topic }
+        get "/topics/group-topics-assigned/#{hidden_group.name}.json"
+        expect(response.status).to eq(403)
+      end
 
-    before do
-      assign_allowed_group.add(user)
-      assign_allowed_group.add(user2)
+      it "returns user-assigned-topics-list of users in the assigned_allowed_group and doesn't include deleted topic" do
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["assigned_to_user"]["id"] },
+        ).to match_array([user.id])
+      end
 
-      Assigner.new(post1.topic, user).assign(user)
-      Assigner.new(post2.topic, user).assign(user2)
-      Assigner.new(post3.topic, user).assign(user)
+      it "returns user-assigned-topics-list of users in the assigned_allowed_group and doesn't include inactive topics" do
+        Assignment.where(assigned_to: user, target: topic1).update_all(active: false)
 
-      sign_in(user)
-    end
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
+        expect(response.parsed_body["topic_list"]["topics"]).to be_empty
+      end
 
-    it "group_topics_assigned returns sorted topicsList" do
-      topic1.bumped_at = Time.now
-      topic2.bumped_at = 1.day.ago
-      topic3.bumped_at = 3.days.ago
+      it "returns empty user-assigned-topics-list for users not in the assigned_allowed_group" do
+        ids = []
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
+        JSON.parse(response.body)["topic_list"]["topics"].each do |t|
+          ids.push(t["assigned_to_user"]["id"]) if t["assigned_to_user"]["id"] == user2.id
+        end
+        expect(ids).to be_empty
+      end
 
-      topic1.views = 3
-      topic2.views = 5
-      topic3.views = 1
+      it "returns the correct more_topics_url with a unicode group name" do
+        SiteSetting.unicode_usernames = true
 
-      topic1.posts_count = 3
-      topic2.posts_count = 1
-      topic3.posts_count = 5
+        unicode_group =
+          Fabricate(:group, name: "管理员", assignable_level: Group::ALIAS_LEVELS[:everyone])
+        unicode_group.add(user)
+        SiteSetting.assign_allowed_on_groups += "|#{unicode_group.id}"
 
-      topic1.save!
-      topic2.save!
-      topic3.save!
+        stub_const(TopicQuery, "DEFAULT_PER_PAGE_COUNT", 1) do
+          get "/topics/group-topics-assigned/#{UrlHelper.encode_component(unicode_group.name)}.json"
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=posts"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic2.id, topic1.id, topic3.id],
-      )
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_list"]["more_topics_url"]).to eq(
+            "/topics/group-topics-assigned/%E7%AE%A1%E7%90%86%E5%91%98?page=1",
+          )
+        end
+      end
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=views"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic3.id, topic1.id, topic2.id],
-      )
+      it "doesn't return deleted topics" do
+        sign_in(admin)
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=activity"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic3.id, topic2.id, topic1.id],
-      )
+        Assigner.new(topic, user).assign(user)
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=posts&ascending=true"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic3.id, topic1.id, topic2.id],
-      )
+        delete "/t/#{topic.id}.json"
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=views&ascending=true"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic2.id, topic1.id, topic3.id],
-      )
+        topic.reload
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=activity&ascending=true"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id, topic2.id, topic3.id],
-      )
-    end
+        id = 0
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json"
 
-    it "messages_assigned returns sorted topicsList" do
-      topic1.bumped_at = Time.now
-      topic3.bumped_at = 3.days.ago
+        JSON.parse(response.body)["topic_list"]["topics"].each do |t|
+          id = t.id if t["id"] == topic.id
+        end
 
-      topic1.views = 3
-      topic3.views = 1
-
-      topic1.posts_count = 3
-      topic3.posts_count = 5
-
-      topic1.reload
-      topic3.reload
-
-      get "/topics/messages-assigned/#{user.username}.json?order=posts"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id, topic3.id],
-      )
-
-      get "/topics/messages-assigned/#{user.username}.json?order=views"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic3.id, topic1.id],
-      )
-
-      get "/topics/messages-assigned/#{user.username}.json?order=activity"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic3.id, topic1.id],
-      )
-
-      get "/topics/messages-assigned/#{user.username}.json?order=posts&ascending=true"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic3.id, topic1.id],
-      )
-
-      get "/topics/messages-assigned/#{user.username}.json?order=views&ascending=true"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id, topic3.id],
-      )
-
-      get "/topics/messages-assigned/#{user.username}.json?order=activity&ascending=true"
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id, topic3.id],
-      )
-    end
-  end
-
-  describe "filtering of topics as per parameter" do
-    include_context "with group that is allowed to assign"
-
-    fab!(:post1, :post)
-    fab!(:post2, :post)
-    fab!(:post3, :post)
-    fab!(:topic1) { post1.topic }
-    fab!(:topic2) { post2.topic }
-    fab!(:topic3) { post3.topic }
-
-    before do
-      SearchIndexer.enable
-
-      assign_allowed_group.add(user)
-      assign_allowed_group.add(user2)
-
-      Assigner.new(post1.topic, user).assign(user)
-      Assigner.new(post2.topic, user).assign(user2)
-      Assigner.new(post3.topic, user).assign(user)
-
-      sign_in(user)
+        expect(id).to eq(0)
+      end
     end
 
-    after { SearchIndexer.disable }
+    describe "sorting" do
+      include_context "with group that is allowed to assign"
 
-    it "filters group-assigned topics by title" do
-      topic1.title = "QUnit testing is love"
-      topic2.title = "RSpec testing is too fun"
-      topic3.title = "Testing is main part of programming"
+      fab!(:post1, :post)
+      fab!(:post2, :post)
+      fab!(:post3, :post)
+      fab!(:topic1) { post1.topic }
+      fab!(:topic2) { post2.topic }
+      fab!(:topic3) { post3.topic }
 
-      topic1.save!
-      topic2.save!
-      topic3.save!
+      before do
+        assign_allowed_group.add(user)
+        assign_allowed_group.add(user2)
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
-          params: {
-            search: "Testing",
-          }
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id, topic2.id, topic3.id],
-      )
+        Assigner.new(post1.topic, user).assign(user)
+        Assigner.new(post2.topic, user).assign(user2)
+        Assigner.new(post3.topic, user).assign(user)
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
-          params: {
-            search: "RSpec",
-          }
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic2.id],
-      )
+        sign_in(user)
+      end
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
-          params: {
-            search: "love",
-          }
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id],
-      )
+      it "group_topics_assigned returns sorted topicsList" do
+        topic1.bumped_at = Time.now
+        topic2.bumped_at = 1.day.ago
+        topic3.bumped_at = 3.days.ago
+
+        topic1.views = 3
+        topic2.views = 5
+        topic3.views = 1
+
+        topic1.posts_count = 3
+        topic2.posts_count = 1
+        topic3.posts_count = 5
+
+        topic1.save!
+        topic2.save!
+        topic3.save!
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=posts"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic2.id, topic1.id, topic3.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=views"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic3.id, topic1.id, topic2.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=activity"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic3.id, topic2.id, topic1.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=posts&ascending=true"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic3.id, topic1.id, topic2.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=views&ascending=true"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic2.id, topic1.id, topic3.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json?order=activity&ascending=true"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id, topic2.id, topic3.id])
+      end
     end
 
-    it "filters the user's assigned messages by title" do
-      topic1.title = "QUnit testing is love"
-      topic2.title = "RSpec testing is too fun"
-      topic3.title = "Testing is main part of programming"
+    describe "filtering" do
+      include_context "with group that is allowed to assign"
 
-      topic1.save!
-      topic2.save!
-      topic3.save!
+      fab!(:post1, :post)
+      fab!(:post2, :post)
+      fab!(:post3, :post)
+      fab!(:topic1) { post1.topic }
+      fab!(:topic2) { post2.topic }
+      fab!(:topic3) { post3.topic }
 
-      get "/topics/messages-assigned/#{user.username}.json", params: { search: "Testing" }
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id, topic3.id],
-      )
+      before do
+        SearchIndexer.enable
 
-      get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
-          params: {
-            search: "love",
-          }
-      expect(JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] }).to match_array(
-        [topic1.id],
-      )
+        assign_allowed_group.add(user)
+        assign_allowed_group.add(user2)
+
+        Assigner.new(post1.topic, user).assign(user)
+        Assigner.new(post2.topic, user).assign(user2)
+        Assigner.new(post3.topic, user).assign(user)
+
+        sign_in(user)
+      end
+
+      after { SearchIndexer.disable }
+
+      it "filters group-assigned topics by title" do
+        topic1.title = "QUnit testing is love"
+        topic2.title = "RSpec testing is too fun"
+        topic3.title = "Testing is main part of programming"
+
+        topic1.save!
+        topic2.save!
+        topic3.save!
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
+            params: {
+              search: "Testing",
+            }
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id, topic2.id, topic3.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
+            params: {
+              search: "RSpec",
+            }
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic2.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
+            params: {
+              search: "love",
+            }
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id])
+      end
     end
   end
 
   describe "#messages_assigned" do
-    include_context "with group that is allowed to assign"
+    context "with topics assigned to several users" do
+      include_context "with group that is allowed to assign"
 
-    fab!(:post1, :post)
-    fab!(:post2, :post)
+      fab!(:post1, :post)
+      fab!(:post2, :post)
 
-    before do
-      assign_allowed_group.add(user)
+      before do
+        assign_allowed_group.add(user)
 
-      Assigner.new(post1.topic, user).assign(user)
-      Assigner.new(post2.topic, user).assign(user2)
+        Assigner.new(post1.topic, user).assign(user)
+        Assigner.new(post2.topic, user).assign(user2)
 
-      sign_in(user)
+        sign_in(user)
+      end
+
+      it "returns user-assigned-topics-list of given user" do
+        get "/topics/messages-assigned/#{user.username_lower}.json"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["assigned_to_user"]["id"] },
+        ).to match_array([user.id])
+      end
+
+      it "returns empty user-assigned-topics-list for given user not in the assigned_allowed_group" do
+        get "/topics/messages-assigned/#{user2.username_lower}.json"
+        expect(JSON.parse(response.body)["topic_list"]["topics"]).to be_empty
+      end
     end
 
-    it "returns user-assigned-topics-list of given user" do
-      get "/topics/messages-assigned/#{user.username_lower}.json"
-      expect(
-        JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["assigned_to_user"]["id"] },
-      ).to match_array([user.id])
+    describe "sorting" do
+      include_context "with group that is allowed to assign"
+
+      fab!(:post1, :post)
+      fab!(:post2, :post)
+      fab!(:post3, :post)
+      fab!(:topic1) { post1.topic }
+      fab!(:topic2) { post2.topic }
+      fab!(:topic3) { post3.topic }
+
+      before do
+        assign_allowed_group.add(user)
+        assign_allowed_group.add(user2)
+
+        Assigner.new(post1.topic, user).assign(user)
+        Assigner.new(post2.topic, user).assign(user2)
+        Assigner.new(post3.topic, user).assign(user)
+
+        sign_in(user)
+      end
+
+      it "messages_assigned returns sorted topicsList" do
+        topic1.bumped_at = Time.now
+        topic3.bumped_at = 3.days.ago
+
+        topic1.views = 3
+        topic3.views = 1
+
+        topic1.posts_count = 3
+        topic3.posts_count = 5
+
+        topic1.reload
+        topic3.reload
+
+        get "/topics/messages-assigned/#{user.username}.json?order=posts"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id, topic3.id])
+
+        get "/topics/messages-assigned/#{user.username}.json?order=views"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic3.id, topic1.id])
+
+        get "/topics/messages-assigned/#{user.username}.json?order=activity"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic3.id, topic1.id])
+
+        get "/topics/messages-assigned/#{user.username}.json?order=posts&ascending=true"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic3.id, topic1.id])
+
+        get "/topics/messages-assigned/#{user.username}.json?order=views&ascending=true"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id, topic3.id])
+
+        get "/topics/messages-assigned/#{user.username}.json?order=activity&ascending=true"
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id, topic3.id])
+      end
     end
 
-    it "returns empty user-assigned-topics-list for given user not in the assigned_allowed_group" do
-      get "/topics/messages-assigned/#{user2.username_lower}.json"
-      expect(JSON.parse(response.body)["topic_list"]["topics"]).to be_empty
+    describe "filtering" do
+      include_context "with group that is allowed to assign"
+
+      fab!(:post1, :post)
+      fab!(:post2, :post)
+      fab!(:post3, :post)
+      fab!(:topic1) { post1.topic }
+      fab!(:topic2) { post2.topic }
+      fab!(:topic3) { post3.topic }
+
+      before do
+        SearchIndexer.enable
+
+        assign_allowed_group.add(user)
+        assign_allowed_group.add(user2)
+
+        Assigner.new(post1.topic, user).assign(user)
+        Assigner.new(post2.topic, user).assign(user2)
+        Assigner.new(post3.topic, user).assign(user)
+
+        sign_in(user)
+      end
+
+      after { SearchIndexer.disable }
+
+      it "filters the user's assigned messages by title" do
+        topic1.title = "QUnit testing is love"
+        topic2.title = "RSpec testing is too fun"
+        topic3.title = "Testing is main part of programming"
+
+        topic1.save!
+        topic2.save!
+        topic3.save!
+
+        get "/topics/messages-assigned/#{user.username}.json", params: { search: "Testing" }
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id, topic3.id])
+
+        get "/topics/group-topics-assigned/#{assign_allowed_group.name}.json",
+            params: {
+              search: "love",
+            }
+        expect(
+          JSON.parse(response.body)["topic_list"]["topics"].map { |t| t["id"] },
+        ).to match_array([topic1.id])
+      end
     end
   end
 

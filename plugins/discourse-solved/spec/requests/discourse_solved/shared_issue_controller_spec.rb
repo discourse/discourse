@@ -17,7 +17,7 @@ RSpec.describe DiscourseSolved::SharedIssueController do
     DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache
   end
 
-  describe "POST /solution/shared_issue" do
+  describe "#create" do
     it "requires login" do
       post "/solution/shared_issue.json", params: { topic_id: topic.id }
       expect(response.status).to eq(403)

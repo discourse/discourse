@@ -22,19 +22,23 @@ describe McpOauthMetadataController do
     end
   end
 
-  context "for OAuth protected resource metadata" do
-    include_examples "public OAuth metadata when login is required",
-                     endpoint: "/.well-known/oauth-protected-resource/mcp"
+  describe "#protected_resource" do
+    context "for OAuth protected resource metadata" do
+      include_examples "public OAuth metadata when login is required",
+                       endpoint: "/.well-known/oauth-protected-resource/mcp"
+    end
   end
 
-  context "for OAuth authorization server metadata" do
-    include_examples "public OAuth metadata when login is required",
-                     endpoint: "/.well-known/oauth-authorization-server"
-  end
+  describe "#authorization_server" do
+    context "for OAuth authorization server metadata" do
+      include_examples "public OAuth metadata when login is required",
+                       endpoint: "/.well-known/oauth-authorization-server"
+    end
 
-  context "for OpenID configuration metadata" do
-    include_examples "public OAuth metadata when login is required",
-                     endpoint: "/.well-known/openid-configuration"
+    context "for OpenID configuration metadata" do
+      include_examples "public OAuth metadata when login is required",
+                       endpoint: "/.well-known/openid-configuration"
+    end
   end
 
   it "advertises every registered scope in protected resource metadata" do

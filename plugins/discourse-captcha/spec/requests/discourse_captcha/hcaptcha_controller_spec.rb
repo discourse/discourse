@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseCaptcha::HcaptchaController do
-  describe "POST /captcha/hcaptcha/create" do
+  describe "#create" do
     before do
       SiteSetting.discourse_captcha_enabled = true
       SiteSetting.discourse_captcha_provider = DiscourseCaptcha::CaptchaProvider::HCAPTCHA

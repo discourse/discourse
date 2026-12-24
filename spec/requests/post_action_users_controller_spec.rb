@@ -96,32 +96,69 @@ RSpec.describe PostActionUsersController do
       expect(response.parsed_body["post_action_users"].map { |u| u["id"] }).to eq([user.id])
       expect(response.parsed_body["total_rows_post_action_users"]).to eq(2)
     end
-  end
 
-  context "with render" do
-    it "always allows you to see your own actions" do
-      notify_mod = PostActionType.types[:notify_moderators]
+    context "with render" do
+      it "always allows you to see your own actions" do
+        notify_mod = PostActionType.types[:notify_moderators]
 
-      PostActionCreator.new(
-        post.user,
-        post,
-        notify_mod,
-        message: "well something is wrong here!",
-      ).perform
-      PostActionCreator.new(
-        Fabricate(:user),
-        post,
-        notify_mod,
-        message: "well something is not wrong here!",
-      ).perform
+        PostActionCreator.new(
+          post.user,
+          post,
+          notify_mod,
+          message: "well something is wrong here!",
+        ).perform
+        PostActionCreator.new(
+          Fabricate(:user),
+          post,
+          notify_mod,
+          message: "well something is not wrong here!",
+        ).perform
 
-      get "/post_action_users.json", params: { id: post.id, post_action_type_id: notify_mod }
-      expect(response.status).to eq(200)
+        get "/post_action_users.json", params: { id: post.id, post_action_type_id: notify_mod }
+        expect(response.status).to eq(200)
 
-      users = response.parsed_body["post_action_users"]
+        users = response.parsed_body["post_action_users"]
 
-      expect(users.length).to eq(1)
-      expect(users[0]["id"]).to eq(post.user.id)
+        expect(users.length).to eq(1)
+        expect(users[0]["id"]).to eq(post.user.id)
+      end
+    end
+
+    describe "when a plugin registers the :post_action_users_list modifier" do
+      before do
+        @post_action_1 = PostActionCreator.like(Fabricate(:user), post).post_action
+        @post_action_2 = PostActionCreator.like(Fabricate(:user), post).post_action
+      end
+
+      after { DiscoursePluginRegistry.clear_modifiers! }
+
+      it "allows the plugin to modify the post action query" do
+        excluded_post_action_ids = [@post_action_1.id]
+        Plugin::Instance
+          .new
+          .register_modifier(:post_action_users_list) do |query, modifier_post|
+            expect(modifier_post.id).to eq(post.id)
+            query.where.not(post_actions: { id: excluded_post_action_ids })
+          end
+
+        get "/post_action_users.json",
+            params: {
+              id: post.id,
+              post_action_type_id: PostActionType.types[:like],
+            }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["post_action_users"].count).to eq(1)
+
+        DiscoursePluginRegistry.clear_modifiers!
+
+        get "/post_action_users.json",
+            params: {
+              id: post.id,
+              post_action_type_id: PostActionType.types[:like],
+            }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["post_action_users"].count).to eq(2)
+      end
     end
   end
 
@@ -297,42 +334,5 @@ RSpec.describe PostActionUsersController do
 
     expect(users.length).to eq(0)
     expect(total).to be_nil
-  end
-
-  describe "when a plugin registers the :post_action_users_list modifier" do
-    before do
-      @post_action_1 = PostActionCreator.like(Fabricate(:user), post).post_action
-      @post_action_2 = PostActionCreator.like(Fabricate(:user), post).post_action
-    end
-
-    after { DiscoursePluginRegistry.clear_modifiers! }
-
-    it "allows the plugin to modify the post action query" do
-      excluded_post_action_ids = [@post_action_1.id]
-      Plugin::Instance
-        .new
-        .register_modifier(:post_action_users_list) do |query, modifier_post|
-          expect(modifier_post.id).to eq(post.id)
-          query.where.not(post_actions: { id: excluded_post_action_ids })
-        end
-
-      get "/post_action_users.json",
-          params: {
-            id: post.id,
-            post_action_type_id: PostActionType.types[:like],
-          }
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["post_action_users"].count).to eq(1)
-
-      DiscoursePluginRegistry.clear_modifiers!
-
-      get "/post_action_users.json",
-          params: {
-            id: post.id,
-            post_action_type_id: PostActionType.types[:like],
-          }
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["post_action_users"].count).to eq(2)
-    end
   end
 end

@@ -198,6 +198,166 @@ describe PostLocalizationsController do
         end
       end
     end
+
+    context "with author localization" do
+      fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:author_post) { Fabricate(:post, user: author, version: 100) }
+      fab!(:other_user, :user)
+
+      before { group.remove(author) }
+
+      context "for post authors" do
+        it "allows post author to create localization on their own post" do
+          sign_in(author)
+
+          SiteSetting.content_localization_allow_author_localization = false
+          expect {
+            post "/post_localizations/create_or_update.json",
+                 params: {
+                   post_id: author_post.id,
+                   locale:,
+                   raw:,
+                 }
+          }.not_to change { PostLocalization.count }
+
+          SiteSetting.content_localization_allow_author_localization = true
+          expect {
+            post "/post_localizations/create_or_update.json",
+                 params: {
+                   post_id: author_post.id,
+                   locale:,
+                   raw:,
+                 }
+          }.to change { PostLocalization.count }.by(1)
+          expect(response.status).to eq(201)
+          localization = PostLocalization.last
+          expect(localization.localizer_user_id).to eq(author.id)
+        end
+
+        it "denies post author from creating localization on others' posts" do
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          expect {
+            post "/post_localizations/create_or_update.json",
+                 params: {
+                   post_id: post_record.id,
+                   locale:,
+                   raw:,
+                 }
+          }.not_to change { PostLocalization.count }
+
+          expect(response.status).to eq(403)
+        end
+
+        it "rejects a localized raw longer than the post length limit" do
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+          oversized_raw = "a" * (SiteSetting.max_post_length + 1)
+
+          expect {
+            post "/post_localizations/create_or_update.json",
+                 params: {
+                   post_id: author_post.id,
+                   locale:,
+                   raw: oversized_raw,
+                 }
+          }.not_to change { PostLocalization.count }
+
+          expect(response.status).to eq(400)
+          expect(response.parsed_body["errors"].first).to include(
+            "Body is limited to 32000 characters; you entered 32001.",
+          )
+        end
+
+        it "only accepts locales the site localizes into" do
+          SiteSetting.content_localization_allow_author_localization = true
+          sign_in(author)
+
+          %w[x1 fr].each do |rejected_locale|
+            expect {
+              post "/post_localizations/create_or_update.json",
+                   params: {
+                     post_id: author_post.id,
+                     locale: rejected_locale,
+                     raw: "Translated body",
+                   }
+            }.not_to change { PostLocalization.count }
+
+            expect(response.status).to eq(400)
+          end
+
+          expect {
+            post "/post_localizations/create_or_update.json",
+                 params: {
+                   post_id: author_post.id,
+                   locale: SiteSetting.default_locale,
+                   raw: "Translated body",
+                 }
+          }.to change { PostLocalization.count }.by(1)
+          expect(response.status).to eq(201)
+        end
+
+        it "allows author to update their own localization" do
+          localization =
+            Fabricate(
+              :post_localization,
+              post: author_post,
+              locale:,
+              raw: "古い翻訳",
+              localizer_user_id: author.id,
+            )
+          sign_in(author)
+
+          SiteSetting.content_localization_allow_author_localization = false
+          expect {
+            post "/post_localizations/create_or_update.json",
+                 params: {
+                   post_id: author_post.id,
+                   locale:,
+                   raw:,
+                 }
+          }.not_to change { localization.reload.raw }
+
+          SiteSetting.content_localization_allow_author_localization = true
+          post "/post_localizations/create_or_update.json",
+               params: {
+                 post_id: author_post.id,
+                 locale:,
+                 raw:,
+               }
+          expect(response.status).to eq(200)
+          localization.reload
+          expect(localization.raw).to eq(raw)
+        end
+      end
+
+      it "allows users in allowed groups full access regardless of author setting" do
+        localization =
+          Fabricate(:post_localization, post: author_post, locale:, localizer_user_id: author.id)
+        sign_in(user)
+
+        SiteSetting.content_localization_allow_author_localization = false
+        expect {
+          post "/post_localizations/create_or_update.json",
+               params: {
+                 post_id: author_post.id,
+                 locale:,
+                 raw: "1",
+               }
+        }.to change { localization.reload.raw }
+
+        SiteSetting.content_localization_allow_author_localization = true
+        expect {
+          post "/post_localizations/create_or_update.json",
+               params: {
+                 post_id: author_post.id,
+                 locale:,
+                 raw: "2",
+               }
+        }.to change { localization.reload.raw }
+      end
+    end
   end
 
   describe "#update_locale" do
@@ -288,184 +448,32 @@ describe PostLocalizationsController do
         ->(post_id) { delete "/post_localizations/destroy.json", params: { post_id:, locale: } }
       end
     end
-  end
 
-  context "with author localization" do
-    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
-    fab!(:author_post) { Fabricate(:post, user: author, version: 100) }
-    fab!(:other_user, :user)
+    context "with author localization" do
+      fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:author_post) { Fabricate(:post, user: author, version: 100) }
+      fab!(:other_user, :user)
 
-    before { group.remove(author) }
+      before { group.remove(author) }
 
-    describe "#create_or_update for post authors" do
-      it "allows post author to create localization on their own post" do
-        sign_in(author)
+      context "for post authors" do
+        it "allows author to delete their own localization" do
+          Fabricate(:post_localization, post: author_post, locale:, localizer_user_id: author.id)
+          sign_in(author)
 
-        SiteSetting.content_localization_allow_author_localization = false
-        expect {
-          post "/post_localizations/create_or_update.json",
-               params: {
-                 post_id: author_post.id,
-                 locale:,
-                 raw:,
-               }
-        }.not_to change { PostLocalization.count }
-
-        SiteSetting.content_localization_allow_author_localization = true
-        expect {
-          post "/post_localizations/create_or_update.json",
-               params: {
-                 post_id: author_post.id,
-                 locale:,
-                 raw:,
-               }
-        }.to change { PostLocalization.count }.by(1)
-        expect(response.status).to eq(201)
-        localization = PostLocalization.last
-        expect(localization.localizer_user_id).to eq(author.id)
-      end
-
-      it "denies post author from creating localization on others' posts" do
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        expect {
-          post "/post_localizations/create_or_update.json",
-               params: {
-                 post_id: post_record.id,
-                 locale:,
-                 raw:,
-               }
-        }.not_to change { PostLocalization.count }
-
-        expect(response.status).to eq(403)
-      end
-
-      it "rejects a localized raw longer than the post length limit" do
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-        oversized_raw = "a" * (SiteSetting.max_post_length + 1)
-
-        expect {
-          post "/post_localizations/create_or_update.json",
-               params: {
-                 post_id: author_post.id,
-                 locale:,
-                 raw: oversized_raw,
-               }
-        }.not_to change { PostLocalization.count }
-
-        expect(response.status).to eq(400)
-        expect(response.parsed_body["errors"].first).to include(
-          "Body is limited to 32000 characters; you entered 32001.",
-        )
-      end
-
-      it "only accepts locales the site localizes into" do
-        SiteSetting.content_localization_allow_author_localization = true
-        sign_in(author)
-
-        %w[x1 fr].each do |rejected_locale|
+          SiteSetting.content_localization_allow_author_localization = false
           expect {
-            post "/post_localizations/create_or_update.json",
-                 params: {
-                   post_id: author_post.id,
-                   locale: rejected_locale,
-                   raw: "Translated body",
-                 }
+            delete "/post_localizations/destroy.json", params: { post_id: author_post.id, locale: }
           }.not_to change { PostLocalization.count }
 
-          expect(response.status).to eq(400)
+          SiteSetting.content_localization_allow_author_localization = true
+          expect {
+            delete "/post_localizations/destroy.json", params: { post_id: author_post.id, locale: }
+          }.to change { PostLocalization.count }.by(-1)
+
+          expect(response.status).to eq(204)
         end
-
-        expect {
-          post "/post_localizations/create_or_update.json",
-               params: {
-                 post_id: author_post.id,
-                 locale: SiteSetting.default_locale,
-                 raw: "Translated body",
-               }
-        }.to change { PostLocalization.count }.by(1)
-        expect(response.status).to eq(201)
       end
-
-      it "allows author to update their own localization" do
-        localization =
-          Fabricate(
-            :post_localization,
-            post: author_post,
-            locale:,
-            raw: "古い翻訳",
-            localizer_user_id: author.id,
-          )
-        sign_in(author)
-
-        SiteSetting.content_localization_allow_author_localization = false
-        expect {
-          post "/post_localizations/create_or_update.json",
-               params: {
-                 post_id: author_post.id,
-                 locale:,
-                 raw:,
-               }
-        }.not_to change { localization.reload.raw }
-
-        SiteSetting.content_localization_allow_author_localization = true
-        post "/post_localizations/create_or_update.json",
-             params: {
-               post_id: author_post.id,
-               locale:,
-               raw:,
-             }
-        expect(response.status).to eq(200)
-        localization.reload
-        expect(localization.raw).to eq(raw)
-      end
-    end
-
-    describe "#destroy for post authors" do
-      it "allows author to delete their own localization" do
-        Fabricate(:post_localization, post: author_post, locale:, localizer_user_id: author.id)
-        sign_in(author)
-
-        SiteSetting.content_localization_allow_author_localization = false
-        expect {
-          delete "/post_localizations/destroy.json", params: { post_id: author_post.id, locale: }
-        }.not_to change { PostLocalization.count }
-
-        SiteSetting.content_localization_allow_author_localization = true
-        expect {
-          delete "/post_localizations/destroy.json", params: { post_id: author_post.id, locale: }
-        }.to change { PostLocalization.count }.by(-1)
-
-        expect(response.status).to eq(204)
-      end
-    end
-
-    it "allows users in allowed groups full access regardless of author setting" do
-      localization =
-        Fabricate(:post_localization, post: author_post, locale:, localizer_user_id: author.id)
-      sign_in(user)
-
-      SiteSetting.content_localization_allow_author_localization = false
-      expect {
-        post "/post_localizations/create_or_update.json",
-             params: {
-               post_id: author_post.id,
-               locale:,
-               raw: "1",
-             }
-      }.to change { localization.reload.raw }
-
-      SiteSetting.content_localization_allow_author_localization = true
-      expect {
-        post "/post_localizations/create_or_update.json",
-             params: {
-               post_id: author_post.id,
-               locale:,
-               raw: "2",
-             }
-      }.to change { localization.reload.raw }
     end
   end
 end

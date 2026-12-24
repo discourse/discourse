@@ -1034,7 +1034,24 @@ RSpec.describe Admin::ApiController do
     end
   end
 
-  describe "#revoke and #undo_revoke" do
+  describe "#revoke_key" do
+    shared_examples "key revocation/revocation undoing not allowed" do
+      it "prevents revoking/un-revoking key with a 404 response" do
+        key1.reload
+        post "/admin/api/keys/#{key1.id}/revoke.json"
+
+        expect(response.status).to eq(404)
+        expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
+        expect(key1.revoked_at).to eq(nil)
+
+        post "/admin/api/keys/#{key1.id}/undo-revoke.json"
+
+        expect(response.status).to eq(404)
+        expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
+        expect(key1.revoked_at).to eq(nil)
+      end
+    end
+
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
@@ -1069,6 +1086,20 @@ RSpec.describe Admin::ApiController do
       end
     end
 
+    context "when logged in as a moderator" do
+      before { sign_in(moderator) }
+
+      include_examples "key revocation/revocation undoing not allowed"
+    end
+
+    context "when logged in as a non-staff user" do
+      before { sign_in(user) }
+
+      include_examples "key revocation/revocation undoing not allowed"
+    end
+  end
+
+  describe "#undo_revoke_key" do
     it "keeps an expired key expired when restoring it" do
       sign_in(admin)
       key1.update_columns(revoked_at: 1.hour.ago, expires_at: 1.minute.ago)
@@ -1142,35 +1173,6 @@ RSpec.describe Admin::ApiController do
       post restore_path, params: { second_factor_nonce: nonce }
       expect(response).to have_http_status(:forbidden)
       expect(key2.reload.revoked_at).to be_present
-    end
-
-    shared_examples "key revocation/revocation undoing not allowed" do
-      it "prevents revoking/un-revoking key with a 404 response" do
-        key1.reload
-        post "/admin/api/keys/#{key1.id}/revoke.json"
-
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
-        expect(key1.revoked_at).to eq(nil)
-
-        post "/admin/api/keys/#{key1.id}/undo-revoke.json"
-
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
-        expect(key1.revoked_at).to eq(nil)
-      end
-    end
-
-    context "when logged in as a moderator" do
-      before { sign_in(moderator) }
-
-      include_examples "key revocation/revocation undoing not allowed"
-    end
-
-    context "when logged in as a non-staff user" do
-      before { sign_in(user) }
-
-      include_examples "key revocation/revocation undoing not allowed"
     end
   end
 

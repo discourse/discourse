@@ -5,18 +5,7 @@ RSpec.describe DiscourseWorkflows::NodeTypesController do
 
   before { sign_in(admin) }
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404" do
-      get "/admin/plugins/discourse-workflows/node-types.json"
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/node-types" do
+  describe "#index" do
     it "renders the registered node types", :aggregate_failures do
       get "/admin/plugins/discourse-workflows/node-types.json"
 
@@ -63,6 +52,17 @@ RSpec.describe DiscourseWorkflows::NodeTypesController do
       expect(option_ids).to include("site_description")
       expect(option_ids).not_to include(SiteSetting.secret_settings.first.to_s)
       expect(option_ids).not_to include(SiteSetting.hidden_settings.first.to_s)
+    end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404" do
+        get "/admin/plugins/discourse-workflows/node-types.json"
+        expect(response).to have_http_status(:not_found)
+      end
     end
   end
 end

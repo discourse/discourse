@@ -18,7 +18,7 @@ RSpec.describe DiscourseWorkflows::TopicAdminButtonController do
 
   let(:params) { { trigger_node_id: "trigger-1", topic_id: topic.id } }
 
-  describe "POST /discourse-workflows/trigger-topic-admin-button" do
+  describe "#create" do
     it "requires authentication" do
       post "/discourse-workflows/trigger-topic-admin-button.json", params: params
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe "MCP transport" do
+describe McpController do
   fab!(:admin)
 
   let(:client) do
@@ -324,6 +324,195 @@ describe "MCP transport" do
       topic = Topic.find(response.parsed_body.dig("result", "structuredContent", "topic_id"))
       expect(topic).to have_attributes(category_id: category.id, user_id: admin.id)
     end
+
+    context "when login is required" do
+      before { SiteSetting.login_required = true }
+
+      it "lists tools using a bearer token without a browser session" do
+        list_payload = payload.merge(method: "tools/list", params: payload[:params].slice(:_meta))
+        list_headers = headers.except("HTTP_MCP_NAME").merge("HTTP_MCP_METHOD" => "tools/list")
+
+        post "/mcp", params: list_payload.to_json, headers: list_headers
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("result", "tools").pluck("name")).to contain_exactly(
+          "discourse_current_user_get",
+        )
+      end
+
+      it "calls tools using a bearer token without a browser session" do
+        post "/mcp", params: payload.to_json, headers: headers
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("result", "structuredContent", "username")).to eq(
+          admin.username,
+        )
+      end
+
+      it "challenges requests without a bearer token even with a browser session" do
+        sign_in(admin)
+
+        post "/mcp", params: payload.to_json, headers: headers.except("HTTP_AUTHORIZATION")
+
+        expect(response.status).to eq(401)
+        expect(response.headers["WWW-Authenticate"]).to eq(
+          %(Bearer resource_metadata="#{DiscourseMcp.protected_resource_metadata_url}"),
+        )
+      end
+
+      it "challenges anonymous requests without a bearer token" do
+        post "/mcp", params: payload.to_json, headers: headers.except("HTTP_AUTHORIZATION")
+
+        expect(response.status).to eq(401)
+        expect(response.headers["WWW-Authenticate"]).to eq(
+          %(Bearer resource_metadata="#{DiscourseMcp.protected_resource_metadata_url}"),
+        )
+      end
+
+      it "rejects invalid bearer tokens" do
+        post "/mcp",
+             params: payload.to_json,
+             headers: headers.merge("HTTP_AUTHORIZATION" => "Bearer invalid")
+
+        expect(response.status).to eq(401)
+        expect(response.headers["WWW-Authenticate"]).to include('error="invalid_token"')
+      end
+
+      it "returns not found when MCP is disabled" do
+        access_token
+        SiteSetting.mcp_server_enabled = false
+
+        post "/mcp", params: payload.to_json, headers: headers
+
+        expect(response.status).to eq(404)
+      end
+    end
+
+    context "when a bot's admin role has passed its deadline" do
+      fab!(:bot)
+
+      let(:authorization) do
+        DiscourseMcp::OAuth::AuthorizationGrant.create!(
+          user: bot,
+          client:,
+          redirect_uri: client.redirect_uris.first,
+          requested_scopes: %w[mcp:profile:read],
+        )
+      end
+
+      before do
+        bot.grant_admin!
+        bot.bot_role_grants.create!(
+          role: :admin,
+          timeframe: "day",
+          granted_by: admin,
+          expires_at: 1.minute.from_now,
+        )
+        access_token
+        McpGroupScope.create!(
+          group_id: Group::AUTO_GROUPS[:logged_in_users],
+          scope: DiscourseMcp::Scopes::PROFILE_READ,
+        )
+
+        registry = DiscourseMcp::Registry.new
+        registry.register_tool(
+          "acting_admin_check",
+          title: "Acting admin check",
+          description: "Reports whether the tool guardian is an admin",
+          required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
+          implementation: ->(arguments:, request_context:) do
+            DiscourseMcp::ToolHelpers.text_and_structured(admin: request_context.guardian.is_admin?)
+          end,
+        )
+        allow(DiscourseMcp).to receive(:registry).and_return(registry)
+        McpPrimitive.create!(kind: "tool", identifier: "acting_admin_check", enabled: true)
+
+        freeze_time 2.minutes.from_now
+      end
+
+      it "removes the role before the tool runs" do
+        post "/mcp",
+             params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
+             headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("result", "structuredContent", "admin")).to eq(false)
+        expect(bot.reload).not_to be_admin
+        expect(bot.bot_role_grants).to be_empty
+      end
+
+      it "returns an MCP authorization error when the role cannot be removed" do
+        allow(BotRoleGrant).to receive(:enforce_for_request!).and_call_original
+        allow(BotRoleGrant).to receive(:enforce_for_request!).with(bot).and_raise(
+          Discourse::InvalidAccess,
+        )
+
+        post "/mcp",
+             params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
+             headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
+
+        expect(response.status).to eq(401)
+        expect(response.parsed_body.dig("error", "code")).to eq(-32_001)
+        expect(response.headers["WWW-Authenticate"]).to include('error="invalid_token"')
+        expect(bot.reload).to be_admin
+      end
+    end
+
+    describe "server instructions" do
+      def initialize_with(scopes)
+        grant =
+          DiscourseMcp::OAuth::AuthorizationGrant.create!(
+            user: admin,
+            client: client,
+            redirect_uri: client.redirect_uris.first,
+            requested_scopes: scopes,
+          )
+        token = McpOauthAccessToken.issue!(authorization: grant)
+        post "/mcp",
+             params: initialize_payload.to_json,
+             headers: {
+               "HTTP_AUTHORIZATION" => "Bearer #{token}",
+               "CONTENT_TYPE" => "application/json",
+               "HTTP_ACCEPT" => "application/json, text/event-stream",
+             }
+        expect(response.status).to eq(200)
+        response.parsed_body.dig("result", "instructions")
+      end
+
+      before do
+        McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
+      end
+
+      let(:setup_guide_instructions) do
+        I18n.t("mcp.setup_guide_instructions", tool: "discourse_get_setup_guide")
+      end
+
+      it "points to the setup guide when the connection can use it" do
+        expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
+          setup_guide_instructions,
+        )
+      end
+
+      it "uses the site's wording for the pointer" do
+        TranslationOverride.upsert!("en", "mcp.setup_guide_instructions", "Start with %{tool}.")
+
+        expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
+          "Start with discourse_get_setup_guide.",
+        )
+      end
+
+      it "adds the instructions the site's admins wrote" do
+        SiteSetting.mcp_server_instructions = "Write in a friendly tone."
+
+        expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
+          "#{setup_guide_instructions}\n\nWrite in a friendly tone.",
+        )
+      end
+
+      it "leaves the setup guide out when the connection can't use it" do
+        expect(initialize_with(%w[mcp:profile:read])).to be_nil
+      end
+    end
   end
 
   it "runs fast tools without waiting for deferred work" do
@@ -546,69 +735,6 @@ describe "MCP transport" do
     expect(response.body).not_to include(failure_message)
   end
 
-  context "when login is required" do
-    before { SiteSetting.login_required = true }
-
-    it "lists tools using a bearer token without a browser session" do
-      list_payload = payload.merge(method: "tools/list", params: payload[:params].slice(:_meta))
-      list_headers = headers.except("HTTP_MCP_NAME").merge("HTTP_MCP_METHOD" => "tools/list")
-
-      post "/mcp", params: list_payload.to_json, headers: list_headers
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body.dig("result", "tools").pluck("name")).to contain_exactly(
-        "discourse_current_user_get",
-      )
-    end
-
-    it "calls tools using a bearer token without a browser session" do
-      post "/mcp", params: payload.to_json, headers: headers
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body.dig("result", "structuredContent", "username")).to eq(
-        admin.username,
-      )
-    end
-
-    it "challenges requests without a bearer token even with a browser session" do
-      sign_in(admin)
-
-      post "/mcp", params: payload.to_json, headers: headers.except("HTTP_AUTHORIZATION")
-
-      expect(response.status).to eq(401)
-      expect(response.headers["WWW-Authenticate"]).to eq(
-        %(Bearer resource_metadata="#{DiscourseMcp.protected_resource_metadata_url}"),
-      )
-    end
-
-    it "challenges anonymous requests without a bearer token" do
-      post "/mcp", params: payload.to_json, headers: headers.except("HTTP_AUTHORIZATION")
-
-      expect(response.status).to eq(401)
-      expect(response.headers["WWW-Authenticate"]).to eq(
-        %(Bearer resource_metadata="#{DiscourseMcp.protected_resource_metadata_url}"),
-      )
-    end
-
-    it "rejects invalid bearer tokens" do
-      post "/mcp",
-           params: payload.to_json,
-           headers: headers.merge("HTTP_AUTHORIZATION" => "Bearer invalid")
-
-      expect(response.status).to eq(401)
-      expect(response.headers["WWW-Authenticate"]).to include('error="invalid_token"')
-    end
-
-    it "returns not found when MCP is disabled" do
-      access_token
-      SiteSetting.mcp_server_enabled = false
-
-      post "/mcp", params: payload.to_json, headers: headers
-
-      expect(response.status).to eq(404)
-    end
-  end
-
   it "directs unauthenticated clients to resource metadata for scope selection" do
     post "/mcp", params: payload.to_json, headers: headers.except("HTTP_AUTHORIZATION")
 
@@ -735,132 +861,6 @@ describe "MCP transport" do
     expect(response.parsed_body.dig("result", "capabilities", "tools")).to eq(
       "listChanged" => false,
     )
-  end
-
-  context "when a bot's admin role has passed its deadline" do
-    fab!(:bot)
-
-    let(:authorization) do
-      DiscourseMcp::OAuth::AuthorizationGrant.create!(
-        user: bot,
-        client:,
-        redirect_uri: client.redirect_uris.first,
-        requested_scopes: %w[mcp:profile:read],
-      )
-    end
-
-    before do
-      bot.grant_admin!
-      bot.bot_role_grants.create!(
-        role: :admin,
-        timeframe: "day",
-        granted_by: admin,
-        expires_at: 1.minute.from_now,
-      )
-      access_token
-      McpGroupScope.create!(
-        group_id: Group::AUTO_GROUPS[:logged_in_users],
-        scope: DiscourseMcp::Scopes::PROFILE_READ,
-      )
-
-      registry = DiscourseMcp::Registry.new
-      registry.register_tool(
-        "acting_admin_check",
-        title: "Acting admin check",
-        description: "Reports whether the tool guardian is an admin",
-        required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
-        implementation: ->(arguments:, request_context:) do
-          DiscourseMcp::ToolHelpers.text_and_structured(admin: request_context.guardian.is_admin?)
-        end,
-      )
-      allow(DiscourseMcp).to receive(:registry).and_return(registry)
-      McpPrimitive.create!(kind: "tool", identifier: "acting_admin_check", enabled: true)
-
-      freeze_time 2.minutes.from_now
-    end
-
-    it "removes the role before the tool runs" do
-      post "/mcp",
-           params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
-           headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body.dig("result", "structuredContent", "admin")).to eq(false)
-      expect(bot.reload).not_to be_admin
-      expect(bot.bot_role_grants).to be_empty
-    end
-
-    it "returns an MCP authorization error when the role cannot be removed" do
-      allow(BotRoleGrant).to receive(:enforce_for_request!).and_call_original
-      allow(BotRoleGrant).to receive(:enforce_for_request!).with(bot).and_raise(
-        Discourse::InvalidAccess,
-      )
-
-      post "/mcp",
-           params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
-           headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
-
-      expect(response.status).to eq(401)
-      expect(response.parsed_body.dig("error", "code")).to eq(-32_001)
-      expect(response.headers["WWW-Authenticate"]).to include('error="invalid_token"')
-      expect(bot.reload).to be_admin
-    end
-  end
-
-  describe "server instructions" do
-    def initialize_with(scopes)
-      grant =
-        DiscourseMcp::OAuth::AuthorizationGrant.create!(
-          user: admin,
-          client: client,
-          redirect_uri: client.redirect_uris.first,
-          requested_scopes: scopes,
-        )
-      token = McpOauthAccessToken.issue!(authorization: grant)
-      post "/mcp",
-           params: initialize_payload.to_json,
-           headers: {
-             "HTTP_AUTHORIZATION" => "Bearer #{token}",
-             "CONTENT_TYPE" => "application/json",
-             "HTTP_ACCEPT" => "application/json, text/event-stream",
-           }
-      expect(response.status).to eq(200)
-      response.parsed_body.dig("result", "instructions")
-    end
-
-    before do
-      McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
-    end
-
-    let(:setup_guide_instructions) do
-      I18n.t("mcp.setup_guide_instructions", tool: "discourse_get_setup_guide")
-    end
-
-    it "points to the setup guide when the connection can use it" do
-      expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
-        setup_guide_instructions,
-      )
-    end
-
-    it "uses the site's wording for the pointer" do
-      TranslationOverride.upsert!("en", "mcp.setup_guide_instructions", "Start with %{tool}.")
-
-      expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
-        "Start with discourse_get_setup_guide.",
-      )
-    end
-
-    it "adds the instructions the site's admins wrote" do
-      SiteSetting.mcp_server_instructions = "Write in a friendly tone."
-
-      expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
-        "#{setup_guide_instructions}\n\nWrite in a friendly tone.",
-      )
-    end
-
-    it "leaves the setup guide out when the connection can't use it" do
-      expect(initialize_with(%w[mcp:profile:read])).to be_nil
-    end
   end
 
   it "keeps legacy initialization on the classic protocol for an unsupported version" do

@@ -6,53 +6,59 @@ RSpec.describe PublishedPagesController do
   fab!(:user)
   fab!(:user2, :user)
 
-  context "when enabled" do
-    before { SiteSetting.enable_page_publishing = true }
+  describe "#check_slug" do
+    context "when enabled" do
+      before { SiteSetting.enable_page_publishing = true }
 
-    context "when checking slug availability" do
-      it "returns 403 for anonymous users" do
-        get "/pub/check-slug.json?slug=cool-slug-man"
-        expect(response.status).to eq(403)
-      end
-
-      it "returns 403 for regular users" do
-        sign_in(user)
-        get "/pub/check-slug.json?slug=cool-slug-man"
-        expect(response.status).to eq(403)
-      end
-
-      context "as a staff member" do
-        before { sign_in(admin) }
-
-        it "returns true for a new slug" do
+      context "when checking slug availability" do
+        it "returns 403 for anonymous users" do
           get "/pub/check-slug.json?slug=cool-slug-man"
-          expect(response).to be_successful
-          expect(response.parsed_body["valid_slug"]).to eq(true)
+          expect(response.status).to eq(403)
         end
 
-        it "returns true for a new slug with whitespace" do
-          get "/pub/check-slug.json?slug=cool-slug-man%20"
-          expect(response).to be_successful
-          expect(response.parsed_body["valid_slug"]).to eq(true)
+        it "returns 403 for regular users" do
+          sign_in(user)
+          get "/pub/check-slug.json?slug=cool-slug-man"
+          expect(response.status).to eq(403)
         end
 
-        it "returns false for an empty value" do
-          get "/pub/check-slug.json?slug="
-          expect(response).to be_successful
-          expect(response.parsed_body["valid_slug"]).to eq(false)
-          expect(response.parsed_body["reason"]).to be_present
-        end
+        context "as a staff member" do
+          before { sign_in(admin) }
 
-        it "returns false for a reserved value" do
-          get "/pub/check-slug.json", params: { slug: "check-slug" }
-          expect(response).to be_successful
-          expect(response.parsed_body["valid_slug"]).to eq(false)
-          expect(response.parsed_body["reason"]).to be_present
+          it "returns true for a new slug" do
+            get "/pub/check-slug.json?slug=cool-slug-man"
+            expect(response).to be_successful
+            expect(response.parsed_body["valid_slug"]).to eq(true)
+          end
+
+          it "returns true for a new slug with whitespace" do
+            get "/pub/check-slug.json?slug=cool-slug-man%20"
+            expect(response).to be_successful
+            expect(response.parsed_body["valid_slug"]).to eq(true)
+          end
+
+          it "returns false for an empty value" do
+            get "/pub/check-slug.json?slug="
+            expect(response).to be_successful
+            expect(response.parsed_body["valid_slug"]).to eq(false)
+            expect(response.parsed_body["reason"]).to be_present
+          end
+
+          it "returns false for a reserved value" do
+            get "/pub/check-slug.json", params: { slug: "check-slug" }
+            expect(response).to be_successful
+            expect(response.parsed_body["valid_slug"]).to eq(false)
+            expect(response.parsed_body["reason"]).to be_present
+          end
         end
       end
     end
+  end
 
-    describe "#show" do
+  describe "#show" do
+    context "when enabled" do
+      before { SiteSetting.enable_page_publishing = true }
+
       it "records a view" do
         sign_in(user2)
         expect do get published_page.path end.to change(TopicViewItem, :count).by(1)
@@ -273,72 +279,106 @@ RSpec.describe PublishedPagesController do
       end
     end
 
-    describe "publishing" do
-      fab!(:topic)
+    context "when disabled" do
+      before { SiteSetting.enable_page_publishing = false }
 
-      it "returns invalid access for non-staff" do
-        sign_in(user)
-        put "/pub/by-topic/#{topic.id}.json", params: { published_page: { slug: "cant-do-this" } }
-        expect(response.status).to eq(403)
+      it "returns 404 for any article" do
+        get published_page.path
+        expect(response.status).to eq(404)
       end
+    end
+  end
 
-      context "with a valid staff account" do
-        before { sign_in(admin) }
+  describe "#upsert" do
+    context "when enabled" do
+      before { SiteSetting.enable_page_publishing = true }
 
-        it "creates the published page record" do
-          put "/pub/by-topic/#{topic.id}.json", params: { published_page: { slug: "i-hate-salt" } }
-          expect(response).to be_successful
-          expect(response.parsed_body["published_page"]).to be_present
-          expect(response.parsed_body["published_page"]["slug"]).to eq("i-hate-salt")
-          expect(response.parsed_body["published_page"]["public"]).to eq(false)
+      describe "publishing" do
+        fab!(:topic)
 
-          expect(
-            PublishedPage.exists?(topic_id: response.parsed_body["published_page"]["id"]),
-          ).to eq(true)
-          expect(
-            UserHistory.exists?(
-              acting_user_id: admin.id,
-              action: UserHistory.actions[:page_published],
-              topic_id: topic.id,
-            ),
-          ).to be(true)
+        it "returns invalid access for non-staff" do
+          sign_in(user)
+          put "/pub/by-topic/#{topic.id}.json", params: { published_page: { slug: "cant-do-this" } }
+          expect(response.status).to eq(403)
         end
 
-        it "allows to set public field" do
-          put "/pub/by-topic/#{topic.id}.json",
-              params: {
-                published_page: {
-                  slug: "i-hate-salt",
-                  public: true,
-                },
-              }
-          expect(response).to be_successful
-          expect(response.parsed_body["published_page"]).to be_present
-          expect(response.parsed_body["published_page"]["slug"]).to eq("i-hate-salt")
-          expect(response.parsed_body["published_page"]["public"]).to eq(true)
+        context "with a valid staff account" do
+          before { sign_in(admin) }
 
-          expect(
-            PublishedPage.exists?(topic_id: response.parsed_body["published_page"]["id"]),
-          ).to eq(true)
-        end
+          it "creates the published page record" do
+            put "/pub/by-topic/#{topic.id}.json",
+                params: {
+                  published_page: {
+                    slug: "i-hate-salt",
+                  },
+                }
+            expect(response).to be_successful
+            expect(response.parsed_body["published_page"]).to be_present
+            expect(response.parsed_body["published_page"]["slug"]).to eq("i-hate-salt")
+            expect(response.parsed_body["published_page"]["public"]).to eq(false)
 
-        it "returns an error if the slug is already taken" do
-          PublishedPage.create!(slug: "i-hate-salt", topic: Fabricate(:topic))
-          put "/pub/by-topic/#{topic.id}.json", params: { published_page: { slug: "i-hate-salt" } }
-          expect(response).not_to be_successful
-          expect(response.parsed_body["errors"]).to eq(["Slug has already been taken"])
-        end
+            expect(
+              PublishedPage.exists?(topic_id: response.parsed_body["published_page"]["id"]),
+            ).to eq(true)
+            expect(
+              UserHistory.exists?(
+                acting_user_id: admin.id,
+                action: UserHistory.actions[:page_published],
+                topic_id: topic.id,
+              ),
+            ).to be(true)
+          end
 
-        it "returns an error if the topic already has been published" do
-          PublishedPage.create!(slug: "already-done-pal", topic: topic)
-          put "/pub/by-topic/#{topic.id}.json", params: { published_page: { slug: "i-hate-salt" } }
-          expect(response).to be_successful
-          expect(PublishedPage.exists?(topic_id: topic.id)).to eq(true)
+          it "allows to set public field" do
+            put "/pub/by-topic/#{topic.id}.json",
+                params: {
+                  published_page: {
+                    slug: "i-hate-salt",
+                    public: true,
+                  },
+                }
+            expect(response).to be_successful
+            expect(response.parsed_body["published_page"]).to be_present
+            expect(response.parsed_body["published_page"]["slug"]).to eq("i-hate-salt")
+            expect(response.parsed_body["published_page"]["public"]).to eq(true)
+
+            expect(
+              PublishedPage.exists?(topic_id: response.parsed_body["published_page"]["id"]),
+            ).to eq(true)
+          end
+
+          it "returns an error if the slug is already taken" do
+            PublishedPage.create!(slug: "i-hate-salt", topic: Fabricate(:topic))
+            put "/pub/by-topic/#{topic.id}.json",
+                params: {
+                  published_page: {
+                    slug: "i-hate-salt",
+                  },
+                }
+            expect(response).not_to be_successful
+            expect(response.parsed_body["errors"]).to eq(["Slug has already been taken"])
+          end
+
+          it "returns an error if the topic already has been published" do
+            PublishedPage.create!(slug: "already-done-pal", topic: topic)
+            put "/pub/by-topic/#{topic.id}.json",
+                params: {
+                  published_page: {
+                    slug: "i-hate-salt",
+                  },
+                }
+            expect(response).to be_successful
+            expect(PublishedPage.exists?(topic_id: topic.id)).to eq(true)
+          end
         end
       end
     end
+  end
 
-    describe "#destroy" do
+  describe "#destroy" do
+    context "when enabled" do
+      before { SiteSetting.enable_page_publishing = true }
+
       it "returns invalid access for non-staff" do
         sign_in(user)
         delete "/pub/by-topic/#{published_page.topic_id}.json"
@@ -364,15 +404,6 @@ RSpec.describe PublishedPagesController do
           ).to be(true)
         end
       end
-    end
-  end
-
-  context "when disabled" do
-    before { SiteSetting.enable_page_publishing = false }
-
-    it "returns 404 for any article" do
-      get published_page.path
-      expect(response.status).to eq(404)
     end
   end
 end

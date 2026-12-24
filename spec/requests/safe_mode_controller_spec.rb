@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe SafeModeController do
-  describe "index" do
+  describe "#index" do
     it "never includes customizations" do
       theme = Fabricate(:theme)
       theme.set_field(target: :common, name: "header", value: "My Custom Header")
@@ -29,7 +29,7 @@ RSpec.describe SafeModeController do
     end
   end
 
-  describe "enter" do
+  describe "#enter" do
     context "when no params are given" do
       it "redirects back to the safe-mode page" do
         post "/safe-mode"

@@ -54,69 +54,25 @@ RSpec.describe DiscourseCaptcha::AdminCaptchaController do
         expect(response.status).to eq(404)
       end
     end
-  end
 
-  describe "reCAPTCHA v3 configuration" do
-    before do
-      sign_in(admin)
-      SiteSetting.discourse_captcha_provider = "recaptcha_v3"
-      SiteSetting.recaptcha_v3_site_key = "v3-site-key"
-      SiteSetting.recaptcha_v3_secret_key = "v3-secret-key"
-      SiteSetting.recaptcha_v3_score_threshold = 0.5
-    end
-
-    it "recognizes the saved v3 configuration" do
-      get "/admin/plugins/discourse-captcha/test.json"
-
-      expect(response.parsed_body).to eq(
-        "provider" => "recaptcha_v3",
-        "site_key" => "v3-site-key",
-        "configured" => true,
-      )
-    end
-
-    it "reports the score separately from whether the keys work" do
-      [0.9, 0.1].each do |score|
-        stub_request(:post, "https://www.google.com/recaptcha/api/siteverify").with(
-          body: {
-            secret: "v3-secret-key",
-            response: "test-token",
-          },
-        ).to_return(
-          status: 200,
-          body: { success: true, score: score, action: "configuration_test" }.to_json,
-        )
-
-        post "/admin/plugins/discourse-captcha/test.json",
-             params: {
-               provider: "recaptcha_v3",
-               site_key: "v3-site-key",
-               token: "test-token",
-             }
-
-        expect(response.parsed_body["success"]).to eq(true)
-        expect(response.parsed_body["score"]).to eq(score)
-        expect(response.parsed_body["meets_threshold"]).to eq(score >= 0.5)
-        expect(server_session["recaptcha_v3_token"]).to be_nil
+    describe "reCAPTCHA v3 configuration" do
+      before do
+        sign_in(admin)
+        SiteSetting.discourse_captcha_provider = "recaptcha_v3"
+        SiteSetting.recaptcha_v3_site_key = "v3-site-key"
+        SiteSetting.recaptcha_v3_secret_key = "v3-secret-key"
+        SiteSetting.recaptcha_v3_score_threshold = 0.5
       end
-    end
 
-    it "rejects a response with the signup action" do
-      stub_request(:post, "https://www.google.com/recaptcha/api/siteverify").to_return(
-        status: 200,
-        body: { success: true, score: 0.9, action: "signup" }.to_json,
-      )
+      it "recognizes the saved v3 configuration" do
+        get "/admin/plugins/discourse-captcha/test.json"
 
-      post "/admin/plugins/discourse-captcha/test.json",
-           params: {
-             provider: "recaptcha_v3",
-             site_key: "v3-site-key",
-             token: "test-token",
-           }
-
-      expect(response.parsed_body["message"]).to eq(
-        I18n.t("discourse_captcha.configuration_test.errors.invalid_response"),
-      )
+        expect(response.parsed_body).to eq(
+          "provider" => "recaptcha_v3",
+          "site_key" => "v3-site-key",
+          "configured" => true,
+        )
+      end
     end
   end
 
@@ -251,6 +207,60 @@ RSpec.describe DiscourseCaptcha::AdminCaptchaController do
         sign_in(actor)
         post "/admin/plugins/discourse-captcha/test.json", params: params
         expect(response.status).to eq(404)
+      end
+    end
+
+    describe "reCAPTCHA v3 configuration" do
+      before do
+        sign_in(admin)
+        SiteSetting.discourse_captcha_provider = "recaptcha_v3"
+        SiteSetting.recaptcha_v3_site_key = "v3-site-key"
+        SiteSetting.recaptcha_v3_secret_key = "v3-secret-key"
+        SiteSetting.recaptcha_v3_score_threshold = 0.5
+      end
+
+      it "reports the score separately from whether the keys work" do
+        [0.9, 0.1].each do |score|
+          stub_request(:post, "https://www.google.com/recaptcha/api/siteverify").with(
+            body: {
+              secret: "v3-secret-key",
+              response: "test-token",
+            },
+          ).to_return(
+            status: 200,
+            body: { success: true, score: score, action: "configuration_test" }.to_json,
+          )
+
+          post "/admin/plugins/discourse-captcha/test.json",
+               params: {
+                 provider: "recaptcha_v3",
+                 site_key: "v3-site-key",
+                 token: "test-token",
+               }
+
+          expect(response.parsed_body["success"]).to eq(true)
+          expect(response.parsed_body["score"]).to eq(score)
+          expect(response.parsed_body["meets_threshold"]).to eq(score >= 0.5)
+          expect(server_session["recaptcha_v3_token"]).to be_nil
+        end
+      end
+
+      it "rejects a response with the signup action" do
+        stub_request(:post, "https://www.google.com/recaptcha/api/siteverify").to_return(
+          status: 200,
+          body: { success: true, score: 0.9, action: "signup" }.to_json,
+        )
+
+        post "/admin/plugins/discourse-captcha/test.json",
+             params: {
+               provider: "recaptcha_v3",
+               site_key: "v3-site-key",
+               token: "test-token",
+             }
+
+        expect(response.parsed_body["message"]).to eq(
+          I18n.t("discourse_captcha.configuration_test.errors.invalid_response"),
+        )
       end
     end
   end

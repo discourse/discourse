@@ -28,7 +28,7 @@ RSpec.describe DiscourseWorkflows::DataTableColumnsController do
     end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/data-tables/:id/columns" do
+  describe "#create" do
     fab!(:data_table) do
       Fabricate(
         :discourse_workflows_data_table,
@@ -61,7 +61,7 @@ RSpec.describe DiscourseWorkflows::DataTableColumnsController do
     end
   end
 
-  describe "PATCH /admin/plugins/discourse-workflows/data-tables/:id/columns/:column_name/rename" do
+  describe "#rename" do
     fab!(:data_table) do
       Fabricate(
         :discourse_workflows_data_table,
@@ -94,7 +94,7 @@ RSpec.describe DiscourseWorkflows::DataTableColumnsController do
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/data-tables/:id/columns/:column_name/move" do
+  describe "#move" do
     fab!(:data_table) do
       Fabricate(
         :discourse_workflows_data_table,
@@ -125,7 +125,7 @@ RSpec.describe DiscourseWorkflows::DataTableColumnsController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/data-tables/:id/columns/:column_name" do
+  describe "#destroy" do
     fab!(:data_table) do
       Fabricate(
         :discourse_workflows_data_table,

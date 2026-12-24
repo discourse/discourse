@@ -44,7 +44,7 @@ RSpec.describe DiscourseWorkflows::ModalResponsesController do
   end
   let(:modal_id) { "abcd1234abcd1234" }
 
-  describe "POST /discourse-workflows/modal-responses" do
+  describe "#create" do
     it "requires authentication" do
       post "/discourse-workflows/modal-responses.json", params: { action_id:, modal_id: }
 

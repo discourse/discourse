@@ -15,7 +15,7 @@ from the matching installed dependency, from the Discourse project root:
 cp frontend/discourse/node_modules/@highlightjs/cdn-assets/es/core.min.js plugins/blog/vendor/highlightjs/core.min.js
 cp frontend/discourse/node_modules/@highlightjs/cdn-assets/LICENSE plugins/blog/vendor/highlightjs/LICENSE
 node --test plugins/blog/test/browser/*.test.mjs
-bin/rspec plugins/blog/spec/requests/syntax_highlighter_spec.rb
+bin/rspec plugins/blog/spec/integration/syntax_highlighter_spec.rb
 ```
 
 Update the version above. Preserve the upstream file rather than formatting or

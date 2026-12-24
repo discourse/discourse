@@ -5,18 +5,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
 
   before { sign_in(admin) }
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404" do
-      get "/admin/plugins/discourse-workflows/credentials.json"
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/credentials" do
+  describe "#index" do
     it "returns credentials with redacted data" do
       credential = Fabricate(:discourse_workflows_credential, name: "Test Auth")
 
@@ -58,9 +47,20 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
       expect(json["credentials"].length).to eq(1)
       expect(json["credentials"][0]["credential_type"]).to eq("basic_auth")
     end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404" do
+        get "/admin/plugins/discourse-workflows/credentials.json"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/credentials" do
+  describe "#create" do
     it "creates a credential" do
       post "/admin/plugins/discourse-workflows/credentials.json",
            params: {
@@ -90,7 +90,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/credentials/:id" do
+  describe "#update" do
     it "updates a credential with sentinel merging" do
       credential = Fabricate(:discourse_workflows_credential)
 
@@ -116,7 +116,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/credentials/:id" do
+  describe "#destroy" do
     it "deletes a credential" do
       credential = Fabricate(:discourse_workflows_credential)
 

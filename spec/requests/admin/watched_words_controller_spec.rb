@@ -426,33 +426,33 @@ RSpec.describe Admin::WatchedWordsController do
         )
       end
     end
-  end
 
-  describe "#download then #upload" do
-    before { sign_in(admin) }
+    describe "then #upload" do
+      before { sign_in(admin) }
 
-    it "round-trips delimiters and case sensitivity" do
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:block],
-        word: 'MiXeD,"word"',
-        case_sensitive: true,
-      )
+      it "round-trips delimiters and case sensitivity" do
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:block],
+          word: 'MiXeD,"word"',
+          case_sensitive: true,
+        )
 
-      get "/admin/customize/watched_words/action/block/download"
-      expect(response.status).to eq(200)
-      exported = response.body
+        get "/admin/customize/watched_words/action/block/download"
+        expect(response.status).to eq(200)
+        exported = response.body
 
-      WatchedWord.delete_all
+        WatchedWord.delete_all
 
-      post "/admin/customize/watched_words/upload.json",
-           params: {
-             action_key: "block",
-             file: Rack::Test::UploadedFile.new(file_from_contents(exported, "words.csv")),
-           }
+        post "/admin/customize/watched_words/upload.json",
+             params: {
+               action_key: "block",
+               file: Rack::Test::UploadedFile.new(file_from_contents(exported, "words.csv")),
+             }
 
-      expect(response.status).to eq(200)
-      expect(WatchedWord.pluck(:word, :case_sensitive)).to eq([['MiXeD,"word"', true]])
+        expect(response.status).to eq(200)
+        expect(WatchedWord.pluck(:word, :case_sensitive)).to eq([['MiXeD,"word"', true]])
+      end
     end
   end
 

@@ -838,39 +838,6 @@ RSpec.describe GroupsController do
     end
   end
 
-  describe "shared draft visibility" do
-    it "omits shared draft posts from posts and mentions endpoints", :aggregate_failures do
-      SiteSetting.shared_drafts_allowed_groups = Group::AUTO_GROUPS[:staff]
-      shared_drafts_category = Fabricate(:category)
-      SiteSetting.shared_drafts_category = shared_drafts_category.id
-      shared_draft_topic =
-        Fabricate(
-          :topic,
-          title: "Secret Shared Draft Group Topic",
-          category: shared_drafts_category,
-        )
-      shared_draft_post =
-        Fabricate(
-          :post,
-          user: user,
-          topic: shared_draft_topic,
-          raw: "secret shared draft group post",
-        )
-      Fabricate(:shared_draft, topic: shared_draft_topic, category: Fabricate(:category))
-      GroupMention.create!(post: shared_draft_post, group: group)
-
-      sign_in(user2)
-      ["/groups/#{group.name}/posts.json", "/groups/#{group.name}/mentions.json"].each do |path|
-        get path
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["posts"]).to be_empty
-        expect(response.body).not_to include(shared_draft_topic.title)
-        expect(response.body).not_to include(shared_draft_post.raw)
-      end
-    end
-  end
-
   describe "#posts" do
     it "ensures the group can be seen" do
       sign_in(user)
@@ -1023,296 +990,629 @@ RSpec.describe GroupsController do
     end
   end
 
-  describe "#members membership changes" do
-    it "returns correct error code with invalid params" do
-      sign_in(user)
-
-      get "/groups/#{group.name}/members.json?limit=-1"
-      expect(response.status).to eq(400)
-
-      get "/groups/#{group.name}/members.json?offset=-1"
-      expect(response.status).to eq(400)
-
-      get "/groups/trust_level_0/members.json?limit=2000"
-      expect(response.status).to eq(400)
-    end
-
-    it "ensures the group can be seen" do
-      sign_in(user)
-      group.update!(visibility_level: Group.visibility_levels[:owners])
-
-      get "/groups/#{group.name}/members.json"
-
-      expect(response.status).to eq(404)
-    end
-
-    it "ensures the group members can be seen" do
-      group.update!(members_visibility_level: Group.visibility_levels[:logged_on_users])
-
-      get "/groups/#{group.name}/members.json", params: { limit: 1 }
-
-      expect(response.status).to eq(403)
-    end
-
-    it "hides activity timestamps for hidden profiles" do
-      SiteSetting.allow_users_to_hide_profile = true
-
-      hidden_user = Fabricate(:user, last_seen_at: 1.hour.ago, last_posted_at: 2.hours.ago)
-      hidden_user.user_option.update!(hide_profile: true)
-      visible_user = Fabricate(:user, last_seen_at: 3.hours.ago, last_posted_at: 4.hours.ago)
-      viewer = Fabricate(:user, trust_level: TrustLevel[2])
-      group.add(hidden_user)
-      group.add(visible_user)
-
-      sign_in(viewer)
-      get "/groups/#{group.name}/members.json"
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-      hidden_member = members.find { |member| member["id"] == hidden_user.id }
-      visible_member = members.find { |member| member["id"] == visible_user.id }
-
-      expect(hidden_member).to be_present
-      expect(visible_member).to be_present
-      expect(hidden_member).not_to include("last_seen_at", "last_posted_at")
-      expect(visible_member).to include("last_seen_at", "last_posted_at")
-    end
-
-    it "sorts members by activity timestamps only when their profiles are visible to the requester" do
-      hidden_user = Fabricate(:user, username: "aaa_hidden", last_seen_at: 1.minute.ago)
-      hidden_user.user_option.update!(hide_profile: true)
-      visible_user = Fabricate(:user, username: "aaa_visible", last_seen_at: 1.year.ago)
-      group.add(hidden_user)
-      group.add(visible_user)
-
-      sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
-      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-      hidden_member = members.find { |member| member["id"] == hidden_user.id }
-
-      expect(hidden_member).not_to include("last_seen_at")
-      expect(members.map { |member| member["id"] }).to eq(
-        [visible_user.id, user.id, hidden_user.id],
-      )
-
-      sign_in(admin)
-      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-
-      expect(members.map { |member| member["id"] }).to eq(
-        [hidden_user.id, visible_user.id, user.id],
-      )
-      expect(members.first).to include("last_seen_at")
-    end
-
-    it "does not sort members by activity timestamps of new users hidden from anonymous viewers" do
-      SiteSetting.hide_new_user_profiles = true
-
-      new_user = Fabricate(:user, username: "aaa_new", last_seen_at: 1.minute.ago)
-      established_user =
-        Fabricate(
-          :user,
-          username: "aaa_established",
-          trust_level: TrustLevel[2],
-          last_seen_at: 1.year.ago,
-        )
-      group.add(new_user)
-      group.add(established_user)
-
-      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-      new_member = members.find { |member| member["id"] == new_user.id }
-      established_member = members.find { |member| member["id"] == established_user.id }
-
-      expect(new_member).not_to include("last_seen_at")
-      expect(established_member).to include("last_seen_at")
-      expect(members.map { |member| member["id"] }).to eq(
-        [established_user.id, user.id, new_user.id],
-      )
-    end
-
-    it "does not sort anonymous viewers' members by activity timestamps withheld from them" do
-      SiteSetting.hide_user_profiles_from_public = true
-
-      recent_user = Fabricate(:user, username: "aaa_recent", last_seen_at: 1.minute.ago)
-      older_user = Fabricate(:user, username: "bbb_older", last_seen_at: 1.year.ago)
-      group.add(recent_user)
-      group.add(older_user)
-
-      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-      expect(members).to all(exclude("last_seen_at", "last_posted_at"))
-      expect(members.map { |member| member["username"] }.first(2)).to eq(%w[aaa_recent bbb_older])
-
-      sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
-      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-      expect(members.map { |member| member["id"] }.first(2)).to eq([older_user.id, recent_user.id])
-      expect(members.first).to include("last_seen_at")
-    end
-
-    it "ensures that membership can be paginated" do
-      freeze_time
-
-      first_user = Fabricate(:user)
-      group.add(first_user)
-
-      freeze_time 1.day.from_now
-
-      4.times { group.add(Fabricate(:user)) }
-      usernames = group.reload.users.map { |m| m.username }.sort
-
-      get "/groups/#{group.name}/members.json", params: { limit: 3, asc: true }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-
-      expect(members.map { |m| m["username"] }).to eq(usernames[0..2])
-
-      get "/groups/#{group.name}/members.json", params: { limit: 3, offset: 3, asc: true }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-
-      expect(members.map { |m| m["username"] }).to eq(usernames[3..5])
-
-      get "/groups/#{group.name}/members.json", params: { order: "added_at" }
-      members = response.parsed_body["members"]
-
-      first_group_user = group.group_users.find_by(user_id: first_user.id)
-      expect(Time.zone.parse(members.last["added_at"])).to be_within_one_second_of(
-        first_group_user.created_at,
-      )
-    end
-
-    it "can sort items" do
-      sign_in(user)
-      group.update!(visibility_level: Group.visibility_levels[:logged_on_users])
-      other_user = Fabricate(:user)
-      group.add_owner(other_user)
-
-      get "/groups/#{group.name}/members.json"
-
-      expect(response.parsed_body["members"].map { |u| u["id"] }).to eq([other_user.id, user.id])
-      expect(response.parsed_body["owners"].map { |u| u["id"] }).to eq([other_user.id])
-
-      get "/groups/#{group.name}/members.json?order=added_at&asc=true"
-
-      expect(response.parsed_body["members"].map { |u| u["id"] }).to eq([user.id, other_user.id])
-      expect(response.parsed_body["owners"].map { |u| u["id"] }).to eq([other_user.id])
-    end
-
-    context "when include_custom_fields is true" do
-      fab!(:user_field)
-      let(:user_field_name) { "user_field_#{user_field.id}" }
-      let!(:custom_user_field) do
-        UserCustomField.create!(user_id: user.id, name: user_field_name, value: "A custom field")
-      end
-
-      before do
+  describe "#members" do
+    describe "membership changes" do
+      it "returns correct error code with invalid params" do
         sign_in(user)
-        SiteSetting.public_user_custom_fields = user_field_name
+
+        get "/groups/#{group.name}/members.json?limit=-1"
+        expect(response.status).to eq(400)
+
+        get "/groups/#{group.name}/members.json?offset=-1"
+        expect(response.status).to eq(400)
+
+        get "/groups/trust_level_0/members.json?limit=2000"
+        expect(response.status).to eq(400)
       end
 
-      it "shows the custom fields" do
-        get "/groups/#{group.name}/members.json", params: { include_custom_fields: true }
+      it "ensures the group can be seen" do
+        sign_in(user)
+        group.update!(visibility_level: Group.visibility_levels[:owners])
 
-        expect(response.status).to eq(200)
-        response_custom_fields = response.parsed_body["members"].first["custom_fields"]
-        expect(response_custom_fields[user_field_name]).to eq("A custom field")
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(404)
       end
 
-      it "does not sort members by private custom fields for anonymous viewers" do
-        private_user_field = Fabricate(:user_field)
-        private_user_field_name = "user_field_#{private_user_field.id}"
-        first_member = Fabricate(:user, username: "alphabetical_first")
-        second_member = Fabricate(:user, username: "alphabetical_second")
-        group.add(first_member)
-        group.add(second_member)
+      it "ensures the group members can be seen" do
+        group.update!(members_visibility_level: Group.visibility_levels[:logged_on_users])
 
-        UserCustomField.create!(
-          user_id: first_member.id,
-          name: private_user_field_name,
-          value: "second private value",
-        )
-        UserCustomField.create!(
-          user_id: second_member.id,
-          name: private_user_field_name,
-          value: "first private value",
-        )
+        get "/groups/#{group.name}/members.json", params: { limit: 1 }
 
-        get "/groups/#{group.name}/members.json",
-            params: {
-              include_custom_fields: true,
-              order: "custom_field",
-              order_field: private_user_field_name,
-              asc: true,
-            }
+        expect(response.status).to eq(403)
+      end
+
+      it "hides activity timestamps for hidden profiles" do
+        SiteSetting.allow_users_to_hide_profile = true
+
+        hidden_user = Fabricate(:user, last_seen_at: 1.hour.ago, last_posted_at: 2.hours.ago)
+        hidden_user.user_option.update!(hide_profile: true)
+        visible_user = Fabricate(:user, last_seen_at: 3.hours.ago, last_posted_at: 4.hours.ago)
+        viewer = Fabricate(:user, trust_level: TrustLevel[2])
+        group.add(hidden_user)
+        group.add(visible_user)
+
+        sign_in(viewer)
+        get "/groups/#{group.name}/members.json"
 
         expect(response.status).to eq(200)
 
         members = response.parsed_body["members"]
-        expect(members.flat_map { |member| member.fetch("custom_fields").values }).not_to include(
-          "first private value",
-          "second private value",
-        )
+        hidden_member = members.find { |member| member["id"] == hidden_user.id }
+        visible_member = members.find { |member| member["id"] == visible_user.id }
+
+        expect(hidden_member).to be_present
+        expect(visible_member).to be_present
+        expect(hidden_member).not_to include("last_seen_at", "last_posted_at")
+        expect(visible_member).to include("last_seen_at", "last_posted_at")
+      end
+
+      it "sorts members by activity timestamps only when their profiles are visible to the requester" do
+        hidden_user = Fabricate(:user, username: "aaa_hidden", last_seen_at: 1.minute.ago)
+        hidden_user.user_option.update!(hide_profile: true)
+        visible_user = Fabricate(:user, username: "aaa_visible", last_seen_at: 1.year.ago)
+        group.add(hidden_user)
+        group.add(visible_user)
+
+        sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
+        get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+        hidden_member = members.find { |member| member["id"] == hidden_user.id }
+
+        expect(hidden_member).not_to include("last_seen_at")
         expect(members.map { |member| member["id"] }).to eq(
-          [first_member.id, second_member.id, user.id],
+          [visible_user.id, user.id, hidden_user.id],
+        )
+
+        sign_in(admin)
+        get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+
+        expect(members.map { |member| member["id"] }).to eq(
+          [hidden_user.id, visible_user.id, user.id],
+        )
+        expect(members.first).to include("last_seen_at")
+      end
+
+      it "does not sort members by activity timestamps of new users hidden from anonymous viewers" do
+        SiteSetting.hide_new_user_profiles = true
+
+        new_user = Fabricate(:user, username: "aaa_new", last_seen_at: 1.minute.ago)
+        established_user =
+          Fabricate(
+            :user,
+            username: "aaa_established",
+            trust_level: TrustLevel[2],
+            last_seen_at: 1.year.ago,
+          )
+        group.add(new_user)
+        group.add(established_user)
+
+        get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+        new_member = members.find { |member| member["id"] == new_user.id }
+        established_member = members.find { |member| member["id"] == established_user.id }
+
+        expect(new_member).not_to include("last_seen_at")
+        expect(established_member).to include("last_seen_at")
+        expect(members.map { |member| member["id"] }).to eq(
+          [established_user.id, user.id, new_user.id],
         )
       end
 
-      it "allows sorting by custom fields" do
-        group.add(user2)
-        UserCustomField.create!(user_id: user2.id, name: user_field_name, value: "C custom field")
-        group.add(other_user)
-        UserCustomField.create!(
-          user_id: other_user.id,
-          name: user_field_name,
-          value: "B custom field",
-        )
+      it "does not sort anonymous viewers' members by activity timestamps withheld from them" do
+        SiteSetting.hide_user_profiles_from_public = true
 
-        get "/groups/#{group.name}/members.json",
-            params: {
-              include_custom_fields: true,
-              order: "custom_field",
-              order_field: user_field_name,
-              asc: true,
-            }
+        recent_user = Fabricate(:user, username: "aaa_recent", last_seen_at: 1.minute.ago)
+        older_user = Fabricate(:user, username: "bbb_older", last_seen_at: 1.year.ago)
+        group.add(recent_user)
+        group.add(older_user)
+
+        get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
 
         expect(response.status).to eq(200)
-        expect(response.parsed_body["members"].pluck("id")).to eq(
-          [user.id, other_user.id, user2.id],
-        )
 
-        get "/groups/#{group.name}/members.json",
-            params: {
-              include_custom_fields: true,
-              order: "custom_field",
-              order_field: user_field_name,
-            }
+        members = response.parsed_body["members"]
+        expect(members).to all(exclude("last_seen_at", "last_posted_at"))
+        expect(members.map { |member| member["username"] }.first(2)).to eq(%w[aaa_recent bbb_older])
+
+        sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
+        get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
 
         expect(response.status).to eq(200)
-        expect(response.parsed_body["members"].pluck("id")).to eq(
-          [user2.id, other_user.id, user.id],
+
+        members = response.parsed_body["members"]
+        expect(members.map { |member| member["id"] }.first(2)).to eq(
+          [older_user.id, recent_user.id],
         )
+        expect(members.first).to include("last_seen_at")
+      end
+
+      it "ensures that membership can be paginated" do
+        freeze_time
+
+        first_user = Fabricate(:user)
+        group.add(first_user)
+
+        freeze_time 1.day.from_now
+
+        4.times { group.add(Fabricate(:user)) }
+        usernames = group.reload.users.map { |m| m.username }.sort
+
+        get "/groups/#{group.name}/members.json", params: { limit: 3, asc: true }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+
+        expect(members.map { |m| m["username"] }).to eq(usernames[0..2])
+
+        get "/groups/#{group.name}/members.json", params: { limit: 3, offset: 3, asc: true }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+
+        expect(members.map { |m| m["username"] }).to eq(usernames[3..5])
+
+        get "/groups/#{group.name}/members.json", params: { order: "added_at" }
+        members = response.parsed_body["members"]
+
+        first_group_user = group.group_users.find_by(user_id: first_user.id)
+        expect(Time.zone.parse(members.last["added_at"])).to be_within_one_second_of(
+          first_group_user.created_at,
+        )
+      end
+
+      it "can sort items" do
+        sign_in(user)
+        group.update!(visibility_level: Group.visibility_levels[:logged_on_users])
+        other_user = Fabricate(:user)
+        group.add_owner(other_user)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.parsed_body["members"].map { |u| u["id"] }).to eq([other_user.id, user.id])
+        expect(response.parsed_body["owners"].map { |u| u["id"] }).to eq([other_user.id])
+
+        get "/groups/#{group.name}/members.json?order=added_at&asc=true"
+
+        expect(response.parsed_body["members"].map { |u| u["id"] }).to eq([user.id, other_user.id])
+        expect(response.parsed_body["owners"].map { |u| u["id"] }).to eq([other_user.id])
+      end
+
+      context "when include_custom_fields is true" do
+        fab!(:user_field)
+        let(:user_field_name) { "user_field_#{user_field.id}" }
+        let!(:custom_user_field) do
+          UserCustomField.create!(user_id: user.id, name: user_field_name, value: "A custom field")
+        end
+
+        before do
+          sign_in(user)
+          SiteSetting.public_user_custom_fields = user_field_name
+        end
+
+        it "shows the custom fields" do
+          get "/groups/#{group.name}/members.json", params: { include_custom_fields: true }
+
+          expect(response.status).to eq(200)
+          response_custom_fields = response.parsed_body["members"].first["custom_fields"]
+          expect(response_custom_fields[user_field_name]).to eq("A custom field")
+        end
+
+        it "does not sort members by private custom fields for anonymous viewers" do
+          private_user_field = Fabricate(:user_field)
+          private_user_field_name = "user_field_#{private_user_field.id}"
+          first_member = Fabricate(:user, username: "alphabetical_first")
+          second_member = Fabricate(:user, username: "alphabetical_second")
+          group.add(first_member)
+          group.add(second_member)
+
+          UserCustomField.create!(
+            user_id: first_member.id,
+            name: private_user_field_name,
+            value: "second private value",
+          )
+          UserCustomField.create!(
+            user_id: second_member.id,
+            name: private_user_field_name,
+            value: "first private value",
+          )
+
+          get "/groups/#{group.name}/members.json",
+              params: {
+                include_custom_fields: true,
+                order: "custom_field",
+                order_field: private_user_field_name,
+                asc: true,
+              }
+
+          expect(response.status).to eq(200)
+
+          members = response.parsed_body["members"]
+          expect(members.flat_map { |member| member.fetch("custom_fields").values }).not_to include(
+            "first private value",
+            "second private value",
+          )
+          expect(members.map { |member| member["id"] }).to eq(
+            [first_member.id, second_member.id, user.id],
+          )
+        end
+
+        it "allows sorting by custom fields" do
+          group.add(user2)
+          UserCustomField.create!(user_id: user2.id, name: user_field_name, value: "C custom field")
+          group.add(other_user)
+          UserCustomField.create!(
+            user_id: other_user.id,
+            name: user_field_name,
+            value: "B custom field",
+          )
+
+          get "/groups/#{group.name}/members.json",
+              params: {
+                include_custom_fields: true,
+                order: "custom_field",
+                order_field: user_field_name,
+                asc: true,
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"].pluck("id")).to eq(
+            [user.id, other_user.id, user2.id],
+          )
+
+          get "/groups/#{group.name}/members.json",
+              params: {
+                include_custom_fields: true,
+                order: "custom_field",
+                order_field: user_field_name,
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"].pluck("id")).to eq(
+            [user2.id, other_user.id, user.id],
+          )
+        end
+      end
+    end
+
+    describe "listing" do
+      let(:user1) do
+        Fabricate(
+          :user,
+          last_seen_at: Time.zone.now,
+          last_posted_at: 1.day.ago,
+          email: "b@test.org",
+        )
+      end
+
+      let(:user2) do
+        Fabricate(
+          :user,
+          last_seen_at: 1.day.ago,
+          last_posted_at: Time.zone.now,
+          email: "a@test.org",
+        )
+      end
+
+      fab!(:user3) { Fabricate(:user, last_seen_at: nil, last_posted_at: nil, email: "c@test.org") }
+
+      fab!(:bot)
+      let(:group) { Fabricate(:group, users: [user1, user2, user3]) }
+
+      it "prevents crawlers from indexing group member lists" do
+        get "/g/#{group.name}/members", headers: { "User-Agent" => "Googlebot" }
+
+        expect(response.status).to eq(200)
+        expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+      end
+
+      it "preserves nofollow when site-wide indexing is disabled" do
+        SiteSetting.allow_index_in_robots_txt = false
+
+        get "/g/#{group.name}/members", headers: { "User-Agent" => "Googlebot" }
+
+        expect(response.status).to eq(200)
+        expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+      end
+
+      it "lists bot members of automatic groups not created by core" do
+        group.update_columns(automatic: true)
+        group.add(bot)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].map { |m| m["id"] }).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+          bot.id,
+        )
+        expect(response.parsed_body["meta"]["total"]).to eq(4)
+      end
+
+      it "does not list bot members of hand-managed groups" do
+        group.add(bot)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].map { |m| m["id"] }).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+        )
+        expect(response.parsed_body["meta"]["total"]).to eq(3)
+      end
+
+      it "does not list bot members of core automatic groups" do
+        sign_in(admin)
+        Group[:admins].add(bot)
+
+        get "/groups/admins/members.json"
+
+        expect(response.status).to eq(200)
+        member_ids = response.parsed_body["members"].map { |m| m["id"] }
+        expect(member_ids).to include(admin.id)
+        expect(member_ids).not_to include(bot.id)
+        expect(response.parsed_body["meta"]["total"]).to eq(Group[:admins].human_users.count)
+      end
+
+      context "when the group has inactive members" do
+        fab!(:inactive_member) { Fabricate(:user, active: false) }
+        fab!(:inactive_owner) { Fabricate(:user, active: false) }
+
+        before do
+          group.add(inactive_member)
+          group.add_owner(inactive_owner)
+        end
+
+        it "does not list inactive members to anonymous users" do
+          get "/groups/#{group.name}/members.json"
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+            user1.id,
+            user2.id,
+            user3.id,
+          )
+          expect(response.parsed_body["owners"]).to be_empty
+          expect(response.parsed_body["meta"]["total"]).to eq(3)
+        end
+
+        it "lists inactive members to non-staff group owners" do
+          owner = Fabricate(:user)
+          group.add_owner(owner)
+          sign_in(owner)
+
+          get "/groups/#{group.name}/members.json"
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+            user1.id,
+            user2.id,
+            user3.id,
+            owner.id,
+            inactive_member.id,
+            inactive_owner.id,
+          )
+          expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(
+            owner.id,
+            inactive_owner.id,
+          )
+          expect(response.parsed_body["meta"]["total"]).to eq(6)
+        end
+
+        it "lists inactive members to staff" do
+          sign_in(moderator)
+
+          get "/groups/#{group.name}/members.json"
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+            user1.id,
+            user2.id,
+            user3.id,
+            inactive_member.id,
+            inactive_owner.id,
+          )
+          expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(inactive_owner.id)
+          expect(response.parsed_body["meta"]["total"]).to eq(5)
+        end
+      end
+
+      it "allows members to be sorted by supported columns" do
+        sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
+
+        get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+
+        expect(members.map { |m| m["id"] }).to eq([user1.id, user2.id, user3.id])
+        expect(members.first(2)).to all(include("last_seen_at"))
+
+        get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+
+        expect(members.map { |m| m["id"] }).to eq([user2.id, user1.id, user3.id])
+
+        get "/groups/#{group.name}/members.json", params: { order: "last_posted_at" }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+
+        expect(members.map { |m| m["id"] }).to eq([user2.id, user1.id, user3.id])
+      end
+
+      it "rejects unsupported sort columns" do
+        get "/groups/#{group.name}/members.json", params: { order: "email" }
+
+        expect(response.status).to eq(200)
+
+        members = response.parsed_body["members"]
+
+        expect(members.map { |m| m["id"] }).to contain_exactly(user1.id, user2.id, user3.id)
+      end
+
+      it "can show group requests" do
+        sign_in(admin)
+
+        user4 = Fabricate(:user)
+        request4 = Fabricate(:group_request, user: user4, group: group)
+
+        get "/groups/#{group.name}/members.json", params: { requesters: true }
+
+        members = response.parsed_body["members"]
+        expect(members.length).to eq(1)
+        expect(members.first["username"]).to eq(user4.username)
+        expect(members.first["reason"]).to eq(request4.reason)
+      end
+
+      describe "filterable" do
+        describe "as a normal user" do
+          it "does not allow filtering members by email" do
+            email = "uniquetest@discourse.org"
+            user1.update!(email: email)
+
+            get "/groups/#{group.name}/members.json", params: { filter: email }
+
+            expect(response.status).to eq(200)
+            members = response.parsed_body["members"]
+            expect(members).to eq([])
+          end
+
+          it "treats comma separated filter terms literally instead of as a regular expression" do
+            user1.update!(username: "filter_term_a")
+            user2.update!(username: "filter_term_b")
+
+            get "/groups/#{group.name}/members.json", params: { filter: "filter_term_.,zzz" }
+
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["members"]).to eq([])
+          end
+
+          it "does not fail for filter terms with invalid regular expression syntax" do
+            user1.update!(username: "filter_term_a")
+
+            get "/groups/#{group.name}/members.json",
+                params: {
+                  filter: "filter_term_a,(filter_term_b",
+                }
+
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["members"].map { |m| m["id"] }).to eq([user1.id])
+          end
+
+          it "rejects filters with more than 50 terms" do
+            get "/groups/#{group.name}/members.json",
+                params: {
+                  filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
+                }
+
+            expect(response.status).to eq(400)
+          end
+
+          it "rejects filters with more than 50 terms passed as an array" do
+            get "/groups/#{group.name}/members.json",
+                params: {
+                  filter: Array.new(51) { |i| "filter_term_#{i}" },
+                }
+
+            expect(response.status).to eq(400)
+          end
+
+          it "allows filtering with 50 terms" do
+            user1.update!(username: "filter_term_a")
+
+            get "/groups/#{group.name}/members.json",
+                params: {
+                  filter: (["filter_term_a"] + Array.new(49) { |i| "filter_term_#{i}" }).join(","),
+                }
+
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["members"].map { |m| m["id"] }).to eq([user1.id])
+          end
+        end
+
+        describe "as an admin" do
+          before { sign_in(admin) }
+
+          it "treats comma separated filter terms literally instead of as a regular expression" do
+            user1.update!(username: "filter_term_a")
+
+            get "/groups/#{group.name}/members.json", params: { filter: "filter_term_.,zzz" }
+
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["members"]).to eq([])
+          end
+
+          it "rejects filters with more than 50 terms" do
+            get "/groups/#{group.name}/members.json",
+                params: {
+                  filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
+                }
+
+            expect(response.status).to eq(400)
+          end
+
+          it "rejects filters with more than 50 terms when listing requesters" do
+            get "/groups/#{group.name}/members.json",
+                params: {
+                  requesters: true,
+                  filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
+                }
+
+            expect(response.status).to eq(400)
+          end
+
+          it "allows filtering members by username" do
+            email = "uniquetest@discourse.org"
+            user1.update!(email: email)
+
+            {
+              email.upcase => [user1.id],
+              "QUEtes" => [user1.id],
+              "#{user1.email},#{user2.email}" => [user1.id, user2.id],
+            }.each do |filter, ids|
+              get "/groups/#{group.name}/members.json", params: { filter: filter }
+
+              expect(response.status).to eq(200)
+              members = response.parsed_body["members"]
+              expect(members.map { |m| m["id"] }).to contain_exactly(*ids)
+            end
+          end
+
+          it "allows filtering members by email" do
+            username = "uniquetest"
+            user1.update!(username: username)
+
+            [username.upcase, "QUEtes"].each do |filter|
+              get "/groups/#{group.name}/members.json", params: { filter: filter }
+
+              expect(response.status).to eq(200)
+              members = response.parsed_body["members"]
+              expect(members.map { |m| m["id"] }).to contain_exactly(user1.id)
+            end
+          end
+        end
       end
     end
   end
@@ -1340,39 +1640,6 @@ RSpec.describe GroupsController do
       get "/groups/#{group.name}/mentions.rss"
 
       expect(response.status).to eq(404)
-    end
-  end
-
-  describe "#mentionable and #messageable" do
-    it "returns not found for hidden and missing groups", :aggregate_failures do
-      user.change_trust_level!(1)
-      hidden_group =
-        Fabricate(
-          :group,
-          name: "hidden_support",
-          mentionable_level: Group::ALIAS_LEVELS[:everyone],
-          messageable_level: Group::ALIAS_LEVELS[:everyone],
-          visibility_level: Group.visibility_levels[:staff],
-        )
-      missing_group_name = "missing_support"
-
-      sign_in(user)
-
-      get "/g/#{hidden_group.name}/mentionable.json"
-      expect(response.status).to eq(404)
-      expect(response.parsed_body["error_type"]).to eq("not_found")
-
-      get "/g/#{missing_group_name}/mentionable.json"
-      expect(response.status).to eq(404)
-      expect(response.parsed_body["error_type"]).to eq("not_found")
-
-      get "/g/#{hidden_group.name}/messageable.json"
-      expect(response.status).to eq(404)
-      expect(response.parsed_body["error_type"]).to eq("not_found")
-
-      get "/g/#{missing_group_name}/messageable.json"
-      expect(response.status).to eq(404)
-      expect(response.parsed_body["error_type"]).to eq("not_found")
     end
   end
 
@@ -1412,6 +1679,39 @@ RSpec.describe GroupsController do
 
       body = response.parsed_body
       expect(body["mentionable"]).to eq(true)
+    end
+
+    describe "and #messageable" do
+      it "returns not found for hidden and missing groups", :aggregate_failures do
+        user.change_trust_level!(1)
+        hidden_group =
+          Fabricate(
+            :group,
+            name: "hidden_support",
+            mentionable_level: Group::ALIAS_LEVELS[:everyone],
+            messageable_level: Group::ALIAS_LEVELS[:everyone],
+            visibility_level: Group.visibility_levels[:staff],
+          )
+        missing_group_name = "missing_support"
+
+        sign_in(user)
+
+        get "/g/#{hidden_group.name}/mentionable.json"
+        expect(response.status).to eq(404)
+        expect(response.parsed_body["error_type"]).to eq("not_found")
+
+        get "/g/#{missing_group_name}/mentionable.json"
+        expect(response.status).to eq(404)
+        expect(response.parsed_body["error_type"]).to eq("not_found")
+
+        get "/g/#{hidden_group.name}/messageable.json"
+        expect(response.status).to eq(404)
+        expect(response.parsed_body["error_type"]).to eq("not_found")
+
+        get "/g/#{missing_group_name}/messageable.json"
+        expect(response.status).to eq(404)
+        expect(response.parsed_body["error_type"]).to eq("not_found")
+      end
     end
   end
 
@@ -2414,325 +2714,6 @@ RSpec.describe GroupsController do
     end
   end
 
-  describe "#members listing" do
-    let(:user1) do
-      Fabricate(:user, last_seen_at: Time.zone.now, last_posted_at: 1.day.ago, email: "b@test.org")
-    end
-
-    let(:user2) do
-      Fabricate(:user, last_seen_at: 1.day.ago, last_posted_at: Time.zone.now, email: "a@test.org")
-    end
-
-    fab!(:user3) { Fabricate(:user, last_seen_at: nil, last_posted_at: nil, email: "c@test.org") }
-
-    fab!(:bot)
-    let(:group) { Fabricate(:group, users: [user1, user2, user3]) }
-
-    it "prevents crawlers from indexing group member lists" do
-      get "/g/#{group.name}/members", headers: { "User-Agent" => "Googlebot" }
-
-      expect(response.status).to eq(200)
-      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
-    end
-
-    it "preserves nofollow when site-wide indexing is disabled" do
-      SiteSetting.allow_index_in_robots_txt = false
-
-      get "/g/#{group.name}/members", headers: { "User-Agent" => "Googlebot" }
-
-      expect(response.status).to eq(200)
-      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
-    end
-
-    it "lists bot members of automatic groups not created by core" do
-      group.update_columns(automatic: true)
-      group.add(bot)
-
-      get "/groups/#{group.name}/members.json"
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["members"].map { |m| m["id"] }).to contain_exactly(
-        user1.id,
-        user2.id,
-        user3.id,
-        bot.id,
-      )
-      expect(response.parsed_body["meta"]["total"]).to eq(4)
-    end
-
-    it "does not list bot members of hand-managed groups" do
-      group.add(bot)
-
-      get "/groups/#{group.name}/members.json"
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["members"].map { |m| m["id"] }).to contain_exactly(
-        user1.id,
-        user2.id,
-        user3.id,
-      )
-      expect(response.parsed_body["meta"]["total"]).to eq(3)
-    end
-
-    it "does not list bot members of core automatic groups" do
-      sign_in(admin)
-      Group[:admins].add(bot)
-
-      get "/groups/admins/members.json"
-
-      expect(response.status).to eq(200)
-      member_ids = response.parsed_body["members"].map { |m| m["id"] }
-      expect(member_ids).to include(admin.id)
-      expect(member_ids).not_to include(bot.id)
-      expect(response.parsed_body["meta"]["total"]).to eq(Group[:admins].human_users.count)
-    end
-
-    context "when the group has inactive members" do
-      fab!(:inactive_member) { Fabricate(:user, active: false) }
-      fab!(:inactive_owner) { Fabricate(:user, active: false) }
-
-      before do
-        group.add(inactive_member)
-        group.add_owner(inactive_owner)
-      end
-
-      it "does not list inactive members to anonymous users" do
-        get "/groups/#{group.name}/members.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
-          user1.id,
-          user2.id,
-          user3.id,
-        )
-        expect(response.parsed_body["owners"]).to be_empty
-        expect(response.parsed_body["meta"]["total"]).to eq(3)
-      end
-
-      it "lists inactive members to non-staff group owners" do
-        owner = Fabricate(:user)
-        group.add_owner(owner)
-        sign_in(owner)
-
-        get "/groups/#{group.name}/members.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
-          user1.id,
-          user2.id,
-          user3.id,
-          owner.id,
-          inactive_member.id,
-          inactive_owner.id,
-        )
-        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(
-          owner.id,
-          inactive_owner.id,
-        )
-        expect(response.parsed_body["meta"]["total"]).to eq(6)
-      end
-
-      it "lists inactive members to staff" do
-        sign_in(moderator)
-
-        get "/groups/#{group.name}/members.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
-          user1.id,
-          user2.id,
-          user3.id,
-          inactive_member.id,
-          inactive_owner.id,
-        )
-        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(inactive_owner.id)
-        expect(response.parsed_body["meta"]["total"]).to eq(5)
-      end
-    end
-
-    it "allows members to be sorted by supported columns" do
-      sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
-
-      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-
-      expect(members.map { |m| m["id"] }).to eq([user1.id, user2.id, user3.id])
-      expect(members.first(2)).to all(include("last_seen_at"))
-
-      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-
-      expect(members.map { |m| m["id"] }).to eq([user2.id, user1.id, user3.id])
-
-      get "/groups/#{group.name}/members.json", params: { order: "last_posted_at" }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-
-      expect(members.map { |m| m["id"] }).to eq([user2.id, user1.id, user3.id])
-    end
-
-    it "rejects unsupported sort columns" do
-      get "/groups/#{group.name}/members.json", params: { order: "email" }
-
-      expect(response.status).to eq(200)
-
-      members = response.parsed_body["members"]
-
-      expect(members.map { |m| m["id"] }).to contain_exactly(user1.id, user2.id, user3.id)
-    end
-
-    it "can show group requests" do
-      sign_in(admin)
-
-      user4 = Fabricate(:user)
-      request4 = Fabricate(:group_request, user: user4, group: group)
-
-      get "/groups/#{group.name}/members.json", params: { requesters: true }
-
-      members = response.parsed_body["members"]
-      expect(members.length).to eq(1)
-      expect(members.first["username"]).to eq(user4.username)
-      expect(members.first["reason"]).to eq(request4.reason)
-    end
-
-    describe "filterable" do
-      describe "as a normal user" do
-        it "does not allow filtering members by email" do
-          email = "uniquetest@discourse.org"
-          user1.update!(email: email)
-
-          get "/groups/#{group.name}/members.json", params: { filter: email }
-
-          expect(response.status).to eq(200)
-          members = response.parsed_body["members"]
-          expect(members).to eq([])
-        end
-
-        it "treats comma separated filter terms literally instead of as a regular expression" do
-          user1.update!(username: "filter_term_a")
-          user2.update!(username: "filter_term_b")
-
-          get "/groups/#{group.name}/members.json", params: { filter: "filter_term_.,zzz" }
-
-          expect(response.status).to eq(200)
-          expect(response.parsed_body["members"]).to eq([])
-        end
-
-        it "does not fail for filter terms with invalid regular expression syntax" do
-          user1.update!(username: "filter_term_a")
-
-          get "/groups/#{group.name}/members.json",
-              params: {
-                filter: "filter_term_a,(filter_term_b",
-              }
-
-          expect(response.status).to eq(200)
-          expect(response.parsed_body["members"].map { |m| m["id"] }).to eq([user1.id])
-        end
-
-        it "rejects filters with more than 50 terms" do
-          get "/groups/#{group.name}/members.json",
-              params: {
-                filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
-              }
-
-          expect(response.status).to eq(400)
-        end
-
-        it "rejects filters with more than 50 terms passed as an array" do
-          get "/groups/#{group.name}/members.json",
-              params: {
-                filter: Array.new(51) { |i| "filter_term_#{i}" },
-              }
-
-          expect(response.status).to eq(400)
-        end
-
-        it "allows filtering with 50 terms" do
-          user1.update!(username: "filter_term_a")
-
-          get "/groups/#{group.name}/members.json",
-              params: {
-                filter: (["filter_term_a"] + Array.new(49) { |i| "filter_term_#{i}" }).join(","),
-              }
-
-          expect(response.status).to eq(200)
-          expect(response.parsed_body["members"].map { |m| m["id"] }).to eq([user1.id])
-        end
-      end
-
-      describe "as an admin" do
-        before { sign_in(admin) }
-
-        it "treats comma separated filter terms literally instead of as a regular expression" do
-          user1.update!(username: "filter_term_a")
-
-          get "/groups/#{group.name}/members.json", params: { filter: "filter_term_.,zzz" }
-
-          expect(response.status).to eq(200)
-          expect(response.parsed_body["members"]).to eq([])
-        end
-
-        it "rejects filters with more than 50 terms" do
-          get "/groups/#{group.name}/members.json",
-              params: {
-                filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
-              }
-
-          expect(response.status).to eq(400)
-        end
-
-        it "rejects filters with more than 50 terms when listing requesters" do
-          get "/groups/#{group.name}/members.json",
-              params: {
-                requesters: true,
-                filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
-              }
-
-          expect(response.status).to eq(400)
-        end
-
-        it "allows filtering members by username" do
-          email = "uniquetest@discourse.org"
-          user1.update!(email: email)
-
-          {
-            email.upcase => [user1.id],
-            "QUEtes" => [user1.id],
-            "#{user1.email},#{user2.email}" => [user1.id, user2.id],
-          }.each do |filter, ids|
-            get "/groups/#{group.name}/members.json", params: { filter: filter }
-
-            expect(response.status).to eq(200)
-            members = response.parsed_body["members"]
-            expect(members.map { |m| m["id"] }).to contain_exactly(*ids)
-          end
-        end
-
-        it "allows filtering members by email" do
-          username = "uniquetest"
-          user1.update!(username: username)
-
-          [username.upcase, "QUEtes"].each do |filter|
-            get "/groups/#{group.name}/members.json", params: { filter: filter }
-
-            expect(response.status).to eq(200)
-            members = response.parsed_body["members"]
-            expect(members.map { |m| m["id"] }).to contain_exactly(user1.id)
-          end
-        end
-      end
-    end
-  end
-
   describe "#edit" do
     fab!(:group)
 
@@ -2785,25 +2766,8 @@ RSpec.describe GroupsController do
     end
   end
 
-  describe "membership edits" do
-    it "refuses the email selector from a group owner who may not view emails" do
-      group.add_owner(user)
-      sign_in(user)
-
-      [other_user.email, "missing@example.com"].each do |email|
-        put "/groups/#{group.id}/members.json", params: { user_emails: email }
-        expect(response.status).to eq(403)
-        expect(response.body).not_to include(email, other_user.username)
-
-        delete "/groups/#{group.id}/members.json", params: { user_emails: email }
-        expect(response.status).to eq(403)
-        expect(response.body).not_to include(email, other_user.username)
-      end
-
-      expect(group.users).to contain_exactly(user)
-    end
-
-    describe "#add_members" do
+  describe "#add_members" do
+    context "when logged in as an admin" do
       before { sign_in(admin) }
 
       it "lets a TL2 owner add a username and invite an email without email visibility" do
@@ -3182,166 +3146,6 @@ RSpec.describe GroupsController do
       end
     end
 
-    describe "#add_owners" do
-      context "when logged in as an admin" do
-        before { sign_in(admin) }
-
-        it "invites the user to the group" do
-          put "/groups/#{group.id}/owners.json",
-              params: {
-                usernames: [user.username, admin.username].join(","),
-              }
-
-          expect(response.status).to eq(200)
-
-          response_body = response.parsed_body
-
-          expect(response_body["usernames"]).to contain_exactly(user.username, admin.username)
-
-          expect(group.group_users.where(owner: true).map(&:user)).to contain_exactly(user, admin)
-          expect(group.reload.user_count).to eq(2)
-        end
-
-        it "returns not-found error when there is no group" do
-          group.destroy!
-
-          put "/groups/#{group.id}/owners.json", params: { usernames: user.username }
-
-          expect(response.status).to eq(404)
-        end
-
-        it "does not allow adding owners to an automatic group" do
-          group.update!(automatic: true)
-
-          expect do
-            put "/groups/#{group.id}/owners.json", params: { usernames: user.username }
-          end.to_not change { group.group_users.count }
-
-          expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to eq(
-            [I18n.t("groups.errors.can_not_modify_automatic")],
-          )
-        end
-
-        it "does not notify users when the param is not present" do
-          put "/groups/#{group.id}/owners.json", params: { usernames: user.username }
-          expect(response.status).to eq(200)
-
-          topic =
-            Topic.find_by(
-              title:
-                I18n.t(
-                  "system_messages.user_added_to_group_as_owner.subject_template",
-                  group_name: group.name,
-                ),
-              archetype: "private_message",
-            )
-          expect(topic.nil?).to eq(true)
-        end
-
-        it "notifies users when the param is present" do
-          Jobs.run_immediately!
-          put "/groups/#{group.id}/owners.json",
-              params: {
-                usernames: user.username,
-                notify_users: true,
-              }
-          expect(response.status).to eq(200)
-
-          topic =
-            Topic.find_by(
-              title:
-                I18n.t(
-                  "system_messages.user_added_to_group_as_owner.subject_template",
-                  group_name: group.name,
-                ),
-              archetype: "private_message",
-            )
-          expect(topic.nil?).to eq(false)
-          expect(topic.topic_users.map(&:user_id)).to include(-1, user.id)
-        end
-      end
-
-      context "when logged in as a moderator" do
-        before { sign_in(moderator) }
-
-        context "with moderators_manage_groups enabled" do
-          before { SiteSetting.moderators_manage_groups = true }
-
-          it "adds owners" do
-            put "/groups/#{group.id}/owners.json",
-                params: {
-                  usernames: [user.username, admin.username, moderator.username].join(","),
-                }
-
-            response_body = response.parsed_body
-
-            expect(response.status).to eq(200)
-            expect(response_body["usernames"]).to contain_exactly(
-              user.username,
-              admin.username,
-              moderator.username,
-            )
-            expect(group.group_users.where(owner: true).map(&:user)).to contain_exactly(
-              user,
-              admin,
-              moderator,
-            )
-          end
-        end
-
-        context "with moderators_manage_groups disabled" do
-          before { SiteSetting.moderators_manage_groups = false }
-
-          it "prevents adding of owners with a 403 response" do
-            put "/groups/#{group.id}/owners.json",
-                params: {
-                  usernames: [user.username, admin.username, moderator.username].join(","),
-                }
-
-            expect(response.status).to eq(403)
-            expect(response.parsed_body["errors"]).to include(I18n.t("invalid_access"))
-            expect(group.group_users.where(owner: true).map(&:user)).to be_empty
-          end
-        end
-      end
-
-      context "when logged in as a non-owner" do
-        before { sign_in(user) }
-
-        it "prevents adding of owners with a 403 response" do
-          put "/groups/#{group.id}/owners.json",
-              params: {
-                usernames: [user.username, admin.username].join(","),
-              }
-
-          expect(response.status).to eq(403)
-          expect(response.parsed_body["errors"]).to include(I18n.t("invalid_access"))
-          expect(group.group_users.where(owner: true).map(&:user)).to be_empty
-        end
-      end
-
-      context "when logged in as an owner" do
-        before { sign_in(user) }
-
-        it "allows adding new owners" do
-          group.add_owner(user)
-
-          put "/groups/#{group.id}/owners.json",
-              params: {
-                usernames: [user.username, admin.username].join(","),
-              }
-
-          expect(response.status).to eq(200)
-          expect(response.parsed_body["usernames"]).to contain_exactly(
-            user.username,
-            admin.username,
-          )
-          expect(group.group_users.where(owner: true).map(&:user)).to contain_exactly(user, admin)
-        end
-      end
-    end
-
     describe "silenced group owners" do
       fab!(:silenced_owner) do
         Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true)
@@ -3368,75 +3172,254 @@ RSpec.describe GroupsController do
       end
     end
 
-    describe "#join" do
-      let(:public_group) { Fabricate(:public_group) }
+    describe "requires_login for state-changing actions" do
+      fab!(:group)
 
-      it "allows a user to join a public group" do
-        sign_in(user)
+      it "returns not_logged_in error for anonymous add_members request" do
+        put "/groups/#{group.id}/members.json", params: { usernames: "bob" }
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["error_type"]).to eq("not_logged_in")
+      end
+    end
+  end
 
-        expect do put "/groups/#{public_group.id}/join.json" end.to change {
-          public_group.users.count
-        }.by(1)
+  describe "#add_owners" do
+    context "when logged in as an admin" do
+      before { sign_in(admin) }
 
-        expect(response.status).to eq(204)
+      it "invites the user to the group" do
+        put "/groups/#{group.id}/owners.json",
+            params: {
+              usernames: [user.username, admin.username].join(","),
+            }
+
+        expect(response.status).to eq(200)
+
+        response_body = response.parsed_body
+
+        expect(response_body["usernames"]).to contain_exactly(user.username, admin.username)
+
+        expect(group.group_users.where(owner: true).map(&:user)).to contain_exactly(user, admin)
+        expect(group.reload.user_count).to eq(2)
       end
 
-      it "does not allow joining a hidden public group" do
-        hidden_group =
-          Fabricate(
-            :public_group,
-            visibility_level: Group.visibility_levels[:owners],
-            grant_trust_level: TrustLevel[4],
-          )
-        hidden_group.add_owner(admin)
-        user.update!(trust_level: TrustLevel[0])
-        sign_in(user)
+      it "returns not-found error when there is no group" do
+        group.destroy!
 
-        expect(user.guardian.can_see_group?(hidden_group)).to eq(false)
-
-        put "/groups/#{hidden_group.id}/join.json"
+        put "/groups/#{group.id}/owners.json", params: { usernames: user.username }
 
         expect(response.status).to eq(404)
-        expect(response.parsed_body["error_type"]).to eq("not_found")
-        expect(GroupUser.exists?(group_id: hidden_group.id, user_id: user.id)).to eq(false)
-        expect(user.reload.trust_level).to eq(TrustLevel[0])
       end
 
-      it "does not allow joining a nonpublic group" do
-        sign_in(user)
+      it "does not allow adding owners to an automatic group" do
+        group.update!(automatic: true)
 
-        expect do put "/groups/#{group.id}/join.json" end.not_to change { group.users.count }
+        expect do
+          put "/groups/#{group.id}/owners.json", params: { usernames: user.username }
+        end.to_not change { group.group_users.count }
 
-        expect(response).to be_forbidden
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(
+          [I18n.t("groups.errors.can_not_modify_automatic")],
+        )
       end
 
-      it "does not allow an anonymous user to join" do
-        expect do put "/groups/#{group.id}/join.json" end.not_to change { group.users.count }
+      it "does not notify users when the param is not present" do
+        put "/groups/#{group.id}/owners.json", params: { usernames: user.username }
+        expect(response.status).to eq(200)
 
-        expect(response).to be_forbidden
+        topic =
+          Topic.find_by(
+            title:
+              I18n.t(
+                "system_messages.user_added_to_group_as_owner.subject_template",
+                group_name: group.name,
+              ),
+            archetype: "private_message",
+          )
+        expect(topic.nil?).to eq(true)
       end
 
-      it "the join method is idempotent" do
-        sign_in(user)
+      it "notifies users when the param is present" do
+        Jobs.run_immediately!
+        put "/groups/#{group.id}/owners.json",
+            params: {
+              usernames: user.username,
+              notify_users: true,
+            }
+        expect(response.status).to eq(200)
 
-        expect do put "/groups/#{public_group.id}/join.json" end.to change {
-          public_group.users.count
-        }.by(1)
-        expect(response.status).to eq(204)
-
-        expect do put "/groups/#{public_group.id}/join.json" end.not_to change {
-          public_group.users.count
-        }
-        expect(response.status).to eq(204)
-
-        expect do put "/groups/#{public_group.id}/join.json" end.not_to change {
-          public_group.users.count
-        }
-        expect(response.status).to eq(204)
+        topic =
+          Topic.find_by(
+            title:
+              I18n.t(
+                "system_messages.user_added_to_group_as_owner.subject_template",
+                group_name: group.name,
+              ),
+            archetype: "private_message",
+          )
+        expect(topic.nil?).to eq(false)
+        expect(topic.topic_users.map(&:user_id)).to include(-1, user.id)
       end
     end
 
-    describe "#remove_member" do
+    context "when logged in as a moderator" do
+      before { sign_in(moderator) }
+
+      context "with moderators_manage_groups enabled" do
+        before { SiteSetting.moderators_manage_groups = true }
+
+        it "adds owners" do
+          put "/groups/#{group.id}/owners.json",
+              params: {
+                usernames: [user.username, admin.username, moderator.username].join(","),
+              }
+
+          response_body = response.parsed_body
+
+          expect(response.status).to eq(200)
+          expect(response_body["usernames"]).to contain_exactly(
+            user.username,
+            admin.username,
+            moderator.username,
+          )
+          expect(group.group_users.where(owner: true).map(&:user)).to contain_exactly(
+            user,
+            admin,
+            moderator,
+          )
+        end
+      end
+
+      context "with moderators_manage_groups disabled" do
+        before { SiteSetting.moderators_manage_groups = false }
+
+        it "prevents adding of owners with a 403 response" do
+          put "/groups/#{group.id}/owners.json",
+              params: {
+                usernames: [user.username, admin.username, moderator.username].join(","),
+              }
+
+          expect(response.status).to eq(403)
+          expect(response.parsed_body["errors"]).to include(I18n.t("invalid_access"))
+          expect(group.group_users.where(owner: true).map(&:user)).to be_empty
+        end
+      end
+    end
+
+    context "when logged in as a non-owner" do
+      before { sign_in(user) }
+
+      it "prevents adding of owners with a 403 response" do
+        put "/groups/#{group.id}/owners.json",
+            params: {
+              usernames: [user.username, admin.username].join(","),
+            }
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"]).to include(I18n.t("invalid_access"))
+        expect(group.group_users.where(owner: true).map(&:user)).to be_empty
+      end
+    end
+
+    context "when logged in as an owner" do
+      before { sign_in(user) }
+
+      it "allows adding new owners" do
+        group.add_owner(user)
+
+        put "/groups/#{group.id}/owners.json",
+            params: {
+              usernames: [user.username, admin.username].join(","),
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["usernames"]).to contain_exactly(user.username, admin.username)
+        expect(group.group_users.where(owner: true).map(&:user)).to contain_exactly(user, admin)
+      end
+    end
+
+    describe "requires_login for state-changing actions" do
+      fab!(:group)
+
+      it "returns not_logged_in error for anonymous add_owners request" do
+        put "/groups/#{group.id}/owners.json", params: { usernames: "bob" }
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["error_type"]).to eq("not_logged_in")
+      end
+    end
+  end
+
+  describe "#join" do
+    let(:public_group) { Fabricate(:public_group) }
+
+    it "allows a user to join a public group" do
+      sign_in(user)
+
+      expect do put "/groups/#{public_group.id}/join.json" end.to change {
+        public_group.users.count
+      }.by(1)
+
+      expect(response.status).to eq(204)
+    end
+
+    it "does not allow joining a hidden public group" do
+      hidden_group =
+        Fabricate(
+          :public_group,
+          visibility_level: Group.visibility_levels[:owners],
+          grant_trust_level: TrustLevel[4],
+        )
+      hidden_group.add_owner(admin)
+      user.update!(trust_level: TrustLevel[0])
+      sign_in(user)
+
+      expect(user.guardian.can_see_group?(hidden_group)).to eq(false)
+
+      put "/groups/#{hidden_group.id}/join.json"
+
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_type"]).to eq("not_found")
+      expect(GroupUser.exists?(group_id: hidden_group.id, user_id: user.id)).to eq(false)
+      expect(user.reload.trust_level).to eq(TrustLevel[0])
+    end
+
+    it "does not allow joining a nonpublic group" do
+      sign_in(user)
+
+      expect do put "/groups/#{group.id}/join.json" end.not_to change { group.users.count }
+
+      expect(response).to be_forbidden
+    end
+
+    it "does not allow an anonymous user to join" do
+      expect do put "/groups/#{group.id}/join.json" end.not_to change { group.users.count }
+
+      expect(response).to be_forbidden
+    end
+
+    it "the join method is idempotent" do
+      sign_in(user)
+
+      expect do put "/groups/#{public_group.id}/join.json" end.to change {
+        public_group.users.count
+      }.by(1)
+      expect(response.status).to eq(204)
+
+      expect do put "/groups/#{public_group.id}/join.json" end.not_to change {
+        public_group.users.count
+      }
+      expect(response.status).to eq(204)
+
+      expect do put "/groups/#{public_group.id}/join.json" end.not_to change {
+        public_group.users.count
+      }
+      expect(response.status).to eq(204)
+    end
+  end
+
+  describe "#remove_member" do
+    context "when logged in as an admin" do
       before { sign_in(admin) }
 
       it "cannot remove members from automatic groups" do
@@ -3591,163 +3574,185 @@ RSpec.describe GroupsController do
       end
     end
 
-    describe "#leave" do
-      let(:group_with_public_exit) { Fabricate(:group, public_exit: true, users: [user]) }
+    describe "requires_login for state-changing actions" do
+      fab!(:group)
 
-      it "allows a user to leave a group with public exit" do
-        sign_in(user)
-
-        expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.to change {
-          group_with_public_exit.users.count
-        }.by(-1)
-
-        expect(response.status).to eq(204)
-      end
-
-      it "does not allow leaving a group without public exit" do
-        sign_in(user)
-
-        expect do delete "/groups/#{group.id}/leave.json" end.not_to change { group.users.count }
-
-        expect(response).to be_forbidden
-      end
-
-      it "does not allow an anonymous user to leave" do
-        expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.not_to change {
-          group_with_public_exit.users.count
-        }
-
-        expect(response).to be_forbidden
-      end
-
-      it "the leave method is idempotent" do
-        sign_in(user)
-
-        expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.to change {
-          group_with_public_exit.users.count
-        }.by(-1)
-        expect(response.status).to eq(204)
-
-        expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.not_to change {
-          group_with_public_exit.users.count
-        }
-        expect(response.status).to eq(204)
-
-        expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.not_to change {
-          group_with_public_exit.users.count
-        }
-        expect(response.status).to eq(204)
+      it "returns not_logged_in error for anonymous remove_member request" do
+        delete "/groups/#{group.id}/members.json", params: { username: "bob" }
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["error_type"]).to eq("not_logged_in")
       end
     end
   end
 
-  describe "#handle_membership_request" do
-    before do
-      group.add_owner(user)
+  describe "#leave" do
+    let(:group_with_public_exit) { Fabricate(:group, public_exit: true, users: [user]) }
+
+    it "allows a user to leave a group with public exit" do
       sign_in(user)
+
+      expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.to change {
+        group_with_public_exit.users.count
+      }.by(-1)
+
+      expect(response.status).to eq(204)
     end
 
-    it "sends a reply to the request membership topic when accepted" do
-      GroupRequest.create!(group: group, user: other_user)
+    it "does not allow leaving a group without public exit" do
+      sign_in(user)
 
-      # send the initial request PM
-      PostCreator.new(
-        other_user,
-        title: I18n.t("groups.request_membership_pm.title", group_name: group.name),
-        raw: "*British accent* Please, sir, may I have some group?",
-        archetype: Archetype.private_message,
-        target_usernames: user.username,
-        skip_validations: true,
-      ).create!
+      expect do delete "/groups/#{group.id}/leave.json" end.not_to change { group.users.count }
 
-      topic = Topic.last
-
-      expect {
-        put "/groups/#{group.id}/handle_membership_request.json",
-            params: {
-              user_id: other_user.id,
-              accept: true,
-            }
-      }.to_not change { Topic.count }
-
-      expect(topic.archetype).to eq(Archetype.private_message)
-      expect(Topic.first.title).to eq(
-        I18n.t("groups.request_membership_pm.title", group_name: group.name),
-      )
-
-      post = Post.last
-      expect(post.topic_id).to eq(Topic.last.id)
-      expect(topic.posts.count).to eq(2)
-      expect(post.raw).to eq(
-        I18n.t("groups.request_accepted_pm.body", group_name: group.name).strip,
-      )
+      expect(response).to be_forbidden
     end
 
-    it "sends accepted membership request reply even if request is in another language" do
-      SiteSetting.allowed_user_locales = "all"
-      other_user.update!(locale: "fr")
+    it "does not allow an anonymous user to leave" do
+      expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.not_to change {
+        group_with_public_exit.users.count
+      }
 
-      GroupRequest.create!(group: group, user: other_user)
-
-      # send the initial request PM
-      PostCreator.new(
-        other_user,
-        title: I18n.t("groups.request_membership_pm.title", group_name: group.name, locale: "fr"),
-        raw: "*French accent* Please let me in!",
-        archetype: Archetype.private_message,
-        target_usernames: user.username,
-        skip_validations: true,
-      ).create!
-
-      topic = Topic.last
-
-      expect {
-        put "/groups/#{group.id}/handle_membership_request.json",
-            params: {
-              user_id: other_user.id,
-              accept: true,
-            }
-      }.to_not change { Topic.count }
-
-      expect(topic.archetype).to eq(Archetype.private_message)
-      expect(Topic.first.title).to eq(
-        I18n.t("groups.request_membership_pm.title", group_name: group.name, locale: "fr"),
-      )
-
-      post = Post.last
-      expect(post.topic_id).to eq(Topic.last.id)
-      expect(topic.posts.count).to eq(2)
-      expect(post.raw).to eq(
-        I18n.t("groups.request_accepted_pm.body", group_name: group.name, locale: "fr").strip,
-      )
+      expect(response).to be_forbidden
     end
 
-    it "works even though the user has no locale" do
-      other_user.update!(locale: "")
+    it "the leave method is idempotent" do
+      sign_in(user)
 
-      GroupRequest.create!(group: group, user: other_user)
+      expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.to change {
+        group_with_public_exit.users.count
+      }.by(-1)
+      expect(response.status).to eq(204)
 
-      # send the initial request PM
-      PostCreator.new(
-        other_user,
-        title: I18n.t("groups.request_membership_pm.title", group_name: group.name),
-        raw: "*Alien accent* Can I join?!",
-        archetype: Archetype.private_message,
-        target_usernames: user.username,
-        skip_validations: true,
-      ).create!
+      expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.not_to change {
+        group_with_public_exit.users.count
+      }
+      expect(response.status).to eq(204)
 
-      topic = Topic.last
+      expect do delete "/groups/#{group_with_public_exit.id}/leave.json" end.not_to change {
+        group_with_public_exit.users.count
+      }
+      expect(response.status).to eq(204)
+    end
+  end
 
-      expect {
-        put "/groups/#{group.id}/handle_membership_request.json",
-            params: {
-              user_id: other_user.id,
-              accept: true,
-            }
-      }.to_not change { Topic.count }
+  describe "#handle_membership_request" do
+    context "when logged in as a group owner" do
+      before do
+        group.add_owner(user)
+        sign_in(user)
+      end
 
-      expect(topic.posts.count).to eq(2)
+      it "sends a reply to the request membership topic when accepted" do
+        GroupRequest.create!(group: group, user: other_user)
+
+        # send the initial request PM
+        PostCreator.new(
+          other_user,
+          title: I18n.t("groups.request_membership_pm.title", group_name: group.name),
+          raw: "*British accent* Please, sir, may I have some group?",
+          archetype: Archetype.private_message,
+          target_usernames: user.username,
+          skip_validations: true,
+        ).create!
+
+        topic = Topic.last
+
+        expect {
+          put "/groups/#{group.id}/handle_membership_request.json",
+              params: {
+                user_id: other_user.id,
+                accept: true,
+              }
+        }.to_not change { Topic.count }
+
+        expect(topic.archetype).to eq(Archetype.private_message)
+        expect(Topic.first.title).to eq(
+          I18n.t("groups.request_membership_pm.title", group_name: group.name),
+        )
+
+        post = Post.last
+        expect(post.topic_id).to eq(Topic.last.id)
+        expect(topic.posts.count).to eq(2)
+        expect(post.raw).to eq(
+          I18n.t("groups.request_accepted_pm.body", group_name: group.name).strip,
+        )
+      end
+
+      it "sends accepted membership request reply even if request is in another language" do
+        SiteSetting.allowed_user_locales = "all"
+        other_user.update!(locale: "fr")
+
+        GroupRequest.create!(group: group, user: other_user)
+
+        # send the initial request PM
+        PostCreator.new(
+          other_user,
+          title: I18n.t("groups.request_membership_pm.title", group_name: group.name, locale: "fr"),
+          raw: "*French accent* Please let me in!",
+          archetype: Archetype.private_message,
+          target_usernames: user.username,
+          skip_validations: true,
+        ).create!
+
+        topic = Topic.last
+
+        expect {
+          put "/groups/#{group.id}/handle_membership_request.json",
+              params: {
+                user_id: other_user.id,
+                accept: true,
+              }
+        }.to_not change { Topic.count }
+
+        expect(topic.archetype).to eq(Archetype.private_message)
+        expect(Topic.first.title).to eq(
+          I18n.t("groups.request_membership_pm.title", group_name: group.name, locale: "fr"),
+        )
+
+        post = Post.last
+        expect(post.topic_id).to eq(Topic.last.id)
+        expect(topic.posts.count).to eq(2)
+        expect(post.raw).to eq(
+          I18n.t("groups.request_accepted_pm.body", group_name: group.name, locale: "fr").strip,
+        )
+      end
+
+      it "works even though the user has no locale" do
+        other_user.update!(locale: "")
+
+        GroupRequest.create!(group: group, user: other_user)
+
+        # send the initial request PM
+        PostCreator.new(
+          other_user,
+          title: I18n.t("groups.request_membership_pm.title", group_name: group.name),
+          raw: "*Alien accent* Can I join?!",
+          archetype: Archetype.private_message,
+          target_usernames: user.username,
+          skip_validations: true,
+        ).create!
+
+        topic = Topic.last
+
+        expect {
+          put "/groups/#{group.id}/handle_membership_request.json",
+              params: {
+                user_id: other_user.id,
+                accept: true,
+              }
+        }.to_not change { Topic.count }
+
+        expect(topic.posts.count).to eq(2)
+      end
+    end
+
+    describe "requires_login for state-changing actions" do
+      fab!(:group)
+
+      it "returns not_logged_in error for anonymous handle_membership_request" do
+        put "/groups/#{group.id}/handle_membership_request.json", params: { user_id: 1 }
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["error_type"]).to eq("not_logged_in")
+      end
     end
   end
 
@@ -4031,170 +4036,176 @@ RSpec.describe GroupsController do
     end
   end
 
-  describe "#search " do
-    fab!(:hidden_group) do
-      Fabricate(:group, visibility_level: Group.visibility_levels[:owners], name: "KingOfTheNorth")
-    end
-
-    before do
-      group.update!(
-        name: "GOT",
-        full_name: "Daenerys Targaryen",
-        visibility_level: Group.visibility_levels[:logged_on_users],
-      )
-
-      hidden_group
-    end
-
-    context "as an anon user" do
-      it "returns the right response" do
-        get "/groups/search.json"
-        expect(response.status).to eq(403)
+  describe "#search" do
+    describe " " do
+      fab!(:hidden_group) do
+        Fabricate(
+          :group,
+          visibility_level: Group.visibility_levels[:owners],
+          name: "KingOfTheNorth",
+        )
       end
-    end
 
-    context "as a normal user" do
-      it "returns the right response" do
-        sign_in(user)
+      before do
+        group.update!(
+          name: "GOT",
+          full_name: "Daenerys Targaryen",
+          visibility_level: Group.visibility_levels[:logged_on_users],
+        )
 
-        get "/groups/search.json"
+        hidden_group
+      end
 
-        expect(response.status).to eq(200)
-        groups = response.parsed_body
+      context "as an anon user" do
+        it "returns the right response" do
+          get "/groups/search.json"
+          expect(response.status).to eq(403)
+        end
+      end
 
-        expected_ids = Group::AUTO_GROUPS.map { |name, id| id }
-        expected_ids.delete(Group::AUTO_GROUPS[:everyone])
-        expected_ids.delete(Group::AUTO_GROUPS[:logged_in_users])
-        expected_ids.delete(Group::AUTO_GROUPS[:anonymous_users])
-        expected_ids << group.id
+      context "as a normal user" do
+        it "returns the right response" do
+          sign_in(user)
 
-        expect(groups.map { |group| group["id"] }).to contain_exactly(*expected_ids)
+          get "/groups/search.json"
 
-        %w[GO nerys].each do |term|
-          get "/groups/search.json?term=#{term}"
+          expect(response.status).to eq(200)
+          groups = response.parsed_body
+
+          expected_ids = Group::AUTO_GROUPS.map { |name, id| id }
+          expected_ids.delete(Group::AUTO_GROUPS[:everyone])
+          expected_ids.delete(Group::AUTO_GROUPS[:logged_in_users])
+          expected_ids.delete(Group::AUTO_GROUPS[:anonymous_users])
+          expected_ids << group.id
+
+          expect(groups.map { |group| group["id"] }).to contain_exactly(*expected_ids)
+
+          %w[GO nerys].each do |term|
+            get "/groups/search.json?term=#{term}"
+
+            expect(response.status).to eq(200)
+            groups = response.parsed_body
+
+            expect(groups.length).to eq(1)
+            expect(groups.first["id"]).to eq(group.id)
+          end
+
+          get "/groups/search.json?term=KingOfTheNorth"
+
+          expect(response.status).to eq(200)
+          groups = response.parsed_body
+
+          expect(groups).to eq([])
+        end
+      end
+
+      context "as a group owner" do
+        before { hidden_group.add_owner(user) }
+
+        it "returns the right response" do
+          sign_in(user)
+
+          get "/groups/search.json?term=north"
 
           expect(response.status).to eq(200)
           groups = response.parsed_body
 
           expect(groups.length).to eq(1)
-          expect(groups.first["id"]).to eq(group.id)
+          expect(groups.first["id"]).to eq(hidden_group.id)
         end
-
-        get "/groups/search.json?term=KingOfTheNorth"
-
-        expect(response.status).to eq(200)
-        groups = response.parsed_body
-
-        expect(groups).to eq([])
       end
-    end
 
-    context "as a group owner" do
-      before { hidden_group.add_owner(user) }
+      context "as an admin" do
+        it "returns the right response" do
+          sign_in(admin)
 
-      it "returns the right response" do
-        sign_in(user)
+          get "/groups/search.json?ignore_automatic=true"
 
-        get "/groups/search.json?term=north"
+          expect(response.status).to eq(200)
+          groups = response.parsed_body
 
-        expect(response.status).to eq(200)
-        groups = response.parsed_body
+          expect(groups.length).to eq(2)
 
-        expect(groups.length).to eq(1)
-        expect(groups.first["id"]).to eq(hidden_group.id)
+          expect(groups.map { |group| group["id"] }).to contain_exactly(group.id, hidden_group.id)
+
+          get "/groups/search.json"
+
+          expect(response.status).to eq(200)
+          groups = response.parsed_body
+
+          automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
+
+          expect(groups.map { |group| group["id"] }).to contain_exactly(
+            group.id,
+            hidden_group.id,
+            *(
+              automatic_ids -
+                [
+                  Group::AUTO_GROUPS[:everyone],
+                  Group::AUTO_GROUPS[:anonymous_users],
+                  Group::AUTO_GROUPS[:logged_in_users],
+                ]
+            ),
+          )
+
+          SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
+          get "/groups/search.json?include_everyone=true"
+
+          expect(response.status).to eq(200)
+          groups = response.parsed_body
+
+          automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
+
+          expect(groups.map { |group| group["id"] }).to contain_exactly(
+            group.id,
+            hidden_group.id,
+            *(
+              automatic_ids -
+                [Group::AUTO_GROUPS[:anonymous_users], Group::AUTO_GROUPS[:logged_in_users]]
+            ),
+          )
+
+          get "/groups/search.json?include_pseudogroups=true"
+
+          expect(response.status).to eq(200)
+          groups = response.parsed_body
+
+          expect(groups.map { |group| group["id"] }).to contain_exactly(
+            group.id,
+            hidden_group.id,
+            *automatic_ids,
+          )
+        end
       end
-    end
 
-    context "as an admin" do
-      it "returns the right response" do
-        sign_in(admin)
+      describe "groups_search_query modifier" do
+        fab!(:user)
+        fab!(:cool_group) { Fabricate(:group, name: "cool-group") }
+        fab!(:boring_group) { Fabricate(:group, name: "boring-group") }
 
-        get "/groups/search.json?ignore_automatic=true"
+        before { sign_in(user) }
 
-        expect(response.status).to eq(200)
-        groups = response.parsed_body
+        it "allows changing the query" do
+          get "/groups/search.json", params: { term: "cool" }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.map { |g| g["id"] }).to include(cool_group.id)
+          expect(response.parsed_body.map { |g| g["id"] }).not_to include(boring_group.id)
 
-        expect(groups.length).to eq(2)
+          Plugin::Instance
+            .new
+            .register_modifier(:groups_search_query) do |query|
+              query.where("groups.name LIKE 'boring%'")
+            end
 
-        expect(groups.map { |group| group["id"] }).to contain_exactly(group.id, hidden_group.id)
-
-        get "/groups/search.json"
-
-        expect(response.status).to eq(200)
-        groups = response.parsed_body
-
-        automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
-
-        expect(groups.map { |group| group["id"] }).to contain_exactly(
-          group.id,
-          hidden_group.id,
-          *(
-            automatic_ids -
-              [
-                Group::AUTO_GROUPS[:everyone],
-                Group::AUTO_GROUPS[:anonymous_users],
-                Group::AUTO_GROUPS[:logged_in_users],
-              ]
-          ),
-        )
-
-        SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
-        get "/groups/search.json?include_everyone=true"
-
-        expect(response.status).to eq(200)
-        groups = response.parsed_body
-
-        automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
-
-        expect(groups.map { |group| group["id"] }).to contain_exactly(
-          group.id,
-          hidden_group.id,
-          *(
-            automatic_ids -
-              [Group::AUTO_GROUPS[:anonymous_users], Group::AUTO_GROUPS[:logged_in_users]]
-          ),
-        )
-
-        get "/groups/search.json?include_pseudogroups=true"
-
-        expect(response.status).to eq(200)
-        groups = response.parsed_body
-
-        expect(groups.map { |group| group["id"] }).to contain_exactly(
-          group.id,
-          hidden_group.id,
-          *automatic_ids,
-        )
-      end
-    end
-
-    describe "groups_search_query modifier" do
-      fab!(:user)
-      fab!(:cool_group) { Fabricate(:group, name: "cool-group") }
-      fab!(:boring_group) { Fabricate(:group, name: "boring-group") }
-
-      before { sign_in(user) }
-
-      it "allows changing the query" do
-        get "/groups/search.json", params: { term: "cool" }
-        expect(response.status).to eq(200)
-        expect(response.parsed_body.map { |g| g["id"] }).to include(cool_group.id)
-        expect(response.parsed_body.map { |g| g["id"] }).not_to include(boring_group.id)
-
-        Plugin::Instance
-          .new
-          .register_modifier(:groups_search_query) do |query|
-            query.where("groups.name LIKE 'boring%'")
-          end
-
-        get "/groups/search.json", params: { term: "cool" }
-        expect(response.status).to eq(200)
-        expect(response.parsed_body.map { |g| g["id"] }).not_to include(
-          cool_group.id,
-          boring_group.id,
-        )
-      ensure
-        DiscoursePluginRegistry.clear_modifiers!
+          get "/groups/search.json", params: { term: "cool" }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.map { |g| g["id"] }).not_to include(
+            cool_group.id,
+            boring_group.id,
+          )
+        ensure
+          DiscoursePluginRegistry.clear_modifiers!
+        end
       end
     end
   end
@@ -4560,34 +4571,6 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(400)
       end
-    end
-  end
-
-  describe "requires_login for state-changing actions" do
-    fab!(:group)
-
-    it "returns not_logged_in error for anonymous add_members request" do
-      put "/groups/#{group.id}/members.json", params: { usernames: "bob" }
-      expect(response.status).to eq(403)
-      expect(response.parsed_body["error_type"]).to eq("not_logged_in")
-    end
-
-    it "returns not_logged_in error for anonymous add_owners request" do
-      put "/groups/#{group.id}/owners.json", params: { usernames: "bob" }
-      expect(response.status).to eq(403)
-      expect(response.parsed_body["error_type"]).to eq("not_logged_in")
-    end
-
-    it "returns not_logged_in error for anonymous remove_member request" do
-      delete "/groups/#{group.id}/members.json", params: { username: "bob" }
-      expect(response.status).to eq(403)
-      expect(response.parsed_body["error_type"]).to eq("not_logged_in")
-    end
-
-    it "returns not_logged_in error for anonymous handle_membership_request" do
-      put "/groups/#{group.id}/handle_membership_request.json", params: { user_id: 1 }
-      expect(response.status).to eq(403)
-      expect(response.parsed_body["error_type"]).to eq("not_logged_in")
     end
   end
 end

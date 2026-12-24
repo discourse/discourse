@@ -8,7 +8,7 @@ RSpec.describe DiscourseWorkflows::AiAuthoringController do
     sign_in(admin)
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows/ai/author" do
+  describe "#create" do
     it "creates a session and enqueues authoring" do
       post "/admin/plugins/discourse-workflows/workflows/ai/author.json",
            params: {
@@ -44,7 +44,7 @@ RSpec.describe DiscourseWorkflows::AiAuthoringController do
     end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows/:id/ai/apply" do
+  describe "#apply" do
     fab!(:workflow) { Fabricate(:discourse_workflows_workflow, created_by: admin) }
 
     let(:operations) do

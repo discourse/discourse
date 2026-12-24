@@ -175,7 +175,7 @@ RSpec.describe ExtraLocalesController do
     end
   end
 
-  describe ".bundle_js_hash" do
+  describe "#bundle_js_hash" do
     it "doesn't call bundle_js more than once for the same locale and bundle" do
       locale = :de
       ExtraLocalesController.expects(:bundle_js).with("admin", locale:).returns("admin_js DE").once
@@ -206,28 +206,30 @@ RSpec.describe ExtraLocalesController do
     end
   end
 
-  describe ".client_overrides_exist?" do
-    after do
-      I18n.reload!
-      ExtraLocalesController.clear_cache!
-    end
+  describe "#client_overrides_exist" do
+    describe "?" do
+      after do
+        I18n.reload!
+        ExtraLocalesController.clear_cache!
+      end
 
-    it "returns false if there are no client-side translation overrides" do
-      expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
+      it "returns false if there are no client-side translation overrides" do
+        expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
 
-      TranslationOverride.upsert!(I18n.locale, "server.some_key", "server-side translation")
-      expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
-    end
+        TranslationOverride.upsert!(I18n.locale, "server.some_key", "server-side translation")
+        expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
+      end
 
-    it "returns true if there are client-side translation overrides" do
-      expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
+      it "returns true if there are client-side translation overrides" do
+        expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
 
-      TranslationOverride.upsert!(I18n.locale, "js.some_key", "client-side translation")
-      expect(ExtraLocalesController.client_overrides_exist?).to eq(true)
+        TranslationOverride.upsert!(I18n.locale, "js.some_key", "client-side translation")
+        expect(ExtraLocalesController.client_overrides_exist?).to eq(true)
+      end
     end
   end
 
-  describe ".bundle_js_with_hash" do
+  describe "#bundle_js_with_hash" do
     before { described_class.stubs(:bundle_js).with("admin", locale: :en).returns("JS") }
 
     it "returns both JS and its hash for a given bundle" do
@@ -237,7 +239,7 @@ RSpec.describe ExtraLocalesController do
     end
   end
 
-  describe ".url" do
+  describe "#url" do
     it "builds the locale bundle URL with a version digest" do
       expect(ExtraLocalesController.url("admin")).to match(
         %r{\A/extra-locales/\h{40}/en/admin\.js\z},

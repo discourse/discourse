@@ -3,7 +3,7 @@
 RSpec.describe DiscourseWorkflows::WorkflowTagsController do
   fab!(:admin)
 
-  describe "GET /admin/plugins/discourse-workflows/workflow-tags" do
+  describe "#index" do
     context "when not logged in as admin" do
       fab!(:user)
 

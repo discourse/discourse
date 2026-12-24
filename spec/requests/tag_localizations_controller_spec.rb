@@ -40,6 +40,48 @@ describe TagLocalizationsController do
 
       expect(response.status).to eq(404)
     end
+
+    context "when content_localization_enabled is false" do
+      before { SiteSetting.content_localization_enabled = false }
+
+      it "denies access to show" do
+        get "/tag_localizations/#{tag.id}.json"
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "when tag is in a restricted tag group" do
+      fab!(:restricted_group, :group)
+      fab!(:tag_group) { Fabricate(:tag_group, tags: [tag]) }
+
+      before do
+        TagGroupPermission.where(tag_group: tag_group).destroy_all
+        TagGroupPermission.create!(
+          tag_group: tag_group,
+          group_id: restricted_group.id,
+          permission_type: TagGroupPermission.permission_types[:full],
+        )
+      end
+
+      it "denies access to show for users who cannot see the tag" do
+        get "/tag_localizations/#{tag.id}.json"
+        expect(response.status).to eq(403)
+      end
+
+      it "allows access when user is in the restricted group" do
+        restricted_group.add(user)
+
+        get "/tag_localizations/#{tag.id}.json"
+        expect(response.status).to eq(200)
+      end
+
+      it "allows staff to access restricted tags" do
+        user.update!(admin: true)
+
+        get "/tag_localizations/#{tag.id}.json"
+        expect(response.status).to eq(200)
+      end
+    end
   end
 
   describe "#create_or_update" do
@@ -122,6 +164,34 @@ describe TagLocalizationsController do
 
       expect(response.status).to eq(404)
     end
+
+    context "when content_localization_enabled is false" do
+      before { SiteSetting.content_localization_enabled = false }
+
+      it "denies access to create_or_update" do
+        post "/tag_localizations/create_or_update.json", params: { tag_id: tag.id, locale:, name: }
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "when tag is in a restricted tag group" do
+      fab!(:restricted_group, :group)
+      fab!(:tag_group) { Fabricate(:tag_group, tags: [tag]) }
+
+      before do
+        TagGroupPermission.where(tag_group: tag_group).destroy_all
+        TagGroupPermission.create!(
+          tag_group: tag_group,
+          group_id: restricted_group.id,
+          permission_type: TagGroupPermission.permission_types[:full],
+        )
+      end
+
+      it "denies access to create_or_update for users who cannot see the tag" do
+        post "/tag_localizations/create_or_update.json", params: { tag_id: tag.id, locale:, name: }
+        expect(response.status).to eq(403)
+      end
+    end
   end
 
   describe "#destroy" do
@@ -140,63 +210,15 @@ describe TagLocalizationsController do
 
       expect(response.status).to eq(404)
     end
-  end
 
-  context "when content_localization_enabled is false" do
-    before { SiteSetting.content_localization_enabled = false }
+    context "when content_localization_enabled is false" do
+      before { SiteSetting.content_localization_enabled = false }
 
-    it "denies access to show" do
-      get "/tag_localizations/#{tag.id}.json"
-      expect(response.status).to eq(403)
-    end
-
-    it "denies access to create_or_update" do
-      post "/tag_localizations/create_or_update.json", params: { tag_id: tag.id, locale:, name: }
-      expect(response.status).to eq(403)
-    end
-
-    it "denies access to destroy" do
-      Fabricate(:tag_localization, tag: tag, locale:)
-      delete "/tag_localizations/destroy.json", params: { tag_id: tag.id, locale: }
-      expect(response.status).to eq(403)
-    end
-  end
-
-  context "when tag is in a restricted tag group" do
-    fab!(:restricted_group, :group)
-    fab!(:tag_group) { Fabricate(:tag_group, tags: [tag]) }
-
-    before do
-      TagGroupPermission.where(tag_group: tag_group).destroy_all
-      TagGroupPermission.create!(
-        tag_group: tag_group,
-        group_id: restricted_group.id,
-        permission_type: TagGroupPermission.permission_types[:full],
-      )
-    end
-
-    it "denies access to show for users who cannot see the tag" do
-      get "/tag_localizations/#{tag.id}.json"
-      expect(response.status).to eq(403)
-    end
-
-    it "denies access to create_or_update for users who cannot see the tag" do
-      post "/tag_localizations/create_or_update.json", params: { tag_id: tag.id, locale:, name: }
-      expect(response.status).to eq(403)
-    end
-
-    it "allows access when user is in the restricted group" do
-      restricted_group.add(user)
-
-      get "/tag_localizations/#{tag.id}.json"
-      expect(response.status).to eq(200)
-    end
-
-    it "allows staff to access restricted tags" do
-      user.update!(admin: true)
-
-      get "/tag_localizations/#{tag.id}.json"
-      expect(response.status).to eq(200)
+      it "denies access to destroy" do
+        Fabricate(:tag_localization, tag: tag, locale:)
+        delete "/tag_localizations/destroy.json", params: { tag_id: tag.id, locale: }
+        expect(response.status).to eq(403)
+      end
     end
   end
 end

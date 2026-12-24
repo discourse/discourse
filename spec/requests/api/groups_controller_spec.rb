@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "JSON:API groups", type: :request do
+RSpec.describe Api::GroupsController, type: :request do
   fab!(:admin)
   fab!(:group) { Fabricate(:group, visibility_level: Group.visibility_levels[:owners]) }
 
@@ -13,7 +13,7 @@ RSpec.describe "JSON:API groups", type: :request do
     get("/api/groups/#{id}", headers:)
   end
 
-  describe "GET /show" do
+  describe "#show" do
     it "returns the group to an admin" do
       expect(JSON.parse(response.body).fetch("data")).to include(
         "type" => "groups",

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe SitemapController do
-  describe "before_action :check_sitemap_enabled" do
+  describe "#index" do
     it "returns a 404 if sitemap is disabled" do
       Sitemap.touch(Sitemap::RECENT_SITEMAP_NAME)
       SiteSetting.enable_sitemap = false
@@ -11,14 +11,6 @@ RSpec.describe SitemapController do
       expect(response.status).to eq(404)
     end
 
-    it "returns a 404 if the request does't have a format" do
-      get "/news"
-
-      expect(response.status).to eq(404)
-    end
-  end
-
-  describe "#index" do
     it "lists no sitemaps if we haven't generated them yet" do
       get "/sitemap.xml"
 
@@ -148,23 +140,31 @@ RSpec.describe SitemapController do
   end
 
   describe "#news" do
-    let!(:sitemap) { Sitemap.touch(Sitemap::NEWS_SITEMAP_NAME) }
+    context "with a news sitemap" do
+      let!(:sitemap) { Sitemap.touch(Sitemap::NEWS_SITEMAP_NAME) }
 
-    before { Discourse.cache.delete("sitemap/news") }
+      before { Discourse.cache.delete("sitemap/news") }
 
-    it "returns a sitemap with topics bumped in the last 72 hours" do
-      topic = Fabricate(:topic, bumped_at: 71.hours.ago)
-      old_topic = Fabricate(:topic, bumped_at: 73.hours.ago)
+      it "returns a sitemap with topics bumped in the last 72 hours" do
+        topic = Fabricate(:topic, bumped_at: 71.hours.ago)
+        old_topic = Fabricate(:topic, bumped_at: 73.hours.ago)
 
-      get "/news.xml"
-      urls = Nokogiri::XML::Document.parse(response.body).css("url")
-      loc = urls.first.at_css("loc").text
+        get "/news.xml"
+        urls = Nokogiri::XML::Document.parse(response.body).css("url")
+        loc = urls.first.at_css("loc").text
 
-      expect(response.status).to eq(200)
-      expect(loc).to eq("#{Discourse.base_url}/t/#{topic.slug}/#{topic.id}")
+        expect(response.status).to eq(200)
+        expect(loc).to eq("#{Discourse.base_url}/t/#{topic.slug}/#{topic.id}")
 
-      all_urls = urls.map { |u| u.at_css("loc").text }
-      expect(all_urls).not_to include("#{Discourse.base_url}/t/#{old_topic.slug}/#{old_topic.id}")
+        all_urls = urls.map { |u| u.at_css("loc").text }
+        expect(all_urls).not_to include("#{Discourse.base_url}/t/#{old_topic.slug}/#{old_topic.id}")
+      end
+    end
+
+    it "returns a 404 if the request does't have a format" do
+      get "/news"
+
+      expect(response.status).to eq(404)
     end
   end
 end

@@ -24,7 +24,7 @@ if Rails.env.local?
         t.pattern =
           ENV.fetch(
             "PATTERN",
-            "spec/requests/**/*_spec.rb, spec/api/**/*_spec.rb, spec/integration/**/*_spec.rb, plugins/*/spec/requests/api/*_spec.rb",
+            "spec/requests/**/*_spec.rb, spec/api/**/*_spec.rb, spec/integration/**/*_spec.rb, plugins/*/spec/api/**/*_spec.rb",
           )
 
         additional_rspec_opts = ENV.fetch("ADDITIONAL_RSPEC_OPTS", "")

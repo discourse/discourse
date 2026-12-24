@@ -1113,7 +1113,7 @@ RSpec.describe InvitesController do
     end
   end
 
-  describe "#create-multiple" do
+  describe "#create_multiple" do
     it "requires to be logged in" do
       post "/invites/create-multiple.json",
            params: {

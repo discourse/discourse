@@ -15,6 +15,8 @@ RSpec.describe UserApiKeysController do
     }
   end
 
+  let(:device_args) { args.except(:auth_redirect).merge(padding: "oaep") }
+
   let(:otp_args) do
     { auth_redirect: "http://somewhere.over.the/rainbow", application_name: "foo", public_key: }
   end
@@ -37,6 +39,23 @@ RSpec.describe UserApiKeysController do
   def expect_required_fields(response_body, contract, state)
     required_fields = contract.fetch(state).fetch(:required_fields)
     expect(response_body.keys.map(&:to_sym)).to include(*required_fields)
+  end
+
+  def create_pending_device_request(params = {})
+    post "/user-api-key/device.json", params: device_args.merge(params), as: :json
+    response.parsed_body
+  end
+
+  def approval_token_for(user_code, user)
+    sign_in(user)
+    post "/user-api-key/activate.json", params: { code: user_code }
+    response.parsed_body["approval_token"]
+  end
+
+  def authorize_device_request(body, user: Fabricate(:user, refresh_auto_groups: true))
+    approval_token = approval_token_for(body["user_code"], user)
+    post "/user-api-key/device/authorize.json", params: { approval_token: approval_token }
+    user
   end
 
   describe "#new" do
@@ -462,95 +481,7 @@ RSpec.describe UserApiKeysController do
     end
   end
 
-  describe "device authorization flow" do
-    let(:device_args) { args.except(:auth_redirect).merge(padding: "oaep") }
-
-    def create_pending_device_request(params = {})
-      post "/user-api-key/device.json", params: device_args.merge(params), as: :json
-      response.parsed_body
-    end
-
-    def approval_token_for(user_code, user)
-      sign_in(user)
-      post "/user-api-key/activate.json", params: { code: user_code }
-      response.parsed_body["approval_token"]
-    end
-
-    def authorize_device_request(body, user: Fabricate(:user, refresh_auto_groups: true))
-      approval_token = approval_token_for(body["user_code"], user)
-      post "/user-api-key/device/authorize.json", params: { approval_token: approval_token }
-      user
-    end
-
-    it "does not issue a key once a password change revokes the session mid-request" do
-      body = create_pending_device_request
-      user = Fabricate(:user, refresh_auto_groups: true)
-      approval_token = approval_token_for(body["user_code"], user)
-      allow_any_instance_of(UserApiKeysController).to receive(
-        :can_authorize_key?,
-      ).and_wrap_original do |original|
-        result = original.call
-        user.reload.update!(password: "a-new-secure-password")
-        result
-      end
-
-      post "/user-api-key/device/authorize.json", params: { approval_token: approval_token }
-
-      expect(response.parsed_body).to include(
-        "state" => UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_ENTER_CODE,
-        "expired_code" => true,
-      )
-      expect(UserApiKey.where(user_id: user.id)).to be_empty
-    end
-
-    it "does not revive a request that expires while waiting for the credential lock" do
-      body = create_pending_device_request
-      user = Fabricate(:user, refresh_auto_groups: true)
-      approval_token = approval_token_for(body["user_code"], user)
-      device_code = body["device_code"]
-      allow_any_instance_of(UserApiKeysController).to receive(
-        :with_revalidated_credential,
-      ).and_wrap_original do |original, &block|
-        UserApiKey::DeviceAuth::GrantStore.delete(device_code)
-        original.call(&block)
-      end
-
-      post "/user-api-key/device/authorize.json", params: { approval_token: approval_token }
-
-      expect(UserApiKey.where(user_id: user.id)).to be_empty
-      expect(UserApiKey::DeviceAuth::GrantStore.load(device_code)).to be_nil
-    end
-
-    it "keeps the key when the approval is rendered as HTML" do
-      body = create_pending_device_request
-      user = Fabricate(:user, refresh_auto_groups: true)
-      approval_token = approval_token_for(body["user_code"], user)
-
-      post "/user-api-key/device/authorize", params: { approval_token: approval_token }
-
-      expect(response.status).to eq(200)
-      expect(UserApiKey.active.where(user_id: user.id).count).to eq(1)
-    end
-
-    it "does not bind or authorize a pending device request as a shadow" do
-      SiteSetting.allow_anonymous_mode = true
-      SiteSetting.user_api_key_allowed_groups = Group::AUTO_GROUPS[:everyone].to_s
-      master = Fabricate(:user, trust_level: TrustLevel[1])
-      body = create_pending_device_request
-      sign_in_and_switch_to_anonymous_mode(master)
-      post "/user-api-key/activate.json", params: { code: body["user_code"] }
-      expect(response.parsed_body["no_trust_level"]).to eq(true)
-      expect(response.parsed_body["approval_token"]).to be_nil
-
-      post "/user-api-key/device/authorize.json", params: { code: body["user_code"] }
-      expect(response.status).to eq(403)
-      expect(UserApiKey.where(user_id: master.shadow_user.id)).to be_empty
-
-      post "/u/toggle-anon.json"
-      post "/user-api-key/activate.json", params: { code: body["user_code"] }
-      expect(response.parsed_body["approval_token"]).to be_present
-    end
-
+  describe "#create_device_request" do
     it "creates a pending request" do
       freeze_time
 
@@ -578,14 +509,6 @@ RSpec.describe UserApiKeysController do
 
     it "rejects device requests without a JSON content type" do
       post "/user-api-key/device.json", params: device_args
-
-      expect(response.status).to eq(403)
-    end
-
-    it "rejects device polls without a JSON content type" do
-      body = create_pending_device_request
-
-      post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }
 
       expect(response.status).to eq(403)
     end
@@ -658,6 +581,56 @@ RSpec.describe UserApiKeysController do
       create_pending_device_request(scopes: "one_time_password")
 
       expect(response.status).to eq(400)
+    end
+
+    it "enforces registered client scope restrictions" do
+      Fabricate(
+        :user_api_key_client,
+        client_id: args[:client_id],
+        application_name: args[:application_name],
+        public_key: public_key,
+        scopes: "read",
+      )
+
+      create_pending_device_request(scopes: "write")
+
+      expect(response.status).to eq(403)
+    end
+
+    context "with rate limiting enabled" do
+      before { RateLimiter.enable }
+      after { RateLimiter.disable }
+
+      it "rate limits device request creation" do
+        UserApiKeysController::DEVICE_REQUESTS_PER_MINUTE.times do |i|
+          create_pending_device_request(client_id: "device-client-#{i}")
+          expect(response.status).to eq(200)
+        end
+
+        create_pending_device_request(client_id: "device-client-limited")
+        expect(response.status).to eq(429)
+      end
+    end
+  end
+
+  describe "#activate" do
+    it "does not bind or authorize a pending device request as a shadow" do
+      SiteSetting.allow_anonymous_mode = true
+      SiteSetting.user_api_key_allowed_groups = Group::AUTO_GROUPS[:everyone].to_s
+      master = Fabricate(:user, trust_level: TrustLevel[1])
+      body = create_pending_device_request
+      sign_in_and_switch_to_anonymous_mode(master)
+      post "/user-api-key/activate.json", params: { code: body["user_code"] }
+      expect(response.parsed_body["no_trust_level"]).to eq(true)
+      expect(response.parsed_body["approval_token"]).to be_nil
+
+      post "/user-api-key/device/authorize.json", params: { code: body["user_code"] }
+      expect(response.status).to eq(403)
+      expect(UserApiKey.where(user_id: master.shadow_user.id)).to be_empty
+
+      post "/u/toggle-anon.json"
+      post "/user-api-key/activate.json", params: { code: body["user_code"] }
+      expect(response.parsed_body["approval_token"]).to be_present
     end
 
     it "redirects anonymous activation requests to login without preserving codes from URLs" do
@@ -733,39 +706,6 @@ RSpec.describe UserApiKeysController do
 
       grant = JSON.parse(Discourse.redis.get("user_api_key:device:#{body["device_code"]}"))
       expect(grant["authorizing_user_id"]).to be_blank
-    end
-
-    it "does not allow another user to reuse a request token after authorization" do
-      body = create_pending_device_request
-      request_token =
-        Rack::Utils.parse_query(URI.parse(body["verification_uri_with_request"]).query)["request"]
-      first_user = Fabricate(:user, refresh_auto_groups: true)
-      second_user = Fabricate(:user, refresh_auto_groups: true)
-
-      sign_in(first_user)
-      get "/user-api-key/activate", params: { request: request_token }
-      expect(response.status).to eq(200)
-      post "/user-api-key/device/authorize.json",
-           params: {
-             request: request_token,
-             code: body["user_code"].delete("-"),
-           }
-      expect(response.parsed_body["state"]).to eq(
-        UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_COMPLETE,
-      )
-      expect_required_fields(
-        response.parsed_body,
-        UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_CONTRACT,
-        UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_COMPLETE,
-      )
-
-      sign_in(second_user)
-      post "/user-api-key/device/authorize.json",
-           params: {
-             request: request_token,
-             code: body["user_code"].delete("-"),
-           }
-      expect(response.parsed_body["state"]).not_to eq("complete")
     end
 
     it "shows the authorization page for a manually submitted valid code" do
@@ -848,6 +788,131 @@ RSpec.describe UserApiKeysController do
       SiteSetting.user_api_key_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
     end
 
+    it "shows a safe error for invalid codes" do
+      sign_in(Fabricate(:user, refresh_auto_groups: true))
+
+      post "/user-api-key/activate.json", params: { code: "BAD-CODE" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["invalid_code"]).to eq(true)
+      expect(response.parsed_body["device_auth"]).to be_blank
+    end
+
+    context "with rate limiting enabled" do
+      before { RateLimiter.enable }
+      after { RateLimiter.disable }
+
+      it "rate limits invalid code entry" do
+        user = Fabricate(:user, refresh_auto_groups: true)
+        sign_in(user)
+
+        UserApiKeysController::DEVICE_ACTIVATION_ATTEMPTS_PER_MINUTE.times do |i|
+          post "/user-api-key/activate", params: { code: "BADCODE#{i}" }
+          expect(response.status).to eq(200)
+        end
+
+        post "/user-api-key/activate", params: { code: "LIMITED1" }
+        expect(response.status).to eq(429)
+      end
+
+      it "rate limits request token lookup" do
+        sign_in(Fabricate(:user, refresh_auto_groups: true))
+
+        UserApiKeysController::DEVICE_REQUEST_TOKEN_LOOKUPS_PER_MINUTE.times do |i|
+          get "/user-api-key/activate", params: { request: "A00000#{format("%02d", i)}" }
+          expect(response.status).to eq(200)
+        end
+
+        get "/user-api-key/activate", params: { request: "LIMITED1" }
+        expect(response.status).to eq(429)
+      end
+    end
+  end
+
+  describe "#authorize_device_request" do
+    it "does not issue a key once a password change revokes the session mid-request" do
+      body = create_pending_device_request
+      user = Fabricate(:user, refresh_auto_groups: true)
+      approval_token = approval_token_for(body["user_code"], user)
+      allow_any_instance_of(UserApiKeysController).to receive(
+        :can_authorize_key?,
+      ).and_wrap_original do |original|
+        result = original.call
+        user.reload.update!(password: "a-new-secure-password")
+        result
+      end
+
+      post "/user-api-key/device/authorize.json", params: { approval_token: approval_token }
+
+      expect(response.parsed_body).to include(
+        "state" => UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_ENTER_CODE,
+        "expired_code" => true,
+      )
+      expect(UserApiKey.where(user_id: user.id)).to be_empty
+    end
+
+    it "does not revive a request that expires while waiting for the credential lock" do
+      body = create_pending_device_request
+      user = Fabricate(:user, refresh_auto_groups: true)
+      approval_token = approval_token_for(body["user_code"], user)
+      device_code = body["device_code"]
+      allow_any_instance_of(UserApiKeysController).to receive(
+        :with_revalidated_credential,
+      ).and_wrap_original do |original, &block|
+        UserApiKey::DeviceAuth::GrantStore.delete(device_code)
+        original.call(&block)
+      end
+
+      post "/user-api-key/device/authorize.json", params: { approval_token: approval_token }
+
+      expect(UserApiKey.where(user_id: user.id)).to be_empty
+      expect(UserApiKey::DeviceAuth::GrantStore.load(device_code)).to be_nil
+    end
+
+    it "keeps the key when the approval is rendered as HTML" do
+      body = create_pending_device_request
+      user = Fabricate(:user, refresh_auto_groups: true)
+      approval_token = approval_token_for(body["user_code"], user)
+
+      post "/user-api-key/device/authorize", params: { approval_token: approval_token }
+
+      expect(response.status).to eq(200)
+      expect(UserApiKey.active.where(user_id: user.id).count).to eq(1)
+    end
+
+    it "does not allow another user to reuse a request token after authorization" do
+      body = create_pending_device_request
+      request_token =
+        Rack::Utils.parse_query(URI.parse(body["verification_uri_with_request"]).query)["request"]
+      first_user = Fabricate(:user, refresh_auto_groups: true)
+      second_user = Fabricate(:user, refresh_auto_groups: true)
+
+      sign_in(first_user)
+      get "/user-api-key/activate", params: { request: request_token }
+      expect(response.status).to eq(200)
+      post "/user-api-key/device/authorize.json",
+           params: {
+             request: request_token,
+             code: body["user_code"].delete("-"),
+           }
+      expect(response.parsed_body["state"]).to eq(
+        UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_COMPLETE,
+      )
+      expect_required_fields(
+        response.parsed_body,
+        UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_CONTRACT,
+        UserApiKey::DeviceAuth::DEVICE_ACTIVATION_STATE_COMPLETE,
+      )
+
+      sign_in(second_user)
+      post "/user-api-key/device/authorize.json",
+           params: {
+             request: request_token,
+             code: body["user_code"].delete("-"),
+           }
+      expect(response.parsed_body["state"]).not_to eq("complete")
+    end
+
     it "does not allow an approval token to be reused by another user" do
       body = create_pending_device_request
       first_user = Fabricate(:user, refresh_auto_groups: true)
@@ -859,25 +924,6 @@ RSpec.describe UserApiKeysController do
 
       expect(response.parsed_body["expired_code"]).to eq(true)
       post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }, as: :json
-      expect(response.parsed_body["status"]).to eq("authorization_pending")
-    end
-
-    it "shows a safe error for invalid codes" do
-      sign_in(Fabricate(:user, refresh_auto_groups: true))
-
-      post "/user-api-key/activate.json", params: { code: "BAD-CODE" }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["invalid_code"]).to eq(true)
-      expect(response.parsed_body["device_auth"]).to be_blank
-    end
-
-    it "returns authorization_pending while waiting for authorization" do
-      body = create_pending_device_request
-
-      post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }, as: :json
-
-      expect(response.status).to eq(200)
       expect(response.parsed_body["status"]).to eq("authorization_pending")
     end
 
@@ -938,6 +984,50 @@ RSpec.describe UserApiKeysController do
       post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }, as: :json
       expect(response.parsed_body["status"]).to eq("authorization_pending")
     end
+  end
+
+  describe "#deny_device_request" do
+    it "does not report denied for an invalid approval token" do
+      sign_in(Fabricate(:user, refresh_auto_groups: true))
+
+      post "/user-api-key/device/deny.json", params: { approval_token: SecureRandom.hex(32) }
+
+      expect(response.parsed_body["expired_code"]).to eq(true)
+      expect(response.parsed_body["denied"]).not_to eq(true)
+    end
+
+    it "does not allow request-token denial without an approval token" do
+      body = create_pending_device_request
+      request_token =
+        Rack::Utils.parse_query(URI.parse(body["verification_uri_with_request"]).query)["request"]
+      sign_in(Fabricate(:user, refresh_auto_groups: true))
+      get "/user-api-key/activate", params: { request: request_token }
+
+      post "/user-api-key/device/deny.json", params: { request: request_token }
+      expect(response.parsed_body["expired_code"]).to eq(true)
+
+      post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }, as: :json
+      expect(response.parsed_body["status"]).to eq("authorization_pending")
+    end
+  end
+
+  describe "#poll_device_request" do
+    it "rejects device polls without a JSON content type" do
+      body = create_pending_device_request
+
+      post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }
+
+      expect(response.status).to eq(403)
+    end
+
+    it "returns authorization_pending while waiting for authorization" do
+      body = create_pending_device_request
+
+      post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }, as: :json
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["status"]).to eq("authorization_pending")
+    end
 
     it "authorizes a pending request and returns an encrypted payload when polled" do
       freeze_time
@@ -977,29 +1067,6 @@ RSpec.describe UserApiKeysController do
       expect(response.parsed_body["status"]).to eq("access_denied")
     end
 
-    it "does not report denied for an invalid approval token" do
-      sign_in(Fabricate(:user, refresh_auto_groups: true))
-
-      post "/user-api-key/device/deny.json", params: { approval_token: SecureRandom.hex(32) }
-
-      expect(response.parsed_body["expired_code"]).to eq(true)
-      expect(response.parsed_body["denied"]).not_to eq(true)
-    end
-
-    it "does not allow request-token denial without an approval token" do
-      body = create_pending_device_request
-      request_token =
-        Rack::Utils.parse_query(URI.parse(body["verification_uri_with_request"]).query)["request"]
-      sign_in(Fabricate(:user, refresh_auto_groups: true))
-      get "/user-api-key/activate", params: { request: request_token }
-
-      post "/user-api-key/device/deny.json", params: { request: request_token }
-      expect(response.parsed_body["expired_code"]).to eq(true)
-
-      post "/user-api-key/device/poll.json", params: { device_code: body["device_code"] }, as: :json
-      expect(response.parsed_body["status"]).to eq("authorization_pending")
-    end
-
     it "returns expired_token for expired or missing requests" do
       post "/user-api-key/device/poll.json",
            params: {
@@ -1009,60 +1076,6 @@ RSpec.describe UserApiKeysController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["status"]).to eq("expired_token")
-    end
-
-    it "enforces registered client scope restrictions" do
-      Fabricate(
-        :user_api_key_client,
-        client_id: args[:client_id],
-        application_name: args[:application_name],
-        public_key: public_key,
-        scopes: "read",
-      )
-
-      create_pending_device_request(scopes: "write")
-
-      expect(response.status).to eq(403)
-    end
-
-    context "with rate limiting enabled" do
-      before { RateLimiter.enable }
-      after { RateLimiter.disable }
-
-      it "rate limits device request creation" do
-        UserApiKeysController::DEVICE_REQUESTS_PER_MINUTE.times do |i|
-          create_pending_device_request(client_id: "device-client-#{i}")
-          expect(response.status).to eq(200)
-        end
-
-        create_pending_device_request(client_id: "device-client-limited")
-        expect(response.status).to eq(429)
-      end
-
-      it "rate limits invalid code entry" do
-        user = Fabricate(:user, refresh_auto_groups: true)
-        sign_in(user)
-
-        UserApiKeysController::DEVICE_ACTIVATION_ATTEMPTS_PER_MINUTE.times do |i|
-          post "/user-api-key/activate", params: { code: "BADCODE#{i}" }
-          expect(response.status).to eq(200)
-        end
-
-        post "/user-api-key/activate", params: { code: "LIMITED1" }
-        expect(response.status).to eq(429)
-      end
-
-      it "rate limits request token lookup" do
-        sign_in(Fabricate(:user, refresh_auto_groups: true))
-
-        UserApiKeysController::DEVICE_REQUEST_TOKEN_LOOKUPS_PER_MINUTE.times do |i|
-          get "/user-api-key/activate", params: { request: "A00000#{format("%02d", i)}" }
-          expect(response.status).to eq(200)
-        end
-
-        get "/user-api-key/activate", params: { request: "LIMITED1" }
-        expect(response.status).to eq(429)
-      end
     end
   end
 

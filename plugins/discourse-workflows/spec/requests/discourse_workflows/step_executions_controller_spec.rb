@@ -20,7 +20,7 @@ RSpec.describe DiscourseWorkflows::StepExecutionsController do
 
   before { sign_in(admin) }
 
-  describe "POST /admin/plugins/discourse-workflows/step-executions" do
+  describe "#create" do
     it "returns a pending step execution" do
       workflow.update_node_pin_data!("Trigger-1", [{ "json" => { "post" => { "id" => 1 } } }])
 

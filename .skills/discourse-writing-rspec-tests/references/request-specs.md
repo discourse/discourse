@@ -4,8 +4,11 @@ Discourse uses **request specs** (`spec/requests/`) rather than controller specs
 
 ## File and Top-Level Naming
 
-- **File**: `spec/requests/<resource>_controller_spec.rb` — name after the controller it covers (e.g. `bookmarks_controller_spec.rb` for `BookmarksController`).
-- **Top-level**: `RSpec.describe SomeController do` — reference the controller class directly, not a string.
+The `Discourse/RequestSpecStructure` cop enforces these rules:
+
+- **File**: mirror the controller's path. `app/controllers/admin/groups_controller.rb` is tested in `spec/requests/admin/groups_controller_spec.rb`.
+- **Top-level**: one `RSpec.describe` per file, with the full controller constant (e.g. `RSpec.describe Admin::GroupsController do`), not a string.
+- **Everything else goes elsewhere**: specs that span controllers or test middleware and plugin hooks belong in `spec/integration`, and API documentation specs belong in `spec/api`.
 
 ```rb
 # frozen_string_literal: true
@@ -21,7 +24,7 @@ end
 
 ## Group by Controller Action
 
-**One `describe` block per controller action**, named `"#action_name"`:
+**One `describe` block per controller action**, named `"#action_name"`. Every group directly inside the controller's block must be an action:
 
 ```rb
 describe "#index" do
@@ -35,8 +38,6 @@ end
 ```
 
 The `#` prefix identifies an instance method. Each action's describe block is the home for all scenarios that hit that action — signed-in vs anonymous, permission variations, parameter variations, etc.
-
-Reserve bare descriptive strings (`describe "extensibility event"`) for cross-cutting concerns that don't map to a single action.
 
 ## Scenarios Within an Action
 

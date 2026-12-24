@@ -6,22 +6,7 @@ RSpec.describe DiscourseWorkflows::WorkflowVariablesController do
 
   before { sign_in(admin) }
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404 for create" do
-      post "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/variables.json",
-           params: {
-             key: "priority",
-             variable_type: "string",
-           }
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "POST /admin/plugins/discourse-workflows/workflows/:workflow_id/variables" do
+  describe "#create" do
     it "creates a variable and returns the workflow's updated publish state" do
       workflow.update_columns(active_version_id: workflow.version_id)
 
@@ -53,9 +38,24 @@ RSpec.describe DiscourseWorkflows::WorkflowVariablesController do
            }
       expect(response).to have_http_status(:not_found)
     end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404 for create" do
+        post "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/variables.json",
+             params: {
+               key: "priority",
+               variable_type: "string",
+             }
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/workflows/:workflow_id/variables/:variable_id" do
+  describe "#update" do
     fab!(:variable) do
       Fabricate(
         :discourse_workflows_workflow_variable,
@@ -100,7 +100,7 @@ RSpec.describe DiscourseWorkflows::WorkflowVariablesController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/workflows/:workflow_id/variables/:variable_id" do
+  describe "#destroy" do
     fab!(:variable) do
       Fabricate(
         :discourse_workflows_workflow_variable,
@@ -126,7 +126,7 @@ RSpec.describe DiscourseWorkflows::WorkflowVariablesController do
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/workflows/:workflow_id/variables/:variable_id/value" do
+  describe "#update_value" do
     fab!(:variable) do
       Fabricate(
         :discourse_workflows_workflow_variable,
@@ -186,7 +186,7 @@ RSpec.describe DiscourseWorkflows::WorkflowVariablesController do
     end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows/:workflow_id/variables/import" do
+  describe "#import" do
     it "creates every imported variable in a single new version" do
       expect {
         post "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/variables/import.json",

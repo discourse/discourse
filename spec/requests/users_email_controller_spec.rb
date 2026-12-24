@@ -8,7 +8,7 @@ RSpec.describe UsersEmailController do
 
   fab!(:moderator)
 
-  describe "#confirm-new-email" do
+  describe "#show_confirm_new_email" do
     it "does not redirect to login for signed out accounts, this route works fine as anon user" do
       get "/u/confirm-new-email/invalidtoken"
 
@@ -29,7 +29,9 @@ RSpec.describe UsersEmailController do
 
       expect(response.status).to eq(404)
     end
+  end
 
+  describe "#confirm_new_email" do
     it "does not change email if accounts mismatch for a signed in user" do
       updater = EmailUpdater.new(guardian: user.guardian, user: user)
       updater.change_to("bubblegum@adventuretime.ooo")
@@ -120,7 +122,7 @@ RSpec.describe UsersEmailController do
     end
   end
 
-  describe "#confirm-old-email" do
+  describe "#show_confirm_old_email" do
     it "errors out for invalid tokens" do
       sign_in(user)
 

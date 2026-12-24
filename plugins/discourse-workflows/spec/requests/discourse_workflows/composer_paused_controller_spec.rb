@@ -26,7 +26,7 @@ RSpec.describe DiscourseWorkflows::ComposerPausedController do
 
   before { DiscourseWorkflows::WorkflowDependency.clear_cache! }
 
-  describe "POST /discourse-workflows/trigger-composer-paused" do
+  describe "#create" do
     it "requires authentication" do
       post "/discourse-workflows/trigger-composer-paused.json", params: params
 
