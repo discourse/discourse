@@ -2,6 +2,8 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { tabNameInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
+import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { currentFeatureTrail } from "discourse/admin/lib/admin-ia-feature-trail";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsContainer from "discourse/ui-kit/d-breadcrumbs-container";
@@ -16,6 +18,7 @@ import { i18n } from "discourse-i18n";
  * show the feature's breadcrumbs instead of the header.
  */
 export default class AdminFeatureShell extends Component {
+  @service breadcrumbs;
   @service currentUser;
   @service router;
   @service siteSettings;
@@ -38,6 +41,25 @@ export default class AdminFeatureShell extends Component {
     }
     const segments = this.router.currentRouteName?.split(".") ?? [];
     return HEADLESS_ACTIONS.some((action) => segments.includes(action));
+  }
+
+  get tabName() {
+    return tabNameInFeature(this.feature.item, this.feature.tab);
+  }
+
+  get tabPath() {
+    return featureTabUrl(this.feature);
+  }
+
+  // A detail page's trail names its tab, unless the page's own crumbs do.
+  get showTabCrumb() {
+    const { tabName, tabPath } = this;
+    return (
+      tabName &&
+      ![...this.breadcrumbs.items].some(
+        ({ args }) => args.path !== tabPath && args.label === tabName
+      )
+    );
   }
 
   // A plugin's settings page that stands for its feature's Settings tab (a
@@ -97,6 +119,12 @@ export default class AdminFeatureShell extends Component {
             {{#each this.feature.crumbs as |crumb|}}
               <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
             {{/each}}
+            {{#if this.showTabCrumb}}
+              <DBreadcrumbsItem
+                @label={{this.tabName}}
+                @path={{this.tabPath}}
+              />
+            {{/if}}
             <div class="admin-detail-page__breadcrumbs">
               <DBreadcrumbsContainer />
             </div>

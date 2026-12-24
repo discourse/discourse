@@ -1,4 +1,4 @@
-import { visit } from "@ember/test-helpers";
+import { findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -20,6 +20,12 @@ function stubQueries(server, helper) {
     })
   );
   server.get("/admin/plugins/discourse-data-explorer/queries/tags.json", () =>
+    helper.response([])
+  );
+  server.get("/admin/plugins/discourse-data-explorer/schema.json", () =>
+    helper.response({})
+  );
+  server.get("/admin/plugins/discourse-data-explorer/groups.json", () =>
     helper.response([])
   );
   server.get("/api/data-explorer/queries", () =>
@@ -96,6 +102,19 @@ acceptance("Data explorer queries, new navigation on", function (needs) {
     assert.true(
       document.title.startsWith("Queries - Data explorer - Admin - "),
       document.title
+    );
+  });
+
+  test("a page naming the tab itself names it once in its breadcrumbs", async function (assert) {
+    addDataExplorerFeature();
+
+    await visit("/admin/plugins/discourse-data-explorer/queries/new");
+
+    assert.deepEqual(
+      findAll(".d-breadcrumbs__link")
+        .slice(-2)
+        .map((crumb) => crumb.textContent.trim()),
+      ["Data explorer", "Queries"]
     );
   });
 });
