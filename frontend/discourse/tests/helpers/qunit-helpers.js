@@ -133,7 +133,6 @@ import { resetDragAndDropForTesting } from "discourse/tests/helpers/ui-kit/drag-
 import { resetHtmlDecorators } from "discourse/ui-kit/d-decorated-html";
 import { clearToolbarCallbacks } from "discourse/ui-kit/d-editor";
 import { resetMultiSelectNotices } from "discourse/ui-kit/d-multi-select";
-import { resetNativeSelectNotices } from "discourse/ui-kit/d-native-select";
 import { resetDragSourcesForTesting } from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { resetPointerDragForTesting } from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { resetSelectTextNotices } from "discourse/ui-kit/select/-internals/engine/select-texts";
@@ -245,7 +244,6 @@ export function testCleanup(app) {
   resetDeferredClassModifications();
   resetSelectKitLegacyRenderNotices();
   resetMultiSelectNotices();
-  resetNativeSelectNotices();
   resetSelectTextNotices();
   resetExtraComponents();
   clearOutletCache();
