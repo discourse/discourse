@@ -3,7 +3,9 @@ import { tracked } from "@glimmer/tracking";
 import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
+import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import AdminNewBotButton from "discourse/admin/components/admin-new-bot-button";
@@ -22,6 +24,8 @@ import CanCheckEmailsHelper from "discourse/lib/can-check-emails-helper";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { INPUT_DELAY } from "discourse/lib/environment";
+import { exportEntity } from "discourse/lib/export-csv";
+import { outputExportResult } from "discourse/lib/export-result";
 import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -29,6 +33,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DResponsiveTable from "discourse/ui-kit/d-responsive-table";
 import DTableHeaderToggle from "discourse/ui-kit/d-table-header-toggle";
@@ -37,10 +42,12 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDuration from "discourse/ui-kit/helpers/d-format-duration";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dNumber from "discourse/ui-kit/helpers/d-number";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const MAX_BULK_SELECT_LIMIT = 100;
 const USERS_PER_PAGE = 100;
+const DEFAULT_LIST = "active";
 
 const ACTIVATION_FILTER_OPTIONS = [
   { value: "all", label: i18n("admin.users.activation_filter.all") },
@@ -171,6 +178,14 @@ export default class AdminUsersList extends Component {
     return colCount;
   }
 
+  get showNewBot() {
+    return this.query === "bots" && this.currentUser.admin;
+  }
+
+  get isDefaultList() {
+    return this.query === DEFAULT_LIST;
+  }
+
   get canCheckEmails() {
     if (this.query === "bots") {
       return false;
@@ -260,7 +275,25 @@ export default class AdminUsersList extends Component {
   }
 
   @action
+  sendInvites() {
+    this.router.transitionTo("userInvited", this.currentUser);
+  }
+
+  @action
+  exportUsers() {
+    exportEntity("user_list", { trust_level: this.query }).then(
+      outputExportResult
+    );
+  }
+
+  @action
   onResetFilters() {
+    if (this.args.lists && !this.isDefaultList) {
+      // After the filter controls' own URL update, which would undo this one.
+      next(() => this.args.onSelectList(DEFAULT_LIST));
+      return;
+    }
+
     this.listFilter = null;
     this.activation = null;
     this.accountType = USER_ACCOUNT_TYPES.HUMAN;
@@ -485,32 +518,60 @@ export default class AdminUsersList extends Component {
   }
 
   <template>
-    <DPageSubheader @actionsInPlace={{true}}>
+    <DPageSubheader
+      @hideMoreActions={{not (or this.showNewBot this.canCheckEmails)}}
+      @mobile={{if this.showNewBot "buttons"}}
+    >
       <:actions as |actions|>
-        {{#if (and (eq this.query "bots") this.currentUser.admin)}}
-          <AdminNewBotButton @actions={{actions}} />
+        {{#if this.currentUser.admin}}
+          <actions.Default
+            class="admin-users__header-export-users"
+            @action={{this.exportUsers}}
+            @label="admin.export_csv.button_text"
+            @title="admin.export_csv.button_title.user"
+          />
         {{/if}}
-        {{#if this.canCheckEmails}}
-          {{#if this.showEmails}}
-            <actions.Default
-              class="admin-users__subheader-hide-emails"
-              @action={{this.toggleEmailVisibility}}
-              @label="admin.users.hide_emails"
-            />
-          {{else}}
-            <actions.Default
-              class="admin-users__subheader-show-emails"
-              @action={{this.toggleEmailVisibility}}
-              @label="admin.users.show_emails"
-            />
-          {{/if}}
+        {{#if this.showNewBot}}
+          <AdminNewBotButton @actions={{actions}} />
+        {{else if this.currentUser.can_invite_to_forum}}
+          <actions.Primary
+            class="admin-users__header-send-invites"
+            @action={{this.sendInvites}}
+            @label="admin.invite.button_text"
+            @title="admin.invite.button_title"
+          />
         {{/if}}
       </:actions>
+      <:moreActions as |actions|>
+        {{#if (and this.showNewBot this.currentUser.can_invite_to_forum)}}
+          <actions.Default
+            class="admin-users__header-send-invites"
+            @action={{this.sendInvites}}
+            @label="admin.invite.button_text"
+          />
+        {{/if}}
+        {{#if this.canCheckEmails}}
+          <actions.Default
+            class={{if
+              this.showEmails
+              "admin-users__subheader-hide-emails"
+              "admin-users__subheader-show-emails"
+            }}
+            @action={{this.toggleEmailVisibility}}
+            @label={{if
+              this.showEmails
+              "admin.users.hide_emails"
+              "admin.users.show_emails"
+            }}
+          />
+        {{/if}}
+      </:moreActions>
     </DPageSubheader>
 
     <PluginOutlet @name="admin-users-list-show-before" />
 
     <DFilterControls
+      @additionalFiltersActive={{and @lists (not this.isDefaultList)}}
       @array={{this.users}}
       @defaultDropdownValue={{if
         this.showAccountTypeFilter
@@ -543,8 +604,51 @@ export default class AdminUsersList extends Component {
       }}
       @onResetFilters={{this.onResetFilters}}
       @onTextFilterChange={{this.onListFilterChange}}
+      @showNoResults={{not this.showEmptyState}}
       @textFilterQueryParam="filter"
     >
+      <:inlineFilters>
+        {{#if @lists}}
+          <div class="admin-users-list__lists" {{didInsert @onInsertLists}}>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class={{dConcatClass
+                  "admin-feature-users__lists"
+                  (unless this.isDefaultList "--active")
+                }}
+                @clearMode="never"
+                @labelField="label"
+                @onChange={{@onSelectList}}
+                @options={{@lists}}
+                @texts={{hash ariaLabel=(i18n "admin.users.list_label")}}
+                @value={{this.query}}
+                @valueField="value"
+                @variant="static"
+              />
+            {{else}}
+              <DNativeSelect
+                aria-label={{i18n "admin.users.list_label"}}
+                class={{dConcatClass
+                  "admin-feature-users__lists"
+                  (unless this.isDefaultList "--active")
+                }}
+                @includeNone={{false}}
+                @onChange={{@onSelectList}}
+                @value={{this.query}}
+                as |select|
+              >
+                {{#each @lists as |list|}}
+                  <select.Option @value={{list.value}}>
+                    {{list.label}}
+                  </select.Option>
+                {{/each}}
+              </DNativeSelect>
+            {{/if}}
+          </div>
+        {{/if}}
+      </:inlineFilters>
+
       <:actions>
         {{#if this.displayBulkActions}}
           <div class="bulk-actions-dropdown">

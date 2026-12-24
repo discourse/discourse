@@ -2,6 +2,7 @@ import {
   click,
   currentURL,
   resetOnerror,
+  select as selectOption,
   settled,
   setupOnerror,
   triggerEvent,
@@ -217,7 +218,7 @@ acceptance("Admin - New bot", function (needs) {
     );
 
     await click(".back-button");
-    await click(".admin-feature-users__lists input[value='active']");
+    await selectOption(".admin-feature-users__lists", "active");
     assert
       .dom(NEW_BOT_BUTTON)
       .doesNotExist("other user lists have no creation action");
@@ -759,8 +760,8 @@ acceptance("Admin - New bot - moderator", function (needs) {
   test("moderators can list bots but cannot see the creation action", async function (assert) {
     await visit("/admin/users/list/bots");
     assert
-      .dom(".admin-feature-users__lists input[value='bots']")
-      .isChecked("moderators can access the Bots list");
+      .dom(".admin-feature-users__lists")
+      .hasValue("bots", "moderators can access the Bots list");
     assert
       .dom(NEW_BOT_BUTTON)
       .doesNotExist("moderators have no creation action");

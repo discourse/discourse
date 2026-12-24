@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class AdminUsers < AdminBase
+      LISTS_SELECTOR = ".admin-feature-users__lists"
+
       class UserRow
         attr_reader :element
 
@@ -102,14 +104,19 @@ module PageObjects
       end
 
       def click_list(list)
-        list_input(list).find(:xpath, "..").click
+        if SiteSetting.enable_new_select_controls
+          lists_select.select(list)
+        else
+          PageObjects::Components::DNativeSelect.new(find(LISTS_SELECTOR)).select(list)
+        end
       end
 
       def has_active_list?(list)
-        has_css?("#{lists_selector} input[value='#{list}']:checked", visible: :all)
+        has_css?(LISTS_SELECTOR) { |select| (select["data-value"] || select.value) == list }
       end
 
       def click_show_emails
+        find(".d-page-actions__more").click
         find(".admin-users__subheader-show-emails").click
       end
 
@@ -123,12 +130,8 @@ module PageObjects
 
       private
 
-      def list_input(list)
-        find("#{lists_selector} input[value='#{list}']", visible: :all)
-      end
-
-      def lists_selector
-        ".admin-feature-users__lists"
+      def lists_select
+        PageObjects::Components::UiKit::DSelect.at("#{LISTS_SELECTOR}.d-select")
       end
     end
   end

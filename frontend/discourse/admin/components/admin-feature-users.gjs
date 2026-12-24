@@ -1,11 +1,8 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminUsersList from "discourse/admin/components/admin-users-list";
-import DSegmentedControl from "discourse/components/d-segmented-control";
-import { exportEntity } from "discourse/lib/export-csv";
-import { outputExportResult } from "discourse/lib/export-result";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 const LISTS = [
@@ -22,13 +19,13 @@ const LISTS = [
 // list, filters and sorting come from the tab's query params.
 export default class AdminFeatureUsers extends Component {
   @service adminUsersList;
-  @service currentUser;
-  @service router;
 
   lists = LISTS.map((value) => ({
     value,
     label: i18n(`admin.users.nav.${value}`),
   }));
+
+  #listChanged = false;
 
   get query() {
     return this.args.queryParams?.list ?? "active";
@@ -42,6 +39,7 @@ export default class AdminFeatureUsers extends Component {
 
   @action
   selectList(value) {
+    this.#listChanged = true;
     // Like today's list tabs, another list starts unfiltered and unsorted.
     this.args.onChangeQueryParams({
       list: value === "active" ? null : value,
@@ -59,53 +57,29 @@ export default class AdminFeatureUsers extends Component {
     this.adminUsersList.showEmails = value;
   }
 
+  // Another list renders anew, so its dropdown takes the focus back.
   @action
-  sendInvites() {
-    this.router.transitionTo("userInvited", this.currentUser);
-  }
-
-  @action
-  exportUsers() {
-    exportEntity("user_list", { trust_level: this.query }).then(
-      outputExportResult
-    );
+  restoreFocus(element) {
+    if (this.#listChanged) {
+      this.#listChanged = false;
+      // Once the select has closed.
+      next(() =>
+        element.querySelector("select, .d-select, [tabindex='0']")?.focus()
+      );
+    }
   }
 
   <template>
     <div class="admin-feature-users">
-      <DPageSubheader>
-        <:actions as |actions|>
-          {{#if this.currentUser.admin}}
-            <actions.Default
-              class="admin-users__header-export-users"
-              @action={{this.exportUsers}}
-              @label="admin.export_csv.button_text"
-              @title="admin.export_csv.button_title.user"
-            />
-          {{/if}}
-          {{#if this.currentUser.can_invite_to_forum}}
-            <actions.Primary
-              class="admin-users__header-send-invites"
-              @action={{this.sendInvites}}
-              @label="admin.invite.button_text"
-              @title="admin.invite.button_title"
-            />
-          {{/if}}
-        </:actions>
-      </DPageSubheader>
-      <DSegmentedControl
-        class="admin-feature-users__lists"
-        @items={{this.lists}}
-        @name="admin-feature-users-list"
-        @onSelect={{this.selectList}}
-        @value={{this.query}}
-      />
       {{#each (array this.query) key="@identity" as |query|}}
         <AdminUsersList
           @accountType={{@queryParams.account_type}}
           @activation={{@queryParams.activation}}
           @asc={{@queryParams.asc}}
           @filter={{this.filter}}
+          @lists={{this.lists}}
+          @onInsertLists={{this.restoreFocus}}
+          @onSelectList={{this.selectList}}
           @onToggleEmails={{this.setShowEmails}}
           @order={{@queryParams.order}}
           @query={{query}}

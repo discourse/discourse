@@ -1,4 +1,4 @@
-import { clearRender, click, render } from "@ember/test-helpers";
+import { clearRender, click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
@@ -29,11 +29,18 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
     );
     assert.dom(".users-list.active").exists();
 
-    await click(".admin-feature-users__lists input[value='suspended']");
+    await fillIn(".admin-feature-users__lists", "suspended");
 
     assert.strictEqual(params.values.list, "suspended");
     assert.dom(".users-list.suspended").exists();
+    assert.dom(".admin-feature-users__lists").isFocused();
     assert.verifySteps(["active", "suspended"]);
+
+    await click(".d-filter-controls__reset");
+
+    assert.strictEqual(params.values.list, null);
+    assert.dom(".admin-feature-users__lists").hasValue("active");
+    assert.verifySteps(["active"]);
   });
 
   test("starts from the list, filter and order in the URL", async function (assert) {
@@ -112,12 +119,15 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
       );
 
     await renderTab();
+    await click(".d-page-actions__more");
     await click(".admin-users__subheader-show-emails");
-    await click(".admin-feature-users__lists input[value='staff']");
+    await fillIn(".admin-feature-users__lists", "staff");
+    await click(".d-page-actions__more");
     assert.dom(".admin-users__subheader-hide-emails").exists();
 
     await clearRender();
     await renderTab();
+    await click(".d-page-actions__more");
     assert.dom(".admin-users__subheader-hide-emails").exists();
   });
 });

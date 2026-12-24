@@ -146,13 +146,13 @@ acceptance("Admin - Users List", function (needs) {
     await visit("/admin/features/users/all-users");
 
     assert
-      .dom(".admin-feature-users__lists input[value='groups']")
+      .dom(".admin-feature-users__lists option[value='groups']")
       .doesNotExist("omits the Groups list");
     assert
       .dom(".admin-feature-users__lists")
       .includesText(i18n("admin.users.nav.bots"), "labels the list Bots");
 
-    await click(".admin-feature-users__lists input[value='bots']");
+    await fillIn(".admin-feature-users__lists", "bots");
 
     assert.strictEqual(
       currentURL(),
@@ -160,8 +160,8 @@ acceptance("Admin - Users List", function (needs) {
       "opens the bots list"
     );
     assert
-      .dom(".admin-feature-users__lists input[value='bots']")
-      .isChecked("selects the Bots list");
+      .dom(".admin-feature-users__lists")
+      .hasValue("bots", "selects the Bots list");
     assert
       .dom(".users-list .user .username")
       .includesText("helper_bot", "lists bot accounts");
@@ -422,8 +422,9 @@ acceptance("Admin - Users List", function (needs) {
     this.siteSettings.must_approve_users = false;
 
     await visit("/admin/features/users/all-users");
+    await click(".d-page-actions__more");
     await click(".admin-users__subheader-show-emails");
-    await click(".admin-feature-users__lists input[value='bots']");
+    await fillIn(".admin-feature-users__lists", "bots");
 
     assert
       .dom(".admin-users-list__source-header")
@@ -473,8 +474,9 @@ acceptance("Admin - Users List", function (needs) {
       .dom(".users-list")
       .hasAttribute("style", /repeat\(9,/, "adds the approval grid column");
 
-    await click(".admin-feature-users__lists input[value='active']");
+    await fillIn(".admin-feature-users__lists", "active");
 
+    await click(".d-page-actions__more");
     assert
       .dom(".admin-users__subheader-hide-emails")
       .exists("preserves email visibility on human user lists");
@@ -547,12 +549,14 @@ acceptance("Admin - Users List", function (needs) {
 
     assert.dom(".users-list .user").exists();
 
+    await click(".d-page-actions__more");
     await click(".admin-users__subheader-show-emails");
 
     assert
       .dom(".users-list .user:nth-child(1) .email")
       .hasText("<small>eviltrout@example.com</small>", "shows the emails");
 
+    await click(".d-page-actions__more");
     await click(".admin-users__subheader-hide-emails");
 
     assert
@@ -563,7 +567,7 @@ acceptance("Admin - Users List", function (needs) {
   test("switching lists", async function (assert) {
     const activeUser = "eviltrout";
     const suspectUser = "sam";
-    const list = (name) => `.admin-feature-users__lists input[value='${name}']`;
+    const lists = ".admin-feature-users__lists";
 
     await visit("/admin/features/users/all-users");
 
@@ -571,7 +575,7 @@ acceptance("Admin - Users List", function (needs) {
       .dom(".users-list .user:nth-child(1) .username")
       .includesText(activeUser);
 
-    await click(list("new"));
+    await fillIn(lists, "new");
 
     assert
       .dom(".users-list .user:nth-child(1) .username")
@@ -579,18 +583,18 @@ acceptance("Admin - Users List", function (needs) {
 
     await click(".users-list .sortable:nth-child(4)");
 
-    assert.dom(list("new")).isChecked();
+    assert.dom(lists).hasValue("new");
     assert
       .dom(".users-list .user:nth-child(1) .username")
       .includesText(suspectUser);
 
-    await click(list("active"));
+    await fillIn(lists, "active");
 
     assert
       .dom(".users-list .user:nth-child(1) .username")
       .includesText(activeUser);
 
-    await click(list("silenced"));
+    await fillIn(lists, "silenced");
     assert.dom(".silence_reason").hasAttribute("title", "spam");
     assert
       .dom(".silence_reason .directory-table__value")
@@ -640,11 +644,11 @@ acceptance("Admin - Users List", function (needs) {
     );
     await click(".d-filter-controls__reset");
 
-    assert.dom(".users-list .user").exists({ count: 2 }, "reloads all users");
+    assert.dom(".users-list.active").exists("lists the active users");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/users/all-users?list=new&order=username",
-      "clears both legacy search and activation while preserving sorting"
+      "/admin/features/users/all-users",
+      "goes back to the active users, without search or activation"
     );
   });
 });
@@ -657,12 +661,13 @@ acceptance("Admin - Users List - email permissions", function (needs) {
     await visit("/admin/users/list/active");
 
     assert
-      .dom(".admin-users__subheader-show-emails")
-      .doesNotExist("hides the unauthorized action");
+      .dom(".d-page-actions__more")
+      .doesNotExist("hides the menu of the unauthorized action");
 
     this.siteSettings.moderators_view_emails = true;
     await visit("/admin/users/list/new");
 
+    await click(".d-page-actions__more");
     assert
       .dom(".admin-users__subheader-show-emails")
       .exists("shows the permitted action");
@@ -839,6 +844,17 @@ acceptance("Admin - Users List - staff account types", function (needs) {
     await click(".d-filter-controls__reset");
 
     assert
+      .dom(".admin-feature-users__lists")
+      .hasValue("active", "goes back to the active users");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/users/all-users",
+      "clears all filter parameters"
+    );
+
+    await fillIn(".admin-feature-users__lists", "staff");
+
+    assert
       .dom(".d-filter-controls__dropdown")
       .hasValue("human", "restores the default selection");
     assert.strictEqual(
@@ -847,24 +863,9 @@ acceptance("Admin - Users List - staff account types", function (needs) {
       "reloads human accounts"
     );
     assert.strictEqual(
-      currentURL(),
-      "/admin/features/users/all-users?list=staff&order=username",
-      "clears all filter parameters while preserving sorting"
-    );
-
-    await click(
-      ".users-list .directory-table__column-header--username.sortable"
-    );
-
-    assert.strictEqual(
-      lastRequest.account_type,
-      "human",
-      "sorting keeps the default account type"
-    );
-    assert.strictEqual(
       lastRequest.filter,
-      "",
-      "sorting does not restore the cleared search"
+      undefined,
+      "does not restore the cleared search"
     );
   });
 
@@ -917,13 +918,13 @@ acceptance("Admin - Users List - staff account types", function (needs) {
       "keeps the search when changing account type"
     );
 
-    await click(".admin-feature-users__lists input[value='new']");
+    await fillIn(".admin-feature-users__lists", "new");
 
     assert
       .dom(".d-filter-controls__dropdown")
       .hasValue("all", "shows the activation filter");
 
-    await click(".admin-feature-users__lists input[value='staff']");
+    await fillIn(".admin-feature-users__lists", "staff");
 
     assert
       .dom(".d-filter-controls__dropdown")
@@ -1029,7 +1030,7 @@ acceptance("Admin - Users List - bulk search", function (needs) {
     await fillIn(".d-filter-controls__input", "sam");
     assert.dom(".users-list .user").exists({ count: 1 });
 
-    await click(".admin-feature-users__lists input[value='new']");
+    await fillIn(".admin-feature-users__lists", "new");
 
     assert.dom(".d-filter-controls__input").hasValue("");
     assert.strictEqual(
@@ -1038,7 +1039,7 @@ acceptance("Admin - Users List - bulk search", function (needs) {
       "does not filter the new tab results"
     );
 
-    await click(".admin-feature-users__lists input[value='active']");
+    await fillIn(".admin-feature-users__lists", "active");
 
     assert
       .dom(".d-filter-controls__input")

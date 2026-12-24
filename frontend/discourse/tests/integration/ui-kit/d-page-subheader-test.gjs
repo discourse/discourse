@@ -313,6 +313,22 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
     assert.dom(".dropdown-menu .clear-all").exists();
   });
 
+  test("@hideMoreActions hides the menu", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideMoreActions={{true}}>
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+          <:moreActions></:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader__actions .add").exists();
+    assert.dom(".d-page-actions__more").doesNotExist();
+  });
+
   test("a page header takes the actions unless they stay in place", async function (assert) {
     const service = this.owner.lookup("service:page-header-actions");
 

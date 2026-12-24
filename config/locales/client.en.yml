@@ -11546,6 +11546,7 @@ en:
               user_delete_failed: "[%{position}/%{total}] Failed to delete @%{username} - %{error}"
               bulk_delete_finished: "Bulk delete operation completed."
               failed_to_delete_users: "The following users failed to be deleted:"
+        list_label: "Type of user"
         nav:
           new: "New"
           active: "Active"

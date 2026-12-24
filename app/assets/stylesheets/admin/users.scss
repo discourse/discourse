@@ -177,9 +177,12 @@
 }
 
 .admin-feature-users__lists {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
+  min-width: 8rem;
+  min-height: 2.25em;
+
+  &.--active {
+    border-color: var(--tertiary);
+  }
 }
 
 // Outside `.admin-user` because the select's list opens elsewhere in the page.
@@ -199,6 +202,36 @@
 }
 
 .admin-users-list {
+  // On phones the search has its own row, and the dropdowns share the next.
+  .d-filter-controls:has(.admin-users-list__lists) {
+    @include viewport.until(sm) {
+      flex-wrap: wrap;
+
+      .d-filter-controls__inputs {
+        display: contents;
+      }
+
+      .filter-input-container {
+        flex-basis: 100%;
+      }
+
+      .d-filter-controls__dropdowns {
+        flex: 3 1 0;
+      }
+    }
+  }
+
+  &__lists {
+    @include viewport.until(sm) {
+      flex: 2 1 0;
+
+      .admin-feature-users__lists {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+  }
+
   &__source,
   &__source-header {
     justify-content: start;
@@ -431,6 +464,14 @@
     .form-kit__container-content {
       grid-area: content;
     }
+  }
+}
+
+.d-page-subheader__actions .admin-users__subheader-new-bot.select-kit {
+  margin-left: var(--space-2);
+
+  @include viewport.until(sm) {
+    margin-left: 0;
   }
 }
 

@@ -31,6 +31,9 @@ interface DPageSubheaderSignature {
      */
     hideActions?: boolean;
 
+    /** Skips the menu of less used actions, for when it would be empty. */
+    hideMoreActions?: boolean;
+
     /**
      * Keeps the actions here when the page header takes them, for actions on
      * part of the page (a list's view) rather than all of it.
@@ -89,7 +92,10 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
             {{#in-element slot insertBefore=null}}
               <DPageActionsBar
                 class="d-page-subheader__actions"
-                @hasMore={{has-block "moreActions"}}
+                @hasMore={{and
+                  (has-block "moreActions")
+                  (not @hideMoreActions)
+                }}
                 @identifier="d-page-subheader-mobile-actions"
                 @menuClass="d-page-subheader__mobile-actions"
                 @mobile={{or @mobile "menu"}}
@@ -124,7 +130,10 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
                 {{#if showsActions}}
                   <DPageActionsBar
                     class="d-page-subheader__actions"
-                    @hasMore={{has-block "moreActions"}}
+                    @hasMore={{and
+                      (has-block "moreActions")
+                      (not @hideMoreActions)
+                    }}
                     @identifier="d-page-subheader-mobile-actions"
                     @menuClass="d-page-subheader__mobile-actions"
                     @mobile={{or @mobile "menu"}}

@@ -279,7 +279,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     const tabUrl = adminFeatureUrl("users", "all-users");
 
     await visit(`${tabUrl}?list=new&filter=sam`);
-    await click(".admin-feature-users__lists input[value='staff']");
+    await fillIn(".admin-feature-users__lists", "staff");
 
     assert.strictEqual(currentURL(), `${tabUrl}?list=staff`);
     assert.verifySteps(["new sam", "staff undefined"]);
