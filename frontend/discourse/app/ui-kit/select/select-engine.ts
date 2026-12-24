@@ -186,9 +186,6 @@ const CHECKBOX_MARKERS = Object.freeze({
   unselected: "far-square",
 });
 
-/** The single select's default marker: a check on the held option. */
-const CHECK_MARKER = Object.freeze({ selected: "check", unselected: null });
-
 /**
  * Headless controller for the select family. The parent owns `@value`; the engine reads it live
  * and never stores it. It owns the filter, the reload nonce and the record ledger, builds the
@@ -511,8 +508,8 @@ export default class SelectEngine {
 
   /**
    * Whether the options keep a column for the marker of the held ones. A multi-select always
-   * does. A single select does while it holds a value or its none option, because an empty
-   * column would only indent the options.
+   * does. A single select does only with a `markerIcon`, and only while it holds a value or
+   * its none option, because an empty column would only indent the options.
    */
   get showsSelectionMarkers(): boolean {
     const icon = this.config.markerIcon;
@@ -526,21 +523,20 @@ export default class SelectEngine {
     }
     return (
       this.multiple ||
-      (icon !== false && (this.hasValue || this.heldNoneLabel !== null))
+      (!!icon && (this.hasValue || this.heldNoneLabel !== null))
     );
   }
 
   /**
    * The icons marking options: `selected` on held ones, and `unselected`, when there is one, on
-   * the others. Without a `markerIcon`, a multi-select draws a checkbox and a single select a
-   * check.
+   * the others. A multi-select without a `markerIcon` draws a checkbox.
    */
   get markerIcons(): Readonly<{ selected: string; unselected: string | null }> {
     const icon = this.config.markerIcon;
     if (typeof icon === "string") {
       return { selected: icon, unselected: null };
     }
-    return icon || (this.multiple ? CHECKBOX_MARKERS : CHECK_MARKER);
+    return icon || CHECKBOX_MARKERS;
   }
 
   /** Whether any non-null id in the normalized selection currently resolves as unresolved. */
