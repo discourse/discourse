@@ -280,6 +280,63 @@ RSpec.describe PostAnalyzer do
     end
   end
 
+  describe ".embedded_media_keys" do
+    def media_keys(html)
+      described_class.embedded_media_keys(Nokogiri::HTML5.fragment(html))
+    end
+
+    it "keys media by its outermost container" do
+      keys = media_keys(<<~HTML)
+          <picture><img src="/a.png"><img src="/b.png"></picture>
+          <video src="/c.mp4"><img src="/d.png"></video>
+        HTML
+
+      expect(keys.tally.values).to eq([2, 2])
+    end
+
+    it "distinguishes nested media from the same markup kept as text" do
+      video = '<video><iframe><video src="/a.mp4"></video></iframe></video>'
+
+      expect(media_keys("<svg>#{video}</svg>") & media_keys(video)).to be_empty
+    end
+
+    it "distinguishes nested media from elements with a prefixed name" do
+      svg_video = '<video><svg><video src="/a.mp4"></video></svg></video>'
+      prefixed = '<video><svg:svg><svg:video src="/a.mp4"></svg:video></svg:svg></video>'
+
+      expect(
+        media_keys("<div>#{svg_video}</div>") & media_keys("<div>#{prefixed}</div>"),
+      ).to be_empty
+    end
+
+    it "keeps the key when a container with an inline svg moves" do
+      link = '<a class="onebox" href="/a"><svg></svg><img src="/a.png"></a>'
+
+      expect(media_keys("<p>#{link}</p>")).to eq(media_keys(link))
+    end
+
+    it "ignores a picture that is not the direct parent of its media" do
+      linked_image = '<picture><a href="/gallery"><img src="/a.png"> %s</a></picture>'
+
+      expect(media_keys(linked_image % "Bird")).to eq(media_keys(linked_image % "Oiseau"))
+    end
+
+    it "changes the key when a surrounding onebox link changes" do
+      svg_link = %(<svg><a class="other\tonebox" href="%s"><video src="/a.mp4"></video></a></svg>)
+
+      expect(media_keys(svg_link % "/old")).not_to eq(media_keys(svg_link % "/new"))
+    end
+
+    it "ignores cosmetic attributes" do
+      expect(media_keys('<img src="/a.png" alt="a" width="1">')).to eq(
+        media_keys('<img src="/a.png" title="b">'),
+      )
+      expect(media_keys('<svg><video xlink:title="a"></video></svg>')).to eq(
+        media_keys("<svg><video></video></svg>"),
+      )
+    end
+  end
+
   describe "link_count" do
     let(:raw_post_one_link_md) { "[sherlock](http://www.bbc.co.uk/programmes/b018ttws)" }
     let(:raw_post_two_links_html) do
