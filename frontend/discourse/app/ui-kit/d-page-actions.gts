@@ -67,11 +67,17 @@ export default class DPageActionsBar extends Component<DPageActionsBarSignature>
       return;
     }
 
-    schedule("afterRender", () => {
+    const collapseIfMany = () => {
       if (element.isConnected && element.children.length > 1) {
         this.collapsed = true;
       }
-    });
+    };
+    schedule("afterRender", collapseIfMany);
+
+    // An action can show up later, once a list has loaded.
+    const observer = new MutationObserver(collapseIfMany);
+    observer.observe(element, { childList: true });
+    return () => observer.disconnect();
   });
 
   #menu?: DMenuInstance;

@@ -458,6 +458,29 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
       .hasText(i18n("admin.badges.new"));
   });
 
+  test("a second action that comes later makes it a menu", async function (assert) {
+    const loaded = tracked(false);
+
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default class="import" @translatedLabel="Import" />
+            {{#if loaded.value}}
+              <actions.Primary class="add" @translatedLabel="Add" />
+            {{/if}}
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    assert.dom(".d-page-subheader__actions .import").exists();
+
+    loaded.value = true;
+    await settled();
+    await click(".d-page-subheader-mobile-actions-trigger");
+    assert.dom(".d-page-subheader__mobile-actions .add").exists();
+  });
+
   test("@hideActions skips the dropdown", async function (assert) {
     await render(
       <template>
