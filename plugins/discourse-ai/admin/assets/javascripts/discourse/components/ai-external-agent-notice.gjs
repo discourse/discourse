@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -13,6 +14,8 @@ import {
 } from "../lib/external-ai-agent.js";
 
 export default class AiExternalAgentNotice extends Component {
+  @service adminFeatureToggles;
+
   @tracked enabling = false;
 
   get modelNames() {
@@ -24,6 +27,7 @@ export default class AiExternalAgentNotice extends Component {
     this.enabling = true;
     try {
       await SiteSetting.update("ai_bot_enabled", true);
+      this.adminFeatureToggles.saved("ai_bot_enabled", true);
       await this.args.onEnable();
     } catch (error) {
       popupAjaxError(error);

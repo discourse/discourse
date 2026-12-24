@@ -230,6 +230,23 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     assert.strictEqual(toggles.needsSetup("enable_discord_logins"), undefined);
   });
 
+  test("a save moves the switch of the feature it turns on", async function (assert) {
+    const toggles = getOwner(this).lookup("service:admin-feature-toggles");
+    toggles.values = { enable_badges: false };
+    pretender.put("/admin/site_settings/bulk_update.json", () => response({}));
+
+    this.tracker.add(
+      stubHandle({
+        setting: "enable_badges",
+        value: "false",
+        pendingValue: "true",
+      })
+    );
+    await this.tracker.save();
+
+    assert.true(toggles.isOn("enable_badges"));
+  });
+
   test("a failed bulk update leaves settings dirty and uncommitted", async function (assert) {
     pretender.put("/admin/site_settings/bulk_update.json", () =>
       response(422, { errors: ["nope"] })

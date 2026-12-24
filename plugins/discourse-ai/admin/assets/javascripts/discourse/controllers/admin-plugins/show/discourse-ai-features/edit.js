@@ -46,6 +46,7 @@ const SIMPLE_FORM_MODULES = [
 const MISSING_CHOICES_SETTINGS = ["ai_embeddings_selected_model"];
 
 export default class AdminPluginsShowDiscourseAiFeaturesEditController extends Controller {
+  @service adminFeatureToggles;
   @service currentUser;
   @service router;
   @service siteSettings;
@@ -222,7 +223,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
       this.settings,
       data,
       this.formApi,
-      undefined,
+      (name, value) => this.adminFeatureToggles.saved(name, value),
       { isVisible: (setting) => this.isSettingVisible(setting, data) }
     );
 

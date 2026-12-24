@@ -71,6 +71,13 @@ export default class AdminFeatureToggles extends Service {
     }
   }
 
+  // A setting that was saved elsewhere: in a form, or by a page's own switch.
+  saved(setting, value) {
+    if (this.has(setting)) {
+      this.values = { ...this.values, [setting]: String(value) === "true" };
+    }
+  }
+
   // The reason a switch that's off can't be turned on yet, or undefined.
   needsSetup(setting) {
     return this.isOn(setting) ? undefined : this.needsSetupReasons[setting];

@@ -460,12 +460,18 @@ module("Integration | Component | AiTranslations", function (hooks) {
       ]);
       return response({});
     });
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_translation_enabled: false };
     await render(<template><AiTranslations @model={{this.model}} /></template>);
     await click("[role='switch']");
     assert.deepEqual(
       updates,
       [["ai_translation_enabled", "true"]],
       "enabling sends only the AI flag"
+    );
+    assert.true(
+      toggles.isOn("ai_translation_enabled"),
+      "the tab's own switch follows"
     );
     assert.false(
       this.siteSettings.content_localization_enabled,

@@ -139,4 +139,20 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
       .dom(".admin-recent-changes__empty")
       .hasText(i18n("admin.new_navigation.recent_changes.empty"));
   });
+
+  test("reverting a feature's setting moves its switch too", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { enable_badges: false };
+    pretender.get("/admin/logs/staff_action_logs.json", () =>
+      response({
+        staff_action_logs: [change(7, "enable_badges", "true", "false")],
+      })
+    );
+    pretender.put("/admin/site_settings/enable_badges", () => response({}));
+
+    await render(<template><AdminRecentChanges /></template>);
+    await click("[data-change-id='7'] .admin-recent-changes__revert");
+
+    assert.true(toggles.isOn("enable_badges"));
+  });
 });

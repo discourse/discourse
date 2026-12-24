@@ -34,6 +34,7 @@ export function filterSettingChanges(changes, filter = "") {
 }
 
 export default class AdminRecentChanges extends Component {
+  @service adminFeatureToggles;
   @service toasts;
 
   @tracked changes = null;
@@ -49,6 +50,8 @@ export default class AdminRecentChanges extends Component {
         type: "PUT",
         data: { [change.subject]: change.previous_value ?? "" },
       });
+      this.adminFeatureToggles.saved(change.subject, change.previous_value);
+      this.adminFeatureToggles.recheckSetup();
       this.toasts.success({
         data: {
           message: i18n("admin.new_navigation.recent_changes.reverted", {
