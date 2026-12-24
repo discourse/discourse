@@ -60,7 +60,7 @@ RSpec.describe Chat::Channel do
     end
   end
 
-  describe "category page create capability" do
+  describe "category create capability" do
     def capability(actor, target = category)
       BasicCategorySerializer
         .new(target, scope: actor.guardian, root: nil)
@@ -104,6 +104,31 @@ RSpec.describe Chat::Channel do
       SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
       SiteSetting.chat_enabled = false
       expect(capability(user.reload)).to eq(false)
+    end
+  end
+
+  describe "current user managed categories" do
+    def managed_ids(actor)
+      CurrentUserSerializer.new(actor, scope: actor.guardian, root: nil).as_json[
+        :managed_chat_category_ids
+      ]
+    end
+
+    it "lists only the categories a non-staff user manages, including inherited ones" do
+      child = Fabricate(:category, parent_category: category)
+      grant(category, manage, cascade: true)
+      grant(other_category, moderate)
+
+      expect(managed_ids(user.reload)).to contain_exactly(category.id, child.id)
+      expect(managed_ids(Fabricate(:user))).to be_nil
+      expect(managed_ids(admin)).to be_nil
+    end
+
+    it "is absent when channels can't be created" do
+      grant(category, manage)
+      SiteSetting.enable_public_channels = false
+
+      expect(managed_ids(user.reload)).to be_nil
     end
   end
 

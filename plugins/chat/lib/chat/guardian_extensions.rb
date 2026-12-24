@@ -78,14 +78,18 @@ module Chat
       is_staff? || can_manage_category_private_space?(category)
     end
 
-    # UI hint for the category page entry point. It mirrors the controller and
-    # service create policies and is only offered to delegated (non-staff) actors.
+    # UI hint for the channel list menu. It mirrors the controller and service
+    # create policies and is only offered to delegated (non-staff) actors.
     # Managing a category is enough; no separate posting permission is required.
     def can_create_delegated_chat_channel?(category)
-      return false if is_staff?
+      category.present? && delegated_chat_channel_category_ids.include?(category.id)
+    end
 
-      SiteSetting.chat_enabled && can_chat? && SiteSetting.enable_public_channels &&
-        can_create_chat_channel?(category)
+    def delegated_chat_channel_category_ids
+      return [] if is_staff? || !SiteSetting.chat_enabled || !SiteSetting.enable_public_channels
+      return [] if !can_chat?
+
+      category_private_space_manage_ids
     end
 
     def can_delete_chat_channel?(channel = nil)

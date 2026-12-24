@@ -291,6 +291,12 @@ after_initialize do
     end,
   ) { true }
 
+  add_to_serializer(
+    :current_user,
+    :managed_chat_category_ids,
+    include_condition: -> { include_has_chat_enabled? && managed_chat_category_ids.present? },
+  ) { @managed_chat_category_ids ||= scope.delegated_chat_channel_category_ids }
+
   add_to_serializer(:current_user, :has_joinable_public_channels) do
     Chat::ChannelFetcher.secured_public_channel_search(
       scope,
