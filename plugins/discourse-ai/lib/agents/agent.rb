@@ -319,6 +319,84 @@ module DiscourseAi
           .uniq
       end
 
+<<<<<<< refs/backport/target
+=======
+      def runtime_tools(llm: nil, context: nil)
+        reserved_spawn_agent = self.class.subagent_ids.present?
+        tools =
+          available_tools.reject do |tool|
+            tool_name = tool.signature[:name]
+            !tool.available_for_context?(context) || tool_name == Tools::ViewImage.name ||
+              reserved_spawn_agent && tool_name.to_s.casecmp(Tools::SpawnAgent.name).zero?
+          end
+
+        if (spawn_agent_tool = spawn_agent_tool_class(context))
+          tools.unshift(spawn_agent_tool)
+        end
+
+        if automatic_vision_tool_enabled?(context) && llm&.llm_model&.delegated_vision?
+          tools << Tools::ViewImage
+        end
+
+        tools.uniq { |tool| tool.signature[:name].to_s.downcase }
+      end
+
+      def spawn_agent_tool_class(context)
+        return if self.class.subagent_ids.blank?
+        return if context&.server_owned_tools == false || context&.requester.nil?
+        return if context.subagent_depth.to_i >= SubagentRunner::MAX_SUBAGENT_DEPTH
+
+        state = context.subagent_execution_state
+        return if !state&.completion_available? || state.remaining_tokens <= 0
+
+        records_by_id = AiAgent.where(id: self.class.subagent_ids, enabled: true).index_by(&:id)
+        models_by_agent_id = SubagentRunner.resolve_models(records_by_id.values)
+        usable_agents =
+          self.class.subagent_ids.filter_map do |subagent_id|
+            record = records_by_id[subagent_id]
+            next if !record
+            next if !context.requester.in_any_groups?(record.allowed_group_ids)
+            next if !models_by_agent_id[subagent_id]
+            if record.system?
+              required_tools = record.class_instance.new.required_tools
+              next if (required_tools - self.class.all_available_tools).present?
+            end
+
+            record
+          end
+        return if usable_agents.empty?
+
+        Tools::SpawnAgent.class_instance(id, usable_agents)
+      end
+
+      def automatic_vision_tool_enabled?(context)
+        context&.server_owned_tools != false && self.class.vision_enabled
+      end
+
+      def defer_forced_tool_for_vision?
+        false
+      end
+
+      def prepare_next_completion(prompt:, context:, llm:)
+        return if !context.tool_discovery
+
+        tools = context.tool_discovery.active_tools
+        return if tools == context.runtime_tools
+
+        (tools - Array(context.runtime_tools)).each do |tool|
+          prompt.append_system_instructions(tool.system_message_for(context))
+        end
+        context.runtime_tools = tools
+        context.runtime_tools_llm_model_id = llm&.llm_model&.id
+        prompt.tools = tools.map(&:signature)
+      end
+
+      # Explanations for features this agent can't offer in the context.
+      def unavailable_feature_messages(_context)
+        []
+      end
+
+>>>>>>> refs/backport/source
       def craft_prompt(context, llm: nil)
         available_tools = self.available_tools
         system_insts = replace_placeholders(system_prompt, context)
@@ -387,7 +465,7 @@ module DiscourseAi
 
         return replaced if !context.format_dates
 
-        DiscourseAi::AiHelper::DateFormatter.process_date_placeholders(replaced, context.user)
+        DiscourseAi::AiHelper::DateFormatter.process_date_placeholders(replaced, context.requester)
       end
 
       def tool_instance(tool_call, bot_user:, llm:, context:, existing_tools:)
