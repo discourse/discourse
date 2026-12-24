@@ -38,7 +38,7 @@ jobs:
       options: --tmpfs /tmp:exec,mode=1777,size=4g
     services:
       minio:
-        image: ${{ matrix.core_system && 'bitnami/minio@sha256:50cec18ac4184af4671a78aedd5554942c8ae105d51a465fa82037949046da01' || '' }}
+        image: ${{ matrix.core_shard && 'bitnami/minio@sha256:50cec18ac4184af4671a78aedd5554942c8ae105d51a465fa82037949046da01' || '' }}
         env:
           MINIO_ROOT_USER: minioadmin
           MINIO_ROOT_PASSWORD: minioadmin
@@ -46,7 +46,9 @@ jobs:
           MINIO_DOMAIN: minio.local
     timeout-minutes: >-
       ${{
-        matrix.build_type == 'system' && 30 || 20
+        matrix.build_type == 'system' && matrix.target != 'chat'
+        && 30
+        || 20
       }}
 
     defaults:
@@ -60,7 +62,7 @@ jobs:
       PGPASSWORD: discourse
       USES_PARALLEL_DATABASES: ${{ matrix.build_type == 'backend' || matrix.build_type == 'system' }}
       CAPYBARA_DEFAULT_MAX_WAIT_TIME: 20
-      S3_SYSTEM_TEST_ENDPOINT: ${{ matrix.core_system && 'http://minio.local:9000' || '' }}
+      S3_SYSTEM_TEST_ENDPOINT: ${{ matrix.core_shard && 'http://minio.local:9000' || '' }}
       S3_SYSTEM_TEST_BUCKET: discoursetest
       S3_SYSTEM_TEST_ACCESS_KEY_ID: minioadmin
       S3_SYSTEM_TEST_SECRET_ACCESS_KEY: minioadmin
@@ -69,7 +71,7 @@ jobs:
       EMBER_ENV: development
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
-      LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_system) && '0' || '1' }}
+      LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
 
@@ -85,48 +87,28 @@ jobs:
             build_type: frontend
           - target: core-1
             build_type: system
-            label: core (1/3)
-            core_system: true
-            shard: "1/3"
+            label: core (1/2)
+            core_shard: 1
           - target: core-2
             build_type: system
-            label: core (2/3)
-            core_system: true
-            shard: "2/3"
-          - target: core-3
-            build_type: system
-            label: core (3/3)
-            core_system: true
-            shard: "3/3"
+            label: core (2/2)
+            core_shard: 2
           - target: plugins
             build_type: backend
-            official_plugins: true
             runner: cdck-linux-16-core
           - target: plugins
             build_type: frontend
-            label: plugins and themes
-            official_plugins: true
-            official_themes: true
-          - target: bundled-plugins-1
+          - target: core-plugins
             build_type: system
-            label: plugins (bundled 1/3)
-            bundled_plugins_system: true
-            shard: "1/3"
-          - target: bundled-plugins-2
+            label: plugins (core)
+            runner: cdck-linux-16-core
+          - target: chat
             build_type: system
-            label: plugins (bundled 2/3)
-            bundled_plugins_system: true
-            shard: "2/3"
-          - target: bundled-plugins-3
+            label: plugins (chat)
+          - target: official-plugins
             build_type: system
-            label: plugins (bundled 3/3)
-            bundled_plugins_system: true
-            shard: "3/3"
-          - target: official-plugins-and-themes
-            build_type: system
-            label: plugins (official) and themes
-            official_plugins: true
-            official_themes: true
+            label: plugins (official) and themes frontend and
+            runner: cdck-linux-16-core
 
     steps:
       - name: Set working directory owner
@@ -179,6 +161,7 @@ jobs:
               sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
               createdb discourse_test
               if [[ "${{ matrix.build_type }}" == backend ]]; then
+                createdb discourse_test_multisite
                 createdb discourse_checks
               fi
 
@@ -194,7 +177,7 @@ jobs:
             run: pnpm install --frozen-lockfile --store-dir /home/discourse/.local/share/pnpm/store
 
       - name: Checkout official plugins
-        if: matrix.official_plugins
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
         run: bin/rake plugin:install_all_official
 
       - name: Symlinking plugin gems from image
@@ -216,18 +199,18 @@ jobs:
           done
 
       - name: Pull compatible versions of plugins
-        if: matrix.official_plugins && (github.ref_name != 'main' && github.base_ref != 'main')
+        if: (matrix.target == 'official-plugins' || matrix.target == 'plugins') && (github.ref_name != 'main' && github.base_ref != 'main')
         run: LOAD_PLUGINS=0 bin/rake plugin:pull_compatible_all
 
       # Plugins with a Gemfile get their gems installed into vendor/plugin-gems
       # at the first boot. Unlike vendor/bundle, the image doesn't have them.
       - name: Get Ruby version for the plugin gems cache
         id: plugin-gems-ruby
-        if: matrix.official_plugins
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
         run: echo "version=$(ruby -e 'print "#{RUBY_VERSION}-#{RUBY_PLATFORM}"')" >> "$GITHUB_OUTPUT"
 
       - name: Fetch plugin gems cache
-        if: matrix.official_plugins
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
         uses: actions/cache@v6
         with:
           path: vendor/plugin-gems
@@ -235,7 +218,7 @@ jobs:
           restore-keys: plugin-gems-${{ steps.plugin-gems-ruby.outputs.version }}-
 
       - name: Add hosts to /etc/hosts, otherwise Chrome cannot reach minio
-        if: matrix.core_system
+        if: matrix.core_shard
         run: |
           minio_ip="$(getent ahostsv4 minio | awk 'NR == 1 { print $1 }')"
           echo "$minio_ip minio.local discoursetest.minio.local" | sudo tee -a /etc/hosts
@@ -245,36 +228,22 @@ jobs:
           - name: Prepare test databases
             env:
               RAISE_SEED_ERRORS: "1"
-              SKIP_MULTISITE: "1"
             run: |
+              if [[ "${{ matrix.build_type }}" != backend ]]; then
+                export SKIP_MULTISITE=1
+              fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
               fi
-              if [[ "${{ matrix.build_type }}" == backend ]]; then
-                createdb --maintenance-db=postgres --template=discourse_test discourse_test_multisite
-              fi
-
-          - name: Prepare theme test database
-            if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
-            env:
-              LOAD_PLUGINS: "0"
-              RAISE_SEED_ERRORS: "1"
-              RAILS_DB: discourse_theme_test
-              DISCOURSE_DEV_DB: discourse_theme_test
-              DISCOURSE_REDIS_PORT: "6381"
-            run: |
-              createdb "$RAILS_DB"
-              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-              bin/rake db:migrate
 
           - name: Ember Build
             if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
             run: script/assemble_ember_build.rb
 
           - name: Checkout official themes
-            if: matrix.official_themes
+            if: matrix.target == 'official-plugins'
             env:
               LOAD_PLUGINS: "0"
               SKIP_DB_AND_REDIS: "1"
@@ -358,9 +327,31 @@ jobs:
           cp -R "$source_map_path" tmp/system-test/node_modules/source-map-js
           echo "NODE_PATH=$PWD/tmp/system-test/node_modules${NODE_PATH:+:$NODE_PATH}" >> "$GITHUB_ENV"
 
+      - name: Theme QUnit
+        id: theme-qunit
+        if: matrix.target == 'official-plugins'
+        timeout-minutes: 10
+        env:
+          LOAD_PLUGINS: "0"
+          RAISE_SEED_ERRORS: "1"
+          RAILS_DB: discourse_theme_test
+          DISCOURSE_DEV_DB: discourse_theme_test
+          DISCOURSE_REDIS_PORT: "6381"
+          QUNIT_PARALLEL: 2
+          DEPRECATION_REPORT_GROUP: frontend-themes
+        run: |
+          mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
+          dbus-daemon --system --fork 2>/dev/null || true
+          bus_addr=$(dbus-daemon --session --fork --print-address 2>/dev/null)
+          export DBUS_SESSION_BUS_ADDRESS="$bus_addr"
+          createdb "$RAILS_DB"
+          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+          bin/rake db:migrate themes:qunit_all_official
+
       # Drop node_modules to match production
       - name: Remove node_modules
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        id: remove-node-modules
+        if: ${{ !cancelled() && (success() || (matrix.target == 'official-plugins' && steps.theme-qunit.outcome == 'failure')) && (matrix.build_type == 'backend' || matrix.build_type == 'system') }}
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
@@ -387,24 +378,11 @@ jobs:
       - name: Plugins RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'plugins'
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --exclude-pattern="*spec/system/*" --format=progress plugins/*/spec
+          LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
 
       - name: Plugins QUnit
-        id: plugins-qunit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
         run: bin/rake 'plugin:qunit[*]'
-
-      - name: Theme QUnit
-        if: ${{ !cancelled() && (steps.plugins-qunit.outcome == 'success' || steps.plugins-qunit.outcome == 'failure') }}
-        env:
-          LOAD_PLUGINS: "0"
-          QUNIT_PARALLEL: 2
-          RAISE_SEED_ERRORS: "1"
-          RAILS_DB: discourse_theme_test
-          DISCOURSE_DEV_DB: discourse_theme_test
-          DISCOURSE_REDIS_PORT: "6381"
-          DEPRECATION_REPORT_GROUP: frontend-themes
-        run: bin/rake themes:qunit_all_official
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'
@@ -413,25 +391,35 @@ jobs:
           path: ./frontend/discourse/test-execution-*.json
 
       - name: Core System Tests
-        if: matrix.core_system
+        if: matrix.core_shard
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --shard=${{ matrix.shard }} --verbose spec/system
+          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb')
+          half=$(( (${#files[@]} + 1) / 2 ))
+          offset=$(( (${{ matrix.core_shard }} - 1) * half ))
+          (( offset < ${#files[@]} ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]:offset:half}"
 
-      - name: Bundled Plugins System Tests
-        if: matrix.bundled_plugins_system
+      - name: Core Plugins System Tests
+        if: matrix.build_type == 'system' && matrix.target == 'core-plugins'
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --shard=${{ matrix.shard }} --verbose plugins/*/spec/system
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --verbose plugins/*/spec/system
 
-      - name: Official Plugins and Themes System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'official-plugins-and-themes'
+      - name: Official Plugins and Theme System Tests
+        if: ${{ !cancelled() && matrix.build_type == 'system' && matrix.target == 'official-plugins' && steps.remove-node-modules.outcome == 'success' }}
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose plugins/*/spec/system tmp/themes/*/spec/system themes/*/spec/system
+
+      - name: Chat System Tests
+        if: matrix.build_type == 'system' && matrix.target == 'chat'
+        env:
+          CHECKOUT_TIMEOUT: 10
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose plugins/chat/spec/system
 
       - name: Prepare JS deprecation reports
         if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
