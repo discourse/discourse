@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
-import { schedule } from "@ember/runloop";
+import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -25,6 +25,9 @@ export default class AiToolListEditor extends Component {
   @service modal;
 
   @tracked expandedCategory = null;
+
+  #isOpeningCategory = false;
+  #newToolMenu;
 
   get sortedTools() {
     return [...(this.args.tools.content || [])].sort((a, b) =>
@@ -98,16 +101,26 @@ export default class AiToolListEditor extends Component {
    */
   @action
   registerNewToolMenu(menu) {
+    this.#newToolMenu = menu;
+
     const category = this.router.currentRoute?.queryParams?.presetCategory;
-    if (!category) {
+    if (!category || this.#isOpeningCategory) {
       return;
     }
 
+    this.#isOpeningCategory = true;
     schedule("afterRender", async () => {
       // Route changes close menus, so open it once the param is cleared.
       await this.router.replaceWith({ queryParams: { presetCategory: null } });
-      this.expandedCategory = category;
-      menu.show();
+      // The page header takes the menu a render later, which registers it again.
+      next(() => {
+        this.#isOpeningCategory = false;
+        if (this.isDestroying) {
+          return;
+        }
+        this.expandedCategory = category;
+        this.#newToolMenu.show();
+      });
     });
   }
 
