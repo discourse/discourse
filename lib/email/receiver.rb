@@ -1633,9 +1633,11 @@ module Email
       end
 
       if inline_uploads.present?
+        replacements = {}
         InlineUploads.match_img(raw, uploads: inline_uploads) do |match, src, replacement, _|
-          raw = raw.sub(match) { replacement } if inline_uploads.key?(src)
+          replacements[match] = replacement if inline_uploads.key?(src)
         end
+        raw.gsub!(/<img [^>\n]+>/i) { |tag| replacements.fetch(tag, tag) }
       end
 
       if rejected_attachments.present? && !user.staged?
