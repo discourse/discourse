@@ -498,6 +498,7 @@ class QunitRunner
       "LOGSTASH_UNICORN_URI" => nil,
       "UNICORN_WORKERS" => "1",
       "UNICORN_TIMEOUT" => "90",
+      "APP_SERVER_FORK_THROTTLE" => "0",
     }
 
     env["LOAD_PLUGINS"] = "1" if should_load_plugins?
@@ -510,7 +511,7 @@ class QunitRunner
       puts "[dry-run] skipping Rails server warm-up"
       return
     end
-    uri = URI("http://localhost:#{port}/srv/status")
+    uri = URI("http://127.0.0.1:#{port}/srv/status")
     puts "Warming up Rails server"
 
     deadline = Time.now + 60
@@ -522,7 +523,7 @@ class QunitRunner
            Net::HTTPBadResponse,
            EOFError
       if Time.now <= deadline
-        sleep 1
+        sleep 0.1
         retry
       end
 

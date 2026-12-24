@@ -61,7 +61,7 @@ end
 
 after_mold_fork do |server, mold|
   if mold.generation.zero?
-    Discourse.preload_rails!
+    Discourse.preload_rails! unless Rails.env.test? && server.worker_processes == 1
 
     supervisor = ENV["UNICORN_SUPERVISOR_PID"].to_i
 
