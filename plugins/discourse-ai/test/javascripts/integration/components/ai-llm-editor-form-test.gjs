@@ -210,6 +210,11 @@ module("Integration | Component | AiLlmEditorForm", function (hooks) {
 
   // parity: plugin-ai.llms.delete.site-default
   test("says when a deletion clears the site's default model", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_helper_enabled: false };
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: { ai_helper_enabled: "Choose a model." } })
+    );
     this.previewDeletion({ agent_names: [], clear_site_default: true });
     this.recordDeletion();
     await this.renderEditor();
@@ -224,6 +229,11 @@ module("Integration | Component | AiLlmEditorForm", function (hooks) {
       reassign_agents: "false",
       clear_site_default: "true",
     });
+    assert.strictEqual(
+      toggles.needsSetup("ai_helper_enabled"),
+      "Choose a model.",
+      "features that need the default model say so"
+    );
   });
 
   // parity: plugin-ai.llms.delete.refused

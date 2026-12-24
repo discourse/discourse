@@ -109,10 +109,11 @@ export default class SiteSettingChangeTracker extends Service {
         };
       }
       await SiteSetting.bulkUpdate(params);
-      for (const [{ setting }, value] of values) {
-        this.adminFeatureToggles.saved(setting, value);
-      }
-      this.adminFeatureToggles.recheckSetup();
+      this.adminFeatureToggles.saved(
+        Object.fromEntries(
+          [...values].map(([{ setting }, value]) => [setting, value])
+        )
+      );
 
       const refreshParams = {};
       for (const [setting, value] of values) {

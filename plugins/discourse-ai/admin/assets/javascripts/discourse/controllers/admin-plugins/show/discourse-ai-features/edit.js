@@ -219,13 +219,15 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
 
   @action
   async save(data) {
+    const saved = {};
     const success = await saveSettings(
       this.settings,
       data,
       this.formApi,
-      (name, value) => this.adminFeatureToggles.saved(name, value),
+      (name, value) => (saved[name] = value),
       { isVisible: (setting) => this.isSettingVisible(setting, data) }
     );
+    this.adminFeatureToggles.saved(saved);
 
     if (success) {
       let message = i18n("saved");

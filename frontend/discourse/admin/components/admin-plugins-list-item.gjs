@@ -86,7 +86,7 @@ export default class AdminPluginsListItem extends Component {
       plugin.enabled = newValue;
       await SiteSetting.update(plugin.enabledSetting, newValue);
       this.session.requiresRefresh = true;
-      this.adminFeatureToggles.saved(plugin.enabledSetting, newValue);
+      this.adminFeatureToggles.saved({ [plugin.enabledSetting]: newValue });
     } catch (err) {
       plugin.enabled = oldValue;
       popupAjaxError(err);

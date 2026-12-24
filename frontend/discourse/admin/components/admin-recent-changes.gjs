@@ -50,8 +50,9 @@ export default class AdminRecentChanges extends Component {
         type: "PUT",
         data: { [change.subject]: change.previous_value ?? "" },
       });
-      this.adminFeatureToggles.saved(change.subject, change.previous_value);
-      this.adminFeatureToggles.recheckSetup();
+      this.adminFeatureToggles.saved({
+        [change.subject]: change.previous_value,
+      });
       this.toasts.success({
         data: {
           message: i18n("admin.new_navigation.recent_changes.reverted", {

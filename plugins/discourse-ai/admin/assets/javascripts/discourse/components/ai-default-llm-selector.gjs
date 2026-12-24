@@ -12,6 +12,7 @@ import { i18n } from "discourse-i18n";
 const SETTING = "ai_default_llm_model";
 
 export default class AiDefaultLlmSelector extends Component {
+  @service adminFeatureToggles;
   @service siteSettings;
   @service toasts;
 
@@ -51,6 +52,7 @@ export default class AiDefaultLlmSelector extends Component {
           type: "PUT",
           data: { [SETTING]: backendValue },
         });
+        this.adminFeatureToggles.recheckSetup();
       } catch (error) {
         this.selectedValue = previousValue;
         popupAjaxError(error);

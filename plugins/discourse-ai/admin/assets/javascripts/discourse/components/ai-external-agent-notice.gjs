@@ -27,7 +27,7 @@ export default class AiExternalAgentNotice extends Component {
     this.enabling = true;
     try {
       await SiteSetting.update("ai_bot_enabled", true);
-      this.adminFeatureToggles.saved("ai_bot_enabled", true);
+      this.adminFeatureToggles.saved({ ai_bot_enabled: true });
       await this.args.onEnable();
     } catch (error) {
       popupAjaxError(error);

@@ -47,11 +47,9 @@ export default class AiFeatureSettingToggle extends Component {
         setting: this.args.setting,
         value: this._pendingValue,
       };
-      this.adminFeatureToggles.saved(
-        this.args.setting.name,
-        this._pendingValue
-      );
-      this.adminFeatureToggles.recheckSetup();
+      this.adminFeatureToggles.saved({
+        [this.args.setting.name]: this._pendingValue,
+      });
       await this.args.onChange?.();
     } catch (error) {
       popupAjaxError(error);
