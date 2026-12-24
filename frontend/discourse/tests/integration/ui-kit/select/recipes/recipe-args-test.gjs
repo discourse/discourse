@@ -317,6 +317,32 @@ const FIELD_PROBES = {
         .hasAttribute("aria-invalid", "true", "it is marked invalid");
     },
   },
+  maximum: {
+    args: (recipe) => ({
+      maximum: 2,
+      multiple: true,
+      value: recipe.values().slice(0, 2),
+    }),
+    async check(assert, root) {
+      await openWithOptions(root);
+      assert
+        .dSelect(root)
+        .hasMessage("limit", undefined, "it stops at the field's maximum");
+    },
+  },
+  minimum: {
+    args: (recipe) => ({
+      minimum: 2,
+      multiple: true,
+      value: [oneValue(recipe)],
+    }),
+    async check(assert, root) {
+      await openWithOptions(root);
+      assert
+        .dSelect(root)
+        .hasMessage("limit", undefined, "it asks for the field's minimum");
+    },
+  },
   multiple: {
     args: (recipe) => ({ multiple: true, value: [oneValue(recipe)] }),
     async check(assert, root) {
@@ -334,11 +360,23 @@ const FIELD_PROBES = {
   },
 };
 
-/** The form field arguments a recipe owes: none arguments only if it can hold none. */
+/** Opens the list, searching when a recipe lists nothing before a query. */
+async function openWithOptions(root) {
+  const select = dSelect(root);
+  await select.open();
+  if (!select.optionElements().length) {
+    await select.search("e");
+  }
+}
+
+/**
+ * The form field arguments a recipe owes: none arguments only if it can hold none, and the
+ * multi-value ones only if it can hold several.
+ */
 function fieldArgsOf(recipe) {
   return FORM_FIELD_ARGS.filter(
     (key) =>
-      !(recipe.single && key === "multiple") &&
+      !(recipe.single && ["maximum", "minimum", "multiple"].includes(key)) &&
       !(
         recipe.holdsNone === false &&
         (key === "noneOption" || key === "clearMode")
@@ -517,6 +555,8 @@ module(
                 @fonts={{data.fonts}}
                 @id={{probeArgs.id}}
                 @invalid={{probeArgs.invalid}}
+                @maximum={{probeArgs.maximum}}
+                @minimum={{probeArgs.minimum}}
                 @multiple={{probeArgs.multiple}}
                 @noneOption={{probeArgs.noneOption}}
                 @options={{data.options}}

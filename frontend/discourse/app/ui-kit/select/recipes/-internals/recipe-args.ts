@@ -17,7 +17,7 @@ export const MULTI_RECIPE_ARGS = [...RECIPE_ARGS, "lockedValues"] as const;
 /**
  * The select arguments a FormKit select field passes to its recipe, so the field names,
  * describes and validates it. A recipe that can't hold none forwards all but `noneOption` and
- * `clearMode`; a recipe that holds one value ignores `multiple`.
+ * `clearMode`; a recipe that holds one value ignores `multiple`, `maximum` and `minimum`.
  */
 export const FORM_FIELD_ARGS = [
   "ariaLabelledBy",
@@ -27,6 +27,8 @@ export const FORM_FIELD_ARGS = [
   "disabled",
   "id",
   "invalid",
+  "maximum",
+  "minimum",
   "multiple",
   "noneOption",
 ] as const;
