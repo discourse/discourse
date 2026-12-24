@@ -61,6 +61,33 @@ module("Integration | Component | AiUsage", function (hooks) {
     assert.strictEqual(requests[0].timezone, "Australia/Brisbane");
   });
 
+  test("one date button has the periods and the calendar in the new navigation", async function (assert) {
+    this.siteSettings.admin_new_navigation = true;
+    sinon.stub(this.owner.lookup("service:router"), "transitionTo");
+    const requests = await renderUsage(1);
+    assert.dom(".ai-usage__period-buttons").doesNotExist();
+    assert
+      .dom(".db-date-range__trigger")
+      .hasText(i18n("date_range_picker.presets.last_30_days"));
+
+    requests.length = 0;
+    await click(".db-date-range__trigger");
+    await click(".d-date-range-picker__preset");
+    assert
+      .dom(".db-date-range__trigger")
+      .hasText(i18n("discourse_ai.usage.periods.last_day"));
+
+    const today = `.d-date-range-picker__day[aria-label="${moment().format("LL")}"]:not(.--muted)`;
+    await click(".db-date-range__trigger");
+    await click(today);
+    await click(today);
+    await click(".d-date-range-picker__apply");
+
+    assert.strictEqual(requests.length, 2);
+    assert.strictEqual(requests[1].start_date, moment().format("YYYY-MM-DD"));
+    assert.strictEqual(requests[1].end_date, moment().format("YYYY-MM-DD"));
+  });
+
   // parity: plugin-ai.usage.features.included-cost
   test("counts only the usage a plan doesn't include as a feature's cost", async function (assert) {
     const included = {

@@ -1296,6 +1296,7 @@ en:
           one: "See %{count} new log"
           other: "See %{count} new logs"
         periods:
+          all_time: "All time"
           hour: "Last hour"
           day: "Last 24 hours"
           week: "Last 7 days"

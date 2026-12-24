@@ -445,6 +445,33 @@ module("Integration | Component | AiLogs", function (hooks) {
         "2026-01-05"
       );
     });
+
+    test("one date button has the periods and the calendar in the new navigation", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      await this.renderLogs({ period: "hour" });
+      assert.dom(".ai-logs__periods").doesNotExist();
+      assert
+        .dom(".db-date-range__trigger")
+        .hasText(i18n("discourse_ai.logs.periods.hour"));
+
+      const today = `.d-date-range-picker__day[aria-label="${moment().format("LL")}"]:not(.--muted)`;
+      this.requests.length = 0;
+      await click(".db-date-range__trigger");
+      await click(today);
+      await click(today);
+      await click(".d-date-range-picker__apply");
+      assert.strictEqual(
+        this.requests.at(-1).start_date,
+        moment().format("YYYY-MM-DD")
+      );
+
+      await click(".db-date-range__trigger");
+      await click(".d-date-range-picker__preset");
+      assert
+        .dom(".db-date-range__trigger")
+        .hasText(i18n("discourse_ai.logs.periods.all_time"));
+      assert.false("start_date" in this.requests.at(-1), "no dates are sent");
+    });
   });
 });
 

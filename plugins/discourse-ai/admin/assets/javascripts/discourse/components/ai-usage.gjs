@@ -8,6 +8,7 @@ import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import Chart from "discourse/admin/components/chart";
+import DashboardDateRange from "discourse/admin/components/dashboard/date-range";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
@@ -315,6 +316,14 @@ export default class AiUsage extends Component {
     ];
   }
 
+  get periodPresets() {
+    return [
+      { id: "day", label: i18n("discourse_ai.usage.periods.last_day") },
+      { id: "week", label: i18n("date_range_picker.presets.last_7_days") },
+      { id: "month", label: i18n("date_range_picker.presets.last_30_days") },
+    ];
+  }
+
   get fromDate() {
     return this._startDate || this.startDate;
   }
@@ -594,6 +603,15 @@ export default class AiUsage extends Component {
   }
 
   @action
+  onCustomDateRange(from, to) {
+    this.isCustomDateActive = true;
+    this.selectedPeriod = CUSTOM_PERIOD;
+    this.startDate = from;
+    this.endDate = to;
+    this.onDateRangeFilterChange();
+  }
+
+  @action
   onChangeDateRange({ from, to }) {
     this._startDate = from;
     this._endDate = to;
@@ -629,47 +647,71 @@ export default class AiUsage extends Component {
 
   <template>
     <div class="ai-usage admin-detail">
-      <DPageSubheader
-        @descriptionLabel={{i18n "discourse_ai.usage.subheader_description"}}
-        @learnMoreUrl="https://meta.discourse.org/t/-/348677"
-        @titleLabel={{i18n "discourse_ai.usage.short_title"}}
-      />
+      {{#if this.siteSettings.admin_new_navigation}}
+        <DPageSubheader
+          @descriptionLabel={{i18n "discourse_ai.usage.subheader_description"}}
+          @learnMoreUrl="https://meta.discourse.org/t/-/348677"
+          @titleLabel={{i18n "discourse_ai.usage.short_title"}}
+        >
+          <:actions as |actions|>
+            <actions.Wrapped>
+              <DashboardDateRange
+                @compact={{true}}
+                @endDate={{this.endDate}}
+                @period={{this.selectedPeriod}}
+                @presets={{this.periodPresets}}
+                @setCustomDateRange={{this.onCustomDateRange}}
+                @setPeriod={{this.onPeriodSelect}}
+                @startDate={{this.startDate}}
+              />
+            </actions.Wrapped>
+          </:actions>
+        </DPageSubheader>
+      {{else}}
+        <DPageSubheader
+          @descriptionLabel={{i18n "discourse_ai.usage.subheader_description"}}
+          @learnMoreUrl="https://meta.discourse.org/t/-/348677"
+          @titleLabel={{i18n "discourse_ai.usage.short_title"}}
+        />
+      {{/if}}
       <div class="ai-usage__filters">
-        <div class="ai-usage__filters-dates">
-          <div class="ai-usage__period-buttons">
-            {{#each this.periodOptions as |option|}}
+        {{#unless this.siteSettings.admin_new_navigation}}
+          <div class="ai-usage__filters-dates">
+            <div class="ai-usage__period-buttons">
+              {{#each this.periodOptions as |option|}}
+                <DButton
+                  class={{if
+                    (eq this.selectedPeriod option.id)
+                    "btn-primary"
+                    "btn-default"
+                  }}
+                  @action={{fn this.onPeriodSelect option.id}}
+                  @translatedLabel={{option.name}}
+                />
+              {{/each}}
               <DButton
-                class={{if
-                  (eq this.selectedPeriod option.id)
-                  "btn-primary"
-                  "btn-default"
-                }}
-                @action={{fn this.onPeriodSelect option.id}}
-                @translatedLabel={{option.name}}
+                class={{if this.isCustomDateActive "btn-primary" "btn-default"}}
+                @action={{this.onCustomDateClick}}
+                @label="discourse_ai.usage.periods.custom"
               />
-            {{/each}}
-            <DButton
-              class={{if this.isCustomDateActive "btn-primary" "btn-default"}}
-              @action={{this.onCustomDateClick}}
-              @label="discourse_ai.usage.periods.custom"
-            />
-          </div>
-
-          {{#if this.isCustomDateActive}}
-            <div class="ai-usage__custom-date-pickers">
-
-              <DDateTimeInputRange
-                @from={{this.fromDate}}
-                @onChange={{this.onChangeDateRange}}
-                @showFromTime={{false}}
-                @showToTime={{false}}
-                @to={{this.toDate}}
-              />
-
-              <DButton @action={{this.onRefreshDateRange}} @label="refresh" />
             </div>
-          {{/if}}
-        </div>
+
+            {{#if this.isCustomDateActive}}
+              <div class="ai-usage__custom-date-pickers">
+
+                <DDateTimeInputRange
+                  @from={{this.fromDate}}
+                  @onChange={{this.onChangeDateRange}}
+                  @showFromTime={{false}}
+                  @showToTime={{false}}
+                  @to={{this.toDate}}
+                />
+
+                <DButton @action={{this.onRefreshDateRange}} @label="refresh" />
+              </div>
+            {{/if}}
+          </div>
+        {{/unless}}
 
         <div class="ai-usage__filters-row">
           {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}

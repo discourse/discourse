@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
 import {
+  clearRender,
   click,
   fillIn,
   findAll,
@@ -502,7 +503,9 @@ module("Integration | Component | AiFeatures", function (hooks) {
         },
         { id: 7, module_name: "bot", module_enabled: false, features: [] },
       ];
-      await render(<template><AiFeatures @features={{features}} /></template>);
+      this.renderFeatures = () =>
+        render(<template><AiFeatures @features={{features}} /></template>);
+      await this.renderFeatures();
     });
 
     const listed = (attribute) =>
@@ -538,6 +541,23 @@ module("Integration | Component | AiFeatures", function (hooks) {
       await click(".ai-features__no-results .btn");
 
       assert.dom(".admin-filter__input").hasValue("").isFocused();
+      assert.dom(".d-filter-controls__dropdown").hasValue("all");
+      assert.deepEqual(listed("module"), ["bot", "summarization"]);
+    });
+
+    test("has one filter row in the new navigation", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      await clearRender();
+      await this.renderFeatures();
+
+      await select(".d-filter-controls__dropdown", "not enabled");
+      await fillIn(".d-filter-controls__input", "condenser");
+      assert.dom(".ai-features-module-row").doesNotExist();
+      assert.dom(".admin-filter__input").doesNotExist();
+
+      await click(".d-filter-controls__no-results .btn");
+
+      assert.dom(".d-filter-controls__input").hasValue("").isFocused();
       assert.dom(".d-filter-controls__dropdown").hasValue("all");
       assert.deepEqual(listed("module"), ["bot", "summarization"]);
     });

@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
 import {
+  clearRender,
   click,
   fillIn,
   findAll,
@@ -375,15 +376,17 @@ module("Integration | Component | AiModelsList", function (hooks) {
       this.owner.lookup("service:router").transitionTo = ({ queryParams }) =>
         (type.value = queryParams.type);
 
-      await render(
-        <template>
-          <AiModelsList
-            @embeddings={{embeddings}}
-            @llms={{llms}}
-            @type={{type.value}}
-          />
-        </template>
-      );
+      this.renderModels = () =>
+        render(
+          <template>
+            <AiModelsList
+              @embeddings={{embeddings}}
+              @llms={{llms}}
+              @type={{type.value}}
+            />
+          </template>
+        );
+      await this.renderModels();
     });
 
     const listedModels = () =>
@@ -419,6 +422,25 @@ module("Integration | Component | AiModelsList", function (hooks) {
 
       assert.dom(".admin-filter__input").hasValue("");
       assert.dom(".d-filter-controls__dropdown").hasValue("all");
+      assert.deepEqual(listedModels(), ["Fast chat", "Deep chat", "Vectors"]);
+    });
+
+    test("has one filter row in the new navigation", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      await clearRender();
+      await this.renderModels();
+
+      await fillIn(".d-filter-controls__input", "chat");
+      assert.deepEqual(listedModels(), ["Fast chat", "Deep chat"]);
+      assert.dom(".admin-filter__input").doesNotExist();
+
+      await select(".d-filter-controls__dropdown", "embedding");
+      assert.deepEqual(listedModels(), []);
+
+      await click(".d-filter-controls__no-results .btn");
+
+      assert.dom(".d-filter-controls__input").hasValue("");
+      assert.strictEqual(this.type.value, null);
       assert.deepEqual(listedModels(), ["Fast chat", "Deep chat", "Vectors"]);
     });
   });

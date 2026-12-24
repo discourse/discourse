@@ -158,7 +158,7 @@ RSpec.describe "AI Usage Admin Page" do
 
     resize_window(width: 390, height: 844) do
       ai_usage_page.visit
-      expect(page).to have_css(".admin-feature-item .ai-usage__period-buttons .btn")
+      expect(page).to have_css(".db-date-range__trigger")
       expect(page).to have_css(".ai-usage__features-table")
 
       content, window =

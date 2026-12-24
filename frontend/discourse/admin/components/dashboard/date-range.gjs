@@ -70,6 +70,7 @@ export default class DashboardDateRange extends Component {
           @onApply={{fn this.handleApply args.close}}
           @onCancel={{args.close}}
           @presets={{this.presets}}
+          @presetsArePartial={{if @presets true}}
           @to={{@endDate}}
         />
       </:content>
