@@ -227,7 +227,7 @@ RSpec.describe Reviewable, type: :model do
     before { SiteSetting.enable_category_group_moderation = true }
 
     it "checks whisper group membership" do
-      post.update!(post_type: Post.types[:whisper])
+      post.update_column(:post_type, Post.types[:whisper])
       expect(described_class.viewable_by(reviewer)).not_to exist(id: reviewable.id)
 
       SiteSetting.whispers_allowed_groups = group.id.to_s
