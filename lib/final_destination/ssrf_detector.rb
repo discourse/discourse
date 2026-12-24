@@ -64,7 +64,7 @@ class FinalDestination
     def self.allowed_internal_hosts
       hosts =
         [
-          SiteSetting.Upload.s3_cdn_url,
+          GlobalSetting.s3_cdn_url,
           GlobalSetting.try(:cdn_url),
           Discourse.base_url_no_prefix,
         ].filter_map do |url|
@@ -73,7 +73,8 @@ class FinalDestination
           nil
         end
 
-      hosts += SiteSetting.allowed_internal_hosts.split(/[|\n]/).filter_map { |h| h.strip.presence }
+      hosts +=
+        GlobalSetting.allowed_internal_hosts.to_s.split(/[|\n]/).filter_map { |h| h.strip.presence }
 
       hosts
     end
