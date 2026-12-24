@@ -10,6 +10,7 @@ const ITEM_NAME = ".d-access-control__item-name";
 const PERMISSION_BUTTON = ".d-access-control__permission";
 const INHERITANCE_SOURCE = ".d-access-control__inheritance-source";
 const MANDATORY_BADGE = ".d-access-control__tooltip";
+const REMOVE_BUTTON = ".d-access-control__remove";
 const TARGET_NAME = "Test Target";
 
 const GROUP_ROW = {
@@ -107,6 +108,9 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
         i18n("access_control.manage.access_permission_remove"),
         "offers to remove the local grant"
       );
+    assert
+      .dom(REMOVE_BUTTON)
+      .doesNotExist("has no separate button without the children column");
 
     await menu.select("edit");
 
@@ -226,6 +230,73 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       ["remove"],
       "reports that the local grant should be removed"
     );
+  });
+
+  test("removes a local grant with a button beside the propagation checkbox", async function (assert) {
+    await renderRow(
+      {},
+      { onPropagationChange: () => {}, onRemove: () => assert.step("remove") }
+    );
+
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
+    assert
+      .dSelect(menu)
+      .hasOptions(["view", "edit"], "the menu only offers roles");
+    await menu.close();
+
+    assert
+      .dom(REMOVE_BUTTON)
+      .hasAttribute(
+        "title",
+        i18n("access_control.manage.remove_grantee", { name: "Support Team" }),
+        "names the grantee it removes"
+      );
+    await click(REMOVE_BUTTON);
+
+    assert.verifySteps(["remove"], "reports the removal");
+  });
+
+  test("restores an inherited role with a button beside the propagation checkbox", async function (assert) {
+    await renderRow(
+      { inheritedEntry: INHERITED_GRANT },
+      { onPropagationChange: () => {}, onRemove: () => assert.step("remove") }
+    );
+
+    const menu = dSelect(PERMISSION_BUTTON);
+    await menu.open();
+    assert
+      .dSelect(menu)
+      .hasOptions(["view", "edit"], "the menu only offers roles");
+    await menu.close();
+
+    assert.dom(REMOVE_BUTTON).hasAttribute(
+      "title",
+      i18n("access_control.manage.use_inherited_setting_for", {
+        name: "Support Team",
+      }),
+      "says that the inherited role comes back"
+    );
+    assert
+      .dom(`${REMOVE_BUTTON} .d-icon-arrow-rotate-left`)
+      .exists("does not look like a deletion");
+    await click(REMOVE_BUTTON);
+
+    assert.verifySteps(["remove"], "reports that the local grant should go");
+  });
+
+  test("has no remove button for grants that cannot be removed", async function (assert) {
+    await renderRow(
+      { mandatory: true, permission_menu_disabled: true },
+      { onPropagationChange: () => {} }
+    );
+    assert.dom(REMOVE_BUTTON).doesNotExist("a mandatory grant has no button");
+
+    await renderRow(
+      { inherited: true, inheritedEntry: INHERITED_GRANT },
+      { onPropagationChange: () => {} }
+    );
+    assert.dom(REMOVE_BUTTON).doesNotExist("an inherited grant has no button");
   });
 
   test("reports a change to the local grant's propagation checkbox", async function (assert) {

@@ -6,6 +6,7 @@ import GroupLinkUntyped from "discourse/components/group-link";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { groupPath } from "discourse/lib/url";
 import type Site from "discourse/models/site";
+import DButton from "discourse/ui-kit/d-button";
 import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import DUserLink from "discourse/ui-kit/d-user-link";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -129,15 +130,21 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
       : this.args.permissionOptions;
   }
 
+  /** Removing this local grant reveals the inherited one it overrides. */
+  get overridesInherited() {
+    const { inheritedEntry, owner } = this.args.row;
+    return Boolean(inheritedEntry) && !owner;
+  }
+
   get menuTexts() {
-    const { display_name, inheritedEntry, owner } = this.args.row;
+    const { display_name } = this.args.row;
     const texts = {
       ariaLabel: i18n("access_control.manage.grantee_permission", {
         name: display_name,
       }),
     };
 
-    if (!inheritedEntry || owner) {
+    if (!this.overridesInherited) {
       return texts;
     }
 
@@ -155,6 +162,18 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
     const { row, canManageOwners, onRemove } = this.args;
     const removable = row.owner ? canManageOwners : !row.inherited;
     return removable ? onRemove : undefined;
+  }
+
+  /** With the children column, removing has its own button instead of a menu option. */
+  get onMenuRemove() {
+    return this.args.onPropagationChange ? undefined : this.onRemove;
+  }
+
+  get onButtonRemove() {
+    const { onPropagationChange, row } = this.args;
+    return onPropagationChange && !row.permission_menu_disabled
+      ? this.onRemove
+      : undefined;
   }
 
   get showPropagation() {
@@ -249,7 +268,7 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
         data-permission={{@row.permission}}
         @disabled={{@row.permission_menu_disabled}}
         @onChange={{@onPermissionChange}}
-        @onRemove={{this.onRemove}}
+        @onRemove={{this.onMenuRemove}}
         @options={{this.menuOptions}}
         @texts={{this.menuTexts}}
         @value={{@row.permission}}
@@ -266,6 +285,25 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
           indeterminate={{this.propagationLocked}}
           type="checkbox"
           {{on "change" this.onPropagationChange}}
+        />
+      {{/if}}
+      {{#if this.onButtonRemove}}
+        <DButton
+          class={{dConcatClass
+            "btn-transparent"
+            (unless this.overridesInherited "--danger")
+            "d-access-control__remove"
+          }}
+          @action={{this.onButtonRemove}}
+          @icon={{if this.overridesInherited "arrow-rotate-left" "trash-can"}}
+          @translatedTitle={{i18n
+            (if
+              this.overridesInherited
+              "access_control.manage.use_inherited_setting_for"
+              "access_control.manage.remove_grantee"
+            )
+            name=@row.display_name
+          }}
         />
       {{/if}}
     </div>

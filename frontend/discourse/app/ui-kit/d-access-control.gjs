@@ -589,7 +589,7 @@ export default class DAccessControl extends Component {
         })
       );
     }
-    // The removed row's select had focus; the nearest row keeps the reader in the list.
+    // The removed row had focus; the nearest row keeps the reader in the list.
     const neighbour = [
       ...rows.slice(index + 1),
       ...rows.slice(0, Math.max(index, 0)).reverse(),

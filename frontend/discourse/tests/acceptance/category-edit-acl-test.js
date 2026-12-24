@@ -160,9 +160,7 @@ acceptance("Category Edit - Moderation ACL", function (needs) {
     await visit("/c/bug/edit/security");
 
     for (const id of [1, 3]) {
-      await dSelect(`${rowSelector(id)} .d-access-control__permission`).select(
-        "remove"
-      );
+      await click(`${rowSelector(id)} .d-access-control__remove`);
     }
 
     assert.dom(".d-access-control__row").doesNotExist();
@@ -178,9 +176,7 @@ acceptance("Category Edit - Moderation ACL", function (needs) {
     const menu = dSelect(`${rowSelector(3)} .d-access-control__permission`);
     await menu.open();
 
-    assert
-      .dSelect(menu)
-      .hasOptions(["moderate", "manage_private_spaces", "remove"]);
+    assert.dSelect(menu).hasOptions(["moderate", "manage_private_spaces"]);
     assert.dom(".d-access-control__row--owner").doesNotExist();
   });
 });
