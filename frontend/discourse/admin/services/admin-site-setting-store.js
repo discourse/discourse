@@ -27,14 +27,9 @@ export default class AdminSiteSettingStore extends Service {
   @service siteSettings;
 
   byName = trackedMap();
-  cacheVersion = 0;
   #revealed = trackedSet();
   // Settings switched in a page's header since the page loaded its own.
   #switched = trackedMap();
-
-  invalidateCache() {
-    this.cacheVersion++;
-  }
 
   // Loads settings by the config endpoint's filters (`filter_names`,
   // `filter_area`, `plugin`, `categories`) and registers them.

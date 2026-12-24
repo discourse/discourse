@@ -195,7 +195,6 @@ export default class AdminFeatureToggles extends Service {
       const change = this.#changes.get(setting);
       if (change) {
         await switchChange(change, value, this.site);
-        this.adminSiteSettingStore.invalidateCache();
       } else {
         await SiteSetting.update(setting, value);
       }

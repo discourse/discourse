@@ -8,6 +8,7 @@ import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import UpcomingChangeBadges from "discourse/admin/components/admin-config-areas/upcoming-change-badges";
 import UpcomingChangeGroupControl from "discourse/admin/components/admin-config-areas/upcoming-change-group-control";
+import { saveChange } from "discourse/admin/lib/upcoming-change-switch";
 import AdminSiteSetting from "discourse/admin/models/site-setting";
 import linkifySettingLinks from "discourse/admin/modifiers/linkify-setting-links";
 import { ajax } from "discourse/lib/ajax";
@@ -30,7 +31,6 @@ const ROLE_GROUPS = {
 
 export default class UpcomingChangeItem extends Component {
   @service adminFeatureToggles;
-  @service adminSiteSettingStore;
   @service site;
   @service toasts;
   @service siteSettingChangeTracker;
@@ -363,17 +363,12 @@ export default class UpcomingChangeItem extends Component {
     this.bufferedEnabledFor = this.#enabledFor(enabled, persistedGroups);
 
     try {
-      await ajax("/admin/config/upcoming-changes/toggle", {
-        type: "PUT",
-        contentType: "application/json",
-        data: JSON.stringify({
-          enabled,
-          setting_name: this.args.change.setting,
-          ...(groupNames === undefined ? {} : { group_names: persistedGroups }),
-        }),
-      });
+      await saveChange(
+        this.args.change.setting,
+        enabled,
+        groupNames === undefined ? undefined : persistedGroups
+      );
 
-      this.adminSiteSettingStore.invalidateCache();
       this.adminFeatureToggles.saved({ [this.args.change.setting]: enabled });
       this.enableAfterSelection = false;
       if (groupNames !== undefined) {

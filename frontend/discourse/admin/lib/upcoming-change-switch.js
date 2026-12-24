@@ -29,13 +29,21 @@ function enableGroupNames(change, site) {
 }
 
 export function switchChange(change, enabled, site) {
-  const groupNames = enabled ? enableGroupNames(change, site) : undefined;
+  return saveChange(
+    change.setting,
+    enabled,
+    enabled ? enableGroupNames(change, site) : undefined
+  );
+}
+
+/** Without `groupNames`, the change keeps the groups it has. */
+export function saveChange(name, enabled, groupNames) {
   return ajax("/admin/config/upcoming-changes/toggle", {
     type: "PUT",
     contentType: "application/json",
     data: JSON.stringify({
       enabled,
-      setting_name: change.setting,
+      setting_name: name,
       ...(groupNames === undefined ? {} : { group_names: groupNames }),
     }),
   });

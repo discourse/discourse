@@ -10133,7 +10133,6 @@ en:
 
       config_areas:
         about:
-          about_section: "About"
           team: "Team"
           team_description: "Groups listed on the About page, and staff it leaves out."
           hidden_groups: "Hidden groups"
