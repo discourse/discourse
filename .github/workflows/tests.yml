@@ -46,7 +46,7 @@ jobs:
           MINIO_DOMAIN: minio.local
     timeout-minutes: >-
       ${{
-        matrix.build_type == 'system' && matrix.target != 'chat' && matrix.target != 'themes'
+        matrix.build_type == 'system' && matrix.target != 'chat'
         && 30
         || 20
       }}
@@ -98,7 +98,6 @@ jobs:
             runner: cdck-linux-16-core
           - target: plugins
             build_type: frontend
-            label: plugins and themes
           - target: core-plugins
             build_type: system
             label: plugins (core)
@@ -108,9 +107,8 @@ jobs:
             label: plugins (chat)
           - target: official-plugins
             build_type: system
-            label: plugins (official)
-          - target: themes
-            build_type: system
+            label: plugins (official) and themes frontend and
+            runner: cdck-linux-16-core
 
     steps:
       - name: Set working directory owner
@@ -245,7 +243,7 @@ jobs:
             run: script/assemble_ember_build.rb
 
           - name: Checkout official themes
-            if: matrix.target == 'themes' || (matrix.build_type == 'frontend' && matrix.target == 'plugins')
+            if: matrix.target == 'official-plugins'
             env:
               LOAD_PLUGINS: "0"
               SKIP_DB_AND_REDIS: "1"
@@ -329,9 +327,31 @@ jobs:
           cp -R "$source_map_path" tmp/system-test/node_modules/source-map-js
           echo "NODE_PATH=$PWD/tmp/system-test/node_modules${NODE_PATH:+:$NODE_PATH}" >> "$GITHUB_ENV"
 
+      - name: Theme QUnit
+        id: theme-qunit
+        if: matrix.target == 'official-plugins'
+        timeout-minutes: 10
+        env:
+          LOAD_PLUGINS: "0"
+          RAISE_SEED_ERRORS: "1"
+          RAILS_DB: discourse_theme_test
+          DISCOURSE_DEV_DB: discourse_theme_test
+          DISCOURSE_REDIS_PORT: "6381"
+          QUNIT_PARALLEL: 2
+          DEPRECATION_REPORT_GROUP: frontend-themes
+        run: |
+          mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
+          dbus-daemon --system --fork 2>/dev/null || true
+          bus_addr=$(dbus-daemon --session --fork --print-address 2>/dev/null)
+          export DBUS_SESSION_BUS_ADDRESS="$bus_addr"
+          createdb "$RAILS_DB"
+          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+          bin/rake db:migrate themes:qunit_all_official
+
       # Drop node_modules to match production
       - name: Remove node_modules
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        id: remove-node-modules
+        if: ${{ !cancelled() && (success() || (matrix.target == 'official-plugins' && steps.theme-qunit.outcome == 'failure')) && (matrix.build_type == 'backend' || matrix.build_type == 'system') }}
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
@@ -361,24 +381,8 @@ jobs:
           LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
 
       - name: Plugins QUnit
-        id: plugins-qunit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
         run: bin/rake 'plugin:qunit[*]'
-
-      - name: Theme QUnit
-        if: ${{ !cancelled() && (steps.plugins-qunit.outcome == 'success' || steps.plugins-qunit.outcome == 'failure') }}
-        env:
-          LOAD_PLUGINS: "0"
-          RAISE_SEED_ERRORS: "1"
-          RAILS_DB: discourse_theme_test
-          DISCOURSE_DEV_DB: discourse_theme_test
-          DISCOURSE_REDIS_PORT: "6381"
-          QUNIT_PARALLEL: 2
-          DEPRECATION_REPORT_GROUP: frontend-themes
-        run: |
-          createdb "$RAILS_DB"
-          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-          bin/rake db:migrate themes:qunit_all_official
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'
@@ -404,24 +408,18 @@ jobs:
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --verbose plugins/*/spec/system
 
-      - name: Official Plugins System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'official-plugins'
+      - name: Official Plugins and Theme System Tests
+        if: ${{ !cancelled() && matrix.build_type == 'system' && matrix.target == 'official-plugins' && steps.remove-node-modules.outcome == 'success' }}
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose plugins/*/spec/system
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose plugins/*/spec/system tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Chat System Tests
         if: matrix.build_type == 'system' && matrix.target == 'chat'
         env:
           CHECKOUT_TIMEOUT: 10
         run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose plugins/chat/spec/system
-
-      - name: Theme System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'themes'
-        env:
-          CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Prepare JS deprecation reports
         if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
