@@ -8,6 +8,9 @@ interface DPageHeaderActionsSignature {
   Args: {
     /** Whether to show the `more` block. */
     hasMore?: boolean;
+
+    /** How the actions show on mobile. Defaults to `menu`. */
+    mobile?: "menu" | "buttons";
   };
 
   Blocks: {
@@ -24,7 +27,7 @@ interface DPageHeaderActionsSignature {
 
 /**
  * A page's actions, shown in the page header when it takes them. On mobile,
- * two or more collapse into a menu.
+ * two or more collapse into a menu, unless `@mobile` says otherwise.
  */
 export default class DPageHeaderActions extends Component<DPageHeaderActionsSignature> {
   @service declare pageHeaderActions: PageHeaderActions;
@@ -38,7 +41,7 @@ export default class DPageHeaderActions extends Component<DPageHeaderActionsSign
             @hasMore={{@hasMore}}
             @identifier="d-page-subheader-mobile-actions"
             @menuClass="d-page-subheader__mobile-actions"
-            @mobile="menu"
+            @mobile={{or @mobile "menu"}}
           >
             <:default as |actions|>{{yield actions}}</:default>
             <:more as |actions|>{{yield actions to="more"}}</:more>

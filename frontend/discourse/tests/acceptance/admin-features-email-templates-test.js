@@ -1,7 +1,8 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
+const MENU = ".admin-feature-tab .d-filter-controls__dropdown";
 const TEMPLATE_ID = "user_notifications.admin_login";
 
 const SETTINGS = {
@@ -93,6 +94,22 @@ acceptance(
 
       assert.dom(".admin-feature-tab .admin-email-templates__name").exists();
       assert.dom(".admin-feature-tab__page").doesNotExist();
+    });
+
+    // parity: email.templates.filter-overridden
+    test("the overridden filter is a menu that the URL can set", async function (assert) {
+      await visit(
+        "/admin/features/site/email-settings/templates?overridden=true"
+      );
+      assert.dom(MENU).hasValue("true");
+      assert.dom(".admin-email-templates__name").doesNotExist();
+
+      await click(".admin-feature-tab .d-filter-controls__reset");
+      assert.dom(MENU).hasValue("all");
+      assert.dom(".admin-email-templates__name").exists();
+
+      await select(MENU, "true");
+      assert.dom(".admin-email-templates__name").doesNotExist();
     });
 
     test("a template opens under the tab", async function (assert) {

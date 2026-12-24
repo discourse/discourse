@@ -66,6 +66,20 @@ const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
 </template>;
 
+// The email logs' search, and the fields today's links filter by.
+const EMAIL_LOG_PARAMS = [
+  "address",
+  "email_type",
+  "error",
+  "filter",
+  "from",
+  "reply_key",
+  "subject",
+  "to",
+  "type",
+  "user",
+];
+
 // By `item/tab`. `queryParams`: the tab's query params the page reads, which
 // old URLs may add. The server lists the tabs that embed a page, and their
 // query params, in AdminRedirects::PAGE_TABS; a spec checks they match.
@@ -152,27 +166,27 @@ const ADMIN_IA_FORMS = {
   "email-logs/sent": {
     component: EmailLogsSent,
     embedsPage: true,
-    clears: ["type"],
+    clears: EMAIL_LOG_PARAMS,
   },
   "email-logs/skipped": {
     component: EmailLogsSkipped,
     embedsPage: true,
-    clears: ["type"],
+    clears: EMAIL_LOG_PARAMS,
   },
   "email-logs/bounced": {
     component: EmailLogsBounced,
     embedsPage: true,
-    clears: ["type"],
+    clears: EMAIL_LOG_PARAMS,
   },
   "email-logs/received": {
     component: EmailLogsReceived,
     embedsPage: true,
-    clears: ["type"],
+    clears: EMAIL_LOG_PARAMS,
   },
   "email-logs/rejected": {
     component: EmailLogsRejected,
     embedsPage: true,
-    clears: ["type"],
+    clears: EMAIL_LOG_PARAMS,
   },
   "email-settings/advanced-test": {
     component: AdminFeatureEmailAdvancedTest,
@@ -250,7 +264,7 @@ const ADMIN_IA_FORMS = {
   "logs-and-screening/search-logs": {
     component: AdminFeatureSearchLogs,
     embedsPage: true,
-    queryParams: ["period", "searchType"],
+    queryParams: ["endDate", "period", "searchType", "startDate"],
   },
   "logs-and-screening/staff-actions": {
     component: AdminFeatureStaffActionLogs,

@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import EmberObject from "@ember/object";
 import { getOwner, setOwner } from "@ember/owner";
 import AdminStaffActionLogs from "discourse/admin/components/admin-staff-action-logs";
+import AdminStaffActionLogsFilters from "discourse/admin/components/admin-staff-action-logs-filters";
 import StaffActionLogsState from "discourse/admin/lib/staff-action-logs-state";
 
 function parseFilters(value) {
@@ -25,13 +26,22 @@ function parseDate(value) {
 export default class AdminFeatureStaffActionLogs extends Component {
   state = this.#createState();
 
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.state.cancelSearch();
+  }
+
   #createState() {
     const state = StaffActionLogsState.create();
     setOwner(state, getOwner(this));
     state.resetFilters();
     const filters = parseFilters(this.args.queryParams?.filters);
     if (filters) {
-      state.set("filters", EmberObject.create(filters));
+      state.setProperties({
+        filters: EmberObject.create(filters),
+        initialSearch: filters.search,
+        search: filters.search,
+      });
     }
     state.setProperties({
       startDate: parseDate(this.args.queryParams?.startDate),
@@ -45,11 +55,17 @@ export default class AdminFeatureStaffActionLogs extends Component {
     };
     state.onDateRangeChange = ({ from, to }) =>
       this.args.onChangeQueryParams?.({
-        startDate: from?.toISOString(),
-        endDate: to?.toISOString(),
+        startDate: from?.toISOString() ?? null,
+        endDate: to?.toISOString() ?? null,
       });
     return state;
   }
 
-  <template><AdminStaffActionLogs @state={{this.state}} /></template>
+  <template>
+    <AdminStaffActionLogs @state={{this.state}}>
+      <:filters>
+        <AdminStaffActionLogsFilters @state={{this.state}} />
+      </:filters>
+    </AdminStaffActionLogs>
+  </template>
 }

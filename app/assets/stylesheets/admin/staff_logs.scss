@@ -171,7 +171,16 @@
   }
 }
 
-.staff-action-logs-filters .filter {
+// In the new navigation: the filters set from a row, below the search.
+.staff-action-logs-row-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.staff-action-logs-filters .filter,
+.staff-action-logs-row-filters__filter {
   gap: var(--space-2);
   max-width: 100%;
   text-align: start;

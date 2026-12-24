@@ -9,8 +9,27 @@ import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
+// "true", as in links from before this was a menu.
+const SHOW_OPTIONS = [
+  {
+    value: "all",
+    label: i18n("admin.customize.email_templates.all_templates"),
+  },
+  {
+    value: "true",
+    label: i18n("admin.site_text.show_overriden"),
+    filterFn: (template) => template.can_revert,
+  },
+];
+
+// The overridden templates are a menu in the new navigation, a checkbox on
+// today's page.
 export default class AdminEmailTemplatesList extends Component {
   @service siteSettings;
+
+  get hasMenu() {
+    return this.siteSettings.admin_new_navigation;
+  }
 
   get editRoute() {
     return adminPageRoute("adminEmailTemplates.edit", [], this.siteSettings)
@@ -30,6 +49,8 @@ export default class AdminEmailTemplatesList extends Component {
     <PluginOutlet @name="admin-email-templates-index">
       <DFilterControls
         @array={{this.shownTemplates}}
+        @dropdownFilterQueryParam={{if this.hasMenu "overridden"}}
+        @dropdownOptions={{if this.hasMenu SHOW_OPTIONS}}
         @inputPlaceholder={{i18n
           "admin.customize.email_templates.search_templates"
         }}
@@ -37,19 +58,20 @@ export default class AdminEmailTemplatesList extends Component {
           "admin.customize.email_templates.no_templates_found"
         }}
         @searchableProps={{array "title" "id"}}
-        @showDropdownFilter={{false}}
         @textFilterQueryParam="filter"
       >
         <:aboveContent>
-          <label class="checkbox-label">
-            <input
-              checked={{@showOverriddenOnly}}
-              id="toggle-overridden"
-              type="checkbox"
-              {{on "click" @onToggleOverridden}}
-            />
-            {{i18n "admin.site_text.show_overriden"}}
-          </label>
+          {{#unless this.hasMenu}}
+            <label class="checkbox-label">
+              <input
+                checked={{@showOverriddenOnly}}
+                id="toggle-overridden"
+                type="checkbox"
+                {{on "click" @onToggleOverridden}}
+              />
+              {{i18n "admin.site_text.show_overriden"}}
+            </label>
+          {{/unless}}
         </:aboveContent>
         <:content as |filteredTemplates|>
           <table class="d-table email-templates-list">

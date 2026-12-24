@@ -14,7 +14,9 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
@@ -66,6 +68,13 @@ export default class WebhookEvents extends Component {
     ];
   }
 
+  get statusOptions() {
+    return ["all", "successful", "failed"].map((value) => ({
+      value,
+      label: i18n(`admin.web_hooks.events.filter_status.${value}`),
+    }));
+  }
+
   async loadEvents() {
     this.loading = true;
 
@@ -81,6 +90,11 @@ export default class WebhookEvents extends Component {
     }
 
     this.redeliverEnabled = this.failedEventIds.length;
+  }
+
+  @action
+  changeStatus(update, value) {
+    update(value === "all" ? undefined : value);
   }
 
   @bind
@@ -215,47 +229,76 @@ export default class WebhookEvents extends Component {
       {{didUpdate this.reloadEvents @status}}
       {{willDestroy this.unsubscribe}}
     >
-      <div class="web-hook-events-actions">
-        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-        {{#if this.siteSettings.enable_new_select_controls}}
-          <DSelect
-            class="delivery-status-filters"
-            @noneOption={{true}}
-            @onChange={{fn (mut @status)}}
-            @options={{this.statuses}}
-            @texts={{hash
-              ariaLabel=(i18n "admin.web_hooks.events.filter_by_status")
-              noneLabel=(i18n "admin.web_hooks.events.filter_status.all")
-            }}
-            @value={{@status}}
-            @variant="static"
-          />
-        {{else}}
-          <ComboBox
-            class="delivery-status-filters"
-            @content={{this.statuses}}
-            @onChange={{fn (mut @status)}}
-            @options={{hash none="admin.web_hooks.events.filter_status.all"}}
-            @value={{@status}}
-          />
-        {{/if}}
+      {{#if this.siteSettings.admin_new_navigation}}
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default
+              class="webhook-events__redeliver-button"
+              @action={{this.redeliverFailed}}
+              @disabled={{not this.redeliverEnabled}}
+              @icon="arrows-rotate"
+              @label="admin.web_hooks.events.redeliver_failed"
+            />
+            <actions.Default
+              class="webhook-events__ping-button"
+              @action={{this.ping}}
+              @disabled={{not this.pingEnabled}}
+              @icon="paper-plane"
+              @label="admin.web_hooks.events.ping"
+            />
+          </:actions>
+        </DPageSubheader>
 
-        <DButton
-          class="btn-default"
-          @action={{this.redeliverFailed}}
-          @disabled={{not this.redeliverEnabled}}
-          @icon="arrows-rotate"
-          @label="admin.web_hooks.events.redeliver_failed"
+        <DFilterControls
+          @dropdownOptions={{this.statusOptions}}
+          @dropdownValue={{@status}}
+          @onDropdownChange={{fn this.changeStatus (fn (mut @status))}}
+          @showNoResults={{false}}
+          @showTextFilter={{false}}
         />
+      {{else}}
+        <div class="web-hook-events-actions">
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="delivery-status-filters"
+              @noneOption={{true}}
+              @onChange={{fn (mut @status)}}
+              @options={{this.statuses}}
+              @texts={{hash
+                ariaLabel=(i18n "admin.web_hooks.events.filter_by_status")
+                noneLabel=(i18n "admin.web_hooks.events.filter_status.all")
+              }}
+              @value={{@status}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="delivery-status-filters"
+              @content={{this.statuses}}
+              @onChange={{fn (mut @status)}}
+              @options={{hash none="admin.web_hooks.events.filter_status.all"}}
+              @value={{@status}}
+            />
+          {{/if}}
 
-        <DButton
-          class="btn-default webhook-events__ping-button"
-          @action={{this.ping}}
-          @disabled={{not this.pingEnabled}}
-          @icon="paper-plane"
-          @label="admin.web_hooks.events.ping"
-        />
-      </div>
+          <DButton
+            class="btn-default"
+            @action={{this.redeliverFailed}}
+            @disabled={{not this.redeliverEnabled}}
+            @icon="arrows-rotate"
+            @label="admin.web_hooks.events.redeliver_failed"
+          />
+
+          <DButton
+            class="btn-default webhook-events__ping-button"
+            @action={{this.ping}}
+            @disabled={{not this.pingEnabled}}
+            @icon="paper-plane"
+            @label="admin.web_hooks.events.ping"
+          />
+        </div>
+      {{/if}}
 
       {{#if this.events.content}}
         <DLoadMore @action={{this.loadMore}}>

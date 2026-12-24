@@ -473,8 +473,28 @@ class UserHistory < ActiveRecord::Base
   end
 
   def self.staff_filters
-    %i[action_id custom_type acting_user target_user subject action_name]
+    %i[action_id custom_type acting_user target_user subject action_name search]
   end
+
+  # Moderators can't search the details: the serializer hides some of them, and a match would
+  # give away what they say.
+  def self.search_staff_actions(query, viewer, search)
+    term = "%#{sanitize_sql_like(search.to_s.strip)}%"
+    users = User.where("username ILIKE ?", term).select(:id)
+
+    matches =
+      query
+        .where(acting_user_id: users)
+        .or(query.where(target_user_id: users))
+        .or(query.where("user_histories.subject ILIKE ?", term))
+    return matches unless viewer&.admin?
+
+    # What the list shows as details.
+    %w[details context previous_value new_value].reduce(matches) do |found, column|
+      found.or(query.where("user_histories.#{column} ILIKE ?", term))
+    end
+  end
+  private_class_method :search_staff_actions
 
   def self.staff_action_records(viewer, opts = nil)
     opts ||= {}
@@ -493,6 +513,7 @@ class UserHistory < ActiveRecord::Base
         .includes(:acting_user, :target_user, :topic, :post, :category)
 
     query = query.where(action: moderator_visible_action_ids) unless viewer&.admin?
+    query = search_staff_actions(query, viewer, opts[:search]) if opts[:search].present?
 
     query = query.where("created_at >= ?", opts[:start_date].to_time) if opts[:start_date]
     query = query.where("created_at <= ?", opts[:end_date].to_time) if opts[:end_date]

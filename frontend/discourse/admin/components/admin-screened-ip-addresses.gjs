@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import ScreenedIpAddressModal from "discourse/admin/components/modal/screened-ip-address";
 import ScreenedIpAddressForm from "discourse/admin/components/screened-ip-address-form";
 import ScreenedIpAddress from "discourse/admin/models/screened-ip-address";
 import { removeValueFromArray } from "discourse/lib/array-tools";
@@ -12,7 +13,7 @@ import { outputExportResult } from "discourse/lib/export-result";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTextField from "discourse/ui-kit/d-text-field";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -21,6 +22,8 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminScreenedIpAddresses extends Component {
   @service dialog;
+  @service modal;
+  @service siteSettings;
 
   @tracked loading = false;
 
@@ -29,6 +32,7 @@ export default class AdminScreenedIpAddresses extends Component {
   @autoTrackedArray model;
 
   #filter = tracked(null);
+  #sequence = 0;
 
   constructor() {
     super(...arguments);
@@ -42,6 +46,23 @@ export default class AdminScreenedIpAddresses extends Component {
   set filter(value) {
     this.#filter.value = value;
     discourseDebounce(this, this.#load, INPUT_DELAY);
+  }
+
+  @action
+  changeFilter(event) {
+    this.filter = event.target.value;
+  }
+
+  @action
+  resetFilter() {
+    this.filter = "";
+  }
+
+  @action
+  add() {
+    this.modal.show(ScreenedIpAddressModal, {
+      model: { onAdd: this.recordAdded },
+    });
   }
 
   @action
@@ -133,54 +154,80 @@ export default class AdminScreenedIpAddresses extends Component {
   }
 
   async #load() {
+    const sequence = ++this.#sequence;
     this.loading = true;
 
     try {
-      this.model = await ScreenedIpAddress.findAll(this.filter);
+      const addresses = await ScreenedIpAddress.findAll(this.filter);
+      // A slower, earlier search would replace the latest one's results.
+      if (sequence === this.#sequence) {
+        this.model = addresses;
+      }
     } finally {
-      this.loading = false;
+      if (sequence === this.#sequence) {
+        this.loading = false;
+      }
     }
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config.staff_action_logs.sub_pages.screened_ips.header_description"
-      }}
-    />
+    {{#if this.siteSettings.admin_new_navigation}}
+      <DPageSubheader
+        @descriptionLabel={{i18n
+          "admin.config.staff_action_logs.sub_pages.screened_ips.header_description"
+        }}
+      >
+        <:actions as |actions|>
+          <actions.Default
+            class="screened-ip-export"
+            @action={{this.exportScreenedIpList}}
+            @icon="download"
+            @label="admin.export_csv.button_text"
+            @title="admin.export_csv.button_title.screened_ip"
+          />
+          <actions.Primary
+            class="screened-ip-add"
+            @action={{this.add}}
+            @label="admin.logs.screened_ips.form.add"
+          />
+        </:actions>
+      </DPageSubheader>
 
-    <div class="screened-ip-controls">
-      <div class="filter-screened-ip-address inline-form">
-        <DTextField
-          class="ip-address-input"
-          @autocapitalize="off"
-          @autocorrect="off"
-          @placeholderKey="admin.logs.screened_ips.form.filter"
-          @value={{this.filter}}
-        />
-        <DPageHeaderActions>
-          <:default as |actions|>
-            <actions.Default
-              @action={{this.exportScreenedIpList}}
-              @icon="download"
-              @label="admin.export_csv.button_text"
-              @title="admin.export_csv.button_title.screened_ip"
-            />
-          </:default>
-          <:inPlace>
-            <DButton
-              class="btn-default"
-              @action={{this.exportScreenedIpList}}
-              @icon="download"
-              @label="admin.export_csv.button_text"
-              @title="admin.export_csv.button_title.screened_ip"
-            />
-          </:inPlace>
-        </DPageHeaderActions>
+      <DFilterControls
+        @array={{this.model}}
+        @inputPlaceholder={{i18n "admin.logs.screened_ips.form.search"}}
+        @onResetFilters={{this.resetFilter}}
+        @onTextFilterChange={{this.changeFilter}}
+        @showNoResults={{false}}
+      />
+    {{else}}
+      <DPageSubheader
+        @descriptionLabel={{i18n
+          "admin.config.staff_action_logs.sub_pages.screened_ips.header_description"
+        }}
+      />
+
+      <div class="screened-ip-controls">
+        <div class="filter-screened-ip-address inline-form">
+          <DTextField
+            class="ip-address-input"
+            @autocapitalize="off"
+            @autocorrect="off"
+            @placeholderKey="admin.logs.screened_ips.form.filter"
+            @value={{this.filter}}
+          />
+          <DButton
+            class="btn-default"
+            @action={{this.exportScreenedIpList}}
+            @icon="download"
+            @label="admin.export_csv.button_text"
+            @title="admin.export_csv.button_title.screened_ip"
+          />
+        </div>
+
+        <ScreenedIpAddressForm @action={{this.recordAdded}} />
       </div>
-
-      <ScreenedIpAddressForm @action={{this.recordAdded}} />
-    </div>
+    {{/if}}
 
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       {{#if this.model.length}}

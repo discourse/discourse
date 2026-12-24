@@ -1,8 +1,11 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const TAB = "/admin/features/moderation/logs-and-screening/staff-actions";
+const SEARCH = ".admin-feature-tab .d-filter-controls__input";
+const ACTION = ".admin-feature-tab .d-filter-controls__dropdown";
+const RESET = ".admin-feature-tab .d-filter-controls__reset";
 
 function staffActionLogs(needs, state) {
   needs.hooks.beforeEach(() => {
@@ -20,7 +23,9 @@ function staffActionLogs(needs, state) {
             created_at: "2026-12-01T00:00:00Z",
           },
         ],
-        extras: { user_history_actions: [] },
+        extras: {
+          user_history_actions: [{ id: "delete_topic", action_id: 5 }],
+        },
       });
     };
     server.get("/admin/logs/staff_action_logs", logs);
@@ -50,6 +55,8 @@ acceptance(
       assert.strictEqual(currentURL(), "/admin/logs/staff_action_logs");
       assert.dom(".staff-logs [data-user-history-id='1']").exists();
       assert.dom(".admin-feature-tab").doesNotExist();
+      assert.dom(".staff-action-logs-controls").exists();
+      assert.dom(".d-filter-controls").doesNotExist();
     });
   }
 );
@@ -79,7 +86,7 @@ acceptance(
       assert.strictEqual(state.requests.at(-1).acting_user, "eviltrout");
       assert.true(currentURL().startsWith(`${TAB}?filters=`));
       assert.deepEqual(filtersOf(currentURL()), { acting_user: "eviltrout" });
-      assert.dom(".staff-action-logs-filters").includesText("eviltrout");
+      assert.dom(".staff-action-logs-row-filters").includesText("eviltrout");
     });
 
     test("the tab URL's filters are read", async function (assert) {
@@ -87,7 +94,7 @@ acceptance(
       await visit(`${TAB}?filters=${filters}`);
 
       assert.strictEqual(state.requests.at(-1).target_user, "sam");
-      assert.dom(".staff-action-logs-filters").includesText("sam");
+      assert.dom(".staff-action-logs-row-filters").includesText("sam");
     });
 
     // parity: logs.staff-actions.url-date-range
@@ -112,20 +119,54 @@ acceptance(
 
     test("a changed date range is in the tab's URL", async function (assert) {
       await visit(TAB);
-      await fillIn(
-        ".staff-action-logs-controls__dates .from .date-picker",
-        "2026-01-05"
-      );
+      await click(".d-page-header .db-date-range__trigger");
+      await click(".d-date-range-picker__preset:nth-child(2)");
 
       const param = new URL(currentURL(), "http://x").searchParams.get(
         "startDate"
       );
       assert.strictEqual(
         moment(param).format("YYYY-MM-DD"),
-        "2026-01-05",
+        moment().subtract(6, "days").format("YYYY-MM-DD"),
         currentURL()
       );
       assert.strictEqual(state.requests.at(-1).start_date, param);
+
+      await click(".d-page-header .db-date-range__trigger");
+      await click(".d-date-range-picker__preset:first-child");
+      assert.strictEqual(currentURL(), TAB, "for all time");
+      assert.strictEqual(state.requests.at(-1).start_date, undefined);
+    });
+
+    test("searches next to the action, until the filters are reset", async function (assert) {
+      await visit(TAB);
+      await select(ACTION, "delete_topic");
+      await fillIn(SEARCH, " sam ");
+
+      assert.strictEqual(state.requests.at(-1).search, "sam");
+      assert.strictEqual(state.requests.at(-1).action_id, "5");
+      assert.deepEqual(filtersOf(currentURL()), {
+        action_name: "delete_topic",
+        action_id: 5,
+        search: "sam",
+      });
+
+      await click(".staff-user .staff-logs__filter");
+      await click(RESET);
+      assert.dom(SEARCH).hasValue("");
+      assert.dom(ACTION).hasValue("all");
+      assert.dom(".staff-action-logs-row-filters").doesNotExist();
+      assert.strictEqual(state.requests.at(-1).search, undefined);
+      assert.strictEqual(state.requests.at(-1).action_name, undefined);
+      assert.strictEqual(currentURL(), TAB);
+    });
+
+    test("a search opened from a link fills in the box", async function (assert) {
+      const filters = encodeURIComponent('{"search":"sam"}');
+      await visit(`${TAB}?filters=${filters}`);
+
+      assert.dom(SEARCH).hasValue("sam");
+      assert.strictEqual(state.requests.at(-1).search, "sam");
     });
 
     test("today's staff action logs URLs open the tab with their filters", async function (assert) {

@@ -10390,6 +10390,7 @@ en:
           body: "Body"
           revert: "Revert Changes"
           revert_confirm: "Are you sure you want to revert your changes?"
+          all_templates: "All templates"
           search_templates: "Filter by template name..."
           no_templates_found: "No templates match your filters."
           edit: "Edit"
@@ -10884,6 +10885,12 @@ en:
             error_placeholder: "Error"
         logs:
           none: "No logs found."
+          search:
+            sent: "Search by user, address, email type or reply key"
+            skipped: "Search by user, address or email type"
+            bounced: "Search by user, address or email type"
+            received: "Search by address or subject"
+            rejected: "Search by address, subject or error"
           filters:
             title: "Filter"
             user_placeholder: "username"
@@ -10927,6 +10934,9 @@ en:
           do_nothing: "do nothing"
         staff_actions:
           all: "all"
+          all_actions: "All actions"
+          search_placeholder: "Search by user, subject or details"
+          search_placeholder_moderator: "Search by user or subject"
           filter: "Filter:"
           action_filter: "Filter by action"
           title: "Staff actions"
@@ -11128,6 +11138,8 @@ en:
             ip_address: "IP address"
             add: "Add"
             filter: "Search"
+            add_title: "Add an IP address"
+            search: "Search IP addresses"
           roll_up:
             text: "Roll up"
             title: "Creates new subnet ban entries if there are at least 'min_ban_entries_for_roll_up' entries."

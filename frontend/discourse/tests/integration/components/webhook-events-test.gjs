@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
-import { click, render, settled } from "@ember/test-helpers";
+import { click, render, select, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import WebhookEvents from "discourse/admin/components/webhook-events";
@@ -146,7 +146,7 @@ module("Integration | Component | WebhookEvents", function (hooks) {
 
   test("filters the events by status, with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
-    const select = ".delivery-status-filters.d-select";
+    const menu = ".delivery-status-filters.d-select";
     const status = tracked(undefined);
     const requested = [];
     pretender.get("/admin/api/web_hook_events/7", (request) => {
@@ -161,16 +161,39 @@ module("Integration | Component | WebhookEvents", function (hooks) {
     );
 
     assert
-      .dSelect(select)
+      .dSelect(menu)
       .hasLabel(i18n("admin.web_hooks.events.filter_status.all"));
     assert
-      .dom(select)
+      .dom(menu)
       .hasAria("label", i18n("admin.web_hooks.events.filter_by_status"));
 
-    await dSelect(select).select("failed");
+    await dSelect(menu).select("failed");
 
-    await dSelect(select).selectNone();
+    await dSelect(menu).selectNone();
 
     assert.deepEqual(requested, [undefined, "failed", undefined]);
+  });
+
+  test("filters by status in the new navigation, until the filter is reset", async function (assert) {
+    this.siteSettings.admin_new_navigation = true;
+    const status = tracked(undefined);
+    pretender.get("/admin/api/web_hook_events/3", ({ queryParams }) => {
+      assert.step(queryParams.status ?? "all");
+      return response({ web_hook_events: this.events });
+    });
+
+    await render(
+      <template>
+        <WebhookEvents @status={{status.value}} @webhookId={{3}} />
+      </template>
+    );
+    await select(".d-filter-controls__dropdown", "failed");
+    await click(".d-filter-controls__reset");
+
+    assert.dom(".d-filter-controls__dropdown").hasValue("all");
+    assert.verifySteps(["all", "failed", "all"]);
+    assert.dom(".web-hook-events-actions").doesNotExist();
+    assert.dom(".webhook-events__redeliver-button").isEnabled();
+    assert.dom(PING).exists();
   });
 });

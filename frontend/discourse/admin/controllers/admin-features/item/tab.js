@@ -11,6 +11,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked account_type = null;
   @tracked activation = null;
   @tracked additional_filters = null;
+  @tracked address = null;
   @tracked asc = null;
   @tracked category_id = null;
   @tracked changeNamesFilter = null;
@@ -22,10 +23,12 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked end_date = null;
   @tracked endDate = null;
   @tracked enabled = null;
+  @tracked error = null;
   @tracked field = null;
   @tracked filter = null;
   @tracked filters = null;
   @tracked flagged_by = null;
+  @tracked from = null;
   @tracked from_date = null;
   @tracked group = null;
   @tracked impactRole = null;
@@ -40,6 +43,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked priority = null;
   @tracked q = null;
   @tracked range = null;
+  @tracked reply_key = null;
   @tracked repoName = null;
   @tracked repoUrl = null;
   @tracked reviewed_by = null;
@@ -51,11 +55,14 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked start_date = null;
   @tracked startDate = null;
   @tracked status = null;
+  @tracked subject = null;
   @tracked theme_id = null;
+  @tracked to = null;
   @tracked to_date = null;
   @tracked topic_id = null;
   @tracked type = null;
   @tracked untranslated = null;
+  @tracked user = null;
   @tracked username = null;
   @tracked uses_default = null;
 
@@ -66,6 +73,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "account_type",
     "activation",
     "additional_filters",
+    "address",
     "asc",
     "category_id",
     "changeNamesFilter",
@@ -77,10 +85,12 @@ export default class AdminFeaturesItemTabController extends Controller {
     "end_date",
     "endDate",
     "enabled",
+    "error",
     "field",
     "filter",
     "filters",
     "flagged_by",
+    "from",
     "from_date",
     "group",
     "impactRole",
@@ -95,6 +105,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "priority",
     "q",
     "range",
+    "reply_key",
     "repoName",
     "repoUrl",
     "reviewed_by",
@@ -106,11 +117,14 @@ export default class AdminFeaturesItemTabController extends Controller {
     "start_date",
     "startDate",
     "status",
+    "subject",
     "theme_id",
+    "to",
     "to_date",
     "topic_id",
     "type",
     "untranslated",
+    "user",
     "username",
     "uses_default",
   ];

@@ -1,9 +1,10 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
-import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 const TAB = "/admin/features/moderation/logs-and-screening/search-logs";
+const TYPE = ".admin-feature-tab .d-filter-controls__dropdown";
 
 function searchLogs(needs, requests) {
   needs.pretender((server, helper) => {
@@ -58,8 +59,7 @@ acceptance("Admin - Search logs feature, new navigation on", function (needs) {
       .exists({ count: 2 });
     assert.deepEqual(requests, ["yearly/all"]);
 
-    await selectKit(".search-logs-filter").expand();
-    await selectKit(".search-logs-filter").selectRowByValue("header");
+    await select(TYPE, "header");
 
     assert.deepEqual(requests, ["yearly/all", "yearly/header"]);
     assert.strictEqual(currentURL(), `${TAB}?searchType=header`);
@@ -69,10 +69,13 @@ acceptance("Admin - Search logs feature, new navigation on", function (needs) {
     await visit(`${TAB}?period=weekly&searchType=full_page`);
 
     assert.deepEqual(requests, ["weekly/full_page"]);
-    assert.strictEqual(
-      selectKit(".search-logs-filter").header().value(),
-      "full_page"
-    );
+    assert.dom(TYPE).hasValue("full_page");
+    assert
+      .dom(".d-page-header .db-date-range__trigger")
+      .hasText(i18n("date_range_picker.presets.last_7_days"));
+
+    await click(".admin-feature-tab .d-filter-controls__reset");
+    assert.strictEqual(requests.at(-1), "weekly/all", "the dates stay");
   });
 
   test("a term opens today's term page", async function (assert) {
@@ -109,6 +112,7 @@ acceptance(
       await visit("/admin/logs/search_logs");
 
       assert.strictEqual(currentURL(), "/admin/logs/search_logs");
+      assert.dom(".search-logs-title").exists();
     });
   }
 );

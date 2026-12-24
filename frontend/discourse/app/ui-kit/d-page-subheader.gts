@@ -54,6 +54,13 @@ interface DPageSubheaderSignature {
      * before the others. Defaults to `true`.
      */
     collapseMoreActions?: boolean;
+
+    /**
+     * How the actions show on mobile in the page header. By default two or
+     * more collapse into a menu; `buttons` keeps them, as for one that opens a
+     * menu itself.
+     */
+    mobile?: "menu" | "buttons";
   };
 
   Blocks: {
@@ -107,6 +114,7 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
       }}
         <DPageHeaderActions
           @hasMore={{and (has-block "moreActions") this.collapsesMoreActions}}
+          @mobile={{@mobile}}
         >
           <:default as |actions|>
             {{#unless this.collapsesMoreActions}}

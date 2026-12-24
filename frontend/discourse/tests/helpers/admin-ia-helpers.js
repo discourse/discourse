@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import {
   placeAfter,
   resetAdminFeatures,
@@ -101,4 +102,16 @@ export function adminFeatureUrl(item, tab) {
   );
   const path = `/admin/features/${section.id}/${item}`;
   return tab ? `${path}/${tab}` : path;
+}
+
+// Stands in for a feature tab's query params in component tests: pass
+// `values` as @queryParams and `change` as @onChangeQueryParams.
+export class TabQueryParams {
+  @tracked values;
+
+  change = (changes) => (this.values = { ...this.values, ...changes });
+
+  constructor(values = {}) {
+    this.values = values;
+  }
 }

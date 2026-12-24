@@ -1,6 +1,7 @@
 import { click, fillIn, render, select, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
+import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -12,18 +13,6 @@ function groupsResponse(groups, extras = {}) {
     extras: { type_filters: TYPE_FILTERS, ...extras },
     total_rows_groups: groups.length,
   });
-}
-
-// Stands in for the tab's query params: pass `values` as @queryParams and
-// `change` as @onChangeQueryParams.
-class TabQueryParams {
-  values;
-
-  change = (changes) => (this.values = { ...this.values, ...changes });
-
-  constructor(values = {}) {
-    this.values = values;
-  }
 }
 
 // The store asks /groups without params and /groups.json with them.

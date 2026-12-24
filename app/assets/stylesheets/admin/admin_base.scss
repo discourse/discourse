@@ -875,8 +875,10 @@ $mobile-breakpoint: 700px;
     max-width: var(--form-kit-max-input);
   }
 
-  // Like the select-kit dropdown boxes above, the period select sizes to its label.
-  .d-select__trigger.d-select-period {
+  // Like the select-kit dropdown boxes above, these size to their label.
+  .d-select__trigger.d-select-period,
+  .search-logs-filters .d-filter-controls__dropdown,
+  .web-hook-events-listing .d-filter-controls__dropdown {
     width: auto;
   }
 

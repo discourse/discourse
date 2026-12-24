@@ -64,88 +64,93 @@ const LogContext = <template>
   {{/if}}
 </template>;
 
-// The staff action logs list with its filters and date range. `@state` holds
-// the logs, filters and dates and their actions.
+// The staff action logs list with its filters and date range, or with the
+// `filters` block instead. `@state` holds the logs, filters and dates and
+// their actions.
 const AdminStaffActionLogs = <template>
-  <div class="staff-action-logs-controls">
-    {{#if @state.filtersExists}}
-      <div
-        class="staff-action-logs-controls__filters staff-action-logs-filters"
-      >
-        <DButton
-          class="clear-filters filter btn-default"
-          @action={{@state.resetFilters}}
-          @label="admin.logs.staff_actions.clear_filters"
-        />
-        {{#each @state.activeFilters as |filter|}}
+  {{#if (has-block "filters")}}
+    {{yield to="filters"}}
+  {{else}}
+    <div class="staff-action-logs-controls">
+      {{#if @state.filtersExists}}
+        <div
+          class="staff-action-logs-controls__filters staff-action-logs-filters"
+        >
           <DButton
-            class="filter btn-default"
-            @action={{fn @state.clearFilter filter.key}}
-            @suffixIcon="xmark"
-            @translatedLabel={{i18n
-              "admin.logs.staff_actions.active_filter"
-              label=(i18n filter.label)
-              value=filter.value
-            }}
-            @translatedTitle={{filter.value}}
+            class="clear-filters filter btn-default"
+            @action={{@state.resetFilters}}
+            @label="admin.logs.staff_actions.clear_filters"
           />
-        {{/each}}
-      </div>
-    {{else}}
-      <div class="staff-action-logs-controls__filters">
-        {{i18n "admin.logs.staff_actions.filter"}}
-        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-        {{#if @state.siteSettings.enable_new_select_controls}}
-          <DSelect
-            class="staff-action-logs-action-filter"
-            @id="staff-action-logs-action-filter"
-            @noneOption={{true}}
-            @onChange={{@state.filterActionIdChanged}}
-            @options={{@state.userHistoryActions}}
-            @texts={{hash
-              ariaLabel=(i18n "admin.logs.staff_actions.action_filter")
-              noneLabel=(i18n "admin.logs.staff_actions.all")
-            }}
-          />
-        {{else}}
-          <ComboBox
-            @content={{@state.userHistoryActions}}
-            @id="staff-action-logs-action-filter"
-            @onChange={{@state.filterActionIdChanged}}
-            @options={{hash none="admin.logs.staff_actions.all"}}
-          />
-        {{/if}}
-      </div>
-    {{/if}}
+          {{#each @state.activeFilters as |filter|}}
+            <DButton
+              class="filter btn-default"
+              @action={{fn @state.clearFilter filter.key}}
+              @suffixIcon="xmark"
+              @translatedLabel={{i18n
+                "admin.logs.staff_actions.active_filter"
+                label=(i18n filter.label)
+                value=filter.value
+              }}
+              @translatedTitle={{filter.value}}
+            />
+          {{/each}}
+        </div>
+      {{else}}
+        <div class="staff-action-logs-controls__filters">
+          {{i18n "admin.logs.staff_actions.filter"}}
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="staff-action-logs-action-filter"
+              @id="staff-action-logs-action-filter"
+              @noneOption={{true}}
+              @onChange={{@state.filterActionIdChanged}}
+              @options={{@state.userHistoryActions}}
+              @texts={{hash
+                ariaLabel=(i18n "admin.logs.staff_actions.action_filter")
+                noneLabel=(i18n "admin.logs.staff_actions.all")
+              }}
+            />
+          {{else}}
+            <ComboBox
+              @content={{@state.userHistoryActions}}
+              @id="staff-action-logs-action-filter"
+              @onChange={{@state.filterActionIdChanged}}
+              @options={{hash none="admin.logs.staff_actions.all"}}
+            />
+          {{/if}}
+        </div>
+      {{/if}}
 
-    <DDateTimeInputRange
-      class="staff-action-logs-controls__dates"
-      @from={{@state.startDate}}
-      @onChange={{@state.onChangeDateRange}}
-      @showFromTime={{false}}
-      @showToTime={{false}}
-      @to={{@state.endDate}}
-    />
+      <DDateTimeInputRange
+        class="staff-action-logs-controls__dates"
+        @from={{@state.startDate}}
+        @onChange={{@state.onChangeDateRange}}
+        @showFromTime={{false}}
+        @showToTime={{false}}
+        @to={{@state.endDate}}
+      />
 
-    <DPageHeaderActions>
-      <:default as |actions|>
-        <actions.Default
-          class="export-staff-action-logs"
-          @action={{@state.exportStaffActionLogs}}
-          @icon="download"
-          @label="admin.export_csv.button_text"
-        />
-      </:default>
-      <:inPlace>
-        <DButton
-          class="btn-default export-staff-action-logs"
-          @action={{@state.exportStaffActionLogs}}
-          @icon="download"
-          @label="admin.export_csv.button_text"
-        />
-      </:inPlace>
-    </DPageHeaderActions>
-  </div>
+      <DPageHeaderActions>
+        <:default as |actions|>
+          <actions.Default
+            class="export-staff-action-logs"
+            @action={{@state.exportStaffActionLogs}}
+            @icon="download"
+            @label="admin.export_csv.button_text"
+          />
+        </:default>
+        <:inPlace>
+          <DButton
+            class="btn-default export-staff-action-logs"
+            @action={{@state.exportStaffActionLogs}}
+            @icon="download"
+            @label="admin.export_csv.button_text"
+          />
+        </:inPlace>
+      </DPageHeaderActions>
+    </div>
+  {{/if}}
 
   {{#if @state.model.content}}
     <DLoadMore

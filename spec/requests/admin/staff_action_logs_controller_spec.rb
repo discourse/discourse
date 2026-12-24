@@ -78,6 +78,14 @@ RSpec.describe Admin::StaffActionLogsController do
           expect(json["staff_action_logs"].length).to eq(1)
           expect(json["staff_action_logs"][0]["action_name"]).to eq("silence_user")
         end
+
+        it "keeps the search and the dates when loading more" do
+          filters = { search: user.username, start_date: 3.days.ago.iso8601 }
+          get "/admin/logs/staff_action_logs.json", params: filters
+
+          load_more = response.parsed_body["load_more_staff_action_logs"]
+          expect(Rack::Utils.parse_query(URI(load_more).query)).to include(filters.stringify_keys)
+        end
       end
 
       describe "when limit params is invalid" do

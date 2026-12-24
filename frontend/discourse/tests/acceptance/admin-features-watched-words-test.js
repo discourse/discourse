@@ -55,6 +55,7 @@ acceptance(
       await fillIn(FILTER, "li");
 
       assert.strictEqual(currentURL(), `${TAB}/block?filter=li`);
+      assert.dom(FILTER).isFocused("typing can go on as the URL changes");
       assert.dom(".watched-words-block .watched-word").exists({ count: 1 });
 
       await click(".admin-feature-tab .d-filter-controls__reset");
