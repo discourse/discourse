@@ -321,7 +321,6 @@ RSpec.describe "AI logs admin page" do
     expect(page).to have_css(".ai-logs__filters")
     expect(ai_logs_page).to have_expanded_filter_dropdowns
     expect(page).to have_no_css(".ai-logs__retention")
-    expect(page).to have_button(I18n.t("js.discourse_ai.logs.retention.configure"))
     expect(page).to have_button(I18n.t("js.discourse_ai.logs.refresh"))
     expect(page).to have_css(
       ".ai-logs__duration-heading",

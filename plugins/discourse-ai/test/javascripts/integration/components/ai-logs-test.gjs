@@ -2,7 +2,6 @@ import Service from "@ember/service";
 import {
   clearRender,
   click,
-  fillIn,
   findAll,
   render,
   settled,
@@ -431,10 +430,13 @@ module("Integration | Component | AiLogs", function (hooks) {
         end_date: "2026-01-31",
       });
 
-      await fillIn(".ai-logs__date-range .to .date-picker", "2026-01-20");
-      await fillIn(".ai-logs__date-range .from .date-picker", "2026-01-05");
+      const day = (label) =>
+        `.d-date-range-picker__day[aria-label="${label}"]:not(.--muted)`;
+      await click(".db-date-range__trigger");
+      await click(day("January 5, 2026"));
+      await click(day("January 20, 2026"));
       this.requests.length = 0;
-      await click(".ai-logs__date-range > .btn");
+      await click(".d-date-range-picker__apply");
 
       assert.strictEqual(this.requests.length, 1);
       assert.strictEqual(this.requests[0].start_date, "2026-01-05");
@@ -443,6 +445,43 @@ module("Integration | Component | AiLogs", function (hooks) {
       assert.strictEqual(
         this.owner.lookup("service:router").transitions.at(-1).start_date,
         "2026-01-05"
+      );
+    });
+
+    test("a period's own days can be picked in full", async function (assert) {
+      await this.renderLogs({ period: "hour" });
+      const today = moment().format("YYYY-MM-DD");
+      const day = `.d-date-range-picker__day[aria-label="${moment().format("LL")}"]:not(.--muted)`;
+
+      await click(".db-date-range__trigger");
+      await click(day);
+      await click(day);
+      this.requests.length = 0;
+      await click(".d-date-range-picker__apply");
+
+      assert.strictEqual(this.requests.length, 1);
+      assert.strictEqual(this.requests[0].start_date, today);
+      assert.strictEqual(this.requests[0].end_date, today);
+    });
+
+    test("goes back to the requests of all time", async function (assert) {
+      await this.renderLogs({ period: "hour" });
+      assert
+        .dom(".db-date-range__trigger")
+        .hasText(i18n("discourse_ai.logs.periods.hour"));
+
+      this.requests.length = 0;
+      await click(".db-date-range__trigger");
+      await click(".d-date-range-picker__preset");
+
+      assert
+        .dom(".db-date-range__trigger")
+        .hasText(i18n("discourse_ai.logs.periods.all_time"));
+      assert.strictEqual(this.requests.length, 1);
+      assert.false("start_date" in this.requests[0], "no dates are sent");
+      assert.strictEqual(
+        this.owner.lookup("service:router").transitions.at(-1).period,
+        null
       );
     });
   });
@@ -588,7 +627,8 @@ module("Integration | Component | ai-logs filter URL", function (hooks) {
       </template>
     );
 
-    document.querySelectorAll(".ai-logs__periods .btn")[1].click();
+    await click(".db-date-range__trigger");
+    document.querySelectorAll(".d-date-range-picker__preset")[2].click();
     const input = document.querySelector(".d-filter-controls__input");
     input.value = "abc";
     input.dispatchEvent(new Event("input", { bubbles: true }));

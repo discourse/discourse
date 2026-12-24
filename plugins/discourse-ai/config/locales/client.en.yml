@@ -1255,7 +1255,6 @@ en:
         description: "Inspect individual requests sent to AI models and their responses"
         refresh: "Refresh logs"
         retry: "Try again"
-        apply: "Apply"
         clear_filters: "Clear all filters"
         all_outcomes: "All outcomes"
         all_models: "All models"
@@ -1308,10 +1307,10 @@ en:
           one: "See %{count} new log"
           other: "See %{count} new logs"
         periods:
+          all_time: "All time"
           hour: "Last hour"
           day: "Last 24 hours"
           week: "Last 7 days"
-          custom: "Custom"
         detail:
           title: "AI log #%{id}"
           request: "Request"

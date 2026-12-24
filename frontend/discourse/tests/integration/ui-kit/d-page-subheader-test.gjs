@@ -390,6 +390,27 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
       .exists();
   });
 
+  test("@mobile keeps the buttons", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @mobile="buttons">
+          <:actions as |actions|>
+            <actions.Default class="edit" @label="admin.badges.edit" />
+            <actions.Primary class="add" @label="admin.badges.new" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Default class="export" @label="admin.badges.new" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader-mobile-actions-trigger").doesNotExist();
+    assert.dom(".d-page-subheader__actions .edit").exists();
+    assert.dom(".d-page-subheader__actions .add").exists();
+    assert.dom(".export").doesNotExist("the others stay in their menu");
+  });
+
   test("the mobile menu closes before its action runs", async function (assert) {
     const run = () =>
       assert.step(

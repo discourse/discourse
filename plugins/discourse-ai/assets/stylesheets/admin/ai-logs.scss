@@ -34,17 +34,6 @@
     }
   }
 
-  &__periods {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-
-    > button:last-of-type {
-      margin-right: auto;
-    }
-  }
-
   // select-kit bolds its header; the plain selects beside it do not
   &__feature-filter.select-kit .select-kit-header {
     font-weight: normal;
@@ -57,24 +46,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-  }
-
-  &__date-range {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .d-date-time-input-range {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-
-    .from,
-    .to {
-      margin: 0;
-    }
   }
 
   &__row {

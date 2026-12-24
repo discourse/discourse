@@ -36,12 +36,19 @@ interface DPageSubheaderSignature {
      * part of the page (a list's view) rather than all of it.
      */
     actionsInPlace?: boolean;
+
+    /**
+     * How the actions show on mobile. By default two or more collapse into a
+     * menu; `buttons` keeps them, as for one that opens a menu itself.
+     */
+    mobile?: "menu" | "buttons";
   };
 
   Blocks: {
     /**
      * The actions, the main one last. They show in the page header when it
-     * takes them. On mobile, two or more collapse into a menu.
+     * takes them. On mobile, two or more collapse into a menu, unless `@mobile`
+     * says otherwise.
      */
     actions: [actions: DPageActions];
 
@@ -85,7 +92,7 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
                 @hasMore={{has-block "moreActions"}}
                 @identifier="d-page-subheader-mobile-actions"
                 @menuClass="d-page-subheader__mobile-actions"
-                @mobile="menu"
+                @mobile={{or @mobile "menu"}}
               >
                 <:default as |actions|>{{yield actions to="actions"}}</:default>
                 <:more as |actions|>{{yield actions to="moreActions"}}</:more>
@@ -120,7 +127,7 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
                     @hasMore={{has-block "moreActions"}}
                     @identifier="d-page-subheader-mobile-actions"
                     @menuClass="d-page-subheader__mobile-actions"
-                    @mobile="menu"
+                    @mobile={{or @mobile "menu"}}
                   >
                     <:default as |actions|>{{yield
                         actions
