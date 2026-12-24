@@ -145,6 +145,19 @@ RSpec.describe DiscourseDataExplorer::Parameter do
       end
     end
 
+    describe "default value" do
+      fab!(:user)
+
+      it "is treated as missing when it contains an email address the runner cannot see" do
+        user_param = param("user_id", :user_id, user.email, false)
+
+        expect { user_param.cast_to_ruby(nil, current_user: Fabricate(:user)) }.to raise_error(
+          DiscourseDataExplorer::ValidationError,
+          "Missing parameter user_id of type user_id",
+        )
+      end
+    end
+
     describe "user_list type" do
       fab!(:user)
       fab!(:other_user, :user)
@@ -195,6 +208,44 @@ RSpec.describe DiscourseDataExplorer::Parameter do
         nullable_param = param("me", :current_user_id, nil, true)
         expect(nullable_param.cast_to_ruby(nil, {})).to eq(nil)
       end
+    end
+  end
+
+  describe "#to_hash" do
+    fab!(:user)
+    fab!(:other_user, :user)
+
+    it "leaves out a default containing an email address when the viewer cannot see emails" do
+      default = "#{other_user.username},#{user.email}"
+      user_list_param = param("users", :user_list, default, false)
+
+      result = user_list_param.to_hash(guardian: Fabricate(:user).guardian)
+
+      expect(result[:default]).to eq(nil)
+    end
+
+    it "includes a default containing an email address when the viewer can see emails" do
+      user_param = param("user_id", :user_id, user.email, false)
+
+      result = user_param.to_hash(guardian: Fabricate(:admin).guardian)
+
+      expect(result[:default]).to eq(user.email)
+    end
+
+    it "includes a username default when the viewer cannot see emails" do
+      user_param = param("user_id", :user_id, user.username, false)
+
+      result = user_param.to_hash(guardian: Fabricate(:user).guardian)
+
+      expect(result[:default]).to eq(user.username)
+    end
+
+    it "includes a string default containing @ when the viewer cannot see emails" do
+      string_param = param("pattern", :string, "%@example.com", false)
+
+      result = string_param.to_hash(guardian: Fabricate(:user).guardian)
+
+      expect(result[:default]).to eq("%@example.com")
     end
   end
 
