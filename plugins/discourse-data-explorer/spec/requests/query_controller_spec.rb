@@ -1520,6 +1520,21 @@ RSpec.describe DiscourseDataExplorer::QueryController do
         post "/g/#{group.name}/reports/#{query.id}/run.json"
         expect(response.status).to eq(404)
       end
+
+      it "returns a validation error when a user parameter is an email address the member cannot see" do
+        query = make_query(<<~SQL, {}, [group.id.to_s])
+          -- [params]
+          -- user_id :user
+          SELECT :user AS user_id
+        SQL
+
+        post "/g/#{group.name}/reports/#{query.id}/run.json",
+             params: {
+               params: { user: Fabricate(:user).email }.to_json,
+             }
+
+        expect(response.status).to eq(422)
+      end
     end
 
     describe "#group_reports_show" do
