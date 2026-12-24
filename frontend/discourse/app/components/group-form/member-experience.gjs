@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { action } from "@ember/object";
 import GroupFormFlair from "discourse/components/group-form/flair";
 import NotificationsTracking from "discourse/components/notifications-tracking";
 import { i18n } from "discourse-i18n";
@@ -7,12 +6,10 @@ import { i18n } from "discourse-i18n";
 const TRUST_LEVELS = [1, 2, 3, 4];
 
 export default class GroupFormMemberExperience extends Component {
-  trustLevels = TRUST_LEVELS;
-
-  @action
-  setTrustLevel(value, { set, name }) {
-    return set(name, Number(value));
-  }
+  trustLevels = [
+    { id: 0, name: i18n("admin.groups.manage.membership.trust_levels_none") },
+    ...TRUST_LEVELS.map((level) => ({ id: level, name: String(level) })),
+  ];
 
   <template>
     <@form.Section ...attributes>
@@ -39,20 +36,16 @@ export default class GroupFormMemberExperience extends Component {
       <@form.Field
         @format="large"
         @name="grant_trust_level"
-        @onSet={{this.setTrustLevel}}
         @showOptional={{false}}
         @title={{i18n "groups.form.trust_level"}}
         @type="select"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          <select.Option @value={{0}}>
-            {{i18n "admin.groups.manage.membership.trust_levels_none"}}
-          </select.Option>
-          {{#each this.trustLevels as |level|}}
-            <select.Option @value={{level}}>{{level}}</select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.trustLevels}}
+          @variant="static"
+        />
       </@form.Field>
 
       <@form.Field

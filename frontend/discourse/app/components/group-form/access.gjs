@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -74,11 +73,6 @@ export default class GroupFormAccess extends Component {
     return this.siteSettings.email_in && this.currentUser.admin;
   }
 
-  @action
-  setLevel(value, { set, name }) {
-    return set(name, Number(value));
-  }
-
   <template>
     <@form.Section ...attributes>
       <@form.Field
@@ -86,7 +80,6 @@ export default class GroupFormAccess extends Component {
           "admin.groups.manage.interaction.visibility_levels.description"
         }}
         @name="visibility_level"
-        @onSet={{this.setLevel}}
         @showOptional={{false}}
         @title={{i18n
           "admin.groups.manage.interaction.visibility_levels.title"
@@ -94,17 +87,17 @@ export default class GroupFormAccess extends Component {
         @type="select"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          {{#each this.groupVisibilityLevels as |level|}}
-            <select.Option @value={{level.value}}>{{level.name}}</select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.groupVisibilityLevels}}
+          @valueField="value"
+          @variant="static"
+        />
       </@form.Field>
 
       <@form.Field
         @helpText={{this.membersVisibilityHelpText}}
         @name="members_visibility_level"
-        @onSet={{this.setLevel}}
         @showOptional={{false}}
         @title={{i18n
           "admin.groups.manage.interaction.members_visibility_levels.title"
@@ -112,41 +105,42 @@ export default class GroupFormAccess extends Component {
         @type="select"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          {{#each this.visibilityLevels as |level|}}
-            <select.Option @value={{level.value}}>{{level.name}}</select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.visibilityLevels}}
+          @valueField="value"
+          @variant="static"
+        />
       </@form.Field>
 
       <@form.Field
         @name="mentionable_level"
-        @onSet={{this.setLevel}}
         @showOptional={{false}}
         @title={{i18n "groups.alias_levels.mentionable"}}
         @type="select"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          {{#each this.aliasLevels as |level|}}
-            <select.Option @value={{level.value}}>{{level.name}}</select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.aliasLevels}}
+          @valueField="value"
+          @variant="static"
+        />
       </@form.Field>
 
       <@form.Field
         @name="messageable_level"
-        @onSet={{this.setLevel}}
         @showOptional={{false}}
         @title={{i18n "groups.alias_levels.messageable"}}
         @type="select"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          {{#each this.aliasLevels as |level|}}
-            <select.Option @value={{level.value}}>{{level.name}}</select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.aliasLevels}}
+          @valueField="value"
+          @variant="static"
+        />
       </@form.Field>
 
       <PluginOutlet
