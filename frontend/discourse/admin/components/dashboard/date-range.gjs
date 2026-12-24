@@ -9,6 +9,7 @@ import {
   PRESET_LABEL_KEYS,
 } from "discourse/admin/lib/dashboard-date-range";
 import DMenu from "discourse/float-kit/components/d-menu";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 export default class DashboardDateRange extends Component {
@@ -53,7 +54,10 @@ export default class DashboardDateRange extends Component {
       @maxWidth={{800}}
       @modalForMobile={{true}}
       @placement="bottom-end"
-      @triggerClass="btn-default db-date-range__trigger"
+      @triggerClass={{dConcatClass
+        "btn-default db-date-range__trigger"
+        (if @compact "btn-small")
+      }}
     >
       <:content as |args|>
         <DashboardDateRangePicker

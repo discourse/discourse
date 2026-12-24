@@ -444,8 +444,8 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       .dom(".d-page-header__title .admin-feature-moderator-badge")
       .exists("moderators use it too, said next to the title");
     assert
-      .dom(".db-actions .db-date-range__trigger")
-      .exists("the date range is the tab's action");
+      .dom(".d-page-header .db-date-range__trigger")
+      .exists("the date range is in the header");
     assert.dom(".db-main").exists();
   });
 

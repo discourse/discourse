@@ -300,7 +300,7 @@ module("Integration | Component | AdminFeatureDashboard", function (hooks) {
     );
 
     assert.dom(".d-page-header").doesNotExist();
-    assert.dom(".db-actions .db-date-range__trigger").exists();
+    assert.dom(".d-page-subheader__actions .db-date-range__trigger").exists();
     assert.dom(".db-main").exists();
 
     await click(".db-date-range__trigger");
