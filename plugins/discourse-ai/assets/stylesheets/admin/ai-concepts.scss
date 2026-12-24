@@ -1,4 +1,8 @@
 .ai-concepts-list {
+  &__views {
+    gap: var(--space-4);
+  }
+
   &__disabled-notice {
     margin-bottom: var(--space-4);
   }
@@ -270,7 +274,6 @@ a.ai-concept-pill {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  margin-top: var(--space-4);
 }
 
 .ai-concepts-summary {

@@ -35,10 +35,10 @@
 
 .admin-filter-select {
   flex: none;
+  width: auto;
   min-height: 2.25em;
 
   &.d-select {
-    width: auto;
     min-width: 8rem;
   }
 

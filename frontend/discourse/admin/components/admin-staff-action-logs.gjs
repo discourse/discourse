@@ -4,6 +4,7 @@ import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-l
 import DashboardDateRange from "discourse/admin/components/dashboard/date-range";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
@@ -251,7 +252,12 @@ const AdminStaffActionLogs = <template>
       </table>
     </DLoadMore>
   {{else if (not @state.model.loadingMore)}}
-    {{i18n "search.no_results"}}
+    <DEmptyState
+      class="staff-action-logs__empty"
+      @icon="magnifying-glass"
+      @identifier="staff-action-logs-empty"
+      @title={{i18n "search.no_results"}}
+    />
   {{/if}}
   <DConditionalLoadingSpinner @condition={{@state.model.loadingMore}} />
 </template>;

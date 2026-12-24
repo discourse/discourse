@@ -195,9 +195,15 @@
   }
 
   // A filter bar that opens an embedded page (Reports, Upcoming changes,
-  // Email templates, Theme site settings) starts where every tab's content
-  // does; its space below stays.
-  &__page-embed .d-filter-controls:first-child {
+  // Email templates, Theme site settings), or follows a subheader that shows
+  // nothing (Workflows, Queries), starts where every tab's content does; its
+  // space below stays.
+  &__page-embed .d-filter-controls:first-child,
+  &__page-embed.--own-page
+    .d-page-subheader:not(
+      :has(.d-page-subheader__actions, .d-page-subheader__description)
+    )
+    + .d-filter-controls {
     margin-top: 0;
   }
 

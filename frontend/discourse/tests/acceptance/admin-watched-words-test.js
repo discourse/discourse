@@ -43,6 +43,9 @@ acceptance("Admin - Watched Words", function (needs) {
       ".admin-feature-watched-words .d-filter-controls__input",
       "li"
     );
+    assert
+      .dom(".admin-feature-watched-words .d-filter-controls__input")
+      .isFocused("typing can go on as the URL changes");
 
     assert
       .dom(".watched-words-list .watched-word")
