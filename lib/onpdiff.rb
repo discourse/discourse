@@ -321,67 +321,133 @@ class ONPDiff
     ses
   end
 
+  # A modified paragraph shows up in the edit script as a delete run next to
+  # an add run. Pairing those runs positionally mis-pairs whenever the run
+  # lengths differ (e.g. a split or merged paragraph), word-diffing unrelated
+  # blocks. Pair them by content instead: an order-preserving alignment picks
+  # the most similar candidates and anything below the threshold stays a
+  # whole delete/insert. Matched paragraphs are emitted as
+  # [[before_block, after_block], :mod] so consumers word-diff exactly those.
+  PARAGRAPH_PAIRING_THRESHOLD = 0.2
+  MAX_PARAGRAPH_PAIRING_CELLS = 400
+
   def build_paragraph_edit_script(ses)
     paragraph_ses = []
     i = 0
     while i < ses.size
-      if ses[i][1] == :common
+      op_code = ses[i][1]
+      if op_code == :common
         paragraph_ses << ses[i]
-      else
-        if ses[i][1] == :add
-          op_code = :add
-          opposite_op_code = :delete
-        else
-          op_code = :delete
-          opposite_op_code = :add
-        end
-        j = i + 1
-
-        j += 1 while j < ses.size && ses[j][1] == op_code
-
-        if j >= ses.size
-          paragraph_ses = paragraph_ses.concat(ses[i..j])
-          i = j
-        else
-          k = j
-          j -= 1
-
-          k += 1 while k < ses.size && ses[k][1] == opposite_op_code
-          k -= 1
-
-          num_before = j - i + 1
-          num_after = k - j
-          if num_after > 1
-            if num_before > num_after
-              i2 = i + num_before - num_after
-              paragraph_ses = paragraph_ses.concat(ses[i..i2 - 1])
-              i = i2
-            elsif num_after > num_before
-              k -= num_after - num_before
-            end
-            paragraph_ses = paragraph_ses.concat(pair_paragraphs(ses, i, j))
-          else
-            paragraph_ses = paragraph_ses.concat(ses[i..k])
-          end
-          i = k
-        end
+        i += 1
+        next
       end
-      i += 1
+
+      j = i
+      j += 1 while j < ses.size && ses[j][1] == op_code
+      opposite_op_code = op_code == :add ? :delete : :add
+      k = j
+      k += 1 while k < ses.size && ses[k][1] == opposite_op_code
+
+      first_run = ses[i...j]
+      second_run = ses[j...k]
+      dels, adds = op_code == :delete ? [first_run, second_run] : [second_run, first_run]
+      paragraph_ses.concat(pair_paragraph_runs(dels, adds))
+      i = k
     end
 
     paragraph_ses
   end
 
-  def pair_paragraphs(ses, i, j)
-    pairs = []
-    num_pairs = j - i + 1
-    num_pairs.times do
-      pairs << ses[i]
-      pairs << ses[i + num_pairs]
-      i += 1
+  def pair_paragraph_runs(dels, adds)
+    return dels + adds if dels.empty? || adds.empty?
+    # A single delete facing a single add can only pair with each other, and
+    # word-diffing them is friendlier than two highlighted whole paragraphs.
+    return [[[dels[0][0], adds[0][0]], :mod]] if dels.size == 1 && adds.size == 1
+
+    out = []
+    di = 0
+    ai = 0
+    align_paragraphs(dels, adds).each do |(dm, am)|
+      out.concat(dels[di...dm])
+      out.concat(adds[ai...am])
+      out << [[dels[dm][0], adds[am][0]], :mod]
+      di = dm + 1
+      ai = am + 1
+    end
+    out.concat(dels[di..]) if di < dels.size
+    out.concat(adds[ai..]) if ai < adds.size
+    out
+  end
+
+  # Needleman-Wunsch style order-preserving maximum similarity matching over
+  # the two runs. Returns matched [delete_index, add_index] pairs.
+  def align_paragraphs(dels, adds)
+    m = dels.size
+    n = adds.size
+    return positional_paragraph_matches(m, n) if m * n > MAX_PARAGRAPH_PAIRING_CELLS
+
+    left = dels.map { |el, _| paragraph_wordset(el) }
+    right = adds.map { |el, _| paragraph_wordset(el) }
+    dp = Array.new(m + 1) { Array.new(n + 1, 0.0) }
+    (1..m).each do |x|
+      (1..n).each do |y|
+        score = paragraph_similarity(left[x - 1], right[y - 1])
+        score = 0.0 if score < PARAGRAPH_PAIRING_THRESHOLD
+        dp[x][y] = [dp[x - 1][y], dp[x][y - 1], dp[x - 1][y - 1] + score].max
+      end
     end
 
-    pairs
+    # Walking back from the end, skip before matching on ties so a paragraph
+    # that is equally similar to several candidates pairs with the earliest.
+    matches = []
+    x = m
+    y = n
+    while x > 0 && y > 0
+      if dp[x][y] == dp[x][y - 1]
+        y -= 1
+      elsif dp[x][y] == dp[x - 1][y]
+        x -= 1
+      else
+        matches << [x - 1, y - 1]
+        x -= 1
+        y -= 1
+      end
+    end
+    matches.reverse
+  end
+
+  # Fallback for absurdly large runs: pair from the front without any content
+  # check, still emitting every paragraph exactly once.
+  def positional_paragraph_matches(m, n)
+    Array.new([m, n].min) { |t| [t, t] }
+  end
+
+  # Scripts written without spaces between words would otherwise scan as one
+  # token per sentence, so any edit drops the similarity to zero. Character
+  # bigrams stand in for words there.
+  UNSPACED_SCRIPT = /[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]+/
+  PARAGRAPH_TOKEN = /#{UNSPACED_SCRIPT}|\p{Alnum}+/
+  private_constant :UNSPACED_SCRIPT, :PARAGRAPH_TOKEN
+
+  def paragraph_wordset(html)
+    tokens = html.to_s.gsub(/<[^>]*>/, " ").downcase.scan(PARAGRAPH_TOKEN)
+    tokens
+      .flat_map do |token|
+        if token.size > 1 && UNSPACED_SCRIPT.match?(token[0])
+          token.chars.each_cons(2).map(&:join)
+        else
+          token
+        end
+      end
+      .uniq
+  end
+
+  def paragraph_similarity(a, b)
+    return 0.0 if a.empty? || b.empty?
+    intersection = (a & b).size
+    union = a.size + b.size - intersection
+    return 0.0 if union.zero?
+    intersection.to_f / union
   end
 
   def raise_diff_limit_exceeded!
