@@ -3,12 +3,16 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import { schedule } from "@ember/runloop";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { TrackedAsyncData } from "ember-async-data";
 import DMenu from "discourse/float-kit/components/d-menu";
 import discourseDebounce from "discourse/lib/debounce";
+import deprecated from "discourse/lib/deprecated";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { makeArray } from "discourse/lib/helpers";
+import identifySource from "discourse/lib/source-identifier";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -17,6 +21,13 @@ import dElement from "discourse/ui-kit/helpers/d-element";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
+
+let reported = false;
+
+/** Clears the render notice's deduplication between tests. */
+export function resetMultiSelectNotices() {
+  reported = false;
+}
 
 class Skeleton extends Component {
   get width() {
@@ -32,6 +43,8 @@ class Skeleton extends Component {
 }
 
 export default class DMultiSelect extends Component {
+  @service siteSettings;
+
   @tracked searchTerm = "";
 
   /** @type {object | null | undefined} */
@@ -39,6 +52,11 @@ export default class DMultiSelect extends Component {
 
   compareKey = "id";
   #promise = null;
+
+  constructor() {
+    super(...arguments);
+    this.#deprecateRender();
+  }
 
   get hasSelection() {
     return this.args.selection?.length > 0;
@@ -237,6 +255,31 @@ export default class DMultiSelect extends Component {
       .finally(() => {
         this.#promise = null;
       });
+  }
+
+  /**
+   * Core renders the new select controls while the flag is on, so a render then comes from
+   * third-party code. Reported once, after rendering; the notice names the theme or plugin only
+   * when its code is on the stack, which a template render's is not.
+   */
+  #deprecateRender() {
+    if (!this.siteSettings.enable_new_select_controls || reported) {
+      return;
+    }
+    reported = true;
+    // Captured now, before deferral loses the caller's stack.
+    const source = identifySource(new Error());
+
+    schedule("afterRender", () => {
+      deprecated(
+        "`DMultiSelect` (imported from `discourse/ui-kit/d-multi-select`) is deprecated while `enable_new_select_controls` is on. Use `DSelect` from `discourse/ui-kit/select/d-select` with `@multiple={{true}}` instead.",
+        {
+          id: "discourse.legacy-select.multi-select",
+          since: "2027.1.0",
+          source,
+        }
+      );
+    });
   }
 
   <template>
