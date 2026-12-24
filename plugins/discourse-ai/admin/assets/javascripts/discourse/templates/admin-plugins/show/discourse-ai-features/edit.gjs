@@ -5,6 +5,7 @@ import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import AiFeaturesList from "../../../../components/ai-features-list.gjs";
 import {
@@ -108,7 +109,14 @@ export default <template>
                                     </span>
                                     <p>{{i18n createLink.descriptionKey}}</p>
                                     <LinkTo
-                                      class="btn btn-primary btn-small"
+                                      class={{dConcatClass
+                                        "btn btn-small"
+                                        (if
+                                          @controller.siteSettings.admin_new_navigation
+                                          "btn-default"
+                                          "btn-primary"
+                                        )
+                                      }}
                                       @query={{createLink.query}}
                                       @route={{createLink.route}}
                                     >{{i18n createLink.labelKey}}</LinkTo>

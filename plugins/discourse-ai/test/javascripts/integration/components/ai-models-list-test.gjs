@@ -13,7 +13,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import I18n from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 import { usageRoute } from "discourse/plugins/discourse-ai/discourse/components/ai-llm-usages";
 import AiModelsList, {
   modelTypes,
@@ -349,13 +349,34 @@ module("Integration | Component | AiModelsList", function (hooks) {
     );
     assert
       .dom(".ai-models-list__new-button")
-      .exists("keeps the header creation action");
+      .hasText(i18n("discourse_ai.models.new"), "keeps the header button");
     assert
       .dom(".ai-models-list__empty-new-button")
-      .exists("offers creation from the empty state");
+      .hasText(
+        i18n("discourse_ai.models.new"),
+        "offers creation from the empty state"
+      );
     assert
       .dom(".ai-configure-default-llm")
       .doesNotExist("hides the default LLM setting with no LLMs to pick");
+  });
+
+  test("the new admin's buttons say Add", async function (assert) {
+    this.siteSettings.admin_new_navigation = true;
+    const empty = { content: [], resultSetMeta: { presets: [] } };
+    await render(
+      <template>
+        <AiModelsList
+          @decisionModels={{empty}}
+          @embeddings={{empty}}
+          @llms={{empty}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-models-list__empty-new-button")
+      .hasText(i18n("discourse_ai.models.add"));
   });
 
   module("finding a model", function (findHooks) {

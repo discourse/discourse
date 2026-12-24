@@ -32,6 +32,7 @@ export default class WorkflowsIndex extends Component {
   @service currentUser;
   @service dialog;
   @service router;
+  @service siteSettings;
   @service store;
 
   @tracked loading = false;
@@ -276,7 +277,11 @@ export default class WorkflowsIndex extends Component {
             class="workflows-index__new-btn"
             @action={{this.createWorkflow}}
             @icon="plus"
-            @label="discourse_workflows.new_workflow"
+            @label={{if
+              this.siteSettings.admin_new_navigation
+              "discourse_workflows.add_workflow"
+              "discourse_workflows.new_workflow"
+            }}
           />
         {{/if}}
       </:actions>

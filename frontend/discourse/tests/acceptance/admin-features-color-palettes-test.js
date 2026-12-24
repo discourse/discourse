@@ -2,6 +2,7 @@ import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const PALETTE = {
   id: 2,
@@ -68,7 +69,7 @@ acceptance(
 
       assert.strictEqual(currentURL(), "/admin/config/colors");
       assert.dom(".color-palette").exists({ count: 1 });
-      assert.dom(".create-new-palette").exists();
+      assert.dom(".create-new-palette").hasText(i18n("admin.customize.new"));
       assert.dom(".admin-feature-tab").doesNotExist();
 
       await click(".color-palette__details h3 a");
@@ -114,7 +115,9 @@ acceptance("Admin - Color palettes feature, list in the tab", function (needs) {
 
     assert.strictEqual(currentURL(), TAB_URL);
     assert.dom(".admin-feature-tab .color-palette").exists({ count: 1 });
-    assert.dom(".d-page-header .create-new-palette").exists();
+    assert
+      .dom(".d-page-header .create-new-palette")
+      .hasText(i18n("admin.customize.colors.add"));
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 

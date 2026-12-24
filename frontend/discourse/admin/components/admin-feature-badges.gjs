@@ -27,7 +27,7 @@ export default class AdminFeatureBadges extends Component {
         <actions.Primary
           class="new-badge"
           @icon="plus"
-          @label="admin.badges.new"
+          @label="admin.badges.add"
           @route="adminBadge"
           @routeModels="new"
         />

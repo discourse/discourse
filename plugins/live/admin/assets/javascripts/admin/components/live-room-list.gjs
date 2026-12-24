@@ -17,6 +17,7 @@ import { i18n } from "discourse-i18n";
 
 export default class LiveRoomList extends Component {
   @service dialog;
+  @service siteSettings;
 
   @action
   async endCall(room) {
@@ -63,7 +64,11 @@ export default class LiveRoomList extends Component {
           <actions.Primary
             class="live-admin__create-btn"
             @icon="plus"
-            @label="live.admin.create_room"
+            @label={{if
+              this.siteSettings.admin_new_navigation
+              "live.admin.add_room"
+              "live.admin.create_room"
+            }}
             @route="adminPlugins.show.live-rooms.new"
           />
         </:actions>
@@ -200,7 +205,11 @@ export default class LiveRoomList extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaClass="live-admin__create-btn"
-          @ctaLabel="live.admin.create_room"
+          @ctaLabel={{if
+            this.siteSettings.admin_new_navigation
+            "live.admin.add_room"
+            "live.admin.create_room"
+          }}
           @ctaRoute="adminPlugins.show.live-rooms.new"
           @emptyLabel="live.admin.no_rooms_yet"
         />

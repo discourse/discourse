@@ -10713,6 +10713,7 @@ en:
             title: "Default dark color palette"
           system_palette: "This is a built-in color palette, it cannot be edited or deleted."
           back_to_colors: "Back to color palettes"
+          add: "Add color palette"
           long_title: "Color palettes"
           about: "Modify the colors used by your themes. Create a new color palette to start."
           new_name: "New color palette"
@@ -12223,6 +12224,7 @@ en:
         page_description: Badges reward users for their activities, contributions, and achievements to recognize, validate, and encourage positive behavior and engagement within the community.
         new_badge: New Badge
         new: New
+        add: "Add badge"
         name: Name
         badge: Badge
         display_name: Display Name

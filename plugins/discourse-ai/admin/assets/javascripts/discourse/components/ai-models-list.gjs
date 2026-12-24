@@ -179,7 +179,11 @@ export default class AiModelsList extends Component {
           <actions.Primary
             class="ai-models-list__new-button"
             @icon="plus"
-            @label="discourse_ai.models.new"
+            @label={{if
+              this.siteSettings.admin_new_navigation
+              "discourse_ai.models.add"
+              "discourse_ai.models.new"
+            }}
             @route="adminPlugins.show.discourse-ai-models.new"
           />
         </:actions>
@@ -311,7 +315,11 @@ export default class AiModelsList extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaClass="ai-models-list__empty-new-button"
-          @ctaLabel="discourse_ai.models.new"
+          @ctaLabel={{if
+            this.siteSettings.admin_new_navigation
+            "discourse_ai.models.add"
+            "discourse_ai.models.new"
+          }}
           @ctaRoute="adminPlugins.show.discourse-ai-models.new"
           @emptyLabel="discourse_ai.models.empty"
         />

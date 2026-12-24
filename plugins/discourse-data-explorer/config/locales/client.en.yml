@@ -62,6 +62,7 @@ en:
       title: "Data Explorer"
       create: "Create query"
       new_query: "New query"
+      add_query: "Add query"
       create_placeholder: "Query name..."
       description_placeholder: "Enter a description here"
       ai:

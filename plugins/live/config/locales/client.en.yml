@@ -607,6 +607,7 @@ en:
             no_rooms: "No live calls are using LiveKit right now."
         rooms_title: "Live rooms"
         create_room: "New room"
+        add_room: "Add room"
         edit: "Edit"
         update: "Update"
         create: "Create"

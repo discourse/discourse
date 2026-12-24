@@ -26,7 +26,11 @@ const ColorPalettes = <template>
           class="create-new-palette"
           @action={{@palettes.newColorScheme}}
           @icon="plus"
-          @label="admin.customize.new"
+          @label={{if
+            @palettes.siteSettings.admin_new_navigation
+            "admin.customize.colors.add"
+            "admin.customize.new"
+          }}
         />
       </PluginOutlet>
     </:actions>

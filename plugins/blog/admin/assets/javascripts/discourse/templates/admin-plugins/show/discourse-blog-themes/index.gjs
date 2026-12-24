@@ -55,7 +55,11 @@ export default class BlogThemesIndex extends Component {
             </actions.Wrapped>
             <actions.Primary
               @disabled={{this.customThemesLocked}}
-              @label="blog.admin.new_theme_short"
+              @label={{if
+                this.siteSettings.admin_new_navigation
+                "blog.admin.add_theme_short"
+                "blog.admin.new_theme_short"
+              }}
               @route="adminPlugins.show.discourse-blog-themes.new"
             />
           </:actions>

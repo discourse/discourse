@@ -32,6 +32,7 @@ export default class AiConceptsList extends Component {
   @service messageBus;
   @service modal;
   @service router;
+  @service siteSettings;
   @service toasts;
 
   #filter = tracked(null);
@@ -96,6 +97,12 @@ export default class AiConceptsList extends Component {
 
   get showPostsColumn() {
     return this.meta.posts_enabled !== false;
+  }
+
+  get addLabel() {
+    return this.siteSettings.admin_new_navigation
+      ? "discourse_ai.concepts.add"
+      : "discourse_ai.concepts.new";
   }
 
   get canRunCuration() {
@@ -523,7 +530,7 @@ export default class AiConceptsList extends Component {
           <actions.Primary
             class="ai-concepts-list__new-btn"
             @icon="plus"
-            @label="discourse_ai.concepts.new"
+            @label={{this.addLabel}}
             @route="adminPlugins.show.discourse-ai-concepts.new"
           />
         </:actions>
@@ -788,7 +795,7 @@ export default class AiConceptsList extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           class="ai-concepts-list__empty"
-          @ctaLabel={{unless this.canRunCuration "discourse_ai.concepts.new"}}
+          @ctaLabel={{unless this.canRunCuration this.addLabel}}
           @ctaRoute={{unless
             this.canRunCuration
             "adminPlugins.show.discourse-ai-concepts.new"
@@ -831,7 +838,7 @@ export default class AiConceptsList extends Component {
               <DButton
                 class="btn-default ai-concepts-list__empty-new-btn"
                 @icon="plus"
-                @label="discourse_ai.concepts.new"
+                @label={{this.addLabel}}
                 @route="adminPlugins.show.discourse-ai-concepts.new"
               />
             </div>
