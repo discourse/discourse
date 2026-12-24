@@ -1202,6 +1202,89 @@ module("Integration | Component | CommandCenter", function (hooks) {
       "invokes @closeModal when Cancel button is clicked"
     );
   });
+
+  test("omits highlights on search group rows and supports inline panels", async function (assert) {
+    const FakePanel = <template>
+      <div class="test-inline-panel" data-submit-count={{@submitCount}}>
+        {{@query}}
+      </div>
+    </template>;
+
+    registerCommandCenterProvider({
+      id: "panel-test-provider",
+      modes: ["default"],
+      getItems(query) {
+        if (!query.trim()) {
+          return [];
+        }
+
+        return [
+          {
+            id: "test:search-panel",
+            label: `Explore "${query.trim()}"`,
+            group: "search",
+            modes: ["default"],
+            keywords: [query.trim()],
+            panel: {
+              component: FakePanel,
+              label: "Explore",
+              query: query.trim(),
+            },
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "thumbnails");
+
+    assert
+      .dom('[data-command-id="test:search-panel"] .command-center__item-arrow')
+      .exists("renders drilldown arrow on inline panel item");
+    assert
+      .dom(
+        '[data-command-id="test:search-panel"] mark.command-center__highlight'
+      )
+      .doesNotExist("does not highlight echoed query in search group rows");
+
+    await click('[data-command-id="test:search-panel"]');
+    assert
+      .dom(".command-center__panel .test-inline-panel")
+      .hasText("thumbnails", "opens inline panel with the current query")
+      .hasAttribute("data-submit-count", "0");
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("Explore", "shows panel label in header pill");
+
+    await fillIn(".command-center__input", "backups");
+    await triggerKeyEvent(".command-center__input", "keydown", "Enter");
+    assert
+      .dom(".command-center__panel .test-inline-panel")
+      .hasText("backups", "updates panel query on Enter")
+      .hasAttribute("data-submit-count", "1");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert
+      .dom(".command-center__panel")
+      .doesNotExist("closes inline panel on Escape");
+    assert
+      .dom(".command-center__input")
+      .hasValue("thumbnails", "restores previous query when leaving panel");
+    assert
+      .dom('[data-command-id="test:search-panel"]')
+      .exists("restores Command Center results when leaving panel");
+
+    await click('[data-command-id="test:search-panel"]');
+    assert.dom(".command-center__panel").exists("reopens inline panel cleanly");
+
+    await click(".command-center__scope-back");
+    assert
+      .dom(".command-center__panel")
+      .doesNotExist("closes inline panel via back button");
+    assert
+      .dom(".command-center__input")
+      .hasValue("thumbnails", "restores previous query on back button");
+  });
 });
 
 module("Integration | Component | CommandCenter | anonymous", function (hooks) {

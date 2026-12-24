@@ -928,6 +928,16 @@ acceptance(
           'Matched @alice & "deployment"',
           "strips HTML tags and decodes entities in message excerpts"
         );
+      assert
+        .dom(
+          '[data-group="search"] [data-command-id="chat:search-all:deployment"]'
+        )
+        .exists("groups Search chat fallback under Search");
+      assert
+        .dom(
+          '[data-command-id="chat:search-all:deployment"] mark.command-center__highlight'
+        )
+        .doesNotExist("does not highlight echoed query in Search chat row");
     });
 
     test("surfaces active channel contextual actions and channel-scoped search", async function (assert) {
