@@ -142,6 +142,22 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
     assert.strictEqual(savedValue, "1", "saves model ID to backend");
   });
 
+  test("picking a model lets the switches that needed one turn on", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_helper_enabled: false };
+    toggles.needsSetupReasons = { ai_helper_enabled: "Set an LLM first." };
+    pretender.put("/admin/site_settings/ai_default_llm_model", () =>
+      response({})
+    );
+
+    await render(<template><AiDefaultLlmSelector /></template>);
+    const selector = selectKit(".ai-configure-default-llm__setting .combo-box");
+    await selector.expand();
+    await selector.selectRowByValue("1");
+
+    assert.strictEqual(toggles.needsSetup("ai_helper_enabled"), undefined);
+  });
+
   test("invokes @onChange after a successful save", async function (assert) {
     pretender.put("/admin/site_settings/ai_default_llm_model", () => {
       return response({});

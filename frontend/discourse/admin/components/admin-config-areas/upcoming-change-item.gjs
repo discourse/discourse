@@ -29,6 +29,7 @@ const ROLE_GROUPS = {
 };
 
 export default class UpcomingChangeItem extends Component {
+  @service adminFeatureToggles;
   @service adminSiteSettingStore;
   @service site;
   @service toasts;
@@ -373,6 +374,7 @@ export default class UpcomingChangeItem extends Component {
       });
 
       this.adminSiteSettingStore.invalidateCache();
+      this.adminFeatureToggles.saved({ [this.args.change.setting]: enabled });
       this.enableAfterSelection = false;
       if (groupNames !== undefined) {
         this.bufferedGroups = persistedGroups;

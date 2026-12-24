@@ -14,6 +14,7 @@ import { i18n } from "discourse-i18n";
 import PluginCommitHash from "./plugin-commit-hash.gjs";
 
 export default class AdminPluginsListItem extends Component {
+  @service adminFeatureToggles;
   @service session;
   @service currentUser;
   @service sidebarState;
@@ -85,6 +86,7 @@ export default class AdminPluginsListItem extends Component {
       plugin.enabled = newValue;
       await SiteSetting.update(plugin.enabledSetting, newValue);
       this.session.requiresRefresh = true;
+      this.adminFeatureToggles.saved({ [plugin.enabledSetting]: newValue });
     } catch (err) {
       plugin.enabled = oldValue;
       popupAjaxError(err);

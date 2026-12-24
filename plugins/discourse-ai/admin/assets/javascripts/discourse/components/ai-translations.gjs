@@ -271,17 +271,20 @@ export default class AiTranslations extends Component {
     ) {
       return;
     }
+    const saved = {};
     const success = await saveSettings(
       settings,
       data,
       this.#formApi,
       (key, value) => {
+        saved[key] = value;
         if (key in this.siteSettings) {
           this.siteSettings[key] = value;
         }
       },
       { isVisible: (setting) => this.isSettingVisible(setting, data) }
     );
+    this.adminFeatureToggles.saved(saved);
 
     if (success) {
       this.toasts.success({
@@ -318,7 +321,7 @@ export default class AiTranslations extends Component {
       const value = !this.translationEnabled;
       await SiteSetting.update("ai_translation_enabled", value);
       this.siteSettings.ai_translation_enabled = value;
-      this.adminFeatureToggles.saved("ai_translation_enabled", value);
+      this.adminFeatureToggles.saved({ ai_translation_enabled: value });
       // Readiness stays false until the server confirms it for the new value.
       this.optimisticState = {
         model: this.args.model,

@@ -83,19 +83,29 @@ export default class AdminFeatureToggles extends Service {
     }
   }
 
-  // Saving settings can give a switch what it was missing (a login provider's
-  // credentials), or take it away, so it asks again.
+  // Something a switch needs was added or taken away (a login provider's
+  // credentials, the default LLM), so it asks again.
   recheckSetup() {
     if (Object.keys(this.values).length) {
       return this.#loadNeedsSetup();
     }
   }
 
-  // A setting that was saved elsewhere: in a form, or by a page's own switch.
-  saved(setting, value) {
-    if (this.has(setting)) {
-      this.values = { ...this.values, [setting]: String(value) === "true" };
+  // Settings that were saved elsewhere, by name: in a form, or by a page's own
+  // switch. One can be a switch, or what a switch was missing.
+  saved(settings) {
+    const switched = Object.entries(settings).filter(([name]) =>
+      this.has(name)
+    );
+    if (switched.length) {
+      this.values = {
+        ...this.values,
+        ...Object.fromEntries(
+          switched.map(([name, value]) => [name, String(value) === "true"])
+        ),
+      };
     }
+    return this.recheckSetup();
   }
 
   // The reason a switch that's off can't be turned on yet, or undefined.

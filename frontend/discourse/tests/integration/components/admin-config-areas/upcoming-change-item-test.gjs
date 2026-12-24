@@ -68,6 +68,26 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       );
   });
 
+  test("switching a change that is a feature moves the feature's switch too", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { test_setting: true };
+    pretender.put("/admin/config/upcoming-changes/toggle", () =>
+      response({ success: "OK" })
+    );
+    const change = buildChange();
+
+    await render(
+      <template>
+        <table>
+          <tbody><UpcomingChangeItem @change={{change}} /></tbody>
+        </table>
+      </template>
+    );
+    await click(".upcoming-change__enabled");
+
+    assert.false(toggles.isOn("test_setting"));
+  });
+
   test("does not render dependent settings link when enabled_for is no_one", async function (assert) {
     const change = buildChange({
       dependents: ["other_setting"],

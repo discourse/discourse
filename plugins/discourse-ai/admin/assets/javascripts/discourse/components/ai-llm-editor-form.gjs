@@ -44,6 +44,7 @@ const AiLlmReassignment = <template>
 </template>;
 
 export default class AiLlmEditorForm extends Component {
+  @service adminFeatureToggles;
   @service toasts;
   @service router;
   @service dialog;
@@ -395,6 +396,7 @@ export default class AiLlmEditorForm extends Component {
           reassign_agents: reassignAgents,
           clear_site_default: clearSiteDefault,
         });
+        this.adminFeatureToggles.recheckSetup();
       } else {
         await model.destroyRecord();
       }

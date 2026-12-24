@@ -20,6 +20,7 @@ import { i18n } from "discourse-i18n";
 // a link to the change's announcement. A whole feature that is an upcoming
 // change has its switch in the page's header instead (AdminFeatureToggle).
 export default class AdminFeatureUpcomingChange extends Component {
+  @service adminFeatureToggles;
   @service adminSiteSettingStore;
   @service site;
   @service toasts;
@@ -57,6 +58,7 @@ export default class AdminFeatureUpcomingChange extends Component {
     try {
       await switchChange(this.change, enabled, this.site);
       this.adminSiteSettingStore.invalidateCache();
+      this.adminFeatureToggles.saved({ [this.args.setting]: enabled });
       this.change = {
         ...this.change,
         value: enabled,

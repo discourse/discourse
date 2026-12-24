@@ -17,6 +17,7 @@ import { i18n } from "discourse-i18n";
 
 // Spike: recent site setting changes, from the staff action log, with Revert.
 export default class AdminRecentChanges extends Component {
+  @service adminFeatureToggles;
   @service toasts;
 
   @tracked changes = null;
@@ -31,6 +32,9 @@ export default class AdminRecentChanges extends Component {
       await ajax(`/admin/site_settings/${change.subject}`, {
         type: "PUT",
         data: { [change.subject]: change.previous_value ?? "" },
+      });
+      this.adminFeatureToggles.saved({
+        [change.subject]: change.previous_value,
       });
       this.toasts.success({
         data: {

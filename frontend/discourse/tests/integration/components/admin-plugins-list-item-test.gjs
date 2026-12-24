@@ -138,4 +138,27 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
       .dom(".admin-plugins-list__enabled .d-toggle-switch__checkbox")
       .hasAria("checked", "true");
   });
+
+  test("turning a plugin off moves its feature's switch too", async function (assert) {
+    this.currentUser.admin = true;
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { test_plugin_enabled: true };
+    pretender.put("/admin/site_settings/test_plugin_enabled", () =>
+      response({})
+    );
+    this.plugin = getOwner(this)
+      .lookup("service:store")
+      .createRecord("admin-plugin", {
+        ...pluginAttrs(),
+        enabled: true,
+        enabled_setting: "test_plugin_enabled",
+      });
+
+    await render(
+      <template><AdminPluginsListItem @plugin={{this.plugin}} /></template>
+    );
+    await click(".admin-plugins-list__enabled .d-toggle-switch__checkbox");
+
+    assert.false(toggles.isOn("test_plugin_enabled"));
+  });
 });

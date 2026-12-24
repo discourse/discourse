@@ -209,8 +209,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       );
       const toggles = this.owner.lookup("service:admin-feature-toggles");
       await toggles.load();
-      toggles.saved("foo_enabled", value);
-      await toggles.recheckSetup();
+      await toggles.saved({ foo_enabled: value });
       await render(<template><AdminFeatureCard @item={{item}} /></template>);
       return document
         .querySelector(".admin-feature-card__link")
@@ -277,7 +276,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
 
     this.owner
       .lookup("service:admin-feature-toggles")
-      .saved("ai_translation_enabled", true);
+      .saved({ ai_translation_enabled: true });
     await settled();
     assert.dom(".--status").doesNotExist();
   });

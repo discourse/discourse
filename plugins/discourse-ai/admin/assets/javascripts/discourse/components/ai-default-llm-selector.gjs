@@ -12,6 +12,7 @@ import { i18n } from "discourse-i18n";
 const SETTING = "ai_default_llm_model";
 
 export default class AiDefaultLlmSelector extends Component {
+  @service adminFeatureToggles;
   @service siteSettings;
   @service toasts;
 
@@ -57,6 +58,8 @@ export default class AiDefaultLlmSelector extends Component {
         return;
       }
 
+      // Most AI features need a default LLM before they can be turned on.
+      this.adminFeatureToggles.recheckSetup();
       this.toasts.success({
         duration: "short",
         data: {

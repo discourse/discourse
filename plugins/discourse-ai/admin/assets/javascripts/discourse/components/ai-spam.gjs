@@ -132,10 +132,9 @@ export default class AiSpam extends Component {
       });
       this.autoSelectedLLM = false;
       this.isEnabled = response.is_enabled;
-      this.adminFeatureToggles.saved(
-        "ai_spam_detection_enabled",
-        this.isEnabled
-      );
+      this.adminFeatureToggles.saved({
+        ai_spam_detection_enabled: this.isEnabled,
+      });
     } catch (error) {
       this.isEnabled = !this.isEnabled;
       popupAjaxError(error);
@@ -169,6 +168,7 @@ export default class AiSpam extends Component {
           ai_agent_id: this.selectedAgentId,
         },
       });
+      this.adminFeatureToggles.recheckSetup();
       this.toasts.success({
         data: { message: i18n("discourse_ai.spam.settings_saved") },
         duration: "short",
