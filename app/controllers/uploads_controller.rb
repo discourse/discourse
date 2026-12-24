@@ -138,13 +138,17 @@ class UploadsController < ApplicationController
     return render_404 if !RailsMultisite::ConnectionManagement.has_db?(params[:site])
 
     begin
-      request_site_current_user =
-        request.env.delete(Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY)
+      request_site_current_user = current_user
+      request_site_guardian = @guardian
+
+      if params[:site] != RailsMultisite::ConnectionManagement.current_db
+        request.env[Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY] = nil
+        @guardian = nil
+      end
 
       RailsMultisite::ConnectionManagement.with_connection(params[:site]) do |db|
-        # current_user here refers to the user for the site that we are operating on
-        # using with_connection. If DB for the target site matches the current site
-        # for the request, then current_user will be the same as the request_site_current_user
+        # current_user here is only present if DB for the target site matches the current
+        # site for the request, as credentials are only valid on the site that issued them
         return render_404 if SiteSetting.prevent_anons_from_downloading_files && current_user.nil?
 
         upload =
@@ -166,6 +170,7 @@ class UploadsController < ApplicationController
       end
     ensure
       request.env[Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY] = request_site_current_user
+      @guardian = request_site_guardian
     end
   end
 
