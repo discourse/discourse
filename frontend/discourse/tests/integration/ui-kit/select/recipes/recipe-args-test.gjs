@@ -411,14 +411,14 @@ const PROBES = {
       "the locked held value can't be removed"
     );
   },
-  async selectedIcon(assert) {
+  async markerIcon(assert) {
     const select = dSelect();
     await select.open();
     if (!select.optionElements().length) {
       await select.search("e");
     }
     assert.strictEqual(
-      dSelect().options()[0]?.selectedIcon,
+      dSelect().options()[0]?.markerIcon,
       "star",
       "its icon marks the held options"
     );
@@ -621,10 +621,10 @@ module(
               @identifier={{IDENTIFIER}}
               @instanceContext={{INSTANCE_CONTEXT}}
               @lockedValues={{lockedValues}}
+              @markerIcon="star"
               @multiple={{if recipe.single false true}}
               @options={{data.options}}
               @palettes={{data.palettes}}
-              @selectedIcon="star"
               @value={{value}}
             />
           </template>

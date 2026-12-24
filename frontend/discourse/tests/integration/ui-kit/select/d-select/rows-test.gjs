@@ -2119,12 +2119,12 @@ module(
       );
       await click("[role='combobox']");
       assert
-        .dom("[role='option'] .d-select__option-selected-icon")
+        .dom("[role='option'] .d-select__option-marker")
         .exists("the options draw their checkboxes");
 
       await fillIn("[role='combobox']", "dragonfruit");
       assert
-        .dom("[role='option'].--create .d-select__option-selected-icon")
+        .dom("[role='option'].--create .d-select__option-marker")
         .doesNotExist("the create row draws no checkbox beside its plus");
 
       const text = find("[role='option'].--create").textContent.trim();

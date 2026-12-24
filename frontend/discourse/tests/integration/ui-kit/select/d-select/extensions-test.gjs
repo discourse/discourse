@@ -2341,6 +2341,36 @@ module(
       assert.dom(".d-select__caret").hasClass("d-icon-caret-down");
     });
 
+    test("markerIcon marks the held option of every select", async function (assert) {
+      overrideConfig(() => ({ markerIcon: "star" }));
+
+      await render(
+        <template><DSelect @options={{ITEMS}} @value={{1}} /></template>
+      );
+      await click("[role='combobox']");
+
+      assert
+        .dom("[role='option'][aria-selected='true'] .d-select__option-marker")
+        .hasClass("d-icon-star");
+    });
+
+    test("markerIcon can be a pair", async function (assert) {
+      overrideConfig(() => ({
+        markerIcon: { selected: "far-circle-dot", unselected: "far-circle" },
+      }));
+
+      await render(
+        <template><DSelect @options={{ITEMS}} @value={{1}} /></template>
+      );
+      await click("[role='combobox']");
+
+      assert
+        .dom(
+          "[role='option'][aria-selected='false'] .d-select__option-marker.--pair .d-icon-far-circle"
+        )
+        .exists();
+    });
+
     test("showCaret hides the caret", async function (assert) {
       overrideConfig(() => ({ showCaret: false }));
 
@@ -2824,6 +2854,33 @@ module(
       assert.strictEqual(seen.value, 2, "the normalized value");
       assert.strictEqual(seen.control.value, 2, "a control to read from");
       assert.false("config" in seen, "no resolved config, which would cycle");
+    });
+
+    test("a config step that reads the value runs again when the value changes", async function (assert) {
+      const value = tracked(1);
+      extendSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.config((current, context) => ({
+            icon: context.value === 2 ? "star" : undefined,
+          }))
+        )
+      );
+
+      await render(
+        <template>
+          <DSelect
+            @options={{ITEMS}}
+            @value={{value.value}}
+            @variant="static"
+          />
+        </template>
+      );
+      assert.dom(".d-select__leading-icon").doesNotExist();
+
+      value.value = 2;
+      await settled();
+
+      assert.dom(".d-select__leading-icon").hasClass("d-icon-star");
     });
 
     test("a non-object result is skipped and an unknown key warns", async function (assert) {
@@ -3406,6 +3463,60 @@ module(
           `${point} sees the resolved value`
         );
         assert.true(Object.isFrozen(seen[point]), `${point} gets a snapshot`);
+      }
+    });
+
+    test("every point's context says whether the select holds several values", async function (assert) {
+      let seen;
+      extendSelects((selects) =>
+        selects.forAll((spec) => {
+          spec.config((current, context) => {
+            seen.config = context.multiple;
+          });
+          spec.content((items, context) => {
+            seen.content = context.multiple;
+            return items;
+          });
+          spec.optionAttributes((attributes, context) => {
+            seen.row = context.multiple;
+          });
+          spec.load((load, context) => {
+            seen.load = context.multiple;
+            return load;
+          });
+          spec.change((next, context) => {
+            seen.change = context.multiple;
+            next();
+          });
+        })
+      );
+      const load = () => ITEMS;
+
+      for (const multiple of [false, true]) {
+        seen = {};
+        await render(
+          <template>
+            <DSelect
+              @debounce={{false}}
+              @load={{load}}
+              @multiple={{multiple}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
+        await click(optionWithText("Banana"));
+
+        assert.deepEqual(
+          seen,
+          {
+            config: multiple,
+            content: multiple,
+            row: multiple,
+            load: multiple,
+            change: multiple,
+          },
+          `every point sees multiple: ${multiple}`
+        );
       }
     });
 

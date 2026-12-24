@@ -91,9 +91,9 @@ export default class DSelectNotificationLevel extends Component<DSelectNotificat
       @invalid={{@invalid}}
       @kind="select-notification-level"
       @kindTexts={{this.kindTexts}}
+      @markerIcon={{@markerIcon}}
       @onSelect={{this.onSelect}}
       @options={{@options}}
-      @selectedIcon={{@selectedIcon}}
       @showCaret={{@showCaret}}
       @texts={{@texts}}
       @value={{this.value}}

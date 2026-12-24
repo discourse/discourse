@@ -143,7 +143,7 @@ module(
       await select.open();
       assert.dSelect(select).hasSelectedOption("yearly");
       assert.strictEqual(
-        select.option("yearly").selectedIcon,
+        select.option("yearly").markerIcon,
         "check",
         "the held period is checked"
       );
@@ -261,7 +261,7 @@ module(
       });
       assert.dSelect(select).hasSelectedOption("custom");
       assert.strictEqual(
-        select.option("custom").selectedIcon,
+        select.option("custom").markerIcon,
         "check",
         "the held range is checked like a held period"
       );
