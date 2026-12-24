@@ -51,7 +51,7 @@ class DiscourseEvents::Livestream::PrepareZoomJoin
   end
 
   def can_join_event(event:, guardian:)
-    guardian.authenticated? || event.allow_anonymous_livestream?
+    guardian.can_join_zoom_livestream?(event)
   end
 
   def event_has_livestream(event:)

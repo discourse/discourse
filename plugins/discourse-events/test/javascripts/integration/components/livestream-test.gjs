@@ -1,5 +1,6 @@
 import { getOwner } from "@ember/owner";
-import { click, find, render, settled } from "@ember/test-helpers";
+import { trackedObject } from "@ember/reactive/collections";
+import { click, find, render, rerender, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
@@ -93,6 +94,68 @@ module(
       await render(<template><Livestream @event={{this.event}} /></template>);
 
       assert.dom(".event-livestream").doesNotExist();
+    });
+
+    test.each(
+      "hides the entire Zoom section until registration is complete",
+      [null, ZOOM_URL],
+      async function (assert, url) {
+        this.event.livestreamUrl = url;
+        this.event.zoomRegistrationRequired = true;
+        this.event.currentlyWithinEventTimeframe = true;
+
+        await render(<template><Livestream @event={{this.event}} /></template>);
+        assert.dom(".event-livestream").doesNotExist();
+      }
+    );
+
+    test("shows Join Zoom as soon as the regular RSVP completes", async function (assert) {
+      this.event.livestreamUrl = null;
+      this.event.zoomRegistrationRequired = false;
+      this.event.currentlyWithinEventTimeframe = true;
+
+      await render(<template><Livestream @event={{this.event}} /></template>);
+      assert.dom(ZOOM_ENTRY_SELECTOR).hasText("Join Zoom");
+    });
+
+    test("only registered attendees can open Zoom without the SDK or chat", async function (assert) {
+      this.siteSettings.livestream_zoom_enabled = false;
+      const event = trackedObject({
+        ...this.event,
+        isZoomLivestream: false,
+        livestreamChatChannelId: null,
+        livestreamUrl: null,
+        currentlyWithinEventTimeframe: true,
+        zoomRegistrationRequired: true,
+      });
+      const join = `${ZOOM_ENTRY_SELECTOR} a`;
+
+      await render(<template><Livestream @event={{event}} /></template>);
+      assert.dom(join).doesNotExist("the invitation is withheld");
+
+      event.zoomRegistrationRequired = false;
+      await rerender();
+      assert
+        .dom(join)
+        .hasAttribute(
+          "href",
+          "/t/test-topic/1/zoom",
+          "the Zoom page can fetch the invitation immediately after RSVP"
+        );
+
+      event.livestreamUrl = ZOOM_URL;
+      await rerender();
+      assert
+        .dom(join)
+        .hasAttribute(
+          "href",
+          ZOOM_URL,
+          "the refreshed event links directly to Zoom"
+        );
+
+      event.zoomRegistrationRequired = true;
+      await rerender();
+      assert.dom(join).doesNotExist("withdrawing hides the invitation again");
     });
 
     test("renders nothing once a recording supersedes the stream", async function (assert) {

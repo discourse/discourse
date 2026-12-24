@@ -6,6 +6,11 @@ module DiscourseEvents
       attributes :can_act_on_discourse_post_event
       attributes :can_update_attendance
       attributes :creator
+      attributes :registration_form,
+                 :registration_form_id,
+                 :registration_revision,
+                 :registration_notify,
+                 :can_export_registrations
       attributes :hosts
       attributes :is_closed
       attributes :is_expired
@@ -40,6 +45,7 @@ module DiscourseEvents
       # comes from chat_enabled on the event, we dont need 2 channels per event
       attributes :livestream_chat_channel_id
       attributes :is_zoom_livestream
+      attributes :zoom_registration_required
       attributes :recording_url
       attributes :recording_onebox
       attributes :channel
@@ -49,12 +55,31 @@ module DiscourseEvents
 
       has_one :image_upload, embed: :object, serializer: UploadSerializer
 
+      def can_export_registrations
+        scope.can_export_event_registrations?(object) && object.has_registration_data?
+      end
+
+      def registration_form
+        object.registration_form.slice("fields", "builtin")
+      end
+
+      def include_registration_form?
+        object.registration_form.present?
+      end
+
+      def include_registration_notify?
+        include_registration_form? && can_act_on_discourse_post_event
+      end
+
+      alias include_registration_form_id? include_registration_form?
+      alias include_registration_revision? include_registration_form?
+
       def livestream_enabled
-        object.livestream? && object.livestream_url.present?
+        object.livestream? && object.public_livestream_url.present?
       end
 
       def include_livestream_onebox?
-        livestream_enabled && !object.is_zoom_livestream?
+        livestream_enabled && !is_zoom_livestream && !include_zoom_registration_required?
       end
 
       def include_livestream_chat_channel_id?
@@ -62,11 +87,25 @@ module DiscourseEvents
       end
 
       def include_livestream_url?
-        livestream_enabled
+        livestream_enabled && !hide_zoom_url?
       end
 
       def is_zoom_livestream
-        object.is_zoom_livestream?
+        return @is_zoom_livestream if defined?(@is_zoom_livestream)
+        @is_zoom_livestream = object.is_zoom_livestream?
+      end
+
+      def include_zoom_registration_required?
+        object.requires_registration? && object.livestream? && object.zoom_link?
+      end
+
+      def zoom_registration_required
+        return @zoom_registration_required if defined?(@zoom_registration_required)
+        @zoom_registration_required = !scope.can_join_zoom_livestream?(object)
+      end
+
+      def hide_zoom_url?
+        include_zoom_registration_required? && zoom_registration_required
       end
 
       # Only ever reads what the `warm_livestream_onebox` job stored. Fetching
@@ -206,7 +245,8 @@ module DiscourseEvents
       end
 
       def include_url?
-        object.url.present?
+        object.url.present? &&
+          !(hide_zoom_url? && DiscourseEvents::Livestream::ZoomUrlParser.zoom_url?(object.url))
       end
 
       def include_recording_url?
@@ -230,8 +270,12 @@ module DiscourseEvents
         Parser.cook_inline(object.description, post: object.post)
       end
 
+      def include_location?
+        !hide_zoom_url? || (object.protected_zoom_link? && can_act_on_discourse_post_event)
+      end
+
       def include_location_html?
-        object.location.present?
+        object.location.present? && include_location?
       end
 
       def location_html

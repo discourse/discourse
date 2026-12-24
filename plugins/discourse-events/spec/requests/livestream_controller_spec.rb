@@ -17,6 +17,13 @@ module DiscourseEvents
       )
     end
 
+    let(:registration_form) do
+      {
+        title: "Registration",
+        fields: [{ id: "team", type: "text", label: "Team", required: false }],
+      }
+    end
+
     before do
       SiteSetting.discourse_events_enabled = true
       SiteSetting.discourse_post_event_enabled = true
@@ -34,6 +41,21 @@ module DiscourseEvents
 
       context "when the event allows anonymous attendance" do
         before { event.update!(allow_anonymous_livestream: true) }
+
+        it "requires login for a custom registration form even with guest viewing enabled" do
+          event.update!(registration_form:)
+          get "/discourse-calendar/livestream/zoom/signature.json", params: { topic_id: topic.id }
+
+          expect(response).to have_http_status(:forbidden)
+        end
+
+        it "allows guests when the event only records account details for RSVP notifications" do
+          event.update!(registration_form: Events::RegistrationForm.account_only_definition)
+          get "/discourse-calendar/livestream/zoom/signature.json", params: { topic_id: topic.id }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body["signature"]).to be_present
+        end
 
         it "allows a guest to skip the join window in development" do
           Rails.env.stubs(:development?).returns(true)
@@ -107,6 +129,23 @@ module DiscourseEvents
 
       context "when signed in" do
         before { sign_in(current_user) }
+
+        it "issues a signature only after the attendee registers" do
+          event.update!(registration_form:)
+          Fabricate(:invitee, event:, user: current_user, status: Events::Invitee.statuses[:going])
+          get "/discourse-calendar/livestream/zoom/signature.json", params: { topic_id: topic.id }
+          expect(response).to have_http_status(:forbidden)
+
+          Fabricate(
+            :event_registration,
+            event:,
+            member: current_user,
+            definition: registration_form,
+          )
+          get "/discourse-calendar/livestream/zoom/signature.json", params: { topic_id: topic.id }
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body["signature"]).to be_present
+        end
 
         it "returns the Zoom join payload" do
           get "/discourse-calendar/livestream/zoom/signature.json", params: { topic_id: topic.id }
@@ -238,6 +277,13 @@ module DiscourseEvents
     end
 
     describe "#zoom_frame" do
+      it "requires login for a custom registration form even with guest viewing enabled" do
+        event.update!(registration_form:, allow_anonymous_livestream: true)
+        get "/discourse-calendar/livestream/zoom/frame", params: { topic_id: topic.id }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
       it "rejects anonymous users" do
         get "/discourse-calendar/livestream/zoom/frame", params: { topic_id: topic.id }
 
@@ -264,6 +310,23 @@ module DiscourseEvents
 
       context "when signed in" do
         before { sign_in(current_user) }
+
+        it "serves the meeting frame only after the attendee registers" do
+          event.update!(registration_form:)
+          get "/discourse-calendar/livestream/zoom/frame", params: { topic_id: topic.id }
+          expect(response).to have_http_status(:forbidden)
+
+          Fabricate(:invitee, event:, user: current_user, status: Events::Invitee.statuses[:going])
+          Fabricate(
+            :event_registration,
+            event:,
+            member: current_user,
+            definition: registration_form,
+          )
+          get "/discourse-calendar/livestream/zoom/frame", params: { topic_id: topic.id }
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to include("zoomFrameConfig")
+        end
 
         it "serves the page the meeting runs in" do
           get "/discourse-calendar/livestream/zoom/frame", params: { topic_id: topic.id }

@@ -19,6 +19,92 @@ describe "Discourse Livestream - Livestream with Zoom webinar" do
     stub_request(:get, "https://zoom.us/j/1234567890").to_return(status: 404)
   end
 
+  context "when the webinar has a registration form" do
+    fab!(:attendee, :user)
+    let(:event_page) { PageObjects::Pages::DiscourseEvents::PostEvent.new }
+    let(:form) do
+      DiscourseEvents::Events::RegistrationForm.create!(
+        definition: {
+          title: "Workshop",
+          fields: [{ id: "team", type: "text", label: "Team", required: false }],
+        },
+      )
+    end
+    let(:post) do
+      create_post_with_event(
+        current_user,
+        %(status="public" livestream="true" allowAnonymousLivestream="true" location="https://zoom.us/j/1234567890" registrationFormId="#{form.id}"),
+        5.minutes.from_now,
+      )
+    end
+
+    it "lets a member enter Zoom after submitting the event form" do
+      sign_in(attendee)
+      topic_page.visit_topic(post.topic)
+      expect(event_page).to have_going_button
+      expect(topic_livestream).to have_no_zoom_entry
+      event_page.going
+      topic_livestream.submit_registration
+      expect(page).to have_current_path(post.topic.relative_url)
+      click_link(I18n.t("js.discourse_events.livestream.zoom.join"))
+
+      expect(page).to have_current_path("#{post.topic.relative_url}/zoom")
+      expect(topic_livestream).to have_zoom_frame
+    end
+
+    it "requires registration on a direct visit to the webinar" do
+      sign_in(attendee)
+      visit "#{post.topic.relative_url}/zoom"
+      topic_livestream.register_for_zoom
+      expect(topic_livestream).to have_no_zoom_frame
+      topic_livestream.submit_registration
+
+      expect(topic_livestream).to have_zoom_frame
+    end
+
+    it "updates the Zoom link when registering and withdrawing through the regular RSVP button" do
+      sign_in(attendee)
+      topic_page.visit_topic(post.topic)
+      event_page.going
+      topic_livestream.submit_registration
+
+      expect(page).to have_link(
+        I18n.t("js.discourse_events.livestream.zoom.join"),
+        href: "#{post.topic.relative_url}/zoom",
+      )
+
+      event_page.going
+      expect(topic_livestream).to have_no_zoom_entry
+      expect(page).to have_button(I18n.t("js.discourse_post_event.models.invitee.register"))
+    end
+
+    it "lets a member register when their Going RSVP predates the form" do
+      Fabricate(
+        :invitee,
+        event: post.event,
+        user: attendee,
+        status: DiscourseEvents::Events::Invitee.statuses[:going],
+      )
+      sign_in(attendee)
+      topic_page.visit_topic(post.topic)
+      expect(page).to have_button(I18n.t("js.discourse_post_event.models.invitee.register"))
+      expect(topic_livestream).to have_no_zoom_entry
+      event_page.going
+      topic_livestream.submit_registration
+
+      expect(page).to have_link(I18n.t("js.discourse_events.livestream.zoom.join"))
+    end
+
+    it "requires login even when guest viewing is enabled" do
+      topic_page.visit_topic(post.topic)
+      expect(event_page).to have_going_button
+      expect(topic_livestream).to have_no_zoom_entry
+      event_page.going
+
+      expect(PageObjects::Pages::Login.new).to be_open
+    end
+  end
+
   context "when user is signed in" do
     before { sign_in(current_user) }
 

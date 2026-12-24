@@ -88,6 +88,71 @@ RSpec.describe DiscourseEvents::Livestream::PrepareZoomJoin do
       it { is_expected.to fail_to_find_a_model(:event) }
     end
 
+    context "when a Zoom event requires registration" do
+      fab!(:invitee) do
+        Fabricate(
+          :invitee,
+          event:,
+          user: current_user,
+          status: DiscourseEvents::Events::Invitee.statuses[:going],
+        )
+      end
+
+      let(:registration_attributes) do
+        { event:, member: current_user, definition: event.registration_form }
+      end
+
+      before do
+        event.update!(
+          registration_form: {
+            title: "Registration",
+            fields: [{ id: "team", type: "text", label: "Team", required: false }],
+          },
+          recurrence: "every_week",
+        )
+      end
+
+      it "rejects a Going RSVP without a registration" do
+        expect(result).to fail_a_policy(:can_join_event)
+      end
+
+      it "rejects a withdrawn registration" do
+        Fabricate(:event_registration, **registration_attributes, withdrawn_at: Time.current)
+        expect(result).to fail_a_policy(:can_join_event)
+      end
+
+      it "rejects a submission for a previous form" do
+        Fabricate(:event_registration, event:, member: current_user)
+        expect(result).to fail_a_policy(:can_join_event)
+      end
+
+      it "rejects a one-time registration from a previous occurrence" do
+        Fabricate(
+          :event_registration,
+          **registration_attributes,
+          occurrence_starts_at: event.starts_at - 1.week,
+        )
+        expect(result).to fail_a_policy(:can_join_event)
+      end
+
+      it "accepts a continuing registration from a previous occurrence" do
+        invitee.update!(recurring: true)
+        Fabricate(
+          :event_registration,
+          **registration_attributes,
+          recurring: true,
+          occurrence_starts_at: event.starts_at - 1.week,
+        )
+        expect(result).to run_successfully
+      end
+
+      it "rejects an active submission without a Going RSVP" do
+        invitee.update!(status: DiscourseEvents::Events::Invitee.statuses[:interested])
+        Fabricate(:event_registration, **registration_attributes)
+        expect(result).to fail_a_policy(:can_join_event)
+      end
+    end
+
     context "when the event is not a livestream" do
       before { event.update!(livestream: false) }
 

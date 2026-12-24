@@ -2,11 +2,24 @@ import { isEmpty } from "@ember/utils";
 import { isDevelopment } from "discourse/lib/environment";
 
 export function eventHasLivestream(event) {
-  if (!event) {
+  if (!event?.livestream) {
     return false;
   }
 
-  return event.livestream && !isEmpty(event.livestreamUrl);
+  // A successful RSVP can unlock the webinar before the URL is fetched again.
+  if (event.zoomRegistrationRequired != null) {
+    return !event.zoomRegistrationRequired;
+  }
+
+  return !isEmpty(event.livestreamUrl);
+}
+
+export function usesExternalZoom(event) {
+  // Only form-protected Zoom events carry a registration flag. False means registered.
+  return (
+    event?.isZoomLivestream === false &&
+    event.zoomRegistrationRequired === false
+  );
 }
 
 export function shouldIgnoreZoomTimeframe(currentUser, event) {

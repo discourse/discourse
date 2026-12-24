@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import { getAbsoluteURL } from "discourse/lib/get-url";
 import {
   allDayTransition,
   attendanceTransition,
@@ -19,6 +20,7 @@ import {
   replaceRaw,
   setEventAttribute,
   stateToEventInput,
+  zoomRequiresRegistration,
 } from "discourse/plugins/discourse-events/discourse/lib/raw-event-helper";
 
 const SAME_DAY_CONFIG = {
@@ -107,6 +109,75 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
         recurrenceUntil: "2026-10-05 23:59",
       },
       "direct BBCode rewrites keep the event's wall-clock range"
+    );
+  });
+
+  test("registration settings round-trip through event markup", function (assert) {
+    const build = (event) =>
+      buildParams(
+        "2026-09-30T20:15:00",
+        null,
+        { timezone: "UTC", status: "public", ...event },
+        { discourse_post_event_allowed_custom_fields: "" }
+      );
+    const snapshot = {
+      title: "Workshop",
+      fields: [{ id: "team", type: "text", label: "Team", required: false }],
+    };
+    const selected = build({
+      registrationFormId: 3,
+      registrationForm: snapshot,
+      registrationNotify: false,
+    });
+    assert.strictEqual(
+      parseEventAttrs(selected).registrationFormId,
+      3,
+      "preserves the library ID"
+    );
+    assert.strictEqual(
+      selected.registrationForm,
+      undefined,
+      "keeps the saved questions out of the post"
+    );
+    assert.false(
+      parseEventAttrs(selected).registrationNotify,
+      "preserves muted notifications"
+    );
+    assert.strictEqual(
+      build({ registrationFormId: 3, registrationNotify: true })
+        .registrationNotify,
+      undefined,
+      "omits the default notification setting"
+    );
+    assert.true(
+      parseEventAttrs({}).registrationNotify,
+      "notifications default to on"
+    );
+
+    const account = { builtin: "account", fields: [] };
+    const accountParams = build({ registrationForm: account });
+    assert.deepEqual(
+      parseEventAttrs(accountParams).registrationForm,
+      account,
+      "preserves account-only registration"
+    );
+    assert.strictEqual(
+      accountParams.registrationNotify,
+      undefined,
+      "account-only registration implies notification"
+    );
+
+    assert.strictEqual(
+      build({ registrationForm: snapshot }).registrationForm,
+      undefined,
+      "requires an ID to write a custom form"
+    );
+    assert.strictEqual(
+      parseEventAttrs({
+        registrationForm: encodeURIComponent(JSON.stringify(snapshot)),
+      }).registrationForm,
+      null,
+      "ignores embedded definitions"
     );
   });
 
@@ -814,6 +885,21 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
     assert.true(
       isLivestreamUrl("https://zoom.us/j/123456789", siteSettings),
       "accepts Zoom"
+    );
+  });
+
+  test("a protected Zoom link keeps the livestream and registration controls when editing", function (assert) {
+    const siteSettings = getOwner(this).lookup("service:site-settings");
+    siteSettings.livestream_zoom_enabled = false;
+    const location = getAbsoluteURL("/t/-/42/zoom");
+
+    assert.true(isLivestreamUrl(location, siteSettings));
+    assert.true(
+      zoomRequiresRegistration({ location, registrationFormId: 1 }),
+      "registration is required even without the Zoom SDK"
+    );
+    assert.false(
+      isLivestreamUrl("https://other.example/t/-/42/zoom", siteSettings)
     );
   });
 

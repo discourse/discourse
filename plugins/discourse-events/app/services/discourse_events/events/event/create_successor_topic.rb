@@ -25,7 +25,10 @@ module DiscourseEvents
         transaction do
           step :archive_occurrence
           step :create_successor
-          step :copy_successor_invitees
+          only_if :successor_created do
+            step :copy_successor_invitees
+            step :carry_forward_registrations
+          end
         end
       end
 
@@ -287,13 +290,17 @@ module DiscourseEvents
       )
         return if next_occurrence.nil?
 
-        successor_raw =
-          rewriter.rewrite(
-            "start" => format_date(next_occurrence[:starts_at]),
-            "end" =>
-              formatted_end(next_occurrence[:ends_at], starts_at: next_occurrence[:starts_at]),
-            "hosts" => successor_hostnames.presence&.join(","),
-          )
+        changes = {
+          "start" => format_date(next_occurrence[:starts_at]),
+          "end" => formatted_end(next_occurrence[:ends_at], starts_at: next_occurrence[:starts_at]),
+          "hosts" => successor_hostnames.presence&.join(","),
+        }
+        if event.protected_zoom_link?
+          %w[location url].each do |field|
+            changes[field] = event.livestream_url if event[field] == event.public_livestream_url
+          end
+        end
+        successor_raw = rewriter.rewrite(changes)
 
         # Replace only the previous rollover's generated introduction.
         # Leave any user-authored content untouched.
@@ -340,10 +347,20 @@ module DiscourseEvents
         context[:successor_topic] = context[:successor_post].topic
       end
 
-      def copy_successor_invitees(invitees:, successor_post:)
-        return if successor_post.nil?
+      def successor_created(successor_post:)
+        successor_post.present?
+      end
 
+      def copy_successor_invitees(invitees:, successor_post:)
         copy_recurring_invitees(invitees, successor_post)
+      end
+
+      def carry_forward_registrations(event:, event_date:, successor_post:)
+        Registration.carry_forward!(
+          from: event,
+          to: successor_post.event,
+          completed_starts_at: event_date.starts_at,
+        )
       end
 
       def event_date

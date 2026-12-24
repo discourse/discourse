@@ -47,6 +47,7 @@ module DiscourseEvents
               recurrence_until:,
               recurrence:,
               starts_at:,
+              show_local_time:,
             ),
           )
         rrule = set_mandatory_options(rrule, starts_at)

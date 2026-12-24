@@ -23,26 +23,37 @@ class PostAlerter
   )
     return if user.suspended?
 
-    if post_url = post.url
+    private_title = post.topic&.private_notification_title(user)
+    return if private_title && !user.guardian.can_receive_post_notifications?(post)
+
+    if post_url = post.url(without_slug: private_title.present?)
       payload = {
         notification_type: notification_type,
         post_number: post.post_number,
-        topic_title: post.topic.title,
-        topic_id: post.topic.id,
+        topic_id: post.topic_id,
         post_id: post.id,
-        excerpt:
-          excerpt ||
-            post.excerpt(
-              400,
-              text_entities: true,
-              strip_links: true,
-              remap_emoji: true,
-              plain_hashtags: true,
-            ),
-        username: username || post.username,
         post_url: post_url,
       }
-      payload[:group_name] = group_name if group_name.present?
+      if private_title
+        payload.merge!(
+          topic_title: private_title,
+          translated_title: private_title,
+          excerpt: "",
+          private_preview: true,
+        )
+      else
+        payload[:topic_title] = post.topic.title
+        payload[:excerpt] = excerpt ||
+          post.excerpt(
+            400,
+            text_entities: true,
+            strip_links: true,
+            remap_emoji: true,
+            plain_hashtags: true,
+          )
+        payload[:username] = username || post.username
+        payload[:group_name] = group_name if group_name.present?
+      end
 
       DiscourseEvent.trigger(:pre_notification_alert, user, payload)
 
@@ -61,7 +72,7 @@ class PostAlerter
             )
 
           live_payload = payload
-          if SiteSetting.content_localization_enabled
+          if !private_title && SiteSetting.content_localization_enabled
             translated =
               I18n.with_locale(user.effective_locale) do
                 ContentLocalization.translated_notification_fields(
