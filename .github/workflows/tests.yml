@@ -31,7 +31,7 @@ env:
 jobs:
   build:
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
-    name: ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
+    name: ${{ matrix.name || format('{0} {1}', matrix.label || matrix.target, matrix.build_type) }}
     runs-on: ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
     container:
       image: discourse/discourse_test:release
@@ -46,7 +46,7 @@ jobs:
           MINIO_DOMAIN: minio.local
     timeout-minutes: >-
       ${{
-        matrix.build_type == 'system' && matrix.target != 'chat'
+        matrix.build_type == 'system'
         && 30
         || 20
       }}
@@ -87,27 +87,37 @@ jobs:
             build_type: frontend
           - target: core-1
             build_type: system
-            label: core (1/2)
+            label: core (1/3)
             core_shard: 1
           - target: core-2
             build_type: system
-            label: core (2/2)
+            label: core (2/3)
             core_shard: 2
+          - target: core-3
+            build_type: system
+            name: core (3/3) system + themes qunit
+            core_shard: 3
           - target: plugins
             build_type: backend
             runner: cdck-linux-16-core
           - target: plugins
             build_type: frontend
-          - target: core-plugins
+          - target: bundled-plugins-1
             build_type: system
-            label: plugins (core)
+            label: plugins (bundled 1/3)
+            bundled_shard: 1
             runner: cdck-linux-16-core
-          - target: chat
+          - target: bundled-plugins-2
             build_type: system
-            label: plugins (chat)
+            label: plugins (bundled 2/3)
+            bundled_shard: 2
+          - target: bundled-plugins-3
+            build_type: system
+            label: plugins (bundled 3/3)
+            bundled_shard: 3
           - target: official-plugins
             build_type: system
-            label: plugins (official) and themes frontend and
+            label: plugins (official) and themes
             runner: cdck-linux-16-core
 
     steps:
@@ -243,7 +253,7 @@ jobs:
             run: script/assemble_ember_build.rb
 
           - name: Checkout official themes
-            if: matrix.target == 'official-plugins'
+            if: matrix.target == 'official-plugins' || matrix.core_shard == 3
             env:
               LOAD_PLUGINS: "0"
               SKIP_DB_AND_REDIS: "1"
@@ -329,7 +339,7 @@ jobs:
 
       - name: Theme QUnit
         id: theme-qunit
-        if: matrix.target == 'official-plugins'
+        if: matrix.core_shard == 3
         timeout-minutes: 10
         env:
           LOAD_PLUGINS: "0"
@@ -351,7 +361,7 @@ jobs:
       # Drop node_modules to match production
       - name: Remove node_modules
         id: remove-node-modules
-        if: ${{ !cancelled() && (success() || (matrix.target == 'official-plugins' && steps.theme-qunit.outcome == 'failure')) && (matrix.build_type == 'backend' || matrix.build_type == 'system') }}
+        if: ${{ !cancelled() && (success() || (matrix.core_shard == 3 && steps.theme-qunit.outcome == 'failure')) && (matrix.build_type == 'backend' || matrix.build_type == 'system') }}
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
@@ -391,35 +401,44 @@ jobs:
           path: ./frontend/discourse/test-execution-*.json
 
       - name: Core System Tests
-        if: matrix.core_shard
+        id: core-system-tests
+        if: ${{ !cancelled() && matrix.core_shard && steps.remove-node-modules.outcome == 'success' }}
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb')
-          half=$(( (${#files[@]} + 1) / 2 ))
-          offset=$(( (${{ matrix.core_shard }} - 1) * half ))
-          (( offset < ${#files[@]} ))
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]:offset:half}"
+          mapfile -d '' -t all_files < <(git ls-files -z 'spec/system/*_spec.rb')
+          shard_map=(1 2 3 1 2 3 1 2)
+          files=()
+          for i in "${!all_files[@]}"; do
+            if (( shard_map[i % 8] == ${{ matrix.core_shard }} )); then
+              files+=("${all_files[i]}")
+            fi
+          done
+          (( ${#files[@]} > 0 ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
-      - name: Core Plugins System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'core-plugins'
+      - name: Bundled Plugins System Tests
+        if: matrix.bundled_shard
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --verbose plugins/*/spec/system
+          mapfile -d '' -t all_files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb')
+          shard_map=(1 2 1 3 1 2 1 3 1 2 1 3 1 2 3)
+          files=()
+          for i in "${!all_files[@]}"; do
+            if (( shard_map[i % 15] == ${{ matrix.bundled_shard }} )); then
+              files+=("${all_files[i]}")
+            fi
+          done
+          (( ${#files[@]} > 0 ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
       - name: Official Plugins and Theme System Tests
-        if: ${{ !cancelled() && matrix.build_type == 'system' && matrix.target == 'official-plugins' && steps.remove-node-modules.outcome == 'success' }}
+        if: matrix.build_type == 'system' && matrix.target == 'official-plugins'
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose plugins/*/spec/system tmp/themes/*/spec/system themes/*/spec/system
-
-      - name: Chat System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'chat'
-        env:
-          CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose plugins/chat/spec/system
 
       - name: Prepare JS deprecation reports
         if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
@@ -453,7 +472,7 @@ jobs:
 
       - name: Check for flaky tests report
         id: check-flaky-spec-report
-        if: github.repository == 'discourse/discourse' && github.ref_name == 'main' && env.DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS == '1'
+        if: ${{ !cancelled() && (success() || (steps.theme-qunit.outcome == 'failure' && steps.core-system-tests.outcome == 'success')) && github.repository == 'discourse/discourse' && github.ref_name == 'main' && env.DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS == '1' }}
         run: |
           if [ -f tmp/turbo_rspec_flaky_tests.json ]; then
             echo "exists=true" >> $GITHUB_OUTPUT
@@ -462,12 +481,12 @@ jobs:
           fi
 
       - name: Create flaky tests report artifact
-        if: steps.check-flaky-spec-report.outputs.exists == 'true'
+        if: ${{ !cancelled() && steps.check-flaky-spec-report.outputs.exists == 'true' }}
         run: cp tmp/turbo_rspec_flaky_tests.json tmp/turbo_rspec_flaky_tests-${{ matrix.build_type }}-${{ matrix.target }}-${{ job.check_run_id }}.json
 
       - name: Upload flaky tests report
         uses: actions/upload-artifact@v7
-        if: steps.check-flaky-spec-report.outputs.exists == 'true'
+        if: ${{ !cancelled() && steps.check-flaky-spec-report.outputs.exists == 'true' }}
         with:
           name: flaky-test-reports-${{ matrix.build_type }}-${{ matrix.target }}
           path: tmp/turbo_rspec_flaky_tests-${{ matrix.build_type }}-${{ matrix.target }}-${{ job.check_run_id }}.json
