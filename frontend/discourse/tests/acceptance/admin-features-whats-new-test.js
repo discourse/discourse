@@ -94,7 +94,7 @@ acceptance("Admin - What's new feature, new navigation on", function (needs) {
     await visit(TAB);
     const before = featureRequests().length;
 
-    await click(".admin-feature-tab .d-page-subheader .btn-primary");
+    await click(".d-page-header .btn-primary");
 
     assert.strictEqual(featureRequests().length, before + 1);
     assert.true(

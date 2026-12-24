@@ -7,6 +7,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { clipboardCopy } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
 import DUserLink from "discourse/ui-kit/d-user-link";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import { i18n } from "discourse-i18n";
@@ -113,12 +114,23 @@ export default class VariablesManager extends PaginatedListManager {
         />
       </:empty>
       <:toolbar>
-        <DButton
-          class="btn-primary btn-small"
-          @action={{this.addVariable}}
-          @icon="plus"
-          @label="discourse_workflows.variables.add"
-        />
+        <DPageHeaderActions>
+          <:default as |actions|>
+            <actions.Primary
+              @action={{this.addVariable}}
+              @icon="plus"
+              @label="discourse_workflows.variables.add"
+            />
+          </:default>
+          <:inPlace>
+            <DButton
+              class="btn-primary btn-small"
+              @action={{this.addVariable}}
+              @icon="plus"
+              @label="discourse_workflows.variables.add"
+            />
+          </:inPlace>
+        </DPageHeaderActions>
       </:toolbar>
       <:head>
         <th class="d-table__header-cell">{{i18n

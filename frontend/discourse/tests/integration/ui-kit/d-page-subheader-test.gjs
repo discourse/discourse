@@ -5,6 +5,7 @@ import {
   render,
   rerender,
   resetOnerror,
+  settled,
   setupOnerror,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -237,6 +238,85 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
     await click(".edit-groupings-btn");
     assert.true(actionCalled);
   });
+
+  test("more actions come before the others", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Default class="import" @translatedLabel="Import" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader .import + .add").exists();
+  });
+
+  test("a page header takes the actions unless they stay in place", async function (assert) {
+    const service = this.owner.lookup("service:page-header-actions");
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <DPageSubheader @descriptionLabel="About">
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+        <DPageSubheader @actionsInPlace={{true}}>
+          <:actions as |actions|>
+            <actions.Default class="view" @translatedLabel="View" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    service.slot = find(".header");
+    await settled();
+
+    assert.dom(".header .add").exists();
+    assert.dom(".add").exists({ count: 1 });
+    assert.dom(".d-page-subheader__description").hasText("About");
+    assert.dom(".d-page-subheader .view").exists();
+
+    service.slot = null;
+    await settled();
+    assert.dom(".d-page-subheader .add").exists();
+  });
+
+  test("more actions are in a menu in the page header", async function (assert) {
+    const collapse = tracked(true);
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <DPageSubheader @collapseMoreActions={{collapse.value}}>
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Default class="import" @translatedLabel="Import" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+    this.owner.lookup("service:page-header-actions").slot = find(".header");
+    await settled();
+
+    assert.dom(".d-page-subheader").doesNotExist("nothing is left here");
+    assert.dom(".header .d-page-actions__more + .add").exists();
+    assert.dom(".import").doesNotExist();
+    await click(".d-page-actions__more");
+    assert.dom(".dropdown-menu .import").exists();
+
+    collapse.value = false;
+    await settled();
+    assert.dom(".header .import + .add").exists();
+    assert.dom(".d-page-actions__more").doesNotExist();
+  });
 });
 
 module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
@@ -282,5 +362,40 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
     assert
       .dom(".dropdown-menu.d-page-subheader__mobile-actions .new-badge")
       .exists();
+  });
+
+  test("in the page header, a single action stays a button", async function (assert) {
+    const importing = tracked(false);
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+        {{#if importing.value}}
+          <DPageSubheader>
+            <:actions as |actions|>
+              <actions.Primary class="edit" @translatedLabel="Edit" />
+            </:actions>
+            <:moreActions as |actions|>
+              <actions.Default class="import" @translatedLabel="Import" />
+            </:moreActions>
+          </DPageSubheader>
+        {{/if}}
+      </template>
+    );
+    this.owner.lookup("service:page-header-actions").slot = find(".header");
+    await settled();
+    assert.dom(".header .add").exists();
+
+    importing.value = true;
+    await settled();
+    assert.dom(".d-page-actions__more").doesNotExist("there's one menu");
+    await click(".header .d-page-subheader-mobile-actions-trigger");
+    assert.dom(".d-page-subheader__mobile-actions .edit").exists();
+    assert.dom(".d-page-subheader__mobile-actions .import").exists();
   });
 });

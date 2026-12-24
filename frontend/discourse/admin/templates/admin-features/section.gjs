@@ -8,6 +8,7 @@ export default <template>
   <DPageHeader
     @descriptionLabel={{@model.description}}
     @hideTabs={{true}}
+    @iconActionsOnMobile={{true}}
     @titleLabel={{@model.name}}
   >
     <:breadcrumbs>

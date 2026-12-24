@@ -78,7 +78,7 @@ acceptance(
     test("the Emoji tab lists the custom emoji", async function (assert) {
       await visit("/admin/features/community/emoji-and-reactions/emoji");
 
-      assert.dom(".admin-feature-tab .admin-emoji__import").exists();
+      assert.dom(".d-page-header .admin-emoji__import").exists();
       assert.dom(".admin-feature-tab__page").doesNotExist();
     });
 

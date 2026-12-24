@@ -20,14 +20,14 @@ describe "Admin feature cards" do
     expect(color.call).to eq(color_at_rest)
   end
 
-  it "leaves space between a feature header's Favorite button and its switch" do
+  it "leaves space between a feature header's switch and its Favorite button" do
     visit("/admin/features/members/badges/badges")
 
     expect(page).to have_css(".d-page-header__actions .admin-feature-favorite")
     expect(page).to have_css(".d-page-header__actions .admin-feature-toggle")
     gap = page.evaluate_script(<<~JS)
-      document.querySelector(".d-page-header__actions .admin-feature-toggle").getBoundingClientRect().left -
-        document.querySelector(".d-page-header__actions .admin-feature-favorite").getBoundingClientRect().right
+      document.querySelector(".d-page-header__actions .admin-feature-favorite").getBoundingClientRect().left -
+        document.querySelector(".d-page-header__actions .admin-feature-toggle").getBoundingClientRect().right
     JS
 
     expect(gap).to be >= 4

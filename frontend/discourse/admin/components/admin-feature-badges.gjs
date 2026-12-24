@@ -17,18 +17,18 @@ export default class AdminFeatureBadges extends Component {
       @titleLabel={{i18n "admin.config.badges.title"}}
     >
       <:actions as |actions|>
-        <actions.Primary
-          class="new-badge"
-          @icon="plus"
-          @label="admin.badges.new"
-          @route="adminBadge"
-          @routeModels="new"
-        />
         <actions.Default
           class="award-badge"
           @icon="upload"
           @label="admin.badges.mass_award.title"
           @route="adminBadgeAward"
+          @routeModels="new"
+        />
+        <actions.Primary
+          class="new-badge"
+          @icon="plus"
+          @label="admin.badges.new"
+          @route="adminBadge"
           @routeModels="new"
         />
       </:actions>

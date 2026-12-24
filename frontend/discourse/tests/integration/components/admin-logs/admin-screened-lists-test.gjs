@@ -1,4 +1,4 @@
-import { fillIn, render } from "@ember/test-helpers";
+import { fillIn, find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
@@ -49,6 +49,34 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     assert.dom(".screened-emails td.email").hasText("spam@example.com");
     assert.dom(".screened-emails .ip_address").doesNotExist();
     assert.dom(".screened-email-export").doesNotExist();
+  });
+
+  test("a page header takes the exports, for who may use them", async function (assert) {
+    this.currentUser.can_see_emails = true;
+    this.currentUser.can_see_ip = false;
+    ["emails", "ip_addresses", "urls"].forEach((list) =>
+      pretender.get(`/admin/logs/screened_${list}.json`, () => response([]))
+    );
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <AdminScreenedEmails />
+        <AdminScreenedIpAddresses />
+        <AdminScreenedUrls />
+      </template>
+    );
+    this.owner.lookup("service:page-header-actions").slot = find(".header");
+    await settled();
+
+    const buttons = [...document.querySelectorAll("#ember-testing .btn")];
+    assert.deepEqual(
+      buttons.filter((button) => button.closest(".header")).map((b) => b.title),
+      [
+        i18n("admin.export_csv.button_title.screened_ip"),
+        i18n("admin.export_csv.button_title.screened_url"),
+      ]
+    );
   });
 
   test("AdminScreenedUrls loads its rows", async function (assert) {

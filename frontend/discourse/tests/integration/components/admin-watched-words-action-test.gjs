@@ -1,6 +1,6 @@
 import EmberObject from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
-import { click, render } from "@ember/test-helpers";
+import { click, find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
 import WatchedWordsState from "discourse/admin/lib/watched-words-state";
@@ -32,5 +32,28 @@ module("Integration | Component | AdminWatchedWordsAction", function (hooks) {
     await click(".show-words-checkbox input");
 
     assert.dom(".watched-words-block .watched-word-box").exists({ count: 2 });
+  });
+
+  test("a page header takes the actions", async function (assert) {
+    const state = new WatchedWordsState(this.owner);
+    state.setWords([]);
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <AdminWatchedWordsAction @actionKey="block" @state={{state}} />
+      </template>
+    );
+    assert.dom(".watched-word-controls .btn").exists({ count: 4 });
+
+    this.owner.lookup("service:page-header-actions").slot = find(".header");
+    await settled();
+
+    assert.dom(".watched-word-controls").doesNotExist();
+    assert.dom(".header .watched-word-test").exists();
+    assert.dom(".header .watched-words-uploader").exists();
+    await click(".d-page-actions__more");
+    assert.dom(".dropdown-menu .download-link").exists();
+    assert.dom(".dropdown-menu .clear-all").exists();
   });
 });

@@ -7,6 +7,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -126,12 +127,24 @@ const AdminStaffActionLogs = <template>
       @to={{@state.endDate}}
     />
 
-    <DButton
-      class="btn-default export-staff-action-logs"
-      @action={{@state.exportStaffActionLogs}}
-      @icon="download"
-      @label="admin.export_csv.button_text"
-    />
+    <DPageHeaderActions>
+      <:default as |actions|>
+        <actions.Default
+          class="export-staff-action-logs"
+          @action={{@state.exportStaffActionLogs}}
+          @icon="download"
+          @label="admin.export_csv.button_text"
+        />
+      </:default>
+      <:inPlace>
+        <DButton
+          class="btn-default export-staff-action-logs"
+          @action={{@state.exportStaffActionLogs}}
+          @icon="download"
+          @label="admin.export_csv.button_text"
+        />
+      </:inPlace>
+    </DPageHeaderActions>
   </div>
 
   {{#if @state.model.content}}

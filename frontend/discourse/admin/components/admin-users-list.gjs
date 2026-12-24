@@ -55,7 +55,7 @@ const ACCOUNT_TYPE_FILTER_OPTIONS = [
 // The admin users list with its filters, sorting and bulk actions. `@state`
 // holds the users, the filters and sort order and their actions.
 const AdminUsersList = <template>
-  <DPageSubheader @titleLabel={{@state.title}}>
+  <DPageSubheader @actionsInPlace={{true}} @titleLabel={{@state.title}}>
     <:actions as |actions|>
       {{#if (and (eq @state.query "bots") @state.currentUser.admin)}}
         <AdminNewBotButton @actions={{actions}} />

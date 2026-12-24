@@ -114,7 +114,7 @@ acceptance("Admin - Color palettes feature, list in the tab", function (needs) {
 
     assert.strictEqual(currentURL(), TAB_URL);
     assert.dom(".admin-feature-tab .color-palette").exists({ count: 1 });
-    assert.dom(".admin-feature-tab .create-new-palette").exists();
+    assert.dom(".d-page-header .create-new-palette").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 

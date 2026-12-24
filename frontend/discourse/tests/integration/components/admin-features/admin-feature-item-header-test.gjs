@@ -4,6 +4,8 @@ import { module, test } from "qunit";
 import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
   setupRenderingTest(hooks);
@@ -61,6 +63,64 @@ module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
       .dom(".plugin-action")
       .hasClass("btn-default")
       .doesNotHaveClass("btn-primary");
+  });
+
+  test("the open tab's actions show in the header, after its own", async function (assert) {
+    this.owner.lookup("service:current-user").set("admin", true);
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          { setting: "enable_badges", value: true, type: "bool" },
+        ],
+      })
+    );
+    const item = { id: "badges", name: "Badges", tabs: [] };
+    const takesTabActions = tracked(true);
+    const PluginActions = <template>
+      <@actions.Default @translatedLabel="Export" />
+    </template>;
+
+    await render(
+      <template>
+        <AdminFeatureItemHeader
+          @headerActionComponent={{PluginActions}}
+          @item={{item}}
+          @takesTabActions={{takesTabActions.value}}
+        />
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default @translatedLabel="Import" />
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader").doesNotExist("nothing is left below");
+    assert.deepEqual(
+      [
+        ...document.querySelectorAll(
+          ".d-page-header__actions .d-toggle-switch, .d-page-header__actions .btn"
+        ),
+      ].map((element) =>
+        element.matches(".d-toggle-switch")
+          ? "switch"
+          : element.title || element.textContent.trim()
+      ),
+      [
+        "switch",
+        i18n("admin.new_navigation.favorite.add"),
+        "Export",
+        "Import",
+        "Add",
+      ]
+    );
+
+    takesTabActions.value = false;
+    await settled();
+    assert
+      .dom(".d-page-subheader .btn-primary")
+      .hasText("Add", "the actions are back in the tab");
   });
 
   test("going from a feature without a switch to one with shows its switch", async function (assert) {

@@ -13,7 +13,9 @@ import { ajax } from "discourse/lib/ajax";
 import downloadBlob from "discourse/lib/download-blob";
 import { attachmentDownloadStrategy } from "discourse/lib/download-strategy";
 import DButton from "discourse/ui-kit/d-button";
+import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 // The words of one watched word action (`@actionKey`): download, upload, test,
@@ -188,34 +190,68 @@ export default class AdminWatchedWordsAction extends Component {
       </div>
     {{/if}}
 
-    <div class="watched-word-controls">
-      <DButton
-        class="btn-default download-link"
-        @action={{this.downloadAction}}
-        @href={{this.downloadLink}}
-        @icon="download"
-        @label="admin.watched_words.download"
-      />
+    <DPageHeaderActions @hasMore={{true}}>
+      <:default as |actions|>
+        <actions.Default
+          class="watched-word-test"
+          @action={{this.test}}
+          @label="admin.watched_words.test.button_label"
+        />
+        <actions.Wrapped as |wrapped|>
+          <WatchedWordUploader
+            @actionKey={{@actionKey}}
+            @buttonClass={{dConcatClass
+              "d-page-action-button btn-small"
+              wrapped.buttonClass
+            }}
+            @done={{this.uploadComplete}}
+          />
+        </actions.Wrapped>
+      </:default>
+      <:more as |actions|>
+        <actions.Default
+          class="download-link"
+          @action={{this.downloadAction}}
+          @href={{this.downloadLink}}
+          @label="admin.watched_words.download"
+        />
+        <actions.Danger
+          class="clear-all"
+          @action={{this.clearAll}}
+          @label="admin.watched_words.clear_all"
+        />
+      </:more>
+      <:inPlace>
+        <div class="watched-word-controls">
+          <DButton
+            class="btn-default download-link"
+            @action={{this.downloadAction}}
+            @href={{this.downloadLink}}
+            @icon="download"
+            @label="admin.watched_words.download"
+          />
 
-      <WatchedWordUploader
-        @actionKey={{@actionKey}}
-        @done={{this.uploadComplete}}
-      />
+          <WatchedWordUploader
+            @actionKey={{@actionKey}}
+            @done={{this.uploadComplete}}
+          />
 
-      <DButton
-        class="btn-default watched-word-test"
-        @action={{this.test}}
-        @icon="far-eye"
-        @label="admin.watched_words.test.button_label"
-      />
+          <DButton
+            class="btn-default watched-word-test"
+            @action={{this.test}}
+            @icon="far-eye"
+            @label="admin.watched_words.test.button_label"
+          />
 
-      <DButton
-        class="btn-danger clear-all"
-        @action={{this.clearAll}}
-        @icon="trash-can"
-        @label="admin.watched_words.clear_all"
-      />
-    </div>
+          <DButton
+            class="btn-danger clear-all"
+            @action={{this.clearAll}}
+            @icon="trash-can"
+            @label="admin.watched_words.clear_all"
+          />
+        </div>
+      </:inPlace>
+    </DPageHeaderActions>
 
     <p class="about">{{this.actionDescription}}</p>
 

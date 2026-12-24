@@ -1,5 +1,7 @@
+import Component from "@glimmer/component";
 import Helper from "@ember/component/helper";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
@@ -41,7 +43,25 @@ function singlePage(tabs) {
   return (tabs ?? []).length < 2;
 }
 
-// The tab below owns the page's primary action (Add, New draft…), so a
+// Where the open tab's own actions show (DPageSubheader, DPageHeaderActions).
+class TabActions extends Component {
+  @service pageHeaderActions;
+
+  register = modifier((element) => {
+    this.pageHeaderActions.slot = element;
+    return () => {
+      if (this.pageHeaderActions.slot === element) {
+        this.pageHeaderActions.slot = null;
+      }
+    };
+  });
+
+  <template>
+    <div class="admin-feature-item__tab-actions" {{this.register}}></div>
+  </template>
+}
+
+// The open tab owns the page's primary action (Add, New draft…), so a
 // plugin's header actions show as secondary buttons.
 function secondaryActions(actions) {
   return { ...actions, Primary: actions.Default };
@@ -54,10 +74,12 @@ function tabUrl(section, item, tab) {
 // Outside the feature's own route (`@section` given: the header frames a page
 // a tab opens), in-place tabs link by URL; a route link would merge in that
 // page's query params; `@activeTabId` marks the tab owning the framed page.
+// `@takesTabActions` shows the tab's actions here, after the ones every tab has.
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
     @hideTabs={{singlePage @item.tabs}}
+    @iconActionsOnMobile={{true}}
     @shouldDisplay={{@shouldDisplay}}
     @titleLabel={{@item.name}}
   >
@@ -68,11 +90,7 @@ const AdminFeatureItemHeader = <template>
       {{/each}}
     </:breadcrumbs>
     <:actions as |actions|>
-      {{#if @headerActionComponent}}
-        <@headerActionComponent @actions={{secondaryActions actions}} />
-      {{/if}}
       <AdminFeatureModeratorBadge @item={{@item}} />
-      <AdminFeatureFavorite @actions={{actions}} />
       {{! Rendered per setting: the header stays from one feature to the next,
         and the switch loads its state once. }}
       {{#let (toggleSettingFor @item.id) as |setting|}}
@@ -80,6 +98,13 @@ const AdminFeatureItemHeader = <template>
           <AdminFeatureToggle @name={{@item.name}} @setting={{setting}} />
         {{/if}}
       {{/let}}
+      <AdminFeatureFavorite @actions={{actions}} />
+      {{#if @headerActionComponent}}
+        <@headerActionComponent @actions={{secondaryActions actions}} />
+      {{/if}}
+      {{#if @takesTabActions}}
+        <TabActions />
+      {{/if}}
     </:actions>
     <:tabs>
       {{#each @item.tabs as |tab|}}

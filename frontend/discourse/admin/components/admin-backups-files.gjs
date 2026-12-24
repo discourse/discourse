@@ -15,8 +15,8 @@ import { i18n } from "discourse-i18n";
 
 /**
  * Today's backup files list. `@embedded` (the Advanced › Backups › Backups
- * tab): no title, with the backup operations and the `downloader` outlet
- * beside the upload button, as today's page has them in its header.
+ * tab): no title, and the page's actions also have the backup operations and
+ * the `downloader` outlet, as today's page has them in its header.
  */
 export default class AdminBackupsFiles extends Component {
   @service adminBackups;
@@ -52,16 +52,20 @@ export default class AdminBackupsFiles extends Component {
 
   <template>
     <DPageSubheader
+      @collapseMoreActions={{this.siteSettings.enable_backups}}
       @titleLabel={{unless @embedded (i18n "admin.backups.files_title")}}
     >
       <:actions as |actions|>
-        {{#if @embedded}}
+        <actions.Wrapped as |wrapped|>
           {{#if this.siteSettings.enable_backups}}
-            <AdminBackupsActions
-              @actions={{actions}}
-              @backups={{this.status}}
+            <UppyBackupUploader
+              class={{wrapped.buttonClass}}
+              @secondary={{@embedded}}
+              @uppyUpload={{this.adminBackups.uppyUpload}}
             />
           {{/if}}
+        </actions.Wrapped>
+        {{#if @embedded}}
           <PluginOutlet
             @deprecated={{hash
               since="2026.12.0"
@@ -69,16 +73,24 @@ export default class AdminBackupsFiles extends Component {
             }}
             @name="downloader"
           />
-        {{/if}}
-        <actions.Wrapped as |wrapped|>
           {{#if this.siteSettings.enable_backups}}
-            <UppyBackupUploader
-              class={{wrapped.buttonClass}}
-              @uppyUpload={{this.adminBackups.uppyUpload}}
+            <AdminBackupsActions
+              @actions={{actions}}
+              @backups={{this.status}}
+              @only="main"
             />
           {{/if}}
-        </actions.Wrapped>
+        {{/if}}
       </:actions>
+      <:moreActions as |actions|>
+        {{#if (and @embedded this.siteSettings.enable_backups)}}
+          <AdminBackupsActions
+            @actions={{actions}}
+            @backups={{this.status}}
+            @only="more"
+          />
+        {{/if}}
+      </:moreActions>
     </DPageSubheader>
 
     {{#if this.status.restoreDisabled}}

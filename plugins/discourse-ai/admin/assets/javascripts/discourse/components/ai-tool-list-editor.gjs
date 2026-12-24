@@ -240,17 +240,12 @@ export default class AiToolListEditor extends Component {
     />
     <section class="ai-tool-list-editor__current admin-detail pull-left">
       <DPageSubheader
+        @collapseMoreActions={{this.hasAnyItems}}
         @descriptionLabel={{i18n "discourse_ai.tools.subheader_description"}}
         @learnMoreUrl="https://meta.discourse.org/t/ai-bot-custom-tools/314103"
         @titleLabel={{i18n "discourse_ai.tools.short_title"}}
       >
         <:actions as |actions|>
-          <actions.Default
-            class="ai-tool-list-editor__import-button"
-            @action={{this.importTool}}
-            @icon="upload"
-            @label="discourse_ai.tools.import"
-          />
           <actions.Default
             class="ai-tool-list-editor__new-mcp-button"
             @action={{this.routeToNewMcpServer}}
@@ -336,6 +331,14 @@ export default class AiToolListEditor extends Component {
             </DMenu>
           </actions.Wrapped>
         </:actions>
+        <:moreActions as |actions|>
+          <actions.Default
+            class="ai-tool-list-editor__import-button"
+            @action={{this.importTool}}
+            @icon="upload"
+            @label="discourse_ai.tools.import"
+          />
+        </:moreActions>
       </DPageSubheader>
 
       {{#if this.hasAnyItems}}

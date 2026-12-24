@@ -9,6 +9,7 @@ export default <template>
         @model.item.plugin
       }}
       @item={{@model.item}}
+      @takesTabActions={{true}}
     />
 
     {{outlet}}

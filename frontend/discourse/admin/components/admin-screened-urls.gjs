@@ -6,6 +6,7 @@ import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import { i18n } from "discourse-i18n";
@@ -39,14 +40,26 @@ export default class AdminScreenedUrls extends Component {
       }}
     />
 
-    <DButton
-      class="btn-default"
-      @action={{this.exportScreenedUrlList}}
-      @icon="download"
-      @label="admin.export_csv.button_text"
-      @title="admin.export_csv.button_title.screened_url"
-    />
-    <br />
+    <DPageHeaderActions>
+      <:default as |actions|>
+        <actions.Default
+          @action={{this.exportScreenedUrlList}}
+          @icon="download"
+          @label="admin.export_csv.button_text"
+          @title="admin.export_csv.button_title.screened_url"
+        />
+      </:default>
+      <:inPlace>
+        <DButton
+          class="btn-default"
+          @action={{this.exportScreenedUrlList}}
+          @icon="download"
+          @label="admin.export_csv.button_text"
+          @title="admin.export_csv.button_title.screened_url"
+        />
+        <br />
+      </:inPlace>
+    </DPageHeaderActions>
 
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       {{#if this.model.length}}

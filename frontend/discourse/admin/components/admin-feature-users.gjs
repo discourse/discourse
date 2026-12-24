@@ -4,8 +4,8 @@ import { service } from "@ember/service";
 import AdminUsersList from "discourse/admin/components/admin-users-list";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
-import DButton from "discourse/ui-kit/d-button";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
@@ -101,6 +101,26 @@ export default class AdminFeatureUsers extends Component {
 
   <template>
     <div class="admin-feature-users admin-users">
+      <DPageSubheader>
+        <:actions as |actions|>
+          {{#if this.currentUser.admin}}
+            <actions.Default
+              class="admin-users__header-export-users"
+              @action={{this.exportUsers}}
+              @label="admin.export_csv.button_text"
+              @title="admin.export_csv.button_title.user"
+            />
+          {{/if}}
+          {{#if this.currentUser.can_invite_to_forum}}
+            <actions.Primary
+              class="admin-users__header-send-invites"
+              @action={{this.sendInvites}}
+              @label="admin.invite.button_text"
+              @title="admin.invite.button_title"
+            />
+          {{/if}}
+        </:actions>
+      </DPageSubheader>
       <div class="admin-feature-users__controls">
         {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
         {{#if this.siteSettings.enable_new_select_controls}}
@@ -127,24 +147,6 @@ export default class AdminFeatureUsers extends Component {
             {{/each}}
           </DNativeSelect>
         {{/if}}
-        <div class="admin-feature-users__actions">
-          {{#if this.currentUser.can_invite_to_forum}}
-            <DButton
-              class="btn-primary admin-users__header-send-invites"
-              @action={{this.sendInvites}}
-              @label="admin.invite.button_text"
-              @title="admin.invite.button_title"
-            />
-          {{/if}}
-          {{#if this.currentUser.admin}}
-            <DButton
-              class="btn-default admin-users__header-export-users"
-              @action={{this.exportUsers}}
-              @label="admin.export_csv.button_text"
-              @title="admin.export_csv.button_title.user"
-            />
-          {{/if}}
-        </div>
       </div>
       {{#each (array this.list) key="@identity" as |list|}}
         <UsersListInTab @list={{list}} @queryParams={{@queryParams}} />

@@ -135,7 +135,7 @@ acceptance(
 
     test("a new user field opens under the tab", async function (assert) {
       await visit("/admin/features/members/user-fields/user-fields");
-      await click(".d-page-subheader .btn-primary");
+      await click(".d-page-header .btn-primary");
 
       assert.strictEqual(
         currentURL(),

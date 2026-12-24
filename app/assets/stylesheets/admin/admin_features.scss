@@ -244,14 +244,10 @@
       padding: 0;
     }
 
-    // Live's title and period, and Blog's buttons, on phones
+    // Live's title and period, on phones
     .live-dashboard__header {
       flex-wrap: wrap;
       gap: var(--space-2);
-    }
-
-    .blog-admin-intro .d-page-subheader {
-      margin-inline-start: auto;
     }
   }
 
@@ -337,6 +333,22 @@
   }
 }
 
+// The open tab's actions line up with the header's own.
+.admin-feature-item__tab-actions {
+  display: contents;
+
+  .d-page-subheader__actions {
+    &:not(:has(*)) {
+      display: none;
+    }
+
+    // The main one goes last. The pages today's admin has too list it first.
+    > .btn-primary {
+      order: 1;
+    }
+  }
+}
+
 .admin-feature-item > .admin-plugin-config-page {
   margin-top: 1em;
 }
@@ -405,11 +417,26 @@
 }
 
 .admin-feature-item {
-  // On phones the header's one button stays beside a long title
   .d-page-header__title-row {
-    @include viewport.until(sm) {
-      flex-wrap: nowrap;
-      gap: var(--space-2);
+    column-gap: var(--space-2);
+
+    .d-page-header__actions,
+    .d-page-subheader__actions {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    // An upload button is a label
+    .d-page-action-wrapped-button label.btn {
+      margin-left: var(--space-2);
+    }
+
+    .d-page-action-wrapped-button > .d-combo-button.--has-menu {
+      margin-left: var(--space-2);
+
+      button {
+        margin-left: 0;
+      }
     }
 
     // Live's Reports gets the dashboard's wide buttons otherwise: its route's

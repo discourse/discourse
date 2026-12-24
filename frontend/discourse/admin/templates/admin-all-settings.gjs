@@ -8,6 +8,7 @@ export default <template>
   <DPageHeader
     @descriptionLabel={{i18n "admin.new_navigation.all_settings.description"}}
     @hideTabs={{true}}
+    @iconActionsOnMobile={{true}}
     @titleLabel={{i18n "admin.new_navigation.all_settings.title"}}
   >
     <:breadcrumbs>

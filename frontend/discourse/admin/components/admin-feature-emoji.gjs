@@ -22,15 +22,15 @@ export default class AdminFeatureEmoji extends Component {
       @titleLabel={{i18n "admin.config.emoji.title"}}
     >
       <:actions as |actions|>
-        <actions.Primary
-          class="admin-emoji__add"
-          @label="admin.emoji.add"
-          @route="adminEmojiNew"
-        />
         <actions.Default
           class="admin-emoji__import"
           @label="admin.emoji.import"
           @route="adminEmojiImport"
+        />
+        <actions.Primary
+          class="admin-emoji__add"
+          @label="admin.emoji.add"
+          @route="adminEmojiNew"
         />
       </:actions>
     </DPageSubheader>

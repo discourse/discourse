@@ -157,7 +157,7 @@ acceptance(
 
     test("a new template opens under the tab", async function (assert) {
       await visit("/admin/features/community/composer/form-templates");
-      await click(".d-page-subheader .btn-primary");
+      await click(".d-page-header .btn-primary");
 
       assert.strictEqual(
         currentURL(),

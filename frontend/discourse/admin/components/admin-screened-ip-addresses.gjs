@@ -12,6 +12,7 @@ import { outputExportResult } from "discourse/lib/export-result";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTextField from "discourse/ui-kit/d-text-field";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -157,13 +158,25 @@ export default class AdminScreenedIpAddresses extends Component {
           @placeholderKey="admin.logs.screened_ips.form.filter"
           @value={{this.filter}}
         />
-        <DButton
-          class="btn-default"
-          @action={{this.exportScreenedIpList}}
-          @icon="download"
-          @label="admin.export_csv.button_text"
-          @title="admin.export_csv.button_title.screened_ip"
-        />
+        <DPageHeaderActions>
+          <:default as |actions|>
+            <actions.Default
+              @action={{this.exportScreenedIpList}}
+              @icon="download"
+              @label="admin.export_csv.button_text"
+              @title="admin.export_csv.button_title.screened_ip"
+            />
+          </:default>
+          <:inPlace>
+            <DButton
+              class="btn-default"
+              @action={{this.exportScreenedIpList}}
+              @icon="download"
+              @label="admin.export_csv.button_text"
+              @title="admin.export_csv.button_title.screened_ip"
+            />
+          </:inPlace>
+        </DPageHeaderActions>
       </div>
 
       <ScreenedIpAddressForm @action={{this.recordAdded}} />

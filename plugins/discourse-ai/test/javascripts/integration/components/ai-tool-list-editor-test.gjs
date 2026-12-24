@@ -1,5 +1,12 @@
 import Service from "@ember/service";
-import { click, findAll, render, waitFor } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  findAll,
+  render,
+  settled,
+  waitFor,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
@@ -42,6 +49,7 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
       await render(
         <template>
           <DialogHolder />
+          <div class="page-header"></div>
           <AiToolListEditor @mcpServers={{mcpServers}} @tools={{tools}} />
         </template>
       );
@@ -191,6 +199,24 @@ module("Integration | Component | AiToolListEditor", function (hooks) {
 
     assert.deepEqual(sent, { ai_tool: { tool_name: "imported" } });
     assert.dom("[data-tool-id]").exists({ count: 2 });
+  });
+
+  test("in the page header, import is a button until there's something in the list", async function (assert) {
+    const pageHeaderActions = this.owner.lookup("service:page-header-actions");
+
+    this.mcpServers.content = [];
+    await this.renderTools([]);
+    pageHeaderActions.slot = find(".page-header");
+    await settled();
+    assert.dom(`.page-header ${IMPORT_BUTTON}`).exists();
+
+    pageHeaderActions.slot = null;
+    await this.renderTools([{ id: 1, name: "Weather" }]);
+    pageHeaderActions.slot = find(".page-header");
+    await settled();
+    assert.dom(IMPORT_BUTTON).doesNotExist();
+    await click(".d-page-actions__more");
+    assert.dom(`.dropdown-menu ${IMPORT_BUTTON}`).exists();
   });
 
   // parity: plugin-ai.tools.import.conflict

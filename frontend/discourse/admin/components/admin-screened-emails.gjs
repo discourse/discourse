@@ -7,6 +7,7 @@ import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import { i18n } from "discourse-i18n";
@@ -20,6 +21,10 @@ export default class AdminScreenedEmails extends Component {
   constructor() {
     super(...arguments);
     this.#load();
+  }
+
+  get canExport() {
+    return this.currentUser.can_see_emails && this.currentUser.can_see_ip;
   }
 
   @action
@@ -50,19 +55,31 @@ export default class AdminScreenedEmails extends Component {
       }}
     />
 
-    {{#if this.currentUser.can_see_emails}}
-      {{#if this.currentUser.can_see_ip}}
-        <DButton
-          class="btn-default screened-email-export"
-          @action={{this.exportScreenedEmailList}}
-          @icon="download"
-          @label="admin.export_csv.button_text"
-          @title="admin.export_csv.button_title.screened_email"
-        />
-      {{/if}}
-    {{/if}}
+    <DPageHeaderActions>
+      <:default as |actions|>
+        {{#if this.canExport}}
+          <actions.Default
+            @action={{this.exportScreenedEmailList}}
+            @icon="download"
+            @label="admin.export_csv.button_text"
+            @title="admin.export_csv.button_title.screened_email"
+          />
+        {{/if}}
+      </:default>
+      <:inPlace>
+        {{#if this.canExport}}
+          <DButton
+            class="btn-default screened-email-export"
+            @action={{this.exportScreenedEmailList}}
+            @icon="download"
+            @label="admin.export_csv.button_text"
+            @title="admin.export_csv.button_title.screened_email"
+          />
+        {{/if}}
 
-    <br />
+        <br />
+      </:inPlace>
+    </DPageHeaderActions>
 
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       {{#if this.model.length}}

@@ -160,7 +160,7 @@ acceptance("Admin - MCP server pages, new navigation on", function (needs) {
     assert.dom(".admin-mcp__access-section").exists("the list is in the tab");
     assert.dom(".admin-mcp__edit-access-rule").exists();
 
-    await click(".admin-mcp__access-section .btn-primary");
+    await click(".d-page-header .btn-primary");
     assert.strictEqual(currentURL(), `${TAB}/access/new`);
     assert.dom(".admin-mcp__access-form").exists();
     assert.deepEqual(crumbs(), ["Admin", "Developer", "MCP server", "Access"]);
@@ -220,7 +220,7 @@ acceptance("Admin - MCP server pages, new navigation on", function (needs) {
 
   test("new client opens under the tab", async function (assert) {
     await visit(`${TAB}/oauth-clients`);
-    await click(".admin-mcp .d-page-subheader .btn-primary");
+    await click(".d-page-header .btn-primary");
     assert.strictEqual(currentURL(), `${TAB}/oauth-clients/new`);
     assert.dom(".admin-mcp__client-presets").exists();
   });

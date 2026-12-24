@@ -320,12 +320,6 @@ export default class AiAgentListEditor extends Component {
         >
           <:actions as |actions|>
             <actions.Default
-              class="ai-agent-list-editor__import-button"
-              @action={{this.importAgent}}
-              @icon="upload"
-              @label="discourse_ai.ai_agent.import"
-            />
-            <actions.Default
               class="ai-agent-list-editor__connect-bot-button"
               @icon="plug"
               @label="discourse_ai.ai_agent.external.connect"
@@ -399,6 +393,14 @@ export default class AiAgentListEditor extends Component {
               </DComboButton>
             </actions.Wrapped>
           </:actions>
+          <:moreActions as |actions|>
+            <actions.Default
+              class="ai-agent-list-editor__import-button"
+              @action={{this.importAgent}}
+              @icon="upload"
+              @label="discourse_ai.ai_agent.import"
+            />
+          </:moreActions>
         </DPageSubheader>
         {{#if @agents.content}}
           <DFilterControls

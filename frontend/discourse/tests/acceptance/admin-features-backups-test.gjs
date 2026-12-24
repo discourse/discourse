@@ -13,6 +13,7 @@ const BACKUPS_TAB = "/admin/features/advanced/backups/backups";
 const LOGS_TAB = "/admin/features/advanced/backups/logs";
 const SETTINGS_TAB = "/admin/features/advanced/backups/settings";
 const EMBED = ".admin-feature-tab__page-embed";
+const MORE = ".d-page-actions__more";
 
 const OPERATIONS = [
   ".admin-backups__rollback",
@@ -120,7 +121,7 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
 
     assert.strictEqual(currentURL(), LOGS_TAB);
     assert.dom(`${EMBED} .admin-backups-logs`).exists();
-    assert.dom(`${EMBED} .admin-backups__start`).exists();
+    assert.dom(".d-page-header .admin-backups__start").exists();
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
 
     await publishToMessageBus("/admin/backups/logs", {
@@ -150,7 +151,10 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
     assert
       .dom(`${EMBED} .admin-backups-list tbody td`)
       .hasText(i18n("admin.backups.none"), "today's no backups row");
-    assert.dom(`${EMBED} .admin-backups__start`).exists();
+    assert.dom(".d-page-header .admin-backups__start").exists();
+    assert
+      .dom(".d-page-header .admin-backups-upload")
+      .hasClass("btn-default", "Backup is the main button");
     assert.dom(`${EMBED} .d-page-subheader__title`).doesNotExist();
     assert
       .dom(`${EMBED} .backup-message a`)
@@ -174,6 +178,7 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
       await visit(tab);
 
       assert.dom(".admin-backups__cancel").isEnabled();
+      await click(MORE);
       OPERATIONS.forEach((button) => assert.dom(button).isDisabled());
     }
   });
@@ -181,6 +186,7 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
   test("a refused rollback says why", async function (assert) {
     stubStatus();
     await visit(BACKUPS_TAB);
+    await click(MORE);
     await click(".admin-backups__rollback");
     await click(".dialog-footer .btn-primary");
 
@@ -218,7 +224,7 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
       () => visit(BACKUPS_TAB)
     );
 
-    assert.dom(`${EMBED} .d-page-subheader .test-downloader`).exists();
+    assert.dom(".d-page-header .test-downloader").exists();
     assert.dom(`${EMBED} .test-before-list`).exists();
   });
 });

@@ -45,8 +45,16 @@ export default class AdminFeatureBackupsLogs extends Component {
             <AdminBackupsActions
               @actions={{actions}}
               @backups={{this.adminBackups.status}}
+              @only="main"
             />
           </:actions>
+          <:moreActions as |actions|>
+            <AdminBackupsActions
+              @actions={{actions}}
+              @backups={{this.adminBackups.status}}
+              @only="more"
+            />
+          </:moreActions>
         </DPageSubheader>
       {{/if}}
       <AdminBackupsLogs
