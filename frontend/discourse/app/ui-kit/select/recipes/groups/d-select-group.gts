@@ -26,6 +26,12 @@ import {
 } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
+/**
+ * The groups everyone belongs to implicitly, signed in or not. They have no members, so the
+ * server's group search leaves them out unless asked for them.
+ */
+const PSEUDOGROUP_NAMES = new Set(["anonymous_users", "logged_in_users"]);
+
 /** A group the picker offers; `automatic` decides whether `@automatic={{false}}` drops it. */
 type GroupSource = GroupShape & { automatic?: boolean };
 
@@ -60,6 +66,8 @@ interface DSelectGroupSignature {
     automatic?: boolean;
     /** Offers the everyone group; defaults to true. */
     everyone?: boolean;
+    /** Offers the anonymous and logged-in users pseudogroups; defaults to true. */
+    pseudogroups?: boolean;
     /** Ids of groups never offered; a held one stays selected. */
     exclude?: readonly number[];
     /** Ids of the only groups offered. */
@@ -114,31 +122,56 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
   };
 
   /**
-   * The caller's groups, or the site's, as they are: a group is labelled by its full name and
-   * described by its name, under the caller's own settings, and sorted by the label shown.
+   * The caller's groups, or the site's, after the filters, sorted by the label shown.
    */
   @cached
   get options(): SelectOption<GroupSource>[] {
     const exclude = new Set(this.args.exclude ?? []);
     const only = this.args.only ? new Set(this.args.only) : undefined;
-    return (this.args.options ?? (this.site.groups as GroupSource[]))
-      .map((entry) => selectOption(entry))
+    return this._allGroups
       .filter(
         ({ record: group }) =>
           (this.args.automatic !== false || !group.automatic) &&
           (this.args.everyone !== false || group.name !== "everyone") &&
+          (this.args.pseudogroups !== false ||
+            !PSEUDOGROUP_NAMES.has(group.name)) &&
           !exclude.has(group.id!) &&
           (!only || only.has(group.id!))
       )
-      .map((option) => {
+      .sort((a, b) => shownName(a).localeCompare(shownName(b)));
+  }
+
+  /**
+   * The caller's groups, or the site's, before the filters: a group is labelled by its full name
+   * and described by its name, under the caller's own settings.
+   */
+  @cached
+  get _allGroups(): SelectOption<GroupSource>[] {
+    return (this.args.options ?? (this.site.groups as GroupSource[])).map(
+      (entry) => {
+        const option = selectOption(entry);
         const fullName = groupFullName(option.record);
         return option.with({
           label: fullName,
           description: fullName && option.record.name,
           ...option.settings,
         });
-      })
-      .sort((a, b) => shownName(a).localeCompare(shownName(b)));
+      }
+    );
+  }
+
+  /**
+   * The held groups, found before the filters, so one the filters leave out keeps its name.
+   */
+  get heldGroups(): SelectOption<GroupSource>[] {
+    const held = new Set(
+      makeArray(this.args.value as number | string | (number | string)[]).map(
+        (value) => caseInsensitiveKey(String(value))
+      )
+    );
+    return this._allGroups.filter(({ record }) =>
+      held.has(caseInsensitiveKey(String(record[this.valueField])))
+    );
   }
 
   /** Groups are held by id, or by name under `@emit="names"`. */
@@ -199,6 +232,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @texts={{@texts}}
       @value={{this.selectedValue}}
       @valueField={{this.valueField}}
+      @valueRecords={{this.heldGroups}}
       @variant={{@variant}}
     >
       <:option as |option config|>
