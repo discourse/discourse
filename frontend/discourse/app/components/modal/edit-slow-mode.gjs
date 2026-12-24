@@ -538,11 +538,12 @@ export default class EditSlowMode extends Component {
                     <DSelectGroup
                       @describedBy={{field.describedBy}}
                       @disabled={{field.disabled}}
+                      @everyone={{false}}
                       @id={{field.id}}
                       @invalid={{if field.error true false}}
                       @multiple={{true}}
                       @onChange={{field.set}}
-                      @options={{this.availableGroups}}
+                      @pseudogroups={{false}}
                       @texts={{hash
                         ariaLabel=field.title
                         placeholder=(i18n
