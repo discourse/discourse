@@ -15,6 +15,20 @@ import {
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
+/** Whether a logged deprecation with this id links to the upgrade topic on Meta. */
+function linksUpgradeTopic(id) {
+  // eslint-disable-next-line no-console
+  return console.warn
+    .getCalls()
+    .some(
+      ({ args }) =>
+        String(args[0]).includes(`[deprecation id: ${id}]`) &&
+        String(args[0]).includes(
+          "[info: https://meta.discourse.org/t/-/420984]"
+        )
+    );
+}
+
 module(
   "Integration | Component | SelectKit | MiniTagChooser",
   function (hooks) {
@@ -540,6 +554,7 @@ module(
         1,
         "once per class and source"
       );
+      assert.true(linksUpgradeTopic(ID), "links to the upgrade topic");
     });
 
     test("each class is reported on its own", async function (assert) {

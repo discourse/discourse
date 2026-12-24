@@ -1,4 +1,5 @@
 import deprecated from "discourse/lib/deprecated";
+import { SELECT_CONTROLS_UPGRADE_URL } from "discourse/lib/select-kit-modify-class-deprecation";
 import identifySource from "discourse/lib/source-identifier";
 import compatModules from "discourse/select-kit/compat-modules";
 
@@ -76,7 +77,11 @@ export function deprecateRetiredSelectKitRender(instance: object): void {
 
   deprecated(
     `Core no longer renders select-kit's ${family.name}, and they will be removed. Use ${family.replacement} instead.`,
-    { id: RENDER_DEPRECATION_ID, since: SINCE }
+    {
+      id: RENDER_DEPRECATION_ID,
+      since: SINCE,
+      url: SELECT_CONTROLS_UPGRADE_URL,
+    }
   );
 }
 
@@ -105,7 +110,11 @@ export function deprecateRetiredSelectKitModifyClass(
 
   deprecated(
     `\`api.${apiName}\` on \`${resolverName}\` has no effect on core, which no longer renders select-kit's ${family.name}. Use ${family.replacement} instead.`,
-    { id: MODIFY_CLASS_DEPRECATION_ID, since: SINCE }
+    {
+      id: MODIFY_CLASS_DEPRECATION_ID,
+      since: SINCE,
+      url: SELECT_CONTROLS_UPGRADE_URL,
+    }
   );
 }
 
