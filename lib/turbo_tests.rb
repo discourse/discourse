@@ -14,6 +14,35 @@ require "parallel_tests"
 
 module TurboTests
   ROOT = Pathname.new(File.expand_path("..", __dir__))
+  LINE_SUFFIX_PATTERN = /(:\d+)+\z/
+
+  def self.shard_selectors(selectors, index:, total:, base_dir: Dir.pwd)
+    base = Pathname.new(base_dir)
+    grouped = Hash.new { |hash, key| hash[key] = [] }
+
+    selectors.each do |selector|
+      raw_path, suffix =
+        if selector.end_with?("]") && selector.include?("[")
+          path, ids = RSpec::Core::Example.parse_id(selector)
+          [path, "[#{ids}]"]
+        else
+          line_suffix = selector[LINE_SUFFIX_PATTERN]
+          [line_suffix ? selector.delete_suffix(line_suffix) : selector, line_suffix]
+        end
+
+      normalized_path =
+        Pathname.new(File.expand_path(raw_path, base_dir)).relative_path_from(base).to_s
+      normalized_selector = suffix ? "#{normalized_path}#{suffix}" : normalized_path
+      grouped[normalized_path] << normalized_selector
+    end
+
+    grouped
+      .keys
+      .sort
+      .select
+      .with_index { |_, i| (i % total) == (index - 1) }
+      .flat_map { |path| grouped[path].uniq }
+  end
 end
 
 require_relative "turbo_tests/base_formatter"
