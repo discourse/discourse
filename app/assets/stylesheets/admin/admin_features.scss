@@ -309,6 +309,18 @@
     font-size: var(--font-down-1);
     color: var(--primary-medium);
   }
+
+  // As wide as the widest label, so the fields line up.
+  .watched-word-input > label:first-child {
+    min-width: 12em;
+  }
+
+  // On tablets too, its name lines up with the names of the settings below it.
+  .admin-heat-presets.setting .setting-label {
+    @include viewport.from(sm) {
+      margin-left: 18px;
+    }
+  }
 }
 
 .admin-feature-toggle {
