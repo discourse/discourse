@@ -4,11 +4,37 @@
 # one. `install!` is called from before(:suite) after plugins/themes/settings
 # have loaded — ordering matters, so the call stays in rails_helper.
 class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
+  # Set some standard overrides for tests. Some for performance, some to make the tests easier,
+  # and some because their default was changed, and we didn't want to refactor all the relevant specs.
+  TEST_OVERRIDES = {
+    s3_upload_bucket: "bucket",
+    min_post_length: 5,
+    min_first_post_length: 5,
+    min_personal_message_post_length: 10,
+    download_remote_images_to_local: false,
+    unique_posts_mins: 0,
+    max_consecutive_replies: 0,
+    allow_uncategorized_topics: true,
+    # very expensive IO operations
+    automatically_download_gravatars: false,
+  }.freeze
+
   attr_accessor :current_site
 
   def initialize
     super
     self.current_site = "test"
+    @overrides =
+      TEST_OVERRIDES.map do |name, value|
+        [name, *SiteSetting.type_supervisor.to_db_value(name, value)]
+      end
+  end
+
+  def reset!
+    clear
+    @overrides.each { |name, value, type| save(name, value.dup, type) }
+    SiteSetting.refresh!
+    SiteSetting.modified.merge!(TEST_OVERRIDES)
   end
 
   # We nuke the DB storage provider from site settings, so we yank out the

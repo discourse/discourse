@@ -721,10 +721,18 @@ describe PostRevisor do
         expect(reply.reload.post_type).to eq(Post.types[:regular])
       end
 
-      it "allows changing a post to a whisper" do
-        expect(opening_post.revise(admin, post_type: Post.types[:whisper])).to eq(true)
+      it "allows changing a reply to a whisper" do
+        expect(reply.revise(admin, post_type: Post.types[:whisper])).to eq(true)
 
-        expect(opening_post.reload).to be_whisper
+        expect(reply.reload).to be_whisper
+      end
+
+      it "rejects changing the first post to a whisper when validations are skipped" do
+        expect(
+          opening_post.revise(admin, { post_type: Post.types[:whisper] }, skip_validations: true),
+        ).to eq(false)
+
+        expect(opening_post.reload.post_type).to eq(Post.types[:regular])
       end
     end
 

@@ -296,6 +296,8 @@ def has_no_spinner?
 end
 ```
 
+A page object's own matchers don't get that routing. `expect(component).not_to have_spinner` calls `has_spinner?` and waits the whole Capybara timeout for it to return false. So give every waiting `has_foo?` a `has_no_foo?` twin, and write `to have_no_foo` in the spec, never `not_to have_foo`. The same goes for a state pair such as `open?`: add `closed?` and write `to be_closed`.
+
 ## Composing Page Objects
 
 **Don't stuff everything into a single page object.** Identify UI boundaries (header, sidebar, composer, post, modal, etc.) and split them into separate component page objects. The main page object exposes methods that return instances of those components.

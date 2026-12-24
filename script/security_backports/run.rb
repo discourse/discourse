@@ -42,7 +42,10 @@ class SecurityBackports
     numbers =
       (
         if ENV.fetch("GITHUB_REPOSITORY") == REPOSITORY
-          source_numbers.select { |n| eligible?(api("pulls/#{n}")) }
+          source_numbers.select do |n|
+            source = api("pulls/#{n}")
+            eligible?(source) && (!release_event? || source["merged"])
+          end
         else
           []
         end
@@ -84,20 +87,37 @@ class SecurityBackports
       [@event.fetch("number")]
     elsif @backport
       [@backport[2].to_i]
-    elsif ENV["GITHUB_EVENT_NAME"] == "push" || @branch.to_s.start_with?(RELEASE)
+    elsif ENV["GITHUB_EVENT_NAME"] == "push"
       pulls = api("pulls?state=open&per_page=100", paginate: true)
       pulls
         .filter_map do |pr|
           next pr.fetch("number") if eligible?(pr)
-          match = pr.dig("head", "ref").to_s.match(BACKPORT)
-          next unless match
-          version, number = match.captures
-          number.to_i if managed?(pr: pr, version: version, number: number)
+          managed_source_number(pr)
+        end
+        .uniq
+    elsif release_event?
+      pulls = api("pulls?state=open&per_page=100", paginate: true)
+      open_numbers = pulls.each_with_object({}) { |pr, set| set[pr.fetch("number")] = true }
+      pulls
+        .filter_map do |pr|
+          number = managed_source_number(pr)
+          number if number && !open_numbers[number]
         end
         .uniq
     else
       []
     end
+  end
+
+  def release_event?
+    !@event && !@backport && @branch.to_s.start_with?(RELEASE)
+  end
+
+  def managed_source_number(pr)
+    match = pr.dig("head", "ref").to_s.match(BACKPORT)
+    return unless match
+    version, number = match.captures
+    number.to_i if managed?(pr: pr, version: version, number: number)
   end
 
   def eligible?(pr)
@@ -398,10 +418,13 @@ class SecurityBackports
       pr.dig("base", "ref") == "#{RELEASE}#{version}"
   end
 
-  def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil)
-    branch.synchronize(main: main, previous: pr&.dig("head", "sha"), approved: approved) do
-      check_label!
-    end
+  def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil, current_release: true)
+    branch.synchronize(
+      main: main,
+      previous: pr&.dig("head", "sha"),
+      approved: approved,
+      current_release: current_release,
+    ) { check_label! }
     title = "#{@source.fetch("title")} [backport #{version}]"
     body =
       "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"].to_s.gsub(CLOSED_BY_SKIP, "")}"
@@ -462,7 +485,16 @@ class SecurityBackports
       raise "Expected an open bot backport"
     end
 
-    pr = synchronize(branch: branch, pr: pr, version: version, head: head, base: base, main: main)
+    pr =
+      synchronize(
+        branch: branch,
+        pr: pr,
+        version: version,
+        head: head,
+        base: base,
+        main: main,
+        current_release: !@recovery.nil?,
+      )
     raise "Missing bot backport" unless pr && managed?(pr: pr, version: version)
     verify_revision(pr: pr, branch: branch, version: version, release: release)
   end
@@ -506,13 +538,15 @@ class SecurityBackports
     number = pr.fetch("number")
     revision = pr.fetch("head").fetch("sha")
     label = "[#{version} · ##{number}](#{pr.fetch("html_url")})"
-    return wait_for_change(label) if moved?(pr: pr, release: release)
-    problem = branch.problem(revision)
+    current_release = !@recovery.nil?
+    required_release = current_release ? release : nil
+    return wait_for_change(label) if moved?(pr: pr, release: required_release)
+    problem = branch.problem(revision, current_release: current_release)
     if problem
       @results << "#{label} #{problem}. Check out the backport with \`gh pr checkout #{number}\`."
       return
     end
-    blocking = blocking_workflows(pr: pr, release: release)
+    blocking = blocking_workflows(pr: pr, release: required_release)
     if blocking.any?
       @waiting += 1 if waiting_on_ci?(blocking)
       statuses =
@@ -523,7 +557,7 @@ class SecurityBackports
       @results << "#{label} · #{statuses.join(", ")}"
       return
     end
-    return wait_for_change(label) if moved?(pr: pr, release: release)
+    return wait_for_change(label) if moved?(pr: pr, release: required_release)
     tree = api("git/commits/#{revision}").fetch("tree").fetch("sha")
     @results << "#{label} passed"
     {
@@ -535,8 +569,9 @@ class SecurityBackports
     }
   end
 
-  def moved?(pr:, release:)
-    tip(pr.dig("head", "ref")) != pr.dig("head", "sha") || tip(pr.dig("base", "ref")) != release
+  def moved?(pr:, release: nil)
+    tip(pr.dig("head", "ref")) != pr.dig("head", "sha") ||
+      (release && tip(pr.dig("base", "ref")) != release)
   end
 
   def wait_for_change(label)
@@ -545,7 +580,7 @@ class SecurityBackports
     nil
   end
 
-  def blocking_workflows(pr:, release:)
+  def blocking_workflows(pr:, release: nil)
     sha = pr.dig("head", "sha")
     runs =
       api("actions/runs?head_sha=#{sha}&event=pull_request&per_page=100").fetch("workflow_runs")
@@ -556,7 +591,9 @@ class SecurityBackports
             r["head_branch"] == pr.dig("head", "ref") &&
             r
               .fetch("pull_requests")
-              .any? { |p| p["number"] == pr["number"] && p.dig("base", "sha") == release }
+              .any? do |p|
+                p["number"] == pr["number"] && (!release || p.dig("base", "sha") == release)
+              end
         end
       next if run && run["status"] == "completed" && run["conclusion"] == "success"
       blocking[name.capitalize] = run

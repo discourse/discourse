@@ -164,8 +164,8 @@ RSpec.describe DiscourseZendeskPlugin::IssuesController do
       support_group.add(support_user)
       SiteSetting.zendesk_create_ticket_allowed_groups = support_group.id.to_s
       whisper_topic = Fabricate(:topic)
-      whisper_post =
-        Fabricate(:whisper, topic: whisper_topic, user: Fabricate(:moderator), post_number: 1)
+      whisper_post = Fabricate(:post, topic: whisper_topic, user: Fabricate(:moderator))
+      whisper_post.update_column(:post_type, Post.types[:whisper])
 
       sign_in(support_user)
 

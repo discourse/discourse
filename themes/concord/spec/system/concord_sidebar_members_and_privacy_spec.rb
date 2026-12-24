@@ -23,10 +23,7 @@ RSpec.describe "Concord sidebar" do
       open_privacy("forum-lounge")
       expect(privacy_form.field("isPrivate")).to have_value(false)
       privacy_form.field("isPrivate").toggle
-      group_chooser.expand
-      group_chooser.search(group.name)
-      group_chooser.select_row_by_name(group.name)
-      group_chooser.collapse
+      pick_group(group)
       screenshot("privacy")
       submit_modal
 
@@ -102,10 +99,7 @@ RSpec.describe "Concord sidebar" do
 
       open_privacy("text-plans")
       privacy_form.field("isPrivate").toggle
-      group_chooser.expand
-      group_chooser.search(group.name)
-      group_chooser.select_row_by_name(group.name)
-      group_chooser.collapse
+      pick_group(group)
       submit_modal
 
       expect(page).to have_no_css(".concord-channel-privacy-modal")

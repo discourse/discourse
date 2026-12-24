@@ -16,9 +16,11 @@ import { handleApiKeyError } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 
 /** @import { ApiKeyScopeDefinition } from "discourse/admin/lib/api-key-scopes" */
@@ -47,6 +49,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   @service dialog;
   @service router;
   @service store;
+  @service siteSettings;
 
   @tracked loadingScopes = false;
   @tracked defaultAllowedIps = [];
@@ -224,13 +227,10 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.userModes as |userMode|}}
-                      <select.Option
-                        @value={{userMode.id}}
-                      >{{userMode.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.userModes}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if (eq transientData.user_mode "single")}}
@@ -243,14 +243,36 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                     as |field|
                   >
                     <field.Control>
-                      <EmailGroupUserChooser
-                        @onChange={{fn this.updateUsername field}}
-                        @options={{hash
-                          maximum=1
-                          filterPlaceholder="admin.api.user_placeholder"
-                        }}
-                        @value={{field.value}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectUser
+                          @describedBy={{field.describedBy}}
+                          @disabled={{field.disabled}}
+                          @id={{field.id}}
+                          @invalid={{if field.error true false}}
+                          @onChange={{legacyPickOne
+                            (fn this.updateUsername field)
+                          }}
+                          @texts={{hash
+                            ariaLabel=field.title
+                            placeholder=(i18n "admin.api.user_placeholder")
+                            searchPlaceholder=(i18n
+                              "admin.api.user_placeholder"
+                            )
+                          }}
+                          @value={{field.value}}
+                        />
+                      {{else}}
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        <EmailGroupUserChooser
+                          @onChange={{fn this.updateUsername field}}
+                          @options={{hash
+                            maximum=1
+                            filterPlaceholder="admin.api.user_placeholder"
+                          }}
+                          @value={{field.value}}
+                        />
+                      {{/if}}
                     </field.Control>
                   </form.Field>
                 {{/if}}
@@ -269,13 +291,10 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.expiryOptions as |option|}}
-                      <select.Option
-                        @value={{option.id}}
-                      >{{option.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.expiryOptions}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if (eq transientData.expiry "custom")}}

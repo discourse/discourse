@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -10,13 +9,18 @@ export default class DiscourseEventsPreferences extends Component {
 
   @service toasts;
 
-  preferences = ["none", "notification", "personal_message"];
-
   get data() {
     return {
       event_reminder_preference:
         this.args.outletArgs.model.user_option.event_reminder_preference,
     };
+  }
+
+  get preferenceOptions() {
+    return ["none", "notification", "personal_message"].map((id) => ({
+      id,
+      name: i18n(`discourse_events.preferences.reminders.preferences.${id}`),
+    }));
   }
 
   @action
@@ -48,16 +52,11 @@ export default class DiscourseEventsPreferences extends Component {
             @type="select"
             as |field|
           >
-            <field.Control @includeNone={{false}} as |select|>
-              {{#each this.preferences as |preference|}}
-                <select.Option @value={{preference}}>{{i18n
-                    (concat
-                      "discourse_events.preferences.reminders.preferences."
-                      preference
-                    )
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @includeNone={{false}}
+              @options={{this.preferenceOptions}}
+              @variant="static"
+            />
           </form.Field>
           <form.Submit @label="submit" />
         </Form>

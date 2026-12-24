@@ -1081,3 +1081,7 @@ A lint rule stops tests outside the select's own suites from naming the class of
 In a test that uses these helpers, it also stops lookups by the option role. Reach the part through
 the helpers instead, and measure it through an element read. A test with no read for the part it
 needs, such as one that reads the stylesheets, can turn the rule off for that line and say why.
+
+System specs and page objects have the same rule as the RuboCop cop
+`Discourse/UiKit/NoDSelectMarkupInSpecs`. They reach a select through
+`PageObjects::Components::UiKit::DSelect`, and only that page object names the select's markup.

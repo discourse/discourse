@@ -361,13 +361,24 @@
     flex: 0 1 auto;
     min-width: 0;
 
-    .select-kit.combo-box.category-chooser {
+    .select-kit.combo-box.category-chooser,
+    .d-select-category {
       width: auto;
       max-width: 100%;
     }
 
     .select-kit .category-row {
       max-width: unset;
+    }
+
+    // The held category sizes the picker, as the old combo box did.
+    .d-select__presentation.--beside-input {
+      flex: 0 1 auto;
+      contain: none;
+
+      + .d-select__input {
+        width: 0;
+      }
     }
   }
 
@@ -384,14 +395,16 @@
     flex: 0 1 auto;
     min-width: 0;
 
-    .mini-tag-chooser {
+    .mini-tag-chooser,
+    .d-select-tag {
       width: auto;
       min-width: 12em;
       max-width: 100%;
       background: transparent;
     }
 
-    .select-kit-header--filter {
+    .select-kit-header--filter,
+    .d-select__chips {
       flex-wrap: nowrap; // forces the whole input to wrap if needed, rather than individual tags
       min-width: 0;
 
@@ -404,14 +417,31 @@
       }
     }
 
-    .multi-select-filter {
+    .multi-select-filter,
+    .d-select__input {
       flex-shrink: 0;
       min-width: 2em; // always provide a minimal space for input
+    }
+
+    .d-select__chip {
+      padding-block: 0.35em;
+      color: var(--primary-high);
+      background: var(--primary-very-low);
+
+      .discourse-no-touch &:hover {
+        color: var(--primary);
+        background: var(--primary-low);
+      }
+    }
+
+    .d-select__chip-remove:is(:hover, :focus-visible) {
+      color: var(--danger);
     }
   }
 
   .select-kit.combo-box .select-kit-header,
-  .select-kit.multi-select .multi-select-header {
+  .select-kit.multi-select .multi-select-header,
+  :is(.edit-category__wrapper, .edit-tags__wrapper) .d-select__trigger {
     align-items: center;
     min-height: 2em;
     padding-block: 0.15em;
@@ -420,16 +450,29 @@
     font-weight: normal;
   }
 
+  // The old headers' inset, which the wrappers' negative margin aligns with the title.
+  :is(.edit-category__wrapper, .edit-tags__wrapper) .d-select__trigger {
+    padding-inline: 0.5em;
+
+    :is(.d-select__presentation, .d-select__chips, .d-select__input) {
+      font-size: var(--font-down-1);
+    }
+  }
+
   .discourse-no-touch & {
     .select-kit.combo-box:not(.is-expanded) .select-kit-header:hover,
-    .select-kit.multi-select:not(.is-expanded) .multi-select-header:hover {
+    .select-kit.multi-select:not(.is-expanded) .multi-select-header:hover,
+    :is(.edit-category__wrapper, .edit-tags__wrapper)
+      .d-select__trigger:not(:focus-within, [aria-expanded="true"]):hover {
       border-color: var(--input-border-color);
     }
   }
 
   .select-kit.is-expanded .select-kit-header,
   .select-kit .select-kit-header:focus-visible,
-  .select-kit.multi-select .multi-select-header:focus-within {
+  .select-kit.multi-select .multi-select-header:focus-within,
+  :is(.edit-category__wrapper, .edit-tags__wrapper)
+    .d-select__trigger:is(:focus-within, [aria-expanded="true"]) {
     background: var(--d-input-bg-color);
 
     @include default-focus;
@@ -602,6 +645,10 @@ a.topic-featured-link {
     .reviewable-item {
       .post-body {
         max-height: unset;
+      }
+
+      .reviewable-actions {
+        margin-top: var(--space-4);
       }
     }
   }

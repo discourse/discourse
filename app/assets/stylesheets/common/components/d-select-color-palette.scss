@@ -1,0 +1,111 @@
+.d-select-color-palette {
+  &__option,
+  &__selection {
+    flex: 1;
+    align-items: center;
+    display: flex;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  &__option {
+    position: relative;
+  }
+
+  &__details {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  &__swatches {
+    // Mixed from the text color, so a square the page's own color keeps its edge in either mode.
+    border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+    border-radius: var(--d-border-radius);
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+
+    .d-select-color-palette__selection > & {
+      margin-inline-start: auto;
+    }
+  }
+
+  &__swatch {
+    height: 1rem;
+    width: 1rem;
+
+    // In the field, the strip with its border is one line tall, like the preview.
+    .d-select-color-palette__selection & {
+      height: calc(1lh - 2px);
+      width: calc(1lh - 2px);
+    }
+  }
+
+  &__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    .d-select-color-palette__selection & {
+      @include ellipsis;
+    }
+  }
+
+  &__preview {
+    background: var(--secondary--preview, #fff);
+    flex-shrink: 0;
+    line-height: 0;
+    padding: 5px;
+
+    svg {
+      height: 40px;
+      width: auto;
+    }
+
+    // As tall as the name's line in any font, so the field keeps its height when its search
+    // replaces it.
+    &.--mini {
+      border: 1px solid var(--content-border-color);
+      border-radius: var(--d-border-radius);
+      box-sizing: border-box;
+      height: 1lh;
+      line-height: normal;
+      padding: 1px;
+
+      svg {
+        display: block;
+        height: 100%;
+      }
+    }
+  }
+}
+
+.d-select-color-palette-list {
+  --d-select-menu-min-width: 20em;
+}
+
+.d-select__content.--kind-select-color-palette,
+.d-select-color-palette-list {
+  .d-select__option-content {
+    position: relative;
+  }
+}
+
+// "Active" is a row's description, drawn as a badge over the palette's preview.
+.d-select-color-palette__badge,
+.d-select__content.--kind-select-color-palette .d-select__option-description,
+.d-select-color-palette-list .d-select__option-description {
+  background-color: var(--tertiary);
+  border-radius: 4px;
+  color: var(--secondary);
+  font-size: var(--font-down-6);
+  inset-block-start: 0.25em;
+  inset-inline-start: 0.25em;
+  letter-spacing: 0.25px;
+  line-height: normal;
+  padding: 0.07rem 0.15rem;
+  position: absolute;
+  text-transform: uppercase;
+}

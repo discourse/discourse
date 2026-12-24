@@ -884,7 +884,7 @@ RSpec.describe TopicsController do
 
       context "with failure" do
         it "returns JSON with a false success" do
-          sign_in(moderator)
+          sign_in(admin)
           post "/t/#{message.id}/move-posts.json",
                params: {
                  post_ids: [p2.id],
@@ -994,7 +994,10 @@ RSpec.describe TopicsController do
 
       it "rejects a chronological merge that would make a whisper the first post" do
         dest_post = Fabricate(:post, topic: dest_topic)
-        p1.update!(created_at: dest_post.created_at - 1.hour, post_type: Post.types[:whisper])
+        p1.update_columns(
+          created_at: dest_post.created_at - 1.hour,
+          post_type: Post.types[:whisper],
+        )
         sign_in(moderator)
 
         post "/t/#{topic.id}/merge-topic.json",
@@ -1081,7 +1084,11 @@ RSpec.describe TopicsController do
     end
 
     describe "merging into another message" do
-      fab!(:message) { Fabricate(:private_message_topic, user: user, recipient: user_2) }
+      fab!(:message) do
+        Fabricate(:private_message_topic, user: user, recipient: user_2).tap do |topic|
+          topic.topic_allowed_users.create!(user: moderator)
+        end
+      end
       fab!(:p1) { Fabricate(:post, topic: message, user: trust_level_4) }
       fab!(:p2) do
         Fabricate(:post, topic: message, reply_to_post_number: p1.post_number, user: user)
@@ -1119,6 +1126,56 @@ RSpec.describe TopicsController do
                destination_topic_id: 345,
                archetype: "private_message",
              }
+        expect(response).to be_forbidden
+      end
+
+      it "rejects merging or moving posts from a private message the moderator cannot see" do
+        hidden_pm = Fabricate(:private_message_topic, user: user, recipient: user_2)
+        hidden_post = Fabricate(:post, topic: hidden_pm, user: user)
+        sign_in(moderator)
+
+        expect do
+          post "/t/#{hidden_pm.id}/merge-topic.json",
+               params: {
+                 destination_topic_id: dest_message.id,
+                 archetype: "private_message",
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_message.posts.count }
+
+        expect(response).to be_forbidden
+
+        expect do
+          post "/t/#{hidden_pm.id}/move-posts.json",
+               params: {
+                 post_ids: [hidden_post.id],
+                 destination_topic_id: dest_message.id,
+                 archetype: "private_message",
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_message.posts.count }
+
+        expect(response).to be_forbidden
+      end
+
+      it "rejects merging posts from a restricted category the moderator cannot see" do
+        admin_only_category =
+          Fabricate(:category).tap do |c|
+            c.set_permissions(admins: :full)
+            c.save!
+          end
+        admin_topic = Fabricate(:topic, category: admin_only_category, user: admin)
+        Fabricate(:post, topic: admin_topic, user: admin)
+        sign_in(moderator)
+
+        expect do
+          post "/t/#{admin_topic.id}/merge-topic.json",
+               params: {
+                 destination_topic_id: dest_topic.id,
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_topic.posts.count }
+
         expect(response).to be_forbidden
       end
 
@@ -6982,6 +7039,139 @@ RSpec.describe TopicsController do
       expect(json["pinned_in_category_count"]).to eq(0)
       expect(json["pinned_globally_count"]).to eq(1)
       expect(json["banner_count"]).to eq(1)
+    end
+  end
+
+  describe "#lookup" do
+    fab!(:muted_category, :category)
+    fab!(:muted_tag, :tag)
+    fab!(:public_topic) { Fabricate(:topic, category:, title: "A public topic to look up") }
+    fab!(:topic_in_muted_category) { Fabricate(:topic, category: muted_category) }
+    fab!(:topic_with_muted_tag) { Fabricate(:topic, tags: [muted_tag]) }
+    fab!(:muted_topic, :topic)
+    fab!(:staff_topic) { Fabricate(:topic, category: staff_category) }
+    fab!(:message_with_user) { Fabricate(:private_message_topic, recipient: user) }
+    fab!(:deleted_topic) { Fabricate(:topic, deleted_at: 1.day.ago) }
+
+    let(:topic_ids) { [public_topic.id] }
+    let(:looked_up_ids) { response.parsed_body["topics"].map { it["id"] } }
+
+    def lookup
+      get "/topics/lookup.json", params: { topic_ids: }
+    end
+
+    context "when signed in" do
+      before do
+        sign_in(user)
+        CategoryUser.set_notification_level_for_category(
+          user,
+          CategoryUser.notification_levels[:muted],
+          muted_category.id,
+        )
+        TagUser.change(user.id, muted_tag.id, TagUser.notification_levels[:muted])
+        TopicUser.change(
+          user.id,
+          muted_topic.id,
+          notification_level: TopicUser.notification_levels[:muted],
+        )
+      end
+
+      it "answers each topic in the shape of a search result" do
+        lookup
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topics"]).to contain_exactly(
+          include(
+            "id" => public_topic.id,
+            "title" => "A public topic to look up",
+            "category_id" => category.id,
+          ),
+        )
+      end
+
+      context "with topics the user muted" do
+        let(:topic_ids) { [topic_in_muted_category.id, topic_with_muted_tag.id, muted_topic.id] }
+
+        it "still answers them" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(*topic_ids)
+        end
+      end
+
+      context "with topics the user cannot see" do
+        let(:topic_ids) do
+          [public_topic.id, staff_topic.id, pm.id, deleted_topic.id, Topic.maximum(:id) + 1]
+        end
+
+        it "leaves them out" do
+          lookup
+
+          expect(response.status).to eq(200)
+          expect(looked_up_ids).to contain_exactly(public_topic.id)
+        end
+      end
+
+      context "with an unlisted topic" do
+        let(:topic_ids) { [invisible_topic.id] }
+
+        it "answers it, as a link to it would open it" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(invisible_topic.id)
+        end
+      end
+
+      context "with ids given as a comma-separated string" do
+        let(:topic_ids) { "#{public_topic.id},#{muted_topic.id}" }
+
+        it "answers each of them" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(public_topic.id, muted_topic.id)
+        end
+      end
+
+      context "without ids" do
+        let(:topic_ids) { [] }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+
+      context "with an id that is not a number" do
+        let(:topic_ids) { [public_topic.id, "latest"] }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+
+      context "with more ids than one lookup allows" do
+        let(:topic_ids) { (1..(Topic::LookupByIds::MAX_TOPIC_IDS + 1)).to_a }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+    end
+
+    context "when signed out" do
+      let(:topic_ids) { [public_topic.id, staff_topic.id, message_with_user.id] }
+
+      it "answers only public topics" do
+        lookup
+
+        expect(response.status).to eq(200)
+        expect(looked_up_ids).to contain_exactly(public_topic.id)
+      end
     end
   end
 

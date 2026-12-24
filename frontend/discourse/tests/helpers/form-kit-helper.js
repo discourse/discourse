@@ -5,6 +5,9 @@ import {
 } from "discourse/tests/helpers/code-editor-helper";
 import { query } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 
 class Field {
   constructor(selector) {
@@ -22,17 +25,28 @@ class Field {
   get resolvedControlType() {
     const type = this.controlType;
 
+    if (this.dSelectElement?.matches(".form-kit__control-tag-chooser")) {
+      return "tag-chooser";
+    }
+
+    // A select field renders a DSelect, a select-kit multi-select or a native select.
+    if (type === "select" || type === "custom") {
+      if (this.dSelectElement) {
+        return this.dSelectElement.classList.contains("--multiple")
+          ? "d-select-multiple"
+          : "d-select";
+      }
+
+      if (this.multiSelectElement) {
+        return "multi-select";
+      }
+    }
+
     if (type && type !== "custom") {
       return type;
     }
 
     if (type === "custom") {
-      if (
-        this.element.querySelector(".form-kit__control-custom .multi-select")
-      ) {
-        return "multi-select";
-      }
-
       if (
         this.element.querySelector(
           ".form-kit__control-custom .tag-chooser, .form-kit__control-custom .tag-group-chooser, .form-kit__control-tag-chooser"
@@ -56,11 +70,8 @@ class Field {
       return `[data-name="${this.element.dataset.name}"] .select-kit`;
     }
 
-    const multiSelect = this.element.querySelector(
-      ".form-kit__control-custom .multi-select"
-    );
-    if (multiSelect?.id) {
-      return `#${multiSelect.id}`;
+    if (this.multiSelectElement?.id) {
+      return `#${CSS.escape(this.multiSelectElement.id)}`;
     }
 
     if (this.element.id && this.element.classList.contains("select-kit")) {
@@ -68,6 +79,28 @@ class Field {
     }
 
     throw new Error("Unable to resolve tag chooser selector");
+  }
+
+  get dSelectControl() {
+    return dSelect(this.dSelectElement);
+  }
+
+  get dSelectElement() {
+    return this.element.matches(".d-select")
+      ? this.element
+      : this.element.querySelector(
+          ".form-kit__control-custom .d-select, .form-kit__control-select.d-select, .form-kit__control-tag-chooser.d-select, .form-kit__control-category-chooser.d-select"
+        );
+  }
+
+  get multiSelectElement() {
+    return this.element.querySelector(
+      ".form-kit__control-custom .multi-select, .form-kit__control-select.multi-select"
+    );
+  }
+
+  get multiSelectKit() {
+    return selectKit(`#${CSS.escape(this.multiSelectElement.id)}`);
   }
 
   get tagChooserKit() {
@@ -84,6 +117,7 @@ class Field {
     switch (this.controlType) {
       case "input":
       case "input-text":
+      case "input-date":
       case "input-email":
       case "input-number":
       case "password":
@@ -114,6 +148,9 @@ class Field {
 
   value() {
     switch (this.resolvedControlType) {
+      case "d-select":
+      case "d-select-multiple":
+        return this.dSelectControl.root().dataset.value;
       case "input-number":
         return parseInt(this.inputElement.value, 10);
       case "code":
@@ -121,6 +158,7 @@ class Field {
       // String-based controls fall through to return raw value
       case "input":
       case "input-text":
+      case "input-date":
       case "input-email":
       case "password":
       case "textarea":
@@ -137,8 +175,11 @@ class Field {
           this.element.querySelector(".d-icon-grid-picker")?.dataset?.value ||
           null
         );
+      case "category-chooser":
       case "tag-chooser":
-        return this.element.querySelector(".select-kit-header")?.dataset?.value;
+        return this.dSelectElement
+          ? this.dSelectElement.dataset.value
+          : this.element.querySelector(".select-kit-header")?.dataset?.value;
       case "multi-select":
         return this.element.querySelector(".select-kit-header")?.dataset?.value;
       default:
@@ -146,13 +187,35 @@ class Field {
     }
   }
 
-  options() {
-    if (this.controlType !== "select") {
-      throw new Error(`Unsupported control type: ${this.controlType}`);
+  /**
+   * The values a select field offers, in order. The none option reads as `NO_VALUE_OPTION`
+   * whichever control renders the field.
+   *
+   * @returns {Promise<string[]>}
+   */
+  async options() {
+    switch (this.resolvedControlType) {
+      case "select":
+        return [...this.element.querySelectorAll("select option")].map((node) =>
+          node.getAttribute("value")
+        );
+      case "d-select":
+      case "d-select-multiple": {
+        const control = this.dSelectControl;
+        await control.open();
+        const values = control
+          .options()
+          .map((option) =>
+            option.kind === "none" ? NO_VALUE_OPTION : option.value
+          );
+        await control.close();
+        return values;
+      }
+      default:
+        throw new Error(
+          `Unsupported control type: ${this.resolvedControlType}`
+        );
     }
-    return [...this.element.querySelectorAll("select option")].map((node) =>
-      node.getAttribute("value")
-    );
   }
 
   async fillIn(value) {
@@ -247,17 +310,28 @@ class Field {
 
   async select(value) {
     switch (this.resolvedControlType) {
+      case "d-select":
+      case "d-select-multiple": {
+        const control = this.dSelectControl;
+        await control.select(value);
+        await control.close();
+        break;
+      }
       case "multi-select": {
-        const multiSelect = this.element.querySelector(
-          ".form-kit__control-custom .multi-select"
-        );
-        const kit = selectKit(`#${multiSelect.id}`);
+        const kit = this.multiSelectKit;
         await kit.expand();
         await kit.selectRowByValue(value);
         await kit.collapse();
         break;
       }
+      case "category-chooser":
       case "tag-chooser": {
+        if (this.dSelectElement) {
+          const control = this.dSelectControl;
+          await control.select(value);
+          await control.close();
+          break;
+        }
         const kit = this.tagChooserKit;
         await kit.expand();
         await kit.selectRowByValue(value);
@@ -310,9 +384,37 @@ class Field {
     }
   }
 
+  /** Leaves a select field with no value: through its clear button, or its none option. */
+  async selectNone() {
+    switch (this.resolvedControlType) {
+      case "select":
+        await this.select(NO_VALUE_OPTION);
+        break;
+      case "d-select":
+        if (new DSelectDOM(this.dSelectElement).clearButton) {
+          await this.dSelectControl.clear();
+        } else {
+          await this.dSelectControl.selectNone();
+        }
+        break;
+      default:
+        throw new Error(
+          `Unsupported control type: ${this.resolvedControlType}`
+        );
+    }
+  }
+
   async selectByName(name) {
     if (this.resolvedControlType !== "tag-chooser") {
       throw new Error(`Unsupported control type: ${this.resolvedControlType}`);
+    }
+
+    if (this.dSelectElement) {
+      const control = this.dSelectControl;
+      await control.search(name);
+      await control.selectByName(name);
+      await control.close();
+      return;
     }
 
     const kit = this.tagChooserKit;
@@ -326,6 +428,13 @@ class Field {
       throw new Error(`Unsupported control type: ${this.resolvedControlType}`);
     }
 
+    if (this.dSelectElement) {
+      const control = this.dSelectControl;
+      await control.removeByName(name);
+      await control.close();
+      return;
+    }
+
     const kit = this.tagChooserKit;
     await kit.expand();
     await kit.deselectItemByName(name);
@@ -333,8 +442,33 @@ class Field {
   }
 
   async deselectByValue(value) {
-    if (this.resolvedControlType !== "tag-chooser") {
-      throw new Error(`Unsupported control type: ${this.resolvedControlType}`);
+    switch (this.resolvedControlType) {
+      case "d-select-multiple": {
+        const control = this.dSelectControl;
+        await control.remove(value);
+        await control.close();
+        return;
+      }
+      case "multi-select": {
+        const kit = this.multiSelectKit;
+        await kit.expand();
+        await kit.deselectItemByValue(value);
+        await kit.collapse();
+        return;
+      }
+      case "tag-chooser":
+        break;
+      default:
+        throw new Error(
+          `Unsupported control type: ${this.resolvedControlType}`
+        );
+    }
+
+    if (this.dSelectElement) {
+      const control = this.dSelectControl;
+      await control.remove(value);
+      await control.close();
+      return;
     }
 
     const kit = this.tagChooserKit;

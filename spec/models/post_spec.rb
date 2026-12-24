@@ -1024,6 +1024,33 @@ RSpec.describe Post do
     end
   end
 
+  describe "whispers as first posts" do
+    fab!(:topic)
+
+    it "rejects a whisper in a topic without posts when validations are skipped" do
+      whisper = Fabricate.build(:post, topic:, post_type: Post.types[:whisper])
+
+      expect(whisper.save(validate: false)).to eq(false)
+      expect(whisper.errors[:base]).to eq([I18n.t("move_posts.first_post_is_whisper")])
+      expect(topic.posts.reload).to be_empty
+    end
+
+    it "rejects moving a whisper reply to the start of another topic when validations are skipped" do
+      whisper = Fabricate(:whisper)
+      whisper.assign_attributes(topic:, post_number: 1)
+
+      expect(whisper.save(validate: false)).to eq(false)
+      expect(topic.posts.reload).to be_empty
+    end
+
+    it "keeps an existing whispered first post editable" do
+      post = Fabricate(:post, topic:)
+      post.update_column(:post_type, Post.types[:whisper])
+
+      expect(post.reload.update(raw: "an edited whispered opening post")).to eq(true)
+    end
+  end
+
   describe "raw_hash" do
     let(:raw) { "this is our test post body" }
     let(:post) { post_with_body(raw) }
@@ -3119,8 +3146,8 @@ RSpec.describe Post do
     end
 
     it "returns the correct number of public posts per day when there are no public posts" do
-      Fabricate(:post, post_type: Post.types[:whisper], created_at: 6.days.ago)
-      Fabricate(:post, post_type: Post.types[:whisper], created_at: 7.days.ago)
+      Fabricate(:whisper, created_at: 6.days.ago)
+      Fabricate(:whisper, created_at: 7.days.ago)
 
       expect(Post.public_posts_count_per_day(10.days.ago, 5.days.ago)).to be_empty
     end
