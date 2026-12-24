@@ -12,24 +12,6 @@ const RECEIVED_HEADERS = [
   { key: "admin.email.incoming_emails.subject" },
 ];
 
-const RECEIVED_FILTERS = [
-  {
-    property: "filterFrom",
-    name: "from",
-    placeholder: "admin.email.incoming_emails.filters.from_placeholder",
-  },
-  {
-    property: "filterTo",
-    name: "to",
-    placeholder: "admin.email.incoming_emails.filters.to_placeholder",
-  },
-  {
-    property: "filterSubject",
-    name: "subject",
-    placeholder: "admin.email.incoming_emails.filters.subject_placeholder",
-  },
-];
-
 // Today's received email log (/admin/email-logs/received), also embedded in its
 // feature tab.
 export default class EmailLogsReceived extends Component {
@@ -43,7 +25,7 @@ export default class EmailLogsReceived extends Component {
 
   <template>
     <EmailLogsList
-      @filters={{RECEIVED_FILTERS}}
+      @filterPlaceholder="admin.email.logs.search.received"
       @headers={{RECEIVED_HEADERS}}
       @logType="received"
       @onShowEmail={{this.showIncomingEmail}}

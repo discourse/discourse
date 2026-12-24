@@ -13,29 +13,6 @@ const REJECTED_HEADERS = [
   { key: "admin.email.incoming_emails.error", colspan: "2" },
 ];
 
-const REJECTED_FILTERS = [
-  {
-    property: "filterFrom",
-    name: "from",
-    placeholder: "admin.email.incoming_emails.filters.from_placeholder",
-  },
-  {
-    property: "filterTo",
-    name: "to",
-    placeholder: "admin.email.incoming_emails.filters.to_placeholder",
-  },
-  {
-    property: "filterSubject",
-    name: "subject",
-    placeholder: "admin.email.incoming_emails.filters.subject_placeholder",
-  },
-  {
-    property: "filterError",
-    name: "error",
-    placeholder: "admin.email.incoming_emails.filters.error_placeholder",
-  },
-];
-
 // Today's rejected email log (/admin/email-logs/rejected), also embedded in its
 // feature tab.
 export default class EmailLogsRejected extends Component {
@@ -49,7 +26,7 @@ export default class EmailLogsRejected extends Component {
 
   <template>
     <EmailLogsList
-      @filters={{REJECTED_FILTERS}}
+      @filterPlaceholder="admin.email.logs.search.rejected"
       @headers={{REJECTED_HEADERS}}
       @logType="rejected"
       @onShowEmail={{this.showIncomingEmail}}

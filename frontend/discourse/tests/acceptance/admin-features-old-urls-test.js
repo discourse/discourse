@@ -36,7 +36,7 @@ acceptance("Admin - features: today's and older URLs", function (needs) {
 
   test("today's email logs URL keeps its filters in the tab", async function (assert) {
     pretender.get("/admin/email-logs/sent.json", (request) => {
-      assert.step(request.queryParams.address);
+      assert.step(request.queryParams.filter);
       return response([]);
     });
 

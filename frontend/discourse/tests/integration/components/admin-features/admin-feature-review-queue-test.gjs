@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -54,11 +54,33 @@ module("Integration | Component | AdminFeatureReviewQueue", function (hooks) {
 
     await status.expand();
     await status.selectRowByValue("deleted");
-    await click(".reviewable-filters-actions .refresh");
 
-    assert.strictEqual(changes.length, 1);
+    assert.strictEqual(changes.length, 1, "a filter applies at once");
     assert.strictEqual(changes[0].status, "deleted");
     assert.strictEqual(changes[0].priority, null, "defaults stay out");
     assert.strictEqual(requestedStatus, "deleted");
+
+    await click(".reset-filters");
+    assert.strictEqual(requestedStatus, "pending");
+    assert.strictEqual(changes.length, 2);
+    assert.strictEqual(changes[1].status, null);
+    assert.dom(".reset-filters").isDisabled();
+  });
+
+  test("applies the dates of the other filters", async function (assert) {
+    pretender.get("/review", ({ queryParams }) => {
+      assert.step(queryParams.from_date || "any");
+      return response({
+        reviewables: [],
+        meta: { status: "pending", from_date: queryParams.from_date },
+        __rest_serializer: "1",
+      });
+    });
+
+    await render(<template><AdminFeatureReviewQueue /></template>);
+    await click(".expand-secondary-filters");
+    await fillIn(".reviewable-filter.date-range .from input", "2026-01-05");
+
+    assert.verifySteps(["any", "2026-01-05"]);
   });
 });

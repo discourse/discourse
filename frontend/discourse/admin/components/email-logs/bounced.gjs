@@ -18,24 +18,6 @@ const BOUNCED_HEADERS = [
   { key: "admin.email.bounced", colspan: "2" },
 ];
 
-const BOUNCED_FILTERS = [
-  {
-    property: "filterUser",
-    name: "user",
-    placeholder: "admin.email.logs.filters.user_placeholder",
-  },
-  {
-    property: "filterAddress",
-    name: "address",
-    placeholder: "admin.email.logs.filters.address_placeholder",
-  },
-  {
-    property: "filterType",
-    name: "type",
-    placeholder: "admin.email.logs.filters.type_placeholder",
-  },
-];
-
 // Today's bounced email log (/admin/email-logs/bounced), also embedded in its
 // feature tab.
 export default class EmailLogsBounced extends Component {
@@ -58,7 +40,7 @@ export default class EmailLogsBounced extends Component {
 
   <template>
     <EmailLogsList
-      @filters={{BOUNCED_FILTERS}}
+      @filterPlaceholder="admin.email.logs.search.bounced"
       @headers={{BOUNCED_HEADERS}}
       @logType="bounced"
       @onShowEmail={{this.showIncomingEmail}}

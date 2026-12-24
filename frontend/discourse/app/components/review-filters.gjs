@@ -317,12 +317,24 @@ export default <template>
     {{/if}}
 
     <div class="reviewable-filters-actions">
-      <DButton
-        class="btn-primary refresh"
-        @action={{@controller.refresh}}
-        @icon="arrows-rotate"
-        @label="review.filters.refresh"
-      />
+      {{! The admin's queue applies a filter at once and refreshes from its header. }}
+      {{#if @controller.resetFilters}}
+        <DButton
+          class="btn-default reset-filters"
+          @action={{@controller.resetFilters}}
+          @ariaLabel="filter_controls.reset"
+          @disabled={{not @controller.hasFilters}}
+          @icon="arrow-rotate-left"
+          @title="filter_controls.reset"
+        />
+      {{else}}
+        <DButton
+          class="btn-primary refresh"
+          @action={{@controller.refresh}}
+          @icon="arrows-rotate"
+          @label="review.filters.refresh"
+        />
+      {{/if}}
 
       <DButton
         class="btn-default expand-secondary-filters"

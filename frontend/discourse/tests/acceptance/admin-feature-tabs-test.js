@@ -290,7 +290,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
 
   test("email log filters in the tab URL are applied", async function (assert) {
     pretender.get("/admin/email-logs/sent.json", (request) => {
-      assert.step(request.queryParams.address);
+      assert.step(request.queryParams.filter);
       return response([]);
     });
 
@@ -351,7 +351,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
         ""
       );
       assert.strictEqual(
-        await visitAgain("email-logs", "sent", "user=sam", elsewhere),
+        await visitAgain("email-logs", "sent", "filter=sam", elsewhere),
         ""
       );
       assert.strictEqual(

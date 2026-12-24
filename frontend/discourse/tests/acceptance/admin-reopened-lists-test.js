@@ -56,7 +56,7 @@ acceptance("Admin - Lists opened again by a link", function (needs) {
   test("the filter in the URL is gone", async function (assert) {
     for (const url of [
       "/admin/features/users/all-users?filter=sam&order=created",
-      "/admin/features/email-logs/sent?user=sam",
+      "/admin/features/email-logs/sent?filter=sam",
       "/admin/features/email-settings/templates?overridden=true",
       "/admin/features/plugins/settings?filter=chat",
       "/admin/features/reports/reports?filter=likes",
@@ -118,7 +118,7 @@ acceptance("Admin - Lists opened again by a link", function (needs) {
   test("an email log opens unfiltered from another log's tab", async function (assert) {
     const tab = (id) => `.admin-feature-item__tab[data-tab-id='${id}'] a`;
 
-    await visit("/admin/features/email-logs/sent?type=digest");
+    await visit("/admin/features/email-logs/sent?filter=digest");
     await click(tab("skipped"));
     await click(tab("sent"));
 

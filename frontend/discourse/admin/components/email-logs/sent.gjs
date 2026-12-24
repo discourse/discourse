@@ -17,37 +17,12 @@ const SENT_HEADERS = [
   { key: "admin.email.post_link_with_smtp" },
 ];
 
-const SENT_FILTERS = [
-  {
-    property: "filterUser",
-    name: "user",
-    placeholder: "admin.email.logs.filters.user_placeholder",
-  },
-  {
-    property: "filterAddress",
-    name: "address",
-    placeholder: "admin.email.logs.filters.address_placeholder",
-  },
-  {
-    property: "filterType",
-    name: "type",
-    placeholder: "admin.email.logs.filters.type_placeholder",
-  },
-  {
-    property: "filterReplyKey",
-    name: "reply_key",
-    placeholder: "admin.email.logs.filters.reply_key_placeholder",
-  },
-];
-
 // Today's sent email log (/admin/email-logs/sent), also embedded in its
 // feature tab.
 const EmailLogsSent = <template>
   <EmailLogsList
     @ccAddressDisplayThreshold={{CC_ADDRESS_DISPLAY_THRESHOLD}}
-    {{! empty alignment placeholder}}
-    @extraFilterCells={{array (hash)}}
-    @filters={{SENT_FILTERS}}
+    @filterPlaceholder="admin.email.logs.search.sent"
     @headers={{SENT_HEADERS}}
     @logType="sent"
     @status="sent"

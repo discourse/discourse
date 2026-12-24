@@ -22,6 +22,7 @@ import { i18n } from "discourse-i18n";
 
 const refreshedClientName = "Updated client";
 const invalidRedirectUri = "https://";
+const GROUP_BY = `select[aria-label="${i18n("admin.config.mcp.primitives.group_by")}"]`;
 const refused = () => response(422, { errors: ["Not allowed"] });
 
 acceptance("Admin - MCP", function (needs) {
@@ -1035,7 +1036,7 @@ acceptance("Admin - MCP", function (needs) {
 
   test("filters clients and authorizations on the server", async function (assert) {
     await visit("/admin/config/mcp/clients");
-    await fillIn(".admin-mcp__table-filter input", "older");
+    await fillIn(".d-filter-controls__input", "older");
     await waitUntil(() =>
       clientRequests.some((request) => request.filter === "older")
     );
@@ -1048,7 +1049,7 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("Older client", "the matching client is shown");
 
     await visit("/admin/config/mcp/authorizations");
-    await fillIn(".admin-mcp__table-filter input", "former");
+    await fillIn(".d-filter-controls__input", "former");
     await waitUntil(() =>
       authorizationRequests.some((request) => request.filter === "former")
     );
@@ -1101,7 +1102,7 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/activity");
 
     assert
-      .dom(".admin-mcp__activity-outcome select option:first-child")
+      .dom(".d-filter-controls__dropdown option:first-child")
       .hasText(
         i18n("admin.config.mcp.values.activity_outcome.all"),
         "the unfiltered option names the outcome filter"
@@ -1160,7 +1161,7 @@ acceptance("Admin - MCP", function (needs) {
         "the empty state doesn't blame a filter nobody set"
       );
 
-    await fillIn(".admin-mcp__activity-filters input", "nothing");
+    await fillIn(".d-filter-controls__input", "nothing");
 
     await waitUntil(() =>
       document
@@ -1178,11 +1179,11 @@ acceptance("Admin - MCP", function (needs) {
 
     try {
       await visit("/admin/config/mcp/activity");
-      await fillIn(".admin-mcp__activity-filters input", "search");
+      await fillIn(".d-filter-controls__input", "search");
       await waitUntil(() =>
         activityRequests.some((request) => request.filter === "search")
       );
-      await select(".admin-mcp__activity-outcome select", "error");
+      await select(".d-filter-controls__dropdown", "error");
       await waitUntil(() =>
         activityRequests.some(
           (request) =>
@@ -1355,9 +1356,6 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/capabilities");
 
     assert
-      .dom(".admin-mcp__primitive-filters.form-kit")
-      .exists("the primitive filters use FormKit");
-    assert
       .dom(".admin-mcp__primitives-description")
       .hasText(
         i18n("admin.config.mcp.primitives.picker_description"),
@@ -1370,7 +1368,7 @@ acceptance("Admin - MCP", function (needs) {
       .dom(".admin-mcp__primitive")
       .exists({ count: 4 }, "all primitives initially render");
     assert
-      .dom('[name="primitiveGroupBy"]')
+      .dom(GROUP_BY)
       .hasValue("scope", "primitives are grouped by scope by default");
     assert
       .dom(
@@ -1402,7 +1400,7 @@ acceptance("Admin - MCP", function (needs) {
         "the primitive requiring that scope remains"
       );
 
-    await select('[name="primitiveGroupBy"]', "provider");
+    await select(GROUP_BY, "provider");
     await click('.admin-mcp__primitive-group[data-primitive-group-id="chat"]');
 
     assert
@@ -1412,7 +1410,7 @@ acceptance("Admin - MCP", function (needs) {
       .dom(".admin-mcp__primitive")
       .includesText("Chat channel", "the provider primitive remains");
 
-    await select('[name="primitiveGroupBy"]', "kind");
+    await select(GROUP_BY, "kind");
     await click(
       '.admin-mcp__primitive-group[data-primitive-group-id="resource_template"]'
     );
@@ -1424,7 +1422,7 @@ acceptance("Admin - MCP", function (needs) {
       .dom(".admin-mcp__primitive")
       .includesText("Chat channel", "the resource template remains");
 
-    await fillIn('[name="primitiveFilter"]', "vote");
+    await fillIn(".d-filter-controls__input", "vote");
 
     assert
       .dom(".admin-mcp__primitive")
@@ -1436,13 +1434,13 @@ acceptance("Admin - MCP", function (needs) {
       .dom('.admin-mcp__primitive-group[data-primitive-group-id="all"]')
       .hasClass("is-selected", "search returns to all primitives");
 
-    await fillIn('[name="primitiveFilter"]', "");
+    await fillIn(".d-filter-controls__input", "");
 
     assert
       .dom(".admin-mcp__primitive")
       .exists({ count: 4 }, "clearing search restores the full primitive set");
 
-    await fillIn('[name="primitiveFilter"]', "chat");
+    await fillIn(".d-filter-controls__input", "chat");
 
     assert
       .dom(".admin-mcp__primitive")
@@ -1455,8 +1453,8 @@ acceptance("Admin - MCP", function (needs) {
   // parity: mcp.capabilities.filter-impact
   // parity: mcp.capabilities.filter-state
   test("filters primitives by impact and by state", async function (assert) {
-    const impact = ".admin-mcp__filter-impact select";
-    const state = `select[aria-label="${i18n("admin.config.mcp.primitives.state")}"]`;
+    const impact = ".admin-mcp__filter-impact";
+    const state = ".admin-mcp__filter-state";
     const shows = (shown, hidden) =>
       assert
         .dom(".admin-mcp__primitive-list")
@@ -1472,6 +1470,10 @@ acceptance("Admin - MCP", function (needs) {
     shows("Search Discourse", "Create topic");
     await select(state, "disabled");
     shows("Create topic", "Search Discourse");
+
+    await click(".d-filter-controls__reset");
+    assert.dom(state).hasValue("all");
+    assert.dom(".d-filter-controls__reset").isDisabled();
   });
 
   // parity: mcp.capabilities.unsaved-save
@@ -1532,7 +1534,7 @@ acceptance("Admin - MCP", function (needs) {
       ".admin-mcp__primitive-selection-form .form-kit__actions .btn-primary";
 
     await visit("/admin/config/mcp/capabilities");
-    await fillIn('[name="primitiveFilter"]', "vote");
+    await fillIn(".d-filter-controls__input", "vote");
     const { primitiveId } = find(".admin-mcp__primitive").dataset;
     await click(button(1));
     await click(save);
@@ -1730,7 +1732,7 @@ acceptance("Admin - MCP", function (needs) {
       await visit(`/admin/config/mcp/${page}`);
       const listed = findAll(`${table} tbody tr`).length;
       pretender.get(`/admin/mcp/${page}.json`, () => refused());
-      await fillIn(".admin-mcp__table-filter input", "older");
+      await fillIn(".d-filter-controls__input", "older");
 
       assert.dom(".dialog-body").includesText("Not allowed");
       assert.dom(`${table} tbody tr`).exists({ count: listed });

@@ -32,3 +32,37 @@
 .admin-filter__input {
   width: 100%;
 }
+
+.admin-filter-select {
+  flex: none;
+  min-height: 2.25em;
+
+  &.d-select {
+    width: auto;
+    min-width: 8rem;
+  }
+
+  &.--active {
+    border-color: var(--tertiary);
+  }
+}
+
+// On phones the search has its own row, and the dropdowns wrap below it.
+.d-filter-controls:has(.admin-filter-select) {
+  @include viewport.until(sm) {
+    flex-wrap: wrap;
+
+    .d-filter-controls__inputs {
+      display: contents;
+    }
+
+    .filter-input-container {
+      flex-basis: 100%;
+    }
+
+    .admin-filter-select {
+      flex: 1 1 8rem;
+      min-width: 0;
+    }
+  }
+}

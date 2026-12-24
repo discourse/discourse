@@ -10,29 +10,11 @@ const SKIPPED_HEADERS = [
   { key: "admin.email.skipped_reason" },
 ];
 
-const SKIPPED_FILTERS = [
-  {
-    property: "filterUser",
-    name: "user",
-    placeholder: "admin.email.logs.filters.user_placeholder",
-  },
-  {
-    property: "filterAddress",
-    name: "address",
-    placeholder: "admin.email.logs.filters.address_placeholder",
-  },
-  {
-    property: "filterType",
-    name: "type",
-    placeholder: "admin.email.logs.filters.type_placeholder",
-  },
-];
-
 // Today's skipped email log (/admin/email-logs/skipped), also embedded in its
 // feature tab.
 const EmailLogsSkipped = <template>
   <EmailLogsList
-    @filters={{SKIPPED_FILTERS}}
+    @filterPlaceholder="admin.email.logs.search.skipped"
     @headers={{SKIPPED_HEADERS}}
     @logType="skipped"
     @status="skipped"

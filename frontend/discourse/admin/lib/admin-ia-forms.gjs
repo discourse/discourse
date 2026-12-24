@@ -78,6 +78,7 @@ const EMAIL_LOG_FILTERS = [
   "address",
   "email_type",
   "error",
+  "filter",
   "from",
   "reply_key",
   "subject",

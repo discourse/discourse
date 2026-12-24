@@ -7618,9 +7618,9 @@ en:
             search_placeholder: "Search primitives"
             group_by: "Group by"
             group_by_options:
-              scope: "Scope"
-              provider: "Provider"
-              kind: "Type"
+              scope: "Group by scope"
+              provider: "Group by provider"
+              kind: "Group by type"
             groups_label: "Primitive groups"
             all_primitives: "All primitives"
             group_count: "%{enabled} of %{total} enabled"
@@ -7748,7 +7748,7 @@ en:
               consent_required: "Re-authorization required"
               revoked: "Revoked"
             activity_outcome:
-              all: "All Outcomes"
+              all: "All outcomes"
               success: "Success"
               error: "Error"
               rate_limited: "Rate limited"
@@ -10956,20 +10956,14 @@ en:
             subject: "Subject"
             body: "Body"
             rejection_message: "Rejection mail"
-          filters:
-            from_placeholder: "from@example.com"
-            to_placeholder: "to@example.com"
-            cc_placeholder: "cc@example.com"
-            subject_placeholder: "Subject…"
-            error_placeholder: "Error"
         logs:
           none: "No logs found."
-          filters:
-            title: "Filter"
-            user_placeholder: "username"
-            address_placeholder: "name@example.com"
-            type_placeholder: "digest, signup…"
-            reply_key_placeholder: "reply key"
+          search:
+            sent: "Search by user, address, email type or reply key"
+            skipped: "Search by user, address or email type"
+            bounced: "Search by user, address or email type"
+            received: "Search by address or subject"
+            rejected: "Search by address, subject or error"
             smtp_transaction_response_placeholder: "SMTP ID"
           email_addresses:
             see_more: "[See more...]"

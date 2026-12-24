@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 // Spike: All features and section pages of the admin navigation.
 
 // The filter on All features, History and Recent changes (DFilterInput).
@@ -761,8 +763,39 @@
 
 // Review › Queue: the tab's layout owns the space above the
 // queue, which /review gives its container.
-.reviewable.admin-feature-review-queue > .reviewable-container {
-  margin-top: 0;
+.reviewable.admin-feature-review-queue {
+  > .reviewable-container {
+    margin-top: 0;
+  }
+
+  // The usual filter row, until there are more filters than it has room for.
+  .reviewable-filters.--collapsed {
+    align-items: center;
+    padding: 0;
+    border: 0;
+
+    // Out of sight, though the dropdowns still take their names from them.
+    .filter-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .reviewable-filter {
+      flex: 0 1 14em;
+
+      @include viewport.until(sm) {
+        flex: 1 1 8rem;
+      }
+    }
+
+    .reviewable-filters-actions {
+      width: auto;
+    }
+  }
 }
 
 // Email logs, the email server's settings and the problem checks list only

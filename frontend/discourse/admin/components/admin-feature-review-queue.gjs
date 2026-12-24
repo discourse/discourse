@@ -1,21 +1,86 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { untrack } from "@glimmer/validator";
-import { action } from "@ember/object";
+import { action, computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { debounce } from "@ember/runloop";
 import { service } from "@ember/service";
+import { isPresent } from "@ember/utils";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import ReviewIndex from "discourse/components/reviewable/index";
 import ReviewIndexController from "discourse/controllers/review/index";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import { loadReviewQueue, setupReviewQueue } from "discourse/lib/review-queue";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+
+const DEFAULT_STATUS = "pending";
+
+const PARAMS = [
+  "type",
+  "category_id",
+  "topic_id",
+  "username",
+  "reviewed_by",
+  "claimed_by",
+  "flagged_by",
+  "from_date",
+  "to_date",
+  "additional_filters",
+  "score_type",
+];
+
+const FILTERS = [
+  "filterStatus",
+  "filterType",
+  "filterPriority",
+  "filterCategoryId",
+  "filterUsername",
+  "filterReviewedBy",
+  "filterClaimedBy",
+  "filterFlaggedBy",
+  "filterScoreType",
+  "filterFromDate",
+  "filterToDate",
+  "filterSortOrder",
+];
 
 // Today's /review controller, without its route: the tab's query params
 // stand in for the route's.
 // `onRefresh` comes from create(): a class field would reset it.
 class ReviewQueue extends ReviewIndexController {
+  // The filters picked, as they are compared to the ones applied.
+  get picked() {
+    return FILTERS.map((name) => {
+      const value = this[name];
+      return isPresent(value) ? String(value) : null;
+    }).join("|");
+  }
+
+  @computed(...PARAMS, "status", "priority")
+  get hasFilters() {
+    return (
+      this.status !== DEFAULT_STATUS ||
+      this.priority !== this.siteSettings.reviewable_default_visibility ||
+      PARAMS.some((name) => isPresent(this[name]))
+    );
+  }
+
+  // The order stays, as it isn't a filter.
+  @action
+  resetFilters() {
+    this.setProperties({
+      ...Object.fromEntries(FILTERS.map((name) => [name, null])),
+      filterStatus: DEFAULT_STATUS,
+      filterPriority: this.siteSettings.reviewable_default_visibility,
+      filterSortOrder: this.filterSortOrder,
+      topic_id: null,
+      additionalFilters: {},
+    });
+    this.refresh();
+  }
+
   refreshModel() {
     debounce(this, this.onRefresh, 1);
   }
@@ -45,6 +110,8 @@ export default class AdminFeatureReviewQueue extends Component {
 
   // Read before the constructor seeds the filters, without tracking them.
   #defaults = untrack(() => this.queue.getProperties(this.queue.queryParams));
+
+  #applied;
 
   constructor() {
     super(...arguments);
@@ -94,7 +161,17 @@ export default class AdminFeatureReviewQueue extends Component {
     const model = await loadReviewQueue(this.store, this.#params);
     if (!this.isDestroying) {
       setupReviewQueue(this.queue, model, this.currentUser);
+      this.#applied = this.queue.picked;
       this.loaded = true;
+    }
+  }
+
+  // Loading the queue also sets its filters.
+  @action
+  applyFilters() {
+    if (this.queue.picked !== this.#applied) {
+      this.#applied = this.queue.picked;
+      this.queue.refresh();
     }
   }
 
@@ -108,7 +185,34 @@ export default class AdminFeatureReviewQueue extends Component {
 
   <template>
     <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
-      <div class="reviewable admin-feature-review-queue">
+      <DPageSubheader>
+        <:actions as |actions|>
+          <actions.Default
+            class="refresh"
+            @action={{this.queue.refresh}}
+            @icon="arrows-rotate"
+            @label="review.filters.refresh"
+          />
+        </:actions>
+      </DPageSubheader>
+      <div
+        class="reviewable admin-feature-review-queue"
+        {{didUpdate
+          this.applyFilters
+          this.queue.filterStatus
+          this.queue.filterType
+          this.queue.filterPriority
+          this.queue.filterCategoryId
+          this.queue.filterUsername
+          this.queue.filterReviewedBy
+          this.queue.filterClaimedBy
+          this.queue.filterFlaggedBy
+          this.queue.filterScoreType
+          this.queue.filterFromDate
+          this.queue.filterToDate
+          this.queue.filterSortOrder
+        }}
+      >
         <ReviewIndex @controller={{this.queue}} />
       </div>
     </AdminLoadedContent>
