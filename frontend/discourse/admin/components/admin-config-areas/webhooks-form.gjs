@@ -18,9 +18,17 @@ import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
+/**
+ * Groups without members, which a webhook event can't match. The filter doesn't offer them,
+ * as the old group search didn't.
+ */
+const PSEUDOGROUP_IDS = [
+  AUTO_GROUPS.anonymous_users.id,
+  AUTO_GROUPS.logged_in_users.id,
+];
+
 export default class AdminConfigAreasWebhookForm extends Component {
   @service router;
-  @service site;
   @service siteSettings;
   @service store;
 
@@ -35,21 +43,6 @@ export default class AdminConfigAreasWebhookForm extends Component {
     super(...arguments);
 
     this.#loadExtras();
-  }
-
-  /**
-   * The groups the filter offers. The everyone group and the pseudogroups have no members
-   * a webhook event could match, so they are left out.
-   *
-   * @returns {Array<object>} The site's groups without everyone and the pseudogroups.
-   */
-  get filterGroups() {
-    const excluded = [
-      AUTO_GROUPS.everyone.id,
-      AUTO_GROUPS.anonymous_users.id,
-      AUTO_GROUPS.logged_in_users.id,
-    ];
-    return this.site.groups.filter((group) => !excluded.includes(group.id));
   }
 
   get webhook() {
@@ -289,11 +282,12 @@ export default class AdminConfigAreasWebhookForm extends Component {
                         @describedBy={{field.describedBy}}
                         @disabled={{field.disabled}}
                         @emit="names"
+                        @everyone={{false}}
+                        @exclude={{PSEUDOGROUP_IDS}}
                         @id={{field.id}}
                         @invalid={{if field.error true false}}
                         @multiple={{true}}
                         @onChange={{field.set}}
-                        @options={{this.filterGroups}}
                         @texts={{hash ariaLabel=field.title}}
                         @value={{field.value}}
                       />
