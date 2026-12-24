@@ -112,6 +112,55 @@ RSpec.describe DiscourseDataExplorer::Parameter do
         expect(param("user_id", :user_id, nil, false).cast_to_ruby(user.username)).to eq(user.id)
         expect(param("user_id", :user_id, nil, false).cast_to_ruby(user.email)).to eq(user.id)
       end
+
+      it "resolves a username when the runner cannot see emails" do
+        expect(
+          param("user_id", :user_id, nil, false).cast_to_ruby(
+            user.username,
+            current_user: Fabricate(:user),
+          ),
+        ).to eq(user.id)
+      end
+
+      it "resolves an email address for a moderator only when `moderators_view_emails` is enabled" do
+        moderator = Fabricate(:moderator)
+        user_param = param("user_id", :user_id, nil, false)
+
+        SiteSetting.moderators_view_emails = false
+        expect { user_param.cast_to_ruby(user.email, current_user: moderator) }.to raise_error(
+          DiscourseDataExplorer::ValidationError,
+        )
+
+        SiteSetting.moderators_view_emails = true
+        expect(user_param.cast_to_ruby(user.email, current_user: moderator)).to eq(user.id)
+      end
+    end
+
+    describe "user_list type" do
+      fab!(:user)
+      fab!(:other_user, :user)
+      fab!(:member, :user)
+
+      let(:user_list_param) { param("users", :user_list, nil, false) }
+
+      it "returns the user ids for usernames and email addresses in the order given" do
+        expect(user_list_param.cast_to_ruby("#{other_user.email},#{user.username}")).to eq(
+          [other_user.id, user.id],
+        )
+      end
+
+      it "raises a validation error if a user does not exist" do
+        expect { user_list_param.cast_to_ruby("#{user.username},user_not_exist") }.to raise_error(
+          DiscourseDataExplorer::ValidationError,
+          /The user named user_not_exist was not found/,
+        )
+      end
+
+      it "does not resolve email addresses when the runner cannot see emails" do
+        expect {
+          user_list_param.cast_to_ruby("#{other_user.username},#{user.email}", current_user: member)
+        }.to raise_error(DiscourseDataExplorer::ValidationError)
+      end
     end
 
     describe "current_user_id type" do
