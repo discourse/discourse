@@ -6,7 +6,7 @@ describe "script encoding" do
   before { stub_and_log_cdn_requests }
 
   def stub_and_log_cdn_requests
-    page.driver.with_playwright_page do |page|
+    page.driver.with_browser_page do |page|
       page.route(
         "http://cdn.example.com/**/*",
         ->(route, request) do
@@ -65,6 +65,19 @@ describe "script encoding" do
       global_setting :s3_access_key_id, "123"
       global_setting :s3_secret_access_key, "123"
       global_setting :s3_cdn_url, "http://cdn.example.com"
+
+      page.driver.with_browser_page do |browser_page|
+        session = browser_page.context.new_cdp_session(browser_page)
+        session.send_message("Network.enable")
+        session.send_message(
+          "Network.setExtraHTTPHeaders",
+          params: {
+            headers: {
+              "Accept-Encoding" => "gzip, deflate, br",
+            },
+          },
+        )
+      end
     end
 
     it "loads JS chunks with the /br/ path" do

@@ -10,7 +10,8 @@ describe "Post replies" do
 
   context "when loading post replies" do
     before do
-      25.times do
+      # One reply beyond the 20-reply page is enough to exercise loading the last page.
+      21.times do
         reply = Fabricate(:post, topic:, reply_to_post_number: 1)
         PostReply.create!(post:, reply:)
       end

@@ -20,10 +20,10 @@ RSpec.describe "Shared AI profile inspection" do
   end
   let(:conversation) { SharedAiConversation.share_conversation(owner, topic) }
 
+  include_context "with AI bot enabled"
+
   before do
-    enable_current_plugin
     SiteSetting.ai_artifact_security = "strict"
-    SiteSetting.ai_bot_enabled = true
     toggle_enabled_bots(bots: [llm_model])
     group.add(owner)
     SiteSetting.ai_bot_public_sharing_allowed_groups = group.id.to_s

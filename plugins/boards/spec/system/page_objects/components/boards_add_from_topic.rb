@@ -60,6 +60,15 @@ module PageObjects
           )
         end
       end
+
+      private
+
+      def tap_element(element)
+        handle = element.native
+        handle.scroll_into_view_if_needed
+        box = handle.bounding_box
+        tap_screen_at(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+      end
     end
   end
 end

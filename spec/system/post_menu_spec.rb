@@ -52,6 +52,8 @@ describe "Post menu" do
           expect(topic_page).to have_no_post_action_button(post, button.to_sym)
         end
 
+        expect(topic_page).to have_post_action_button(post, :show_more)
+
         # expand the items and check again if all expected buttons are visible now
         topic_page.expand_post_actions(post)
         expected_buttons.each do |button|
@@ -162,18 +164,22 @@ describe "Post menu" do
     end
   end
 
-  describe "bookmark" do
+  describe "bookmark and flag" do
     before { SiteSetting.post_menu_hidden_items = "" }
 
-    it "works as expected" do
+    it "opens the flag dialog and lets the reader bookmark a post" do
       sign_in(user)
 
       topic_page.visit_topic(post.topic)
 
       expect(topic_page).to have_post_action_button(post, :bookmark)
+      expect(topic_page).to have_no_post_bookmarked(post)
+      expect(flag_modal).to be_closed
+      topic_page.click_post_action_button(post2, :flag)
+      expect(flag_modal).to be_open
 
-      bookmark_button = topic_page.find_post_action_button(post, :bookmark)
-      expect(bookmark_button[:class].split("\s")).not_to include("bookmarked")
+      flag_modal.close
+      expect(flag_modal).to be_closed
 
       topic_page.click_post_action_button(post, :bookmark)
       expect(topic_page).to have_post_bookmarked(post)
@@ -281,17 +287,7 @@ describe "Post menu" do
       expect(topic_page).to have_post_action_button(post, :recover)
     end
 
-    it "deletes a topic" do
-      sign_in(admin)
-
-      topic_page.visit_topic(post.topic)
-
-      expect(topic_page).to have_no_deleted_post(post)
-      topic_page.click_post_action_button(post, :delete)
-      expect(topic_page).to have_deleted_post(post)
-    end
-
-    it "deletes a post" do
+    it "deletes and recovers a post and a topic" do
       sign_in(admin)
 
       topic_page.visit_topic(post.topic)
@@ -299,6 +295,22 @@ describe "Post menu" do
       expect(topic_page).to have_no_deleted_post(post2)
       topic_page.click_post_action_button(post2, :delete)
       expect(topic_page).to have_deleted_post(post2)
+
+      topic_page.click_post_action_button(post2, :recover)
+      expect(topic_page).to have_no_deleted_post(post2)
+
+      expect(topic_page).to have_no_deleted_post(post)
+      topic_page.click_post_action_button(post, :delete)
+      expect(topic_page).to have_deleted_post(post)
+
+      topic_page.visit_topic(post.topic)
+      expect(topic_page).to have_deleted_post(post)
+
+      topic_page.click_post_action_button(post, :recover)
+      expect(topic_page).to have_no_deleted_post(post)
+
+      topic_page.visit_topic(post.topic)
+      expect(topic_page).to have_no_deleted_post(post)
     end
 
     it "shows a flag to delete message when the user is the author but can't delete it without permission" do
@@ -317,31 +329,6 @@ describe "Post menu" do
       expect(topic_page).to have_no_deleted_post(other_p1)
       expect(modal).to be_open
       expect(modal).to have_content(I18n.t("js.post.controls.delete_topic_disallowed_modal"))
-    end
-
-    it "recovers a topic" do
-      PostDestroyer.new(admin, post).destroy
-
-      sign_in(admin)
-
-      topic_page.visit_topic(post.topic)
-
-      expect(topic_page).to have_deleted_post(post)
-      topic_page.click_post_action_button(post, :recover)
-      expect(topic_page).to have_no_deleted_post(post)
-    end
-
-    it "recovers a post" do
-      sign_in(admin)
-
-      topic_page.visit_topic(post.topic)
-
-      expect(topic_page).to have_no_deleted_post(post2)
-      topic_page.click_post_action_button(post2, :delete)
-      expect(topic_page).to have_deleted_post(post2)
-
-      topic_page.click_post_action_button(post2, :recover)
-      expect(topic_page).to have_no_deleted_post(post2)
     end
 
     it "allows regular users to recover their own deleted topic" do
@@ -423,20 +410,6 @@ describe "Post menu" do
     end
   end
 
-  describe "flag" do
-    before { SiteSetting.post_menu_hidden_items = "" }
-
-    it "works as expected" do
-      sign_in(user)
-
-      topic_page.visit_topic(post2.topic)
-
-      expect(flag_modal).to be_closed
-      topic_page.click_post_action_button(post2, :flag)
-      expect(flag_modal).to be_open
-    end
-  end
-
   describe "like" do
     it "toggles liking a post" do
       unliked_post = Fabricate(:post, topic: topic, like_count: 0)
@@ -488,17 +461,6 @@ describe "Post menu" do
       topic_page.click_post_action_button(post2, :like)
 
       expect(login_page).to be_open
-    end
-
-    it "renders the like count as expected" do
-      topic_page.visit_topic(post.topic)
-
-      # renders the like count when the it's not zero
-      like_count_button = topic_page.find_post_action_button(post, :like_count)
-      expect(like_count_button).to have_content(post.like_count)
-
-      # does not render the like count when it's zero
-      expect(topic_page).to have_no_post_action_button(post2, :like_count)
     end
 
     it "shows the users who liked when clicking on the like count" do
@@ -591,12 +553,6 @@ describe "Post menu" do
       ).create
     end
 
-    it "doesn't display the replies button when there are no replies" do
-      topic_page.visit_topic(post.topic)
-
-      expect(topic_page).to have_no_post_action_button(post2, :replies)
-    end
-
     it "is disabled when the post is deleted" do
       PostDestroyer.new(admin, post).destroy
 
@@ -609,10 +565,12 @@ describe "Post menu" do
       expect(replies_button[:disabled]).to eq(true)
     end
 
-    it "displays the replies when clicked" do
+    it "lets the reader expand replies and only offers the control on posts with replies" do
       topic_page.visit_topic(post.topic)
 
       expect(topic_page).to have_replies_collapsed(post)
+      expect(topic_page).to have_post_number(post2.post_number)
+      expect(topic_page).to have_no_post_action_button(post2, :replies)
       topic_page.click_post_action_button(post, :replies)
       expect(topic_page).to have_replies_expanded(post)
 
@@ -712,9 +670,13 @@ describe "Post menu" do
     end
   end
 
-  describe "share" do
-    it "works as expected" do
+  describe "anonymous post actions" do
+    it "shows like counts for liked posts and lets readers open the share dialog" do
       topic_page.visit_topic(post.topic)
+
+      like_count_button = topic_page.find_post_action_button(post, :like_count)
+      expect(like_count_button).to have_content(post.like_count)
+      expect(topic_page).to have_no_post_action_button(post2, :like_count)
 
       expect(topic_page).to have_post_action_button(post, :share)
       topic_page.click_post_action_button(post, :share)
@@ -745,25 +707,6 @@ describe "Post menu" do
       topic_page.visit_topic(post.topic)
 
       expect(topic_page).to have_no_post_action_button(post, :show_more)
-    end
-
-    it "works as expected" do
-      topic_page.visit_topic(post.topic)
-
-      expect(topic_page).to have_no_post_action_button(post, :flag)
-      expect(topic_page).to have_no_post_action_button(post, :bookmark)
-      expect(topic_page).to have_no_post_action_button(post, :edit)
-      expect(topic_page).to have_no_post_action_button(post, :delete)
-      expect(topic_page).to have_no_post_action_button(post, :admin)
-
-      expect(topic_page).to have_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :show_more)
-
-      expect(topic_page).to have_post_action_button(post, :flag)
-      expect(topic_page).to have_post_action_button(post, :bookmark)
-      expect(topic_page).to have_post_action_button(post, :edit)
-      expect(topic_page).to have_post_action_button(post, :delete)
-      expect(topic_page).to have_post_action_button(post, :admin)
     end
   end
 end

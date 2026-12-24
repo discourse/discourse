@@ -115,7 +115,10 @@ describe "bin/qunit" do
     )
   end
 
-  it "allows running all plugin tests" do
+  it "runs all plugin tests with larger suites first" do
+    FileUtils.touch(
+      Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-test.js"),
+    )
     result = run("--target", "plugins")
     expect(result.status).to eq(0)
     expect(result.launched_server).to eq(false)
@@ -141,7 +144,8 @@ describe "bin/qunit" do
         "PLUGIN_TARGETS" => a_string_matching(/,/),
       ),
     )
-    expect(result.env["PLUGIN_TARGETS"].split(",")).to include(plugin_name, other_plugin_name)
+    targets = result.env["PLUGIN_TARGETS"].split(",")
+    expect(targets.index(other_plugin_name)).to be < targets.index(plugin_name)
   end
 
   it "allows running tests for multiple plugins" do
@@ -308,18 +312,25 @@ describe "bin/qunit" do
     expect(result.err).to include("--browser-inactivity-timeout must be greater than 0")
   end
 
-  it "asks for Playwright's Chromium to be installed when it is missing" do
+  it "asks for Chromium to be installed when it is missing" do
     Dir.mktmpdir do |dir|
       _out, err, status =
         Open3.capture3(
-          { "PLAYWRIGHT_BROWSERS_PATH" => dir },
+          {
+            "XDG_CACHE_HOME" => dir,
+            "MINI_CAPYBARA_BROWSER_CACHE" => nil,
+            "MINI_CAPYBARA_BROWSER_IMAGE_CACHE" => dir,
+            "CHROMIUM_PATH" => nil,
+            "GITHUB_ACTIONS" => nil,
+            "TESTEM_DEFAULT_BROWSER" => nil,
+          },
           "bin/qunit",
           core_test_file,
           chdir: Rails.root.to_s,
         )
 
       expect(status.exitstatus).to eq(1)
-      expect(err).to include("Run `pnpm playwright-install`")
+      expect(err).to include("Run `mini_capybara_driver install chromium`")
     end
   end
 end

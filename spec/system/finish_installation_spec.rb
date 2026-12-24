@@ -4,6 +4,7 @@ RSpec.describe "Finish Installation" do
   include OmniauthHelpers
 
   let(:finish_installation_page) { PageObjects::Pages::FinishInstallation.new }
+  let(:wizard_page) { PageObjects::Pages::Wizard.new }
 
   context "when has_login_hint is false" do
     before { SiteSetting.has_login_hint = false }
@@ -37,15 +38,7 @@ RSpec.describe "Finish Installation" do
           )
         end
 
-        it "enables Discourse ID and shows login button" do
-          finish_installation_page.visit_page
-
-          expect(finish_installation_page).to have_discourse_id_button
-          expect(finish_installation_page).to have_no_register_button
-          expect(finish_installation_page).to have_no_error_message
-        end
-
-        it "creates multiple admin users when multiple emails are configured" do
+        it "offers Discourse ID login, creates the configured admins, and takes the first admin to the wizard" do
           OmniAuth.config.test_mode = true
           OmniAuth.config.mock_auth[:discourse_id] = OmniAuth::AuthHash.new(
             provider: "discourse_id",
@@ -54,9 +47,13 @@ RSpec.describe "Finish Installation" do
           )
 
           finish_installation_page.visit_page
-          finish_installation_page.click_login_with_discourse_id
+          expect(finish_installation_page).to have_discourse_id_button
+          expect(finish_installation_page).to have_no_register_button
+          expect(finish_installation_page).to have_no_error_message
 
-          expect(page).to have_current_path("/wizard")
+          finish_installation_page.click_login_with_discourse_id
+          expect(page).to have_current_path("/wizard/steps/setup")
+          expect(wizard_page).to be_on_step("setup")
 
           user1 = User.find_by_email("dev1@example.com")
           user2 = User.find_by_email("dev2@example.com")
@@ -78,22 +75,6 @@ RSpec.describe "Finish Installation" do
           finish_installation_page.click_login_with_discourse_id
 
           expect(User.count).to eq(initial_user_count)
-        end
-
-        it "lands the first admin user on wizard" do
-          OmniAuth.config.test_mode = true
-          OmniAuth.config.mock_auth[:discourse_id] = OmniAuth::AuthHash.new(
-            provider: "discourse_id",
-            uid: "12345",
-            info: OmniAuth::AuthHash::InfoHash.new(email: "dev1@example.com", nickname: "dev1"),
-          )
-
-          finish_installation_page.visit_page
-          finish_installation_page.click_login_with_discourse_id
-
-          expect(page).to have_current_path("/wizard")
-        ensure
-          reset_omniauth_config(:discourse_id)
         end
 
         context "when installed in a subfolder" do
@@ -119,7 +100,8 @@ RSpec.describe "Finish Installation" do
             )
             finish_installation_page.visit("/discuss/finish-installation")
             finish_installation_page.click_login_with_discourse_id
-            expect(page).to have_current_path("/discuss/wizard")
+            expect(page).to have_current_path("/discuss/wizard/steps/setup")
+            expect(wizard_page).to be_on_step("setup")
           ensure
             reset_omniauth_config(:discourse_id)
           end
@@ -173,28 +155,17 @@ RSpec.describe "Finish Installation" do
         expect(finish_installation_page).to have_no_error_message
       end
 
-      it "gives the registration form consistent spacing" do
+      it "spaces the registration form consistently and explains missing or short credentials" do
         finish_installation_page.visit_register
-
         expect(finish_installation_page.container_padding).to eq("32px")
-      end
 
-      it "shows validation error when username is blank" do
-        finish_installation_page.visit_register.fill_password("supersecurepassword").submit
+        finish_installation_page.fill_password("supersecurepassword").submit
         expect(finish_installation_page).to have_username_error
-      end
 
-      it "shows validation error when password is blank" do
-        finish_installation_page.visit_register.fill_username("newadmin").submit
+        finish_installation_page.fill_username("newadmin").fill_password("").submit
         expect(finish_installation_page).to have_password_error
-      end
 
-      it "shows validation error when password is too short" do
-        finish_installation_page
-          .visit_register
-          .fill_username("newadmin")
-          .fill_password("short")
-          .submit
+        finish_installation_page.fill_username("newadmin").fill_password("short").submit
         expect(finish_installation_page).to have_password_error("too short")
       end
 
@@ -277,7 +248,8 @@ RSpec.describe "Finish Installation" do
         visit activation_link
         activate_account_page.click_activate_account
 
-        expect(page).to have_current_path("/wizard")
+        expect(page).to have_current_path("/wizard/steps/setup")
+        expect(wizard_page).to be_on_step("setup")
       end
     end
   end

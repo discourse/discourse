@@ -75,7 +75,9 @@ module PageObjects
       end
 
       def visit_direct_messages
-        visit_index
+        visit "/"
+        page.assert_selector("#main.ember-application", visible: :all)
+        PageObjects::Pages::Chat.new.open_from_header
         click_direct_messages
       end
 

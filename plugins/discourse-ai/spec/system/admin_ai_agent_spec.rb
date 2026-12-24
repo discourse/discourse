@@ -8,11 +8,9 @@ RSpec.describe "Admin AI agent configuration" do
   let(:agent_editor_page) { PageObjects::Pages::AdminAiAgent.new }
   let(:mcp_tool_selector_modal) { PageObjects::Modals::AiAgentMcpToolSelector.new }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-    sign_in(admin)
-  end
+  include_context "with AI bot enabled"
+
+  before { sign_in(admin) }
 
   it "shows the post illustrator's automatic tools instead of a stored selection" do
     image_tool =
@@ -128,6 +126,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_disabled_subagent(child)
 
     agent_editor_page.clear_subagents.form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
     expect(parent.reload.subagent_ids).to eq([])
   end
 
@@ -220,20 +219,34 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_no_agent_user(source_user.username)
   end
 
-  it "floats the actions after an existing agent is changed" do
+  it "floats the actions when admins edit a newly enabled agent" do
     agent = Fabricate(:ai_agent, enabled: false)
-
     agent_editor_page.visit_edit(agent)
-
+    expect(agent_editor_page).to have_agent_enabled_state(false)
     expect(agent_editor_page).to have_no_floating_actions
 
     form.field("enabled").toggle
-
+    expect(agent_editor_page).to have_agent_enabled_state(true)
     expect(agent_editor_page).to have_no_floating_actions
 
     form.field("name").fill_in("Updated agent")
-
     expect(agent_editor_page).to have_floating_actions
+  end
+
+  it "lets admins enable an agent without losing or saving its draft name" do
+    agent = Fabricate(:ai_agent, enabled: false)
+    original_name = agent.name
+    updated_name = "Updated agent"
+    agent_editor_page.visit_edit(agent)
+    expect(agent_editor_page).to have_agent_enabled_state(false)
+
+    form.field("name").fill_in(updated_name)
+    form.field("enabled").toggle
+
+    expect(agent_editor_page).to have_agent_enabled_state(true)
+    expect(agent.reload.enabled).to eq(true)
+    expect(agent.name).to eq(original_name)
+    expect(agent_editor_page).to have_form_field_value("name", updated_name)
   end
 
   it "keeps the actions floating when saving fails" do
@@ -251,42 +264,16 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_floating_actions
   end
 
-  it "enables the agent immediately without saving other edits" do
-    agent = Fabricate(:ai_agent, enabled: false)
-
-    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit"
-
-    form.field("name").fill_in("Test Agent 1")
-    form.field("enabled").toggle
-
-    expect(agent.reload.enabled).to eq(true)
-    expect(agent.name).not_to eq("Test Agent 1")
-  end
-
-  it "enabling a agent doesn't reset other fields" do
-    agent = Fabricate(:ai_agent, enabled: false)
-    updated_name = "Update agent 1"
-
-    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit"
-
-    form.field("name").fill_in(updated_name)
-    form.field("enabled").toggle
-
-    expect(agent.reload.enabled).to eq(true)
-    expect(form.field("name").value).to eq(updated_name)
-  end
-
-  it "toggling a agent's priority doesn't reset other fields" do
+  it "lets admins change priority without losing a draft name" do
     agent = Fabricate(:ai_agent, priority: false)
     updated_name = "Update agent 1"
 
-    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit"
-
+    agent_editor_page.visit_edit(agent)
     form.field("name").fill_in(updated_name)
     form.field("priority").toggle
 
     expect(agent.reload.priority).to eq(true)
-    expect(form.field("name").value).to eq(updated_name)
+    expect(agent_editor_page).to have_form_field_value("name", updated_name)
   end
 
   it "can navigate the AI plugin with breadcrumbs" do

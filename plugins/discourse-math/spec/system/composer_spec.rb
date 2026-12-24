@@ -30,15 +30,12 @@ RSpec.describe "Discourse Math - composer" do
   describe "MathJax provider" do
     before { SiteSetting.discourse_math_provider = "mathjax" }
 
-    it "renders inline math in rich editor" do
-      open_composer_and_type_math("Inline math: $E=mc^2$ here")
+    it "shows inline and block math and lets the user edit the block source" do
+      open_composer_and_type_math(
+        "Inline math: $E=mc^2$ here\n\nBlock math:\n\n$$\nx^2 + y^2 = z^2\n$$",
+      )
 
       expect(rich).to have_css(".composer-math-node .math-container mjx-container", wait: 10)
-    end
-
-    it "renders block math and lets the user edit its source in place" do
-      open_composer_and_type_math("Block math:\n\n$$\nx^2 + y^2 = z^2\n$$")
-
       expect(rich).to have_css(".composer-preview-node .math-block-preview mjx-container", wait: 10)
       expect(rich).to have_no_css(".composer-preview-node.--source")
 
@@ -58,7 +55,9 @@ RSpec.describe "Discourse Math - composer" do
 
       composer.toggle_rich_editor
 
-      expect(composer).to have_value("Block math:\n\n$$\nx^2 + y^2 = z^2 + 1\n$$")
+      expect(composer).to have_value(
+        "Inline math: $E=mc^2$ here\n\nBlock math:\n\n$$\nx^2 + y^2 = z^2 + 1\n$$",
+      )
     end
   end
 
