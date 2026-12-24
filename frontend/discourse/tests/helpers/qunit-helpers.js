@@ -15,6 +15,7 @@ import sinon from "sinon";
 import { resetAdminDashboardSections } from "discourse/admin/lib/admin-dashboard-sections";
 import { resetAdminReportRelatedItemsRenderers } from "discourse/admin/lib/admin-report-related-items";
 import { _resetOutletLayoutsForTesting } from "discourse/blocks/block-outlet";
+import { disableA11yLiveRegionDelaysInTests } from "discourse/components/a11y/live-regions";
 import { clearAboutPageActivities } from "discourse/components/about-page";
 import { resetCardClickListenerSelector } from "discourse/components/card-contents-base";
 import {
@@ -321,6 +322,7 @@ export function testCleanup(app) {
   clearAddedTrackedTopicProperties();
   resetGroupPostSmallActionCodes();
   enableClearA11yAnnouncementsInTests();
+  disableA11yLiveRegionDelaysInTests();
   resetHtmlDecorators();
   resetCustomUserNavMessagesDropdownRows();
   _resetOutletLayoutsForTesting();
@@ -612,13 +614,31 @@ export async function simulateKey(element, key) {
     await triggerKeyEvent(element, "keydown", "Enter");
     await triggerKeyEvent(element, "keyup", "Enter");
   } else {
-    await typeIn(element, key);
+    await typeIn(element, key, { delay: 0 });
   }
 }
 
+// Batches consecutive printable characters into a single `typeIn(..., { delay: 0 })`
+// call so QUnit does not wait for full settlement between every keystroke. Callers
+// that need intermediate settlement or `change` events between characters should
+// make separate `simulateKey` / `simulateKeys` calls.
 export async function simulateKeys(element, keys) {
+  let buffer = "";
+
   for (let key of keys) {
-    await simulateKey(element, key);
+    if (key === "\b" || key === "\t" || key === "\r") {
+      if (buffer.length > 0) {
+        await simulateKey(element, buffer);
+        buffer = "";
+      }
+      await simulateKey(element, key);
+    } else {
+      buffer += key;
+    }
+  }
+
+  if (buffer.length > 0) {
+    await simulateKey(element, buffer);
   }
 }
 

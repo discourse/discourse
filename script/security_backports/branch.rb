@@ -20,7 +20,7 @@ class BackportBranch
     git("rev-parse", "#{merge}^1")
   end
 
-  def synchronize(previous:, main:, approved: nil)
+  def synchronize(previous:, main:, approved: nil, current_release: true)
     head = previous || git("ls-remote", "origin", @ref).split.first
     fetch(main, @source, @release, head)
     old = record(head) if head
@@ -32,7 +32,7 @@ class BackportBranch
     end
     base = git("merge-base", main, @source)
     raise "Source already merged into main" if base == @source
-    return if old && current?(old) && old.fetch("base") == base
+    return if old && current?(old, current_release: current_release) && old.fetch("base") == base
 
     tree, stages = merge(base: base, target: @release, source: @source)
     inputs = stages.dup
@@ -109,16 +109,17 @@ class BackportBranch
     !record(head, required: false).nil?
   end
 
-  def problem(head)
+  def problem(head, current_release: true)
     fetch(@release, head)
     latest = record(head)
-    unless current?(latest) && git("merge-base", @release, head) == @release
+    target = current_release ? @release : latest.fetch("release")
+    unless current?(latest, current_release: current_release) &&
+             git("merge-base", target, head) == target
       return "needs the current source and release"
     end
 
     paths, confirmations = unresolved(record: latest, head: head)
-    markers =
-      git("diff", "--no-color", "--unified=0", @release, head).b.match?(/^\+(?:<{7} |>{7} )/)
+    markers = git("diff", "--no-color", "--unified=0", target, head).b.match?(/^\+(?:<{7} |>{7} )/)
     separators = latest.fetch("inputs").keys | latest.fetch("conflicts")
     if separators.any?
       diff =
@@ -127,7 +128,7 @@ class BackportBranch
           "diff",
           "--no-color",
           "--unified=0",
-          @release,
+          target,
           head,
           "--",
           *separators,
@@ -211,9 +212,12 @@ class BackportBranch
     nil
   end
 
-  def current?(record)
-    record.fetch("source") == @source && record.fetch("release") == @release &&
-      record.fetch("base") != @source
+  def current?(record, current_release: true)
+    return false unless record.fetch("source") == @source && record.fetch("base") != @source
+    release = record.fetch("release")
+    return release == @release if current_release
+
+    /\A[a-f0-9]{40}\z/.match?(release) && git("merge-base", release, @release) == release
   end
 
   def validate_orphan!(head:, old:)
