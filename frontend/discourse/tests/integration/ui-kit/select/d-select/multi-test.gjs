@@ -189,12 +189,15 @@ module(
       assert.dom(".d-select__chip").exists({ count: 2 });
     });
 
-    test("removing a chip deselects it", async function (assert) {
+    test("clicking anywhere on a chip removes it", async function (assert) {
       await render(<template><MultiHost @value={{array 1 2}} /></template>);
       assert.dom(".d-select__chip").exists({ count: 2 });
 
-      await click(".d-select__chip .d-select__chip-remove");
+      await click(".d-select__chip .d-select__chip-label");
       assert.dom(".d-select__chip").exists({ count: 1 }, "one chip removed");
+      assert
+        .dom("[role='combobox']")
+        .hasAttribute("aria-expanded", "false", "the click opens no list");
     });
 
     test("with motion on, a removed chip stays out of reach of keys and assistive technology until its exit ends", async function (assert) {
@@ -673,7 +676,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("a static trigger's chips are display-only", async function (assert) {
+    test("a static trigger's chips are display-only, and a click on one opens the list", async function (assert) {
       await render(
         <template>
           <DSelect
@@ -693,6 +696,14 @@ module(
         .doesNotExist(
           "no remove buttons are nested in the select-only combobox"
         );
+
+      await click(".d-select__chip .d-select__chip-label");
+      assert
+        .dom(".d-select__chip")
+        .exists({ count: 2 }, "the click removes nothing");
+      assert
+        .dom("[role='combobox']")
+        .hasAttribute("aria-expanded", "true", "the click opens the list");
     });
   }
 );
@@ -2229,6 +2240,7 @@ module(
       );
 
       await click(chipButton(1));
+      await click(".d-select__chip[data-value='1'] .d-select__chip-label");
       assert.deepEqual(held.value, [1, 2], "nothing was removed");
       assert.dom(".d-select__chip").exists({ count: 2 });
     });

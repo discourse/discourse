@@ -1144,6 +1144,11 @@
       background: var(--primary-low-mid);
     }
 
+    // A click anywhere on a removable chip removes it.
+    &:has(> .d-select__chip-remove:not([aria-disabled="true"])) {
+      cursor: pointer;
+    }
+
     // The roving cursor lands on the inner remove button; ring the whole chip so the focus
     // indicator frames the token being acted on, not just the × control.
     &:has(.d-select__chip-remove:focus-visible) {
