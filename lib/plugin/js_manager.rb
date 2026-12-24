@@ -136,8 +136,11 @@ module Plugin
         raise "Cannot fork Plugin::JsManager for parallel compilation because AssetProcessor is already booted."
       end
 
-      parallel_count = [Etc.nprocessors, 4].min
+      max_parallel = Integer(ENV["DISCOURSE_PLUGIN_BUILD_CONCURRENCY"], exception: false)
+      max_parallel = 4 if !max_parallel || max_parallel < 1
+      parallel_count = [Etc.nprocessors, max_parallel].min
       AssetProcessor.timeout = 120_000
+      AssetProcessor.load_or_build_processor_source
 
       Parallel.each(Discourse.plugins, in_processes: parallel_count) do |plugin|
         compile_js_bundle(plugin)
