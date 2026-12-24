@@ -63,7 +63,7 @@ The hidden `enable_category_moderation_acl` site setting controls the category r
 
 ## How grants apply
 
-**Propagate?** controls an individual grant. On Support, QA and the product lead can both have the Moderator role. Enable propagation only for the product lead and Bugs inherits only the product lead's role. A local-only grant on an intermediate category has no effect farther down, where a farther ancestor can still pass down its grants. Ownership stays explicit on the target that grants it.
+**Apply to children?** controls an individual grant. On Support, QA and the product lead can both have the Moderator role. Enable propagation only for the product lead and Bugs inherits only the product lead's role. A local-only grant on an intermediate category has no effect farther down, where a farther ancestor can still pass down its grants. Ownership stays explicit on the target that grants it.
 
 The nearest grant wins for each user or group. Give John a local role on Bugs and that supplies his role whether it gives him access for the first time or overrides an inherited role. Group grants at the same level still apply to him. The other members of his group can still inherit their role from Support. Resolve these overrides before filtering by permission so a farther grant can't reappear after the nearer one is filtered out.
 

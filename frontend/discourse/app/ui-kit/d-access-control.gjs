@@ -5,12 +5,10 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import { modifier } from "ember-modifier";
-import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { prioritizeNameFallback } from "discourse/lib/settings";
-import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
@@ -774,32 +772,6 @@ export default class DAccessControl extends Component {
               <span>{{i18n "access_control.manage.role_column"}}</span>
               <span class="d-access-control__propagation-heading">
                 {{i18n "access_control.manage.propagate_column"}}
-                <DTooltip
-                  role="presentation"
-                  @content={{i18n
-                    "access_control.manage.propagation_help"
-                    target=(or
-                      @aclTarget.name
-                      (i18n "access_control.manage.propagation_target")
-                    )
-                  }}
-                  @triggers={{hash
-                    desktop=(array "click")
-                    mobile=(array "click")
-                  }}
-                  @untriggers={{hash
-                    desktop=(array "click")
-                    mobile=(array "click")
-                  }}
-                >
-                  <:trigger>
-                    <DButton
-                      class="btn-flat"
-                      @ariaLabel="access_control.manage.propagation_help_label"
-                      @icon="circle-question"
-                    />
-                  </:trigger>
-                </DTooltip>
               </span>
             </div>
           {{/if}}

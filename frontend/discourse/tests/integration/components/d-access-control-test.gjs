@@ -1570,6 +1570,13 @@ module("Integration | Component | DAccessControlField", function (hooks) {
       </template>
     );
 
+    assert
+      .dom(".d-access-control__propagation-heading")
+      .hasText(
+        i18n("access_control.manage.propagate_column"),
+        "labels the checkbox column"
+      );
+
     await click('[data-row-id="7"] .d-access-control__grant-propagation');
     assert
       .dom('[data-row-id="42"] .d-access-control__grant-propagation')

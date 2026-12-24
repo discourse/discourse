@@ -119,10 +119,7 @@
   }
 
   .d-access-control__propagation-heading {
-    align-items: center;
-    display: flex;
-    gap: var(--space-1);
-    justify-content: center;
+    text-align: center;
   }
 
   .d-access-control__grant-propagation {
@@ -136,14 +133,6 @@
     .d-access-control__column-headings {
       grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 5.5rem;
       padding-inline: var(--space-2);
-    }
-
-    .d-access-control__propagation-heading {
-      gap: 0;
-    }
-
-    .d-access-control__propagation-heading .btn-flat {
-      padding-inline: var(--space-half);
     }
   }
 }
