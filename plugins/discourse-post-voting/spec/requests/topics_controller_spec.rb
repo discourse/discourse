@@ -66,7 +66,7 @@ describe TopicsController do
       Fabricate(:small_action, topic: topic)
 
       get "/posts/#{whisper.id}.json"
-      expect(response.status).to eq(404)
+      expect(response.status).to eq(403)
 
       get "/t/#{topic.id}.json"
 
