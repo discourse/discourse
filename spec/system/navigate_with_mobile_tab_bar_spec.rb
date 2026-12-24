@@ -324,21 +324,42 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_no_css(".mobile-tab-bar.--views-tucked")
   end
 
-  it "hides the topic's progress at the end of the topic rather than leaving it to scroll away" do
+  it "docks the topic's progress at the end of the posts like default mobile navigation" do
+    SiteSetting.suggested_topics = 10
     topic = Fabricate(:topic)
     Fabricate.times(8, :post, topic: topic)
+    Fabricate.times(10, :post)
 
-    visit(topic.url)
+    visit("#{topic.url}/8")
 
-    expect(page).to have_css("#topic-progress-wrapper:not(.docked) #topic-progress .nums")
+    expect(page).to have_css(
+      "#topic-progress-wrapper #topic-progress .nums",
+      text: "8 / 8",
+      normalize_ws: true,
+    )
+    expect(page).to have_css(".more-topics__container .topic-list-item")
 
-    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
+    page.execute_script(<<~JS)
+      document.body.dispatchEvent(new WheelEvent("wheel"));
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    JS
 
-    expect(page).to have_css("#topic-progress-wrapper.docked", visible: :hidden)
+    try_until_success do
+      bottom =
+        find("#topic-progress-wrapper", visible: :all).evaluate_script(
+          "this.getBoundingClientRect().bottom",
+        )
+      expect(bottom).to be <= 0
+    end
 
     page.execute_script("window.scrollTo(0, 0)")
 
-    expect(page).to have_css("#topic-progress-wrapper:not(.docked) #topic-progress .nums")
+    try_until_success do
+      rect =
+        find("#topic-progress-wrapper").evaluate_script("this.getBoundingClientRect().toJSON()")
+      expect(rect["top"]).to be > 0
+      expect(rect["bottom"]).to be <= page.evaluate_script("window.innerHeight")
+    end
   end
 
   it "shows topic progress only after the first reply, even with pin history" do
@@ -376,21 +397,11 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_css(".mobile-tab-bar__views + .mobile-tab-bar__create")
     expect(page).to have_css("#topic-progress", count: 1, visible: :all)
 
-    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
-    expect(page).to have_css(progress, visible: :hidden)
-
-    page.execute_script("window.scrollTo(0, 0)")
-    expect(page).to have_css("#{progress} .nums", text: "1 / 12", normalize_ws: true)
     find(progress).send_keys(:enter)
     find(".timeline-fullscreen .now-date").click
 
     expect(page).to have_no_css(".timeline-fullscreen")
-    expect(page).to have_css(
-      "#{progress} .nums",
-      text: "12 / 12",
-      normalize_ws: true,
-      visible: :all,
-    )
+    expect(page).to have_css("#{progress} .nums", text: "12 / 12", normalize_ws: true)
   end
 
   it "offers a new topic only where the topic list would" do

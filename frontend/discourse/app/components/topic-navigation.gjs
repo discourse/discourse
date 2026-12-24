@@ -24,7 +24,6 @@ const MIN_HEIGHT_TIMELINE = 325;
 // values read through injected fetchers rather than a back-reference to the
 // component, so tracking is preserved without coupling.
 class TopicNavigationInfo {
-  @tracked progressDocked = false;
   @tracked topicProgressExpanded = false;
 
   /** @type {{ postIndex: number | null, percent: number } | null} */
@@ -78,40 +77,6 @@ export default class TopicNavigation extends Component {
   /** @type {HTMLElement | null} */
   movingElement = null;
   pxClosed = 0;
-  observeTopicEnd = modifierFn((navigation, [enabled, footerSlot]) => {
-    if (!enabled) {
-      if (this.info.progressDocked) {
-        this.info.progressDocked = false;
-      }
-      return;
-    }
-
-    const posts = navigation.parentElement;
-    const anchor = footerSlot ?? navigation;
-    let frame;
-    const check = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const docked =
-          posts.getBoundingClientRect().bottom <
-          anchor.getBoundingClientRect().bottom - 1;
-        if (this.info.progressDocked !== docked) {
-          this.info.progressDocked = docked;
-        }
-      });
-    };
-
-    const observer = new ResizeObserver(check);
-    observer.observe(posts);
-    observer.observe(anchor);
-    window.addEventListener("scroll", check, { passive: true });
-
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("scroll", check);
-    };
-  });
   setupSwipe = modifierFn((element) => {
     if (!this.site.mobileView) {
       return;
@@ -361,10 +326,6 @@ export default class TopicNavigation extends Component {
         (if this.info.withTopicProgress "with-topic-progress")
       }}
       ...attributes
-      {{this.observeTopicEnd
-        (and this.mobileTabBar.enabled this.info.withTopicProgress)
-        this.footerProgressSlot
-      }}
       {{this.setupSwipe}}
       {{dCloseOnClickOutside this.closeOnClickOutside}}
     >
