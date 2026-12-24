@@ -4664,11 +4664,9 @@ RSpec.describe TopicsController do
   end
 
   describe "#mute" do
-    describe "/unmute" do
-      it "needs you to be logged in" do
-        put "/t/99/mute.json"
-        expect(response.status).to eq(403)
-      end
+    it "needs you to be logged in" do
+      put "/t/99/mute.json"
+      expect(response.status).to eq(403)
     end
   end
 
@@ -9011,54 +9009,52 @@ RSpec.describe TopicsController do
   end
 
   describe "#archive_message" do
-    describe "and #move_to_inbox" do
-      fab!(:group) do
-        Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone]).tap { |g| g.add(user) }
-      end
+    fab!(:group) do
+      Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone]).tap { |g| g.add(user) }
+    end
 
-      fab!(:group_message) do
-        create_post(
-          user: user,
-          target_group_names: [group.name],
-          archetype: Archetype.private_message,
-        ).topic
-      end
+    fab!(:group_message) do
+      create_post(
+        user: user,
+        target_group_names: [group.name],
+        archetype: Archetype.private_message,
+      ).topic
+    end
 
-      it "archives a private message" do
-        sign_in(user)
+    it "archives a private message" do
+      sign_in(user)
 
-        message =
-          MessageBus
-            .track_publish(PrivateMessageTopicTrackingState.group_channel(group.id)) do
-              put "/t/#{group_message.id}/archive-message.json"
+      message =
+        MessageBus
+          .track_publish(PrivateMessageTopicTrackingState.group_channel(group.id)) do
+            put "/t/#{group_message.id}/archive-message.json"
 
-              expect(response.status).to eq(200)
-            end
-            .first
+            expect(response.status).to eq(200)
+          end
+          .first
 
-        expect(message.data["message_type"]).to eq(
-          PrivateMessageTopicTrackingState::GROUP_ARCHIVE_MESSAGE_TYPE,
-        )
+      expect(message.data["message_type"]).to eq(
+        PrivateMessageTopicTrackingState::GROUP_ARCHIVE_MESSAGE_TYPE,
+      )
 
-        expect(message.data["payload"]["acting_user_id"]).to eq(user.id)
+      expect(message.data["payload"]["acting_user_id"]).to eq(user.id)
 
-        body = response.parsed_body
+      body = response.parsed_body
 
-        expect(body["group_name"]).to eq(group.name)
-      end
+      expect(body["group_name"]).to eq(group.name)
+    end
 
-      it "hides the message from non-participants for both inbox operations" do
-        sign_in(user_2)
+    it "hides the message from non-participants for both inbox operations" do
+      sign_in(user_2)
 
-        put "/t/#{group_message.id}/archive-message.json"
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["error_type"]).to eq("not_found")
-        expect(GroupArchivedMessage.exists?(group: group, topic: group_message)).to eq(false)
+      put "/t/#{group_message.id}/archive-message.json"
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_type"]).to eq("not_found")
+      expect(GroupArchivedMessage.exists?(group: group, topic: group_message)).to eq(false)
 
-        put "/t/#{group_message.id}/move-to-inbox.json"
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["error_type"]).to eq("not_found")
-      end
+      put "/t/#{group_message.id}/move-to-inbox.json"
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_type"]).to eq("not_found")
     end
   end
 

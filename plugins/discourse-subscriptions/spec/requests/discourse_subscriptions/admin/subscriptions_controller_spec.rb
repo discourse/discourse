@@ -74,7 +74,7 @@ RSpec.describe DiscourseSubscriptions::Admin::SubscriptionsController do
     context "when unauthenticated" do
       it "does not destroy a subscription" do
         ::Stripe::Subscription.expects(:delete).never
-        patch "/s/admin/subscriptions/sub_12345.json"
+        delete "/s/admin/subscriptions/sub_12345.json"
       end
     end
 

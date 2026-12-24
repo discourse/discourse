@@ -5,7 +5,6 @@ RSpec.describe DiscourseAi::AiModeration::ReviewableSuggestionsController do
   fab!(:moderator)
   fab!(:author, :user)
   fab!(:flagger, :trust_level_3)
-  fab!(:other_user, :trust_level_3)
   fab!(:decision_model)
   fab!(:topic) { Fabricate(:topic, user: author) }
   fab!(:flagged_post) { Fabricate(:post, topic:, user: author) }

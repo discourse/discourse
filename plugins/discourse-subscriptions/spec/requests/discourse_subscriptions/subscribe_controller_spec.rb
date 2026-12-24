@@ -6,67 +6,34 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
     SiteSetting.discourse_subscriptions_secret_key = "secret-key"
   end
 
+  shared_context "with a published product" do
+    fab!(:user)
+    fab!(:published_product) { Fabricate(:product, external_id: "prodct_23456") }
+
+    let(:product) do
+      {
+        id: "prodct_23456",
+        name: "Very Special Product",
+        metadata: {
+          description:
+            "Many people listened to my phone call with the Ukrainian President while it was being made",
+          repurchaseable: false,
+        },
+        otherstuff: true,
+      }
+    end
+
+    before do
+      sign_in(user)
+      SiteSetting.discourse_subscriptions_public_key = "public-key"
+    end
+  end
+
   describe "#index" do
     context "when showing products" do
-      fab!(:user)
-      fab!(:published_product) { Fabricate(:product, external_id: "prodct_23456") }
-
-      let(:product) do
-        {
-          id: "prodct_23456",
-          name: "Very Special Product",
-          metadata: {
-            description:
-              "Many people listened to my phone call with the Ukrainian President while it was being made",
-            repurchaseable: false,
-          },
-          otherstuff: true,
-        }
-      end
-
-      let(:prices) do
-        {
-          data: [
-            {
-              id: "plan_id123",
-              unit_amount: 1220,
-              currency: "aud",
-              recurring: {
-                interval: "year",
-              },
-              metadata: {
-              },
-            },
-            {
-              id: "plan_id234",
-              unit_amount: 1399,
-              currency: "usd",
-              recurring: {
-                interval: "year",
-              },
-              metadata: {
-              },
-            },
-            {
-              id: "plan_id678",
-              unit_amount: 1000,
-              currency: "aud",
-              recurring: {
-                interval: "week",
-              },
-              metadata: {
-              },
-            },
-          ],
-        }
-      end
+      include_context "with a published product"
 
       let(:product_ids) { ["prodct_23456"] }
-
-      before do
-        sign_in(user)
-        SiteSetting.discourse_subscriptions_public_key = "public-key"
-      end
 
       let(:customer) do
         Fabricate(:customer, product_id: product[:id], user_id: user.id, customer_id: "x")
@@ -172,65 +139,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
     end
 
     context "when showing products" do
-      fab!(:user)
-      fab!(:published_product) { Fabricate(:product, external_id: "prodct_23456") }
-
-      let(:product) do
-        {
-          id: "prodct_23456",
-          name: "Very Special Product",
-          metadata: {
-            description:
-              "Many people listened to my phone call with the Ukrainian President while it was being made",
-            repurchaseable: false,
-          },
-          otherstuff: true,
-        }
-      end
-
-      let(:prices) do
-        {
-          data: [
-            {
-              id: "plan_id123",
-              unit_amount: 1220,
-              currency: "aud",
-              recurring: {
-                interval: "year",
-              },
-              metadata: {
-              },
-            },
-            {
-              id: "plan_id234",
-              unit_amount: 1399,
-              currency: "usd",
-              recurring: {
-                interval: "year",
-              },
-              metadata: {
-              },
-            },
-            {
-              id: "plan_id678",
-              unit_amount: 1000,
-              currency: "aud",
-              recurring: {
-                interval: "week",
-              },
-              metadata: {
-              },
-            },
-          ],
-        }
-      end
-
-      let(:product_ids) { ["prodct_23456"] }
-
-      before do
-        sign_in(user)
-        SiteSetting.discourse_subscriptions_public_key = "public-key"
-      end
+      include_context "with a published product"
 
       context "with campaign customers" do
         fab!(:campaign_user, :user)
@@ -286,21 +195,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
   describe "#show" do
     context "when showing products" do
-      fab!(:user)
-      fab!(:published_product) { Fabricate(:product, external_id: "prodct_23456") }
-
-      let(:product) do
-        {
-          id: "prodct_23456",
-          name: "Very Special Product",
-          metadata: {
-            description:
-              "Many people listened to my phone call with the Ukrainian President while it was being made",
-            repurchaseable: false,
-          },
-          otherstuff: true,
-        }
-      end
+      include_context "with a published product"
 
       let(:prices) do
         {
@@ -337,13 +232,6 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             },
           ],
         }
-      end
-
-      let(:product_ids) { ["prodct_23456"] }
-
-      before do
-        sign_in(user)
-        SiteSetting.discourse_subscriptions_public_key = "public-key"
       end
 
       it "retrieves the product" do

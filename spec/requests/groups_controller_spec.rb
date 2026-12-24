@@ -1681,37 +1681,35 @@ RSpec.describe GroupsController do
       expect(body["mentionable"]).to eq(true)
     end
 
-    describe "and #messageable" do
-      it "returns not found for hidden and missing groups", :aggregate_failures do
-        user.change_trust_level!(1)
-        hidden_group =
-          Fabricate(
-            :group,
-            name: "hidden_support",
-            mentionable_level: Group::ALIAS_LEVELS[:everyone],
-            messageable_level: Group::ALIAS_LEVELS[:everyone],
-            visibility_level: Group.visibility_levels[:staff],
-          )
-        missing_group_name = "missing_support"
+    it "returns not found for hidden and missing groups", :aggregate_failures do
+      user.change_trust_level!(1)
+      hidden_group =
+        Fabricate(
+          :group,
+          name: "hidden_support",
+          mentionable_level: Group::ALIAS_LEVELS[:everyone],
+          messageable_level: Group::ALIAS_LEVELS[:everyone],
+          visibility_level: Group.visibility_levels[:staff],
+        )
+      missing_group_name = "missing_support"
 
-        sign_in(user)
+      sign_in(user)
 
-        get "/g/#{hidden_group.name}/mentionable.json"
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["error_type"]).to eq("not_found")
+      get "/g/#{hidden_group.name}/mentionable.json"
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_type"]).to eq("not_found")
 
-        get "/g/#{missing_group_name}/mentionable.json"
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["error_type"]).to eq("not_found")
+      get "/g/#{missing_group_name}/mentionable.json"
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_type"]).to eq("not_found")
 
-        get "/g/#{hidden_group.name}/messageable.json"
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["error_type"]).to eq("not_found")
+      get "/g/#{hidden_group.name}/messageable.json"
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_type"]).to eq("not_found")
 
-        get "/g/#{missing_group_name}/messageable.json"
-        expect(response.status).to eq(404)
-        expect(response.parsed_body["error_type"]).to eq("not_found")
-      end
+      get "/g/#{missing_group_name}/messageable.json"
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_type"]).to eq("not_found")
     end
   end
 
@@ -4037,175 +4035,169 @@ RSpec.describe GroupsController do
   end
 
   describe "#search" do
-    describe " " do
-      fab!(:hidden_group) do
-        Fabricate(
-          :group,
-          visibility_level: Group.visibility_levels[:owners],
-          name: "KingOfTheNorth",
-        )
+    fab!(:hidden_group) do
+      Fabricate(:group, visibility_level: Group.visibility_levels[:owners], name: "KingOfTheNorth")
+    end
+
+    before do
+      group.update!(
+        name: "GOT",
+        full_name: "Daenerys Targaryen",
+        visibility_level: Group.visibility_levels[:logged_on_users],
+      )
+
+      hidden_group
+    end
+
+    context "as an anon user" do
+      it "returns the right response" do
+        get "/groups/search.json"
+        expect(response.status).to eq(403)
       end
+    end
 
-      before do
-        group.update!(
-          name: "GOT",
-          full_name: "Daenerys Targaryen",
-          visibility_level: Group.visibility_levels[:logged_on_users],
-        )
+    context "as a normal user" do
+      it "returns the right response" do
+        sign_in(user)
 
-        hidden_group
-      end
+        get "/groups/search.json"
 
-      context "as an anon user" do
-        it "returns the right response" do
-          get "/groups/search.json"
-          expect(response.status).to eq(403)
-        end
-      end
+        expect(response.status).to eq(200)
+        groups = response.parsed_body
 
-      context "as a normal user" do
-        it "returns the right response" do
-          sign_in(user)
+        expected_ids = Group::AUTO_GROUPS.map { |name, id| id }
+        expected_ids.delete(Group::AUTO_GROUPS[:everyone])
+        expected_ids.delete(Group::AUTO_GROUPS[:logged_in_users])
+        expected_ids.delete(Group::AUTO_GROUPS[:anonymous_users])
+        expected_ids << group.id
 
-          get "/groups/search.json"
+        expect(groups.map { |group| group["id"] }).to contain_exactly(*expected_ids)
 
-          expect(response.status).to eq(200)
-          groups = response.parsed_body
-
-          expected_ids = Group::AUTO_GROUPS.map { |name, id| id }
-          expected_ids.delete(Group::AUTO_GROUPS[:everyone])
-          expected_ids.delete(Group::AUTO_GROUPS[:logged_in_users])
-          expected_ids.delete(Group::AUTO_GROUPS[:anonymous_users])
-          expected_ids << group.id
-
-          expect(groups.map { |group| group["id"] }).to contain_exactly(*expected_ids)
-
-          %w[GO nerys].each do |term|
-            get "/groups/search.json?term=#{term}"
-
-            expect(response.status).to eq(200)
-            groups = response.parsed_body
-
-            expect(groups.length).to eq(1)
-            expect(groups.first["id"]).to eq(group.id)
-          end
-
-          get "/groups/search.json?term=KingOfTheNorth"
-
-          expect(response.status).to eq(200)
-          groups = response.parsed_body
-
-          expect(groups).to eq([])
-        end
-      end
-
-      context "as a group owner" do
-        before { hidden_group.add_owner(user) }
-
-        it "returns the right response" do
-          sign_in(user)
-
-          get "/groups/search.json?term=north"
+        %w[GO nerys].each do |term|
+          get "/groups/search.json?term=#{term}"
 
           expect(response.status).to eq(200)
           groups = response.parsed_body
 
           expect(groups.length).to eq(1)
-          expect(groups.first["id"]).to eq(hidden_group.id)
+          expect(groups.first["id"]).to eq(group.id)
         end
+
+        get "/groups/search.json?term=KingOfTheNorth"
+
+        expect(response.status).to eq(200)
+        groups = response.parsed_body
+
+        expect(groups).to eq([])
       end
+    end
 
-      context "as an admin" do
-        it "returns the right response" do
-          sign_in(admin)
+    context "as a group owner" do
+      before { hidden_group.add_owner(user) }
 
-          get "/groups/search.json?ignore_automatic=true"
+      it "returns the right response" do
+        sign_in(user)
 
-          expect(response.status).to eq(200)
-          groups = response.parsed_body
+        get "/groups/search.json?term=north"
 
-          expect(groups.length).to eq(2)
+        expect(response.status).to eq(200)
+        groups = response.parsed_body
 
-          expect(groups.map { |group| group["id"] }).to contain_exactly(group.id, hidden_group.id)
-
-          get "/groups/search.json"
-
-          expect(response.status).to eq(200)
-          groups = response.parsed_body
-
-          automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
-
-          expect(groups.map { |group| group["id"] }).to contain_exactly(
-            group.id,
-            hidden_group.id,
-            *(
-              automatic_ids -
-                [
-                  Group::AUTO_GROUPS[:everyone],
-                  Group::AUTO_GROUPS[:anonymous_users],
-                  Group::AUTO_GROUPS[:logged_in_users],
-                ]
-            ),
-          )
-
-          SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
-          get "/groups/search.json?include_everyone=true"
-
-          expect(response.status).to eq(200)
-          groups = response.parsed_body
-
-          automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
-
-          expect(groups.map { |group| group["id"] }).to contain_exactly(
-            group.id,
-            hidden_group.id,
-            *(
-              automatic_ids -
-                [Group::AUTO_GROUPS[:anonymous_users], Group::AUTO_GROUPS[:logged_in_users]]
-            ),
-          )
-
-          get "/groups/search.json?include_pseudogroups=true"
-
-          expect(response.status).to eq(200)
-          groups = response.parsed_body
-
-          expect(groups.map { |group| group["id"] }).to contain_exactly(
-            group.id,
-            hidden_group.id,
-            *automatic_ids,
-          )
-        end
+        expect(groups.length).to eq(1)
+        expect(groups.first["id"]).to eq(hidden_group.id)
       end
+    end
 
-      describe "groups_search_query modifier" do
-        fab!(:user)
-        fab!(:cool_group) { Fabricate(:group, name: "cool-group") }
-        fab!(:boring_group) { Fabricate(:group, name: "boring-group") }
+    context "as an admin" do
+      it "returns the right response" do
+        sign_in(admin)
 
-        before { sign_in(user) }
+        get "/groups/search.json?ignore_automatic=true"
 
-        it "allows changing the query" do
-          get "/groups/search.json", params: { term: "cool" }
-          expect(response.status).to eq(200)
-          expect(response.parsed_body.map { |g| g["id"] }).to include(cool_group.id)
-          expect(response.parsed_body.map { |g| g["id"] }).not_to include(boring_group.id)
+        expect(response.status).to eq(200)
+        groups = response.parsed_body
 
-          Plugin::Instance
-            .new
-            .register_modifier(:groups_search_query) do |query|
-              query.where("groups.name LIKE 'boring%'")
-            end
+        expect(groups.length).to eq(2)
 
-          get "/groups/search.json", params: { term: "cool" }
-          expect(response.status).to eq(200)
-          expect(response.parsed_body.map { |g| g["id"] }).not_to include(
-            cool_group.id,
-            boring_group.id,
-          )
-        ensure
-          DiscoursePluginRegistry.clear_modifiers!
-        end
+        expect(groups.map { |group| group["id"] }).to contain_exactly(group.id, hidden_group.id)
+
+        get "/groups/search.json"
+
+        expect(response.status).to eq(200)
+        groups = response.parsed_body
+
+        automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
+
+        expect(groups.map { |group| group["id"] }).to contain_exactly(
+          group.id,
+          hidden_group.id,
+          *(
+            automatic_ids -
+              [
+                Group::AUTO_GROUPS[:everyone],
+                Group::AUTO_GROUPS[:anonymous_users],
+                Group::AUTO_GROUPS[:logged_in_users],
+              ]
+          ),
+        )
+
+        SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
+        get "/groups/search.json?include_everyone=true"
+
+        expect(response.status).to eq(200)
+        groups = response.parsed_body
+
+        automatic_ids = Group::AUTO_GROUPS.map { |name, id| id }
+
+        expect(groups.map { |group| group["id"] }).to contain_exactly(
+          group.id,
+          hidden_group.id,
+          *(
+            automatic_ids -
+              [Group::AUTO_GROUPS[:anonymous_users], Group::AUTO_GROUPS[:logged_in_users]]
+          ),
+        )
+
+        get "/groups/search.json?include_pseudogroups=true"
+
+        expect(response.status).to eq(200)
+        groups = response.parsed_body
+
+        expect(groups.map { |group| group["id"] }).to contain_exactly(
+          group.id,
+          hidden_group.id,
+          *automatic_ids,
+        )
+      end
+    end
+
+    describe "groups_search_query modifier" do
+      fab!(:user)
+      fab!(:cool_group) { Fabricate(:group, name: "cool-group") }
+      fab!(:boring_group) { Fabricate(:group, name: "boring-group") }
+
+      before { sign_in(user) }
+
+      it "allows changing the query" do
+        get "/groups/search.json", params: { term: "cool" }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.map { |g| g["id"] }).to include(cool_group.id)
+        expect(response.parsed_body.map { |g| g["id"] }).not_to include(boring_group.id)
+
+        Plugin::Instance
+          .new
+          .register_modifier(:groups_search_query) do |query|
+            query.where("groups.name LIKE 'boring%'")
+          end
+
+        get "/groups/search.json", params: { term: "cool" }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.map { |g| g["id"] }).not_to include(
+          cool_group.id,
+          boring_group.id,
+        )
+      ensure
+        DiscoursePluginRegistry.clear_modifiers!
       end
     end
   end

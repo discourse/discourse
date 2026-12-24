@@ -8,7 +8,7 @@ The `Discourse/RequestSpecStructure` cop enforces these rules:
 
 - **File**: mirror the controller's path. `app/controllers/admin/groups_controller.rb` is tested in `spec/requests/admin/groups_controller_spec.rb`.
 - **Top-level**: one `RSpec.describe` per file, with the full controller constant (e.g. `RSpec.describe Admin::GroupsController do`), not a string.
-- **Everything else goes elsewhere**: specs that span controllers or test middleware and plugin hooks belong in `spec/integration`, and API documentation specs belong in `spec/api`.
+- **Everything else goes elsewhere**: specs that span controllers, or test middleware, plugin hooks or controller class methods, belong in `spec/integration`, and API documentation specs belong in `spec/api`.
 
 ```rb
 # frozen_string_literal: true

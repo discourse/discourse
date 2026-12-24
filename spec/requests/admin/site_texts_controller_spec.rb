@@ -770,277 +770,269 @@ RSpec.describe Admin::SiteTextsController do
   end
 
   describe "#update" do
-    describe "& #revert" do
-      context "when logged in as an admin" do
-        before { sign_in(admin) }
+    context "when logged in as an admin" do
+      before { sign_in(admin) }
 
-        it "returns 'not found' when an unknown key is used" do
-          put "/admin/customize/site_texts/some_key.json",
+      it "returns 'not found' when an unknown key is used" do
+        put "/admin/customize/site_texts/some_key.json",
+            params: {
+              site_text: {
+                value: "foo",
+                locale:,
+              },
+            }
+
+        expect(response.status).to eq(404)
+
+        json = response.parsed_body
+        expect(json["error_type"]).to eq("not_found")
+      end
+
+      it "works as expected with correct keys" do
+        put "/admin/customize/site_texts/js.emoji_picker.animals_%26_nature.json",
+            params: {
+              site_text: {
+                value: "foo",
+                locale:,
+              },
+            }
+
+        expect(response.status).to eq(200)
+
+        json = response.parsed_body
+        site_text = json["site_text"]
+
+        expect(site_text["id"]).to eq("js.emoji_picker.animals_&_nature")
+        expect(site_text["value"]).to eq("foo")
+      end
+
+      it "does not update restricted keys" do
+        Admin::SiteTextsController::RESTRICTED_KEYS.each do |key|
+          put "/admin/customize/site_texts/#{key}.json",
               params: {
                 site_text: {
                   value: "foo",
                   locale:,
                 },
               }
+          expect(response.status).to eq(403)
+          expect(response.parsed_body["error_type"]).to eq("invalid_access")
+        end
+      end
 
-          expect(response.status).to eq(404)
+      it "does not revert restricted keys" do
+        Admin::SiteTextsController::RESTRICTED_KEYS.each do |key|
+          delete "/admin/customize/site_texts/#{key}.json", params: { locale: }
+          expect(response.status).to eq(403)
+          expect(response.parsed_body["error_type"]).to eq("invalid_access")
+        end
+      end
 
-          json = response.parsed_body
-          expect(json["error_type"]).to eq("not_found")
+      it "returns the right error message" do
+        I18n.backend.store_translations(SiteSetting.default_locale, some_key: "%{first} %{second}")
+
+        put "/admin/customize/site_texts/some_key.json",
+            params: {
+              site_text: {
+                value: "hello %{key} %{omg}",
+                locale:,
+              },
+            }
+
+        expect(response.status).to eq(422)
+
+        body = response.parsed_body
+
+        expect(body["message"]).to eq(
+          I18n.t(
+            "activerecord.errors.models.translation_overrides.attributes.value.invalid_interpolation_keys",
+            keys: "key, omg",
+            count: 2,
+          ),
+        )
+      end
+
+      it "logs the change" do
+        original_title = I18n.t(:title)
+
+        put "/admin/customize/site_texts/title.json",
+            params: {
+              site_text: {
+                value: "yay",
+                locale:,
+              },
+            }
+        expect(response.status).to eq(200)
+
+        log = UserHistory.last
+
+        expect(log.previous_value).to eq(original_title)
+        expect(log.new_value).to eq("yay")
+        expect(log.action).to eq(UserHistory.actions[:change_site_text])
+
+        delete "/admin/customize/site_texts/title.json", params: { locale: }
+        expect(response.status).to eq(200)
+
+        log = UserHistory.last
+
+        expect(log.previous_value).to eq("yay")
+        expect(log.new_value).to eq(original_title)
+        expect(log.action).to eq(UserHistory.actions[:change_site_text])
+      end
+
+      it "updates and reverts the key" do
+        orig_title = I18n.t(:title)
+
+        put "/admin/customize/site_texts/title.json",
+            params: {
+              site_text: {
+                value: "hello",
+                locale:,
+              },
+            }
+        expect(response.status).to eq(200)
+
+        json = response.parsed_body
+
+        site_text = json["site_text"]
+
+        expect(site_text["id"]).to eq("title")
+        expect(site_text["value"]).to eq("hello")
+
+        # Revert
+        delete "/admin/customize/site_texts/title.json", params: { locale: }
+        expect(response.status).to eq(200)
+
+        json = response.parsed_body
+
+        site_text = json["site_text"]
+
+        expect(site_text["id"]).to eq("title")
+        expect(site_text["value"]).to eq(orig_title)
+      end
+
+      it "returns site texts for the correct locale" do
+        locale = :ru
+
+        ru_title = "title ru"
+        ru_mf_text = "ru {NUM_RESULTS, plural, one {1 result} other {many} }"
+
+        put "/admin/customize/site_texts/title.json",
+            params: {
+              site_text: {
+                value: ru_title,
+                locale:,
+              },
+            }
+        expect(response.status).to eq(200)
+        put "/admin/customize/site_texts/js.topic.read_more_MF.json",
+            params: {
+              site_text: {
+                value: ru_mf_text,
+                locale:,
+              },
+            }
+        expect(response.status).to eq(200)
+
+        get "/admin/customize/site_texts/title.json", params: { locale: locale }
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["site_text"]["value"]).to eq(ru_title)
+
+        get "/admin/customize/site_texts/js.topic.read_more_MF.json", params: { locale: locale }
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["site_text"]["value"]).to eq(ru_mf_text)
+
+        en_locale = :en
+
+        get "/admin/customize/site_texts/title.json", params: { locale: en_locale }
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["site_text"]["value"]).to_not eq(ru_title)
+
+        get "/admin/customize/site_texts/js.topic.read_more_MF.json", params: { locale: en_locale }
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["site_text"]["value"]).to_not eq(ru_mf_text)
+      end
+
+      context "when updating a translation override for a system badge" do
+        fab!(:user_with_badge_title, :active_user)
+        let(:badge) { Badge.find(Badge::Regular) }
+
+        before do
+          BadgeGranter.grant(badge, user_with_badge_title)
+          user_with_badge_title.update(title: "Regular")
         end
 
-        it "works as expected with correct keys" do
-          put "/admin/customize/site_texts/js.emoji_picker.animals_%26_nature.json",
-              params: {
-                site_text: {
-                  value: "foo",
-                  locale:,
-                },
-              }
-
-          expect(response.status).to eq(200)
-
-          json = response.parsed_body
-          site_text = json["site_text"]
-
-          expect(site_text["id"]).to eq("js.emoji_picker.animals_&_nature")
-          expect(site_text["value"]).to eq("foo")
-        end
-
-        it "does not update restricted keys" do
-          Admin::SiteTextsController::RESTRICTED_KEYS.each do |key|
-            put "/admin/customize/site_texts/#{key}.json",
+        it "updates matching user titles to the override text in a job" do
+          expect_enqueued_with(
+            job: :bulk_user_title_update,
+            args: {
+              new_title: "Terminator",
+              granted_badge_id: badge.id,
+              action: Jobs::BulkUserTitleUpdate::UPDATE_ACTION,
+            },
+          ) do
+            put "/admin/customize/site_texts/badges.regular.name.json",
                 params: {
                   site_text: {
-                    value: "foo",
+                    value: "Terminator",
                     locale:,
                   },
                 }
-            expect(response.status).to eq(403)
-            expect(response.parsed_body["error_type"]).to eq("invalid_access")
           end
-        end
-
-        it "does not revert restricted keys" do
-          Admin::SiteTextsController::RESTRICTED_KEYS.each do |key|
-            delete "/admin/customize/site_texts/#{key}.json", params: { locale: }
-            expect(response.status).to eq(403)
-            expect(response.parsed_body["error_type"]).to eq("invalid_access")
-          end
-        end
-
-        it "returns the right error message" do
-          I18n.backend.store_translations(
-            SiteSetting.default_locale,
-            some_key: "%{first} %{second}",
-          )
-
-          put "/admin/customize/site_texts/some_key.json",
-              params: {
-                site_text: {
-                  value: "hello %{key} %{omg}",
-                  locale:,
-                },
-              }
-
-          expect(response.status).to eq(422)
-
-          body = response.parsed_body
-
-          expect(body["message"]).to eq(
-            I18n.t(
-              "activerecord.errors.models.translation_overrides.attributes.value.invalid_interpolation_keys",
-              keys: "key, omg",
-              count: 2,
-            ),
-          )
-        end
-
-        it "logs the change" do
-          original_title = I18n.t(:title)
-
-          put "/admin/customize/site_texts/title.json",
-              params: {
-                site_text: {
-                  value: "yay",
-                  locale:,
-                },
-              }
-          expect(response.status).to eq(200)
-
-          log = UserHistory.last
-
-          expect(log.previous_value).to eq(original_title)
-          expect(log.new_value).to eq("yay")
-          expect(log.action).to eq(UserHistory.actions[:change_site_text])
-
-          delete "/admin/customize/site_texts/title.json", params: { locale: }
-          expect(response.status).to eq(200)
-
-          log = UserHistory.last
-
-          expect(log.previous_value).to eq("yay")
-          expect(log.new_value).to eq(original_title)
-          expect(log.action).to eq(UserHistory.actions[:change_site_text])
-        end
-
-        it "updates and reverts the key" do
-          orig_title = I18n.t(:title)
-
-          put "/admin/customize/site_texts/title.json",
-              params: {
-                site_text: {
-                  value: "hello",
-                  locale:,
-                },
-              }
-          expect(response.status).to eq(200)
-
-          json = response.parsed_body
-
-          site_text = json["site_text"]
-
-          expect(site_text["id"]).to eq("title")
-          expect(site_text["value"]).to eq("hello")
 
           # Revert
-          delete "/admin/customize/site_texts/title.json", params: { locale: }
-          expect(response.status).to eq(200)
-
-          json = response.parsed_body
-
-          site_text = json["site_text"]
-
-          expect(site_text["id"]).to eq("title")
-          expect(site_text["value"]).to eq(orig_title)
+          expect_enqueued_with(
+            job: :bulk_user_title_update,
+            args: {
+              granted_badge_id: badge.id,
+              action: Jobs::BulkUserTitleUpdate::RESET_ACTION,
+            },
+          ) { delete "/admin/customize/site_texts/badges.regular.name.json", params: { locale: } }
         end
 
-        it "returns site texts for the correct locale" do
-          locale = :ru
-
-          ru_title = "title ru"
-          ru_mf_text = "ru {NUM_RESULTS, plural, one {1 result} other {many} }"
-
-          put "/admin/customize/site_texts/title.json",
-              params: {
-                site_text: {
-                  value: ru_title,
-                  locale:,
-                },
-              }
-          expect(response.status).to eq(200)
-          put "/admin/customize/site_texts/js.topic.read_more_MF.json",
-              params: {
-                site_text: {
-                  value: ru_mf_text,
-                  locale:,
-                },
-              }
-          expect(response.status).to eq(200)
-
-          get "/admin/customize/site_texts/title.json", params: { locale: locale }
-          expect(response.status).to eq(200)
-          json = response.parsed_body
-          expect(json["site_text"]["value"]).to eq(ru_title)
-
-          get "/admin/customize/site_texts/js.topic.read_more_MF.json", params: { locale: locale }
-          expect(response.status).to eq(200)
-          json = response.parsed_body
-          expect(json["site_text"]["value"]).to eq(ru_mf_text)
-
-          en_locale = :en
-
-          get "/admin/customize/site_texts/title.json", params: { locale: en_locale }
-          expect(response.status).to eq(200)
-          json = response.parsed_body
-          expect(json["site_text"]["value"]).to_not eq(ru_title)
-
-          get "/admin/customize/site_texts/js.topic.read_more_MF.json",
-              params: {
-                locale: en_locale,
-              }
-          expect(response.status).to eq(200)
-          json = response.parsed_body
-          expect(json["site_text"]["value"]).to_not eq(ru_mf_text)
-        end
-
-        context "when updating a translation override for a system badge" do
-          fab!(:user_with_badge_title, :active_user)
-          let(:badge) { Badge.find(Badge::Regular) }
-
-          before do
-            BadgeGranter.grant(badge, user_with_badge_title)
-            user_with_badge_title.update(title: "Regular")
+        it "does not update matching user titles when overriding non-title badge text" do
+          expect_not_enqueued_with(job: :bulk_user_title_update) do
+            put "/admin/customize/site_texts/badges.regular.long_description.json",
+                params: {
+                  site_text: {
+                    value: "Terminator",
+                    locale:,
+                  },
+                }
           end
+        end
+      end
+    end
 
-          it "updates matching user titles to the override text in a job" do
-            expect_enqueued_with(
-              job: :bulk_user_title_update,
-              args: {
-                new_title: "Terminator",
-                granted_badge_id: badge.id,
-                action: Jobs::BulkUserTitleUpdate::UPDATE_ACTION,
+    shared_examples "site text update not allowed" do
+      it "prevents updates with a 404 response" do
+        put "/admin/customize/site_texts/js.emoji_picker.animals_%26_nature.json",
+            params: {
+              site_text: {
+                value: "foo",
+                locale:,
               },
-            ) do
-              put "/admin/customize/site_texts/badges.regular.name.json",
-                  params: {
-                    site_text: {
-                      value: "Terminator",
-                      locale:,
-                    },
-                  }
-            end
+            }
 
-            # Revert
-            expect_enqueued_with(
-              job: :bulk_user_title_update,
-              args: {
-                granted_badge_id: badge.id,
-                action: Jobs::BulkUserTitleUpdate::RESET_ACTION,
-              },
-            ) { delete "/admin/customize/site_texts/badges.regular.name.json", params: { locale: } }
-          end
-
-          it "does not update matching user titles when overriding non-title badge text" do
-            expect_not_enqueued_with(job: :bulk_user_title_update) do
-              put "/admin/customize/site_texts/badges.regular.long_description.json",
-                  params: {
-                    site_text: {
-                      value: "Terminator",
-                      locale:,
-                    },
-                  }
-            end
-          end
-        end
+        expect(response.status).to eq(404)
+        expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
       end
+    end
 
-      shared_examples "site text update not allowed" do
-        it "prevents updates with a 404 response" do
-          put "/admin/customize/site_texts/js.emoji_picker.animals_%26_nature.json",
-              params: {
-                site_text: {
-                  value: "foo",
-                  locale:,
-                },
-              }
+    context "when logged in as a moderator" do
+      before { sign_in(moderator) }
 
-          expect(response.status).to eq(404)
-          expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
-        end
-      end
+      include_examples "site text update not allowed"
+    end
 
-      context "when logged in as a moderator" do
-        before { sign_in(moderator) }
+    context "when logged in as a non-staff user" do
+      before { sign_in(user) }
 
-        include_examples "site text update not allowed"
-      end
-
-      context "when logged in as a non-staff user" do
-        before { sign_in(user) }
-
-        include_examples "site text update not allowed"
-      end
+      include_examples "site text update not allowed"
     end
 
     context "with theme texts" do

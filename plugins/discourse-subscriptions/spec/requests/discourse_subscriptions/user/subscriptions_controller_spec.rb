@@ -128,11 +128,6 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
 
   describe "#update" do
     context "when not authenticated" do
-      it "does not destroy a subscription" do
-        ::Stripe::Subscription.expects(:delete).never
-        patch "/s/user/subscriptions/sub_12345.json"
-      end
-
       it "doesn't update payment method for subscription" do
         ::Stripe::Subscription.expects(:update).never
         ::Stripe::PaymentMethod.expects(:attach).never
@@ -184,6 +179,13 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
   end
 
   describe "#destroy" do
+    context "when not authenticated" do
+      it "does not destroy a subscription" do
+        ::Stripe::Subscription.expects(:delete).never
+        delete "/s/user/subscriptions/sub_12345.json"
+      end
+    end
+
     context "when authenticated as another user" do
       fab!(:user_1, :user)
       fab!(:user_2, :user)

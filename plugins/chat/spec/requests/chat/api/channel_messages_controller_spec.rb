@@ -578,7 +578,6 @@ RSpec.describe Chat::Api::ChannelMessagesController do
     end
 
     context "with category and direct message channels" do
-      fab!(:admin)
       fab!(:user)
       fab!(:category)
 

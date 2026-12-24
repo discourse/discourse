@@ -196,7 +196,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
     context "when not authenticated" do
       it "does not update a plan" do
         ::Stripe::Price.expects(:update).never
-        delete "/s/admin/plans/plan_12345.json"
+        patch "/s/admin/plans/plan_12345.json"
       end
     end
 

@@ -177,8 +177,6 @@ RSpec.describe Admin::UsersController do
       fab!(:bot) do
         Fabricate(:user, id: -101, username: "source_bot", email: "source_bot@example.com")
       end
-      fab!(:other_bot) { Fabricate(:user, id: -102) }
-      fab!(:unattributed_bot) { Fabricate(:user, id: -103) }
       fab!(:agent) { Fabricate(:ai_agent, user: bot) }
 
       it "links an external agent directly from the bot's admin user page" do

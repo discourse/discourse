@@ -3,20 +3,20 @@
 RSpec.describe StepsController do
   before { SiteSetting.wizard_enabled = true }
 
-  it "needs you to be logged in" do
-    put "/wizard/steps/made-up-id.json", params: { fields: { forum_title: "updated title" } }
-    expect(response.status).to eq(403)
-  end
-
-  it "raises an error if you aren't an admin" do
-    sign_in(Fabricate(:moderator))
-
-    put "/wizard/steps/made-up-id.json", params: { fields: { forum_title: "updated title" } }
-
-    expect(response).to be_forbidden
-  end
-
   describe "#update" do
+    it "needs you to be logged in" do
+      put "/wizard/steps/made-up-id.json", params: { fields: { forum_title: "updated title" } }
+      expect(response.status).to eq(403)
+    end
+
+    it "raises an error if you aren't an admin" do
+      sign_in(Fabricate(:moderator))
+
+      put "/wizard/steps/made-up-id.json", params: { fields: { forum_title: "updated title" } }
+
+      expect(response).to be_forbidden
+    end
+
     context "as an admin" do
       before { sign_in(Fabricate(:admin)) }
 

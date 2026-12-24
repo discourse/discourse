@@ -427,7 +427,7 @@ RSpec.describe Admin::WatchedWordsController do
       end
     end
 
-    describe "then #upload" do
+    context "when the downloaded file is uploaded again" do
       before { sign_in(admin) }
 
       it "round-trips delimiters and case sensitivity" do

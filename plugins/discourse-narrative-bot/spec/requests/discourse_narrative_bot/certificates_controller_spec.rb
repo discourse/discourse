@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-RSpec.describe "Discobot Certificate" do
+RSpec.describe DiscourseNarrativeBot::CertificatesController do
   let(:user) { Fabricate(:user, name: "Jeff Atwood") }
   let(:params) { { date: Time.zone.now.strftime("%b %d %Y"), user_id: user.id } }
 
   before { SiteSetting.discourse_narrative_bot_enabled = true }
 
-  describe "when viewing the certificate" do
+  describe "#generate" do
     describe "when no logged in" do
       it "returns the expected response" do
         get "/discobot/certificate.svg", params: params

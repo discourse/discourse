@@ -636,7 +636,7 @@ RSpec.describe ListController do
     end
   end
 
-  describe "#index" do
+  describe "#latest" do
     it "does not expose the Klipy API key in anonymous preloaded site settings" do
       SiteSetting.klipy_api_key = "super-secret-klipy-key"
 
@@ -1165,9 +1165,7 @@ RSpec.describe ListController do
         expect(response.body).not_to include(topic.title)
       end
     end
-  end
 
-  describe "#latest" do
     describe "titles for crawler layout" do
       it "has no title for the default URL" do
         topic
@@ -2109,55 +2107,45 @@ RSpec.describe ListController do
       end
     end
 
-    describe "set_category" do
-      let(:category) { Fabricate(:category_with_definition) }
-      let(:subcategory) { Fabricate(:category_with_definition, parent_category_id: category.id) }
-      let(:subsubcategory) do
-        Fabricate(:category_with_definition, parent_category_id: subcategory.id)
-      end
+    context "with encoded non-ASCII slugs" do
+      before { SiteSetting.slug_generation_method = "encoded" }
 
-      before { SiteSetting.max_category_nesting = 3 }
+      shared_examples "an encoded category slug" do |old_name:, new_name:|
+        let(:category) { Fabricate(:category, name: old_name) }
+        let!(:old_slug) { category.slug }
 
-      context "with encoded non-ASCII slugs" do
-        before { SiteSetting.slug_generation_method = "encoded" }
+        before { category.update!(slug: new_name) }
 
-        shared_examples "an encoded category slug" do |old_name:, new_name:|
-          let(:category) { Fabricate(:category, name: old_name) }
-          let!(:old_slug) { category.slug }
-
-          before { category.update!(slug: new_name) }
-
-          it "keeps the filter and the query string" do
-            get "/c/#{old_slug}/#{category.id}/l/latest?page=2"
-
-            expect(response.status).to eq(301)
-            expect(response).to redirect_to("/c/#{category.slug}/#{category.id}/l/latest?page=2")
-          end
-        end
-
-        context "with Simplified Chinese category names" do
-          include_examples "an encoded category slug", old_name: "产品", new_name: "问题"
-        end
-
-        context "with Traditional Chinese category names" do
-          include_examples "an encoded category slug", old_name: "產品", new_name: "問題"
-        end
-
-        context "with Japanese category names" do
-          include_examples "an encoded category slug", old_name: "製品", new_name: "質問"
-        end
-
-        it "keeps the subfolder" do
-          set_subfolder "/forum"
-          category = Fabricate(:category, name: "製品")
-          old_slug = category.slug
-          category.update!(slug: "質問")
-
-          get "/c/#{old_slug}/#{category.id}/l/latest"
+        it "keeps the filter and the query string" do
+          get "/c/#{old_slug}/#{category.id}/l/latest?page=2"
 
           expect(response.status).to eq(301)
-          expect(response).to redirect_to("/forum/c/#{category.slug}/#{category.id}/l/latest")
+          expect(response).to redirect_to("/c/#{category.slug}/#{category.id}/l/latest?page=2")
         end
+      end
+
+      context "with Simplified Chinese category names" do
+        include_examples "an encoded category slug", old_name: "产品", new_name: "问题"
+      end
+
+      context "with Traditional Chinese category names" do
+        include_examples "an encoded category slug", old_name: "產品", new_name: "問題"
+      end
+
+      context "with Japanese category names" do
+        include_examples "an encoded category slug", old_name: "製品", new_name: "質問"
+      end
+
+      it "keeps the subfolder" do
+        set_subfolder "/forum"
+        category = Fabricate(:category, name: "製品")
+        old_slug = category.slug
+        category.update!(slug: "質問")
+
+        get "/c/#{old_slug}/#{category.id}/l/latest"
+
+        expect(response.status).to eq(301)
+        expect(response).to redirect_to("/forum/c/#{category.slug}/#{category.id}/l/latest")
       end
     end
 
@@ -3045,31 +3033,21 @@ RSpec.describe ListController do
   end
 
   describe "#category_none_default" do
-    describe "set_category" do
-      let(:category) { Fabricate(:category_with_definition) }
-      let(:subcategory) { Fabricate(:category_with_definition, parent_category_id: category.id) }
-      let(:subsubcategory) do
-        Fabricate(:category_with_definition, parent_category_id: subcategory.id)
-      end
+    context "with encoded non-ASCII slugs" do
+      before { SiteSetting.slug_generation_method = "encoded" }
 
-      before { SiteSetting.max_category_nesting = 3 }
+      it "redirects an outdated parent slug for a subcategory" do
+        parent = Fabricate(:category, name: "製品")
+        old_parent_slug = parent.slug
+        subcategory = Fabricate(:category, name: "質問", parent_category: parent)
+        parent.update!(slug: "新製品")
 
-      context "with encoded non-ASCII slugs" do
-        before { SiteSetting.slug_generation_method = "encoded" }
+        get "/c/#{old_parent_slug}/#{subcategory.slug}/#{subcategory.id}/none"
 
-        it "redirects an outdated parent slug for a subcategory" do
-          parent = Fabricate(:category, name: "製品")
-          old_parent_slug = parent.slug
-          subcategory = Fabricate(:category, name: "質問", parent_category: parent)
-          parent.update!(slug: "新製品")
-
-          get "/c/#{old_parent_slug}/#{subcategory.slug}/#{subcategory.id}/none"
-
-          expect(response.status).to eq(301)
-          expect(response).to redirect_to(
-            "/c/#{parent.slug}/#{subcategory.slug}/#{subcategory.id}/none",
-          )
-        end
+        expect(response.status).to eq(301)
+        expect(response).to redirect_to(
+          "/c/#{parent.slug}/#{subcategory.slug}/#{subcategory.id}/none",
+        )
       end
     end
 

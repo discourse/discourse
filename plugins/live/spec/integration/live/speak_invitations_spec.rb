@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Live speak invitations" do
-  fab!(:admin)
   fab!(:room_owner) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:listener) { Fabricate(:user, trust_level: TrustLevel[2]) }
-  fab!(:other_listener) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:room) do
     Fabricate(:live_room, creator: room_owner, public: true, room_type: Live::Room::ROOM_TYPE_STAGE)
   end

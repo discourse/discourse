@@ -2,7 +2,6 @@
 
 RSpec.describe DiscourseAi::Admin::AiLogsController do
   fab!(:admin)
-  fab!(:moderator)
   fab!(:user)
   fab!(:llm_model)
 

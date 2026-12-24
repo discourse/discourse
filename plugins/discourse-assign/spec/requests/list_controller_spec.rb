@@ -274,7 +274,6 @@ describe ListController do
       fab!(:post2, :post)
       fab!(:post3, :post)
       fab!(:topic1) { post1.topic }
-      fab!(:topic2) { post2.topic }
       fab!(:topic3) { post3.topic }
 
       before do
