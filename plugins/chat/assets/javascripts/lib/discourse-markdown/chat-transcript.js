@@ -5,13 +5,10 @@ import { i18n } from "discourse-i18n";
 // NOTE: When updating this file you also must consider the ProseMirror rich editor extension
 // for chat transcripts, because it manually constructs the same HTML structure as this rule.
 
-<<<<<<< refs/backport/target
 let customMarkdownCookFn;
+let currentDepth = 0;
 
 const chatTranscriptRule = {
-=======
-const createChatTranscriptRule = (getCookFunction, getDepth) => ({
->>>>>>> refs/backport/source
   tag: "chat",
 
   replace: function (state, tagInfo, content) {
@@ -43,7 +40,7 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
       return;
     }
 
-    if (getDepth() >= state.md.options.maxNesting) {
+    if (currentDepth >= state.md.options.maxNesting) {
       return true;
     }
 
@@ -361,12 +358,6 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
 };
 
 export function setup(helper) {
-<<<<<<< refs/backport/target
-=======
-  let customMarkdownCookFn;
-  let currentDepth = 0;
-
->>>>>>> refs/backport/source
   helper.allowList([
     "svg[class=fa d-icon d-icon-discourse-threads svg-icon svg-node]",
     "use[href=#discourse-threads]",
@@ -402,17 +393,7 @@ export function setup(helper) {
 
   helper.registerPlugin((md) => {
     if (md.options.discourse.features["chat-transcript"]) {
-<<<<<<< refs/backport/target
       md.block.bbcode.ruler.push("chat-transcript", chatTranscriptRule);
-=======
-      md.block.bbcode.ruler.push(
-        "chat-transcript",
-        createChatTranscriptRule(
-          () => customMarkdownCookFn,
-          () => currentDepth
-        )
-      );
->>>>>>> refs/backport/source
     }
   });
 
