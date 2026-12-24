@@ -15,6 +15,7 @@ import sinon from "sinon";
 import { resetAdminDashboardSections } from "discourse/admin/lib/admin-dashboard-sections";
 import { resetAdminReportRelatedItemsRenderers } from "discourse/admin/lib/admin-report-related-items";
 import { _resetOutletLayoutsForTesting } from "discourse/blocks/block-outlet";
+import { disableA11yLiveRegionDelaysInTests } from "discourse/components/a11y/live-regions";
 import { clearAboutPageActivities } from "discourse/components/about-page";
 import { resetCardClickListenerSelector } from "discourse/components/card-contents-base";
 import {
@@ -321,6 +322,7 @@ export function testCleanup(app) {
   clearAddedTrackedTopicProperties();
   resetGroupPostSmallActionCodes();
   enableClearA11yAnnouncementsInTests();
+  disableA11yLiveRegionDelaysInTests();
   resetHtmlDecorators();
   resetCustomUserNavMessagesDropdownRows();
   _resetOutletLayoutsForTesting();
