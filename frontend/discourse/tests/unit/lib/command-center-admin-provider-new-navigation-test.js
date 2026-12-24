@@ -128,12 +128,12 @@ module(
       assert.strictEqual(registryRequests, 1, "loads the registry once");
       assert.strictEqual(
         find(backups, "admin:feature:advanced/backups")?.url,
-        "/admin/features/advanced/backups"
+        "/admin/features/advanced/backups/overview"
       );
       const debug = await search(this.owner, "debug");
       assert.strictEqual(
         find(debug, "admin:feature:developers/debug")?.url,
-        "/admin/features/developers/debug"
+        "/admin/features/developers/debug/debug"
       );
       assert.notStrictEqual(
         find(
@@ -178,6 +178,24 @@ module(
       ]) {
         assert.strictEqual((await search(this.owner, name))[0].id, id);
       }
+    });
+
+    test("on: a feature opens its first tab, so they're listed once", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      addAdminFeature({
+        section: "community",
+        item: { id: "boards", name: "Boards" },
+        tabs: [
+          { id: "list", name: "List", route: "adminUsersList" },
+          { id: "more", name: "More", stub: true },
+        ],
+      });
+
+      const boards = await search(this.owner, "boards");
+      const urlOf = (id) =>
+        find(boards, `admin:feature:community/boards${id}`)?.url;
+      assert.strictEqual(urlOf(""), "/admin/users/list");
+      assert.strictEqual(urlOf("/list"), urlOf(""));
     });
 
     async function todaysPages(owner) {
@@ -306,7 +324,10 @@ module(
 
       assert.strictEqual(home?.url, "/admin");
       assert.strictEqual(home?.label, i18n("admin.new_navigation.home.title"));
-      assert.strictEqual(dashboard?.url, "/admin/features/analytics/dashboard");
+      assert.strictEqual(
+        dashboard?.url,
+        "/admin/features/analytics/dashboard/highlights"
+      );
     });
 
     test("off: /admin is the dashboard", async function (assert) {

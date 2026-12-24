@@ -1,5 +1,5 @@
 import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
-import { tabUrl } from "discourse/admin/lib/admin-ia-destination";
+import { firstTab, tabUrl } from "discourse/admin/lib/admin-ia-destination";
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import {
@@ -151,7 +151,10 @@ export function featureSearchIndex(user, router) {
           name: item.name,
           description: item.description,
           icon: item.icon,
-          url: getURL(featurePath(item.id)),
+          // Where opening it lands, so its first tab isn't listed as well.
+          url:
+            tabUrl(item, firstTab(item), router) ??
+            getURL(featurePath(item.id)),
           keywords: [section.name, item.name, item.id, ...tabNames],
           primary: true,
         })

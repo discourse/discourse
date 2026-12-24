@@ -33,12 +33,12 @@ acceptance("Command Center - Admin, new navigation on", function (needs) {
     await fillIn(".command-center__input", "backups");
     assert
       .dom('[data-command-id="admin:feature:advanced/backups"]')
-      .hasAttribute("href", "/admin/features/advanced/backups");
+      .hasAttribute("href", "/admin/features/advanced/backups/overview");
 
     await fillIn(".command-center__input", "debug");
     assert
       .dom('[data-command-id="admin:feature:developers/debug"]')
-      .hasAttribute("href", "/admin/features/developers/debug");
+      .hasAttribute("href", "/admin/features/developers/debug/debug");
 
     await fillIn(".command-center__input", "history");
     assert
