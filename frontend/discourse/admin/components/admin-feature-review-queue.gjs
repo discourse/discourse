@@ -1,14 +1,49 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { untrack } from "@glimmer/validator";
-import { action } from "@ember/object";
+import { action, computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { debounce } from "@ember/runloop";
 import { service } from "@ember/service";
+import { isPresent } from "@ember/utils";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import { loadReviewQueue, setupReviewQueue } from "discourse/lib/review-queue";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+
+const DEFAULT_STATUS = "pending";
+
+const FILTERS = [
+  "filterStatus",
+  "filterType",
+  "filterPriority",
+  "filterCategoryId",
+  "filterUsername",
+  "filterReviewedBy",
+  "filterClaimedBy",
+  "filterFlaggedBy",
+  "filterScoreType",
+  "filterFromDate",
+  "filterToDate",
+  "filterSortOrder",
+];
+
+// The query params that are empty until a filter sets them.
+const EMPTY_PARAMS = [
+  "type",
+  "category_id",
+  "topic_id",
+  "username",
+  "reviewed_by",
+  "claimed_by",
+  "flagged_by",
+  "from_date",
+  "to_date",
+  "additional_filters",
+  "score_type",
+];
 
 // Today's /review controller without its route: the tab's query params stand
 // in for the route's. `onRefresh` comes from create(), as a class field would
@@ -21,6 +56,45 @@ function reviewQueueClass(owner) {
   ReviewQueue ??= class extends (
     owner.resolveRegistration("controller:review/index")
   ) {
+    // The filters picked, to compare with the ones applied.
+    @computed(...FILTERS)
+    get picked() {
+      return FILTERS.map((name) => {
+        const value = this.get(name);
+        return isPresent(value) ? String(value) : null;
+      }).join("|");
+    }
+
+    // Its presence gives the filters a reset button instead of Refresh.
+    @computed(...EMPTY_PARAMS, "status", "priority")
+    get hasFilters() {
+      return (
+        this.status !== DEFAULT_STATUS ||
+        this.priority !== this.siteSettings.reviewable_default_visibility ||
+        EMPTY_PARAMS.some((name) => isPresent(this.get(name)))
+      );
+    }
+
+    // Today's keeps the picked dates under names nothing reads.
+    @action
+    setRange({ from, to }) {
+      this.setProperties({ filterFromDate: from, filterToDate: to });
+    }
+
+    // The order stays, as it isn't a filter.
+    @action
+    resetFilters() {
+      this.setProperties({
+        ...Object.fromEntries(FILTERS.map((name) => [name, null])),
+        filterStatus: DEFAULT_STATUS,
+        filterPriority: this.siteSettings.reviewable_default_visibility,
+        filterSortOrder: this.filterSortOrder,
+        topic_id: null,
+        additionalFilters: {},
+      });
+      this.refresh();
+    }
+
     refreshModel() {
       debounce(this, this.onRefresh, 1);
     }
@@ -36,7 +110,7 @@ function reviewQueueClass(owner) {
 
 /**
  * Today's review queue (/review) in the Moderation › Review › Queue tab. Its
- * filters are the tab's query params, read on load and written on refresh;
+ * filters apply as soon as they're picked, and are the tab's query params;
  * filters at their default stay out of the URL, as on /review. Like /review,
  * it follows the current user's reviewable updates on the message bus.
  */
@@ -62,6 +136,9 @@ export default class AdminFeatureReviewQueue extends Component {
 
   // Read before the constructor sets the filters, without tracking them.
   #defaults = untrack(() => this.#params);
+
+  #applied;
+  #sequence = 0;
 
   constructor() {
     super(...arguments);
@@ -107,10 +184,24 @@ export default class AdminFeatureReviewQueue extends Component {
 
   @action
   async load() {
+    const sequence = ++this.#sequence;
     const model = await loadReviewQueue(this.store, this.#params);
-    if (!this.isDestroying) {
-      setupReviewQueue(this.queue, model, this.currentUser);
-      this.loaded = true;
+    // A slower, earlier answer would also bring back its filters.
+    if (this.isDestroying || sequence !== this.#sequence) {
+      return;
+    }
+    setupReviewQueue(this.queue, model, this.currentUser);
+    this.queue.set("filterClaimedBy", model.resultSetMeta.claimed_by);
+    this.#applied = this.queue.picked;
+    this.loaded = true;
+  }
+
+  // Loading the queue sets its filters too, which has nothing to apply.
+  @action
+  applyFilters() {
+    if (this.queue.picked !== this.#applied) {
+      this.#applied = this.queue.picked;
+      this.queue.refresh();
     }
   }
 
@@ -128,7 +219,20 @@ export default class AdminFeatureReviewQueue extends Component {
 
   <template>
     <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
-      <div class="reviewable">
+      <DPageSubheader>
+        <:actions as |actions|>
+          <actions.Default
+            class="refresh"
+            @action={{this.queue.refresh}}
+            @icon="arrows-rotate"
+            @label="review.filters.refresh"
+          />
+        </:actions>
+      </DPageSubheader>
+      <div
+        class="reviewable admin-feature-review-queue"
+        {{didUpdate this.applyFilters this.queue.picked}}
+      >
         <this.UnknownTypes @controller={{this.queue}} />
         <this.ReviewIndex @controller={{this.queue}} />
       </div>

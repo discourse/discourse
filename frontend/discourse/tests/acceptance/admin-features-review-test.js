@@ -148,7 +148,6 @@ acceptance("Admin - Review feature, new navigation on", function (needs) {
 
     await status.expand();
     await status.selectRowByValue("deleted");
-    await click(".reviewable-filters-actions .refresh");
 
     assert.strictEqual(queueRequest().status, "deleted");
     assert.strictEqual(
@@ -159,7 +158,6 @@ acceptance("Admin - Review feature, new navigation on", function (needs) {
 
     await status.expand();
     await status.selectRowByValue("pending");
-    await click(".reviewable-filters-actions .refresh");
 
     assert.strictEqual(queueRequest().status, "pending");
     assert.false(currentURL().includes("status="), "the default status");

@@ -988,6 +988,38 @@
   max-width: var(--admin-content-max-width);
 }
 
+// Review › Queue
+.reviewable.admin-feature-review-queue {
+  // The usual filter row, until there are more filters than it has room for.
+  .reviewable-filters.--collapsed {
+    align-items: center;
+    padding: 0;
+    border: 0;
+
+    // Out of sight, though the dropdowns still take their names from them.
+    .filter-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .reviewable-filter {
+      flex: 0 1 14em;
+
+      @include viewport.until(sm) {
+        flex: 1 1 8rem;
+      }
+    }
+
+    .reviewable-filters-actions {
+      width: auto;
+    }
+  }
+}
+
 // Developers › Debug: one card per tool, spaced like the tab's sections.
 .admin-feature-debug {
   display: flex;
