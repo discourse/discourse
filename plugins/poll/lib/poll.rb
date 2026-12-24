@@ -409,12 +409,14 @@ class DiscoursePoll::Poll
       rescue ArgumentError
       end
 
+    type = poll["type"].presence || REGULAR
+
     created_poll =
       Poll.create!(
         post_id: post_id,
         name: poll["name"].presence || "poll",
         close_at: close_at,
-        type: poll["type"].presence || REGULAR,
+        type: type,
         status: poll["status"].presence || "open",
         visibility: poll["public"] == "true" ? "everyone" : "secret",
         title: poll["title"],
@@ -422,7 +424,7 @@ class DiscoursePoll::Poll
         min: poll["min"],
         max: poll["max"],
         step: poll["step"],
-        chart_type: poll["charttype"] || "bar",
+        chart_type: [REGULAR, MULTIPLE].include?(type) ? poll["charttype"] || "bar" : "bar",
         groups: poll["groups"],
         dynamic: poll["dynamic"].to_s == "true",
       )
