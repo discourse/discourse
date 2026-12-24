@@ -59,7 +59,16 @@ export default class AdminAllSettings extends Component {
     );
   };
 
-  toggle = (key) => {
+  toggle = (key, { currentTarget }) => {
+    // Its title may be pinned, far below where the group starts.
+    const group = currentTarget.parentElement;
+    if (
+      group.getBoundingClientRect().top <
+      currentTarget.getBoundingClientRect().top
+    ) {
+      group.scrollIntoView();
+    }
+
     const set = new Set(this.isFiltering ? this.collapsed : this.expanded);
     if (!set.delete(key)) {
       set.add(key);
@@ -114,7 +123,7 @@ export default class AdminAllSettings extends Component {
     }
 
     return groups
-      .map((group, index) => {
+      .map((group) => {
         const siteSettings = group.siteSettings.filter((setting) =>
           this.adminSiteSettingStore.isVisible(setting, this.textFilter)
         );
@@ -122,13 +131,24 @@ export default class AdminAllSettings extends Component {
           ...group,
           siteSettings,
           subheadings: settingSubheadings(siteSettings, this.homes),
-          firstInSection: group.section !== groups[index - 1]?.section,
           open: this.isFiltering
             ? !this.collapsed.has(group.nameKey)
             : this.expanded.has(group.nameKey),
         };
       })
       .filter((group) => group.siteSettings.length > 0);
+  }
+
+  // The groups under their section's heading, in the same order.
+  get sections() {
+    const sections = [];
+    for (const group of this.groups) {
+      if (!sections.length || sections.at(-1).name !== group.section) {
+        sections.push({ name: group.section, groups: [] });
+      }
+      sections.at(-1).groups.push(group);
+    }
+    return sections;
   }
 
   @action
@@ -185,40 +205,42 @@ export default class AdminAllSettings extends Component {
           </div>
         {{/if}}
         <section class="admin-all-settings__list form-horizontal settings">
-          {{#each this.groups key="nameKey" as |group|}}
-            {{#if group.firstInSection}}
-              <h2 class="admin-all-settings__section">
+          {{#each this.sections key="name" as |section|}}
+            <div class="admin-all-settings__section">
+              <h2 class="admin-all-settings__section-title">
                 {{if
-                  group.section
-                  group.section
+                  section.name
+                  section.name
                   (i18n "admin.new_navigation.all_settings.outside_features")
                 }}
               </h2>
-            {{/if}}
-            <div
-              class="admin-all-settings__group {{if group.open '--open'}}"
-              data-group={{group.nameKey}}
-            >
-              <button
-                aria-expanded={{if group.open "true" "false"}}
-                class="admin-all-settings__group-toggle"
-                type="button"
-                {{on "click" (fn this.toggle group.nameKey)}}
-              >
-                {{dIcon (if group.open "angle-down" "angle-right")}}
-                <span class="admin-all-settings__group-name">
-                  {{group.name}}
-                </span>
-                <span class="admin-all-settings__group-count">
-                  {{i18n
-                    "admin.new_navigation.all_settings.setting_count"
-                    count=group.siteSettings.length
-                  }}
-                </span>
-              </button>
-              {{#if group.open}}
-                <AdminSiteSettingsList @groups={{group.subheadings}} />
-              {{/if}}
+              {{#each section.groups key="nameKey" as |group|}}
+                <div
+                  class="admin-all-settings__group {{if group.open '--open'}}"
+                  data-group={{group.nameKey}}
+                >
+                  <button
+                    aria-expanded={{if group.open "true" "false"}}
+                    class="admin-all-settings__group-toggle"
+                    type="button"
+                    {{on "click" (fn this.toggle group.nameKey)}}
+                  >
+                    {{dIcon (if group.open "angle-down" "angle-right")}}
+                    <span class="admin-all-settings__group-name">
+                      {{group.name}}
+                    </span>
+                    <span class="admin-all-settings__group-count">
+                      {{i18n
+                        "admin.new_navigation.all_settings.setting_count"
+                        count=group.siteSettings.length
+                      }}
+                    </span>
+                  </button>
+                  {{#if group.open}}
+                    <AdminSiteSettingsList @groups={{group.subheadings}} />
+                  {{/if}}
+                </div>
+              {{/each}}
             </div>
           {{else}}
             <DEmptyState

@@ -357,9 +357,40 @@
   }
 }
 
+// While you scroll, a section's title and its open group's title stay on top,
+// one below the other.
+.admin-all-settings__list {
+  --all-settings-title-height: 2.75rem;
+  --all-settings-pinned-height: calc(
+    var(--header-offset, 60px) + 2 * var(--all-settings-title-height)
+  );
+
+  // Keeps what the keyboard or a link goes to out from under the titles.
+  .row.setting,
+  .row.setting :is(a, button, input, select, summary, textarea) {
+    scroll-margin-top: calc(var(--all-settings-pinned-height) + var(--space-4));
+  }
+}
+
 .admin-all-settings__section {
-  margin: var(--space-6) 0 var(--space-1);
+  margin-top: var(--space-4);
+}
+
+.admin-all-settings__section-title,
+.admin-all-settings__group-toggle {
+  position: sticky;
+  box-sizing: border-box;
+  height: var(--all-settings-title-height);
+  background: var(--d-content-background, var(--secondary));
+}
+
+.admin-all-settings__section-title {
+  @include ellipsis;
+  top: var(--header-offset, 60px);
+  z-index: 3;
+  margin: 0;
   font-size: var(--font-up-1);
+  line-height: var(--all-settings-title-height);
 }
 
 // A list's group subheadings (tab names) rank below the section and feature
@@ -371,6 +402,9 @@
 
 .admin-all-settings__group {
   border-bottom: 1px solid var(--content-border-color);
+  scroll-margin-top: calc(
+    var(--header-offset, 60px) + var(--all-settings-title-height)
+  );
 
   &.--open {
     padding-bottom: var(--space-4);
@@ -378,17 +412,25 @@
 }
 
 .admin-all-settings__group-toggle {
+  // 1px under the section's title, so no setting shows between the two.
+  top: calc(
+    var(--header-offset, 60px) + var(--all-settings-title-height) - 1px
+  );
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  padding: 0.65em 0;
+  padding: 0;
   border: 0;
-  background: transparent;
   color: var(--primary);
   font-size: var(--font-0);
   text-align: left;
   cursor: pointer;
+
+  .--open > & {
+    border-bottom: 1px solid var(--content-border-color);
+  }
 }
 
 .admin-all-settings__bulk {

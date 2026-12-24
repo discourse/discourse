@@ -44,15 +44,17 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await render(<template><AdminAllSettings /></template>);
 
     assert.deepEqual(
-      [...document.querySelectorAll(".admin-all-settings__section")].map((h) =>
-        h.textContent.trim()
+      [...document.querySelectorAll(".admin-all-settings__section-title")].map(
+        (h) => h.textContent.trim()
       ),
       ["Branding", i18n("admin.new_navigation.all_settings.outside_features")],
       "groups outside the features sit under Other"
     );
     assert.dom(".admin-all-settings__group").exists({ count: 2 });
     assert
-      .dom(".admin-all-settings__group:last-child")
+      .dom(
+        ".admin-all-settings__section:last-child .admin-all-settings__group:last-child"
+      )
       .hasAttribute("data-group", "legacy");
     assert
       .dom(`${toggle("legacy")} .admin-all-settings__group-count`)

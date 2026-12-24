@@ -261,7 +261,7 @@ describe "Admin new navigation" do
   it "lists every setting by its new home in All settings" do
     visit "/admin/all-settings"
 
-    expect(page).to have_css(".admin-all-settings__section", text: "Branding")
+    expect(page).to have_css(".admin-all-settings__section-title", text: "Branding")
     expect(page).to have_css(".admin-all-settings__group:last-child[data-group='legacy']")
     expect(page).to have_no_css(".admin-all-settings [data-setting='logo']")
 
@@ -280,6 +280,37 @@ describe "Admin new navigation" do
     visit "/admin/all-settings?filter=logo_small"
     expect(page).to have_field(with: "logo_small")
     expect(page).to have_css("[data-group='logo'] [data-setting='logo_small']")
+  end
+
+  it "keeps the open group's title below its section's while its settings scroll" do
+    visit "/admin/all-settings"
+    toggle = find("[data-group='posting'] .admin-all-settings__group-toggle")
+    toggle.click
+    expect(page).to have_css("[data-group='posting'] .row.setting")
+
+    group_top = <<~JS
+      document.querySelector("[data-group='posting']").getBoundingClientRect().top
+    JS
+    page.execute_script("window.scrollBy(0, #{group_top.strip} + 1500)")
+    wait_for_browser_condition(<<~JS)
+      (() => {
+        const rect = (element) => element.getBoundingClientRect();
+        const group = document.querySelector("[data-group='posting']");
+        const section = group.closest(".admin-all-settings__section").querySelector("h2");
+        const title = group.querySelector(".admin-all-settings__group-toggle");
+        const header = document.querySelector(".d-header");
+        return (
+          rect(group).top < 0 &&
+          Math.abs(rect(section).top - rect(header).bottom) <= 1 &&
+          Math.abs(rect(title).top - rect(section).bottom) <= 1
+        );
+      })()
+    JS
+
+    # Closing it from there goes back to where the group starts.
+    toggle.click
+    expect(page).to have_no_css("[data-group='posting'] .row.setting")
+    expect(page.evaluate_script(group_top)).to be > 0
   end
 
   it "reviews flagged posts without leaving the admin" do
