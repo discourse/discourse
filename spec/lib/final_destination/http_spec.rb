@@ -80,7 +80,7 @@ describe OriginalHTTP do
     end
 
     it "offers otherwise-blocked addresses when the host is allowlisted" do
-      SiteSetting.allowed_internal_hosts = "internal.example.com"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("internal.example.com")
       stub_ip_lookup("internal.example.com", %w[10.0.0.5])
 
       offered =
