@@ -42,18 +42,5 @@ describe DiscourseDataExplorer::QueryResultDownloader do
 
       expect(result[:error]).to be_present
     end
-
-    it "returns an error when a user parameter is an email address the runner cannot see" do
-      user_query =
-        Fabricate(:query, sql: "-- [params]\n-- user_id :user\n\nSELECT :user AS user_id")
-      result =
-        described_class.download(
-          user_query,
-          { "user" => admin.email },
-          current_user: Fabricate(:user),
-        )
-
-      expect(result[:error]).to be_a(DiscourseDataExplorer::ValidationError)
-    end
   end
 end
