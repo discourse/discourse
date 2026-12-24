@@ -313,13 +313,8 @@ module TurboTests
 
       # Preserve the seeded first round even if multisite finishes loading first.
       waiting = @regular_queue.pop(@files_after_first_round)
-      share = counts.values.sum / @regular_worker_count
-      large, rest = waiting.partition { |file| counts.fetch(file, 0) > share }
-
-      # Start files larger than a worker's share next. Leave short files for the end.
-      tail = rest.pop(rest.size / 2)
-      tail.sort_by! { |file| [-counts.fetch(file, 0), -File.size?(file).to_i] }
-      @regular_queue.concat(large, rest, tail)
+      larger = waiting.max_by(waiting.size / 2) { |file| counts.fetch(file, 0) }
+      @regular_queue.concat(larger, waiting - larger)
     end
 
     def dispatch(worker)
