@@ -259,14 +259,6 @@ RSpec.configure do |config|
     end
   end
 
-  config.before(:each) do |example|
-    if example.metadata[:type] != :system
-      EmberAssets.stubs(:read_manifest!).returns(nil)
-      EmberAssets.stubs(:script_chunks).returns({})
-      EmberAssets.stubs(:import_map).returns({})
-    end
-  end
-
   config.before(:each, type: :system) { MessageBusTestSync.start }
 
   config.around(:each, type: :system) do |example|
