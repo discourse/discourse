@@ -106,9 +106,7 @@ class UrlHelper
     url = uri.to_s
 
     if url.length > MAX_URL_LENGTH
-      raise ArgumentError.new(
-              "URL is too long (#{url.length} characters): #{url.truncate(MAX_URL_LENGTH)}",
-            )
+      raise ArgumentError.new("URL is too long (#{url.length} characters)")
     end
 
     # Ideally we will jump straight to `Addressable::URI.normalized_encode`. However,
