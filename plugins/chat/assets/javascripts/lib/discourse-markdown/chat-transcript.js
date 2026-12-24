@@ -358,6 +358,8 @@ const chatTranscriptRule = {
 };
 
 export function setup(helper) {
+  currentDepth = 0;
+
   helper.allowList([
     "svg[class=fa d-icon d-icon-discourse-threads svg-icon svg-node]",
     "use[href=#discourse-threads]",
