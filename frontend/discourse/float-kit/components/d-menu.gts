@@ -13,6 +13,7 @@ import {
   type MenuOptions,
 } from "discourse/float-kit/lib/constants";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
+import { tabStopsWithin } from "discourse/float-kit/lib/tab-order";
 import FloatKitNotifyPositioned from "discourse/float-kit/modifiers/notify-positioned";
 import { isTesting } from "discourse/lib/environment";
 import DButton from "discourse/ui-kit/d-button";
@@ -276,11 +277,9 @@ export default class DMenu<Data = unknown> extends Component<
     if (event.key === "Tab") {
       event.preventDefault();
 
-      const firstFocusable = this.#body.querySelector<HTMLElement>(
-        'button, a, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-
-      firstFocusable?.focus();
+      // Not a control that can't take focus, like an upload button's file input:
+      // Tab would stay on the trigger.
+      tabStopsWithin(this.#body)[0]?.focus();
       this.#body.focus();
 
       return true;
