@@ -225,8 +225,8 @@ importers:
         specifier: ^10.0.7
         version: 10.0.7
       ember-content-mapper:
-        specifier: ^0.3.1
-        version: 0.3.1(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.0-dev.20260930.4)
+        specifier: ^0.5.0
+        version: 0.5.0(@glint/ember-tsc@1.11.6(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.0-dev.20260930.4))
       eslint:
         specifier: 10.6.0
         version: 10.6.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -4527,9 +4527,11 @@ packages:
     engines: {node: '>= 22.22.0'}
     hasBin: true
 
-  ember-content-mapper@0.3.1:
-    resolution: {integrity: sha512-m46P1JIJiuMmYZc9PNWZA+KWBc7lkfTpTbtixOknxHoR9Nj5WDmLgWG011edUzqzzzFT22fvMvdukHnEYlTNgA==}
+  ember-content-mapper@0.5.0:
+    resolution: {integrity: sha512-8UVletFWhd/4d6qVNp7MvRirZrkr4OmOaWndpeiE+p8/EX7MbRKWJXR5k3JQzRk5m8jefUUyZxwgp3FGr4p/5Q==}
     engines: {node: ^22.21.1 || >=24.10.0}
+    peerDependencies:
+      '@glint/ember-tsc': ^1.11.0
 
   ember-curry-component@0.5.0:
     resolution: {integrity: sha512-8N1WWt1KuMntWvB+i9ShwXFMU0tliJO7XinLJB+fihSl/ip+72UWAW3UCRttpiirKuIXJPpwqt6VCmlKbL8C4A==}
@@ -5200,6 +5202,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -12596,15 +12599,11 @@ snapshots:
       - walrus
       - whiskers
 
-  ember-content-mapper@0.3.1(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.0-dev.20260930.4):
+  ember-content-mapper@0.5.0(@glint/ember-tsc@1.11.6(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.0-dev.20260930.4)):
     dependencies:
       '@glint/ember-tsc': 1.11.6(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.0-dev.20260930.4)
       tinypool: 2.1.2
       vscode-jsonrpc: 9.0.2
-    transitivePeerDependencies:
-      - ember-source
-      - supports-color
-      - typescript
 
   ember-curry-component@0.5.0(@babel/core@7.29.7(supports-color@10.2.2))(@glint/template@1.9.0)(supports-color@10.2.2):
     dependencies:
