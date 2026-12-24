@@ -50,7 +50,7 @@ export default <template>
     >
       <:additionalFilters>
         {{! TODO (select-kit-replacement-cleanup) }}
-        {{#if @controller.newSelectControls}}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
           <DSelect
             class="query-tag-filter"
             @multiple={{true}}
