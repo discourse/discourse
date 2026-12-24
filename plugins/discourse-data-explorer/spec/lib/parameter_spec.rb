@@ -143,15 +143,16 @@ RSpec.describe DiscourseDataExplorer::Parameter do
 
       let(:user_list_param) { param("users", :user_list, nil, false) }
 
-      it "returns the user ids for usernames and email addresses" do
-        expect(user_list_param.cast_to_ruby("#{user.username},#{other_user.email}")).to eq(
-          [user.id, other_user.id],
+      it "returns the user ids for usernames and email addresses in the order given" do
+        expect(user_list_param.cast_to_ruby("#{other_user.email},#{user.username}")).to eq(
+          [other_user.id, user.id],
         )
       end
 
       it "raises a validation error if a user does not exist" do
         expect { user_list_param.cast_to_ruby("#{user.username},user_not_exist") }.to raise_error(
           DiscourseDataExplorer::ValidationError,
+          /The user named user_not_exist was not found/,
         )
       end
 
