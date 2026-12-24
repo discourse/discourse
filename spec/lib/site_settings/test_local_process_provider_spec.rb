@@ -93,4 +93,57 @@ RSpec.describe TestLocalProcessProvider do
     SiteSetting.provider.reset!
     expect(SiteSetting.blocked_attachment_filenames_regex).not_to match("secret.txt")
   end
+
+  it "matches full SiteSetting.refresh! state and freezes all string values" do
+    SiteSetting.title = "Dirty Title"
+    SiteSetting.min_post_length = 99
+
+    SiteSetting.expects(:refresh!).never
+    SiteSetting.provider.reset!
+    fast_state = {
+      current: SiteSetting.current.dup,
+      modified: SiteSetting.modified.dup,
+      group_ids: SiteSetting.site_setting_group_ids.dup,
+      theme_ss: SiteSetting.theme_site_settings.transform_values(&:dup),
+      client_json: SiteSetting.client_settings_json,
+    }
+    unfrozen_strings = fast_state[:current].select { |_, v| v.is_a?(String) && !v.frozen? }
+    expect(unfrozen_strings).to be_empty
+
+    SiteSetting.unstub(:refresh!)
+    SiteSetting.refresh!
+    SiteSetting.modified.merge!(TestLocalProcessProvider::TEST_OVERRIDES)
+    full_state = {
+      current: SiteSetting.current.dup,
+      modified: SiteSetting.modified.dup,
+      group_ids: SiteSetting.site_setting_group_ids.dup,
+      theme_ss: SiteSetting.theme_site_settings.transform_values(&:dup),
+      client_json: SiteSetting.client_settings_json,
+    }
+
+    expect(fast_state).to eq(full_state)
+  end
+
+  it "reapplies upcoming change default overrides on reset" do
+    SiteSetting.update_pending_users_reminder_default = true
+    expect(SiteSetting.pending_users_reminder_delay_minutes).to eq(30)
+
+    SiteSetting.provider.reset!
+
+    expect(SiteSetting.update_pending_users_reminder_default).to eq(false)
+    expect(SiteSetting.pending_users_reminder_delay_minutes).to eq(480)
+  end
+
+  it "freezes mutable string defaults set via set_regardless_of_locale" do
+    original = SiteSetting.defaults[:title]
+    begin
+      SiteSetting.defaults.set_regardless_of_locale(:title, +"Mutable Default")
+      SiteSetting.provider.reset!
+      expect(SiteSetting.title).to eq("Mutable Default")
+      expect(SiteSetting.title).to be_frozen
+    ensure
+      SiteSetting.defaults.set_regardless_of_locale(:title, original)
+      SiteSetting.provider.reset!
+    end
+  end
 end

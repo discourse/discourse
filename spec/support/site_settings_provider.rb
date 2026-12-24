@@ -43,41 +43,44 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
       return
     end
 
-    has_setting_groups, has_theme_settings, theme_ids = DB.query_single(<<~SQL)
-        SELECT
-          EXISTS (SELECT 1 FROM site_setting_groups),
-          EXISTS (SELECT 1 FROM theme_site_settings),
-          ARRAY(SELECT id FROM themes WHERE component = false)
-      SQL
+    should_full_reset = false
 
-    if has_setting_groups || has_theme_settings
-      full_reset!
-      return
+    SiteSetting.mutex.synchronize do
+      has_setting_groups, has_theme_settings, theme_ids = DB.query_single(<<~SQL)
+          SELECT
+            EXISTS (SELECT 1 FROM site_setting_groups),
+            EXISTS (SELECT 1 FROM theme_site_settings),
+            ARRAY(SELECT id FROM themes WHERE component = false)
+        SQL
+
+      if has_setting_groups || has_theme_settings
+        should_full_reset = true
+        next
+      end
+
+      SiteSetting.ensure_listen_for_changes
+
+      defaults_view = SiteSetting.defaults.all(nil, include_upcoming_changes_overrides: false)
+      defaults_view.merge!(@rb_overrides)
+      SiteSetting.shadowed_settings.each do |setting_name|
+        defaults_view[setting_name] = GlobalSetting.public_send(setting_name)
+      end
+      defaults_view.transform_values! { |v| v.is_a?(String) ? v.dedup : v }
+
+      SiteSetting.current.replace(defaults_view)
+      SiteSetting.modified.replace(TEST_OVERRIDES)
+      SiteSetting.site_setting_group_ids.clear
+      SiteSetting.send(:uploads).clear
+      SiteSetting.send(:apply_upcoming_change_default_overrides!)
+
+      theme_defaults = SiteSetting.defaults.all.slice(*SiteSetting.themeable_site_settings)
+      SiteSetting.theme_site_settings.clear
+      theme_ids.each { |id| SiteSetting.theme_site_settings[id] = theme_defaults.dup }
+
+      SiteSetting.send(:clear_cache!, expire_theme_site_setting_cache: true, theme_ids:)
     end
 
-    SiteSetting
-      .send(:mutex)
-      .synchronize do
-        SiteSetting.ensure_listen_for_changes
-
-        defaults_view = SiteSetting.defaults.all(nil, include_upcoming_changes_overrides: false)
-        defaults_view.merge!(@rb_overrides)
-        SiteSetting.shadowed_settings.each do |setting_name|
-          defaults_view[setting_name] = GlobalSetting.public_send(setting_name)
-        end
-
-        SiteSetting.current.replace(defaults_view)
-        SiteSetting.modified.replace(TEST_OVERRIDES)
-        SiteSetting.site_setting_group_ids.clear
-        SiteSetting.send(:uploads).clear
-        SiteSetting.apply_upcoming_change_default_overrides!
-
-        theme_defaults = SiteSetting.defaults.all.slice(*SiteSetting.themeable_site_settings)
-        SiteSetting.theme_site_settings.clear
-        theme_ids.each { |id| SiteSetting.theme_site_settings[id] = theme_defaults.dup }
-
-        SiteSetting.send(:clear_cache!, expire_theme_site_setting_cache: true, theme_ids:)
-      end
+    full_reset! if should_full_reset
   end
 
   # We nuke the DB storage provider from site settings, so we yank out the

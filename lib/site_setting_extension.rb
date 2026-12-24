@@ -700,19 +700,6 @@ module SiteSettingExtension
     end
   end
 
-  def apply_upcoming_change_default_overrides!
-    upcoming_change_default_overrides.each do |setting_name, override|
-      if UpcomingChanges.enabled?(override[:upcoming_change])
-        defaults.activate_upcoming_change_override(override[:upcoming_change])
-        if !setting_modified_from_default?(setting_name)
-          set_current(setting_name, override[:new_default])
-        end
-      else
-        defaults.deactivate_upcoming_change_override(override[:upcoming_change])
-      end
-    end
-  end
-
   # Whether an admin or something else has changed the site setting from its
   # default value, writing a new value to the database.
   #
@@ -1074,6 +1061,19 @@ module SiteSettingExtension
   end
 
   protected
+
+  def apply_upcoming_change_default_overrides!
+    upcoming_change_default_overrides.each do |setting_name, override|
+      if UpcomingChanges.enabled?(override[:upcoming_change])
+        defaults.activate_upcoming_change_override(override[:upcoming_change])
+        if !setting_modified_from_default?(setting_name)
+          set_current(setting_name, override[:new_default])
+        end
+      else
+        defaults.deactivate_upcoming_change_override(override[:upcoming_change])
+      end
+    end
+  end
 
   def clear_cache!(expire_theme_site_setting_cache: false, theme_ids: nil)
     client_settings_hashes.delete(provider.current_site)
