@@ -1,6 +1,10 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { homeActions } from "discourse/admin/lib/admin-ia-actions";
+import {
+  featureSearchIndex,
+  homeActions,
+} from "discourse/admin/lib/admin-ia-actions";
+import PreloadStore from "discourse/lib/preload-store";
 
 const site = { enable_gifs: false, enable_emoji: true };
 const isOn = (setting) => site[setting];
@@ -30,5 +34,24 @@ module("Unit | Lib | admin IA actions", function (hooks) {
   test("skips features the site doesn't have, and empty queries", function (assert) {
     assert.deepEqual(labels(homeActions("badges", isOn)), ["badges"]);
     assert.deepEqual(homeActions("  ", isOn), []);
+  });
+});
+
+module("Unit | Lib | admin IA search index", function (hooks) {
+  setupTest(hooks);
+
+  const router = { urlFor: () => "/admin/elsewhere" };
+
+  test("names a setting by where it lives", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "localization/languages": { common: ["allowed_user_locales"] },
+    });
+
+    assert.strictEqual(
+      featureSearchIndex({ admin: true }, router).settingTitles.get(
+        "allowed_user_locales"
+      ),
+      "Localization › Languages"
+    );
   });
 });
