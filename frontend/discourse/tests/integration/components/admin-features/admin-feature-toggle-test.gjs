@@ -2,7 +2,9 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
+import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import PreloadStore from "discourse/lib/preload-store";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -151,6 +153,36 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
       .hasText(i18n("admin.new_navigation.toggle.needs_setup"))
       .hasAttribute("href", "/admin/setup-here")
       .hasAttribute("title", "Set the client ID first.");
+  });
+
+  test("needing setup links to the setting's tab, or to All settings while the tab is left out", async function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "localization/site-texts": { common: ["oauth2_enabled"] },
+    });
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [boolSetting("oauth2_enabled", false)] })
+    );
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: { oauth2_enabled: "Set the client ID first." } })
+    );
+    const Toggle = <template>
+      <AdminFeatureToggle @name="OAuth2" @setting="oauth2_enabled" />
+    </template>;
+
+    await render(<template><Toggle /></template>);
+    assert
+      .dom(".admin-feature-toggle__setup")
+      .hasAttribute("href", "/admin/features/site/localization/site-texts");
+
+    setAdminIaRouter({
+      urlFor() {
+        throw new Error("There is no such route");
+      },
+    });
+    await render(<template><Toggle /></template>);
+    assert
+      .dom(".admin-feature-toggle__setup")
+      .hasAttribute("href", "/admin/all-settings?filter=oauth2_enabled");
   });
 
   test("reverts when the update fails", async function (assert) {
