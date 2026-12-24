@@ -1,7 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import ComboBox from "discourse/select-kit/components/combo-box";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const DURATION_PRESETS = [
@@ -29,6 +31,8 @@ const DURATION_PRESETS = [
 ];
 
 export default class DurationSelector extends Component {
+  @service siteSettings;
+
   @tracked selectedPresetId = "86400"; // Default to 1 day
   @tracked customHours = null;
 
@@ -84,12 +88,28 @@ export default class DurationSelector extends Component {
 
   <template>
     <div class="duration-selector" ...attributes>
-      <ComboBox
-        class="duration-selector__preset"
-        @content={{this.presetOptions}}
-        @onChange={{this.onPresetChange}}
-        @value={{this.selectedPresetId}}
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelect
+          class="duration-selector__preset"
+          @ariaLabelledBy={{@field.labelId}}
+          @clearMode="never"
+          @describedBy={{@field.describedBy}}
+          @id={{@field.id}}
+          @invalid={{if @field.error true false}}
+          @onChange={{this.onPresetChange}}
+          @options={{this.presetOptions}}
+          @value={{this.selectedPresetId}}
+          @variant="static"
+        />
+      {{else}}
+        <ComboBox
+          class="duration-selector__preset"
+          @content={{this.presetOptions}}
+          @onChange={{this.onPresetChange}}
+          @value={{this.selectedPresetId}}
+        />
+      {{/if}}
 
       {{#if this.isCustom}}
         <div class="duration-selector__custom">

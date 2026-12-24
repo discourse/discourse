@@ -9,7 +9,6 @@ import {
   findAll,
   focus,
   render,
-  rerender,
   settled,
   setupOnerror,
   triggerEvent,
@@ -520,7 +519,7 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
         `${variant}: every option is focusable as it renders`
       );
 
-      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+      await dSelect().press("ArrowDown");
       assert.deepEqual(
         tabIndexes(),
         ["-1", "-1", "-1"],
@@ -1829,21 +1828,14 @@ module(
           .map((call) => call.args[0])
           .filter((message) => message.startsWith("Keep typing"));
 
-      function typeNow(value) {
-        const input = find("[role='combobox']");
-        input.value = value;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-
       test("is spoken once typing settles, with the count it settled on", async function (assert) {
         await render(
           <template><DSelect @minChars={{4}} @options={{ITEMS}} /></template>
         );
 
-        typeNow("a");
-        await rerender();
-        typeNow("ab");
-        await settled();
+        // Don't settle the first search: its hint must still be waiting when typing goes on.
+        await dSelect().search("a", { settle: false });
+        await dSelect().search("ab");
 
         assert.deepEqual(hints(), ["Keep typing 2 more characters…"]);
       });
@@ -1853,10 +1845,9 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        typeNow("a");
-        await rerender();
-        typeNow("app");
-        await settled();
+        // Don't settle the first search: its hint must still be waiting when typing goes on.
+        await dSelect().search("a", { settle: false });
+        await dSelect().search("app");
 
         assert.deepEqual(hints(), [], "the query reached the minimum");
 
@@ -1864,10 +1855,19 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        typeNow("a");
-        await rerender();
+        // Don't settle: the panel must close while the hint is still waiting to be spoken.
+        await dSelect().search("a", { settle: false });
         assert.dom(".d-select__min-chars").exists("the hint is showing");
-        await dSelect(".d-select").close();
+        // A close removes the panel only after a paint. Holding the frames keeps it on the page
+        // until the paint wait gives up, well past the hint's delay.
+        const sandbox = sinon.createSandbox();
+        sandbox.stub(document, "hidden").value(false);
+        sandbox.stub(window, "requestAnimationFrame");
+        try {
+          await dSelect(".d-select").close();
+        } finally {
+          sandbox.restore();
+        }
 
         assert.dom(".d-select__min-chars").doesNotExist("the panel closed");
         assert.deepEqual(hints(), []);

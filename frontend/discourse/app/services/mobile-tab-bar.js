@@ -15,7 +15,6 @@ import { i18n } from "discourse-i18n";
 
 const LOADING_ROUTE = /(^|[._-])loading$/;
 
-const MAX_TABS = 4;
 const USER_DRAFTS_CHANGED_EVENT = "user-drafts:changed";
 
 function tabPriority({ key, primary }) {
@@ -113,39 +112,19 @@ export default class MobileTabBar extends Service {
       .map(({ key, label }) => ({ id: key, name: i18n(label) }));
   }
 
-  /** @returns {Array<Object>} The tabs shown on the bar itself. */
+  /** @returns {Array<Object>} The sections shown as tabs on the bar. */
   get barTabs() {
-    return this.tabLayout.barTabs;
-  }
+    const tabsByKey = new Map(this.tabs.map((tab) => [tab.key, tab]));
+    const tabs = this.#configuredKeys
+      ? [...this.#configuredKeys]
+          .map((key) => tabsByKey.get(key))
+          .filter(Boolean)
+      : this.tabs;
 
-  /** @returns {Array<Object>} The tabs gathered under the bar's More tab. */
-  get moreTabs() {
-    return this.tabLayout.moreTabs;
-  }
-
-  get tabLayout() {
-    const registeredTabs = this.tabs;
-    const configuredKeys = this.#configuredKeys;
-    const tabsByKey = new Map(registeredTabs.map((tab) => [tab.key, tab]));
-    const tabs = configuredKeys
-      ? [...configuredKeys].map((key) => tabsByKey.get(key)).filter(Boolean)
-      : registeredTabs;
-    const visibleCount = tabs.length > MAX_TABS ? MAX_TABS - 1 : tabs.length;
+    // Topics alone is what every site opens on, so it needs the menu, not a tab
     const onlyTopics = tabs.length === 1 && tabs[0].key === MAIN_PANEL;
 
-    return {
-      barTabs: onlyTopics ? [] : tabs.slice(0, visibleCount),
-      moreTabs: tabs.slice(visibleCount),
-    };
-  }
-
-  /** Whether the current section is one gathered under More. */
-  get isMoreActive() {
-    return this.moreTabs.some((tab) => this.isActive(tab));
-  }
-
-  get hasActiveTab() {
-    return this.hasTab(this.sectionTabKey);
+    return onlyTopics ? [] : tabs;
   }
 
   /**
@@ -188,8 +167,7 @@ export default class MobileTabBar extends Service {
   }
 
   hasTab(key) {
-    const { barTabs, moreTabs } = this.tabLayout;
-    return [...barTabs, ...moreTabs].some((tab) => tab.key === key);
+    return this.barTabs.some((tab) => tab.key === key);
   }
 
   /**

@@ -15,15 +15,13 @@ describe DiscourseAi::Agents::Tools::ListReviewableTopics do
       parameters,
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
   it "lists review queue topics for reviewers, leaving out private messages" do
     expect(described_class.signature[:name]).to eq("discourse_list_reviewable_topics")
-    expect(
-      described_class.available_for_context?(DiscourseAi::Agents::BotContext.new(user: admin)),
-    ).to eq(true)
+    expect(described_class.available_for_context?(private_conversation_context(admin))).to eq(true)
 
     with_private_messages =
       described_class.mcp_tool.implementation.list!(
@@ -47,9 +45,7 @@ describe DiscourseAi::Agents::Tools::ListReviewableTopics do
   end
 
   it "refuses people who can't use the review queue" do
-    expect(
-      described_class.available_for_context?(DiscourseAi::Agents::BotContext.new(user:)),
-    ).to eq(false)
+    expect(described_class.available_for_context?(private_conversation_context(user))).to eq(false)
     expect(tool_for(user).invoke).to eq(
       status: "error",
       error: I18n.t("discourse_ai.ai_bot.review_queue.errors.not_allowed"),

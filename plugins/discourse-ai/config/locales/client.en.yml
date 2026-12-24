@@ -810,6 +810,7 @@ en:
         select_option: "Select an option..."
 
       layout:
+        label: "Layout"
         table: "Table"
         card: "Card"
 
@@ -1132,6 +1133,7 @@ en:
         unattributed: "Unattributed"
         search_placeholder: "Search by @username or ID (e.g. @user1 topic:123 log:45)"
         feature_placeholder: "Feature name"
+        filter_by_feature: "Filter by “%{feature}”"
         time: "Time"
         when: "When"
         outcome: "Outcome"
@@ -1468,6 +1470,7 @@ en:
           mcp_group_count: "%{name}, %{count} of %{total} tools selected"
           mcp_group_ratio: "%{count} / %{total}"
           mcp_tool_unavailable: "The MCP server currently does not list this tool."
+          tool_unavailable: "Not available on this site right now. The agent does not use it until it is available again."
           mcp_use_server: "Use this server’s tools when available"
           mcp_no_tools: "The server currently lists no tools."
           mcp_server_assigned: "Assigned"
@@ -2830,6 +2833,14 @@ en:
           show_all_matching: "Show all matching topics"
       user_preferences:
         empty: "There are no relevant settings available at this time"
+      command_center:
+        group: "AI"
+        new_conversation: "New AI conversation"
+        new_conversation_with_agent: "New AI conversation with agent"
+        conversation_subtitle: "AI conversation"
+        ask_ai: "Ask AI about \"%{query}\""
+        summarize_topic: "Summarize topic with AI"
+        summarize_chat: "Summarize chat channel with AI"
     review:
       statuses:
         approved_tool_action:

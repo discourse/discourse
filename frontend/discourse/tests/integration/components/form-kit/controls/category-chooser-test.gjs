@@ -1,0 +1,451 @@
+import { click, render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import Form from "discourse/components/form";
+import Site from "discourse/models/site";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
+
+const CONTROL = ".form-kit__control-category-chooser";
+
+/** The text the empty control offers, whichever variant renders it. */
+function placeholderText() {
+  return dSelect(CONTROL).placeholder();
+}
+
+/** The text of the elements an ARIA id-reference attribute points at. */
+function referencedText(ids) {
+  return (ids ?? "")
+    .split(/\s+/)
+    .map((id) => document.getElementById(id)?.textContent.trim() ?? "")
+    .join(" ");
+}
+
+module(
+  "Integration | Component | FormKit | Controls | CategoryChooser",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("rendering a held value does not dirty the form", async function (assert) {
+      let api;
+      const registerApi = (formApi) => (api = formApi);
+      const data = { foo: 2 };
+
+      await render(
+        <template>
+          <Form @data={{data}} @onRegisterApi={{registerApi}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.false(api.isDirty);
+    });
+  }
+);
+
+module(
+  "Integration | Component | FormKit | Controls | CategoryChooser (new select controls)",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+    });
+
+    test("rendering a held value does not dirty the form", async function (assert) {
+      let api;
+      const registerApi = (formApi) => (api = formApi);
+      const data = { foo: 2 };
+
+      await render(
+        <template>
+          <Form @data={{data}} @onRegisterApi={{registerApi}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.false(api.isDirty);
+    });
+
+    test("the field's title names the control and its description describes it", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @description="Pick one"
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      const control = dSelect(CONTROL).combobox();
+      const titleId = document.querySelector(
+        ".form-kit__field[data-name='foo'] .form-kit__container-title"
+      ).id;
+
+      assert
+        .dom(control)
+        .hasAttribute(
+          "aria-labelledby",
+          new RegExp(`\\b${titleId}\\b`),
+          "named by the field title"
+        );
+      assert.true(
+        referencedText(control.getAttribute("aria-describedby")).includes(
+          "Pick one"
+        ),
+        "described by the field description"
+      );
+    });
+
+    test("a hidden title still names the control", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @showTitle={{false}}
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(dSelect(CONTROL).combobox())
+        .doesNotHaveAttribute("aria-labelledby")
+        .hasAttribute("aria-label", "Foo");
+    });
+
+    test("the placeholder key is translated", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control @placeholder="category.choose" />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.strictEqual(placeholderText(), i18n("category.choose"));
+    });
+
+    test("disabled fields lock the control", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @disabled={{true}}
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.dSelect(CONTROL).isDisabled();
+    });
+
+    test("a field error marks the control invalid", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              @validation="required"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+      await formKit().submit();
+
+      assert.dom(dSelect(CONTROL).combobox()).hasAria("invalid", "true");
+    });
+
+    test("category rules reach the picker", async function (assert) {
+      const exclude = [1];
+
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control
+                @exclude={{exclude}}
+                @multiple={{true}}
+                @subcategories={{false}}
+                @uncategorized={{false}}
+              />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      const select = dSelect(CONTROL);
+      await select.search("bug");
+      assert.dSelect(select).hasOptions([], "excluded");
+      await select.search("uncategorized");
+      assert.dSelect(select).hasOptions([], "no uncategorized");
+      await select.search("spec");
+      assert.dSelect(select).hasOptions([], "no subcategories");
+      await select.search("meta");
+      assert.dSelect(select).hasOptions([3], "other categories are offered");
+    });
+
+    test("@permission create offers only categories the user can post in", async function (assert) {
+      Site.current().updateCategories([
+        { id: 9901, name: "Readable only", slug: "readable", permission: null },
+      ]);
+
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="see"
+              @title="See"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+            <form.Field
+              @name="create"
+              @title="Create"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control @permission="create" />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      const see = dSelect(`[data-name='see'] ${CONTROL}`);
+      await see.search("readable");
+      assert.dSelect(see).hasOptions([9901], "visible categories by default");
+      await see.close();
+
+      const create = dSelect(`[data-name='create'] ${CONTROL}`);
+      await create.search("readable");
+      assert.dSelect(create).hasOptions([], "hidden when creating");
+    });
+  }
+);
+
+for (const newControls of [false, true]) {
+  module(
+    `Integration | Component | FormKit | Controls | CategoryChooser ids (${newControls ? "new select controls" : "legacy"})`,
+    function (hooks) {
+      setupRenderingTest(hooks);
+
+      hooks.beforeEach(function () {
+        this.siteSettings.enable_new_select_controls = newControls;
+      });
+
+      for (const multiple of [false, true]) {
+        test(`helpers select and report ${multiple ? "multiple" : "single"} ids`, async function (assert) {
+          let data = { foo: multiple ? [2] : 2 };
+          const submit = (value) => (data = value);
+          await render(
+            <template>
+              <Form @data={{data}} @onSubmit={{submit}} as |form|>
+                <form.Field
+                  @name="foo"
+                  @title="Foo"
+                  @type="category-chooser"
+                  as |field|
+                >
+                  <field.Control @multiple={{multiple}} />
+                </form.Field>
+              </Form>
+            </template>
+          );
+          assert.form().field("foo").hasValue("2", "held id is reported");
+          await formKit().field("foo").select(1);
+          assert
+            .form()
+            .field("foo")
+            .hasValue(multiple ? "2,1" : "1", "picked ids are reported");
+          await formKit().submit();
+          assert.deepEqual(
+            data.foo,
+            multiple ? [2, 1] : 1,
+            "form stores numeric ids"
+          );
+        });
+
+        test(`lazy ${multiple ? "multiple" : "single"} ids survive hydration and a later pick without a mount emission`, async function (assert) {
+          Site.current().set("lazy_load_categories", true);
+          const remote = [
+            { id: 1, name: "Picked", slug: "picked", permission: 1 },
+            { id: 9900, name: "Remote", slug: "remote" },
+            { id: 9901, name: "Other remote", slug: "other-remote" },
+          ];
+          pretender.get("/categories/find", (request) => {
+            const ids = [request.queryParams.ids].flat().map(Number);
+            return response({
+              categories: remote.filter(({ id }) => ids.includes(id)),
+            });
+          });
+          pretender.post("/categories/search", () =>
+            response({
+              categories: [
+                { id: 1, name: "Picked", slug: "picked", permission: 1 },
+              ],
+              ancestors: [],
+              categories_count: 1,
+            })
+          );
+          let api;
+          const registerApi = (value) => (api = value);
+          let data = { foo: multiple ? [9900, 9901] : 9900 };
+          const submit = (value) => (data = value);
+          await render(
+            <template>
+              <Form
+                @data={{data}}
+                @onRegisterApi={{registerApi}}
+                @onSubmit={{submit}}
+                as |form|
+              >
+                <form.Field
+                  @name="foo"
+                  @title="Foo"
+                  @type="category-chooser"
+                  as |field|
+                >
+                  <field.Control @multiple={{multiple}} />
+                </form.Field>
+              </Form>
+            </template>
+          );
+          assert
+            .dom(CONTROL)
+            .includesText("Remote", "unloaded held category resolves");
+          assert.false(api.isDirty, "hydration does not emit");
+          if (multiple) {
+            assert
+              .dom(CONTROL)
+              .includesText("Other remote", "all held categories resolve");
+          }
+          await formKit().field("foo").select(1);
+          await formKit().submit();
+          assert.deepEqual(
+            data.foo,
+            multiple ? [9900, 9901, 1] : 1,
+            "editing keeps the held ids in multiple mode"
+          );
+        });
+      }
+
+      test("clearing a single selection stores null", async function (assert) {
+        let data = { foo: 1 };
+        const submit = (value) => (data = value);
+        await render(
+          <template>
+            <Form @data={{data}} @onSubmit={{submit}} as |form|>
+              <form.Field
+                @name="foo"
+                @title="Foo"
+                @type="category-chooser"
+                as |field|
+              >
+                <field.Control @placeholder="category.choose" />
+              </form.Field>
+            </Form>
+          </template>
+        );
+        if (newControls) {
+          await dSelect(CONTROL).clear();
+        } else {
+          await click(selectKit(CONTROL).clearButton());
+        }
+        await formKit().submit();
+        assert.strictEqual(data.foo, null, "clearing stores null");
+      });
+
+      test("maximum caps multiple selection without changing its shape", async function (assert) {
+        let data = { foo: [2] };
+        const submit = (value) => (data = value);
+        await render(
+          <template>
+            <Form @data={{data}} @onSubmit={{submit}} as |form|>
+              <form.Field
+                @name="foo"
+                @title="Foo"
+                @type="category-chooser"
+                as |field|
+              >
+                <field.Control @maximum={{2}} @multiple={{true}} />
+              </form.Field>
+            </Form>
+          </template>
+        );
+        await formKit().field("foo").select(1);
+        if (newControls) {
+          await dSelect(CONTROL).open();
+          assert
+            .dSelect(CONTROL)
+            .hasDisabledOption(3, "a third category cannot be picked");
+          await dSelect(CONTROL).close();
+        } else {
+          await selectKit(CONTROL).expand();
+          await selectKit(CONTROL).selectRowByValue(3);
+          assert
+            .dom(".select-kit-error")
+            .exists("a third category is rejected");
+        }
+        await formKit().submit();
+        assert.deepEqual(data.foo, [2, 1], "maximum keeps an array of ids");
+      });
+    }
+  );
+}

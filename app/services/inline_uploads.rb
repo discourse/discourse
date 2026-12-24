@@ -3,6 +3,7 @@
 class InlineUploads
   PLACEHOLDER = "__replace__"
   PATH_PLACEHOLDER = "__replace_path__"
+  IMG_TAG_REGEXP = /<img [^>\n]+>/i
 
   UPLOAD_REGEXP_PATTERN = "/original/(\\dX/(?:\\h/)*\\h{40}[a-zA-Z0-9.]*)(\\?v=\\d+)?"
   private_constant :UPLOAD_REGEXP_PATTERN
@@ -12,7 +13,8 @@ class InlineUploads
 
     match_md_reference(markdown) do |match, src, replacement, index|
       if upload = Upload.get_from_url(src)
-        markdown = markdown.sub(match, replacement.sub!(PATH_PLACEHOLDER, "__#{upload.sha1}__"))
+        replacement.sub!(PATH_PLACEHOLDER) { "__#{upload.sha1}__" }
+        markdown = markdown.sub(match) { replacement }
       end
     end
 
@@ -133,9 +135,9 @@ class InlineUploads
           upload = Upload.get_from_url(link)
 
           if upload
-            replace_with.sub!(PLACEHOLDER, upload.short_url)
-            replace_with.sub!(PATH_PLACEHOLDER, upload.short_path)
-            markdown.sub!(match, replace_with)
+            replace_with.sub!(PLACEHOLDER) { upload.short_url }
+            replace_with.sub!(PATH_PLACEHOLDER) { upload.short_path }
+            markdown.sub!(match) { replace_with }
           else
             on_missing.call(link) if on_missing
           end
@@ -144,7 +146,7 @@ class InlineUploads
 
     markdown.scan(/(__(\h{40})__)/) do |match|
       upload = Upload.find_by(sha1: match[1])
-      markdown = markdown.sub(match[0], upload.short_path)
+      markdown = markdown.sub(match[0]) { upload.short_path }
     end
 
     markdown
@@ -206,8 +208,8 @@ class InlineUploads
     end
   end
 
-  def self.match_img(markdown, external_src: false, uploads: nil)
-    markdown.scan(%r{(<(?!img)[^<>]+/?>)?(\s*)(<img [^>\n]+>)}i) do |match|
+  def self.match_img(markdown, external_src: false, uploads: nil, with_index: true)
+    markdown.scan(%r{(<(?!img)[^<>]+/?>)?(\s*)(#{IMG_TAG_REGEXP})}i) do |match|
       node = Nokogiri::HTML5.fragment(match[2].strip).children[0]
       src = node&.attributes&.[]("src")&.value
 
@@ -218,7 +220,7 @@ class InlineUploads
         spaces_before = match[1].present? ? match[1][/ +$/].size : 0
         replacement = +"#{" " * spaces_before}#{node}"
 
-        yield(match[2], src, replacement, $~.offset(0)[0]) if block_given?
+        yield(match[2], src, replacement, ($~.offset(0)[0] if with_index)) if block_given?
       end
     end
   end
@@ -231,12 +233,12 @@ class InlineUploads
 
         replacement =
           if replacement.include?(InlineUploads::PLACEHOLDER)
-            replacement.sub(InlineUploads::PLACEHOLDER, upload.short_url)
+            replacement.sub(InlineUploads::PLACEHOLDER) { upload.short_url }
           elsif replacement.include?(InlineUploads::PATH_PLACEHOLDER)
-            replacement.sub(InlineUploads::PATH_PLACEHOLDER, upload.short_path)
+            replacement.sub(InlineUploads::PATH_PLACEHOLDER) { upload.short_path }
           end
 
-        raw = raw.gsub(match, replacement)
+        raw = raw.gsub(match) { replacement }
       end
 
     # there are 6 ways to insert an image in a post

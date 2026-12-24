@@ -9,7 +9,6 @@ import {
   findAll,
   focus,
   render,
-  rerender,
   settled,
   triggerKeyEvent,
 } from "@ember/test-helpers";
@@ -885,20 +884,6 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-/** Dispatches a paste carrying `text` on the element. */
-function paste(selector, text) {
-  const data = new DataTransfer();
-  data.setData("text", text);
-  data.setData("text/plain", text);
-  const event = new ClipboardEvent("paste", {
-    clipboardData: data,
-    bubbles: true,
-    cancelable: true,
-  });
-  find(selector).dispatchEvent(event);
-  return event;
-}
-
 const FRUIT = [
   { id: 1, name: "Apple" },
   { id: 2, name: "Banana" },
@@ -960,7 +945,6 @@ module(
       const extraOptions = bulkRow([FRUIT[0], FRUIT[1], FRUIT[2]]);
 
       await renderFruit({ extraOptions, onChange, variant: "button" });
-      await dSelect().open();
       await dSelect().selectByName("Add several");
 
       assert.true(onChange.calledOnce, "one emit");
@@ -968,13 +952,15 @@ module(
     });
 
     test("selectMany stops at the cap and says what was left out", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const onChange = sinon.spy();
       const extraOptions = bulkRow([FRUIT[1], FRUIT[2]]);
 
       await render(
         <template>
-          <A11yLiveRegions />
           <DSelect
             @extraOptions={{extraOptions}}
             @maximum={{2}}
@@ -986,7 +972,6 @@ module(
           />
         </template>
       );
-      await dSelect().open();
       await dSelect().selectByName("Add several");
 
       assert.deepEqual(
@@ -994,9 +979,8 @@ module(
         [1, 2],
         "truncated to the cap"
       );
-      const polite = find("#a11y-announcements-polite").textContent;
-      assert.true(/1 added/.test(polite), `reports the addition: ${polite}`);
-      assert.true(/1 not added/.test(polite), `reports the skip: ${polite}`);
+      assert.true(announce.calledWithMatch(/1 added/), "reports the addition");
+      assert.true(announce.calledWithMatch(/1 not added/), "reports the skip");
     });
 
     test("a batch that adds nothing still cancels an older update", async function (assert) {
@@ -1049,8 +1033,7 @@ module(
 
       await renderFruit({ onChange, parsePaste, variant: "button" });
       await dSelect().open();
-      paste(".d-select__filter", "Apple|Banana");
-      await settled();
+      await dSelect().paste("Apple|Banana");
 
       assert.deepEqual(onChange.lastCall?.args[0], [1, 2]);
     });
@@ -1106,8 +1089,7 @@ module(
           </template>
         );
         await click("[role='combobox']");
-        const event = paste("[role='combobox']", text);
-        await settled();
+        const event = await dSelect().paste(text);
 
         assert.false(event.defaultPrevented, `${name}: ${declined}`);
         assert.true(onChange.notCalled, `${name}: nothing is selected`);
@@ -1119,8 +1101,7 @@ module(
 
       await renderFruit({ onChange });
       await click("[role='combobox']");
-      const event = paste("[role='combobox']", "Apple|Cherry");
-      await settled();
+      const event = await dSelect().paste("Apple|Cherry");
 
       assert.true(event.defaultPrevented, "the paste is consumed");
       assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
@@ -1128,8 +1109,7 @@ module(
       const matched = sinon.spy();
       await renderFruit({ onChange: matched });
       await click("[role='combobox']");
-      paste("[role='combobox']", "apple|3");
-      await settled();
+      await dSelect().paste("apple|3");
       assert.deepEqual(
         matched.lastCall.args[0],
         [1, 3],
@@ -1155,14 +1135,12 @@ module(
         </template>
       );
       await click("[role='combobox']");
-      paste("[role='combobox']", "Apple|Kiwi");
-      await settled();
+      await dSelect().paste("Apple|Kiwi");
       assert.deepEqual(onChange.lastCall.args[0], [1], "Kiwi is skipped");
 
       allowCreate.value = true;
       await settled();
-      paste("[role='combobox']", "Cherry|Kiwi");
-      await settled();
+      await dSelect().paste("Cherry|Kiwi");
       assert.deepEqual(
         onChange.lastCall.args[0],
         [3, "new:Kiwi"],
@@ -1185,8 +1163,7 @@ module(
         </template>
       );
       await click("[role='combobox']");
-      paste("[role='combobox']", "Banana|Cherry");
-      await settled();
+      await dSelect().paste("Banana|Cherry");
 
       assert.deepEqual(onChange.lastCall.args[0], [2, 3]);
     });
@@ -1204,7 +1181,6 @@ class StripHost extends Component {
   }
 
   <template>
-    <A11yLiveRegions />
     <DSelect
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
@@ -1346,7 +1322,10 @@ module(
     });
 
     test("Delete removes a chip, announces it and keeps focus in the field", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const onChange = sinon.spy();
       await render(
         <template>
@@ -1363,9 +1342,10 @@ module(
       await triggerKeyEvent(fieldChipButtons()[1], "keydown", "Delete");
 
       assert.deepEqual(onChange.lastCall?.args[0], [1, 3], "Banana is removed");
-      assert
-        .dom("#a11y-announcements-polite")
-        .includesText("Removed Banana", "the removal is announced");
+      assert.true(
+        announce.calledWithMatch("Removed Banana"),
+        "the removal is announced"
+      );
       assert.true(
         accessibleName(document.activeElement).startsWith("Apple"),
         "focus moves to the previous chip"
@@ -1789,13 +1769,13 @@ module(
       );
       const select = dSelect(".d-select");
       await assert.rejects(
-        select.removeSelectedRow(2),
+        select.remove(2),
         /selected row for 2 was not found/,
         "an unheld row is not a removal target"
       );
       assert.false(onChange.called, "the unheld row was not selected");
 
-      await select.removeSelectedRow(1);
+      await select.remove(1);
       assert.true(onChange.calledOnceWith([]), "the held row is deselected");
     });
 
@@ -1911,7 +1891,10 @@ module(
       );
 
     test("a footer whose group is all held says so and changes nothing", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const changes = [];
       extendSelects((selects) =>
         selects.forAll((spec) =>
@@ -1925,7 +1908,6 @@ module(
 
       await render(
         <template>
-          <A11yLiveRegions />
           <DSelect
             @groupBy="group"
             @groupFooter={{addGroup}}
@@ -1941,10 +1923,9 @@ module(
       await dSelect().open();
       await click("[role='option'][data-value='all:Fruit']");
 
-      const polite = find("#a11y-announcements-polite").textContent;
       assert.true(
-        polite.includes(i18n("d_select.all_already_selected")),
-        `the reader hears why nothing changed: ${polite}`
+        announce.calledWithMatch(i18n("d_select.all_already_selected")),
+        "the reader hears why nothing changed"
       );
       assert.true(onChange.notCalled, "the value is unchanged");
       assert.deepEqual(changes, [], "no change middleware runs");
@@ -2646,11 +2627,9 @@ module(
       await fillIn("[role='combobox']", "bl");
       this.announce.resetHistory();
 
-      const input = find("[role='combobox']");
+      // Don't settle between queries: the report for "b" must still be waiting when "bl" is typed.
       for (const query of ["b", "bl"]) {
-        input.value = query;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await rerender();
+        await dSelect().search(query, { settle: false });
       }
       assert
         .dom("[role='option'].--active")

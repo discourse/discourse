@@ -77,6 +77,11 @@ class Post < ActiveRecord::Base
 
   before_save :ensure_edit_reason_length
   before_create :enforce_interactive_bot_post_limits
+  before_update :ensure_first_post_is_not_whisper,
+                if: -> do
+                  will_save_change_to_post_type? || will_save_change_to_post_number? ||
+                    will_save_change_to_topic_id?
+                end
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
@@ -397,6 +402,7 @@ class Post < ActiveRecord::Base
       *system_message_recipient_ids,
     ].compact
     options[:omit_nofollow] = true if omit_nofollow?
+    options[:topic_id] ||= topic_id if topic_id.present?
     options[:post_id] = id
     options
   end
@@ -413,15 +419,14 @@ class Post < ActiveRecord::Base
         uri = URI.parse(url)
         if FileHelper.is_supported_media?(File.basename(uri.path))
           raw =
-            raw.sub(
-              url,
+            raw.sub(url) do
               Rails.application.routes.url_for(
                 controller: "uploads",
                 action: "show_secure",
                 path: uri.path[1..-1],
                 host: Discourse.current_hostname,
-              ),
-            )
+              )
+            end
         end
       end
     end
@@ -1047,7 +1052,10 @@ class Post < ActiveRecord::Base
     result
   end
 
-  before_create { PostCreator.before_create_tasks(self) }
+  before_create do
+    PostCreator.before_create_tasks(self)
+    ensure_first_post_is_not_whisper
+  end
 
   def self.estimate_posts_per_day
     val = Discourse.redis.get("estimated_posts_per_day")
@@ -1448,6 +1456,13 @@ class Post < ActiveRecord::Base
     rescue StandardError => error
       Discourse.warn_exception(error, message: "Failed to publish a committed post change")
     end
+  end
+
+  def ensure_first_post_is_not_whisper
+    return if post_number != 1 || !whisper?
+
+    errors.add(:base, I18n.t("move_posts.first_post_is_whisper"))
+    throw :abort
   end
 
   def enforce_interactive_bot_post_limits

@@ -120,6 +120,7 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
       fab!(:private_topic) do
         Fabricate(:private_message_topic, user: whispering_user, recipient: acting_user)
       end
+      fab!(:opening_post) { Fabricate(:post, topic: private_topic, user: whispering_user) }
       let(:post) { Fabricate(:whisper, topic: private_topic, user: whispering_user) }
 
       before { private_topic.allowed_users << participant }

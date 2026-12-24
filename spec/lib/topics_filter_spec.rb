@@ -354,9 +354,7 @@ RSpec.describe TopicsFilter do
         fab!(:whisperer_group, :group)
         fab!(:whisperer_user) { Fabricate(:user).tap { |u| whisperer_group.add(u) } }
         fab!(:regular_user, :user)
-        fab!(:topic_with_whisper_only) do
-          Fabricate(:post, user: u1, post_type: Post.types[:whisper]).topic
-        end
+        fab!(:topic_with_whisper_only) { Fabricate(:whisper, user: u1).topic }
 
         before { SiteSetting.whispers_allowed_groups = "#{whisperer_group.id}" }
 
@@ -2297,7 +2295,7 @@ RSpec.describe TopicsFilter do
       visible_post = Fabricate(:post, raw: "searchterm")
       _deleted_post = Fabricate(:post, raw: "searchterm", deleted_at: Time.zone.now)
       _hidden_post = Fabricate(:post, raw: "searchterm", hidden: true)
-      _whisper_post = Fabricate(:post, raw: "searchterm", post_type: Post.types[:whisper])
+      _whisper_post = Fabricate(:whisper, raw: "searchterm")
 
       filter = TopicsFilter.new(guardian: Guardian.new)
       scope = filter.filter_from_query_string("searchterm")
@@ -2354,6 +2352,28 @@ RSpec.describe TopicsFilter do
       end
 
       expect(filtered("in:watching,solved", Guardian.new(user))).to contain_exactly(solved_topic.id)
+    end
+  end
+
+  context "with restricted tags and in:untagged" do
+    before { SiteSetting.tagging_enabled = true }
+
+    it "includes topics carrying only hidden tags in in:untagged" do
+      hidden_tag = Fabricate(:tag, name: "filter-hidden-tag")
+      visible_tag = Fabricate(:tag, name: "filter-visible-tag")
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [hidden_tag],
+      )
+      hidden_topic = Fabricate(:topic, tags: [hidden_tag])
+      Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = filtered("in:untagged", Guardian.new(user))
+
+      expect(topic_ids).to contain_exactly(hidden_topic.id)
     end
   end
 end

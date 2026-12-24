@@ -1,5 +1,7 @@
+import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
+import { later } from "@ember/runloop";
 import {
   click,
   fillIn,
@@ -14,6 +16,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   probedEngine,
@@ -355,6 +358,7 @@ module(
       find("[role='combobox']").dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
       );
+      await dSelect().waitForClose();
 
       reveal.release();
       await settled();
@@ -1124,12 +1128,13 @@ module(
     test("a filter change waits for the debounce, but clearing the search does not", async function (assert) {
       const one = [{ id: 1, name: "One" }];
       const top = [{ id: 9, name: "Top" }];
-      const later = (rows) =>
+      const resolveLater = (rows) =>
         new Promise((resolve) => setTimeout(() => resolve(rows), 50));
       const cases = [
         {
           name: "an async loader",
-          result: (filter) => (filter ? Promise.resolve(one) : later(top)),
+          result: (filter) =>
+            filter ? Promise.resolve(one) : resolveLater(top),
           debounce: undefined,
           sentAtOnce: false,
           message:
@@ -1180,11 +1185,8 @@ module(
         );
         await click(".d-select__trigger");
 
-        // Dispatched raw: `fillIn` awaits `settled()`, which would wait out the debounce.
-        const input = find(".d-select__filter");
-        input.value = "on";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await rerender();
+        // These searches don't settle: settling would end the debounce before the checks.
+        await dSelect().search("on", { settle: false });
         await new Promise((resolve) => setTimeout(resolve, 0));
         await rerender();
 
@@ -1202,15 +1204,13 @@ module(
           `${name}: it is sent once the debounce ends`
         );
 
-        input.value = "";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-
+        const cleared = dSelect().search("", { settle: false });
         assert.strictEqual(
           filters.at(-1),
           "",
           `${name}: clearing the search asks for it at once`
         );
-        await rerender();
+        await cleared;
         assert.deepEqual(
           findAll("[role='option']").map((option) => option.dataset.value),
           clearedRows,
@@ -1235,13 +1235,10 @@ module(
       );
       await click(".d-select__trigger");
 
-      // Dispatched raw: `fillIn` awaits `settled()`, which would wait out any debounce.
-      const input = find(".d-select__filter");
-      input.value = "tw";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      // Don't settle: settling would wait out a debounce, so the check couldn't show there is none.
+      const typed = dSelect().search("tw", { settle: false });
       assert.true(filters.includes("tw"), "the query is asked at once");
-
-      await rerender();
+      await typed;
       assert.deepEqual(
         findAll("[role='option']").map((option) => option.dataset.value),
         ["2"],
@@ -1309,6 +1306,51 @@ module(
           .exists({ count: raisedTo }, `${name}: the raised cap fills up`);
         await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
       }
+    });
+
+    test("a pick that clears the search reloads the list without rebuilding the outgoing rows", async function (assert) {
+      const items = buildItems(5);
+      const load = (filter) =>
+        new Promise((resolve) =>
+          later(
+            () =>
+              resolve({
+                options: items.filter((item) => item.name.includes(filter)),
+              }),
+            20
+          )
+        );
+      const value = tracked([]);
+      const onChange = (next) => (value.value = next);
+
+      await render(
+        <template>
+          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+          <style>
+            .d-virtual-list {
+              height: 400px;
+              overflow-y: auto;
+            }
+          </style>
+          <DSelect
+            @load={{load}}
+            @loadContext={{value.value}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @value={{value.value}}
+          />
+        </template>
+      );
+      const select = dSelect();
+      await select.open();
+      await select.search("Item 1");
+      await select.select(1);
+
+      assert.deepEqual(value.value, [1], "the pick is held");
+      assert.dSelect().hasOptionNames(
+        items.map((item) => item.name),
+        "the whole list is back"
+      );
     });
 
     test("a page that adds no rows does not stall paging at the end of the list", async function (assert) {

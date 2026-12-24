@@ -221,8 +221,7 @@ describe "Theme screenshots" do
   end
 
   # Some specs split their suite by device with sibling contexts — one tagged
-  # `mobile: true`, the other left as desktop (e.g. signup_spec's
-  # "when desktop" / "when mobile" using shared_examples). Detect that pattern
+  # `mobile: true`, the other left as desktop. Detect that pattern
   # by spotting a group whose children have a mix of mobile and non-mobile
   # metadata, and keep only the side that matches the current leg. Specs
   # without this pattern are unaffected.

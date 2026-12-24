@@ -194,7 +194,7 @@ RSpec.describe DiscourseRewind::Action::Fbff do
     end
 
     it "excludes likes on whispers and hidden posts" do
-      post_1.update!(post_type: Post.types[:whisper])
+      post_1.update_column(:post_type, Post.types[:whisper])
       post_2.update!(hidden: true)
 
       expect(like_ids).to be_empty

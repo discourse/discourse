@@ -22,6 +22,7 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   ITEMS,
@@ -1545,19 +1546,16 @@ module(
       await click("[role='combobox']");
       assert.deepEqual(names(), ["Apple", "Banana"]);
 
-      const input = find("[role='combobox']");
-      input.value = "b";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      // These searches don't settle: the skeleton shows only while an answer is pending.
+      const typed = dSelect().search("b", { settle: false });
       assert.true(Boolean(answers.b), "the query is asked at once");
-      await rerender();
+      await typed;
       assert.deepEqual(names(), [], "the earlier rows are gone");
       assert
         .dom(".d-select__skeleton")
         .exists("the skeleton shows in the keystroke's render");
 
-      input.value = "bi";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      await rerender();
+      await dSelect().search("bi", { settle: false });
       assert.deepEqual(
         names(),
         [],
@@ -1702,7 +1700,10 @@ module(
     });
 
     test("Enter with no active row during a reveal says nothing about loading", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       let resolve;
       let requested = false;
       const pending = new Promise((r) => (resolve = r));
@@ -1719,11 +1720,8 @@ module(
           total: 100,
         };
       };
-      const a11y = this.owner.lookup("service:a11y");
       await render(
-        <template>
-          <A11yLiveRegions /><EngineProbe @load={{load}} @variant="button" />
-        </template>
+        <template><EngineProbe @load={{load}} @variant="button" /></template>
       );
       await click(".d-select__trigger");
       assert
@@ -1733,14 +1731,8 @@ module(
       try {
         await waitUntil(() => requested);
         press("Enter", ".d-select__panel .d-select__filter");
-        const delivery = a11y.announce("Reveal Enter check", "polite");
-        await waitUntil(() =>
-          a11y.announcementHistory.some((r) => r.delivered.includes(delivery))
-        );
         assert.false(
-          a11y.announcementHistory.some((r) =>
-            r.text.includes("Still loading")
-          ),
+          announce.calledWithMatch("Still loading"),
           "the rows on screen stay correct while more load, so Enter is not held"
         );
       } finally {
@@ -1750,15 +1742,17 @@ module(
     });
 
     test("a context reload announces even an unchanged result count", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const context = tracked({ categoryId: 1 });
       const load = () => ITEMS;
-      const a11y = this.owner.lookup("service:a11y");
       const counts = () =>
-        a11y.announcementHistory.filter((r) => r.text === "3 results");
+        announce.args.filter(([text]) => text === "3 results");
       await render(
         <template>
-          <A11yLiveRegions /><DSelect
+          <DSelect
             @load={{load}}
             @loadContext={{context.value}}
             @variant="button"
@@ -1786,11 +1780,6 @@ module(
         new Promise((resolve) => loads.push({ filter, resolve }));
       const latest = (filter) => loads.findLast((l) => l.filter === filter);
       const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
-      const typeNow = (value) => {
-        const input = find(".d-select__filter");
-        input.value = value;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      };
       await render(
         <template>
           <DSelect @debounce={{false}} @load={{load}} @variant="button" />
@@ -1801,12 +1790,13 @@ module(
       latest("").resolve(ITEMS);
       await opening;
 
-      typeNow("a");
+      // These searches don't settle: each load answers only when the test resolves it.
+      await dSelect().search("a", { settle: false });
       await waitUntil(() => latest("a"));
       latest("a").resolve([ITEMS[0]]);
       await rerender();
       announce.resetHistory();
-      typeNow("ab");
+      await dSelect().search("ab", { settle: false });
       await waitUntil(() => latest("ab"));
       try {
         await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1821,6 +1811,10 @@ module(
     });
 
     test("below minChars keeps the typing hint instead of announcing loading", async function (assert) {
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       let resolve;
       let requested = false;
       const pending = new Promise((r) => (resolve = r));
@@ -1828,11 +1822,8 @@ module(
         requested = true;
         return pending;
       };
-      const a11y = this.owner.lookup("service:a11y");
       await render(
-        <template>
-          <A11yLiveRegions /><DSelect @load={{load}} @minChars={{2}} />
-        </template>
+        <template><DSelect @load={{load}} @minChars={{2}} /></template>
       );
       await click("[role='combobox']");
       const typing = fillIn("[role='combobox']", "ab");
@@ -1842,14 +1833,8 @@ module(
         clearing = fillIn("[role='combobox']", "a");
         await waitUntil(() => find(".d-select__min-chars"));
         press("Enter");
-        const delivery = a11y.announce("Typing hint check", "polite");
-        await waitUntil(() =>
-          a11y.announcementHistory.some((r) => r.delivered.includes(delivery))
-        );
         assert.false(
-          a11y.announcementHistory.some((r) =>
-            r.text.includes("Still loading")
-          ),
+          announce.calledWithMatch("Still loading"),
           "below the threshold stays silent about loading"
         );
       } finally {

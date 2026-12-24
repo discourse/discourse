@@ -1,6 +1,15 @@
 import { getOwner } from "@ember/owner";
-import { click, currentURL, fillIn, findAll, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  fillIn,
+  findAll,
+  focus,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { resetCustomUserNavMessagesDropdownRows } from "discourse/controllers/user-private-messages";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import { cloneJSON } from "discourse/lib/object";
@@ -9,12 +18,14 @@ import {
   resetHighestReadCache,
   setHighestReadCache,
 } from "discourse/lib/topic-list-tracker";
+import DiscourseURL from "discourse/lib/url";
 import { fixturesByUrl } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   publishToMessageBus,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import selectKit from "../helpers/select-kit-helper.js";
 
@@ -715,6 +726,154 @@ acceptance(
       } finally {
         resetCustomUserNavMessagesDropdownRows();
       }
+    });
+  }
+);
+
+/** Text as assistive technology gets it, without the parts hidden from it. */
+function spokenText(element) {
+  const copy = element.cloneNode(true);
+  copy
+    .querySelectorAll("[aria-hidden='true']")
+    .forEach((node) => node.remove());
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
+
+acceptance(
+  "User Private Messages - inbox picker with new select controls",
+  function (needs) {
+    const PICKER = ".messages-dropdown-trigger";
+    const INBOX = "/u/charlie/messages";
+    const GROUP_INBOX = "/u/charlie/messages/group/awesome_group";
+    const TAGS = "/u/charlie/messages/tags";
+
+    withGroupMessagesSetup(needs);
+    needs.settings({ enable_new_select_controls: true });
+
+    test("lists the inboxes and opens the picked one", async function (assert) {
+      await visit("/u/charlie/messages/sent");
+
+      assert.dSelect(PICKER).hasValue(INBOX, "sent messages are the inbox's");
+
+      await dSelect(PICKER).open();
+
+      assert.dSelect(PICKER).hasOptions([INBOX, GROUP_INBOX, TAGS]);
+
+      await dSelect(PICKER).close();
+
+      await dSelect(PICKER).select(GROUP_INBOX);
+
+      assert.strictEqual(currentURL(), GROUP_INBOX);
+      assert.dSelect(PICKER).hasValue(GROUP_INBOX);
+
+      await click(
+        ".user-nav__messages-group-new a[href='/u/charlie/messages/group/awesome_group/new']"
+      );
+
+      assert.dSelect(PICKER).hasValue(GROUP_INBOX, "a filter keeps the inbox");
+
+      await dSelect(PICKER).select(TAGS);
+
+      assert.strictEqual(currentURL(), TAGS);
+    });
+
+    test("lists rows added through the plugin API", async function (assert) {
+      try {
+        withPluginApi((api) => {
+          api.addUserMessagesNavigationDropdownRow(
+            "preferences",
+            "test nav",
+            "arrow-left"
+          );
+        });
+
+        await visit("/u/charlie/messages");
+        const picker = dSelect(PICKER);
+        await picker.open();
+
+        const value = "/u/charlie/preferences";
+        assert.strictEqual(picker.option(value).label, "test nav");
+        assert.dom(".d-icon-arrow-left", picker.optionElement(value)).exists();
+
+        await picker.select(value);
+
+        assert.strictEqual(currentURL(), "/u/charlie/preferences/account");
+      } finally {
+        resetCustomUserNavMessagesDropdownRows();
+      }
+    });
+
+    test("names the picker, keeps the current inbox on Backspace and marks inboxes with new or unread messages", async function (assert) {
+      await visit("/u/charlie/messages");
+
+      assert.dom(PICKER).hasAria("label", i18n("user.messages.inboxes"));
+      assert.dSelect(PICKER).hasValue(INBOX);
+      assert.strictEqual(
+        spokenText(document.querySelector(PICKER)),
+        i18n("user.messages.inbox")
+      );
+
+      const routeTo = sinon.spy(DiscourseURL, "routeTo");
+      await focus(PICKER);
+      await triggerKeyEvent(PICKER, "keydown", "Backspace");
+
+      assert.true(routeTo.notCalled, "opens nothing");
+      assert.dSelect(PICKER).hasValue(INBOX);
+
+      await publishUnreadToMessageBus({ topicId: 1 });
+      await publishNewToMessageBus({ groupIds: [14], topicId: 2 });
+
+      assert.dom(`${PICKER} .d-icon-d-unread`).exists();
+      assert.strictEqual(
+        spokenText(document.querySelector(PICKER)),
+        `${i18n("user.messages.inbox")} ${i18n("user.messages.has_new_or_unread")}`
+      );
+
+      const picker = dSelect(PICKER);
+      await picker.open();
+
+      const groupRow = picker.optionElement(GROUP_INBOX);
+      assert.dom(".d-icon-d-unread", groupRow).exists();
+      assert.strictEqual(
+        spokenText(groupRow),
+        `awesome_group ${i18n("user.messages.has_new_or_unread")}`
+      );
+      assert.dom(".d-icon-d-unread", picker.optionElement(TAGS)).doesNotExist();
+    });
+
+    test("counts new and unread messages when the user shows counts", async function (assert) {
+      await visit("/u/charlie/messages");
+      // Visiting reloads the user's own profile, which replaces `user_option`.
+      updateCurrentUser({
+        user_option: { sidebar_show_count_of_new_items: true },
+      });
+      await publishUnreadToMessageBus({ topicId: 1 });
+      await publishNewToMessageBus({ topicId: 2 });
+
+      assert.dom(`${PICKER} .d-icon-d-unread`).doesNotExist();
+      assert
+        .dom(`${PICKER} .messages-dropdown__count`)
+        .hasText("(2)")
+        .hasAria("hidden", "true");
+
+      const name = document
+        .querySelector(`${PICKER} .messages-dropdown__name`)
+        .getBoundingClientRect();
+      const count = document
+        .querySelector(`${PICKER} .messages-dropdown__count`)
+        .getBoundingClientRect();
+      assert.true(
+        count.left - name.right > 0,
+        `the count sits apart from the inbox name (${count.left - name.right}px)`
+      );
+
+      assert.strictEqual(
+        spokenText(document.querySelector(PICKER)),
+        `${i18n("user.messages.inbox")} ${i18n(
+          "user.messages.new_or_unread_count",
+          { count: 2 }
+        )}`
+      );
     });
   }
 );

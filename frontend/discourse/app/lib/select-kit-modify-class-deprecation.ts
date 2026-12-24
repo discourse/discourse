@@ -23,7 +23,38 @@ const MODIFY_SELECT_KIT_DEPRECATION_ID =
  * sites merge; a patch on any other module still reaches every call site, so it isn't reported.
  * Renders match subclasses too, so list a module only when core renders none of its subclasses.
  */
-export const MIGRATED_SELECT_KIT_MODULES = new Set<string>();
+export const MIGRATED_SELECT_KIT_MODULES = new Set<string>([
+  "category-chooser",
+  "category-drop",
+  "category-drop/category-drop-header",
+  "category-drop-more-collection",
+  "category-row",
+  "category-selector",
+  "multiple-categories-selector",
+  "search-advanced-category-chooser",
+  "selected-choice-category",
+
+  "mini-tag-chooser",
+  "mini-tag-chooser/selected-collection",
+  "tag-chooser",
+  "tag-chooser-row",
+  "tag-drop",
+  "tag-drop/tag-drop-header",
+  "tag-dropdown",
+  "tag-group-chooser",
+  "tag-row",
+  "tags-intersection-chooser",
+
+  "email-group-user-chooser",
+  "email-group-user-chooser-filter",
+  "email-group-user-chooser-row",
+  "group-chooser",
+  "user-chooser",
+  "user-chooser/user-row",
+
+  "topic-chooser",
+  "topic-row",
+]);
 
 const selectKitModules = compatModules as Record<
   string,

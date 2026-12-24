@@ -146,6 +146,13 @@
       }
     }
 
+    // A badge sizes itself for running text. As a trigger's value it has to match the fields
+    // beside it instead, so its own sizing is reset. Trigger-wide, so chips are covered too.
+    .badge-category__wrapper {
+      font-size: var(--font-0);
+      align-items: center;
+    }
+
     // The held value with no input beside it grows, so space-between doesn't centre it.
     > .d-select__presentation {
       flex: 1 1 auto;
@@ -648,7 +655,6 @@
     // Set on the row, so a custom option block can't hide the selected state.
     &.--selected {
       color: var(--d-selected-text-color);
-      font-weight: 700;
 
       &::before {
         background: var(--d-selected);
@@ -657,11 +663,6 @@
       // A selected row under the pointer or the cursor uses the paired hover token.
       &::after {
         background: var(--d-selected-hover);
-      }
-
-      // The checkbox carries the state, so toggling never reflows the label.
-      &:has(.d-select__option-selected-icon.--checkbox) {
-        font-weight: inherit;
       }
     }
 

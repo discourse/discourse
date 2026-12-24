@@ -2,6 +2,7 @@ import { click, find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import UserMcpAuthorizations from "discourse/components/user-preferences/user-mcp-authorizations";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -292,6 +293,44 @@ module("Integration | Component | UserMcpAuthorizations", function (hooks) {
         name: "Example assistant",
       }),
       "the application name is clearly delimited"
+    );
+  });
+
+  test("escapes HTML in the application name in the revoke confirmation", async function (assert) {
+    const clientName = '<b class="injected">Example & assistant</b>';
+    pretender.get("/u/mcp-user/preferences/mcp-authorizations.json", () =>
+      response({
+        authorizations: [
+          {
+            id: 42,
+            client_name: clientName,
+            resource: "https://forum.example.com/mcp",
+            scopes: ["mcp:content:read"],
+            consented_at: "2026-08-01T10:00:00Z",
+            last_used_at: null,
+            token_count: 1,
+            status: "active",
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template>
+        <DialogHolder />
+        <UserMcpAuthorizations @model={{this.model}} />
+      </template>
+    );
+    await click(".user-mcp-authorization__status-cell .btn-default");
+
+    assert
+      .dom(".dialog-body .injected")
+      .doesNotExist("HTML in the application name is not rendered");
+    assert.dom(".dialog-body").includesText(
+      i18n("user.mcp_authorizations.revoke_confirm", {
+        name: clientName,
+      }),
+      "the literal application name is shown in the confirmation"
     );
   });
 

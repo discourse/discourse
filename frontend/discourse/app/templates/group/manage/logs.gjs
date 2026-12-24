@@ -1,10 +1,12 @@
 import GroupManageLogsRow from "discourse/components/group-manage-logs-row";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import UserChooser from "discourse/select-kit/components/user-chooser";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -26,30 +28,56 @@ export default <template>
     @onTextFilterChange={{@controller.changeSubject}}
   >
     <:additionalFilters>
-      <UserChooser
-        class="group-manage-logs__user-filter"
-        @id="group-logs-acting-user"
-        @onChange={{fn @controller.changeUser "acting_user"}}
-        @options={{hash
-          maximum=1
-          closeOnChange=true
-          headerAriaLabel=(i18n "groups.manage.logs.acting_user")
-          none="groups.manage.logs.acting_user"
-        }}
-        @value={{@controller.filters.acting_user}}
-      />
-      <UserChooser
-        class="group-manage-logs__user-filter"
-        @id="group-logs-target-user"
-        @onChange={{fn @controller.changeUser "target_user"}}
-        @options={{hash
-          maximum=1
-          closeOnChange=true
-          headerAriaLabel=(i18n "groups.manage.logs.target_user")
-          none="groups.manage.logs.target_user"
-        }}
-        @value={{@controller.filters.target_user}}
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if @controller.siteSettings.enable_new_select_controls}}
+        <DSelectUser
+          class="group-manage-logs__user-filter"
+          @clearMode="button"
+          @id="group-logs-acting-user"
+          @onChange={{legacyPickOne (fn @controller.changeUser "acting_user")}}
+          @texts={{hash
+            ariaLabel=(i18n "groups.manage.logs.acting_user")
+            placeholder=(i18n "groups.manage.logs.acting_user")
+          }}
+          @value={{@controller.filters.acting_user}}
+        />
+        <DSelectUser
+          class="group-manage-logs__user-filter"
+          @clearMode="button"
+          @id="group-logs-target-user"
+          @onChange={{legacyPickOne (fn @controller.changeUser "target_user")}}
+          @texts={{hash
+            ariaLabel=(i18n "groups.manage.logs.target_user")
+            placeholder=(i18n "groups.manage.logs.target_user")
+          }}
+          @value={{@controller.filters.target_user}}
+        />
+      {{else}}
+        <UserChooser
+          class="group-manage-logs__user-filter"
+          @id="group-logs-acting-user"
+          @onChange={{fn @controller.changeUser "acting_user"}}
+          @options={{hash
+            maximum=1
+            closeOnChange=true
+            headerAriaLabel=(i18n "groups.manage.logs.acting_user")
+            none="groups.manage.logs.acting_user"
+          }}
+          @value={{@controller.filters.acting_user}}
+        />
+        <UserChooser
+          class="group-manage-logs__user-filter"
+          @id="group-logs-target-user"
+          @onChange={{fn @controller.changeUser "target_user"}}
+          @options={{hash
+            maximum=1
+            closeOnChange=true
+            headerAriaLabel=(i18n "groups.manage.logs.target_user")
+            none="groups.manage.logs.target_user"
+          }}
+          @value={{@controller.filters.target_user}}
+        />
+      {{/if}}
       <DDateTimeInputRange
         @from={{@controller.filters.from}}
         @onChange={{@controller.changeDateRange}}

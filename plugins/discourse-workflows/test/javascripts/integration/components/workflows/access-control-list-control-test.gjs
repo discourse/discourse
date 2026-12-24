@@ -1,4 +1,4 @@
-import { click, fillIn, render, triggerEvent } from "@ember/test-helpers";
+import { fillIn, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Form from "discourse/components/form";
@@ -6,6 +6,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import Field from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/field";
 import { WORKFLOW_VARIABLE_MIME } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-context";
 
@@ -78,15 +79,14 @@ module(
       assert
         .dom(".d-access-control__rows .workflows-access-control__input-row")
         .exists("always includes group input alongside fixed ACL rows");
-      await click(
+      const permission = dSelect(
         '.d-access-control__row[data-row-id="42"] .d-access-control__permission'
       );
+      await permission.open();
       assert
-        .dom('.d-access-control__permission-option[data-permission-id="edit"]')
-        .doesNotExist("filters banned permissions by key");
-      await click(
-        '.d-access-control__permission-option[data-permission-id="view"]'
-      );
+        .dSelect(permission)
+        .hasNoOption("edit", "filters banned permissions by key");
+      await permission.select("view");
       await formKit().submit();
       assert.true(
         this.onSubmit.calledOnce,
@@ -199,12 +199,9 @@ module(
         await triggerEvent(".workflows-access-control__groups input", "drop", {
           dataTransfer: transfer,
         });
-        await click(
+        await dSelect(
           ".workflows-access-control__permission .d-access-control__permission"
-        );
-        await click(
-          '.d-access-control__permission-option[data-permission-id="edit"]'
-        );
+        ).select("edit");
         const chooser = selectKit(".d-access-control__chooser");
         await chooser.expand();
         await chooser.selectRowByValue("group:42");
@@ -260,12 +257,9 @@ module(
             ".workflows-access-control__permission .d-access-control__permission"
           )
           .hasText("Editor", "loads its permission");
-        await click(
+        await dSelect(
           ".workflows-access-control__permission .d-access-control__permission"
-        );
-        await click(
-          '.d-access-control__permission-option[data-permission-id="view"]'
-        );
+        ).select("view");
         await formKit().submit();
         assert.strictEqual(
           this.onSubmit.firstCall.args[0].permissions.group_ids,

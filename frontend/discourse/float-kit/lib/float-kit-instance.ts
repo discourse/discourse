@@ -56,6 +56,9 @@ export default abstract class FloatKitInstance {
   /** Whether the float is currently open. */
   abstract expanded: boolean;
 
+  /** Whether a close is running while the float is still rendered. Only a menu sets it. */
+  declare closing?: boolean;
+
   /** The rendered float body, assigned by the `apply-floating-ui` modifier. */
   declare content: HTMLElement;
 

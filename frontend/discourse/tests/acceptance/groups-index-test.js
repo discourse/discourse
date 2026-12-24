@@ -1,6 +1,10 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
+import groupsFixtures from "discourse/tests/fixtures/groups-fixtures";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Groups", function () {
   test("Browsing Groups", async function (assert) {
@@ -27,5 +31,42 @@ acceptance("Groups", function () {
 
     await click(".group-index-join");
     assert.dom(".login-fullpage").exists("shows the login page");
+  });
+});
+
+acceptance("Groups with the new select controls", function (needs) {
+  const TYPE = ".groups-header-filters-type";
+
+  needs.user();
+  needs.settings({ enable_new_select_controls: true });
+  needs.pretender((server, helper) => {
+    server.get("/groups", () => {
+      const json = cloneJSON(groupsFixtures["/groups.json"]);
+      json.extras.type_filters = ["my", "public", "close"];
+      return helper.response(json);
+    });
+  });
+
+  test("the group type filter is a static select named by its purpose that filters the list, and clearing it removes the filter", async function (assert) {
+    await visit("/g");
+
+    assert.dom(TYPE).doesNotHaveClass("--typeahead");
+    assert.dSelect(TYPE).hasAccessibleName(i18n("groups.index.group_type"));
+    assert.dSelect(TYPE).hasLabel(i18n("groups.index.filter"));
+
+    const type = dSelect(TYPE);
+    await type.open();
+    assert.dSelect(type).hasOptions(["my", "public", "close"]);
+    assert.strictEqual(
+      type.option("public").label,
+      i18n("groups.index.public_groups")
+    );
+
+    await type.select("public");
+
+    assert.true(currentURL().includes("type=public"), "filters by the type");
+
+    await dSelect(TYPE).clear();
+    assert.false(currentURL().includes("type="), "the clear button removes it");
   });
 });

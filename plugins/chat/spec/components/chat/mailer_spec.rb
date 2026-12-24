@@ -127,6 +127,25 @@ describe Chat::Mailer do
         expect_not_enqueued
       end
 
+      it "waits until the user's notification pause is over to queue a chat summary email" do
+        timing =
+          Fabricate(:do_not_disturb_timing, user:, starts_at: 1.hour.ago, ends_at: 1.hour.from_now)
+        expect_not_enqueued
+
+        timing.update!(ends_at: 1.minute.ago)
+        expect_enqueued
+      end
+
+      it "queues a chat summary email when the user's notification pause hasn't started yet" do
+        Fabricate(
+          :do_not_disturb_timing,
+          user:,
+          starts_at: 1.hour.from_now,
+          ends_at: 2.hours.from_now,
+        )
+        expect_enqueued
+      end
+
       it "does not queue a chat summary email when user has read the message" do
         followed_channel.membership_for(user).update!(last_read_message_id: chat_message.id)
         expect_not_enqueued
