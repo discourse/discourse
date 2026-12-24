@@ -28,6 +28,7 @@ RSpec.describe TurboTests::Runner do
 
   def run_with_fake_workers(files:, seed:, counts:, worker_count: 2, delay_counts_until_claims: 0)
     dispatched = []
+    threads = []
     mutex = Mutex.new
     cv = ConditionVariable.new
     counts_sent = false
@@ -51,7 +52,9 @@ RSpec.describe TurboTests::Runner do
 
           if worker_id == "multisite"
             if setup["report_example_counts"]
-              mutex.synchronize { cv.wait(mutex) while dispatched.size < delay_counts_until_claims }
+              mutex.synchronize do
+                cv.wait(mutex) while !drained && dispatched.size < delay_counts_until_claims
+              end
               socket.puts(JSON.generate(type: "example_counts", counts:))
             end
 
@@ -67,7 +70,9 @@ RSpec.describe TurboTests::Runner do
           elsif worker_id == "1"
             loop do
               mutex.synchronize do
-                cv.wait(mutex) until counts_sent if dispatched.size == delay_counts_until_claims
+                if dispatched.size == delay_counts_until_claims
+                  cv.wait(mutex) until counts_sent || drained
+                end
               end
 
               socket.puts(JSON.generate(type: "ready"))
@@ -101,8 +106,17 @@ RSpec.describe TurboTests::Runner do
             ),
           )
         ensure
+          mutex.synchronize do
+            if worker_id == "multisite"
+              counts_sent = true
+            elsif worker_id == "1"
+              drained = true
+            end
+            cv.broadcast
+          end
           socket.close
         end
+      threads << thread
 
       fake_session = instance_double(TurboTests::ProcessSession)
       allow(fake_session).to receive(:running?) { thread.alive? }
@@ -132,6 +146,13 @@ RSpec.describe TurboTests::Runner do
 
     expect(runner.run).to eq(true)
     dispatched
+  ensure
+    mutex.synchronize do
+      counts_sent = true
+      drained = true
+      cv.broadcast
+    end
+    threads.each { |thread| thread.join(5) }
   end
 
   it "preserves the seeded first round, prioritizes the larger half next, and keeps the light half in seeded order" do
@@ -163,16 +184,20 @@ RSpec.describe TurboTests::Runner do
     files = create_spec_files((1..8).map { |i| format("late_%02d_spec.rb", i) })
     seed = 7
     seeded = files.shuffle(random: Random.new(seed))
+    remaining = seeded.drop(4)
 
-    counts = seeded.each_with_index.to_h { |file, idx| [file, idx + 1] }
-    counts[seeded.last] = 200
+    counts = seeded.to_h { |file| [file, 10] }
+    counts[remaining[0]] = 2
+    counts[remaining[1]] = 20
+    counts[remaining[2]] = 3
+    counts[remaining[3]] = 15
 
     dispatched =
       run_with_fake_workers(files:, seed:, counts:, worker_count: 2, delay_counts_until_claims: 4)
 
     expect(dispatched.first(4)).to eq(seeded.first(4))
-    expect(dispatched[4]).to eq(seeded.last)
-    expect(dispatched).to match_array(files)
+    expect(dispatched[4, 2]).to eq([remaining[1], remaining[3]])
+    expect(dispatched[6, 2]).to eq([remaining[0], remaining[2]])
   end
 
   it "keeps the seeded queue unchanged when example counts are empty" do
