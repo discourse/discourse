@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { cancel } from "@ember/runloop";
@@ -7,9 +7,11 @@ import { service } from "@ember/service";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import AdminSiteSettingsFilterControls from "discourse/admin/components/admin-site-settings-filter-controls";
-import SiteSettingComponent from "discourse/admin/components/site-setting";
+import AdminSiteSettingsList from "discourse/admin/components/admin-site-settings-list";
 import {
   groupAllSettings,
+  settingHomes,
+  settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
 import SiteSettingFilter from "discourse/admin/lib/site-setting-filter";
@@ -18,13 +20,15 @@ import { ajax } from "discourse/lib/ajax";
 import discourseDebounce from "discourse/lib/debounce";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-// Every site setting, grouped by the tab it lives on. Without a
-// filter only the group headings render, and a group's settings render when
+// Every site setting, grouped by the feature it lives in, under the feature
+// page's tabs as subheadings, with the legacy ones in one final group. Without
+// a filter only the group headings render, and a group's settings render when
 // it's opened; a filter (two characters or more) shows the groups with a
-// match, open. Unchanged legacy settings only show up in a search.
+// match, open. `@onChangeFilter` lets the page keep the filter in its URL.
 const MIN_FILTER_LENGTH = 2;
 const FILTER_DEBOUNCE_MS = 250;
 
@@ -35,7 +39,8 @@ export default class AdminAllSettings extends Component {
   @tracked filter = "";
   @tracked onlyOverridden = false;
 
-  @tracked expanded = new Set(this.args.tab ? [this.args.tab] : []);
+  @tracked
+  expanded = new Set([tabFilter(this.args.tab)?.item.id].filter(Boolean));
   // Groups closed while filtering; a new filter opens them all again.
   @tracked collapsed = new Set();
 
@@ -47,12 +52,22 @@ export default class AdminAllSettings extends Component {
         this.filter = filter ?? "";
         this.onlyOverridden = !!onlyOverridden;
         this.collapsed = new Set();
+        this.args.onChangeFilter?.(this.filter);
       },
       FILTER_DEBOUNCE_MS
     );
   };
 
-  toggle = (key) => {
+  toggle = (key, { currentTarget }) => {
+    // Its title may be pinned, far below where the group starts.
+    const group = currentTarget.parentElement;
+    if (
+      group.getBoundingClientRect().top <
+      currentTarget.getBoundingClientRect().top
+    ) {
+      group.scrollIntoView();
+    }
+
     const set = new Set(this.isFiltering ? this.collapsed : this.expanded);
     if (!set.delete(key)) {
       set.add(key);
@@ -89,15 +104,16 @@ export default class AdminAllSettings extends Component {
     return this.textFilter !== "" || this.onlyOverridden;
   }
 
-  get grouped() {
-    return groupAllSettings(this.settings, {
-      includeLegacy: this.isFiltering,
-      names: this.tab?.names,
-    });
+  @cached
+  get homes() {
+    return settingHomes();
   }
 
   get groups() {
-    let groups = this.grouped.groups;
+    let groups = groupAllSettings(this.settings, {
+      homes: this.homes,
+      names: this.tab?.names,
+    });
     if (this.isFiltering) {
       const byKey = new Map(groups.map((group) => [group.nameKey, group]));
       groups = new SiteSettingFilter(groups)
@@ -109,17 +125,32 @@ export default class AdminAllSettings extends Component {
     }
 
     return groups
-      .map((group, index) => ({
-        ...group,
-        siteSettings: group.siteSettings.filter((setting) =>
+      .map((group) => {
+        const siteSettings = group.siteSettings.filter((setting) =>
           this.adminSiteSettingStore.isVisible(setting, this.textFilter)
-        ),
-        firstInSection: group.section !== groups[index - 1]?.section,
-        open: this.isFiltering
-          ? !this.collapsed.has(group.nameKey)
-          : this.expanded.has(group.nameKey),
-      }))
+        );
+        return {
+          ...group,
+          siteSettings,
+          subheadings: settingSubheadings(siteSettings, this.homes),
+          open: this.isFiltering
+            ? !this.collapsed.has(group.nameKey)
+            : this.expanded.has(group.nameKey),
+        };
+      })
       .filter((group) => group.siteSettings.length > 0);
+  }
+
+  // The groups under their section's heading, in the same order.
+  get sections() {
+    const sections = [];
+    for (const group of this.groups) {
+      if (!sections.length || sections.at(-1).name !== group.section) {
+        sections.push({ name: group.section, groups: [] });
+      }
+      sections.at(-1).groups.push(group);
+    }
+    return sections;
   }
 
   @action
@@ -173,54 +204,55 @@ export default class AdminAllSettings extends Component {
             />
           </div>
         {{/if}}
-        <section
-          class="content-body admin-detail admin-all-settings__list form-horizontal settings"
-        >
-          {{#each this.groups key="nameKey" as |group|}}
-            {{#if (and group.firstInSection group.section)}}
-              <h2 class="admin-all-settings__section">{{group.section}}</h2>
-            {{/if}}
-            <div
-              class="admin-all-settings__group {{if group.open '--open'}}"
-              data-group={{group.nameKey}}
-            >
-              <button
-                aria-expanded={{if group.open "true" "false"}}
-                class="admin-all-settings__group-toggle"
-                type="button"
-                {{on "click" (fn this.toggle group.nameKey)}}
-              >
-                {{dIcon (if group.open "angle-down" "angle-right")}}
-                <span class="admin-all-settings__group-name">
-                  {{group.name}}
-                </span>
-                <span class="admin-all-settings__group-count">
-                  {{i18n
-                    "admin.new_navigation.all_settings.setting_count"
-                    count=group.siteSettings.length
-                  }}
-                </span>
-              </button>
-              {{#if group.open}}
-                {{#each group.siteSettings as |setting|}}
-                  <SiteSettingComponent @setting={{setting}} />
-                {{/each}}
-              {{/if}}
+        <section class="admin-all-settings__list form-horizontal settings">
+          {{#each this.sections key="name" as |section|}}
+            <div class="admin-all-settings__section">
+              <h2 class="admin-all-settings__section-title">
+                {{if
+                  section.name
+                  section.name
+                  (i18n "admin.new_navigation.all_settings.outside_features")
+                }}
+              </h2>
+              {{#each section.groups key="nameKey" as |group|}}
+                <div
+                  class="admin-all-settings__group {{if group.open '--open'}}"
+                  data-group={{group.nameKey}}
+                >
+                  <button
+                    aria-expanded={{if group.open "true" "false"}}
+                    class="admin-all-settings__group-toggle"
+                    type="button"
+                    {{on "click" (fn this.toggle group.nameKey)}}
+                  >
+                    {{dIcon (if group.open "angle-down" "angle-right")}}
+                    <span class="admin-all-settings__group-name">
+                      {{group.name}}
+                    </span>
+                    <span class="admin-all-settings__group-count">
+                      {{i18n
+                        "admin.new_navigation.all_settings.setting_count"
+                        count=group.siteSettings.length
+                      }}
+                    </span>
+                  </button>
+                  {{#if group.open}}
+                    <AdminSiteSettingsList
+                      @formKitRows={{true}}
+                      @groups={{group.subheadings}}
+                    />
+                  {{/if}}
+                </div>
+              {{/each}}
             </div>
           {{else}}
-            <p class="admin-all-settings__empty">
-              {{i18n "admin.site_settings.no_results"}}
-            </p>
+            <DEmptyState
+              class="admin-all-settings__empty"
+              @icon="magnifying-glass"
+              @identifier="admin-all-settings-no-results"
+              @title={{i18n "admin.site_settings.no_results"}}
+            />
           {{/each}}
-
-          {{#if (and this.grouped.hiddenLegacy (not this.isFiltering))}}
-            <p class="admin-all-settings__hidden">
-              {{i18n
-                "admin.new_navigation.all_settings.hidden_legacy"
-                count=this.grouped.hiddenLegacy
-              }}
-            </p>
-          {{/if}}
         </section>
       </AdminLoadedContent>
       <AdminSiteSettingsChangesBanner />

@@ -533,13 +533,6 @@
 }
 
 .admin-all-settings {
-  .admin-detail {
-    float: none;
-    width: 100%;
-    border-left: 0;
-    padding-left: 0;
-  }
-
   &__back {
     display: inline-flex;
     align-items: center;
@@ -554,31 +547,81 @@
     margin-top: 0.5em;
   }
 
+  // While you scroll, a section's title and its open group's title stay on
+  // top, one below the other.
+  &__list {
+    --all-settings-title-height: 2.75rem;
+    --all-settings-pinned-height: calc(
+      var(--header-offset, 60px) + 2 * var(--all-settings-title-height)
+    );
+
+    // Keeps what the keyboard or a link goes to out from under the titles.
+    .row.setting,
+    .row.setting :is(a, button, input, select, summary, textarea) {
+      scroll-margin-top: calc(
+        var(--all-settings-pinned-height) + var(--space-4)
+      );
+    }
+  }
+
   &__section {
-    margin: 1.5em 0 0.25em;
+    margin-top: var(--space-4);
+  }
+
+  &__section-title,
+  &__group-toggle {
+    position: sticky;
+    box-sizing: border-box;
+    height: var(--all-settings-title-height);
+    background: var(--d-content-background, var(--secondary));
+  }
+
+  &__section-title {
+    @include ellipsis;
+    top: var(--header-offset, 60px);
+    z-index: 3;
+    margin: 0;
     font-size: var(--font-up-1);
+    line-height: var(--all-settings-title-height);
   }
 
   &__group {
     border-bottom: 1px solid var(--content-border-color);
+    scroll-margin-top: calc(
+      var(--header-offset, 60px) + var(--all-settings-title-height)
+    );
 
     &.--open {
-      padding-bottom: 1em;
+      padding-bottom: var(--space-4);
+    }
+
+    // The tab names rank below the section's and the feature's titles.
+    .form-kit__section-title {
+      font-size: var(--font-down-1);
+      color: var(--primary-high);
     }
   }
 
   &__group-toggle {
+    // 1px under the section's title, so no setting shows between the two.
+    top: calc(
+      var(--header-offset, 60px) + var(--all-settings-title-height) - 1px
+    );
+    z-index: 2;
     display: flex;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-2);
     width: 100%;
-    padding: 0.65em 0;
+    padding: 0;
     border: 0;
-    background: transparent;
     color: var(--primary);
     font-size: var(--font-0);
     text-align: left;
     cursor: pointer;
+
+    .--open > & {
+      border-bottom: 1px solid var(--content-border-color);
+    }
   }
 
   &__group-name {

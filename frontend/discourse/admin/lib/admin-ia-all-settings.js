@@ -5,39 +5,56 @@ import {
 } from "discourse/admin/lib/admin-ia-registry";
 import { i18n } from "discourse-i18n";
 
-// All settings, grouped by where each setting lives in the new navigation.
+// All settings, grouped by the feature each setting lives in, with the
+// feature page's tabs as subheadings. Legacy settings sit in one final group,
+// under the features they belong to.
+
+const LEGACY_GROUP = "legacy";
+const NO_HOME_GROUP = "no-other-home";
+
+// Settings without a feature come after the features, Legacy last.
+const NO_HOME_ORDER = Number.MAX_SAFE_INTEGER - 1;
+const LEGACY_ORDER = Number.MAX_SAFE_INTEGER;
 
 export function settingHomes() {
   const homes = new Map();
   for (const section of adminIaSections()) {
     for (const item of section.items) {
-      for (const tab of item.tabs ?? []) {
-        const levels = tabSettings(item, tab);
-        const label = [item.name, item.tabs.length > 1 ? tab.name : null]
+      const tabs = item.tabs ?? [];
+      tabs.forEach((tab, tabIndex) => {
+        const label = [item.name, tabs.length > 1 ? tab.name : null]
           .filter(Boolean)
           .join(" › ");
-        const key = `${item.id}/${tab.id}`;
         const url = featurePath(item.id, tab.id);
-        for (const [level, names] of Object.entries(levels)) {
+        for (const [level, names] of Object.entries(tabSettings(item, tab))) {
+          const legacy = level === "legacy";
           for (const name of names) {
             homes.set(name, {
-              key,
-              level,
               label,
               url,
-              section: section.name,
-              order: homes.size,
+              group: legacy
+                ? legacyGroup()
+                : {
+                    nameKey: item.id,
+                    name: item.name,
+                    section: section.name,
+                    order: homes.size,
+                  },
+              subheading: legacy
+                ? { key: item.id, name: item.name, order: homes.size }
+                : {
+                    key: tab.id,
+                    name: tabs.length > 1 ? tab.name : null,
+                    order: tabIndex,
+                  },
             });
           }
         }
-      }
+      });
     }
   }
   return homes;
 }
-
-const isOverridden = (setting) =>
-  String(setting.value ?? "") !== String(setting.default ?? "");
 
 // A tab's settings (all levels), title and place, from an `item/tab` key.
 export function tabFilter(key) {
@@ -54,46 +71,57 @@ export function tabFilter(key) {
   }
 }
 
-// Groups settings by their tab, in IA order, homeless last. Unchanged
-// legacy settings are left out (and counted) unless `includeLegacy`, as when
-// searching. `names` limits the result to those settings (e.g. one tab's).
+// Groups settings by their feature, in IA order, then the homeless ones, then
+// Legacy. `names` limits the result to those settings (e.g. one tab's).
 export function groupAllSettings(
   settings,
-  { includeLegacy = false, names = null } = {}
+  { homes = settingHomes(), names = null } = {}
 ) {
   const groups = new Map();
-  const homes = settingHomes();
-  let hiddenLegacy = 0;
-
   for (const setting of settings) {
     if (names && !names.has(setting.setting)) {
       continue;
     }
-    const home = homes.get(setting.setting) ?? {
-      key: "no-other-home",
-      level: "advanced",
-      label: i18n("admin.new_navigation.all_settings.no_other_home"),
-      section: null,
-      order: Infinity,
-    };
-    if (home.level === "legacy" && !includeLegacy && !isOverridden(setting)) {
-      hiddenLegacy++;
-      continue;
+    const { group } = homes.get(setting.setting) ?? noHome();
+    if (!groups.has(group.nameKey)) {
+      groups.set(group.nameKey, { ...group, siteSettings: [] });
     }
-    if (!groups.has(home.key)) {
-      groups.set(home.key, {
-        nameKey: home.key,
-        name: home.label,
-        section: home.section,
-        order: home.order,
-        siteSettings: [],
-      });
-    }
-    groups.get(home.key).siteSettings.push(setting);
+    groups.get(group.nameKey).siteSettings.push(setting);
   }
-
-  return {
-    groups: [...groups.values()].sort((a, b) => a.order - b.order),
-    hiddenLegacy,
-  };
+  return sorted(groups);
 }
+
+// A group's settings under its subheadings: the feature page's tabs in order,
+// or in Legacy the features. Settings keep their order (e.g. match strength)
+// within a subheading.
+export function settingSubheadings(siteSettings, homes = settingHomes()) {
+  const subheadings = new Map();
+  for (const setting of siteSettings) {
+    const { subheading } = homes.get(setting.setting) ?? noHome();
+    if (!subheadings.has(subheading.key)) {
+      subheadings.set(subheading.key, { ...subheading, siteSettings: [] });
+    }
+    subheadings.get(subheading.key).siteSettings.push(setting);
+  }
+  return sorted(subheadings);
+}
+
+const sorted = (groups) =>
+  [...groups.values()].sort((a, b) => a.order - b.order);
+
+const legacyGroup = () => ({
+  nameKey: LEGACY_GROUP,
+  name: i18n("admin.new_navigation.all_settings.legacy"),
+  section: null,
+  order: LEGACY_ORDER,
+});
+
+const noHome = () => ({
+  group: {
+    nameKey: NO_HOME_GROUP,
+    name: i18n("admin.new_navigation.all_settings.no_other_home"),
+    section: null,
+    order: NO_HOME_ORDER,
+  },
+  subheading: { key: NO_HOME_GROUP, name: null, order: 0 },
+});

@@ -82,25 +82,25 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
   needs.settings({ admin_new_navigation: true });
   settingsData(needs);
 
-  test("lists every setting by its tab and filters them", async function (assert) {
+  test("lists every setting by its feature and keeps the filter in the URL", async function (assert) {
     await visit("/admin/all-settings");
 
     assert.deepEqual(breadcrumbLabels(), ["Admin", "All settings"]);
-    assert.dom(".admin-all-settings__group").exists({ count: 3 });
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
 
-    await click(
-      "[data-group='branding/logo'] .admin-all-settings__group-toggle"
-    );
-    assert.dom("[data-group='branding/logo'] [data-setting='logo']").exists();
+    await click("[data-group='branding'] .admin-all-settings__group-toggle");
+    assert.dom("[data-group='branding'] [data-setting='logo']").exists();
 
     await fillIn(".d-filter-controls__input", "uppercase");
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert
-      .dom(
-        "[data-group='discussion/posting'] [data-setting='allow_uppercase_posts']"
-      )
+      .dom("[data-group='legacy'] [data-setting='allow_uppercase_posts']")
       .exists();
+    assert.strictEqual(currentURL(), "/admin/all-settings?filter=uppercase");
+
+    await click(".d-filter-controls__reset");
+    assert.strictEqual(currentURL(), "/admin/all-settings");
   });
 
   test("Branding gets an Advanced tab for the setting its Logo tab leaves out", async function (assert) {
@@ -139,7 +139,7 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
     await click(".admin-all-settings__tab a");
 
     assert.strictEqual(currentURL(), "/admin/all-settings");
-    assert.dom(".admin-all-settings__group").exists({ count: 3 });
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
   });
 });
 

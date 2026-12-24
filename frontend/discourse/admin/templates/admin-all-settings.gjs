@@ -27,6 +27,7 @@ export default <template>
   </DPageHeader>
   <AdminAllSettings
     @initialFilter={{@controller.filter}}
+    @onChangeFilter={{@controller.updateFilter}}
     @tab={{@controller.tab}}
   />
 </template>

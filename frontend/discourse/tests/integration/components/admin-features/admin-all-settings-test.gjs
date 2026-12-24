@@ -4,6 +4,7 @@ import AdminAllSettings from "discourse/admin/components/admin-all-settings";
 import { setupTabSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 const setting = (name, value = "", def = "") => ({
   setting: name,
@@ -16,6 +17,8 @@ const setting = (name, value = "", def = "") => ({
 
 const group = (key) => `[data-group='${key}']`;
 const toggle = (key) => `${group(key)} .admin-all-settings__group-toggle`;
+const texts = (selector) =>
+  [...document.querySelectorAll(selector)].map((el) => el.textContent.trim());
 
 module("Integration | Component | AdminAllSettings", function (hooks) {
   setupRenderingTest(hooks);
@@ -35,25 +38,34 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     );
   });
 
-  test("shows only group headings until one is opened", async function (assert) {
+  test("shows only group headings until one is opened, Legacy last", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 
-    assert.dom(".admin-all-settings__section").exists({ count: 2 });
-    assert.dom(".admin-all-settings__group").exists({ count: 3 });
-    assert
-      .dom(group("branding/advanced"))
-      .exists("Branding's Advanced tab has the setting Logo leaves out");
+    assert.deepEqual(texts(".admin-all-settings__section-title"), [
+      "Appearance",
+      i18n("admin.new_navigation.all_settings.outside_features"),
+    ]);
+    assert.deepEqual(texts(".admin-all-settings__group-name"), [
+      "Branding",
+      i18n("admin.new_navigation.all_settings.legacy"),
+    ]);
     assert.dom(".row.setting").doesNotExist();
-    assert.dom(toggle("branding/logo")).hasAria("expanded", "false");
-    assert.dom(".admin-all-settings__hidden").exists("counts hidden legacy");
+    assert.dom(toggle("branding")).hasAria("expanded", "false");
 
-    await click(toggle("branding/logo"));
+    await click(toggle("branding"));
 
-    assert.dom(toggle("branding/logo")).hasAria("expanded", "true");
-    assert.dom(`${group("branding/logo")} [data-setting='logo']`).exists();
-    assert.dom(`${group("discussion/posting")} .row.setting`).doesNotExist();
+    assert.dom(toggle("branding")).hasAria("expanded", "true");
+    assert.deepEqual(
+      texts(`${group("branding")} [data-subheading]`),
+      ["Logo", "Advanced"],
+      "under the feature's tabs"
+    );
+    assert
+      .dom("[data-subheading='advanced'] + [data-setting='digest_logo']")
+      .exists();
+    assert.dom(`${group("legacy")} .row.setting`).doesNotExist();
 
-    await click(toggle("branding/logo"));
+    await click(toggle("branding"));
     assert.dom(".row.setting").doesNotExist();
   });
 
@@ -64,8 +76,8 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert
-      .dom(`${group("discussion/posting")} [data-setting='title_prettify']`)
-      .exists("finds unchanged legacy settings too");
+      .dom(`${group("legacy")} [data-setting='title_prettify']`)
+      .exists("finds legacy settings in Legacy");
 
     await fillIn(".d-filter-controls__input", "nothing");
 
@@ -81,7 +93,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     assert.dom("[data-setting='allow_uppercase_posts']").exists();
 
     await click(".d-filter-controls__reset");
-    assert.dom(".admin-all-settings__group").exists({ count: 3 });
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
     assert.dom(".row.setting").doesNotExist();
   });
 
@@ -98,16 +110,14 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
 
     await fillIn(".d-filter-controls__input", "l");
 
-    assert.dom(".admin-all-settings__group").exists({ count: 3 });
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
     assert.dom(".row.setting").doesNotExist();
     assert.dom(".admin-all-settings__bulk").doesNotExist();
 
     await fillIn(".d-filter-controls__input", "pr");
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
-    assert
-      .dom(`${group("discussion/posting")} [data-setting='title_prettify']`)
-      .exists();
+    assert.dom(`${group("legacy")} [data-setting='title_prettify']`).exists();
   });
 
   test("expands and collapses all matches", async function (assert) {
@@ -119,23 +129,37 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await click(".admin-all-settings__collapse-all");
 
     assert.dom(".row.setting").doesNotExist();
-    assert.dom(toggle("branding/logo")).hasAria("expanded", "false");
+    assert.dom(toggle("branding")).hasAria("expanded", "false");
 
     await click(".admin-all-settings__expand-all");
-    assert.dom(`${group("branding/logo")} [data-setting='logo']`).exists();
+    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
 
-    await click(toggle("branding/logo"));
-    await click(toggle("branding/advanced"));
+    await click(toggle("branding"));
     assert.dom(".row.setting").doesNotExist("toggles one group too");
   });
 
-  test("opens on the tab it came from", async function (assert) {
+  test("reports the filter, so the page keeps it in the URL", async function (assert) {
+    const onChangeFilter = (filter) => assert.step(filter);
+    await render(
+      <template>
+        <AdminAllSettings
+          @initialFilter="logo"
+          @onChangeFilter={{onChangeFilter}}
+        />
+      </template>
+    );
+    await fillIn(".d-filter-controls__input", "prettify");
+
+    assert.verifySteps(["logo", "prettify"]);
+  });
+
+  test("opens on the feature of the tab it came from", async function (assert) {
     await render(
       <template><AdminAllSettings @tab="branding/logo" /></template>
     );
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
-    assert.dom(`${group("branding/logo")} [data-setting='logo']`).exists();
+    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
     assert
       .dom("[data-setting='digest_logo']")
       .doesNotExist("on the feature's Advanced tab");

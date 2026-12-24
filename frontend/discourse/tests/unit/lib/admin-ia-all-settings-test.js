@@ -1,8 +1,10 @@
 import { module, test } from "qunit";
 import {
   groupAllSettings,
+  settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
+import PreloadStore from "discourse/lib/preload-store";
 import { setupTabSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -11,8 +13,9 @@ const setting = (name, value = "", def = "") => ({
   value,
   default: def,
 });
-const titles = (result) =>
-  result.groups.map((g) => [g.name, g.siteSettings.map((s) => s.setting)]);
+const titles = (groups) =>
+  groups.map((g) => [g.name, g.siteSettings.map((s) => s.setting)]);
+const subheadings = (siteSettings) => titles(settingSubheadings(siteSettings));
 
 const settings = [
   setting("logo_small"),
@@ -26,30 +29,61 @@ const settings = [
 module("Unit | Lib | admin IA all settings", function (hooks) {
   setupTabSettings(hooks);
 
-  test("groups settings by their tab, in IA order, homeless last", function (assert) {
-    assert.deepEqual(titles(groupAllSettings(settings)), [
-      ["Branding › Logo", ["logo_small", "logo"]],
-      ["Branding › Advanced", ["digest_logo"]],
-      ["Discussion › Posting", ["allow_uppercase_posts"]],
+  test("groups settings by their feature, in IA order, homeless then Legacy last", function (assert) {
+    const groups = groupAllSettings(settings);
+
+    assert.deepEqual(titles(groups), [
+      ["Branding", ["logo_small", "logo", "digest_logo"]],
       [
         i18n("admin.new_navigation.all_settings.no_other_home"),
         ["not_in_the_ia"],
       ],
+      [
+        i18n("admin.new_navigation.all_settings.legacy"),
+        ["title_prettify", "allow_uppercase_posts"],
+      ],
     ]);
     assert.deepEqual(
-      groupAllSettings(settings).groups.map((g) => g.section),
-      ["Appearance", "Appearance", "Spaces", null]
+      groups.map((g) => g.section),
+      ["Appearance", null, null]
     );
   });
 
-  test("leaves unchanged legacy settings out unless asked for", function (assert) {
-    assert.strictEqual(groupAllSettings(settings).hiddenLegacy, 1);
+  test("a feature's tabs are its subheadings, in the page's order; Legacy's are the features", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "branding/fonts": { common: ["base_font"], legacy: ["old_font"] },
+      "branding/logo": {
+        form: ["logo_small"],
+        common: ["logo"],
+        advanced: ["digest_logo"],
+      },
+      "discussion/posting": { legacy: ["title_prettify"] },
+    });
+    const [branding, legacy] = groupAllSettings(
+      [
+        "title_prettify",
+        "old_font",
+        "digest_logo",
+        "base_font",
+        "logo",
+        "logo_small",
+      ].map((name) => setting(name))
+    );
 
-    const result = groupAllSettings(settings, { includeLegacy: true });
-    assert.strictEqual(result.hiddenLegacy, 0);
-    assert.deepEqual(titles(result)[2], [
-      "Discussion › Posting",
-      ["title_prettify", "allow_uppercase_posts"],
+    assert.deepEqual(subheadings(branding.siteSettings), [
+      ["Logo", ["logo", "logo_small"]],
+      ["Fonts", ["base_font"]],
+      ["Advanced", ["digest_logo"]],
+    ]);
+    assert.deepEqual(subheadings(legacy.siteSettings), [
+      ["Branding", ["old_font"]],
+      ["Discussion", ["title_prettify"]],
+    ]);
+  });
+
+  test("settings without a feature have no subheading", function (assert) {
+    assert.deepEqual(subheadings([setting("not_in_the_ia")]), [
+      [null, ["not_in_the_ia"]],
     ]);
   });
 
@@ -59,7 +93,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     assert.strictEqual(tab.name, "Appearance › Branding › Logo");
     assert.strictEqual(tab.url, "/admin/features/appearance/branding/logo");
     assert.deepEqual(titles(groupAllSettings(settings, { names: tab.names })), [
-      ["Branding › Logo", ["logo_small", "logo"]],
+      ["Branding", ["logo_small", "logo"]],
     ]);
     assert.deepEqual(
       titles(
@@ -67,13 +101,8 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
           names: tabFilter("branding/advanced").names,
         })
       ),
-      [["Branding › Advanced", ["digest_logo"]]],
+      [["Branding", ["digest_logo"]]],
       "the settings Logo leaves out are on Branding's Advanced tab"
-    );
-    assert.strictEqual(
-      groupAllSettings(settings, { names: tab.names }).groups[0].nameKey,
-      "branding/logo",
-      "keyed like the tab param"
     );
     assert.strictEqual(tabFilter("branding/nope"), undefined);
   });

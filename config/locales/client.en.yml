@@ -8446,11 +8446,10 @@ en:
           show_all: "Show all settings"
           back_to_tab: "Back to %{name}"
           no_other_home: "No other home"
+          legacy: "Legacy"
+          outside_features: "Other"
           expand_all: "Expand all"
           collapse_all: "Collapse all"
-          hidden_legacy:
-            one: "%{count} unchanged legacy setting only shows when you search for it."
-            other: "%{count} unchanged legacy settings only show when you search for them."
           setting_count:
             one: "%{count} setting"
             other: "%{count} settings"
