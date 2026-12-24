@@ -769,23 +769,40 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       post.update!(self_edits: 1)
       expect(sent_message).not_to include("- Composer:")
 
-      post.update!(self_edits: 0, via_email: true)
+      post.update!(self_edits: 0, version: 2)
+      expect(sent_message).not_to include("- Composer:")
+
+      post.update!(version: 1, via_email: true)
       expect(sent_message).not_to include("- Composer:")
 
       post.update!(via_email: false)
       stat.update!(typing_duration_msecs: 0, composer_open_duration_msecs: 0)
+      expect(sent_message).not_to include("- Composer:")
+
+      stat.update!(typing_duration_msecs: -1000, composer_open_duration_msecs: 4500)
       expect(sent_message).not_to include("- Composer:")
     end
 
     it "includes only the author's latest posts that anyone can read" do
       group = Fabricate(:group)
       private_topic = Fabricate(:topic, category: Fabricate(:private_category, group: group))
+      unlisted_topic = Fabricate(:topic, visible: false)
       Fabricate(:post, user: user, raw: "Oldest public post by this author")
       public_posts =
         3.times.map { |i| Fabricate(:post, user: user, raw: "Recent public post number #{i}") }
       Fabricate(:post, user: user, topic: private_topic, raw: "Text from a private category")
+      Fabricate(:post, user: user, topic: unlisted_topic, raw: "Text from an unlisted topic")
       Fabricate(:private_message_post, user: user, raw: "Text from a personal message")
       Fabricate(:post, user: user, raw: "Text from a deleted post").trash!
+      Fabricate(:post, user: user, raw: "Text from a user-deleted post", user_deleted: true)
+      Post.create!(
+        topic: topic,
+        user: user,
+        raw: "",
+        post_type: Post.types[:small_action],
+        action_code: "closed.enabled",
+        skip_validation: true,
+      )
       Fabricate(:post, raw: "Text from somebody else entirely")
 
       message = sent_message
@@ -793,6 +810,9 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       expect(message).to include(*public_posts.map(&:raw))
       expect(message).not_to include("Oldest public post")
       expect(message).not_to include("Text from")
+
+      SiteSetting.login_required = true
+      expect(sent_message).not_to include("- Other recent posts by this author:")
     end
   end
 

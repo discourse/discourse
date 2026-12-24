@@ -556,17 +556,20 @@ module DiscourseAi
 
         typing = post.post_stat&.typing_duration_msecs.to_i
         open = post.post_stat&.composer_open_duration_msecs.to_i
-        return if typing.zero? && open.zero?
+        return if typing < 0 || open < 0 || (typing.zero? && open.zero?)
 
         "- Composer: #{typing / 1000.0} seconds typing, #{open / 1000.0} seconds open, for #{post.raw.length} characters"
       end
 
       # Limited to what anonymous visitors can read, so private content is never sent.
       def self.recent_public_posts(post, user)
+        return [] if SiteSetting.login_required?
+
         Post
           .public_posts
+          .visible
           .secured(Guardian.new)
-          .where(user_id: user.id)
+          .where(user_id: user.id, post_type: Post.types[:regular], user_deleted: false)
           .where.not(id: post.id)
           .order(created_at: :desc)
           .limit(MAX_RECENT_AUTHOR_POSTS)
