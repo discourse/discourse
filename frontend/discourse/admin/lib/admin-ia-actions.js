@@ -276,7 +276,7 @@ export function featureSearchIndex(user, router) {
   }
 
   const settingTitles = new Map(
-    [...settingHomes()].map(([name, home]) => [name, home.title])
+    [...settingHomes()].map(([name, home]) => [name, home.label])
   );
   return { pages: [...pages, ...otherPages(user)], settingTitles };
 }

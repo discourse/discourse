@@ -3,6 +3,7 @@ import {
   featureSearchIndex,
   homeActions,
 } from "discourse/admin/lib/admin-ia-actions";
+import PreloadStore from "discourse/lib/preload-store";
 import {
   addAdminFeature,
   chatFeature,
@@ -61,6 +62,19 @@ module("Unit | Lib | admin IA search index", function (hooks) {
       "Site details › Updates",
       "Site details › Updates › What's new",
     ]);
+  });
+
+  test("names a setting by where it lives", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "localization/languages": { common: ["allowed_user_locales"] },
+    });
+
+    assert.strictEqual(
+      featureSearchIndex({ admin: true }, router).settingTitles.get(
+        "allowed_user_locales"
+      ),
+      "Localization › Languages"
+    );
   });
 
   test("lists the sidebar's pages, and names features by the page they're on", function (assert) {

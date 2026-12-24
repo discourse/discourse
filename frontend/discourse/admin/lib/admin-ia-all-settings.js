@@ -17,9 +17,16 @@ export const LEGACY_GROUP = "legacy";
 const NO_HOME_ORDER = Number.MAX_SAFE_INTEGER - 1;
 const LEGACY_ORDER = Number.MAX_SAFE_INTEGER;
 
+// Settings keep their place while their tab is left out (their plugin is off),
+// without a `url` to it.
 export function settingHomes() {
   const homes = new Map();
-  for (const section of adminIaSections()) {
+  const shownTabs = new Set(
+    adminIaSections()
+      .flatMap((section) => section.items)
+      .flatMap((item) => (item.tabs ?? []).map((tab) => `${item.id}/${tab.id}`))
+  );
+  for (const section of adminIaSections({ everyTab: true })) {
     for (const item of section.items) {
       const tabs = item.tabs ?? [];
       tabs.forEach((tab, tabIndex) => {
@@ -35,7 +42,7 @@ export function settingHomes() {
               key,
               level,
               label,
-              url: `/admin/features/${key}`,
+              url: shownTabs.has(key) ? `/admin/features/${key}` : null,
               section: section.name,
               order: homes.size,
               feature: item.id,

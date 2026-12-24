@@ -1,11 +1,16 @@
 import { module, test } from "qunit";
 import {
   groupAllSettings,
+  settingHomes,
   settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
+import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import PreloadStore from "discourse/lib/preload-store";
-import { setupTabSettings } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  addAdminFeature,
+  setupTabSettings,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { i18n } from "discourse-i18n";
 
 const setting = (name, value = "", def = "") => ({
@@ -52,6 +57,31 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
       ["Branding", null, null]
     );
     assert.strictEqual(groups.at(-1).nameKey, "legacy");
+  });
+
+  test("settings keep their feature while its tab's page isn't loaded", function (assert) {
+    addAdminFeature({
+      section: "spaces",
+      item: { id: "polls", name: "Polls", plugin: "poll" },
+      tabs: [
+        {
+          id: "reports",
+          name: "Reports",
+          plugin: "poll",
+          route: "adminPlugins.show.poll-reports",
+          settings: ["poll_enabled"],
+        },
+      ],
+    });
+    setAdminIaRouter({
+      urlFor() {
+        throw new Error("There is no such route");
+      },
+    });
+    const [group] = groupAllSettings([setting("poll_enabled")]);
+
+    assert.strictEqual(group.name, "Polls");
+    assert.strictEqual(settingHomes().get("poll_enabled").url, null);
   });
 
   test("shows a feature's tabs as subheadings, then Advanced; its legacy settings go to Legacy", function (assert) {
