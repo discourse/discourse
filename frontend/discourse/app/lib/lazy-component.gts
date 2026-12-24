@@ -22,37 +22,9 @@ interface ForwardingSignature {
 
 type Forwarding = ComponentLike<ForwardingSignature>;
 
-interface Lazy {
-  load: () => Forwarding | Promise<Forwarding>;
-  loading: ComponentLike | null;
-}
-
 const LoadingSpinner: ComponentLike = <template>
   <DConditionalLoadingSpinner @condition={{true}} @delayed={{true}} />
 </template>;
-
-class LazyComponent extends Component<ForwardingSignature> {
-  declare static lazy: Lazy;
-
-  lazy = (this.constructor as typeof LazyComponent).lazy;
-
-  <template>
-    <DAsyncContent @asyncData={{this.lazy.load}}>
-      <:loading>
-        {{#if this.lazy.loading}}
-          {{#let this.lazy.loading as |Loading|}}
-            <Loading />
-          {{/let}}
-        {{/if}}
-      </:loading>
-      <:content as |LoadedComponent|>
-        {{#let (curryComponent LoadedComponent this.args) as |Loaded|}}
-          <Loaded ...attributes />
-        {{/let}}
-      </:content>
-    </DAsyncContent>
-  </template>
-}
 
 /**
  * Wraps a component so that its code loads the first time it renders. Use it
@@ -61,7 +33,8 @@ class LazyComponent extends Component<ForwardingSignature> {
  *
  * The wrapper passes its arguments and attributes through to the loaded
  * component. It does not pass blocks through. Once the code has loaded, later
- * renders show the component straight away.
+ * renders show the component straight away. If loading fails, an inline error
+ * is shown and the next render tries again.
  *
  * ```gjs
  * const ComplexChart = lazyComponent(() => import("./complex-chart"));
@@ -75,21 +48,35 @@ class LazyComponent extends Component<ForwardingSignature> {
  */
 export default function lazyComponent<S>(
   loader: () => Promise<{ default: ComponentLike<S> }>,
-  { loading = LoadingSpinner }: LazyComponentOptions = {}
+  { loading: Loading = LoadingSpinner }: LazyComponentOptions = {}
 ): ComponentLike<S> {
   let loaded: Forwarding | undefined;
   let promise: Promise<Forwarding> | undefined;
 
-  const lazy: Lazy = {
-    load: () =>
-      loaded ??
-      (promise ??= loader().then(
-        (module) => (loaded = module.default as unknown as Forwarding)
-      )),
-    loading,
-  };
+  const load = () =>
+    loaded ??
+    (promise ??= loader().then(
+      (module) => (loaded = module.default as unknown as Forwarding),
+      (error) => {
+        promise = undefined;
+        throw error;
+      }
+    ));
 
-  return class extends LazyComponent {
-    static lazy = lazy;
+  return class LazyComponent extends Component<ForwardingSignature> {
+    <template>
+      <DAsyncContent @asyncData={{load}}>
+        <:loading>
+          {{#if Loading}}
+            <Loading />
+          {{/if}}
+        </:loading>
+        <:content as |LoadedComponent|>
+          {{#let (curryComponent LoadedComponent this.args) as |Loaded|}}
+            <Loaded ...attributes />
+          {{/let}}
+        </:content>
+      </DAsyncContent>
+    </template>
   } as unknown as ComponentLike<S>;
 }
