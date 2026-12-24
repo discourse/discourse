@@ -189,6 +189,7 @@
 .screened-ip-controls {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-4) var(--space-2);
 
   .screened-ip-address-form {
     .d-select,
@@ -198,10 +199,6 @@
 
     @media screen and (width >= 900px) {
       margin-left: auto;
-    }
-
-    @media screen and (width <= 899px) {
-      margin-top: 1em;
     }
   }
 }
