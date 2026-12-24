@@ -69,6 +69,7 @@ module DiscourseDataExplorer
     def record_run(query:)
       query.update_columns(last_run_at: Time.current)
       QueryStat.log(query.id)
+      QueryVersion.record_run(query.id)
     end
   end
 end

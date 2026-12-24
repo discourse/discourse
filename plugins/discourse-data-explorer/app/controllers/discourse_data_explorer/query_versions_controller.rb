@@ -11,7 +11,10 @@ module DiscourseDataExplorer
       raise Discourse::NotFound if query.blank?
 
       versions = query.versions.includes(:user).order(version_number: :desc)
-      render_serialized(versions, QueryVersionSerializer, root: "versions")
+      render_json_dump(
+        query: query.slice(:id, :name),
+        versions: serialize_data(versions, QueryVersionSerializer),
+      )
     end
 
     def restore

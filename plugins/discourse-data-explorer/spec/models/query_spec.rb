@@ -81,6 +81,16 @@ RSpec.describe DiscourseDataExplorer::Query do
         DiscourseDataExplorer::QueryTag.exists?(name: DiscourseDataExplorer::Query::DEFAULT_TAG),
       ).to eq(false)
     end
+
+    it "counts the run against the latest version only" do
+      query = Fabricate(:query, sql: "SELECT 1")
+      query.update!(sql: "SELECT 2")
+      query.record_version!(user: nil)
+
+      query.record_run!
+
+      expect(query.versions.order(:version_number).pluck(:run_count)).to eq([0, 1])
+    end
   end
 
   describe "#definition_previously_changed?" do

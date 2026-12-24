@@ -4550,7 +4550,8 @@ CREATE TABLE public.data_explorer_query_versions (
     description text,
     sql text NOT NULL,
     user_id integer,
-    created_at timestamp(6) without time zone NOT NULL
+    created_at timestamp(6) without time zone NOT NULL,
+    run_count integer DEFAULT 0 NOT NULL
 );
 
 
@@ -27637,6 +27638,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223154858'),
 ('20261222132154'),
 ('20261221082728'),
 ('20261221081900'),

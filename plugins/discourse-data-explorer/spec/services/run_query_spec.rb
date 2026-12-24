@@ -158,6 +158,12 @@ RSpec.describe DiscourseDataExplorer::RunQuery do
           DiscourseDataExplorer::QueryStat.where(query_id: query.id).sum(:total_runs)
         }.by(1)
       end
+
+      it "counts the run against the latest version" do
+        version = query.versions.create!(version_number: 1, name: query.name, sql: query.sql)
+
+        expect { result }.to change { version.reload.run_count }.by(1)
+      end
     end
   end
 end

@@ -22,12 +22,14 @@ RSpec.describe DiscourseDataExplorer::QueryVersionsController do
       list_versions
 
       expect(response.status).to eq(200)
+      expect(response.parsed_body["query"]).to eq("id" => query.id, "name" => "Signups")
       expect(response.parsed_body["versions"]).to match(
         [
           a_hash_including(
             "version_number" => 2,
             "name" => "Signups",
             "sql" => "SELECT 2",
+            "run_count" => 0,
             "user" => a_hash_including("username" => author.username),
           ),
           a_hash_including("version_number" => 1, "sql" => "SELECT 1", "user" => nil),

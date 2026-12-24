@@ -57,6 +57,7 @@ acceptance("Run Query", function (needs) {
         description: "",
         sql: 'SELECT 0 zero, null "null", false "false"',
         created_at: "2023-05-04T22:16:06.007Z",
+        run_count: 3,
         user: { id: 1, username: "eviltrout", avatar_template: "" },
       },
       {
@@ -65,6 +66,7 @@ acceptance("Run Query", function (needs) {
         description: "The first draft",
         sql: "SELECT 0 zero",
         created_at: "2023-05-03T22:16:06.007Z",
+        run_count: 12,
         user: null,
       },
     ];
@@ -308,7 +310,11 @@ acceptance("Run Query", function (needs) {
 
     server.get(
       "/admin/plugins/discourse-data-explorer/queries/2/versions",
-      () => helper.response({ versions: query2Versions })
+      () =>
+        helper.response({
+          query: { id: 2, name: "What about 0?" },
+          versions: query2Versions,
+        })
     );
 
     server.post(
@@ -555,38 +561,37 @@ acceptance("Run Query", function (needs) {
       .includesText(i18n("explorer.recover"), "the undelete button is offered");
   });
 
-  test("restores an earlier version from the query history", async function (assert) {
+  test("shows the query history and restores an earlier version", async function (assert) {
     await visit("/admin/plugins/discourse-data-explorer/queries/2");
     await click(".query-action-bar__history");
 
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-data-explorer/queries/2/history",
+      "the history has its own page"
+    );
     assert
-      .dom(".query-history__item")
+      .dom(".query-history__version")
       .exists({ count: 2 }, "the versions are listed");
     assert
-      .dom(".query-history__item.is-selected")
-      .includesText(
-        i18n("explorer.history.version", { number: 1 }),
-        "the version before the current one is selected"
-      );
+      .dom(".query-history__version[data-version='1'] .query-history__runs")
+      .includesText("12", "each version shows how often it ran");
     assert
-      .dom(".query-history__preview")
-      .includesText("The first draft", "the selected version is previewed");
-    assert
-      .dom(".query-history__sql")
-      .hasText("SELECT 0 zero", "the SQL of the selected version is shown");
-
-    await click(
-      ".query-history__item:not(.is-selected) .query-history__version"
-    );
-
-    assert
-      .dom(".query-history__restore")
+      .dom(".query-history__version[data-version='2'] .query-history__restore")
       .isDisabled("the current version cannot be restored");
 
     await click(
-      ".query-history__item:not(.is-selected) .query-history__version"
+      ".query-history__version[data-version='1'] .query-history__toggle"
     );
-    await click(".query-history__restore");
+
+    assert
+      .dom(".query-history__detail")
+      .includesText("The first draft", "the version is shown in full");
+    assert.dom(".query-history__sql").hasText("SELECT 0 zero", "with its SQL");
+
+    await click(
+      ".query-history__version[data-version='1'] .query-history__restore"
+    );
 
     assert
       .dom(".dialog-body")
@@ -599,27 +604,25 @@ acceptance("Run Query", function (needs) {
     await click(".dialog-footer .btn-primary");
 
     assert.strictEqual(restoredVersion, 1, "the version is restored");
-    assert.dom(".query-history").doesNotExist("the history is closed");
-    assert
-      .dom(".query-name-display")
-      .hasText("Zero", "the page shows the restored query");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-data-explorer/queries/2",
+      "goes back to the query"
+    );
   });
 
   test("shows an empty state for a query with no history", async function (assert) {
     query2Versions = [];
 
-    await visit("/admin/plugins/discourse-data-explorer/queries/2");
-    await click(".query-action-bar__history");
+    await visit("/admin/plugins/discourse-data-explorer/queries/2/history");
 
     assert
-      .dom(".query-history-modal")
+      .dom(".query-history-page")
       .includesText(
         i18n("explorer.history.empty_title"),
         "the empty state is shown"
       );
-    assert
-      .dom(".query-history__restore")
-      .isDisabled("there is nothing to restore");
+    assert.dom(".query-history").doesNotExist("there is no table");
   });
 
   test("adds a new tag while editing a query", async function (assert) {
