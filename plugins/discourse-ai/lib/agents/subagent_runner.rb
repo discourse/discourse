@@ -81,7 +81,7 @@ module DiscourseAi
         return error("invalid_agent") if @child_id.nil?
         return error("invalid_prompt") if !@prompt.is_a?(String) || @prompt.blank?
         return error("prompt_too_long") if @prompt.length > MAX_PROMPT_LENGTH
-        return error("missing_user") if @context.user.nil?
+        return error("missing_user") if @context.requester.nil?
         return error("depth_limit") if @context.subagent_depth.to_i >= MAX_SUBAGENT_DEPTH
 
         parent_record = AiAgent.find_by(id: @parent_agent.id)
@@ -95,7 +95,7 @@ module DiscourseAi
 
       def usable_child?(child_record, child_class)
         return false if !child_record&.enabled? || !child_class
-        return false if !@context.user.in_any_groups?(child_record.allowed_group_ids)
+        return false if !@context.requester.in_any_groups?(child_record.allowed_group_ids)
         return true if !child_record.system?
 
         required_tools = child_class.new.required_tools
@@ -120,7 +120,7 @@ module DiscourseAi
           BotContext.new(
             messages: [{ type: :user, content: @prompt }],
             participants: @context.participants,
-            user: @context.user,
+            user: @context.requester,
             skip_show_thinking: true,
             feature_context: feature_context,
             message_id: @context.message_id,
@@ -136,7 +136,7 @@ module DiscourseAi
             inferred_concepts: @context.inferred_concepts,
             format_dates: @context.format_dates,
             bypass_response_format: false,
-            guardian: @context.guardian,
+            guardian: @context.visibility_guardian,
             forum_read_guardian: @context.forum_read_guardian,
             server_owned_tools: @context.server_owned_tools,
             execution_context: child_execution,
@@ -148,6 +148,7 @@ module DiscourseAi
           )
         child_context.parent_history_snapshot =
           @context.history_snapshot || @context.parent_history_snapshot
+        child_context.shared_conversation = @context.shared_conversation?
         child_context.topic_id = @context.topic_id
         child_context.post_id = @context.post_id
         child_context.private_message = @context.private_message?
@@ -159,7 +160,7 @@ module DiscourseAi
       def collect_response(child_agent, child_context, model)
         streamed = +""
         structured = nil
-        bot = Bot.as(@context.user, agent: child_agent, model: model)
+        bot = Bot.as(@context.requester, agent: child_agent, model: model)
 
         raw_context =
           bot.reply(
