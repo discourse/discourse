@@ -1,4 +1,4 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -49,7 +49,20 @@ function mcpPretender(server, helper) {
     helper.response({ client: CLIENT })
   );
   server.get("/admin/mcp/capabilities.json", () =>
-    helper.response({ primitives: [] })
+    helper.response({
+      primitives: ["read", "write"].map((risk) => ({
+        id: `tool:${risk}`,
+        field_name: `primitive_${risk}`,
+        title: risk,
+        provider: "core",
+        kind: "tool",
+        risk,
+        required_scopes: ["mcp:content:read"],
+        enabled: true,
+        available: true,
+        emergency_blocked: false,
+      })),
+    })
   );
   server.get("/admin/mcp/authorizations.json", () =>
     helper.response({
@@ -216,6 +229,27 @@ acceptance("Admin - MCP server pages, new navigation on", function (needs) {
     assert
       .dom(".admin-mcp .admin-mcp__activity-table")
       .includesText("discourse_topic_list");
+  });
+
+  test("the lists have the shared filter row, with a reset", async function (assert) {
+    await visit(`${TAB}/capabilities`);
+    assert.dom(".admin-mcp__primitive-filters").doesNotExist();
+    await select(".admin-mcp__filter-impact", "write");
+    assert.dom(".admin-mcp__primitive").exists({ count: 1 });
+    await click(".d-filter-controls__reset");
+    assert.dom(".admin-mcp__primitive").exists({ count: 2 });
+
+    await visit(`${TAB}/oauth-clients`);
+    await fillIn(".d-filter-controls__input", "nothing");
+    await click(".d-filter-controls__reset");
+    assert.dom(".d-filter-controls__input").hasValue("");
+
+    await visit(`${TAB}/activity`);
+    assert.dom(".d-page-header .db-date-range__trigger").exists();
+    assert.dom(".admin-mcp__activity-filters").doesNotExist();
+    await select(".d-filter-controls__dropdown", "error");
+    await click(".d-filter-controls__reset");
+    assert.dom(".d-filter-controls__dropdown").hasValue("all");
   });
 
   test("new client opens under the tab", async function (assert) {
