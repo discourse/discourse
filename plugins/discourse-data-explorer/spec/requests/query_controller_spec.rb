@@ -912,6 +912,18 @@ RSpec.describe DiscourseDataExplorer::QueryController do
         expect(response.status).to eq(200)
       end
 
+      it "runs a downloaded query as the current user" do
+        query = make_query("-- [params]\n-- current_user_id :me\n\nSELECT :me AS user_id")
+
+        post "/admin/plugins/discourse-data-explorer/queries/#{query.id}/run.json",
+             params: {
+               download: 1,
+             }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["rows"]).to eq([[admin.id]])
+      end
+
       context "with the `limit` parameter" do
         before do
           create_post
