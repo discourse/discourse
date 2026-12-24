@@ -276,6 +276,7 @@ export default class DMultiSelect extends Component {
         {
           id: "discourse.legacy-select.multi-select",
           since: "2027.1.0",
+          url: "https://meta.discourse.org/t/-/420984",
           source,
         }
       );
