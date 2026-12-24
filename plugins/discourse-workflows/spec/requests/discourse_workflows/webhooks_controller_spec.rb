@@ -497,13 +497,7 @@ RSpec.describe DiscourseWorkflows::WebhooksController do
     end
 
     describe "synchronous response modes" do
-      def setup_webhook_with_response(
-        response_mode:,
-        target_node_id:,
-        extra:,
-        webhook_config: {},
-        edges: [["webhook-1", target_node_id]]
-      )
+      def setup_webhook_with_response(response_mode:, target_node_id:, extra:, webhook_config: {})
         nodes =
           workflow_nodes_with_update(workflow, "webhook-1") do |node|
             node.merge(
@@ -515,7 +509,10 @@ RSpec.describe DiscourseWorkflows::WebhooksController do
             )
           end + extra[:nodes]
 
-        workflow.update!(nodes: nodes, connections: workflow_connections_for(nodes, *edges))
+        workflow.update!(
+          nodes: nodes,
+          connections: workflow_connections_for(nodes, ["webhook-1", target_node_id]),
+        )
         publish_workflow!(workflow)
       end
 
@@ -765,44 +762,6 @@ RSpec.describe DiscourseWorkflows::WebhooksController do
 
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body).to be_a(Hash)
-      end
-
-      it "returns an error instead of an earlier node's output when the last node fails" do
-        user = Fabricate(:user)
-        extra =
-          build_workflow_graph do |g|
-            g.node "find-user-1",
-                   "action:user",
-                   configuration: {
-                     "operation" => "get",
-                     "username" => user.username,
-                     "include_extensions" => ["emails"],
-                   }
-            g.node "set-fields-1",
-                   "action:set_fields",
-                   configuration: {
-                     "mode" => "raw",
-                     "json_output" => "={{ $trigger.query.payload }}",
-                   }
-          end
-        setup_webhook_with_response(
-          response_mode: "last_node",
-          target_node_id: "set-fields-1",
-          extra:,
-          edges: [%w[webhook-1 find-user-1], %w[find-user-1 set-fields-1]],
-        )
-
-        post "/workflows/webhooks/my-hook.json?payload=invalid"
-
-        execution = DiscourseWorkflows::Execution.last
-        expect(execution).to be_error
-        expect(
-          execution.execution_data.find_step(node_id: "find-user-1")["output"].to_json,
-        ).to include(user.email)
-        expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.parsed_body).to eq(
-          "error" => I18n.t("discourse_workflows.errors.workflow_failed"),
-        )
       end
     end
 

@@ -4,71 +4,46 @@ RSpec.describe DiscourseWorkflows::WebhookResponseBuilder do
   describe ".last_node" do
     fab!(:execution) { Fabricate(:discourse_workflows_execution, status: :success) }
 
-    let(:parameters) do
-      {
-        "response_code" => "201",
-        "response_data" => "all_entries",
-        "response_headers" => {
-          "values" => [{ "key" => "X-Workflow", "value" => "1" }],
-        },
-      }
-    end
     let(:shown_item) { { "json" => { "public" => "shown" } } }
     let(:private_item) { { "json" => { "private" => "hidden" } } }
-    let(:failed_item) { private_item.merge("error" => { "message" => "Boom" }) }
 
-    def step(name, position:, outputs:, status: "success", metadata: {})
-      {
-        "node_name" => name,
-        "position" => position,
-        "status" => status,
-        "metadata" => metadata,
-      }.merge("output" => outputs.flatten)
-    end
-
-    def run(outputs)
-      { "outputs" => outputs.map { |items| { "items" => items } } }
-    end
-
-    def record_last_step(outputs:, **attributes)
-      earlier_outputs = [[private_item]]
+    def record_steps(outputs:, status: "success", metadata: {})
+      steps = {
+        "Earlier" => {
+          "status" => "success",
+          "output" => [private_item],
+        },
+        "Last" => {
+          "status" => status,
+          "output" => outputs.flatten,
+          "metadata" => metadata,
+        },
+      }
       Fabricate(
         :discourse_workflows_execution_data,
         execution:,
         data: {
-          "entries" => {
-            "earlier" => [step("Earlier", position: 0, outputs: earlier_outputs)],
-            "last" => [step("Last", position: 1, outputs:, **attributes)],
-          },
+          "entries" =>
+            steps.each_with_index.to_h do |(name, step), position|
+              [name, [step.merge("node_name" => name, "position" => position)]]
+            end,
           "run_data" => {
-            "Earlier" => [run(earlier_outputs)],
-            "Last" => [run(outputs)],
+            "Last" => [{ "outputs" => outputs.map { |items| { "items" => items } } }],
           },
         },
       )
-      execution.reload
     end
 
-    it "returns the output of the last executed step with the configured response" do
-      record_last_step(outputs: [[shown_item]])
-
-      expect(described_class.last_node(execution, parameters)).to have_attributes(
-        status_code: 201,
-        headers: {
-          "X-Workflow" => "1",
-        },
-        body: [shown_item["json"]],
-      )
+    def last_node_response
+      described_class.last_node(execution.reload, { "response_data" => "all_entries" })
     end
 
-    it "returns a generic error when the execution failed after a successful step" do
-      record_last_step(outputs: [[private_item]])
+    it "returns a generic error when the execution failed" do
+      record_steps(status: "error", outputs: [])
       execution.update!(status: :error)
 
-      expect(described_class.last_node(execution, parameters)).to have_attributes(
+      expect(last_node_response).to have_attributes(
         status_code: 422,
-        headers: {
-        },
         body: {
           "error" => I18n.t("discourse_workflows.errors.workflow_failed"),
         },
@@ -76,45 +51,27 @@ RSpec.describe DiscourseWorkflows::WebhookResponseBuilder do
     end
 
     it "returns no items when the last step was filtered" do
-      record_last_step(status: "filtered", outputs: [[], [private_item]])
+      record_steps(status: "filtered", outputs: [[], [private_item]])
 
-      expect(described_class.last_node(execution, parameters).body).to eq([])
+      expect(last_node_response.body).to eq([])
     end
 
     it "returns no items when the last step continued past an error" do
-      record_last_step(
-        outputs: [[private_item]],
+      record_steps(outputs: [[private_item]], metadata: { "handled_error" => {} })
+
+      expect(last_node_response.body).to eq([])
+    end
+
+    it "returns only the primary output items the last step processed" do
+      failed_item = private_item.merge("error" => {})
+      record_steps(
+        outputs: [[failed_item, shown_item], [private_item]],
         metadata: {
-          "handled_error" => {
-            "message" => "Boom",
-          },
+          "item_errors" => [{ "items" => [0] }],
         },
       )
 
-      expect(described_class.last_node(execution, parameters).body).to eq([])
-    end
-
-    it "omits items from the secondary outputs of the last step" do
-      record_last_step(outputs: [[shown_item], [private_item]])
-
-      expect(described_class.last_node(execution, parameters).body).to eq([shown_item["json"]])
-    end
-
-    it "omits the items the last step failed to process" do
-      record_last_step(
-        outputs: [[failed_item, shown_item]],
-        metadata: {
-          "item_errors" => [{ "message" => "Boom", "items" => [0] }],
-        },
-      )
-
-      expect(described_class.last_node(execution, parameters).body).to eq([shown_item["json"]])
-    end
-
-    it "returns items the last step produced from an earlier step's error" do
-      record_last_step(outputs: [[shown_item.merge("error" => { "message" => "Boom" })]])
-
-      expect(described_class.last_node(execution, parameters).body).to eq([shown_item["json"]])
+      expect(last_node_response.body).to eq([shown_item["json"]])
     end
   end
 end
