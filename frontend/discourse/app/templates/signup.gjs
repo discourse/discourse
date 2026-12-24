@@ -32,6 +32,7 @@ export default <template>
 
   <div class="signup-fullpage">
     <DFlashMessage
+      @announce={{true}}
       @flash={{@controller.flash}}
       @type={{@controller.flashType}}
     />
