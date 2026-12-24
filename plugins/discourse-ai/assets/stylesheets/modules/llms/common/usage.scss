@@ -8,36 +8,6 @@
   --chart-cache-write-color: rgb(255, 159, 64, 0.9);
   padding-bottom: 1em;
 
-  &__filters-dates {
-    display: flex;
-    flex-direction: column;
-    gap: 1em;
-    margin-bottom: 1em;
-  }
-
-  &__period-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em;
-    align-items: center;
-
-    .btn {
-      padding: 0.5em 1em;
-
-      &.btn-primary {
-        background: var(--tertiary);
-        color: var(--secondary);
-      }
-    }
-  }
-
-  &__custom-date-pickers {
-    display: flex;
-    gap: 1em;
-    align-items: center;
-    margin-top: 0.5em;
-  }
-
   &__filters {
     margin-bottom: 2em;
   }
@@ -53,26 +23,6 @@
       flex: 1 1 8em;
       max-width: 16em;
     }
-  }
-
-  &__filters-period {
-    display: flex;
-    align-items: center;
-    gap: 1em;
-  }
-
-  .d-date-time-input-range {
-    display: flex;
-    gap: 1em;
-    align-items: center;
-  }
-
-  .d-date-time-input-range .from {
-    margin: 0;
-  }
-
-  &__period-label {
-    font-weight: bold;
   }
 
   &__summary {

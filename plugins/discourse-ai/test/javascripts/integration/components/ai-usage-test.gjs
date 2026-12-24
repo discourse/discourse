@@ -1,5 +1,5 @@
 import Service from "@ember/service";
-import { click, fillIn, findAll, render, waitFor } from "@ember/test-helpers";
+import { click, findAll, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -47,18 +47,46 @@ module("Integration | Component | AiUsage", function (hooks) {
     );
     requests.length = 0;
 
-    await fillIn(
-      ".ai-usage__custom-date-pickers .to .date-picker",
-      "2026-01-20"
-    );
+    await click(".db-date-range__trigger");
+    const day = (label) =>
+      `.d-date-range-picker__day[aria-label="${label}"]:not(.--muted)`;
+    await click(day("January 5, 2026"));
+    await click(day("January 20, 2026"));
     assert.deepEqual(requests, [], "waits for the button");
 
-    await click(".ai-usage__custom-date-pickers > .btn");
+    await click(".d-date-range-picker__apply");
 
     assert.strictEqual(requests.length, 1);
     assert.strictEqual(requests[0].start_date, "2026-01-05");
     assert.strictEqual(requests[0].end_date, "2026-01-20");
     assert.strictEqual(requests[0].timezone, "Australia/Brisbane");
+  });
+
+  test("the date button names the period and offers the page's own", async function (assert) {
+    sinon.stub(this.owner.lookup("service:router"), "transitionTo");
+    const requests = await renderUsage(1);
+    assert
+      .dom(".db-date-range__trigger")
+      .hasText(i18n("date_range_picker.presets.last_30_days"));
+
+    await click(".db-date-range__trigger");
+    assert.deepEqual(
+      findAll(".d-date-range-picker__preset").map((preset) =>
+        preset.textContent.trim()
+      ),
+      [
+        i18n("discourse_ai.usage.periods.last_day"),
+        i18n("date_range_picker.presets.last_7_days"),
+        i18n("date_range_picker.presets.last_30_days"),
+      ]
+    );
+
+    requests.length = 0;
+    await click(".d-date-range-picker__preset");
+    assert
+      .dom(".db-date-range__trigger")
+      .hasText(i18n("discourse_ai.usage.periods.last_day"));
+    assert.strictEqual(requests.length, 1);
   });
 
   // parity: plugin-ai.usage.features.included-cost

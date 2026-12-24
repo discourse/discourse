@@ -1248,9 +1248,6 @@ en:
           total_spending: "Cumulative cost of all tokens used by the LLMs based on specified cost metrics added to LLM configuration settings"
         periods:
           last_day: "Last 24 hours"
-          last_week: "Last week"
-          last_month: "Last month"
-          custom: "Custom..."
         credit_allocations: "Credit allocations"
 
       logs:

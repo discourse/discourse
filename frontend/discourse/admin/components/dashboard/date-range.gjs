@@ -12,11 +12,14 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
+// A button with the date range, opening its presets and a calendar. `@presets`
+// ({ id, label }) replaces the dashboard's own.
 export default class DashboardDateRange extends Component {
   get triggerLabel() {
     const { period, startDate, endDate } = this.args;
-    if (PRESET_LABEL_KEYS[period]) {
-      return i18n(PRESET_LABEL_KEYS[period]);
+    const preset = this.presets.find(({ id }) => id === period);
+    if (preset) {
+      return preset.label;
     }
     if (period === PERIOD_CUSTOM && startDate && endDate) {
       return formatRange(startDate, endDate);
@@ -25,14 +28,15 @@ export default class DashboardDateRange extends Component {
   }
 
   get presets() {
-    return ALL_PRESETS.map((id) => ({
-      id,
-      label: i18n(PRESET_LABEL_KEYS[id]),
-    }));
+    return (
+      this.args.presets ??
+      ALL_PRESETS.map((id) => ({ id, label: i18n(PRESET_LABEL_KEYS[id]) }))
+    );
   }
 
   get activePreset() {
-    return PRESET_LABEL_KEYS[this.args.period] ? this.args.period : null;
+    const { period } = this.args;
+    return this.presets.some(({ id }) => id === period) ? period : null;
   }
 
   @action
