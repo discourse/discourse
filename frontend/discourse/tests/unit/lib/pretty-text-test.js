@@ -13,7 +13,10 @@ import {
   extractDataAttribute,
   unhoistForCooked,
 } from "discourse-markdown-it/engine";
-import { QUOTATION_MARKS } from "discourse-markdown-it/features/bbcode-block";
+import {
+  parseBBCodeTag,
+  QUOTATION_MARKS,
+} from "discourse-markdown-it/features/bbcode-block";
 
 const rawOpts = {
   siteSettings: {
@@ -1430,6 +1433,14 @@ eviltrout</p>
       '<span class="bbcode-b">strong <span class="bbcode-b">stronger</span></span>',
       "accepts nested bbcode tags"
     );
+  });
+
+  test("bbcode quoted attribute values cannot contain their own opening mark", function (assert) {
+    QUOTATION_MARKS.forEach(([open, close]) => {
+      const tag = `[wrap=toc a=${open}x ${open}y${close}]`;
+
+      assert.strictEqual(parseBBCodeTag(tag, 0, tag.length), null, tag);
+    });
   });
 
   test("urls", function (assert) {
