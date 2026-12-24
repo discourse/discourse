@@ -3732,6 +3732,41 @@ RSpec.describe Email::Receiver do
       MD
       end
 
+      it "rewrites all inline HTML images in a single pass" do
+        SiteSetting.incoming_email_prefer_html = true
+        allow(InlineUploads).to receive(:match_img).and_call_original
+
+        mail =
+          Mail.new(
+            from: "discourse@bar.com",
+            to: "reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com",
+            message_id: "<multiple-inline-images@foo.bar.mail>",
+          )
+        mail.attachments.inline["logo.png"] = file_from_fixtures("logo.png").read
+        mail.attachments.inline["smallest.png"] = file_from_fixtures("smallest.png").read
+        logo_url, smallest_url = mail.attachments.map(&:url)
+        mail.html_part = Mail::Part.new(content_type: "text/html; charset=UTF-8", body: <<~HTML)
+          <p><img src="#{smallest_url}" alt="smallest"></p>
+          <p><img src="https://example.com/external.png" alt="external"></p>
+          <p><img src="#{logo_url}" alt="logo"></p>
+        HTML
+
+        expect { Email::Receiver.new(mail.to_s).process! }.to change { topic.posts.count }.by(1)
+
+        post = topic.posts.last
+        logo = post.uploads.find_by(original_filename: "logo.png")
+        smallest = post.uploads.find_by(original_filename: "smallest.png")
+
+        expect(post.raw).to eq(<<~MD.chomp)
+      <img src="#{smallest.short_url}" alt="smallest">
+
+      <img src="https://example.com/external.png" alt="external">
+
+      <img src="#{logo.short_url}" alt="logo">
+      MD
+        expect(InlineUploads).to have_received(:match_img).with(String, uploads: Hash).once
+      end
+
       it "gracefully handles malformed images in HTML part" do
         expect { process(:inline_image_2) }.to change { topic.posts.count }
 
