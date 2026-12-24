@@ -477,8 +477,8 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0
       '@highlightjs/cdn-assets':
-        specifier: 11.12.0
-        version: 11.12.0
+        specifier: 11.13.0
+        version: 11.13.0
       '@json-editor/json-editor':
         specifier: 2.17.4
         version: 2.17.4
@@ -546,8 +546,8 @@ importers:
         specifier: ~7.3.0
         version: 7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2)
       highlight.js:
-        specifier: 11.12.0
-        version: 11.12.0
+        specifier: 11.13.0
+        version: 11.13.0
       immer:
         specifier: ^11.2.10
         version: 11.2.10
@@ -589,7 +589,7 @@ importers:
         version: 1.4.1
       prosemirror-highlightjs:
         specifier: ^0.9.1
-        version: 0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5)
+        version: 0.9.1(highlight.js@11.13.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5)
       prosemirror-history:
         specifier: ^1.5.2
         version: 1.5.2
@@ -2339,9 +2339,9 @@ packages:
     resolution: {integrity: sha512-n/SZW+12rwikx/f8YcSv9JCi5p9vn1Bnts9ZtVvfErG4h0gbjHI1H1ZMhVUnaOC7yzFc6PtsCKIK8XeTnL90Gw==}
     engines: {node: ^18 || ^20 || ^22 || >=24}
 
-  '@highlightjs/cdn-assets@11.12.0':
-    resolution: {integrity: sha512-KvOKXODaiFmId9xaq3xc5xCL66wVLUuOngDbO9B/kewbFTqdGbn2nJxNhN3H5R1cgDTVj6R8vH0zgiNDEGjpDw==}
-    engines: {node: '>=12.0.0'}
+  '@highlightjs/cdn-assets@11.13.0':
+    resolution: {integrity: sha512-MLjGCvvXhQmBPuCFA0UWl7FGwL8mAsHASG6XJ2PdEq2ZGy/bVwEZRejnUIWzvfbtxUFR0ULNYU0jaw6pHjYJPg==}
+    engines: {node: '>=20.0.0'}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -5324,9 +5324,9 @@ packages:
   heimdalljs@0.2.6:
     resolution: {integrity: sha512-o9bd30+5vLBvBtzCPwwGqpry2+n0Hi6H1+qwt6y+0kwRHGGF8TFIhJPmnuM0xO97zaKrDZMwO/V56fAnn8m/tA==}
 
-  highlight.js@11.12.0:
-    resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
-    engines: {node: '>=12.0.0'}
+  highlight.js@11.13.0:
+    resolution: {integrity: sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==}
+    engines: {node: '>=20.0.0'}
 
   homedir-polyfill@1.0.3:
     resolution: {integrity: sha512-eSmmWE5bZTK2Nou4g0AI3zZ9rswp7GRKoKXS1BLUkvPviOqs4YTN1djQIqrXy9k5gEtdLPy86JjRwsNM9tnDcA==}
@@ -10052,7 +10052,7 @@ snapshots:
 
   '@handlebars/parser@2.2.2': {}
 
-  '@highlightjs/cdn-assets@11.12.0': {}
+  '@highlightjs/cdn-assets@11.13.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -13733,7 +13733,7 @@ snapshots:
     dependencies:
       rsvp: 3.2.1
 
-  highlight.js@11.12.0: {}
+  highlight.js@11.13.0: {}
 
   homedir-polyfill@1.0.3:
     dependencies:
@@ -15293,9 +15293,9 @@ snapshots:
       prosemirror-state: 1.4.4
       prosemirror-view: 1.42.5
 
-  prosemirror-highlightjs@0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5):
+  prosemirror-highlightjs@0.9.1(highlight.js@11.13.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5):
     dependencies:
-      highlight.js: 11.12.0
+      highlight.js: 11.13.0
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
       prosemirror-view: 1.42.5
