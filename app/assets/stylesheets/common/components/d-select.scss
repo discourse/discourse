@@ -697,12 +697,12 @@
     }
 
     // Scoped to the row to outrank the base icon size, which loads later.
-    .d-select__option-selected-icon {
+    .d-select__option-marker {
       width: var(--d-select-option-marker-size);
       height: var(--d-select-option-marker-size);
     }
 
-    &.--selected .d-select__option-selected-icon {
+    &.--selected .d-select__option-marker {
       visibility: visible;
 
       // Also restores the accent over the checkbox pair's muted unselected colour.
@@ -722,7 +722,7 @@
     overflow-wrap: anywhere;
   }
 
-  &__option-selected-icon {
+  &__option-marker {
     flex: none;
     visibility: hidden;
     opacity: 0;

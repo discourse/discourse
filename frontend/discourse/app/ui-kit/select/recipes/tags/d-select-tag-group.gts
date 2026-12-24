@@ -130,12 +130,12 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
       @labelField="name"
       @load={{this.load}}
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
-      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectionValue}}

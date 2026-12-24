@@ -46,7 +46,7 @@ export interface DSelectOptionRead {
   /** The icon the row draws before its label, or `null`. A glyph counts by the icon inside it. */
   icon: string | null;
   /** The icon that marks the row when it is held, or `null` when rows show a checkbox or nothing. */
-  selectedIcon: string | null;
+  markerIcon: string | null;
   /** Whether the row is a held value that can't be removed. */
   locked: boolean;
   /** The row's `aria-posinset`, or `null` when it has none. */
@@ -603,8 +603,8 @@ export default class DSelectDOM {
         disabled: row.getAttribute("aria-disabled") === "true",
         active: row.classList.contains("--active"),
         icon: DSelectDOM.iconName(this.optionIcon(row)),
-        selectedIcon: DSelectDOM.iconName(
-          row.querySelector("svg.d-select__option-selected-icon")
+        markerIcon: DSelectDOM.iconName(
+          row.querySelector("svg.d-select__option-marker")
         ),
         locked: row.classList.contains("--locked"),
         position: position == null ? null : Number(position),

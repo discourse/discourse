@@ -248,11 +248,12 @@ export interface DSelectSignature {
      */
     loadingStatus?: boolean;
     /**
-     * Icon marking the held options. A single select shows a check by default, with room for it
-     * only while it holds a value or its none option, and `false` leaves it without a marker. A
-     * multi-select draws a checkbox on every option by default, and `false` asserts there.
+     * Icon marking the held options. A single select has no marker without one; with one, it
+     * keeps room for it only while it holds a value or its none option. A multi-select draws a
+     * checkbox on every option by default, and `false` asserts there. Extensions can set it with
+     * a `markerIcon` config step.
      */
-    selectedIcon?: string | false | null;
+    markerIcon?: string | false | null;
     /**
      * The trigger style. `"typeahead"` (default) makes the trigger itself a
      * `role="combobox"` input; `"button"` keeps a button trigger with the filter in the

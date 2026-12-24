@@ -2341,6 +2341,19 @@ module(
       assert.dom(".d-select__caret").hasClass("d-icon-caret-down");
     });
 
+    test("markerIcon marks the held option of every select", async function (assert) {
+      overrideConfig(() => ({ markerIcon: "star" }));
+
+      await render(
+        <template><DSelect @options={{ITEMS}} @value={{1}} /></template>
+      );
+      await click("[role='combobox']");
+
+      assert
+        .dom("[role='option'][aria-selected='true'] .d-select__option-marker")
+        .hasClass("d-icon-star");
+    });
+
     test("showCaret hides the caret", async function (assert) {
       overrideConfig(() => ({ showCaret: false }));
 
@@ -3406,6 +3419,60 @@ module(
           `${point} sees the resolved value`
         );
         assert.true(Object.isFrozen(seen[point]), `${point} gets a snapshot`);
+      }
+    });
+
+    test("every point's context says whether the select holds several values", async function (assert) {
+      let seen;
+      extendSelects((selects) =>
+        selects.forAll((spec) => {
+          spec.config((current, context) => {
+            seen.config = context.multiple;
+          });
+          spec.content((items, context) => {
+            seen.content = context.multiple;
+            return items;
+          });
+          spec.optionAttributes((attributes, context) => {
+            seen.row = context.multiple;
+          });
+          spec.load((load, context) => {
+            seen.load = context.multiple;
+            return load;
+          });
+          spec.change((next, context) => {
+            seen.change = context.multiple;
+            next();
+          });
+        })
+      );
+      const load = () => ITEMS;
+
+      for (const multiple of [false, true]) {
+        seen = {};
+        await render(
+          <template>
+            <DSelect
+              @debounce={{false}}
+              @load={{load}}
+              @multiple={{multiple}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
+        await click(optionWithText("Banana"));
+
+        assert.deepEqual(
+          seen,
+          {
+            config: multiple,
+            content: multiple,
+            row: multiple,
+            load: multiple,
+            change: multiple,
+          },
+          `every point sees multiple: ${multiple}`
+        );
       }
     });
 

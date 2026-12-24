@@ -267,9 +267,9 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
       @kindTexts={{this.kindTexts}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
+      @markerIcon={{@markerIcon}}
       @onChange={{this.onChange}}
       @searchIcon="magnifying-glass"
-      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{this.heldId}}
       @valueRecords={{this.valueRecords}}

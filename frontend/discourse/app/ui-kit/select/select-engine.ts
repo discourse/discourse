@@ -448,6 +448,7 @@ export default class SelectEngine {
         ariaRequired: args.ariaRequired,
         loadingStatus: args.loadingStatus,
         disabled: args.disabled,
+        markerIcon: args.markerIcon,
       },
       this.#args.live.kindConfig,
       {
@@ -455,6 +456,7 @@ export default class SelectEngine {
         identifier: this.identifier,
         kindContext: this.#args.kindContext,
         instanceContext: this.#args.instanceContext,
+        multiple: this.multiple,
         value: this.value,
         control: this.#control,
       },
@@ -488,29 +490,28 @@ export default class SelectEngine {
 
   /**
    * Whether the options keep a column for the marker of the held ones. A multi-select always
-   * does. A single select does while it holds a value or its none option, because an empty
-   * column would only indent the options.
+   * does. A single select does only with a `markerIcon`, and only while it holds a value or
+   * its none option, because an empty column would only indent the options.
    */
   get showsSelectionMarkers(): boolean {
-    const disabled = this.#args.live.selectedIcon === false;
+    const icon = this.config.markerIcon;
     assert(
-      "DSelect: `@selectedIcon={{false}}` is for single selects. A multi-select needs its " +
+      "DSelect: `markerIcon: false` is for single selects. A multi-select needs its " +
         "markers to show which options are held.",
-      !disabled || !this.multiple
+      icon !== false || !this.multiple
     );
     if (this.#args.hideSelected) {
       return false;
     }
     return (
       this.multiple ||
-      (!disabled && (this.hasValue || this.heldNoneLabel !== null))
+      (!!icon && (this.hasValue || this.heldNoneLabel !== null))
     );
   }
 
   /** The icon marking held options. A multi-select without one draws checkboxes instead. */
-  get selectedIcon(): string | null {
-    const icon = this.#args.live.selectedIcon;
-    return icon || (this.multiple ? null : "check");
+  get markerIcon(): string | null {
+    return this.config.markerIcon || null;
   }
 
   /** Whether any non-null id in the normalized selection currently resolves as unresolved. */
@@ -1914,6 +1915,7 @@ export default class SelectEngine {
       identifier: this.identifier,
       kindContext: this.#args.kindContext,
       instanceContext: this.#args.instanceContext,
+      multiple: this.multiple,
       config: this.config,
     };
   }

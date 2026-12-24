@@ -84,40 +84,49 @@ function readableTextOf(element) {
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 module(
-  "Integration | ui-kit | select | DSelect | @selectedIcon",
+  "Integration | ui-kit | select | DSelect | @markerIcon",
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("a single-select renders @selectedIcon on the selected option", async function (assert) {
+    test("a single-select renders @markerIcon on the selected option", async function (assert) {
       await render(
         <template>
-          <DSelect @options={{ITEMS}} @selectedIcon="star" @value={{1}} />
+          <DSelect @markerIcon="star" @options={{ITEMS}} @value={{1}} />
         </template>
       );
       await click("[role='combobox']");
 
       assert
         .dom(
-          "[role='option'][aria-selected='true'] .d-select__option-selected-icon.d-icon-star"
+          "[role='option'][aria-selected='true'] .d-select__option-marker.d-icon-star"
         )
         .exists("the selected row carries the custom icon in single-select");
     });
 
-    test("a single-select marks the held option with a check", async function (assert) {
+    test("a single-select has no marker unless it is given an icon", async function (assert) {
+      const icon = tracked(null);
+
       await render(
-        <template><DSelect @options={{ITEMS}} @value={{1}} /></template>
+        <template>
+          <DSelect @markerIcon={{icon.value}} @options={{ITEMS}} @value={{1}} />
+        </template>
       );
       await click("[role='combobox']");
 
       assert
+        .dom("[role='option'] .d-select__option-marker")
+        .doesNotExist("the held option is shown by aria-selected alone");
+
+      icon.value = "check";
+      await settled();
+
+      assert
         .dom(
-          "[role='option'][aria-selected='true'] .d-select__option-selected-icon.d-icon-check"
+          "[role='option'][aria-selected='true'] .d-select__option-marker.d-icon-check"
         )
         .hasStyle({ visibility: "visible" }, "the held row shows the check");
       assert
-        .dom(
-          "[role='option'][aria-selected='false'] .d-select__option-selected-icon"
-        )
+        .dom("[role='option'][aria-selected='false'] .d-select__option-marker")
         .hasStyle(
           { visibility: "hidden" },
           "the other rows only keep room for it"
@@ -129,13 +138,17 @@ module(
 
       await render(
         <template>
-          <DSelect @options={{ITEMS}} @value={{value.value}} />
+          <DSelect
+            @markerIcon="check"
+            @options={{ITEMS}}
+            @value={{value.value}}
+          />
         </template>
       );
       await click("[role='combobox']");
 
       assert
-        .dom("[role='option'] .d-select__option-selected-icon")
+        .dom("[role='option'] .d-select__option-marker")
         .doesNotExist("there is nothing to mark");
 
       value.value = 1;
@@ -148,7 +161,13 @@ module(
 
     test("a single-select marks the none option while it is what the select holds", async function (assert) {
       await render(
-        <template><DSelect @noneOption={{true}} @options={{ITEMS}} /></template>
+        <template>
+          <DSelect
+            @markerIcon="check"
+            @noneOption={{true}}
+            @options={{ITEMS}}
+          />
+        </template>
       );
       await click("[role='combobox']");
 
@@ -157,50 +176,24 @@ module(
         .hasStyle({ visibility: "visible" });
     });
 
-    test("@selectedIcon={{false}} leaves a single-select without a marker", async function (assert) {
-      const icon = tracked(false);
-
-      await render(
-        <template>
-          <DSelect
-            @options={{ITEMS}}
-            @selectedIcon={{icon.value}}
-            @value={{1}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-
-      assert
-        .dom("[role='option'] .d-select__option-selected-icon")
-        .doesNotExist();
-
-      icon.value = null;
-      await settled();
-
-      assert
-        .dom("[role='option'][aria-selected='true'] .d-icon-check")
-        .exists("only false turns it off, so a missing icon keeps the check");
-    });
-
-    test("@selectedIcon={{false}} asserts on a multi-select", async function (assert) {
+    test("@markerIcon={{false}} asserts on a multi-select", async function (assert) {
       const messages = [];
       setupOnerror((error) => messages.push(error.message));
 
       await render(
         <template>
           <DSelect
+            @markerIcon={{false}}
             @multiple={{true}}
             @options={{ITEMS}}
-            @selectedIcon={{false}}
           />
         </template>
       );
       await click("[role='combobox']");
 
       assert.true(
-        messages.some((message) => message.includes("@selectedIcon")),
-        `the assertion names @selectedIcon: ${messages}`
+        messages.some((message) => message.includes("markerIcon")),
+        `the assertion names markerIcon: ${messages}`
       );
     });
   }

@@ -85,6 +85,8 @@ export interface SelectExtensionContext extends SelectNames {
   kindContext: object;
   /** Data published by the call site. */
   instanceContext: object;
+  /** Whether the select holds several values. */
+  multiple: boolean;
 }
 
 /** What a content step receives. */
@@ -123,6 +125,7 @@ const CORE_CONFIG_KEYS = new Set<keyof SelectPresentationConfig>([
   "noneOption",
   "ariaRequired",
   "disabled",
+  "markerIcon",
 ]);
 
 /** Texts a recipe may not wrap; checked in development. */
