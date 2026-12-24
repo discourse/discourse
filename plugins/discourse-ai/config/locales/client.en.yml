@@ -788,7 +788,6 @@ en:
           all: "Any status"
           text: "Search features, agents, models, or groups..."
           no_results: "No features found matching your filters."
-          reset: "Reset"
 
         no_automations: "There are no automations yet"
         automation_unavailable: "Turn on the Automation plugin to set up AI automations."
@@ -2299,7 +2298,6 @@ en:
           all: "All types"
           text: "Filter by name or provider"
           no_results: "No models match your filters"
-          reset: "Reset filters"
       llms:
         short_title: "LLMs"
         no_llms: "No LLMs yet"

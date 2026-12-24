@@ -9,8 +9,10 @@ describe "Admin logs and screening" do
   it "lets an admin block an IP address and allow it again" do
     visit("/admin/features/logs-and-screening/screened-ips")
 
-    find(".screened-ip-address-form .ip-address-input").fill_in(with: "203.0.113.7")
-    find(".screened-ip-address-form button[type='submit']").click
+    find(".screened-ip-add").click
+    form = PageObjects::Components::FormKit.new(".screened-ip-address-modal .form-kit")
+    form.field("ip_address").fill_in("203.0.113.7")
+    form.submit
 
     row = find(".screened-ip-addresses .admin-list-item", text: "203.0.113.7")
     expect(row).to have_css(

@@ -119,59 +119,26 @@
   }
 }
 
-.staff-action-logs-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-
-  &__filters,
-  &__dates {
-    display: flex;
+// On phones the filters set from a row go below the action's.
+.d-filter-controls:has(.staff-action-logs-filter) {
+  @include viewport.until(sm) {
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-  }
 
-  &__filters {
-    flex: 1 1 12em;
-
-    @include viewport.until(sm) {
-      flex-basis: 0;
+    .d-filter-controls__dropdowns {
+      display: contents;
     }
-  }
 
-  &__dates {
-    @include viewport.until(lg) {
+    .d-filter-controls__dropdown {
+      flex-basis: calc(100% - 4em);
+    }
+
+    .staff-action-logs-filter {
       order: 1;
     }
-
-    @include viewport.until(sm) {
-      flex-basis: 100%;
-
-      .d-date-time-input {
-        flex: 1;
-      }
-    }
-
-    .from {
-      margin-bottom: 0;
-    }
-  }
-
-  // TODO (select-kit-replacement-cleanup): Drop the id with select-kit. The new select
-  // control puts it on its query input, which this sizing must not reach.
-  #staff-action-logs-action-filter.select-kit,
-  .d-select.staff-action-logs-action-filter {
-    width: auto;
-    flex: 1 1 8em;
-    min-width: 0;
   }
 }
 
-.staff-action-logs-filters .filter {
+.staff-action-logs-filter {
   gap: var(--space-2);
   max-width: 100%;
   text-align: start;
@@ -192,23 +159,6 @@
 
 .screened-ip-addresses {
   --d-table-controls-width: 9.25em;
-}
-
-.screened-ip-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-2);
-
-  .screened-ip-address-form {
-    .d-select,
-    .combobox {
-      width: 140px;
-    }
-
-    @media screen and (width >= 900px) {
-      margin-left: auto;
-    }
-  }
 }
 
 .screened-ip-addresses td.ip_address input {

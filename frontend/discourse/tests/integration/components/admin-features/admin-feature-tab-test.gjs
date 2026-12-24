@@ -477,7 +477,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
 
     assert.dom("[data-name='logo_11']").exists();
-    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+    assert
+      .dom(".admin-site-settings-filter-controls .d-filter-controls__input")
+      .doesNotExist();
   });
 
   test("renders nothing extra for a tab without settings", async function (assert) {

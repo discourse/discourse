@@ -10058,7 +10058,6 @@ en:
           timestamp: "Created"
           completion: "Completion Time"
           actions: "Actions"
-          filter_by_status: "Filter by status"
           filter_status:
             all: "All Events"
             successful: "Delivered"
@@ -11007,11 +11006,8 @@ en:
           block: "block"
           do_nothing: "do nothing"
         staff_actions:
-          all: "all"
-          filter: "Filter:"
-          action_filter: "Filter by action"
+          all_actions: "All actions"
           title: "Staff actions"
-          clear_filters: "Show everything"
           active_filter: "%{label}: %{value}"
           staff_user: "User"
           target_user: "Target user"
@@ -11205,10 +11201,10 @@ en:
             do_nothing: "Allow"
             allow_admin: "Allow admin"
           form:
-            label: "New:"
             ip_address: "IP address"
             add: "Add"
-            filter: "Search"
+            add_title: "Add an IP address"
+            filter: "Search IP addresses"
           roll_up:
             text: "Roll up"
             title: "Creates new subnet ban entries if there are at least 'min_ban_entries_for_roll_up' entries."
@@ -11232,7 +11228,7 @@ en:
       watched_words:
         title: "Watched words"
         description: "Watched words are moderation tools that can perform multiple different actions including blocking, censoring, linking, or flagging posts containing certain words"
-        search: "search"
+        search: "Search words"
         show_words:
           one: "show %{count} word"
           other: "show %{count} words"
@@ -12052,6 +12048,7 @@ en:
           dismiss: "Dismiss"
 
       settings: # used by theme and site settings
+        filter_all: "All settings"
         show_overriden: "Only show overridden"
         history: "View change history"
         reset: "reset"
@@ -12139,7 +12136,6 @@ en:
           users:
             one: "user"
             other: "users"
-        clear_filter: "Clear"
         add_url: "Add URL"
         add_host: "Add host"
         add_group: "Add group"

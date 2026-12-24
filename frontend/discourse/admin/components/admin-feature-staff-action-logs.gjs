@@ -46,8 +46,8 @@ export default class AdminFeatureStaffActionLogs extends Component {
     };
     state.onDateRangeChange = ({ from, to }) =>
       this.args.onChangeQueryParams?.({
-        startDate: from?.toISOString(),
-        endDate: to?.toISOString(),
+        startDate: from?.toISOString() ?? null,
+        endDate: to?.toISOString() ?? null,
       });
     return state;
   }

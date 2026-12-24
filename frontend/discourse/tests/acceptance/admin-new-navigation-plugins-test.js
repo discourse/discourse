@@ -101,7 +101,9 @@ acceptance(
         .dom(".admin-plugin-config-page__top-nav-item")
         .exists({ count: 2 }, "keeps the tabs the plugin registers");
       assert.dom('[data-setting="unplaced_plugin_enabled"]').exists();
-      assert.dom(".admin-site-settings-filter-controls__input").exists();
+      assert
+        .dom(".admin-site-settings-filter-controls .d-filter-controls__input")
+        .exists();
     });
   }
 );

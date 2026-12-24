@@ -1,9 +1,12 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+
+const DAY = (day) =>
+  `.d-date-range-picker__day[aria-label="January ${day}, 2026"]:not(.--muted)`;
 
 module(
   "Integration | Component | AdminFeatureStaffActionLogs",
@@ -30,7 +33,7 @@ module(
       assert.dom(".staff-logs [data-user-history-id]").exists();
 
       await click(".staff-user .staff-logs__filter");
-      assert.dom(".staff-action-logs-filters").includesText("eviltrout");
+      assert.dom(".staff-action-logs-filter").includesText("eviltrout");
       assert.verifySteps(["all", "eviltrout"]);
     });
 
@@ -93,12 +96,27 @@ module(
       assert.strictEqual(requests.at(-1).start_date, params.values.startDate);
       assert.strictEqual(requests.at(-1).end_date, params.values.endDate);
 
-      await fillIn(
-        ".staff-action-logs-controls__dates .from input",
-        "2026-01-06"
+      await click(".db-date-range__trigger");
+      await click(DAY(6));
+      await click(DAY(7));
+      await click(".d-date-range-picker__apply");
+      assert.strictEqual(
+        params.values.startDate,
+        moment("2026-01-06").startOf("day").toISOString()
       );
-      assert.true(params.values.startDate.startsWith("2026-01-06"));
+      assert.strictEqual(
+        params.values.endDate,
+        moment("2026-01-07").endOf("day").toISOString(),
+        "to the end of the day"
+      );
       assert.strictEqual(requests.at(-1).start_date, params.values.startDate);
+      assert.strictEqual(requests.at(-1).end_date, params.values.endDate);
+
+      await click(".db-date-range__trigger");
+      await click(".d-date-range-picker__preset:first-child");
+      assert.strictEqual(params.values.startDate, null, "for all time");
+      assert.strictEqual(requests.at(-1).start_date, undefined);
+      assert.strictEqual(requests.at(-1).end_date, undefined);
     });
   }
 );

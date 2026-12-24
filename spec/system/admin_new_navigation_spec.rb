@@ -268,7 +268,9 @@ describe "Admin new navigation" do
     find("[data-group='logo'] .admin-all-settings__group-toggle").click
     expect(page).to have_css(".admin-all-settings [data-setting='logo']")
 
-    find(".admin-site-settings-filter-controls__input").fill_in(with: "logo_small")
+    find(".admin-site-settings-filter-controls .d-filter-controls__input").fill_in(
+      with: "logo_small",
+    )
     expect(page).to have_css(
       "[data-group='logo'] [data-subheading='logo'] ~ [data-setting='logo_small']",
     )

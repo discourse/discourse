@@ -168,7 +168,9 @@ acceptance("Admin - Home and Favorites", function (needs) {
     await click("[data-command-id='admin-all-settings:logo']");
 
     assert.strictEqual(currentURL(), "/admin/all-settings?filter=logo");
-    assert.dom(".admin-site-settings-filter-controls__input").hasValue("logo");
+    assert
+      .dom(".admin-site-settings-filter-controls .d-filter-controls__input")
+      .hasValue("logo");
   });
 
   test("Cmd/Ctrl+K opens the admin's search, also from a text field", async function (assert) {
@@ -183,7 +185,9 @@ acceptance("Admin - Home and Favorites", function (needs) {
     await press(document);
     assert.dom(".command-center-modal").doesNotExist("the keys close it too");
 
-    await press(".admin-site-settings-filter-controls__input");
+    await press(
+      ".admin-site-settings-filter-controls .d-filter-controls__input"
+    );
     assert.dom(scope).exists();
     await press(document);
 

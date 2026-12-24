@@ -2,6 +2,7 @@ import {
   click,
   currentURL,
   fillIn,
+  select,
   settled,
   triggerKeyEvent,
   visit,
@@ -82,7 +83,10 @@ acceptance("Admin - All settings", function (needs) {
 
   test("changing value updates dirty state", async function (assert) {
     await visit("/admin/all-settings");
-    await fillIn("#setting-filter", " title ");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      " title "
+    );
     assert
       .dom(".row.setting")
       .exists({ count: 1 }, "filter returns 1 site setting");
@@ -121,7 +125,7 @@ acceptance("Admin - All settings", function (needs) {
 
   test("filtering overridden settings", async function (assert) {
     await visit("/admin/all-settings");
-    await click(".toggle-overridden");
+    await select(".d-filter-controls__dropdown", "overridden");
     assert.dom(".row.setting").exists({ count: 2 });
   });
 
@@ -157,11 +161,17 @@ acceptance("Admin - All settings", function (needs) {
   test("filter settings by plugin name", async function (assert) {
     await visit("/admin/all-settings");
 
-    await fillIn("#setting-filter", "plugin:discourse-logo");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "plugin:discourse-logo"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
 
     // inexistent plugin
-    await fillIn("#setting-filter", "plugin:discourse-plugin");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "plugin:discourse-plugin"
+    );
     assert.dom(".row.setting").exists({ count: 0 });
   });
 
@@ -283,7 +293,10 @@ acceptance("Admin - All settings", function (needs) {
     });
 
     await visit("/admin/all-settings");
-    await fillIn("#setting-filter", "highlight_categories");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "highlight_categories"
+    );
 
     assert
       .dom(`${GROUP} > [data-setting="highlight_scope"]`)
@@ -406,7 +419,10 @@ acceptance("Admin - All settings", function (needs) {
     pretender.put("/admin/site_settings/blocked_onebox_domains", () => [200]);
 
     await visit("/admin/all-settings");
-    await fillIn("#setting-filter", "domains");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "domains"
+    );
 
     await click(".select-kit-header.multi-select-header");
 
@@ -431,24 +447,39 @@ acceptance("Admin - All settings", function (needs) {
   test("can perform fuzzy search", async function (assert) {
     await visit("/admin/all-settings");
 
-    await fillIn("#setting-filter", "top_menu");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "top_menu"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
 
-    await fillIn("#setting-filter", "tmenu");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "tmenu"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
 
     // ensures fuzzy search limiter is in place
-    await fillIn("#setting-filter", "obo");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "obo"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
     assert.dom(".row.setting").hasText(/onebox/);
 
     // ensures fuzzy search limiter doesn't limit too much
-    await fillIn("#setting-filter", "blocked_onebox_domains");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "blocked_onebox_domains"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
     assert.dom(".row.setting").hasText(/onebox/);
 
     // ensures keyword search is working
-    await fillIn("#setting-filter", "blah");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "blah"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
     assert.dom(".row.setting").hasText(/username/);
   });

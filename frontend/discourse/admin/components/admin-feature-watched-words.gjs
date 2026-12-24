@@ -6,7 +6,7 @@ import AdminLoadedContent from "discourse/admin/components/admin-loaded-content"
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
 import AdminWatchedWordsActions from "discourse/admin/components/admin-watched-words-actions";
 import WatchedWord from "discourse/admin/models/watched-word";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
@@ -17,6 +17,8 @@ export default class AdminFeatureWatchedWords extends Component {
   @service adminWatchedWords;
 
   @tracked loaded = false;
+
+  initialFilter = this.args.queryParams?.filter ?? "";
 
   constructor() {
     super(...arguments);
@@ -33,7 +35,7 @@ export default class AdminFeatureWatchedWords extends Component {
     if (!this.isDestroying) {
       // The state is shared by the tabs, so it's set once loaded rather
       // than while the previous tab still renders it.
-      this.state.filter = this.args.queryParams?.filter ?? "";
+      this.state.filter = this.initialFilter;
       this.state.setWords(words);
       this.loaded = true;
     }
@@ -75,14 +77,12 @@ export default class AdminFeatureWatchedWords extends Component {
             />
           </:moreActions>
         </DPageSubheader>
-        <DFilterInput
-          class="no-blur"
-          placeholder={{i18n "admin.watched_words.search"}}
-          @containerClass="admin-nav-filter"
-          @filterAction={{this.updateFilter}}
-          @icons={{hash left="magnifying-glass"}}
-          @onClearInput={{this.clearFilter}}
-          @value={{this.state.filter}}
+        <DFilterControls
+          @initialTextFilter={{this.initialFilter}}
+          @inputPlaceholder={{i18n "admin.watched_words.search"}}
+          @onResetFilters={{this.clearFilter}}
+          @onTextFilterChange={{this.updateFilter}}
+          @showNoResults={{false}}
         />
         <div class="watched-words-detail">
           <AdminWatchedWordsAction

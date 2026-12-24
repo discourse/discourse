@@ -10,7 +10,7 @@ describe "Admin Site Setting Search" do
     sign_in(admin)
   end
 
-  it "clears the search and toggles the overridden-only filter" do
+  it "clears the search and narrows them to the overridden ones" do
     settings_page.visit
     settings_page.type_in_search("min personal message post length")
     expect(settings_page).to have_n_results(1)
@@ -18,9 +18,9 @@ describe "Admin Site Setting Search" do
     expect(settings_page).to have_n_results(0)
 
     overridden_setting_count = SiteSetting.all_settings(only_overridden: true).length
-    settings_page.toggle_only_show_overridden
+    settings_page.show_only_overridden
     assert_selector(".settings .row.setting.overridden", count: overridden_setting_count)
-    settings_page.toggle_only_show_overridden
+    settings_page.show_all
     expect(settings_page).to have_n_results(0)
   end
 

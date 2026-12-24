@@ -75,8 +75,9 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     assert.dom(".screened-ip-addresses .admin-list-item").exists();
     assert.dom(".d-page-subheader__actions .screened-ip-export").exists();
 
-    await fillIn(".ip-address-input", "10.0");
-    assert.verifySteps(["all", "10.0"]);
+    await fillIn(".d-filter-controls__input", "10.0");
+    await click(".d-filter-controls__reset");
+    assert.verifySteps(["all", "10.0", "all"]);
   });
 
   // parity: logs.screened-ips.edit

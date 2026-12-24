@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import ScreenedIpAddressForm from "discourse/admin/components/screened-ip-address-form";
+import ScreenedIpAddressModal from "discourse/admin/components/modal/screened-ip-address";
 import ScreenedIpAddress from "discourse/admin/models/screened-ip-address";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { removeValueFromArray } from "discourse/lib/array-tools";
@@ -15,6 +15,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTextField from "discourse/ui-kit/d-text-field";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -25,6 +26,7 @@ import { i18n } from "discourse-i18n";
 // Logs & screening feature tab.
 export default class AdminScreenedIpAddresses extends Component {
   @service dialog;
+  @service modal;
 
   @tracked loading = false;
 
@@ -32,21 +34,30 @@ export default class AdminScreenedIpAddresses extends Component {
   @tracked savedIpAddress = null;
   @autoTrackedArray model;
 
-  /** @type {string | null} */
-  @tracked _filter = null;
+  filter = "";
 
   constructor() {
     super(...arguments);
     this.#debouncedShow();
   }
 
-  get filter() {
-    return this._filter;
+  @action
+  changeFilter(event) {
+    this.filter = event.target.value;
+    discourseDebounce(this, this.#debouncedShow, INPUT_DELAY);
   }
 
-  set filter(value) {
-    this._filter = value;
+  @action
+  resetFilter() {
+    this.filter = "";
     discourseDebounce(this, this.#debouncedShow, INPUT_DELAY);
+  }
+
+  @action
+  add() {
+    this.modal.show(ScreenedIpAddressModal, {
+      model: { onAdd: this.recordAdded },
+    });
   }
 
   @action
@@ -163,22 +174,21 @@ export default class AdminScreenedIpAddresses extends Component {
           @label="admin.export_csv.button_text"
           @title="admin.export_csv.button_title.screened_ip"
         />
+        <actions.Primary
+          class="screened-ip-add"
+          @action={{this.add}}
+          @label="admin.logs.screened_ips.form.add"
+        />
       </:actions>
     </DPageSubheader>
 
-    <div class="screened-ip-controls">
-      <div class="filter-screened-ip-address inline-form">
-        <DTextField
-          class="ip-address-input"
-          @autocapitalize="off"
-          @autocorrect="off"
-          @placeholderKey="admin.logs.screened_ips.form.filter"
-          @value={{this.filter}}
-        />
-      </div>
-
-      <ScreenedIpAddressForm @action={{this.recordAdded}} />
-    </div>
+    <DFilterControls
+      @array={{this.model}}
+      @inputPlaceholder={{i18n "admin.logs.screened_ips.form.filter"}}
+      @onResetFilters={{this.resetFilter}}
+      @onTextFilterChange={{this.changeFilter}}
+      @showNoResults={{false}}
+    />
 
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       {{#if this.model.length}}

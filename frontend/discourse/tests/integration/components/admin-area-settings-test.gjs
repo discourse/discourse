@@ -90,7 +90,10 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
     assert.dom(".admin-site-settings-filter-controls").exists();
     assert.dom("[data-setting]").exists({ count: 2 });
 
-    await fillIn("#setting-filter", "num");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "num"
+    );
     assert.dom("[data-setting]").exists({ count: 1 });
   });
 
@@ -147,7 +150,10 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
         "named sections stay in order and Other contains the remaining settings"
       );
 
-      await fillIn("#setting-filter", "ungrouped");
+      await fillIn(
+        ".admin-site-settings-filter-controls .d-filter-controls__input",
+        "ungrouped"
+      );
       assert
         .dom("[data-subheading]")
         .doesNotExist("section headings are hidden while filtering");

@@ -183,11 +183,11 @@ module("Integration | Component | AiFeatures", function (hooks) {
     const expandButton = ".ai-features-module-row__expand";
     await click(expandButton);
     await click(expandButton);
-    await fillIn(".admin-filter__input", "GPT-5");
+    await fillIn(".d-filter-controls__input", "GPT-5");
     assert
       .dom(".ai-features-feature-row")
       .exists("search exposes the matching row");
-    await fillIn(".admin-filter__input", "");
+    await fillIn(".d-filter-controls__input", "");
     assert
       .dom(".ai-features-feature-row")
       .doesNotExist("clearing search restores the collapsed state");
@@ -456,7 +456,7 @@ module("Integration | Component | AiFeatures", function (hooks) {
       },
     ];
     await render(<template><AiFeatures @features={{features}} /></template>);
-    await fillIn(".admin-filter__input", "FAST DECISIONS");
+    await fillIn(".d-filter-controls__input", "FAST DECISIONS");
     assert
       .dom(".ai-features-feature-row__groups")
       .doesNotExist("background classifiers do not display groups");
@@ -466,7 +466,7 @@ module("Integration | Component | AiFeatures", function (hooks) {
     assert
       .dom('[data-feature-name="sentiment"]')
       .exists("matches decision display name case insensitively");
-    await fillIn(".admin-filter__input", "dedicated/emotions");
+    await fillIn(".d-filter-controls__input", "dedicated/emotions");
     assert
       .dom(".ai-features-feature-row")
       .exists({ count: 1 }, "only the matching dedicated capability remains");
@@ -523,17 +523,17 @@ module("Integration | Component | AiFeatures", function (hooks) {
 
     // parity: plugin-ai.features.list.search-agent-group
     test("searches features by their agent and its groups", async function (assert) {
-      await fillIn(".admin-filter__input", "condenser");
+      await fillIn(".d-filter-controls__input", "condenser");
       assert.deepEqual(listed("feature"), ["topic_summaries"]);
 
-      await fillIn(".admin-filter__input", "Translators");
+      await fillIn(".d-filter-controls__input", "Translators");
       assert.deepEqual(listed("feature"), ["topic_summaries"]);
     });
 
     // parity: plugin-ai.features.list.search-module
     test("lists all of a module's features when its name matches", async function (assert) {
       await fillIn(
-        ".admin-filter__input",
+        ".d-filter-controls__input",
         i18n("discourse_ai.features.summarization.name")
       );
       assert.deepEqual(listed("module"), ["summarization"]);
@@ -543,12 +543,12 @@ module("Integration | Component | AiFeatures", function (hooks) {
     // parity: plugin-ai.features.list.reset
     test("resets the search and the status when nothing matches", async function (assert) {
       await select(".d-filter-controls__dropdown", "not enabled");
-      await fillIn(".admin-filter__input", "condenser");
+      await fillIn(".d-filter-controls__input", "condenser");
       assert.dom(".ai-features-module-row").doesNotExist();
 
-      await click(".ai-features__no-results .btn");
+      await click(".d-filter-controls__no-results .btn");
 
-      assert.dom(".admin-filter__input").hasValue("").isFocused();
+      assert.dom(".d-filter-controls__input").hasValue("").isFocused();
       assert.dom(".d-filter-controls__dropdown").hasValue("all");
       assert.deepEqual(listed("module"), ["bot", "summarization"]);
     });

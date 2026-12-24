@@ -1,16 +1,15 @@
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-link";
-import ComboBox from "discourse/select-kit/components/combo-box";
+import DashboardDateRange from "discourse/admin/components/dashboard/date-range";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 function wrapParts(value) {
@@ -66,7 +65,7 @@ const LogContext = <template>
 // Today's staff action logs list, filters and date range. `@state` is a
 // StaffActionLogsState.
 const AdminStaffActionLogs = <template>
-  <DPageSubheader>
+  <DPageSubheader @mobile="buttons">
     <:actions as |actions|>
       <actions.Default
         class="export-staff-action-logs"
@@ -74,69 +73,45 @@ const AdminStaffActionLogs = <template>
         @icon="download"
         @label="admin.export_csv.button_text"
       />
+      <actions.Wrapped>
+        <DashboardDateRange
+          @compact={{true}}
+          @endDate={{@state.shownDates.to}}
+          @period={{@state.period}}
+          @presets={{@state.periodPresets}}
+          @setCustomDateRange={{@state.selectDates}}
+          @setPeriod={{@state.selectPeriod}}
+          @startDate={{@state.shownDates.from}}
+        />
+      </actions.Wrapped>
     </:actions>
   </DPageSubheader>
-  <div class="staff-action-logs-controls">
-    {{#if @state.filtersExists}}
-      <div
-        class="staff-action-logs-controls__filters staff-action-logs-filters"
-      >
+  <DFilterControls
+    @additionalFiltersActive={{gt @state.rowFilters.length 0}}
+    @dropdownOptions={{@state.actionOptions}}
+    @dropdownValue={{@state.actionValue}}
+    @dropdownVariant="typeahead"
+    @onDropdownFilterChange={{@state.selectAction}}
+    @onResetFilters={{@state.clearFilters}}
+    @showNoResults={{false}}
+    @showTextFilter={{false}}
+  >
+    <:additionalFilters>
+      {{#each @state.rowFilters as |filter|}}
         <DButton
-          class="clear-filters filter btn-default"
-          @action={{@state.resetFilters}}
-          @label="admin.logs.staff_actions.clear_filters"
+          class="btn-default staff-action-logs-filter"
+          @action={{fn @state.clearFilter filter.key}}
+          @suffixIcon="xmark"
+          @translatedLabel={{i18n
+            "admin.logs.staff_actions.active_filter"
+            label=(i18n filter.label)
+            value=filter.value
+          }}
+          @translatedTitle={{filter.value}}
         />
-        {{#each @state.activeFilters as |filter|}}
-          <DButton
-            class="filter btn-default"
-            @action={{fn @state.clearFilter filter.key}}
-            @suffixIcon="xmark"
-            @translatedLabel={{i18n
-              "admin.logs.staff_actions.active_filter"
-              label=(i18n filter.label)
-              value=filter.value
-            }}
-            @translatedTitle={{filter.value}}
-          />
-        {{/each}}
-      </div>
-    {{else}}
-      <div class="staff-action-logs-controls__filters">
-        {{i18n "admin.logs.staff_actions.filter"}}
-        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-        {{#if @state.siteSettings.enable_new_select_controls}}
-          <DSelect
-            class="staff-action-logs-action-filter"
-            @id="staff-action-logs-action-filter"
-            @noneOption={{true}}
-            @onChange={{@state.filterActionIdChanged}}
-            @options={{@state.userHistoryActions}}
-            @texts={{hash
-              ariaLabel=(i18n "admin.logs.staff_actions.action_filter")
-              noneLabel=(i18n "admin.logs.staff_actions.all")
-            }}
-          />
-        {{else}}
-          <ComboBox
-            @content={{@state.userHistoryActions}}
-            @id="staff-action-logs-action-filter"
-            @onChange={{@state.filterActionIdChanged}}
-            @options={{hash none="admin.logs.staff_actions.all"}}
-          />
-        {{/if}}
-      </div>
-    {{/if}}
-
-    <DDateTimeInputRange
-      class="staff-action-logs-controls__dates"
-      @from={{@state.startDate}}
-      @onChange={{@state.onChangeDateRange}}
-      @showFromTime={{false}}
-      @showToTime={{false}}
-      @to={{@state.endDate}}
-    />
-
-  </div>
+      {{/each}}
+    </:additionalFilters>
+  </DFilterControls>
 
   {{#if @state.model.content}}
     <DLoadMore

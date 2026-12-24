@@ -1,9 +1,10 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
-import selectKit from "discourse/tests/helpers/select-kit-helper";
-import { i18n } from "discourse-i18n";
+
+const ACTION = ".d-filter-controls__dropdown";
+const RESET = ".d-filter-controls__reset";
 
 acceptance("Admin - Logs - Staff actions", function (needs) {
   let actionName, requests;
@@ -39,21 +40,19 @@ acceptance("Admin - Logs - Staff actions", function (needs) {
   });
 
   // parity: logs.staff-actions.filter.action
-  test("filters by an action from the menu, until the filter is removed", async function (assert) {
+  test("filters by an action from the menu, until the filters are reset", async function (assert) {
     await visit("/admin/logs/staff_action_logs");
-    const actions = selectKit("#staff-action-logs-action-filter");
-    await actions.expand();
-    await actions.selectRowByValue("delete_topic");
+    assert.dom(RESET).isDisabled();
+    await select(ACTION, "delete_topic");
 
     assert.strictEqual(requests.at(-1).action_name, "delete_topic");
     assert.strictEqual(requests.at(-1).action_id, "5");
-    assert
-      .dom(".staff-action-logs-filters")
-      .includesText(i18n("admin.logs.staff_actions.actions.delete_topic"));
+    assert.dom(ACTION).hasValue("delete_topic");
 
-    await click(".staff-action-logs-filters .filter:not(.clear-filters)");
+    await click(RESET);
     assert.strictEqual(requests.at(-1).action_id, undefined);
-    assert.dom("#staff-action-logs-action-filter").exists();
+    assert.dom(ACTION).hasValue("all");
+    assert.false(currentURL().includes("filters="));
   });
 
   // parity: logs.staff-actions.filter.from-row
@@ -61,6 +60,7 @@ acceptance("Admin - Logs - Staff actions", function (needs) {
     await visit("/admin/logs/staff_action_logs");
     await click(".d-table__cell.--detail > .staff-logs__filter");
     assert.strictEqual(requests.at(-1).action_id, "3");
+    assert.dom(ACTION).hasValue("change_site_setting");
 
     await click(".staff-user .staff-logs__filter");
     assert.strictEqual(requests.at(-1).acting_user, "admin");
@@ -70,7 +70,12 @@ acceptance("Admin - Logs - Staff actions", function (needs) {
       "next to the filter already there"
     );
 
-    await click(".clear-filters");
+    await click(".staff-action-logs-filter");
+    assert.strictEqual(requests.at(-1).acting_user, undefined);
+    assert.strictEqual(requests.at(-1).action_id, "3");
+
+    await click(".staff-user .staff-logs__filter");
+    await click(RESET);
     assert.strictEqual(requests.at(-1).action_id, undefined);
     assert.strictEqual(requests.at(-1).acting_user, undefined);
   });

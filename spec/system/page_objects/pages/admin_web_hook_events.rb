@@ -9,15 +9,9 @@ module PageObjects
       end
 
       def filter_by_status(status)
-        if SiteSetting.enable_new_select_controls
-          return(
-            PageObjects::Components::UiKit::DSelect.at(".delivery-status-filters").select(status)
-          )
-        end
-
-        status_filter = PageObjects::Components::SelectKit.new(".delivery-status-filters")
-        status_filter.expand
-        status_filter.select_row_by_value(status)
+        PageObjects::Components::DFilterControls.new(
+          ".web-hook-events-listing",
+        ).select_dropdown_value(status)
       end
 
       def has_web_hook_event?(id)

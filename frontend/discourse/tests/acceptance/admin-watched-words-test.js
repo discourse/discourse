@@ -40,7 +40,7 @@ acceptance("Admin - Watched Words", function (needs) {
       .doesNotExist("Don't show bad words by default.");
 
     await fillIn(
-      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      ".admin-feature-watched-words .d-filter-controls__input",
       "li"
     );
 
@@ -51,24 +51,21 @@ acceptance("Admin - Watched Words", function (needs) {
         "When filtering, show words even if checkbox is unchecked."
       );
 
-    await fillIn(
-      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
-      ""
-    );
+    await fillIn(".admin-feature-watched-words .d-filter-controls__input", "");
 
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Clearing the filter hides words again.");
 
     await fillIn(
-      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      ".admin-feature-watched-words .d-filter-controls__input",
       "li"
     );
-    await click(".admin-feature-watched-words .filter-input-clear-btn");
+    await click(".admin-feature-watched-words .d-filter-controls__reset");
 
     assert
-      .dom(".admin-feature-watched-words .admin-nav-filter input[type=text]")
-      .hasValue("", "the clear button empties the filter");
+      .dom(".admin-feature-watched-words .d-filter-controls__input")
+      .hasValue("", "the reset button empties the filter");
     assert.dom(".watched-words-list .watched-word").doesNotExist();
 
     await click(".show-words-checkbox");
@@ -284,7 +281,7 @@ acceptance("Admin - Watched Words", function (needs) {
   test("a word the search hides still counts as existing", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     await fillIn(
-      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      ".admin-feature-watched-words .d-filter-controls__input",
       "zzz"
     );
 
@@ -434,7 +431,7 @@ acceptance("Admin - Watched Words", function (needs) {
     await visit("/admin/customize/watched_words/action/block");
     // The page's search hides the existing word from the list below the form.
     await fillIn(
-      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      ".admin-feature-watched-words .d-filter-controls__input",
       "zzz"
     );
 

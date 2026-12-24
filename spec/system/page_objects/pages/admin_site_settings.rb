@@ -166,18 +166,27 @@ module PageObjects
         vals
       end
 
+      def filter_controls
+        PageObjects::Components::DFilterControls.new(".admin-site-settings-filter-controls")
+      end
+
       def type_in_search(input)
-        find("input#setting-filter").send_keys(input)
+        find(".admin-site-settings-filter-controls .d-filter-controls__input").send_keys(input)
         self
       end
 
       def clear_search
-        find("#clear-filter").click
+        filter_controls.click_reset_button
         self
       end
 
-      def toggle_only_show_overridden
-        find("#setting-filter-toggle-overridden").click
+      def show_only_overridden
+        filter_controls.select_dropdown_value("overridden")
+        self
+      end
+
+      def show_all
+        filter_controls.select_all_dropdown_option
         self
       end
 

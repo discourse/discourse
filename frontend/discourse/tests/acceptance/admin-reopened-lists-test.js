@@ -174,6 +174,6 @@ acceptance("Admin - Lists opened again by a link", function (needs) {
     await visit("/admin/features/watched-words/block");
     await visit("/admin/features/watched-words/block?filter=li");
 
-    assert.dom(".admin-nav-filter input").hasValue("li");
+    assert.dom(".d-filter-controls__input").hasValue("li");
   });
 });

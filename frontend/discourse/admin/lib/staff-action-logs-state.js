@@ -3,17 +3,24 @@ import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminStaffActionLogComponent from "discourse/admin/components/modal/staff-action-log-change";
 import StaffActionLogDetailsModal from "discourse/admin/components/modal/staff-action-log-details";
+import {
+  ALL_PRESETS,
+  calculatePresetStartDate,
+  PERIOD_CUSTOM,
+  PRESET_LABEL_KEYS,
+} from "discourse/admin/lib/dashboard-date-range";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import { i18n } from "discourse-i18n";
+
+const ALL_ACTIONS = "all";
+const ALL_TIME = "all";
 
 // Staff action logs with their filters and date range. Shared by today's
 // staff action logs page (whose controller mirrors the filters in the URL
 // through `onFiltersChange`) and the Logs & screening feature tab.
 export default class StaffActionLogsState extends EmberObject {
   @service modal;
-  // eslint-disable-next-line discourse/no-unused-services -- the list picks its select with it
-  @service siteSettings;
   @service store;
 
   /** @type {((filters: object) => void) | null} */
@@ -37,17 +44,41 @@ export default class StaffActionLogsState extends EmberObject {
   /** @type {moment.Moment | null} */
   endDate = null;
 
-  @computed("filters.{action_name,acting_user,target_user,subject}")
-  get activeFilters() {
-    const filters = this.filters;
+  @computed("filters.action_name")
+  get actionValue() {
+    return this.filters?.action_name ?? ALL_ACTIONS;
+  }
+
+  @computed("userHistoryActions", "actionValue")
+  get actionOptions() {
+    const actions = (this.userHistoryActions ?? []).map(({ id, name }) => ({
+      value: id,
+      label: name,
+    }));
+    const value = this.actionValue;
+    if (
+      value !== ALL_ACTIONS &&
+      !actions.some((option) => option.value === value)
+    ) {
+      actions.unshift({
+        value,
+        label: i18n(`admin.logs.staff_actions.actions.${value}`),
+      });
+    }
     return [
       {
-        key: "action_name",
-        label: "admin.logs.action",
-        value:
-          filters?.action_name &&
-          i18n(`admin.logs.staff_actions.actions.${filters.action_name}`),
+        value: ALL_ACTIONS,
+        label: i18n("admin.logs.staff_actions.all_actions"),
       },
+      ...actions,
+    ];
+  }
+
+  // The filters set from a row, next to the action's.
+  @computed("filters.{acting_user,target_user,subject}")
+  get rowFilters() {
+    const filters = this.filters;
+    return [
       {
         key: "acting_user",
         label: "admin.logs.staff_actions.staff_user",
@@ -66,10 +97,36 @@ export default class StaffActionLogsState extends EmberObject {
     ].filter((filter) => filter.value);
   }
 
-  /** @returns {boolean | null} */
-  @computed("filters")
-  get filtersExists() {
-    return this.filters && Object.keys(this.filters).length > 0;
+  get periodPresets() {
+    return [
+      { id: ALL_TIME, label: i18n("filters.top.all.title") },
+      ...ALL_PRESETS.map((id) => ({ id, label: i18n(PRESET_LABEL_KEYS[id]) })),
+    ];
+  }
+
+  @computed("startDate", "endDate")
+  get period() {
+    if (!this.startDate && !this.endDate) {
+      return ALL_TIME;
+    }
+    const preset =
+      !this.endDate &&
+      ALL_PRESETS.find((id) =>
+        this.startDate.isSame(calculatePresetStartDate(id))
+      );
+    return preset || PERIOD_CUSTOM;
+  }
+
+  /** The dates the calendar marks, none for all time. */
+  @computed("startDate", "endDate")
+  get shownDates() {
+    if (!this.startDate && !this.endDate) {
+      return {};
+    }
+    return {
+      from: this.startDate?.toDate() ?? new Date(0),
+      to: this.endDate?.toDate() ?? new Date(),
+    };
   }
 
   scheduleRefresh() {
@@ -112,15 +169,24 @@ export default class StaffActionLogsState extends EmberObject {
   }
 
   @action
-  filterActionIdChanged(filterActionId) {
-    if (filterActionId) {
-      this.changeFilters({
-        action_name: filterActionId,
-        action_id: this.userHistoryActions.find(
-          (value) => value.id === filterActionId
-        ).action_id,
-      });
+  selectAction(value) {
+    if (value === ALL_ACTIONS) {
+      this.clearFilter("action_name");
+      return;
     }
+    this.changeFilters({
+      action_name: value,
+      action_id: this.userHistoryActions.find(({ id }) => id === value)
+        ?.action_id,
+      custom_type: null,
+    });
+  }
+
+  @action
+  clearFilters() {
+    this.changeFilters(
+      Object.fromEntries(Object.keys(this.filters).map((key) => [key, null]))
+    );
   }
 
   @action
@@ -184,6 +250,23 @@ export default class StaffActionLogsState extends EmberObject {
     this.onDateRangeChange?.({ from, to });
     this.set("model", EmberObject.create({ loadingMore: true }));
     this.scheduleRefresh();
+  }
+
+  @action
+  selectPeriod(period) {
+    this.onChangeDateRange({
+      from:
+        period === ALL_TIME ? null : moment(calculatePresetStartDate(period)),
+      to: null,
+    });
+  }
+
+  @action
+  selectDates(from, to) {
+    this.onChangeDateRange({
+      from: moment(from).startOf("day"),
+      to: moment(to).endOf("day"),
+    });
   }
 
   _refresh() {

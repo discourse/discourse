@@ -389,10 +389,10 @@ module("Integration | Component | AiModelsList", function (hooks) {
 
     // parity: plugin-ai.models.list.search
     test("searches models by name and provider", async function (assert) {
-      await fillIn(".admin-filter__input", "CHAT");
+      await fillIn(".d-filter-controls__input", "CHAT");
       assert.deepEqual(listedModels(), ["Fast chat", "Deep chat"]);
 
-      await fillIn(".admin-filter__input", "google");
+      await fillIn(".d-filter-controls__input", "google");
       assert.deepEqual(listedModels(), ["Deep chat", "Vectors"]);
     });
 
@@ -410,12 +410,12 @@ module("Integration | Component | AiModelsList", function (hooks) {
     // parity: plugin-ai.models.list.reset
     test("resets the search and the type when nothing matches", async function (assert) {
       await select(".d-filter-controls__dropdown", "embedding");
-      await fillIn(".admin-filter__input", "chat");
-      assert.dom(".ai-models-list__no-results").exists();
+      await fillIn(".d-filter-controls__input", "chat");
+      assert.dom(".d-filter-controls__no-results").exists();
 
-      await click(".ai-models-list__no-results .btn");
+      await click(".d-filter-controls__no-results .btn");
 
-      assert.dom(".admin-filter__input").hasValue("");
+      assert.dom(".d-filter-controls__input").hasValue("");
       assert.dom(".d-filter-controls__dropdown").hasValue("all");
       assert.deepEqual(listedModels(), ["Fast chat", "Deep chat", "Vectors"]);
     });

@@ -118,7 +118,9 @@ acceptance("Admin - Plugins", function (needs) {
     assert
       .dom('[data-setting="test_plugin_text"] .form-kit.--horizontal')
       .exists();
-    assert.dom(".admin-site-settings-filter-controls__input").exists();
+    assert
+      .dom(".admin-site-settings-filter-controls .d-filter-controls__input")
+      .exists();
   });
 });
 
@@ -168,7 +170,9 @@ acceptance("Admin - Plugins - new navigation (spike)", function (needs) {
       document.title
     );
     assert.dom('[data-setting="chat_enabled"]').exists();
-    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+    assert
+      .dom(".admin-site-settings-filter-controls .d-filter-controls__input")
+      .doesNotExist();
   });
 
   test("a plugin's Settings button on the Plugins list opens its feature tab", async function (assert) {
@@ -176,6 +180,8 @@ acceptance("Admin - Plugins - new navigation (spike)", function (needs) {
     await click("[data-plugin-setting-button='chat']");
 
     assert.dom(".admin-feature-item[data-feature-id='chat']").exists();
-    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+    assert
+      .dom(".admin-site-settings-filter-controls .d-filter-controls__input")
+      .doesNotExist();
   });
 });

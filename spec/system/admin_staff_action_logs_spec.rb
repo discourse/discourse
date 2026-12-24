@@ -221,10 +221,7 @@ describe "Admin staff action logs" do
 
     staff_action_logs_page.filter_by_action(:change_site_setting)
 
-    expect(page).to have_css(
-      ".staff-action-logs-filters .filter",
-      text: I18n.t("admin_js.admin.logs.staff_actions.actions.change_site_setting"),
-    )
+    expect(staff_action_logs_page).to have_action_filter(:change_site_setting)
 
     expect(staff_action_logs_page).to have_log_row(history_1)
     expect(staff_action_logs_page).to have_no_log_row(history_2)
@@ -263,10 +260,7 @@ describe "Admin staff action logs" do
 
     staff_action_logs_page.filter_by_action(:change_site_setting)
 
-    expect(page).to have_css(
-      ".staff-action-logs-filters .filter",
-      text: I18n.t("admin_js.admin.logs.staff_actions.actions.change_site_setting"),
-    )
+    expect(staff_action_logs_page).to have_action_filter(:change_site_setting)
 
     expect(page).to have_css(".export-staff-action-logs")
 
@@ -308,8 +302,7 @@ describe "Admin staff action logs" do
     it "can filter logs by date and export the results" do
       visit "/admin/logs/staff_action_logs"
 
-      staff_action_logs_page.fill_date_filter_from(7.days.ago)
-      staff_action_logs_page.fill_date_filter_to(2.days.ago)
+      staff_action_logs_page.select_dates(7.days.ago, 3.days.ago)
 
       [1, 2, 8, 9, 10].each do |i|
         expect(staff_action_logs_page).to have_no_log_row(histories[i - 1])

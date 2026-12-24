@@ -75,14 +75,20 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
   test("a filter shows the matching groups, open", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 
-    await fillIn(".admin-site-settings-filter-controls__input", "prettify");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "prettify"
+    );
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert
       .dom(`${group("legacy")} [data-setting='title_prettify']`)
       .exists("finds legacy settings in Legacy");
 
-    await fillIn(".admin-site-settings-filter-controls__input", "nothing");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "nothing"
+    );
 
     assert.dom(".admin-all-settings__group").doesNotExist();
     assert.dom(".admin-all-settings__empty").exists();
@@ -99,13 +105,19 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
   test("filters from two characters", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 
-    await fillIn(".admin-site-settings-filter-controls__input", "l");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "l"
+    );
 
     assert.dom(".admin-all-settings__group").exists({ count: 2 });
     assert.dom(".row.setting").doesNotExist();
     assert.dom(".admin-all-settings__bulk").doesNotExist();
 
-    await fillIn(".admin-site-settings-filter-controls__input", "pr");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "pr"
+    );
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert.dom(`${group("legacy")} [data-setting='title_prettify']`).exists();
@@ -124,11 +136,14 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     );
 
     assert
-      .dom(".admin-site-settings-filter-controls__input")
+      .dom(".admin-site-settings-filter-controls .d-filter-controls__input")
       .hasValue("logo", "restores the filter from the URL");
     assert.dom(`${group("logo")} [data-setting='logo']`).exists();
 
-    await fillIn(".admin-site-settings-filter-controls__input", "prettify");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "prettify"
+    );
     assert.strictEqual(reported, "prettify");
   });
 
@@ -136,8 +151,14 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await render(<template><AdminAllSettings /></template>);
     assert.dom(".admin-all-settings__bulk").doesNotExist();
 
-    await fillIn(".admin-site-settings-filter-controls__input", "o");
-    await fillIn(".admin-site-settings-filter-controls__input", "logo");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "o"
+    );
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "logo"
+    );
     await click(".admin-all-settings__collapse-all");
 
     assert.dom(".row.setting").doesNotExist();
@@ -200,7 +221,10 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
       .dom("[data-subheading='advanced'] + [data-setting='svg_icon_subset']")
       .exists();
 
-    await fillIn(".admin-site-settings-filter-controls__input", "about");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "about"
+    );
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert.deepEqual(
