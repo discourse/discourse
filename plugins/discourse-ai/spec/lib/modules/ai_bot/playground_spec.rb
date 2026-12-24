@@ -2450,7 +2450,11 @@ RSpec.describe DiscourseAi::AiBot::Playground do
           )
         end
 
-        expect(last_reply.raw).to include("Triage done", "boom")
+        expect(last_reply.raw).to include(
+          "Triage done",
+          I18n.t("discourse_ai.ai_bot.unexpected_reply_error"),
+        )
+        expect(last_reply.raw).not_to include("boom")
         expect(last_reply).to be_whisper
       end
     end
