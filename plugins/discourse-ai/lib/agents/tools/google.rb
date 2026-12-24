@@ -4,6 +4,9 @@ module DiscourseAi
   module Agents
     module Tools
       class Google < Tool
+        ERROR_MESSAGE =
+          "Google Custom Search returned an error. Let the user know there is a problem."
+
         def self.signature
           {
             name: name,
@@ -42,30 +45,14 @@ module DiscourseAi
           query = "#{options[:base_query]} #{query}" if options[:base_query].present?
 
           escaped_query = CGI.escape(query)
-<<<<<<< refs/backport/target
-          uri =
-            URI(
-              "https://www.googleapis.com/customsearch/v1?key=#{api_key}&cx=#{cx}&q=#{escaped_query}&num=10",
-            )
-=======
-          uri = URI("#{SiteSetting.ai_google_custom_search_url}?cx=#{cx}&q=#{escaped_query}&num=10")
->>>>>>> refs/backport/source
+          uri = URI("https://www.googleapis.com/customsearch/v1?cx=#{cx}&q=#{escaped_query}&num=10")
 
-          body = Net::HTTP.get(uri)
+          body = Net::HTTP.get(uri, { "X-Goog-Api-Key" => api_key })
 
-<<<<<<< refs/backport/target
           parse_search_json(body, escaped_query, llm)
-=======
-          body = FinalDestination::HTTP.get_response(uri, { "X-Goog-Api-Key" => api_key }).body
-
-          parse_search_json(body, escaped_query)
-        rescue URI::Error,
-               FinalDestination::UrlEncodingError,
-               Net::HTTPBadResponse,
-               JSON::ParserError => e
+        rescue URI::Error, Net::HTTPBadResponse, JSON::ParserError => e
           Rails.logger.warn("Google Custom Search failed: #{e.class}")
           ERROR_MESSAGE
->>>>>>> refs/backport/source
         end
 
         attr_reader :results_count
@@ -101,13 +88,8 @@ module DiscourseAi
               "Google Custom Search is Rate Limited, no search can be performed at the moment. Let the user know there is a problem."
             )
           elsif error_code
-<<<<<<< refs/backport/target
-            Rails.logger.warn("Google Custom Search returned an error. #{json_data[0..1000]}")
-            return "Google Custom Search returned an error. Let the user know there is a problem."
-=======
             Rails.logger.warn("Google Custom Search returned an error: #{error_code}")
             return ERROR_MESSAGE
->>>>>>> refs/backport/source
           end
 
           results = parsed["items"]

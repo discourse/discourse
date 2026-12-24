@@ -428,12 +428,7 @@ en:
 
     ai_bot:
       reply_error: "Sorry, it looks like our system encountered an unexpected issue while trying to reply.\n\n[details='Error details']\n%{details}\n[/details]"
-<<<<<<< refs/backport/target
-=======
       unexpected_reply_error: "Sorry, it looks like our system encountered an unexpected issue while trying to reply. Admins can find the details in the error logs."
-      tool_discovery_failed: "I couldn’t complete this reply with the available tools. Please try again."
-      context_preparation_error: "I could not safely prepare this conversation without losing history (%{reason}). Please retry. If this persists, start a new conversation with the needed context, reduce the latest request or tool output, or use a model with a larger context window."
->>>>>>> refs/backport/source
       default_pm_prefix: "[Untitled AI bot PM]"
       thinking: "Thinking"
       tool_pending_approval: "This action requires moderator approval before it can be executed."

@@ -15,44 +15,23 @@ RSpec.describe DiscourseAi::Agents::Tools::Google do
   end
 
   describe "#process" do
-<<<<<<< refs/backport/target
-    it "will not explode if there are no results" do
-=======
-    it "sends the API key in a header to the configured endpoint" do
-      SiteSetting.ai_google_custom_search_url = "https://search.example.com/customsearch/v1"
->>>>>>> refs/backport/source
+    it "sends the API key in a header and handles an empty result" do
       json_text = { searchInformation: { totalResults: "0" } }.to_json
 
       stub_request(
         :get,
-<<<<<<< refs/backport/target
-        "https://www.googleapis.com/customsearch/v1?cx=cx&key=abc&num=10&q=some%20search%20term",
-      ).to_return(status: 200, body: json_text, headers: {})
-=======
-        "https://search.example.com/customsearch/v1?cx=cx&num=10&q=some%20search%20term",
+        "https://www.googleapis.com/customsearch/v1?cx=cx&num=10&q=some%20search%20term",
       ).with(headers: { "X-Goog-Api-Key" => "abc" }).to_return(
         status: 200,
         body: json_text,
         headers: {
         },
       )
->>>>>>> refs/backport/source
 
       info = search.invoke(&progress_blk).to_json
 
       expect(search.results_count).to eq(0)
       expect(info).to_not include("oops")
-    end
-
-    it "returns the generic error when the request URL is too long" do
-      search =
-        described_class.new(
-          { query: "a" * UrlHelper::MAX_URL_LENGTH },
-          bot_user: bot_user,
-          llm: llm,
-        )
-
-      expect(search.invoke(&progress_blk)).to eq(described_class::ERROR_MESSAGE)
     end
 
     it "returns the generic error when the response is not JSON" do
@@ -108,18 +87,10 @@ RSpec.describe DiscourseAi::Agents::Tools::Google do
 
       json_text = { searchInformation: { totalResults: "0" } }.to_json
 
-<<<<<<< refs/backport/target
       stub_request(
         :get,
-        "https://www.googleapis.com/customsearch/v1?cx=cx&key=abc&num=10&q=site:discourse.org%20some%20search%20term",
+        "https://www.googleapis.com/customsearch/v1?cx=cx&num=10&q=site:discourse.org%20some%20search%20term",
       ).to_return(status: 200, body: json_text, headers: {})
-=======
-      stub =
-        stub_request(
-          :get,
-          "https://www.googleapis.com/customsearch/v1?cx=cx&num=10&q=site:discourse.org%20some%20search%20term",
-        ).to_return(status: 200, body: json_text, headers: {})
->>>>>>> refs/backport/source
 
       search.invoke(&progress_blk)
     end
