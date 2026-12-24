@@ -66,12 +66,18 @@ describe "Documentation simple mode" do
     tall_doc =
       (1..25).map { |index| "Paragraph #{index} of updated documentation content." }.join("\n\n")
     documentation_topic.first_post.revise(admin, { raw: tall_doc }, force_new_version: true)
+    documentation_topic.first_post.upsert_custom_fields(notice: { type: Post.notices[:new_user] })
 
     topic_page.visit_topic(documentation_topic)
 
     expect(page).to have_css("[data-post-number='1']")
     expect(page).to have_no_css("[data-post-number='1'] .topic-avatar", visible: :visible)
+    expect(page).to have_no_css("[data-post-number='1'] .post-notice.new-user", visible: :visible)
     expect(page).to have_css("[data-post-number='1'] .doc-simple-mode-editors", text: "edited this")
+    expect(page).to have_no_css(
+      "[data-post-number='1'] .topic-meta-data .names > :not(.doc-simple-mode-editors)",
+      visible: :visible,
+    )
     expect(page).to have_css(
       "[data-post-number='1'] .doc-simple-mode-editors__avatar-stack .doc-simple-mode-editors__avatar",
       count: 4,
