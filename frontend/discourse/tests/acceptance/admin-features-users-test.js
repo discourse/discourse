@@ -4,6 +4,7 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const TAB_URL = "/admin/features/members/users/all-users";
+const MORE = ".d-page-actions__more";
 const LISTS = ["active", "new", "staff", "bots", "member"];
 
 function usersLists(needs, requests) {
@@ -93,10 +94,14 @@ acceptance("Admin - All users tab, new navigation on", function (needs) {
     const { filter, order } = requests.at(-1);
     assert.true([undefined, ""].includes(filter), "no search");
     assert.true([undefined, ""].includes(order), "no sort order");
+    assert.dom(".admin-feature-users__list").isFocused();
+    assert.dom(".admin-users__subheader-new-bot").exists();
 
-    await select(".admin-feature-users__list", "active");
+    await click(".d-filter-controls__reset");
 
-    assert.strictEqual(currentURL(), TAB_URL, "active is the default");
+    assert.strictEqual(currentURL(), TAB_URL, "a reset opens the default");
+    assert.dom(".admin-feature-users__list").hasValue("active");
+    assert.dom(".admin-users__subheader-new-bot").doesNotExist();
   });
 
   test("the list reads its filters from the tab's query params", async function (assert) {
@@ -162,26 +167,25 @@ acceptance("Admin - All users tab, new navigation on", function (needs) {
 
   test("shown emails stay shown on another list and after leaving the tab", async function (assert) {
     await visit(TAB_URL);
+    await click(MORE);
     await click(".admin-users__subheader-show-emails");
     await select(".admin-feature-users__list", "staff");
 
-    assert.dom(".admin-users__subheader-hide-emails").exists();
     assert.strictEqual(requests.at(-1).list, "staff");
     assert.strictEqual(requests.at(-1).show_emails, "true");
 
     await visit("/latest");
     await visit(TAB_URL);
 
+    await click(MORE);
     assert.dom(".admin-users__subheader-hide-emails").exists();
   });
 
   test("resetting the filters clears a search from an old link", async function (assert) {
-    await visit(
-      "/admin/users/list/new?username=sam&activation=not_activated&order=username"
-    );
+    await visit("/admin/users/list/active?username=sam&order=username");
     await click(".d-filter-controls__reset");
 
-    assert.strictEqual(currentURL(), `${TAB_URL}?list=new&order=username`);
+    assert.strictEqual(currentURL(), `${TAB_URL}?order=username`);
     assert.dom(".d-filter-controls__input").hasNoValue();
   });
 

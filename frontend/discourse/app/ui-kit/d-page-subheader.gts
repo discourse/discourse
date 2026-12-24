@@ -55,6 +55,9 @@ interface DPageSubheaderSignature {
      */
     collapseMoreActions?: boolean;
 
+    /** Skips the menu of `moreActions` there, for when it would be empty. */
+    hideMoreActions?: boolean;
+
     /**
      * How the actions show on mobile in the page header. By default two or
      * more collapse into a menu; `buttons` keeps them, as for one that opens a
@@ -113,7 +116,11 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
         (and inHeader (or (not @hideHeaderActions) (has-block "moreActions")))
       }}
         <DPageHeaderActions
-          @hasMore={{and (has-block "moreActions") this.collapsesMoreActions}}
+          @hasMore={{and
+            (has-block "moreActions")
+            this.collapsesMoreActions
+            (not @hideMoreActions)
+          }}
           @mobile={{@mobile}}
         >
           <:default as |actions|>

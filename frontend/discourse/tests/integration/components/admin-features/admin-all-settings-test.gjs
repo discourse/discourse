@@ -1,4 +1,4 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, render, select } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminAllSettings from "discourse/admin/components/admin-all-settings";
 import { setupTabSettings } from "discourse/tests/helpers/admin-ia-helpers";
@@ -22,6 +22,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
   setupTabSettings(hooks);
 
   hooks.beforeEach(function () {
+    this.siteSettings.admin_new_navigation = true;
     pretender.get("/admin/site_settings.json", () =>
       response({
         site_settings: [
@@ -59,17 +60,29 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
   test("a filter shows the matching groups, open", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 
-    await fillIn(".admin-site-settings-filter-controls__input", "prettify");
+    await fillIn(".d-filter-controls__input", "prettify");
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert
       .dom(`${group("discussion/posting")} [data-setting='title_prettify']`)
       .exists("finds unchanged legacy settings too");
 
-    await fillIn(".admin-site-settings-filter-controls__input", "nothing");
+    await fillIn(".d-filter-controls__input", "nothing");
 
     assert.dom(".admin-all-settings__group").doesNotExist();
     assert.dom(".admin-all-settings__empty").exists();
+  });
+
+  test("shows only the overridden ones, until the filters are reset", async function (assert) {
+    await render(<template><AdminAllSettings /></template>);
+
+    await select(".d-filter-controls__dropdown", "overridden");
+    assert.dom(".row.setting").exists({ count: 1 });
+    assert.dom("[data-setting='allow_uppercase_posts']").exists();
+
+    await click(".d-filter-controls__reset");
+    assert.dom(".admin-all-settings__group").exists({ count: 3 });
+    assert.dom(".row.setting").doesNotExist();
   });
 
   test("says when the settings can't load, not that there are none", async function (assert) {
@@ -83,13 +96,13 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
   test("filters from two characters", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 
-    await fillIn(".admin-site-settings-filter-controls__input", "l");
+    await fillIn(".d-filter-controls__input", "l");
 
     assert.dom(".admin-all-settings__group").exists({ count: 3 });
     assert.dom(".row.setting").doesNotExist();
     assert.dom(".admin-all-settings__bulk").doesNotExist();
 
-    await fillIn(".admin-site-settings-filter-controls__input", "pr");
+    await fillIn(".d-filter-controls__input", "pr");
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert
@@ -101,8 +114,8 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await render(<template><AdminAllSettings /></template>);
     assert.dom(".admin-all-settings__bulk").doesNotExist();
 
-    await fillIn(".admin-site-settings-filter-controls__input", "o");
-    await fillIn(".admin-site-settings-filter-controls__input", "logo");
+    await fillIn(".d-filter-controls__input", "o");
+    await fillIn(".d-filter-controls__input", "logo");
     await click(".admin-all-settings__collapse-all");
 
     assert.dom(".row.setting").doesNotExist();

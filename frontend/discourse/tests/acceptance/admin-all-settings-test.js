@@ -93,7 +93,7 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
     );
     assert.dom("[data-group='branding/logo'] [data-setting='logo']").exists();
 
-    await fillIn(".admin-site-settings-filter-controls__input", "uppercase");
+    await fillIn(".d-filter-controls__input", "uppercase");
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert

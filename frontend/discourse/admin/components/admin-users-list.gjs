@@ -53,34 +53,41 @@ const ACCOUNT_TYPE_FILTER_OPTIONS = [
 ];
 
 // The admin users list with its filters, sorting and bulk actions. `@state`
-// holds the users, the filters and sort order and their actions.
+// holds the users, the filters and sort order and their actions. A `header`
+// block replaces the title and buttons, and a `lists` block goes beside the
+// search (`@isOtherList`: it isn't the list a reset opens, `@onResetList`).
 const AdminUsersList = <template>
-  <DPageSubheader @actionsInPlace={{true}} @titleLabel={{@state.title}}>
-    <:actions as |actions|>
-      {{#if (and (eq @state.query "bots") @state.currentUser.admin)}}
-        <AdminNewBotButton @actions={{actions}} />
-      {{/if}}
-      {{#if @state.canCheckEmails}}
-        {{#if @state.showEmails}}
-          <actions.Default
-            class="admin-users__subheader-hide-emails"
-            @action={{@state.toggleEmailVisibility}}
-            @label="admin.users.hide_emails"
-          />
-        {{else}}
-          <actions.Default
-            class="admin-users__subheader-show-emails"
-            @action={{@state.toggleEmailVisibility}}
-            @label="admin.users.show_emails"
-          />
+  {{#if (has-block "header")}}
+    {{yield to="header"}}
+  {{else}}
+    <DPageSubheader @actionsInPlace={{true}} @titleLabel={{@state.title}}>
+      <:actions as |actions|>
+        {{#if (and (eq @state.query "bots") @state.currentUser.admin)}}
+          <AdminNewBotButton @actions={{actions}} />
         {{/if}}
-      {{/if}}
-    </:actions>
-  </DPageSubheader>
+        {{#if @state.canCheckEmails}}
+          {{#if @state.showEmails}}
+            <actions.Default
+              class="admin-users__subheader-hide-emails"
+              @action={{@state.toggleEmailVisibility}}
+              @label="admin.users.hide_emails"
+            />
+          {{else}}
+            <actions.Default
+              class="admin-users__subheader-show-emails"
+              @action={{@state.toggleEmailVisibility}}
+              @label="admin.users.show_emails"
+            />
+          {{/if}}
+        {{/if}}
+      </:actions>
+    </DPageSubheader>
+  {{/if}}
 
   <PluginOutlet @name="admin-users-list-show-before" />
 
   <DFilterControls
+    @additionalFiltersActive={{@isOtherList}}
     @array={{@state.users}}
     @defaultDropdownValue={{if
       @state.showAccountTypeFilter
@@ -111,10 +118,12 @@ const AdminUsersList = <template>
       @state.onAccountTypeChange
       @state.onActivationChange
     }}
-    @onResetFilters={{@state.onResetFilters}}
+    @onResetFilters={{if @isOtherList @onResetList @state.onResetFilters}}
     @onTextFilterChange={{@state.onListFilterChange}}
     @textFilterQueryParam="filter"
   >
+    <:inlineFilters>{{yield to="lists"}}</:inlineFilters>
+
     <:actions>
       {{#if @state.displayBulkActions}}
         <div class="bulk-actions-dropdown">

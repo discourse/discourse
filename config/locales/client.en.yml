@@ -11984,6 +11984,7 @@ en:
           dismiss: "Dismiss"
 
       settings: # used by theme and site settings
+        filter_all: "All settings"
         show_overriden: "Only show overridden"
         history: "View change history"
         reset: "reset"

@@ -289,11 +289,15 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
 
   test("more actions are in a menu in the page header", async function (assert) {
     const collapse = tracked(true);
+    const hide = tracked(false);
 
     await render(
       <template>
         <div class="header"></div>
-        <DPageSubheader @collapseMoreActions={{collapse.value}}>
+        <DPageSubheader
+          @collapseMoreActions={{collapse.value}}
+          @hideMoreActions={{hide.value}}
+        >
           <:actions as |actions|>
             <actions.Primary class="add" @translatedLabel="Add" />
           </:actions>
@@ -312,6 +316,12 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
     await click(".d-page-actions__more");
     assert.dom(".dropdown-menu .import").exists();
 
+    hide.value = true;
+    await settled();
+    assert.dom(".d-page-actions__more").doesNotExist();
+    assert.dom(".header .add").exists();
+
+    hide.value = false;
     collapse.value = false;
     await settled();
     assert.dom(".header .import + .add").exists();
