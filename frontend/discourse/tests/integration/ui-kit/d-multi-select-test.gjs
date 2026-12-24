@@ -10,6 +10,10 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import {
+  registerUniversalDeprecationHandler,
+  unregisterUniversalDeprecationHandler,
+} from "discourse/lib/deprecated";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
 import {
@@ -492,6 +496,13 @@ module("Integration | ui-kit | DMultiSelect | deprecation", function (hooks) {
   test("a render with the new select controls is reported once", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     const noop = () => {};
+    const urls = [];
+    const record = (message, options) => {
+      if (options?.id === ID) {
+        urls.push(options.url);
+      }
+    };
+    registerUniversalDeprecationHandler(record);
 
     await render(
       <template>
@@ -508,7 +519,13 @@ module("Integration | ui-kit | DMultiSelect | deprecation", function (hooks) {
       </template>
     );
 
+    unregisterUniversalDeprecationHandler(record);
     assert.strictEqual(reports(this.counterStub), 1);
+    assert.deepEqual(
+      urls,
+      ["https://meta.discourse.org/t/-/420984"],
+      "links to the upgrade topic"
+    );
   });
 
   test("nothing is reported with the flag off", async function (assert) {
