@@ -145,21 +145,39 @@ core_build_reusable =
   existing_core_build_usable? ||
     (!ci_minify? && !skip_build_tests? && download_prebuild_assets! && existing_core_build_usable?)
 
+load_plugins = ENV.fetch("LOAD_PLUGINS", "1")
+build_plugins = load_plugins != "0"
+
+# Plugin JS usually comes from a prebuilt bundle. When there's no bundle, e.g.
+# in a theme's CI running against a custom core ref, we build it here instead.
+build_plugin_env = { "SKIP_DB_AND_REDIS" => "1", "LOAD_PLUGINS" => load_plugins }
+parallel_build = build_plugins && ENV["DISCOURSE_PARALLEL_EMBER_BUILD"] == "1"
+
 if core_build_reusable
   log "Reusing existing core ember build. All done."
+  if build_plugins
+    system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
+  end
+elsif parallel_build
+  log "Running core and plugin builds in parallel..."
+  core_pid = Process.spawn(build_env, *build_cmd, chdir: EMBER_APP_DIR)
+  plugin_pid = Process.spawn(build_plugin_env, "bin/rake", "assets:precompile:build_plugins")
+
+  _, core_status = Process.wait2(core_pid)
+  File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info)) if core_status.success?
+
+  _, plugin_status = Process.wait2(plugin_pid)
+
+  raise "Core Ember build failed (#{core_status})" unless core_status.success?
+  raise "Plugin JS build failed (#{plugin_status})" unless plugin_status.success?
 else
   log "Running full core build..."
   system(build_env, *build_cmd, exception: true, chdir: EMBER_APP_DIR)
   File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info))
+  if build_plugins
+    system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
+  end
 end
-
-build_plugin_env = { "SKIP_DB_AND_REDIS" => "1" }
-
-# Plugin JS usually comes from a prebuilt bundle. When there's no bundle, e.g.
-# in a theme's CI running against a custom core ref, we build it here instead.
-build_plugin_env["LOAD_PLUGINS"] = ENV.fetch("LOAD_PLUGINS", "1")
-
-system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
 
 if ARGV.include?("--compress")
   files = [
