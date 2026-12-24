@@ -237,9 +237,8 @@ module DiscourseDataExplorer
             invalid_format string, "The specified #{klass_name} was not found"
           end
         elsif type == :user_id
-          object = find_user(string, opts)
-          invalid_format string, "The user named #{string} was not found" if object.blank?
-          value = object.id
+          value = find_user_ids([string], opts).first
+          invalid_format string, "The user named #{string} was not found" if value.blank?
         elsif type == :post_id
           if string =~ %r{/t/[^/]+/(\d+)(\?u=.*)?$}
             object = Post.with_deleted.find_by(topic_id: $1, post_number: 1)
@@ -275,15 +274,13 @@ module DiscourseDataExplorer
         value = string.split(",").map { |s| s.downcase == "#null" ? nil : s }
         invalid_format string, "can't be empty" if value.length == 0
       when :user_list
-        value =
-          string
-            .split(",")
-            .map do |s|
-              object = find_user(s, opts)
-              invalid_format string, "The user named #{s} was not found" if object.blank?
-              object.id
-            end
-        invalid_format string, "can't be empty" if value.length == 0
+        entries = string.split(",")
+        invalid_format string, "can't be empty" if entries.empty?
+        value = find_user_ids(entries, opts)
+        missing_index = value.index(nil)
+        if missing_index
+          invalid_format string, "The user named #{entries[missing_index]} was not found"
+        end
       when :group_list
         value = string.split(",").map { |s| Group.where(name: s).first.name }
         invalid_format string, "The group with id #{string} was not found" if value.length == 0
@@ -296,11 +293,20 @@ module DiscourseDataExplorer
 
     private
 
-    def find_user(string, opts)
+    def find_user_ids(usernames_or_emails, opts)
       runner = opts[:current_user]
-      return User.find_by_username(string) if runner && !runner.guardian.can_see_emails?
+      keys =
+        usernames_or_emails.map do |entry|
+          entry.include?("@") ? Email.downcase(entry) : User.normalize_username(entry)
+        end
+      emails, usernames = keys.compact.partition { |key| key.include?("@") }
 
-      User.find_by_username_or_email(string)
+      user_ids = User.where(username_lower: usernames).pluck(:username_lower, :id).to_h
+      if emails.present? && (runner.nil? || runner.guardian.can_see_emails?)
+        user_ids.merge!(User.with_email(emails).pluck("lower(user_emails.email)", :id).to_h)
+      end
+
+      user_ids.values_at(*keys)
     end
 
     def invalid_format(string, msg = nil)
