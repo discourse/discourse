@@ -1103,12 +1103,11 @@ module Email
     def can_reference_target_post?(target_post, user)
       return false if !Guardian.new(user).can_see_post?(target_post)
 
-      mail_objects = [[@mail, user]]
-      mail_objects << [embedded_email, @forwarded_by_user || user] if has_been_forwarded?
+      mail_objects = [@mail]
+      mail_objects << embedded_email if has_been_forwarded?
 
-      mail_objects.all? do |mail_object, sender|
+      mail_objects.all? do |mail_object|
         next true if mail_object.blank?
-        next true if user_restriction_error(original_sender(sender))
 
         inviteable_emails(mail_object).all? do |email|
           recipient = User.find_by_email(email)

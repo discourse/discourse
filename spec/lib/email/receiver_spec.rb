@@ -1226,6 +1226,30 @@ RSpec.describe Email::Receiver do
         )
       end
 
+      it "omits the old topic reference when a BCC recipient lacks access despite an authorized CC" do
+        SiteSetting.disallow_reply_by_email_after_days = 2
+        outsider = Fabricate(:user)
+        email_log, group_post = reply_as_group_user
+        group_post.update!(created_at: 10.days.ago)
+        group_post.topic.update!(created_at: 10.days.ago)
+
+        reply_email = email(:email_to_group_email_username_2)
+        reply_email.gsub!("MESSAGE_ID_REPLY_TO", email_log.message_id)
+        reply_email.sub!(
+          "To: team@somesmtpaddress.com",
+          "To: team@somesmtpaddress.com\nCc: #{user_in_group.email}\nBcc: #{outsider.email}",
+        )
+        receiver = Email::Receiver.new(reply_email)
+
+        receiver.process!
+
+        reply_post = receiver.incoming_email.post
+        expect(outsider.guardian.can_see_post?(group_post)).to eq(false)
+        expect(outsider.guardian.can_see_post?(reply_post)).to eq(true)
+        expect(reply_post.raw).not_to include(group_post.topic.title)
+        expect(reply_post.raw).not_to include(group_post.topic.url)
+      end
+
       it "does not reference a too old topic to a forwarded email's cc recipient who cannot see it" do
         SiteSetting.disallow_reply_by_email_after_days = 2
         email_log, group_post = reply_as_group_user
