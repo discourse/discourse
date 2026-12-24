@@ -62,14 +62,8 @@ RSpec.describe DiscourseWorkflows::WebhookResponseBuilder do
       expect(last_node_response.body).to eq([])
     end
 
-    it "returns only the primary output items the last step processed" do
-      failed_item = private_item.merge("error" => {})
-      record_steps(
-        outputs: [[failed_item, shown_item], [private_item]],
-        metadata: {
-          "item_errors" => [{ "items" => [0] }],
-        },
-      )
+    it "returns only the primary output items of the last step" do
+      record_steps(outputs: [[shown_item], [private_item]])
 
       expect(last_node_response.body).to eq([shown_item["json"]])
     end

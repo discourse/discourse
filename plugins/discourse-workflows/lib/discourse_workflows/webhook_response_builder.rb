@@ -70,10 +70,7 @@ module DiscourseWorkflows
       return [] if last_step&.dig("status") != Executor::Step::SUCCESS
       return [] if last_step.dig("metadata", "handled_error")
 
-      items = primary_output_items(execution.execution_data, node_name: last_step["node_name"])
-      return items if !last_step.dig("metadata", "item_errors")
-
-      items.reject { |item| item.key?(Item::ERROR_KEY) }
+      primary_output_items(execution.execution_data, node_name: last_step["node_name"])
     end
 
     def primary_output_items(execution_data, node_name:)
