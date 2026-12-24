@@ -1598,6 +1598,7 @@ module Email
 
       added_attachments = []
       rejected_attachments = []
+      inline_uploads = {}
 
       attachments.each do |attachment|
         tmp = Tempfile.new(["discourse-email-attachment", File.extname(attachment.filename)])
@@ -1613,15 +1614,7 @@ module Email
             if attachment.content_type&.start_with?("image/")
               if raw[attachment.url]
                 raw.sub!(attachment.url) { upload.url }
-
-                InlineUploads.match_img(
-                  raw,
-                  uploads: {
-                    upload.url => upload,
-                  },
-                ) do |match, src, replacement, _|
-                  raw = raw.sub(match) { replacement } if src == upload.url
-                end
+                inline_uploads[upload.url] = upload
               elsif raw[/\[image:[^\]]*\]/i]
                 raw.sub!(/\[image:[^\]]*\]/i) { UploadMarkdown.new(upload).to_markdown }
               elsif !is_duplicate[upload.id, upload_sha, attachment]
@@ -1637,6 +1630,18 @@ module Email
         ensure
           tmp&.close!
         end
+      end
+
+      if inline_uploads.present?
+        replacements = {}
+        InlineUploads.match_img(
+          raw,
+          uploads: inline_uploads,
+          with_index: false,
+        ) do |match, src, replacement|
+          replacements[match] = replacement if inline_uploads.key?(src)
+        end
+        raw.gsub!(InlineUploads::IMG_TAG_REGEXP) { |tag| replacements.fetch(tag, tag) }
       end
 
       if rejected_attachments.present? && !user.staged?
