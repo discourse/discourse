@@ -146,7 +146,10 @@ acceptance("Admin - features, new navigation on", function (needs) {
     assert.true(document.title.startsWith("All features - "));
     assert.dom(".admin-feature-list__section").exists();
 
-    await fillIn(".admin-feature-list__filter", "watched words");
+    await fillIn(
+      ".admin-feature-list .d-filter-controls__input",
+      "watched words"
+    );
 
     assert.dom(".admin-feature-card").exists({ count: 1 });
     assert.dom(".admin-feature-card[data-feature-id='watched-words']").exists();

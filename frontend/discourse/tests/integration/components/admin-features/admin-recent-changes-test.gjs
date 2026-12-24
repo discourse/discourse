@@ -89,16 +89,16 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     await render(<template><AdminRecentChanges /></template>);
     assert.deepEqual(rowIds(), [1, 2]);
 
-    await fillIn(".admin-recent-changes__filter input", "contact e");
+    await fillIn(".d-filter-controls__input", "contact e");
     assert.deepEqual(rowIds(), [2], "by name");
 
-    await fillIn(".admin-recent-changes__filter input", "CONTACT_");
+    await fillIn(".d-filter-controls__input", "CONTACT_");
     assert.deepEqual(rowIds(), [2], "by key");
 
-    await fillIn(".admin-recent-changes__filter input", "gadg");
+    await fillIn(".d-filter-controls__input", "gadg");
     assert.deepEqual(rowIds(), [1], "by place");
 
-    await fillIn(".admin-recent-changes__filter input", "nothing");
+    await fillIn(".d-filter-controls__input", "nothing");
     assert
       .dom(".admin-recent-changes__empty")
       .hasText(i18n("admin.new_navigation.recent_changes.empty"));

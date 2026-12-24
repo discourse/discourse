@@ -3,7 +3,7 @@ import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const TAB = "/admin/features/moderation/watched-words";
-const FILTER = ".admin-feature-tab .admin-feature-watched-words__filter";
+const FILTER = ".admin-feature-tab .d-filter-controls__input";
 
 function registry(needs) {
   needs.pretender((server, helper) => {
@@ -57,7 +57,7 @@ acceptance(
       assert.strictEqual(currentURL(), `${TAB}/block?filter=li`);
       assert.dom(".watched-words-block .watched-word").exists({ count: 1 });
 
-      await click(".admin-feature-tab .filter-input-clear-btn");
+      await click(".admin-feature-tab .d-filter-controls__reset");
 
       assert.strictEqual(currentURL(), `${TAB}/block`);
       assert.dom(".watched-words-list").doesNotExist();
@@ -83,7 +83,7 @@ acceptance(
       assert.strictEqual(currentURL(), `${TAB}/censor?filter=li`);
       assert.dom(FILTER).hasValue("li");
 
-      await click(".admin-feature-tab .filter-input-clear-btn");
+      await click(".admin-feature-tab .d-filter-controls__reset");
       await click(tab("block"));
 
       assert.strictEqual(currentURL(), `${TAB}/block`);

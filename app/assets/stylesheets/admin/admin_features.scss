@@ -1,10 +1,5 @@
 @use "lib/viewport";
 
-// The filter on History and Watched words (DFilterInput).
-.admin-nav-filter {
-  max-width: 24em;
-}
-
 // All features and section pages of the new admin navigation. Not
 // `.admin-features`: that's also the route class on `.admin-contents`, around
 // every feature page.
@@ -12,11 +7,6 @@
   display: flex;
   flex-direction: column;
   gap: 2em;
-
-  &__filter {
-    max-width: 24em;
-    margin: 0;
-  }
 
   &__note {
     margin: 0;
@@ -721,12 +711,6 @@
   flex-direction: column;
   gap: 1.5em;
 
-  &__controls {
-    display: flex;
-    gap: 0.5em;
-    align-items: center;
-  }
-
   &__pages {
     display: flex;
     flex-direction: column;
@@ -738,10 +722,6 @@
   display: flex;
   flex-direction: column;
   gap: 1em;
-
-  &__filter {
-    max-width: 24em;
-  }
 
   &__place {
     color: var(--primary-medium);

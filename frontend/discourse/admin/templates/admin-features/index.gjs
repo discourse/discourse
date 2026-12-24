@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
 import { listedAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -28,6 +29,8 @@ export default class AdminFeaturesIndex extends Component {
   updateFilter = (event) => {
     this.filter = event.target.value;
   };
+
+  clearFilter = () => (this.filter = "");
 
   get sections() {
     const filter = this.filter.trim().toLowerCase();
@@ -58,12 +61,13 @@ export default class AdminFeaturesIndex extends Component {
     </DPageHeader>
 
     <div class="admin-feature-list">
-      <input
-        class="admin-feature-list__filter"
-        placeholder={{i18n "admin.new_navigation.features.filter_placeholder"}}
-        type="search"
-        value={{this.filter}}
-        {{on "input" this.updateFilter}}
+      <DFilterControls
+        @inputPlaceholder={{i18n
+          "admin.new_navigation.features.filter_placeholder"
+        }}
+        @onResetFilters={{this.clearFilter}}
+        @onTextFilterChange={{this.updateFilter}}
+        @showNoResults={{false}}
       />
 
       {{#each this.sections as |featureSection|}}

@@ -11,7 +11,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import { i18n } from "discourse-i18n";
 
@@ -73,15 +73,13 @@ export default class AdminRecentChanges extends Component {
 
   <template>
     <div class="admin-recent-changes">
-      <DFilterInput
-        placeholder={{i18n
+      <DFilterControls
+        @inputPlaceholder={{i18n
           "admin.new_navigation.recent_changes.filter_placeholder"
         }}
-        @containerClass="admin-recent-changes__filter"
-        @filterAction={{this.updateFilter}}
-        @icons={{hash left="magnifying-glass"}}
-        @onClearInput={{this.clearFilter}}
-        @value={{this.filter}}
+        @onResetFilters={{this.clearFilter}}
+        @onTextFilterChange={{this.updateFilter}}
+        @showNoResults={{false}}
       />
       <AdminLoadedContent @load={{this.load}} @loaded={{this.changes}}>
         {{#if this.filteredChanges.length}}

@@ -72,7 +72,7 @@ acceptance("Admin - Dashboard feature, new navigation on", function (needs) {
     assert.strictEqual(currentURL(), TAB);
     assert.dom(`${EMBED} .db-main`).exists();
     assert
-      .dom(`${EMBED} .db-actions .db-date-range__trigger`)
+      .dom(".d-page-header .db-actions .db-date-range__trigger")
       .hasText(i18n("date_range_picker.presets.last_30_days"));
     assert
       .dom(`${EMBED} .d-page-header`)
@@ -96,7 +96,7 @@ acceptance("Admin - Dashboard feature, new navigation on", function (needs) {
       start_date: "2026-03-01",
       end_date: "2026-03-31",
     });
-    assert.dom(`${EMBED} .db-date-range__trigger`).includesText("Mar 1");
+    assert.dom(".db-date-range__trigger").includesText("Mar 1");
 
     await click(".db-date-range__trigger");
     await click(".d-date-range-picker__preset");
@@ -117,7 +117,7 @@ acceptance("Admin - Dashboard feature, new navigation on", function (needs) {
 
     assert.strictEqual(currentURL(), `${TAB}?range=last_year`);
     assert
-      .dom(`${EMBED} .db-date-range__trigger`)
+      .dom(".db-date-range__trigger")
       .hasText(i18n("date_range_picker.presets.last_year"));
   });
 });

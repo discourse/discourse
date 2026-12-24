@@ -15,6 +15,7 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersection";
 import { i18n } from "discourse-i18n";
@@ -59,19 +60,27 @@ export default class RedesignedAdminDashboard extends Component {
 
   <template>
     {{#if @embedded}}
-      <div class="db-actions">
-        <DashboardHeaderActions
-          @disabled={{@loadingSections}}
-          @endDate={{@requestedEndDate}}
-          @onReorder={{@reorderSections}}
-          @onToggleVisibility={{@toggleSection}}
-          @period={{@requestedPeriod}}
-          @sections={{this.configurationSections}}
-          @setCustomDateRange={{@setCustomDateRange}}
-          @setPeriod={{@setPeriod}}
-          @startDate={{@requestedStartDate}}
-        />
-      </div>
+      <DPageSubheader>
+        <:actions as |actions|>
+          {{! One action: menus can't fold into the phone menu. }}
+          <actions.Wrapped>
+            <div class="db-actions">
+              <DashboardHeaderActions
+                @compact={{true}}
+                @disabled={{@loadingSections}}
+                @endDate={{@requestedEndDate}}
+                @onReorder={{@reorderSections}}
+                @onToggleVisibility={{@toggleSection}}
+                @period={{@requestedPeriod}}
+                @sections={{this.configurationSections}}
+                @setCustomDateRange={{@setCustomDateRange}}
+                @setPeriod={{@setPeriod}}
+                @startDate={{@requestedStartDate}}
+              />
+            </div>
+          </actions.Wrapped>
+        </:actions>
+      </DPageSubheader>
     {{else}}
       <DPageHeader
         @collapseActionsOnMobile={{false}}

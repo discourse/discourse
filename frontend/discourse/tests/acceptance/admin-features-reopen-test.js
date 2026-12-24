@@ -242,6 +242,6 @@ acceptance("Admin - opening a list again, new navigation on", function (needs) {
     await visit(url);
     await visit(`${url}?filter=li`);
 
-    assert.dom(".admin-nav-filter input").hasValue("li");
+    assert.dom(".d-filter-controls__input").hasValue("li");
   });
 });

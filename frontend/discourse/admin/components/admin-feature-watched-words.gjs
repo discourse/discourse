@@ -6,7 +6,7 @@ import AdminLoadedContent from "discourse/admin/components/admin-loaded-content"
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
 import WatchedWord from "discourse/admin/models/watched-word";
 import getURL from "discourse/lib/get-url";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -18,6 +18,8 @@ export default class AdminFeatureWatchedWords extends Component {
   @service adminWatchedWords;
 
   @tracked loaded = false;
+
+  initialFilter = this.args.queryParams?.filter ?? "";
 
   constructor() {
     super(...arguments);
@@ -44,7 +46,7 @@ export default class AdminFeatureWatchedWords extends Component {
     if (!this.isDestroying) {
       // The tabs share the state, so it changes once loaded rather than
       // while the previous tab still renders it.
-      this.state.filter = this.args.queryParams?.filter ?? "";
+      this.state.filter = this.initialFilter;
       this.state.setWords(words);
       this.loaded = true;
     }
@@ -68,19 +70,13 @@ export default class AdminFeatureWatchedWords extends Component {
 
   <template>
     <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
-      <div class="admin-controls">
-        <div class="controls">
-          <DFilterInput
-            class="no-blur admin-feature-watched-words__filter"
-            placeholder={{i18n "admin.watched_words.search"}}
-            @containerClass="admin-nav-filter"
-            @filterAction={{this.updateFilter}}
-            @icons={{hash left="magnifying-glass"}}
-            @onClearInput={{this.clearFilter}}
-            @value={{this.state.filter}}
-          />
-        </div>
-      </div>
+      <DFilterControls
+        @initialTextFilter={{this.initialFilter}}
+        @inputPlaceholder={{i18n "admin.watched_words.search"}}
+        @onResetFilters={{this.clearFilter}}
+        @onTextFilterChange={{this.updateFilter}}
+        @showNoResults={{false}}
+      />
       <div class="watched-words-detail">
         <AdminWatchedWordsAction
           @actionKey={{this.actionKey}}

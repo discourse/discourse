@@ -135,7 +135,7 @@ acceptance("Admin - search keys", function (needs) {
     await pressSearchKeys(".command-center-modal input");
     assert.dom(".command-center-modal").doesNotExist("the keys close it too");
 
-    await pressSearchKeys(".admin-history__filter");
+    await pressSearchKeys(".d-filter-controls__input");
     assert.dom(scope).exists();
     await pressSearchKeys();
 
