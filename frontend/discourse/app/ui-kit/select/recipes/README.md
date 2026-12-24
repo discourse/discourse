@@ -315,19 +315,20 @@ The people family has two recipes, one per data source:
   - Options show the avatar, the username (through `formatUsername`) and the name. In a list that
     mixes users with groups or addresses, groups get a group icon and addresses an envelope,
     and chips speak a type word after a group or an address (`groupType`, `emailType`).
-- **`DSelectGroup`** (kind `select-group`) picks from the site's groups, filtered locally.
-  A group goes by its full name, with its name on a second line, or by its name alone when the
-  full name is missing or the same. Groups are sorted by the name shown, a call site's own
-  `@options` included. A search matches either name, whatever the case or accents.
-  `@value` and `@onChange` use group ids, or names with `@emit="names"`; both follow it, since a
-  name and a string id can't be told apart. `@automatic={{false}}` and `@everyone={{false}}`
-  leave those groups out, `@exclude` lists group ids never offered, and `@only` lists the only
-  ones offered. `@options` replaces the site's groups for a call site with its own list, as group
-  records or options; the other filters still apply, to action options too. Held names
-  match their groups in any case. `@noneOption` offers a first option that clears the group,
-  as the primary group preference does with the user's own groups. The group page's switcher
-  passes the page's groups as `@options`, leads with an "All groups" extra option, and
-  navigates in its call site.
+- **`DSelectGroup`** (kind `select-group`) picks from the site's groups, filtered locally. A group
+  goes by its full name, with its name on a second line, or by its name alone when the full name
+  is missing or the same. Groups are sorted by the name shown, a call site's own `@options`
+  included. A search matches either name, whatever the case or accents. `@value` and `@onChange`
+  use group ids, or names with `@emit="names"`; both follow it, since a name and a string id can't
+  be told apart. `@automatic={{false}}` and `@everyone={{false}}` leave those groups out, and
+  `@pseudogroups={{false}}` leaves out the anonymous and logged-in users groups, as the server's
+  group search does. `@exclude` lists group ids never offered, and `@only` lists the only ones
+  offered. `@options` replaces the site's groups for a call site with its own list, as group
+  records or options; the other filters still apply, to action options too. Held names match their
+  groups in any case, and a held group keeps its name when a filter leaves it out. `@noneOption`
+  offers a first option that clears the group, as the primary group preference does with the
+  user's own groups. The group page's switcher passes the page's groups as `@options`, leads with
+  an "All groups" extra option, and navigates in its call site.
 
 Without an `ariaLabel` text or `@ariaLabelledBy`, a user picker is named for what it offers,
 one whole string per case ("User", "User or group", "User or email", "User, group or email"),
