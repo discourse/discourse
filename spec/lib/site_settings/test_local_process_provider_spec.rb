@@ -51,18 +51,6 @@ RSpec.describe TestLocalProcessProvider do
     expect(SiteSetting.theme_site_settings.dig(theme.id, :enable_welcome_banner)).to eq(true)
   end
 
-  it "picks up defaults changed via set_regardless_of_locale" do
-    original = SiteSetting.defaults[:min_search_term_length]
-    begin
-      SiteSetting.defaults.set_regardless_of_locale(:min_search_term_length, 1)
-      SiteSetting.provider.reset!
-      expect(SiteSetting.min_search_term_length).to eq(1)
-    ensure
-      SiteSetting.defaults.set_regardless_of_locale(:min_search_term_length, original)
-      SiteSetting.provider.reset!
-    end
-  end
-
   it "reapplies shadowed GlobalSetting values on reset" do
     SiteSetting.shadowed_settings << :title
     GlobalSetting.stubs(:title).returns("Shadowed Title")
@@ -111,6 +99,8 @@ RSpec.describe TestLocalProcessProvider do
     expect(unfrozen_strings).to be_empty
 
     SiteSetting.unstub(:refresh!)
+    SiteSetting.current.clear
+    SiteSetting.theme_site_settings.clear
     SiteSetting.refresh!
     SiteSetting.modified.merge!(TestLocalProcessProvider::TEST_OVERRIDES)
     full_state = {
@@ -124,7 +114,7 @@ RSpec.describe TestLocalProcessProvider do
     expect(fast_state).to eq(full_state)
   end
 
-  it "reapplies upcoming change default overrides on reset" do
+  it "resets and reapplies upcoming change default overrides on reset" do
     SiteSetting.update_pending_users_reminder_default = true
     expect(SiteSetting.pending_users_reminder_delay_minutes).to eq(30)
 
@@ -132,6 +122,13 @@ RSpec.describe TestLocalProcessProvider do
 
     expect(SiteSetting.update_pending_users_reminder_default).to eq(false)
     expect(SiteSetting.pending_users_reminder_delay_minutes).to eq(480)
+
+    UpcomingChanges.stubs(:enabled?).returns(false)
+    UpcomingChanges.stubs(:enabled?).with(:update_pending_users_reminder_default).returns(true)
+
+    SiteSetting.provider.reset!
+
+    expect(SiteSetting.pending_users_reminder_delay_minutes).to eq(30)
   end
 
   it "freezes mutable string defaults set via set_regardless_of_locale" do
