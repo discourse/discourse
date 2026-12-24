@@ -46,7 +46,7 @@ jobs:
           MINIO_DOMAIN: minio.local
     timeout-minutes: >-
       ${{
-        matrix.build_type == 'system' && matrix.target != 'chat' && matrix.target != 'themes'
+        matrix.build_type == 'system' && matrix.target != 'themes'
         && 30
         || 20
       }}
@@ -87,24 +87,31 @@ jobs:
             build_type: frontend
           - target: core-1
             build_type: system
-            label: core (1/2)
+            label: core (1/3)
             core_shard: 1
           - target: core-2
             build_type: system
-            label: core (2/2)
+            label: core (2/3)
             core_shard: 2
+          - target: core-3
+            build_type: system
+            label: core (3/3)
+            core_shard: 3
           - target: plugins
             build_type: backend
             runner: cdck-linux-16-core
           - target: plugins
             build_type: frontend
-          - target: core-plugins
+          - target: bundled-plugins-1
             build_type: system
-            label: plugins (core)
+            label: plugins (bundled 1/2)
+            bundled_shard: 1
             runner: cdck-linux-16-core
-          - target: chat
+          - target: bundled-plugins-2
             build_type: system
-            label: plugins (chat)
+            label: plugins (bundled 2/2)
+            bundled_shard: 2
+            runner: cdck-linux-16-core
           - target: official-plugins
             build_type: system
             label: plugins (official)
@@ -396,18 +403,30 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb')
-          half=$(( (${#files[@]} + 1) / 2 ))
-          offset=$(( (${{ matrix.core_shard }} - 1) * half ))
-          (( offset < ${#files[@]} ))
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]:offset:half}"
+          mapfile -d '' -t all_files < <(git ls-files -z 'spec/system/*_spec.rb')
+          files=()
+          for i in "${!all_files[@]}"; do
+            if (( i % 3 == ${{ matrix.core_shard }} - 1 )); then
+              files+=("${all_files[i]}")
+            fi
+          done
+          (( ${#files[@]} > 0 ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
-      - name: Core Plugins System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'core-plugins'
+      - name: Bundled Plugins System Tests
+        if: matrix.bundled_shard
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --verbose plugins/*/spec/system
+          mapfile -d '' -t all_files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb')
+          files=()
+          for i in "${!all_files[@]}"; do
+            if (( i % 2 == ${{ matrix.bundled_shard }} - 1 )); then
+              files+=("${all_files[i]}")
+            fi
+          done
+          (( ${#files[@]} > 0 ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
       - name: Official Plugins System Tests
         if: matrix.build_type == 'system' && matrix.target == 'official-plugins'
@@ -415,12 +434,6 @@ jobs:
           CHECKOUT_TIMEOUT: 10
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose plugins/*/spec/system
-
-      - name: Chat System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'chat'
-        env:
-          CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose plugins/chat/spec/system
 
       - name: Theme System Tests
         if: ${{ !cancelled() && matrix.build_type == 'system' && matrix.target == 'themes' && (steps.theme-qunit.outcome == 'success' || steps.theme-qunit.outcome == 'failure') }}
