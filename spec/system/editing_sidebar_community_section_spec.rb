@@ -157,6 +157,7 @@ RSpec.describe "Editing Sidebar Community Section" do
   end
 
   it "allows admin to edit community section when no secondary section links" do
+    SiteSetting.enable_command_center = false
     SidebarSection
       .where(title: "Community")
       .first
