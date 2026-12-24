@@ -464,13 +464,11 @@ export class IndexEditorSection extends Component {
             @disabled={{@batchMode}}
             @group={{@group}}
             @items={{@section.items}}
-            @itemTag="div"
             @label={{this.itemLabel}}
             @listId={{@sectionUid}}
             @listLabel={{@sectionPath @section}}
             @onRemove={{this.removeItem}}
             @rowClass={{this.itemRowClass}}
-            @tag="div"
           >
             <:row as |item controls|>
               {{#if (isIndexSection item)}}
