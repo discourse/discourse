@@ -396,14 +396,22 @@ RSpec.describe Onebox::Engine::AllowlistedGenericOnebox do
         expect(elements.map(&:name)).to eq(["iframe"])
       end
 
-      it "drops the iframe's class, ID and style" do
+      it "takes only the iframe's source, height, title and fullscreen option" do
         stub_request(:get, "https://example.com/oembed").to_return(body: { html: <<~HTML }.to_json)
-          <iframe src="#{iframe_source}" class="dialog-container" id="reply-control" style="position: fixed"></iframe>
+          <iframe src="#{iframe_source}" height="204" title="A video" allowfullscreen class="dialog-container" id="reply-control" style="position: fixed" data-original-href="https://example.com/other" hidden></iframe>
         HTML
 
         iframe = Nokogiri::HTML5.fragment(onebox.to_html).at_css("iframe")
 
-        expect(iframe.keys).not_to include("class", "id", "style")
+        expect(iframe.to_h).to eq(
+          "src" => iframe_source,
+          "height" => "204",
+          "title" => "A video",
+          "allowfullscreen" => "",
+          "width" => "100%",
+          "scrolling" => "no",
+          "frameborder" => "0",
+        )
       end
     end
   end
