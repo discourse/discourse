@@ -46,6 +46,7 @@ export function setupReviewQueue(controller, model, currentUser) {
     filterScoreType: matchedScoreType,
     filterUsername: meta.username,
     filterReviewedBy: meta.reviewed_by,
+    filterClaimedBy: meta.claimed_by,
     filterFlaggedBy: meta.flagged_by,
     filterFromDate: isPresent(meta.from_date) ? moment(meta.from_date) : null,
     filterToDate: isPresent(meta.to_date) ? moment(meta.to_date) : null,

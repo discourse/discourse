@@ -1,6 +1,13 @@
 import { get } from "@ember/object";
 import Service from "@ember/service";
-import { click, fillIn, render, waitFor } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  render,
+  settled,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import EmailLogsList from "discourse/admin/components/email-logs-list";
@@ -220,6 +227,42 @@ module("Integration | Component | EmailLogsList", function (hooks) {
       replaceState.calledWith("/admin/email-logs?filter=test%40example.com"),
       "writes the search to the URL"
     );
+  });
+
+  test("ignores a slower answer to an earlier search", async function (assert) {
+    const answers = {};
+    pretender.get(
+      "/admin/email-logs/sent.json",
+      ({ queryParams: { filter } }) =>
+        filter
+          ? new Promise((resolve) => (answers[filter] = resolve))
+          : response(EMAIL_LOGS)
+    );
+
+    await render(
+      <template>
+        <EmailLogsList
+          @filterPlaceholder="admin.email.logs.search.sent"
+          @headers={{mockHeaders}}
+          @status="sent"
+        >
+          <:default as |emailLog|>
+            <tr class="email-row"><td>{{emailLog.to_address}}</td></tr>
+          </:default>
+        </EmailLogsList>
+      </template>
+    );
+
+    fillIn(SEARCH, "test");
+    await waitUntil(() => answers.test);
+    fillIn(SEARCH, "user2");
+    await waitUntil(() => answers.user2);
+    answers.user2(response([EMAIL_LOGS[1]]));
+    answers.test(response([EMAIL_LOGS[0]]));
+    await settled();
+
+    assert.dom(".email-row").exists({ count: 1 });
+    assert.dom(".email-row").hasText("user2@example.com");
   });
 
   // parity: email.logs.load-more

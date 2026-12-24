@@ -73,7 +73,7 @@ RSpec.describe Admin::EmailLogsController do
           " searchme " => [by_user, by_address, by_cc, by_type],
           reply_key => [by_key],
           "2d447423c625" => [by_key],
-          "no such thing" => [],
+          "search_e" => [],
         }.each do |filter, logs|
           get "/admin/email-logs/sent.json", params: { filter: }
 
@@ -262,6 +262,9 @@ RSpec.describe Admin::EmailLogsController do
 
         get "/admin/email-logs/received.json", params: { filter: "findme" }
         expect(response.parsed_body.map { it["id"] }).to match_array(matching)
+
+        get "/admin/email-logs/received.json", params: { filter: "find_e" }
+        expect(response.parsed_body).to be_empty
       end
 
       it "provides a string for a blank error" do

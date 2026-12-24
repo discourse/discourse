@@ -35,6 +35,7 @@ export default class AdminScreenedIpAddresses extends Component {
   @autoTrackedArray model;
 
   filter = "";
+  #sequence = 0;
 
   constructor() {
     super(...arguments);
@@ -155,12 +156,19 @@ export default class AdminScreenedIpAddresses extends Component {
   }
 
   async #debouncedShow() {
+    const sequence = ++this.#sequence;
     this.loading = true;
 
     try {
-      this.model = await ScreenedIpAddress.findAll(this.filter);
+      const addresses = await ScreenedIpAddress.findAll(this.filter);
+      // A slower, earlier search would replace the latest one's results.
+      if (sequence === this.#sequence) {
+        this.model = addresses;
+      }
     } finally {
-      this.loading = false;
+      if (sequence === this.#sequence) {
+        this.loading = false;
+      }
     }
   }
 

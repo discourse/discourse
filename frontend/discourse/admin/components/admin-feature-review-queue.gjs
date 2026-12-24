@@ -112,6 +112,7 @@ export default class AdminFeatureReviewQueue extends Component {
   #defaults = untrack(() => this.queue.getProperties(this.queue.queryParams));
 
   #applied;
+  #sequence = 0;
 
   constructor() {
     super(...arguments);
@@ -158,8 +159,10 @@ export default class AdminFeatureReviewQueue extends Component {
 
   @action
   async load() {
+    const sequence = ++this.#sequence;
     const model = await loadReviewQueue(this.store, this.#params);
-    if (!this.isDestroying) {
+    // A slower, earlier answer would also bring back its filters.
+    if (!this.isDestroying && sequence === this.#sequence) {
       setupReviewQueue(this.queue, model, this.currentUser);
       this.#applied = this.queue.picked;
       this.loaded = true;

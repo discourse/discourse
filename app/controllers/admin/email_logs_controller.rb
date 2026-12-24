@@ -132,7 +132,12 @@ class Admin::EmailLogsController < Admin::AdminController
       key = filter.delete("-")
       conditions << reply_key if reply_key && key.match?(/\A\h{6,32}\z/)
 
-      logs = logs.where(conditions.join(" OR "), filter: "%#{filter}%", reply_key: "%#{key}%")
+      logs =
+        logs.where(
+          conditions.join(" OR "),
+          filter: "%#{ActiveRecord::Base.sanitize_sql_like(filter)}%",
+          reply_key: "%#{key}%",
+        )
     end
 
     logs = logs.where("users.username ILIKE ?", "%#{params[:user]}%") if params[:user].present?
@@ -173,7 +178,7 @@ class Admin::EmailLogsController < Admin::AdminController
       incoming_emails =
         incoming_emails.where(
           columns.map { |column| "incoming_emails.#{column} ILIKE :filter" }.join(" OR "),
-          filter: "%#{filter}%",
+          filter: "%#{ActiveRecord::Base.sanitize_sql_like(filter)}%",
         )
     end
 

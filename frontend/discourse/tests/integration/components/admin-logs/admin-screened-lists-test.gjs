@@ -1,4 +1,4 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
@@ -78,6 +78,30 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     await fillIn(".d-filter-controls__input", "10.0");
     await click(".d-filter-controls__reset");
     assert.verifySteps(["all", "10.0", "all"]);
+  });
+
+  test("AdminScreenedIpAddresses ignores a slower answer to an earlier search", async function (assert) {
+    const answers = {};
+    const list = (ip_address) =>
+      response([{ ...row, id: 1, ip_address, action_name: "block" }]);
+    pretender.get(
+      "/admin/logs/screened_ip_addresses.json",
+      ({ queryParams: { filter } }) =>
+        filter
+          ? new Promise((resolve) => (answers[filter] = resolve))
+          : list("10.0.0.1")
+    );
+
+    await render(<template><AdminScreenedIpAddresses /></template>);
+    fillIn(".d-filter-controls__input", "1");
+    await waitUntil(() => answers["1"]);
+    fillIn(".d-filter-controls__input", "192");
+    await waitUntil(() => answers["192"]);
+    answers["192"](list("192.0.2.1"));
+    answers["1"](list("10.0.0.1"));
+    await settled();
+
+    assert.dom(".screened-ip-addresses td.ip_address").hasText("192.0.2.1");
   });
 
   // parity: logs.screened-ips.edit

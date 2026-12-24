@@ -64,6 +64,8 @@ export default class EmailLogsList extends Component {
     });
   };
 
+  #sequence = 0;
+
   get sourceModel() {
     return this.args.sourceModel || EmailLog;
   }
@@ -114,6 +116,7 @@ export default class EmailLogsList extends Component {
       return;
     }
 
+    const sequence = ++this.#sequence;
     this.loading = true;
 
     if (!loadMore && this.model) {
@@ -125,6 +128,11 @@ export default class EmailLogsList extends Component {
         this.filterArgs,
         loadMore ? this.model?.length : null
       );
+
+      // A slower, earlier search would replace the latest one's results.
+      if (sequence !== this.#sequence) {
+        return;
+      }
 
       if (this.model && loadMore) {
         addUniqueValuesToArray(this.model, logs);
@@ -138,7 +146,9 @@ export default class EmailLogsList extends Component {
         this.loadMoreEnabled = true;
       }
     } finally {
-      this.loading = false;
+      if (sequence === this.#sequence) {
+        this.loading = false;
+      }
     }
   }
 
