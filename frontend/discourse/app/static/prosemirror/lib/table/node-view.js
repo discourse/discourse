@@ -1,6 +1,7 @@
 import { DOMSerializer } from "prosemirror-model";
 import { iconElement } from "discourse/lib/icon-library";
 import { i18n } from "discourse-i18n";
+import dragAutoscroll from "../drag-autoscroll.js";
 import {
   addColumn,
   addRow,
@@ -10,7 +11,6 @@ import {
   emptyTrailingRows,
   runCommand,
 } from "./commands.js";
-import dragAutoscroll from "./drag-autoscroll.js";
 import { columnTarget, isTable, rowTarget, tableGrid } from "./grid.js";
 import { TABLE_MENU_IDENTIFIER } from "./menu.js";
 import trackPointer from "./track-pointer.js";

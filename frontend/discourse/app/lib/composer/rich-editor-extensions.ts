@@ -132,6 +132,8 @@ export interface PluginParams {
   pmSchemaList: typeof import("prosemirror-schema-list");
   /** Schema used by the editor instance. */
   schema: Schema;
+  /** Extensions active in the editor instance. */
+  extensions: readonly RichEditorExtension[];
   /** Returns application context for the editor instance. */
   getContext: () => PluginContext;
 }
@@ -295,13 +297,70 @@ export interface MarkSerializerSpec {
   escape?: boolean;
 }
 
+/** An actionable entry in a node's drag-handle menu. */
+export interface NodeActionItem {
+  /** Icon name shown before the label. */
+  icon?: string;
+  /** Already-translated label. */
+  label: string;
+  /** Class applied to the button, for styling and for tests to target. */
+  className?: string;
+  /** Shortcut hint, in `DShortcut` form, e.g. `"mod+d"`. */
+  shortcutKeys?: string;
+  /** Draws the entry as destructive. */
+  dangerous?: boolean;
+  /** Draws the entry as the current choice. */
+  active?: boolean;
+  /** Already-translated result announced after the action runs. */
+  announcement?: string;
+  /** Runs the entry. */
+  action: () => void;
+  /** Distinguishes actions from divider entries. */
+  divider?: false;
+}
+
+/** A separator between groups in a node's drag-handle menu. */
+export interface NodeActionDivider {
+  divider: true;
+}
+
+/** One entry in a node's drag-handle menu. */
+export type NodeAction = NodeActionItem | NodeActionDivider;
+
+export interface NodeActionsParams {
+  /** The node the handle belongs to. */
+  node: Node;
+  /** Its position in the document. */
+  pos: number;
+  /** Editor view containing the node. */
+  view: EditorView;
+  /** Extension API for the editor instance. */
+  pluginParams: PluginParams;
+}
+
+/**
+ * Actions contributed to a block's drag-handle menu, keyed by node type name.
+ * Callbacks run when the menu opens. The `*` key applies to every block, and
+ * its entries come last.
+ */
+export type NodeActionsSpec = Record<
+  string,
+  (params: NodeActionsParams) => NodeAction[]
+>;
+
 export type KeymapSpec = Record<string, Command>;
 export type RichKeymap = KeymapSpec | ((params: PluginParams) => KeymapSpec);
 
 type RichCommand = (...args: unknown[]) => Command;
 
 export interface RichEditorExtension {
-  /** ProseMirror node specifications keyed by node name. */
+  /**
+   * ProseMirror node specifications keyed by node name.
+   *
+   * Beyond ProseMirror's own keys, a spec may set `duplicable: false` to keep
+   * the shared "duplicate" action off that node, for a node whose attributes
+   * have to be unique within a post.
+   */
   nodeSpec?: Record<string, NodeSpec>;
   /** ProseMirror mark specifications keyed by mark name. */
   markSpec?: Record<string, MarkSpec>;
@@ -336,6 +395,8 @@ export interface RichEditorExtension {
   markdownFeatures?: string[];
   /** markdown-it rules the extension's markup needs; see `MarkdownOptions.markdownItRules`. */
   markdownItRules?: string[];
+  /** Entries this extension adds to a block's drag-handle menu. */
+  nodeActions?: NodeActionsSpec;
 }
 
 const registeredExtensions: RichEditorExtension[] = [];
@@ -404,4 +465,27 @@ export function extensionsCookedBy(
           markdownItRules.includes(rule)
         ))
   );
+}
+
+/**
+ * Every action in the supplied extension set for a node type, followed by those
+ * registered for all blocks. Read at the moment the menu opens so an extension
+ * registered late is still honoured.
+ */
+export function nodeActionsFor(
+  nodeName: string,
+  params: NodeActionsParams,
+  extensions: readonly RichEditorExtension[] = registeredExtensions
+): NodeAction[] {
+  const collect = (key: string) =>
+    extensions.flatMap(
+      (extension) => extension.nodeActions?.[key]?.(params) ?? []
+    );
+
+  const specific = collect(nodeName);
+  const shared = collect("*");
+
+  return specific.length && shared.length
+    ? [...specific, { divider: true }, ...shared]
+    : [...specific, ...shared];
 }
