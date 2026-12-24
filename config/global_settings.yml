@@ -382,6 +382,8 @@ redirect_avatar_requests: false
 # Force the entire cluster into postgres readonly mode. Equivalent to running `Discourse.enable_pg_force_readonly_mode`
 pg_force_readonly_mode: false
 
+# pipe delimited list of hosts Discourse may connect to even if they resolve to an internal IP address,
+# eg: minio.local|intranet.example.com. Applies to every site in the cluster.
 allowed_internal_hosts:
 
 # default DNS query timeout for FinalDestination (used when not explicitely given programmatically)
