@@ -6,6 +6,7 @@ import AddCategoryTagClasses from "discourse/components/add-category-tag-classes
 import CategoryLogo from "discourse/components/category-logo";
 import DNavigation from "discourse/components/d-navigation";
 import AccessibleDiscoveryHeading from "discourse/components/discovery/accessible-discovery-heading";
+import CreatePrivateSubcategory from "discourse/components/modal/create-private-subcategory";
 import ReorderCategories from "discourse/components/modal/reorder-categories";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import bodyClass from "discourse/helpers/body-class";
@@ -104,6 +105,13 @@ export default class DiscoveryNavigation extends Component {
   }
 
   @action
+  createPrivateSubcategory() {
+    return this.modal.show(CreatePrivateSubcategory, {
+      model: { category: this.args.category },
+    });
+  }
+
+  @action
   reorderCategories({ enableFixedPositions = false } = {}) {
     return this.modal.show(ReorderCategories, {
       model: { enableFixedPositions },
@@ -179,6 +187,7 @@ export default class DiscoveryNavigation extends Component {
         @canCreateTopicOnTag={{@canCreateTopicOnTag}}
         @category={{@category}}
         @createCategory={{this.createCategory}}
+        @createPrivateSubcategory={{this.createPrivateSubcategory}}
         @createTopic={{@createTopic}}
         @createTopicDisabled={{@createTopicDisabled}}
         @dismissRead={{@dismissRead}}

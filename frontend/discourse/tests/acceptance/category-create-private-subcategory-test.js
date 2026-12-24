@@ -8,16 +8,23 @@ import pretender, {
 } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
-const BUTTON = ".create-private-subcategory";
+const DROPDOWN = ".tag-category-admin-dropdown";
 const MODAL = ".create-private-subcategory-modal";
 
 function allowCreation(canCreate = true) {
-  Category.findBySlugPath(["bug"]).set(
-    "can_create_private_subcategory",
-    canCreate
-  );
+  Category.findBySlugPath(["bug"]).setProperties({
+    can_manage_private_space: true,
+    can_create_private_subcategory: canCreate,
+  });
+}
+
+async function openModal() {
+  const dropdown = selectKit(DROPDOWN);
+  await dropdown.expand();
+  await dropdown.selectRowByValue("createPrivateSubcategory");
 }
 
 function stubShow(accessGroups, readRestricted = accessGroups.length > 0) {
@@ -62,10 +69,25 @@ function createRequests() {
 acceptance("Create private subcategory", function (needs) {
   needs.user();
 
-  test("is hidden without the server capability", async function (assert) {
+  test("keeps the plain edit button without the server capability", async function (assert) {
+    allowCreation(false);
+
     await visit("/c/bug");
 
-    assert.dom(BUTTON).doesNotExist();
+    assert.dom(DROPDOWN).doesNotExist();
+    assert.dom(".navigation-controls .edit-category").exists();
+  });
+
+  test("edits the category from the dropdown", async function (assert) {
+    allowCreation();
+    stubShow([]);
+
+    await visit("/c/bug");
+    const dropdown = selectKit(DROPDOWN);
+    await dropdown.expand();
+    await dropdown.selectRowByValue("editCategory");
+
+    assert.strictEqual(currentURL(), "/c/bug/edit/general");
   });
 
   test("creates a private child under a public parent without a group choice", async function (assert) {
@@ -75,13 +97,20 @@ acceptance("Create private subcategory", function (needs) {
 
     await visit("/c/bug");
     assert
-      .dom(BUTTON)
-      .hasText(
-        i18n("category.create_private_subcategory.button"),
-        "the private category button shows its label"
-      );
+      .dom(".navigation-controls .edit-category")
+      .doesNotExist("the dropdown replaces the edit button");
 
-    await click(BUTTON);
+    const dropdown = selectKit(DROPDOWN);
+    await dropdown.expand();
+    assert
+      .dom(".name", dropdown.rowByValue("createPrivateSubcategory").el())
+      .hasText(i18n("category.create_private_subcategory.button"));
+    assert.false(
+      dropdown.rowByValue("editTag").exists(),
+      "offers no tag option without a tag"
+    );
+
+    await dropdown.selectRowByValue("createPrivateSubcategory");
     assert.dom(MODAL).exists();
     assert.dom(`${MODAL} select`).doesNotExist();
 
@@ -103,7 +132,7 @@ acceptance("Create private subcategory", function (needs) {
     stubCreated(778, "Grouped", "grouped");
 
     await visit("/c/bug");
-    await click(BUTTON);
+    await openModal();
 
     await formKit().field("name").fillIn("Grouped");
     await formKit().field("accessGroupId").select("42");
@@ -119,7 +148,7 @@ acceptance("Create private subcategory", function (needs) {
     stubCreated(779, "Needs group", "needs-group");
 
     await visit("/c/bug");
-    await click(BUTTON);
+    await openModal();
 
     assert.dom(`${MODAL} select`).exists();
 
@@ -135,7 +164,7 @@ acceptance("Create private subcategory", function (needs) {
     stubShow([], true);
 
     await visit("/c/bug");
-    await click(BUTTON);
+    await openModal();
 
     assert
       .dom(`${MODAL}__no-groups`)
@@ -154,7 +183,7 @@ acceptance("Create private subcategory", function (needs) {
     );
 
     await visit("/c/bug");
-    await click(BUTTON);
+    await openModal();
 
     assert.dom(`${MODAL}__error`).includesText("Parent reload failed");
     assert.dom(`${MODAL}__no-groups`).doesNotExist();
@@ -170,7 +199,7 @@ acceptance("Create private subcategory", function (needs) {
     );
 
     await visit("/c/bug");
-    await click(BUTTON);
+    await openModal();
     await formKit().field("name").fillIn("Taken");
     await click(`${MODAL} .form-kit__button.btn-primary`);
 
@@ -184,7 +213,7 @@ acceptance("Create private subcategory", function (needs) {
     stubShow([]);
 
     await visit("/c/bug");
-    await click(BUTTON);
+    await openModal();
     await fillIn(`${MODAL} .form-kit__control-input`, "");
     await click(`${MODAL} .form-kit__button.btn-primary`);
 

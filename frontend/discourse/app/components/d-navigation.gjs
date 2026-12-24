@@ -7,7 +7,6 @@ import { service } from "@ember/service";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import BulkSelectToggle from "discourse/components/bulk-select-toggle";
 import CategoryNotificationsTracking from "discourse/components/category-notifications-tracking";
-import CreatePrivateSubcategoryButton from "discourse/components/create-private-subcategory-button";
 import CreateTopicButton from "discourse/components/create-topic-button";
 import MobileTabBarViews from "discourse/components/mobile-tab-bar/views";
 import NavigationBar from "discourse/components/navigation-bar";
@@ -183,8 +182,25 @@ export default class DNavigation extends Component {
     );
   }
 
+  get canCreatePrivateSubcategory() {
+    const { category } = this.args;
+    return (
+      category?.can_create_private_subcategory &&
+      category.ancestors.length < this.siteSettings.max_category_nesting
+    );
+  }
+
   get showCombinedAdminDropdown() {
-    return this.args.category?.can_edit && this.showTagEdit;
+    return (
+      this.showCategoryEdit &&
+      (this.showTagEdit || this.canCreatePrivateSubcategory)
+    );
+  }
+
+  get combinedAdminDropdownTitle() {
+    return this.showTagEdit
+      ? "select_kit.components.tag_category_admin_dropdown.title"
+      : "select_kit.components.tag_category_admin_dropdown.category_title";
   }
 
   @cached
@@ -296,6 +312,9 @@ export default class DNavigation extends Component {
     switch (actionId) {
       case "editCategory":
         this.args.editCategory();
+        break;
+      case "createPrivateSubcategory":
+        this.args.createPrivateSubcategory();
         break;
       case "editTag":
         this.editTag();
@@ -449,10 +468,14 @@ export default class DNavigation extends Component {
 
       {{#if this.showCombinedAdminDropdown}}
         <TagCategoryAdminDropdown
+          @canCreatePrivateSubcategory={{this.canCreatePrivateSubcategory}}
           @category={{@category}}
           @onChange={{this.handleTagCategoryAdmin}}
-          @options={{hash triggerOnChangeOnTab=false}}
-          @tag={{@tag}}
+          @options={{hash
+            none=this.combinedAdminDropdownTitle
+            triggerOnChangeOnTab=false
+          }}
+          @tag={{if this.showTagEdit @tag}}
         />
       {{else}}
         {{#if (and @category this.showCategoryEdit)}}
@@ -474,10 +497,6 @@ export default class DNavigation extends Component {
             @title="tagging.edit"
           />
         {{/if}}
-      {{/if}}
-
-      {{#if @category}}
-        <CreatePrivateSubcategoryButton @category={{@category}} />
       {{/if}}
 
       {{#if this.showTagInfoButton}}
