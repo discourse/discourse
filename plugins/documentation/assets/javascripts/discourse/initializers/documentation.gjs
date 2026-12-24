@@ -6,6 +6,7 @@ import ComposerSidebarPlacement from "../components/composer-sidebar-placement.g
 import DocCategoryIndexSettings from "../components/doc-category-index-settings.gjs";
 import DocCategorySettingsForm from "../components/doc-category-settings-form.gjs";
 import DocIndexButton from "../components/doc-index-button.gjs";
+import DocSimpleModeBodyClass from "../components/doc-simple-mode-body-class.gjs";
 import DocSimpleModeToggle from "../components/doc-simple-mode-toggle.gjs";
 import DocUpdatedHeaderCell from "../components/doc-updated-header-cell.gjs";
 import { preparePlacement } from "../lib/composer-placement.js";
@@ -205,6 +206,7 @@ export default {
         });
       });
 
+      api.renderInOutlet("topic-above-posts", DocSimpleModeBodyClass);
       api.renderAfterWrapperOutlet("post-links", DocSimpleModeToggle);
     });
   },

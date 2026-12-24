@@ -99,6 +99,25 @@ describe "Documentation simple mode" do
     expect(page).to have_css("[data-post-number='4']")
   end
 
+  it "keeps avatar flair small when entering on a reply without the first post loaded" do
+    replier = Fabricate(:user)
+    flair_group = Fabricate(:group, flair_icon: "bars", flair_bg_color: "CC0000")
+    flair_group.add(replier)
+    replier.update!(flair_group:)
+    Fabricate.times(TopicView.chunk_size, :post, topic: documentation_topic, user: replier)
+    last_post_number = documentation_topic.reload.highest_post_number
+
+    visit("#{documentation_topic.relative_url}/#{last_post_number}")
+
+    expect(page).to have_css(
+      "[data-post-number='#{last_post_number}'] .avatar-flair",
+      style: {
+        width: "12px",
+      },
+    )
+    expect(page).to have_no_css("#post_1")
+  end
+
   it "preserves expanded state across an in-session post stream refresh" do
     topic_page.visit_topic(documentation_topic)
 
