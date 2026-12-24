@@ -396,12 +396,12 @@ RSpec.describe PostAction do
 
     it "does not increase the topic like count for a whisper" do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
-      post.revise(admin, post_type: Post.types[:whisper])
+      whisper = Fabricate(:whisper)
 
-      PostActionCreator.like(admin, post)
+      PostActionCreator.like(admin, whisper)
 
-      expect(post.reload.like_count).to eq(1)
-      expect(post.topic.like_count).to eq(0)
+      expect(whisper.reload.like_count).to eq(1)
+      expect(whisper.topic.like_count).to eq(0)
     end
 
     it "increases like_count and like_score when a user likes a post" do

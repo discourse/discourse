@@ -427,7 +427,6 @@ export default <template>
                   @inline={{not footerSlot}}
                 >
                   <TopicProgress
-                    @docked={{info.progressDocked}}
                     @footerSlot={{footerSlot}}
                     @jumpToPost={{@controller.jumpToPost}}
                     @onExpandToggle={{toggleProgressExpansion}}
