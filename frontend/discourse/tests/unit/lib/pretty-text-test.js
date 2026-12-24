@@ -13,7 +13,10 @@ import {
   extractDataAttribute,
   unhoistForCooked,
 } from "discourse-markdown-it/engine";
-import { QUOTATION_MARKS } from "discourse-markdown-it/features/bbcode-block";
+import {
+  parseBBCodeTag,
+  QUOTATION_MARKS,
+} from "discourse-markdown-it/features/bbcode-block";
 
 const rawOpts = {
   siteSettings: {
@@ -1432,95 +1435,6 @@ eviltrout</p>
     );
   });
 
-<<<<<<< refs/backport/target
-=======
-  test("emphasis around underlined letters inside a word", function (assert) {
-    assert.cookedPara(
-      "**[u]f[/u]**oo",
-      '<strong><span class="bbcode-u">f</span></strong>oo',
-      "bold closes after the underline"
-    );
-    assert.cookedPara(
-      "fo**[u]o[/u]**",
-      'fo<strong><span class="bbcode-u">o</span></strong>',
-      "bold opens before the underline"
-    );
-    assert.cookedPara(
-      "f*[u]o[/u]*o",
-      'f<em><span class="bbcode-u">o</span></em>o',
-      "italics can open and close inside a word"
-    );
-    assert.cookedPara(
-      "**[u]foo[/u]**",
-      '<strong><span class="bbcode-u">foo</span></strong>',
-      "whole words still render with both marks"
-    );
-  });
-
-  test("underline only changes the boundaries of adjacent asterisks", function (assert) {
-    assert.cookedPara(
-      "f__[u]o[/u]__o",
-      'f__<span class="bbcode-u">o</span>__o',
-      "underscores cannot split a word"
-    );
-    assert.cookedPara(
-      "**[u]f[/u].**oo",
-      '**<span class="bbcode-u">f</span>.**oo',
-      "intervening punctuation keeps the usual closing rules"
-    );
-    assert.cookedPara(
-      "fo**[u]o**",
-      "fo**[u]o**",
-      "an unmatched tag does not change emphasis boundaries"
-    );
-  });
-
-  test("emphasis cannot split an underline span inside a word", function (assert) {
-    assert.cookedPara(
-      "2*[u]3*4[/u]",
-      '2*<span class="bbcode-u">3*4</span>',
-      "an inner asterisk cannot close an outer one"
-    );
-    assert.cookedPara(
-      "a*[u]b*c[/u]*d",
-      'a*<span class="bbcode-u">b*c</span>*d',
-      "nested delimiters keep their usual pairing"
-    );
-  });
-
-  test("underline does not turn spaces or punctuation into word boundaries for emphasis", function (assert) {
-    assert.cookedPara(
-      "a*[u] b[/u]*c",
-      'a*<span class="bbcode-u"> b</span>*c',
-      "a leading space cannot open emphasis within a word"
-    );
-    assert.cookedPara(
-      "x*[u].[/u]*y",
-      'x*<span class="bbcode-u">.</span>*y',
-      "punctuation cannot open or close emphasis within a word"
-    );
-  });
-
-  test("bbcode opening tags start at the supplied offset", function (assert) {
-    const input = "[]][[b]bold[/b]";
-
-    assert.strictEqual(
-      parseBBCodeTag(input, 0, input.length),
-      null,
-      "does not accept a later opening tag at an earlier offset"
-    );
-    assert.deepEqual(
-      parseBBCodeTag(input, 4, input.length),
-      { tag: "b", length: "[b]".length, attrs: {} },
-      "accepts the opening tag at its actual offset"
-    );
-    assert.cookedPara(
-      input,
-      '[]][<span class="bbcode-b">bold</span>',
-      "cooks the opening tag once the parser reaches its offset"
-    );
-  });
-
   test("bbcode quoted attribute values cannot contain their own opening mark", function (assert) {
     QUOTATION_MARKS.forEach(([open, close]) => {
       const tag = `[wrap=toc a=${open}x ${open}y${close}]`;
@@ -1529,7 +1443,6 @@ eviltrout</p>
     });
   });
 
->>>>>>> refs/backport/source
   test("urls", function (assert) {
     assert.cookedPara(
       "[url]not a url[/url]",
