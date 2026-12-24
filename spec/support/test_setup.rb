@@ -39,13 +39,7 @@ module TestSetup
 
     I18n.locale = SiteSettings::DefaultsProvider::DEFAULT_LOCALE
 
-    # Database is rolled back between specs, but I18n override cache doesn't.
-    # Flush it if there were any TranslationOverrides created.
-    overrides_by_site = I18n.instance_variable_get(:@overrides_by_site) || {}
-    if overrides_by_site.values.flat_map(&:values).any?(&:any?)
-      I18n.reload!
-      ExtraLocalesController.clear_cache!
-    end
+    reset_translation_overrides
 
     RspecErrorTracker.clear_exceptions
 
@@ -74,6 +68,24 @@ module TestSetup
     BlockRequestsMiddleware.allow_requests!
     BlockRequestsMiddleware.current_example_location = nil
     ApplicationSerializer.fragment_cache.clear
+  end
+
+  def self.reset_translation_overrides
+    overrides_by_site = I18n.instance_variable_get(:@overrides_by_site) || {}
+    has_overrides = overrides_by_site.any? { |_, locales| locales.any? { |_, keys| keys.any? } }
+    I18n.reload! if has_overrides
+
+    # An example can reload I18n before rollback, leaving only the client digest.
+    # Keep the expensive message format bundle cached for unaffected examples.
+    ExtraLocalesController.clear_cache! if has_overrides || cached_client_overrides?
+  end
+
+  def self.cached_client_overrides?
+    site = RailsMultisite::ConnectionManagement.current_db
+    digests = ExtraLocalesController.js_digests[:site_specific][site]
+    digests&.any? do |key, digest|
+      digest && key.start_with?("#{ExtraLocalesController::OVERRIDES_BUNDLE}_")
+    end
   end
 end
 
