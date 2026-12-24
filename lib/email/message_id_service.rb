@@ -51,10 +51,11 @@ module Email
         post_ids = Array.wrap(post_ids)
         return [] if post_ids.empty?
 
-        DB.exec(<<~SQL, host: host)
+        DB.exec(<<~SQL, host: host, control_characters: "[[:cntrl:]]")
           UPDATE posts
           SET outbound_message_id = 'discourse/post/' || posts.id || '@' || :host
-          WHERE outbound_message_id IS NULL AND posts.id IN (#{post_ids.join(",")});
+          WHERE (outbound_message_id IS NULL OR outbound_message_id ~ :control_characters)
+            AND posts.id IN (#{post_ids.join(",")});
         SQL
 
         DB.query_single(<<~SQL)
