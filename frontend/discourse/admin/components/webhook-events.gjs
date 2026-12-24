@@ -75,18 +75,22 @@ export default class WebhookEvents extends Component {
     }));
   }
 
+  @action
   async loadEvents() {
-    this.loading = true;
+    const { status, webhookId } = this.args;
 
     try {
-      this.events = await this.store.findAll("web-hook-event", {
-        webhookId: this.args.webhookId,
-        status: this.args.status,
+      const events = await this.store.findAll("web-hook-event", {
+        webhookId,
+        status,
       });
+      // A slower answer to an earlier status would replace the latest one's.
+      if (status !== this.args.status) {
+        return;
+      }
+      this.events = events;
     } catch (error) {
       popupAjaxError(error);
-    } finally {
-      this.loading = false;
     }
 
     this.redeliverEnabled = this.failedEventIds.length;
@@ -95,15 +99,6 @@ export default class WebhookEvents extends Component {
   @action
   changeStatus(update, value) {
     update(value === "all" ? undefined : value);
-  }
-
-  @bind
-  reloadEvents() {
-    if (this.loading) {
-      return;
-    }
-
-    this.loadEvents();
   }
 
   @bind
@@ -226,7 +221,7 @@ export default class WebhookEvents extends Component {
     <div
       class="web-hook-events-listing"
       {{didInsert this.subscribe}}
-      {{didUpdate this.reloadEvents @status}}
+      {{didUpdate this.loadEvents @status}}
       {{willDestroy this.unsubscribe}}
     >
       {{#if this.siteSettings.admin_new_navigation}}

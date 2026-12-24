@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
-import { click, render, select, settled } from "@ember/test-helpers";
+import { click, render, select, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import WebhookEvents from "discourse/admin/components/webhook-events";
@@ -57,6 +57,35 @@ module("Integration | Component | WebhookEvents", function (hooks) {
       .dom(".web-hook-events-listing")
       .includesText(i18n("admin.web_hooks.events.none"));
     assert.dom(REDELIVER).isDisabled();
+  });
+
+  test("a slower answer to an earlier status doesn't replace the latest one's", async function (assert) {
+    const answers = {};
+    pretender.get(
+      "/admin/api/web_hook_events/3",
+      ({ queryParams }) =>
+        new Promise((resolve) => {
+          const id = queryParams.status === "failed" ? 2 : 1;
+          answers[queryParams.status] = () =>
+            resolve(response({ web_hook_events: [webhookEvent(id, 200)] }));
+        })
+    );
+    const status = tracked("successful");
+
+    render(
+      <template>
+        <WebhookEvents @status={{status.value}} @webhookId={{3}} />
+      </template>
+    );
+    await waitUntil(() => answers.successful);
+    status.value = "failed";
+    await waitUntil(() => answers.failed);
+    answers.failed();
+    answers.successful();
+    await settled();
+
+    assert.dom(".event-id").exists({ count: 2 }, "the heading and one event");
+    assert.dom(".web-hook-events li .event-id").hasText("2");
   });
 
   // parity: webhooks.events.ping
