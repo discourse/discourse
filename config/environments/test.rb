@@ -51,7 +51,6 @@ Discourse::Application.configure do
   config.assets.digest = false
 
   config.active_record.verbose_query_logs = true
-  config.active_record.query_log_tags_enabled = true
 
   config.active_record.query_log_tags = [
     :application,
@@ -74,6 +73,7 @@ Discourse::Application.configure do
   end
 
   if ENV["RAILS_ENABLE_TEST_LOG"]
+    config.active_record.query_log_tags_enabled = true
     config.logger = Logger.new(STDOUT)
     config.log_level =
       ENV["RAILS_TEST_LOG_LEVEL"].present? ? ENV["RAILS_TEST_LOG_LEVEL"].to_sym : :info
