@@ -10,18 +10,180 @@ RSpec.describe DiscourseWorkflows::ExecutionsController do
     { "name" => name, "nodes" => [], "connections" => {} }
   end
 
-  context "when not logged in as admin" do
-    fab!(:user)
+  describe "#index" do
+    context "when not logged in as admin" do
+      fab!(:user)
 
-    before { sign_in(user) }
+      before { sign_in(user) }
 
-    it "returns 404" do
-      get "/admin/plugins/discourse-workflows/executions.json"
-      expect(response).to have_http_status(:not_found)
+      it "returns 404" do
+        get "/admin/plugins/discourse-workflows/executions.json"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    describe "GET /admin/plugins/discourse-workflows/executions" do
+      it "returns executions" do
+        execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
+
+        get "/admin/plugins/discourse-workflows/executions.json"
+
+        expect(response).to have_http_status(:ok)
+        json = response.parsed_body
+        expect(json["executions"].length).to eq(1)
+        expect(json["executions"][0]).to include(
+          "id" => execution.id,
+          "workflow_name" => workflow.name,
+        )
+      end
+
+      it "returns the stored snapshot workflow name" do
+        execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
+        Fabricate(
+          :discourse_workflows_execution_data,
+          execution: execution,
+          workflow_data: workflow_snapshot_data("Original workflow"),
+        )
+        workflow.update!(name: "Renamed workflow")
+
+        get "/admin/plugins/discourse-workflows/executions.json"
+
+        expect(response).to have_http_status(:ok)
+        json = response.parsed_body
+        expect(json["executions"][0]).to include(
+          "id" => execution.id,
+          "workflow_name" => "Original workflow",
+        )
+      end
+
+      it "returns the trigger node from the stored snapshot and the execution mode" do
+        execution =
+          Fabricate(
+            :discourse_workflows_completed_execution,
+            workflow:,
+            trigger_node_id: "trigger-1",
+            execution_mode: :manual,
+          )
+        Fabricate(
+          :discourse_workflows_execution_data,
+          execution:,
+          workflow_data: {
+            "name" => "Original workflow",
+            "nodes" => [
+              {
+                "id" => "trigger-1",
+                "name" => "When topic created",
+                "type" => "trigger:topic_created",
+              },
+            ],
+            "connections" => {
+            },
+          },
+        )
+
+        get "/admin/plugins/discourse-workflows/executions.json"
+
+        expect(response.parsed_body["executions"][0]).to include(
+          "execution_mode" => "manual",
+          "trigger" => {
+            "name" => "When topic created",
+            "type" => "trigger:topic_created",
+          },
+        )
+      end
+
+      it "falls back to the published trigger node without a stored snapshot" do
+        graph = build_workflow_graph { |g| g.node "trigger-1", "trigger:manual", name: "Run it" }
+        published_workflow =
+          Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
+        Fabricate(
+          :discourse_workflows_completed_execution,
+          workflow: published_workflow,
+          trigger_node_id: "trigger-1",
+        )
+
+        get "/admin/plugins/discourse-workflows/executions.json"
+
+        expect(response.parsed_body["executions"][0]["trigger"]).to eq(
+          "name" => "Run it",
+          "type" => "trigger:manual",
+        )
+      end
+
+      it "paginates with cursor param" do
+        execution_1 = Fabricate(:discourse_workflows_execution, workflow: workflow)
+        execution_2 = Fabricate(:discourse_workflows_execution, workflow: workflow)
+
+        get "/admin/plugins/discourse-workflows/executions.json",
+            params: {
+              cursor: execution_2.id,
+              limit: 10,
+            }
+
+        json = response.parsed_body
+        expect(json["executions"].length).to eq(1)
+        expect(json["executions"][0]["id"]).to eq(execution_1.id)
+      end
+
+      it "returns load more meta when more executions exist" do
+        Fabricate(:discourse_workflows_execution, workflow: workflow)
+        execution_2 = Fabricate(:discourse_workflows_execution, workflow: workflow)
+
+        get "/admin/plugins/discourse-workflows/executions.json", params: { limit: 1 }
+
+        json = response.parsed_body
+        expect(json["executions"].map { |execution| execution["id"] }).to eq([execution_2.id])
+        expect(json["meta"]).to include(
+          "load_more_executions" =>
+            "/admin/plugins/discourse-workflows/executions.json?cursor=#{execution_2.id}&limit=1",
+          "message_bus_last_id" => be_a(Integer),
+        )
+      end
+    end
+
+    describe "GET /admin/plugins/discourse-workflows/workflows/:workflow_id/executions" do
+      it "returns executions for the workflow" do
+        execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
+        Fabricate(:discourse_workflows_completed_execution)
+
+        get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/executions.json"
+
+        expect(response).to have_http_status(:ok)
+        json = response.parsed_body
+        expect(json["executions"].length).to eq(1)
+        expect(json["executions"][0]["id"]).to eq(execution.id)
+      end
+
+      it "returns the stored snapshot workflow name" do
+        execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
+        Fabricate(:discourse_workflows_completed_execution)
+        Fabricate(
+          :discourse_workflows_execution_data,
+          execution: execution,
+          workflow_data: workflow_snapshot_data("Original workflow"),
+        )
+        workflow.update!(name: "Renamed workflow")
+
+        get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/executions.json"
+
+        expect(response).to have_http_status(:ok)
+        json = response.parsed_body
+        expect(json["executions"][0]).to include(
+          "id" => execution.id,
+          "workflow_name" => "Original workflow",
+        )
+      end
+
+      it "returns empty when no executions exist" do
+        get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/executions.json"
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["executions"]).to be_empty
+      end
     end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/executions" do
+  describe "#create" do
     fab!(:published_workflow) do
       graph = build_workflow_graph { |g| g.node "trigger-1", "trigger:manual" }
       Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
@@ -56,167 +218,7 @@ RSpec.describe DiscourseWorkflows::ExecutionsController do
     end
   end
 
-  describe "GET /admin/plugins/discourse-workflows/executions" do
-    it "returns executions" do
-      execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
-
-      get "/admin/plugins/discourse-workflows/executions.json"
-
-      expect(response).to have_http_status(:ok)
-      json = response.parsed_body
-      expect(json["executions"].length).to eq(1)
-      expect(json["executions"][0]).to include(
-        "id" => execution.id,
-        "workflow_name" => workflow.name,
-      )
-    end
-
-    it "returns the stored snapshot workflow name" do
-      execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
-      Fabricate(
-        :discourse_workflows_execution_data,
-        execution: execution,
-        workflow_data: workflow_snapshot_data("Original workflow"),
-      )
-      workflow.update!(name: "Renamed workflow")
-
-      get "/admin/plugins/discourse-workflows/executions.json"
-
-      expect(response).to have_http_status(:ok)
-      json = response.parsed_body
-      expect(json["executions"][0]).to include(
-        "id" => execution.id,
-        "workflow_name" => "Original workflow",
-      )
-    end
-
-    it "returns the trigger node from the stored snapshot and the execution mode" do
-      execution =
-        Fabricate(
-          :discourse_workflows_completed_execution,
-          workflow:,
-          trigger_node_id: "trigger-1",
-          execution_mode: :manual,
-        )
-      Fabricate(
-        :discourse_workflows_execution_data,
-        execution:,
-        workflow_data: {
-          "name" => "Original workflow",
-          "nodes" => [
-            {
-              "id" => "trigger-1",
-              "name" => "When topic created",
-              "type" => "trigger:topic_created",
-            },
-          ],
-          "connections" => {
-          },
-        },
-      )
-
-      get "/admin/plugins/discourse-workflows/executions.json"
-
-      expect(response.parsed_body["executions"][0]).to include(
-        "execution_mode" => "manual",
-        "trigger" => {
-          "name" => "When topic created",
-          "type" => "trigger:topic_created",
-        },
-      )
-    end
-
-    it "falls back to the published trigger node without a stored snapshot" do
-      graph = build_workflow_graph { |g| g.node "trigger-1", "trigger:manual", name: "Run it" }
-      published_workflow =
-        Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
-      Fabricate(
-        :discourse_workflows_completed_execution,
-        workflow: published_workflow,
-        trigger_node_id: "trigger-1",
-      )
-
-      get "/admin/plugins/discourse-workflows/executions.json"
-
-      expect(response.parsed_body["executions"][0]["trigger"]).to eq(
-        "name" => "Run it",
-        "type" => "trigger:manual",
-      )
-    end
-
-    it "paginates with cursor param" do
-      execution_1 = Fabricate(:discourse_workflows_execution, workflow: workflow)
-      execution_2 = Fabricate(:discourse_workflows_execution, workflow: workflow)
-
-      get "/admin/plugins/discourse-workflows/executions.json",
-          params: {
-            cursor: execution_2.id,
-            limit: 10,
-          }
-
-      json = response.parsed_body
-      expect(json["executions"].length).to eq(1)
-      expect(json["executions"][0]["id"]).to eq(execution_1.id)
-    end
-
-    it "returns load more meta when more executions exist" do
-      Fabricate(:discourse_workflows_execution, workflow: workflow)
-      execution_2 = Fabricate(:discourse_workflows_execution, workflow: workflow)
-
-      get "/admin/plugins/discourse-workflows/executions.json", params: { limit: 1 }
-
-      json = response.parsed_body
-      expect(json["executions"].map { |execution| execution["id"] }).to eq([execution_2.id])
-      expect(json["meta"]).to include(
-        "load_more_executions" =>
-          "/admin/plugins/discourse-workflows/executions.json?cursor=#{execution_2.id}&limit=1",
-        "message_bus_last_id" => be_a(Integer),
-      )
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/workflows/:workflow_id/executions" do
-    it "returns executions for the workflow" do
-      execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
-      Fabricate(:discourse_workflows_completed_execution)
-
-      get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/executions.json"
-
-      expect(response).to have_http_status(:ok)
-      json = response.parsed_body
-      expect(json["executions"].length).to eq(1)
-      expect(json["executions"][0]["id"]).to eq(execution.id)
-    end
-
-    it "returns the stored snapshot workflow name" do
-      execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
-      Fabricate(:discourse_workflows_completed_execution)
-      Fabricate(
-        :discourse_workflows_execution_data,
-        execution: execution,
-        workflow_data: workflow_snapshot_data("Original workflow"),
-      )
-      workflow.update!(name: "Renamed workflow")
-
-      get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/executions.json"
-
-      expect(response).to have_http_status(:ok)
-      json = response.parsed_body
-      expect(json["executions"][0]).to include(
-        "id" => execution.id,
-        "workflow_name" => "Original workflow",
-      )
-    end
-
-    it "returns empty when no executions exist" do
-      get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/executions.json"
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["executions"]).to be_empty
-    end
-  end
-
-  describe "DELETE /admin/plugins/discourse-workflows/executions" do
+  describe "#destroy" do
     fab!(:execution) { Fabricate(:discourse_workflows_completed_execution, workflow: workflow) }
 
     it "deletes executions" do
@@ -227,7 +229,7 @@ RSpec.describe DiscourseWorkflows::ExecutionsController do
     end
   end
 
-  describe "GET /admin/plugins/discourse-workflows/executions/:id" do
+  describe "#show" do
     fab!(:execution) { Fabricate(:discourse_workflows_completed_execution, workflow: workflow) }
 
     let!(:execution_data) { Fabricate(:discourse_workflows_execution_data_with_steps, execution:) }

@@ -6,7 +6,7 @@ RSpec.describe DiscourseWorkflows::ExpressionsController do
 
   before { sign_in(admin) }
 
-  describe "POST /admin/plugins/discourse-workflows/expressions/evaluate" do
+  describe "#evaluate" do
     let(:endpoint) { "/admin/plugins/discourse-workflows/expressions/evaluate.json" }
 
     it "returns the resolved segments for a valid template" do

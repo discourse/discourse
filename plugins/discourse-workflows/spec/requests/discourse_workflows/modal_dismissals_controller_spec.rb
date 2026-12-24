@@ -5,7 +5,7 @@ RSpec.describe DiscourseWorkflows::ModalDismissalsController do
 
   let(:modal_id) { "abcd1234abcd1234" }
 
-  describe "POST /discourse-workflows/modal-dismissals" do
+  describe "#create" do
     it "requires authentication" do
       post "/discourse-workflows/modal-dismissals.json", params: { modal_id: }
 

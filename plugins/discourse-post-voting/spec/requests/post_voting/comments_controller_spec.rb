@@ -478,16 +478,65 @@ RSpec.describe PostVoting::CommentsController do
     end
   end
 
-  describe "#flag authentication" do
-    it "returns 403 with not_logged_in for an anonymous user" do
-      put "/post_voting/comments/flag.json",
-          params: {
-            comment_id: comment.id,
-            flag_type_id: ReviewableScore.types[:off_topic],
-          }
+  describe "#flag" do
+    context "when signed in" do
+      fab!(:flagger) { Fabricate(:user, group_ids: [Group::AUTO_GROUPS[:trust_level_1]]) }
 
-      expect(response.status).to eq(403)
-      expect(response.parsed_body["error_type"]).to eq("not_logged_in")
+      before { sign_in(flagger) }
+
+      it "requires the DSA form for illegal reports only when DSA reporting is enabled" do
+        enable_dsa_reporting
+
+        expect do
+          put "/post_voting/comments/flag.json",
+              params: {
+                comment_id: comment.id,
+                flag_type_id: ReviewableScore.types[:illegal],
+              }
+        end.not_to change(ReviewableScore, :count)
+
+        expect(response).to be_forbidden
+        expect(Reviewable.exists?(target: comment)).to eq(false)
+
+        SiteSetting.dsa_reporting_enabled = false
+
+        put "/post_voting/comments/flag.json",
+            params: {
+              comment_id: comment.id,
+              flag_type_id: ReviewableScore.types[:illegal],
+            }
+
+        expect(response).to be_successful
+        expect(
+          Reviewable.find_by!(target: comment).reviewable_scores.pluck(:reviewable_score_type),
+        ).to eq([ReviewableScore.types[:illegal]])
+      end
+
+      it "returns 403 when flagging a comment on an inaccessible post" do
+        category.set_permissions(group => :full)
+        category.save!
+
+        put "/post_voting/comments/flag.json",
+            params: {
+              comment_id: comment.id,
+              flag_type_id: ReviewableScore.types[:off_topic],
+            }
+
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "when anonymous" do
+      it "returns 403 with not_logged_in for an anonymous user" do
+        put "/post_voting/comments/flag.json",
+            params: {
+              comment_id: comment.id,
+              flag_type_id: ReviewableScore.types[:off_topic],
+            }
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["error_type"]).to eq("not_logged_in")
+      end
     end
   end
 
@@ -576,53 +625,6 @@ RSpec.describe PostVoting::CommentsController do
           .where("deleted_at IS NOT NULL AND id = ?", comment.id)
           .exists?,
       ).to eq(true)
-    end
-  end
-
-  describe "#flag" do
-    fab!(:flagger) { Fabricate(:user, group_ids: [Group::AUTO_GROUPS[:trust_level_1]]) }
-
-    before { sign_in(flagger) }
-
-    it "requires the DSA form for illegal reports only when DSA reporting is enabled" do
-      enable_dsa_reporting
-
-      expect do
-        put "/post_voting/comments/flag.json",
-            params: {
-              comment_id: comment.id,
-              flag_type_id: ReviewableScore.types[:illegal],
-            }
-      end.not_to change(ReviewableScore, :count)
-
-      expect(response).to be_forbidden
-      expect(Reviewable.exists?(target: comment)).to eq(false)
-
-      SiteSetting.dsa_reporting_enabled = false
-
-      put "/post_voting/comments/flag.json",
-          params: {
-            comment_id: comment.id,
-            flag_type_id: ReviewableScore.types[:illegal],
-          }
-
-      expect(response).to be_successful
-      expect(
-        Reviewable.find_by!(target: comment).reviewable_scores.pluck(:reviewable_score_type),
-      ).to eq([ReviewableScore.types[:illegal]])
-    end
-
-    it "returns 403 when flagging a comment on an inaccessible post" do
-      category.set_permissions(group => :full)
-      category.save!
-
-      put "/post_voting/comments/flag.json",
-          params: {
-            comment_id: comment.id,
-            flag_type_id: ReviewableScore.types[:off_topic],
-          }
-
-      expect(response.status).to eq(403)
     end
   end
 end

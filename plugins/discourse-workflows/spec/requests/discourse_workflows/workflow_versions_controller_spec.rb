@@ -6,18 +6,7 @@ RSpec.describe DiscourseWorkflows::WorkflowVersionsController do
 
   before { sign_in(admin) }
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404" do
-      get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/versions.json"
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/workflows/:workflow_id/versions" do
+  describe "#index" do
     it "returns versions newest first with author and metadata" do
       second_version = workflow.snapshot!(user: admin)
 
@@ -65,9 +54,20 @@ RSpec.describe DiscourseWorkflows::WorkflowVersionsController do
       expect(json["versions"].length).to eq(1)
       expect(json["meta"]["load_more_url"]).to be_present
     end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404" do
+        get "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/versions.json"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows/:workflow_id/versions/:version_id/restore" do
+  describe "#restore" do
     it "reverts the draft to the chosen version" do
       first_version_id = workflow.version_id
       original_nodes = workflow.nodes

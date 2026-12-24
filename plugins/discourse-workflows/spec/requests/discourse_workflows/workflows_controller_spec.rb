@@ -8,18 +8,7 @@ RSpec.describe DiscourseWorkflows::WorkflowsController do
     sign_in(admin)
   end
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404 for index" do
-      get "/admin/plugins/discourse-workflows/workflows.json"
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/workflows" do
+  describe "#index" do
     it "returns workflows for authenticated users with access" do
       workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
 
@@ -113,9 +102,20 @@ RSpec.describe DiscourseWorkflows::WorkflowsController do
       variable_queries = queries.select { |query| query.include?("discourse_workflows_variables") }
       expect(variable_queries).to be_empty
     end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404 for index" do
+        get "/admin/plugins/discourse-workflows/workflows.json"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows" do
+  describe "#create" do
     fab!(:tag)
 
     it "creates a workflow" do
@@ -205,277 +205,306 @@ RSpec.describe DiscourseWorkflows::WorkflowsController do
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/workflows/:id" do
-    it "updates a workflow" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+  describe "#update" do
+    describe "PUT /admin/plugins/discourse-workflows/workflows/:id" do
+      it "updates a workflow" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
 
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              name: "Updated Name",
-              nodes: [{ id: "t1", type: "trigger:topic_closed", name: "Topic Closed" }],
-              connections: {
-              },
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]).to include("name" => "Updated Name")
-      expect(response.parsed_body["workflow"]["active_version_id"]).to be_nil
-    end
-
-    it "drops connections with a malformed input index" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              nodes: [
-                { id: "t1", type: "trigger:topic_closed", name: "Topic Closed" },
-                { id: "a1", type: "action:log", name: "Log" },
-              ],
-              connections: {
-                "Topic Closed" => {
-                  "main" => [[{ "node" => "Log", "type" => "main", "index" => {} }]],
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                name: "Updated Name",
+                nodes: [{ id: "t1", type: "trigger:topic_closed", name: "Topic Closed" }],
+                connections: {
                 },
               },
-            },
-          },
-          as: :json
+            }
 
-      expect(response).to have_http_status(:ok)
-      expect(workflow.reload.connections).to eq({})
-    end
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]).to include("name" => "Updated Name")
+        expect(response.parsed_body["workflow"]["active_version_id"]).to be_nil
+      end
 
-    it "updates the workflow tags" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+      it "drops connections with a malformed input index" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
 
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              tags: %w[Ops billing],
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]["tags"]).to eq(%w[billing ops])
-    end
-
-    it "rejects updates with too many tags" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, tags: %w[keep])
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              tags: (1..11).map { |index| "tag-#{index}" },
-            },
-          }
-
-      expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body["errors"].join).to include(
-        I18n.t("discourse_workflows.errors.too_many_tags", max: 10),
-      )
-      expect(workflow.reload.tags.map(&:name)).to eq(%w[keep])
-    end
-
-    it "publishes a workflow draft" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              published: true,
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]["active_version_id"]).to eq(
-        workflow.reload.active_version_id,
-      )
-    end
-
-    it "unpublishes a workflow" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, published: true)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              published: false,
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]["active_version_id"]).to be_nil
-      expect(workflow.reload.active_version_id).to be_nil
-    end
-
-    it "updates error_workflow_id" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-      error_wf = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              error_workflow_id: error_wf.id,
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]["error_workflow_id"]).to eq(error_wf.id)
-      expect(workflow.reload.error_workflow_id).to eq(error_wf.id)
-    end
-
-    it "returns 422 when error_workflow_id points to the workflow itself" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              error_workflow_id: workflow.id,
-            },
-          }
-
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(workflow.reload.error_workflow_id).to be_nil
-    end
-
-    it "clears error_workflow_id" do
-      error_wf = Fabricate(:discourse_workflows_workflow, created_by: admin)
-      workflow =
-        Fabricate(:discourse_workflows_workflow, created_by: admin, error_workflow_id: error_wf.id)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              error_workflow_id: nil,
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]["error_workflow_id"]).to be_nil
-      expect(workflow.reload.error_workflow_id).to be_nil
-    end
-
-    it "preserves error_workflow_id when omitted" do
-      error_wf = Fabricate(:discourse_workflows_workflow, created_by: admin)
-      graph =
-        build_workflow_graph { |graph_builder| graph_builder.node "trigger-1", "trigger:manual" }
-      workflow =
-        Fabricate(
-          :discourse_workflows_workflow,
-          created_by: admin,
-          error_workflow_id: error_wf.id,
-          **graph,
-        )
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              name: workflow.name,
-              nodes: workflow.nodes,
-              connections: workflow.connections,
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]["error_workflow_id"]).to eq(error_wf.id)
-      expect(workflow.reload.error_workflow_id).to eq(error_wf.id)
-    end
-
-    it "updates graph data without changing the name when name is omitted" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, name: "Original")
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              nodes: [{ id: "t1", type: "trigger:manual", name: "Manual" }],
-              connections: {
-              },
-            },
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["workflow"]).to include("name" => "Original")
-      expect(workflow.reload.nodes.first["name"]).to eq("Manual")
-    end
-
-    it "returns 400 when name is blank" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              name: "",
-            },
-          }
-
-      expect(response).to have_http_status(:bad_request)
-    end
-
-    it "returns referenced workflows when the workflow is called by another workflow" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-      caller_graph =
-        build_workflow_graph do |workflow_graph|
-          workflow_graph.node "trigger-1", "trigger:manual"
-          workflow_graph.node "call-1",
-                              "action:workflow_call",
-                              configuration: {
-                                "workflow_id" => workflow.id,
-                              }
-        end
-      caller =
-        Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **caller_graph)
-
-      delete "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json"
-
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body).to include(
-        "type" => "workflow_called_by_other_workflows",
-        "referencing_workflows" => [include("id" => caller.id, "name" => caller.name)],
-      )
-      expect(DiscourseWorkflows::Workflow.exists?(workflow.id)).to be(true)
-    end
-
-    it "returns 404 when workflow does not exist" do
-      put "/admin/plugins/discourse-workflows/workflows/-1.json",
-          params: {
-            workflow: {
-              name: "Test",
-            },
-          }
-
-      expect(response).to have_http_status(:not_found)
-    end
-
-    it "returns 422 when graph population fails" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-      put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
-          params: {
-            workflow: {
-              name: "Updated",
-              nodes: [
-                {
-                  id: "t1",
-                  type: "trigger:schedule",
-                  name: "Schedule",
-                  parameters: {
-                    rule: {
-                      interval: [{ field: "cronExpression", expression: "invalid" }],
-                    },
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                nodes: [
+                  { id: "t1", type: "trigger:topic_closed", name: "Topic Closed" },
+                  { id: "a1", type: "action:log", name: "Log" },
+                ],
+                connections: {
+                  "Topic Closed" => {
+                    "main" => [[{ "node" => "Log", "type" => "main", "index" => {} }]],
                   },
                 },
-              ],
-              connections: {
               },
             },
-          }
+            as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:ok)
+        expect(workflow.reload.connections).to eq({})
+      end
+
+      it "updates the workflow tags" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                tags: %w[Ops billing],
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]["tags"]).to eq(%w[billing ops])
+      end
+
+      it "rejects updates with too many tags" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, tags: %w[keep])
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                tags: (1..11).map { |index| "tag-#{index}" },
+              },
+            }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body["errors"].join).to include(
+          I18n.t("discourse_workflows.errors.too_many_tags", max: 10),
+        )
+        expect(workflow.reload.tags.map(&:name)).to eq(%w[keep])
+      end
+
+      it "publishes a workflow draft" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                published: true,
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]["active_version_id"]).to eq(
+          workflow.reload.active_version_id,
+        )
+      end
+
+      it "unpublishes a workflow" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, published: true)
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                published: false,
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]["active_version_id"]).to be_nil
+        expect(workflow.reload.active_version_id).to be_nil
+      end
+
+      it "updates error_workflow_id" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+        error_wf = Fabricate(:discourse_workflows_workflow, created_by: admin)
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                error_workflow_id: error_wf.id,
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]["error_workflow_id"]).to eq(error_wf.id)
+        expect(workflow.reload.error_workflow_id).to eq(error_wf.id)
+      end
+
+      it "returns 422 when error_workflow_id points to the workflow itself" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                error_workflow_id: workflow.id,
+              },
+            }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(workflow.reload.error_workflow_id).to be_nil
+      end
+
+      it "clears error_workflow_id" do
+        error_wf = Fabricate(:discourse_workflows_workflow, created_by: admin)
+        workflow =
+          Fabricate(
+            :discourse_workflows_workflow,
+            created_by: admin,
+            error_workflow_id: error_wf.id,
+          )
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                error_workflow_id: nil,
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]["error_workflow_id"]).to be_nil
+        expect(workflow.reload.error_workflow_id).to be_nil
+      end
+
+      it "preserves error_workflow_id when omitted" do
+        error_wf = Fabricate(:discourse_workflows_workflow, created_by: admin)
+        graph =
+          build_workflow_graph { |graph_builder| graph_builder.node "trigger-1", "trigger:manual" }
+        workflow =
+          Fabricate(
+            :discourse_workflows_workflow,
+            created_by: admin,
+            error_workflow_id: error_wf.id,
+            **graph,
+          )
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                name: workflow.name,
+                nodes: workflow.nodes,
+                connections: workflow.connections,
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]["error_workflow_id"]).to eq(error_wf.id)
+        expect(workflow.reload.error_workflow_id).to eq(error_wf.id)
+      end
+
+      it "updates graph data without changing the name when name is omitted" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, name: "Original")
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                nodes: [{ id: "t1", type: "trigger:manual", name: "Manual" }],
+                connections: {
+                },
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["workflow"]).to include("name" => "Original")
+        expect(workflow.reload.nodes.first["name"]).to eq("Manual")
+      end
+
+      it "returns 400 when name is blank" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                name: "",
+              },
+            }
+
+        expect(response).to have_http_status(:bad_request)
+      end
+
+      it "returns 404 when workflow does not exist" do
+        put "/admin/plugins/discourse-workflows/workflows/-1.json",
+            params: {
+              workflow: {
+                name: "Test",
+              },
+            }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "returns 422 when graph population fails" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+
+        put "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json",
+            params: {
+              workflow: {
+                name: "Updated",
+                nodes: [
+                  {
+                    id: "t1",
+                    type: "trigger:schedule",
+                    name: "Schedule",
+                    parameters: {
+                      rule: {
+                        interval: [{ field: "cronExpression", expression: "invalid" }],
+                      },
+                    },
+                  },
+                ],
+                connections: {
+                },
+              },
+            }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/workflows/:id/pin-data" do
+  describe "#destroy" do
+    it "deletes a workflow" do
+      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+
+      delete "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json"
+
+      expect(response).to have_http_status(:no_content)
+      expect(DiscourseWorkflows::Workflow.exists?(workflow.id)).to be(false)
+    end
+
+    it "returns 404 when workflow does not exist" do
+      delete "/admin/plugins/discourse-workflows/workflows/-1.json"
+      expect(response).to have_http_status(:not_found)
+    end
+
+    describe "PUT /admin/plugins/discourse-workflows/workflows/:id" do
+      it "returns referenced workflows when the workflow is called by another workflow" do
+        workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+        caller_graph =
+          build_workflow_graph do |workflow_graph|
+            workflow_graph.node "trigger-1", "trigger:manual"
+            workflow_graph.node "call-1",
+                                "action:workflow_call",
+                                configuration: {
+                                  "workflow_id" => workflow.id,
+                                }
+          end
+        caller =
+          Fabricate(
+            :discourse_workflows_workflow,
+            created_by: admin,
+            published: true,
+            **caller_graph,
+          )
+
+        delete "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json"
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body).to include(
+          "type" => "workflow_called_by_other_workflows",
+          "referencing_workflows" => [include("id" => caller.id, "name" => caller.name)],
+        )
+        expect(DiscourseWorkflows::Workflow.exists?(workflow.id)).to be(true)
+      end
+    end
+  end
+
+  describe "#update_pin_data" do
     fab!(:workflow) do
       graph = build_workflow_graph { |g| g.node "trigger-1", "trigger:post_created" }
       Fabricate(:discourse_workflows_workflow, created_by: admin, **graph)
@@ -543,7 +572,7 @@ RSpec.describe DiscourseWorkflows::WorkflowsController do
     end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows/:id/discard-draft" do
+  describe "#discard_draft" do
     it "restores a workflow to its published version" do
       published_graph =
         build_workflow_graph { |builder| builder.node "published-1", "trigger:manual" }
@@ -577,23 +606,7 @@ RSpec.describe DiscourseWorkflows::WorkflowsController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/workflows/:id" do
-    it "deletes a workflow" do
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-      delete "/admin/plugins/discourse-workflows/workflows/#{workflow.id}.json"
-
-      expect(response).to have_http_status(:no_content)
-      expect(DiscourseWorkflows::Workflow.exists?(workflow.id)).to be(false)
-    end
-
-    it "returns 404 when workflow does not exist" do
-      delete "/admin/plugins/discourse-workflows/workflows/-1.json"
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/workflows/:id" do
+  describe "#show" do
     it "returns the workflow with nodes and connections" do
       graph = build_workflow_graph { |g| g.node "trigger-1", "trigger:topic_closed" }
       workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, **graph)

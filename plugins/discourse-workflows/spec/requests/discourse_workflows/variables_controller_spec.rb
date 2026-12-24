@@ -5,23 +5,7 @@ RSpec.describe DiscourseWorkflows::VariablesController do
 
   before { sign_in(admin) }
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404 for index" do
-      get "/admin/plugins/discourse-workflows/variables.json"
-      expect(response).to have_http_status(:not_found)
-    end
-
-    it "returns 404 for create" do
-      post "/admin/plugins/discourse-workflows/variables.json", params: { key: "X", value: "Y" }
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/variables" do
+  describe "#index" do
     it "returns variables" do
       variable = Fabricate(:discourse_workflows_variable)
 
@@ -62,9 +46,20 @@ RSpec.describe DiscourseWorkflows::VariablesController do
       expect(json["variables"].length).to eq(1)
       expect(json["variables"][0]["id"]).to eq(variable_1.id)
     end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404 for index" do
+        get "/admin/plugins/discourse-workflows/variables.json"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/variables" do
+  describe "#create" do
     it "creates a variable" do
       post "/admin/plugins/discourse-workflows/variables.json",
            params: {
@@ -86,9 +81,20 @@ RSpec.describe DiscourseWorkflows::VariablesController do
       post "/admin/plugins/discourse-workflows/variables.json", params: { value: "test" }
       expect(response).to have_http_status(:bad_request)
     end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404 for create" do
+        post "/admin/plugins/discourse-workflows/variables.json", params: { key: "X", value: "Y" }
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/variables/:id" do
+  describe "#update" do
     it "updates a variable" do
       variable = Fabricate(:discourse_workflows_variable)
 
@@ -108,7 +114,7 @@ RSpec.describe DiscourseWorkflows::VariablesController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/variables/:id" do
+  describe "#destroy" do
     it "deletes a variable" do
       variable = Fabricate(:discourse_workflows_variable)
 

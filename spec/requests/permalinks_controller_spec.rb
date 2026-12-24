@@ -14,7 +14,7 @@ RSpec.describe PermalinksController do
   fab!(:non_member, :user)
   fab!(:admin)
 
-  describe "show" do
+  describe "#show" do
     it "redirects permanently to the permalink target URL" do
       get "/#{permalink.url}"
 
@@ -151,7 +151,7 @@ RSpec.describe PermalinksController do
     end
   end
 
-  describe "check" do
+  describe "#check" do
     context "when permalink points to a restricted topic" do
       it "reports not found for anonymous users" do
         permalink = Fabricate(:permalink, url: "secret-check", topic: private_topic)

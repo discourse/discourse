@@ -77,114 +77,61 @@ RSpec.describe StylesheetsController do
     expect(response.status).to eq(200)
   end
 
-  context "when there are enabled plugins" do
-    fab!(:user)
+  describe "#show" do
+    context "when there are enabled plugins" do
+      fab!(:user)
 
-    let(:plugin) do
-      plugin = plugin_from_fixtures("my_plugin")
-      plugin.register_css "body { padding: 1px 2px 3px 4px; }"
-      plugin
-    end
+      let(:plugin) do
+        plugin = plugin_from_fixtures("my_plugin")
+        plugin.register_css "body { padding: 1px 2px 3px 4px; }"
+        plugin
+      end
 
-    before do
-      Discourse.plugins << plugin
-      plugin.activate!
-      Stylesheet::Importer.register_imports!
-      StylesheetCache.destroy_all
-      SiteSetting.has_login_hint = false
-      SiteSetting.allowed_user_locales = "all"
-      sign_in(user)
-    end
+      before do
+        Discourse.plugins << plugin
+        plugin.activate!
+        Stylesheet::Importer.register_imports!
+        StylesheetCache.destroy_all
+        SiteSetting.has_login_hint = false
+        SiteSetting.allowed_user_locales = "all"
+        sign_in(user)
+      end
 
-    after do
-      Discourse.plugins.delete(plugin)
-      Stylesheet::Importer.register_imports!
-      DiscoursePluginRegistry.reset!
-    end
+      after do
+        Discourse.plugins.delete(plugin)
+        Stylesheet::Importer.register_imports!
+        DiscoursePluginRegistry.reset!
+      end
 
-    it "can lookup plugin specific css" do
-      get "/"
+      it "can lookup plugin specific css" do
+        get "/"
 
-      html = Nokogiri::HTML5.fragment(response.body)
-      expect(html.at("link[data-target=my_plugin_rtl]")).to eq(nil)
+        html = Nokogiri::HTML5.fragment(response.body)
+        expect(html.at("link[data-target=my_plugin_rtl]")).to eq(nil)
 
-      href = html.at("link[data-target=my_plugin]").attribute("href").value
-      get href
+        href = html.at("link[data-target=my_plugin]").attribute("href").value
+        get href
 
-      expect(response.status).to eq(200)
-      expect(response.headers["Content-Type"]).to eq("text/css")
-      expect(response.body).to include("body{padding:1px 2px 3px 4px}")
-      expect(response.body).not_to include("body{padding:1px 4px 3px 2px}")
+        expect(response.status).to eq(200)
+        expect(response.headers["Content-Type"]).to eq("text/css")
+        expect(response.body).to include("body{padding:1px 2px 3px 4px}")
+        expect(response.body).not_to include("body{padding:1px 4px 3px 2px}")
 
-      user.locale = "ar" # RTL locale
-      user.save!
-      get "/"
+        user.locale = "ar" # RTL locale
+        user.save!
+        get "/"
 
-      html = Nokogiri::HTML5.fragment(response.body)
-      expect(html.at("link[data-target=my_plugin]")).to eq(nil)
+        html = Nokogiri::HTML5.fragment(response.body)
+        expect(html.at("link[data-target=my_plugin]")).to eq(nil)
 
-      href = html.at("link[data-target=my_plugin_rtl]").attribute("href").value
-      get href
+        href = html.at("link[data-target=my_plugin_rtl]").attribute("href").value
+        get href
 
-      expect(response.status).to eq(200)
-      expect(response.headers["Content-Type"]).to eq("text/css")
-      expect(response.body).to include("body{padding:1px 4px 3px 2px}")
-      expect(response.body).not_to include("body{padding:1px 2px 3px 4px}")
-    end
-  end
-
-  context "when a plugin registers assets for each target" do
-    fab!(:user)
-    fab!(:admin)
-
-    let(:plugin) { plugin_from_fixtures("stylesheet_targets_plugin") }
-
-    matcher :have_stylesheet do |target|
-      match { |body| body.include?(%(data-target="stylesheet_targets_#{target}")) }
-    end
-
-    before do
-      Discourse.plugins << plugin
-      plugin.activate!
-      Stylesheet::Importer.register_imports!
-      StylesheetCache.destroy_all
-    end
-
-    after do
-      Discourse.plugins.delete(plugin)
-      Stylesheet::Importer.register_imports!
-      DiscoursePluginRegistry.reset!
-    end
-
-    it "renders a link tag for every target when viewer is staff" do
-      sign_in(admin)
-      get "/latest"
-
-      expect(response.body).to have_stylesheet(:plugin)
-      expect(response.body).to have_stylesheet(:plugin_mobile)
-      expect(response.body).to have_stylesheet(:plugin_desktop)
-      expect(response.body).to have_stylesheet(:plugin_admin)
-    end
-
-    it "does not render the admin link tag for non-staff users" do
-      sign_in(user)
-      get "/latest"
-
-      expect(response.body).to have_stylesheet(:plugin)
-      expect(response.body).to have_stylesheet(:plugin_mobile)
-      expect(response.body).to have_stylesheet(:plugin_desktop)
-      expect(response.body).not_to have_stylesheet(:plugin_admin)
-    end
-
-    it "does not render any link tags when the plugin is disabled" do
-      plugin.stubs(:enabled?).returns(false)
-      sign_in(admin)
-      get "/latest"
-
-      expect(response.body).not_to have_stylesheet(:plugin)
-      expect(response.body).not_to have_stylesheet(:plugin_mobile)
-      expect(response.body).not_to have_stylesheet(:plugin_desktop)
-      expect(response.body).not_to have_stylesheet(:plugin_admin)
+        expect(response.status).to eq(200)
+        expect(response.headers["Content-Type"]).to eq("text/css")
+        expect(response.body).to include("body{padding:1px 4px 3px 2px}")
+        expect(response.body).not_to include("body{padding:1px 2px 3px 4px}")
+      end
     end
   end
 

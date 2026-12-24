@@ -185,74 +185,74 @@ RSpec.describe Admin::Config::UpcomingChangesController do
         expect(site_setting_group.group_ids.split("|").sort).to eq(%w[1 10])
       end
     end
-  end
 
-  describe "#update_groups with a linked site setting" do
-    let(:setting) { "enable_upload_debug_mode" }
+    context "with a linked site setting" do
+      let(:setting) { "enable_upload_debug_mode" }
 
-    before do
-      sign_in(admin)
-      mock_upcoming_change_metadata(
-        enable_upload_debug_mode: {
-          status: :experimental,
-          group_setting: :hidden_post_visible_groups,
-        },
-      )
-      SiteSetting.enable_upload_debug_mode = false
-    end
-
-    it "returns the saved audience and the linked setting descriptor" do
-      put "/admin/config/upcoming-changes/groups.json",
-          params: {
-            setting:,
-            group_names: ["trust_level_2"],
+      before do
+        sign_in(admin)
+        mock_upcoming_change_metadata(
+          enable_upload_debug_mode: {
+            status: :experimental,
+            group_setting: :hidden_post_visible_groups,
           },
-          as: :json
+        )
+        SiteSetting.enable_upload_debug_mode = false
+      end
 
-      expect(response.status).to eq(200)
-      expect(response.parsed_body).to include(
-        "success" => "OK",
-        "groups" => "admins,moderators,trust_level_2",
-        "group_setting" =>
-          include(
-            "setting" => "hidden_post_visible_groups",
-            "value" => "1|2|12",
-            "mandatory_values" => "1|2",
-            "disallowed_groups" => "4",
-          ),
-      )
-      expect(SiteSetting.enable_upload_debug_mode).to eq(false)
-      expect(SiteSettingGroup.where(name: setting)).to be_empty
-    end
+      it "returns the saved audience and the linked setting descriptor" do
+        put "/admin/config/upcoming-changes/groups.json",
+            params: {
+              setting:,
+              group_names: ["trust_level_2"],
+            },
+            as: :json
 
-    it "rejects an empty audience while preserving the flag and linked setting" do
-      previous_value = SiteSetting.hidden_post_visible_groups
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to include(
+          "success" => "OK",
+          "groups" => "admins,moderators,trust_level_2",
+          "group_setting" =>
+            include(
+              "setting" => "hidden_post_visible_groups",
+              "value" => "1|2|12",
+              "mandatory_values" => "1|2",
+              "disallowed_groups" => "4",
+            ),
+        )
+        expect(SiteSetting.enable_upload_debug_mode).to eq(false)
+        expect(SiteSettingGroup.where(name: setting)).to be_empty
+      end
 
-      put "/admin/config/upcoming-changes/groups.json",
-          params: {
-            setting:,
-            group_names: [],
-          },
-          as: :json
+      it "rejects an empty audience while preserving the flag and linked setting" do
+        previous_value = SiteSetting.hidden_post_visible_groups
 
-      expect(response.status).to eq(400)
-      expect(response.parsed_body["errors"]).to be_present
-      expect(SiteSetting.hidden_post_visible_groups).to eq(previous_value)
-      expect(SiteSetting.enable_upload_debug_mode).to eq(false)
-    end
+        put "/admin/config/upcoming-changes/groups.json",
+            params: {
+              setting:,
+              group_names: [],
+            },
+            as: :json
 
-    it "rejects disallowed groups without updating the linked setting" do
-      previous_value = SiteSetting.hidden_post_visible_groups
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"]).to be_present
+        expect(SiteSetting.hidden_post_visible_groups).to eq(previous_value)
+        expect(SiteSetting.enable_upload_debug_mode).to eq(false)
+      end
 
-      put "/admin/config/upcoming-changes/groups.json",
-          params: {
-            setting:,
-            group_names: ["anonymous_users"],
-          },
-          as: :json
+      it "rejects disallowed groups without updating the linked setting" do
+        previous_value = SiteSetting.hidden_post_visible_groups
 
-      expect(response.status).to eq(422)
-      expect(SiteSetting.hidden_post_visible_groups).to eq(previous_value)
+        put "/admin/config/upcoming-changes/groups.json",
+            params: {
+              setting:,
+              group_names: ["anonymous_users"],
+            },
+            as: :json
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.hidden_post_visible_groups).to eq(previous_value)
+      end
     end
   end
 

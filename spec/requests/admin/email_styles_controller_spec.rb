@@ -13,7 +13,7 @@ RSpec.describe Admin::EmailStylesController do
     SiteSetting.remove_override!(:email_custom_css)
   end
 
-  describe "show" do
+  describe "#show" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
@@ -60,7 +60,7 @@ RSpec.describe Admin::EmailStylesController do
     end
   end
 
-  describe "update" do
+  describe "#update" do
     let(:valid_params) do
       { html: "For you: %{email_content}", css: ".user-name { color: purple; }" }
     end

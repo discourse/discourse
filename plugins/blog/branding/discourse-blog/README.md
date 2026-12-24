@@ -43,7 +43,7 @@ slot; no publication or permission behavior changes.
 
 ## Checks
 
-Request coverage is in `spec/requests/themes_spec.rb` under
+Request coverage is in `spec/integration/themes_spec.rb` under
 "Discourse Blog reference theme". It renders each page through a signed preview,
 checks for Liquid diagnostics and the discussion slot, confirms activation is
 unchanged, and verifies empty listings and preview-aware search fields.

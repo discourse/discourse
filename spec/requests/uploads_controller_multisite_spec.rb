@@ -5,7 +5,7 @@ RSpec.describe UploadsController, type: %i[multisite request] do
 
   before { freeze_time }
 
-  describe "show_short" do
+  describe "#show_short" do
     before { sign_in(user) }
 
     context "when s3 uploads is enabled" do
@@ -28,7 +28,7 @@ RSpec.describe UploadsController, type: %i[multisite request] do
     end
   end
 
-  describe "show" do
+  describe "#show" do
     let!(:user) { Fabricate(:user) }
     let(:upload) do
       UploadCreator.new(file_from_fixtures("logo.jpg"), "logo.jpg").create_for(user.id)

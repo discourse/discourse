@@ -45,76 +45,78 @@ RSpec.describe DiscourseWorkflows::OutputSchemasController do
     post "/admin/plugins/discourse-workflows/output-schemas.json", params: payload, as: :json
   end
 
-  context "when logged in as an admin" do
-    before { sign_in(admin) }
+  describe "#create" do
+    context "when logged in as an admin" do
+      before { sign_in(admin) }
 
-    it "returns each node's output schemas resolved on the server" do
-      resolve(nodes:, connections:)
-
-      expect(response.status).to eq(200)
-      schemas = response.parsed_body["output_schemas"]
-      expect(schemas.dig("form", 0, "properties").keys).to include("grosse")
-      expect(schemas.dig("table", 0, "properties").keys).to include("id", "email")
-    end
-
-    it "rejects a payload without nodes" do
-      resolve(nodes: [], connections:)
-
-      expect(response.status).to eq(400)
-    end
-
-    it "fails when the graph does not converge" do
-      allow(DiscourseWorkflows::Schema).to receive(:resolve_graph).and_raise(
-        DiscourseWorkflows::Schema::GraphResolver::NotConverged,
-      )
-
-      resolve(nodes:, connections:)
-
-      expect(response.status).to eq(422)
-    end
-
-    it "does not hide node schema errors behind a 422" do
-      allow(DiscourseWorkflows::Nodes::DataTable::V1).to receive(:output_schemas).and_raise(
-        ArgumentError,
-      )
-
-      resolve(nodes:, connections:)
-
-      expect(response.status).to eq(500)
-    end
-
-    it "ignores connections with a malformed input index" do
-      resolve(
-        nodes:,
-        connections: {
-          "Form" => {
-            "main" => [
-              [
-                { "node" => "Table", "type" => "main", "index" => {} },
-                { "node" => "Table", "type" => "main", "index" => 10**9 },
-              ],
-            ],
-          },
-        },
-      )
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body.dig("output_schemas", "table", 0, "properties").keys).to include(
-        "email",
-      )
-    end
-
-    it "is rate limited" do
-      RateLimiter.enable
-      stub_const(described_class, "RATE_LIMIT", 1) do
+      it "returns each node's output schemas resolved on the server" do
         resolve(nodes:, connections:)
+
         expect(response.status).to eq(200)
+        schemas = response.parsed_body["output_schemas"]
+        expect(schemas.dig("form", 0, "properties").keys).to include("grosse")
+        expect(schemas.dig("table", 0, "properties").keys).to include("id", "email")
+      end
+
+      it "rejects a payload without nodes" do
+        resolve(nodes: [], connections:)
+
+        expect(response.status).to eq(400)
+      end
+
+      it "fails when the graph does not converge" do
+        allow(DiscourseWorkflows::Schema).to receive(:resolve_graph).and_raise(
+          DiscourseWorkflows::Schema::GraphResolver::NotConverged,
+        )
 
         resolve(nodes:, connections:)
-        expect(response.status).to eq(429)
+
+        expect(response.status).to eq(422)
       end
-    ensure
-      RateLimiter.disable
+
+      it "does not hide node schema errors behind a 422" do
+        allow(DiscourseWorkflows::Nodes::DataTable::V1).to receive(:output_schemas).and_raise(
+          ArgumentError,
+        )
+
+        resolve(nodes:, connections:)
+
+        expect(response.status).to eq(500)
+      end
+
+      it "ignores connections with a malformed input index" do
+        resolve(
+          nodes:,
+          connections: {
+            "Form" => {
+              "main" => [
+                [
+                  { "node" => "Table", "type" => "main", "index" => {} },
+                  { "node" => "Table", "type" => "main", "index" => 10**9 },
+                ],
+              ],
+            },
+          },
+        )
+
+        expect(response.status).to eq(200)
+        expect(
+          response.parsed_body.dig("output_schemas", "table", 0, "properties").keys,
+        ).to include("email")
+      end
+
+      it "is rate limited" do
+        RateLimiter.enable
+        stub_const(described_class, "RATE_LIMIT", 1) do
+          resolve(nodes:, connections:)
+          expect(response.status).to eq(200)
+
+          resolve(nodes:, connections:)
+          expect(response.status).to eq(429)
+        end
+      ensure
+        RateLimiter.disable
+      end
     end
   end
 

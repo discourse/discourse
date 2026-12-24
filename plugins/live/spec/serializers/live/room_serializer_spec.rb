@@ -78,4 +78,29 @@ RSpec.describe Live::RoomSerializer do
       expect(payload[:video_enabled]).to eq(false)
     end
   end
+
+  describe "chat fields" do
+    fab!(:staff, :admin)
+    fab!(:room) { Fabricate(:live_room, creator: staff, public: true) }
+
+    fab!(:channel) { Fabricate(:chat_channel, threading_enabled: true) }
+
+    before do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups =
+        "#{Group::AUTO_GROUPS[:anonymous_users]}|#{Group::AUTO_GROUPS[:logged_in_users]}"
+      room.update!(chat_channel_id: channel.id)
+    end
+
+    after do
+      Live::ChatSession.clear(room.id)
+      Live::ParticipantTracker.clear(room.id)
+    end
+
+    it "hides all chat fields from the anonymously-scoped directory broadcast" do
+      json = Live::RoomSerializer.new(room, scope: Guardian.new(nil), root: false).as_json
+
+      expect(json.keys).not_to include(:chat_available, :chat_channel_id, :chat_idle_minutes)
+    end
+  end
 end

@@ -5,7 +5,7 @@ RSpec.describe DiscourseWorkflows::DynamicNodeParametersController do
 
   before { sign_in(admin) }
 
-  describe "POST /admin/plugins/discourse-workflows/dynamic-node-parameters/options" do
+  describe "#options" do
     fab!(:badge) { Fabricate(:badge, name: "Helpful") }
     fab!(:group_1) { Fabricate(:group, name: "alpha") }
     fab!(:tag_group) { Fabricate(:tag_group, name: "Workflow tags") }

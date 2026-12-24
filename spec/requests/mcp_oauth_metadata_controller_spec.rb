@@ -22,73 +22,77 @@ describe McpOauthMetadataController do
     end
   end
 
-  context "for OAuth protected resource metadata" do
-    include_examples "public OAuth metadata when login is required",
-                     endpoint: "/.well-known/oauth-protected-resource/mcp"
+  describe "#protected_resource" do
+    context "for OAuth protected resource metadata" do
+      include_examples "public OAuth metadata when login is required",
+                       endpoint: "/.well-known/oauth-protected-resource/mcp"
+    end
+
+    it "advertises every registered scope in protected resource metadata" do
+      get "/.well-known/oauth-protected-resource/mcp"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["scopes_supported"]).to eq(DiscourseMcp.registry.scopes)
+    end
   end
 
-  context "for OAuth authorization server metadata" do
-    include_examples "public OAuth metadata when login is required",
-                     endpoint: "/.well-known/oauth-authorization-server"
-  end
+  describe "#authorization_server" do
+    context "for OAuth authorization server metadata" do
+      include_examples "public OAuth metadata when login is required",
+                       endpoint: "/.well-known/oauth-authorization-server"
+    end
 
-  context "for OpenID configuration metadata" do
-    include_examples "public OAuth metadata when login is required",
-                     endpoint: "/.well-known/openid-configuration"
-  end
+    context "for OpenID configuration metadata" do
+      include_examples "public OAuth metadata when login is required",
+                       endpoint: "/.well-known/openid-configuration"
+    end
 
-  it "advertises every registered scope in protected resource metadata" do
-    get "/.well-known/oauth-protected-resource/mcp"
+    it "advertises every registered scope in authorization server metadata" do
+      get "/.well-known/oauth-authorization-server"
 
-    expect(response.status).to eq(200)
-    expect(response.parsed_body["scopes_supported"]).to eq(DiscourseMcp.registry.scopes)
-  end
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["scopes_supported"]).to eq(DiscourseMcp.registry.scopes)
+    end
 
-  it "advertises every registered scope in authorization server metadata" do
-    get "/.well-known/oauth-authorization-server"
+    it "advertises dynamic client registration only while it's allowed" do
+      get "/.well-known/oauth-authorization-server"
+      expect(response.parsed_body["registration_endpoint"]).to eq(
+        "#{Discourse.base_url}/oauth2/mcp/register",
+      )
 
-    expect(response.status).to eq(200)
-    expect(response.parsed_body["scopes_supported"]).to eq(DiscourseMcp.registry.scopes)
-  end
+      SiteSetting.mcp_oauth_dynamic_client_registration = false
+      get "/.well-known/oauth-authorization-server"
+      expect(response.parsed_body).not_to have_key("registration_endpoint")
 
-  it "advertises dynamic client registration only while it's allowed" do
-    get "/.well-known/oauth-authorization-server"
-    expect(response.parsed_body["registration_endpoint"]).to eq(
-      "#{Discourse.base_url}/oauth2/mcp/register",
-    )
+      SiteSetting.mcp_oauth_dynamic_client_registration = true
+      SiteSetting.mcp_oauth_client_id_metadata_policy = "disabled"
+      get "/.well-known/oauth-authorization-server"
+      expect(response.parsed_body).not_to have_key("registration_endpoint")
+    end
 
-    SiteSetting.mcp_oauth_dynamic_client_registration = false
-    get "/.well-known/oauth-authorization-server"
-    expect(response.parsed_body).not_to have_key("registration_endpoint")
+    it "advertises client ID metadata documents by default" do
+      get "/.well-known/oauth-authorization-server"
 
-    SiteSetting.mcp_oauth_dynamic_client_registration = true
-    SiteSetting.mcp_oauth_client_id_metadata_policy = "disabled"
-    get "/.well-known/oauth-authorization-server"
-    expect(response.parsed_body).not_to have_key("registration_endpoint")
-  end
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["client_id_metadata_document_supported"]).to eq(true)
+    end
 
-  it "advertises client ID metadata documents by default" do
-    get "/.well-known/oauth-authorization-server"
+    it "does not advertise client ID metadata documents when clients must be pre-registered" do
+      SiteSetting.mcp_oauth_client_id_metadata_policy = "disabled"
 
-    expect(response.status).to eq(200)
-    expect(response.parsed_body["client_id_metadata_document_supported"]).to eq(true)
-  end
+      get "/.well-known/oauth-authorization-server"
 
-  it "does not advertise client ID metadata documents when clients must be pre-registered" do
-    SiteSetting.mcp_oauth_client_id_metadata_policy = "disabled"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["client_id_metadata_document_supported"]).to eq(false)
+    end
 
-    get "/.well-known/oauth-authorization-server"
+    it "advertises client ID metadata documents when approved domains may register clients" do
+      SiteSetting.mcp_oauth_client_id_metadata_policy = "approved_domains"
 
-    expect(response.status).to eq(200)
-    expect(response.parsed_body["client_id_metadata_document_supported"]).to eq(false)
-  end
+      get "/.well-known/oauth-authorization-server"
 
-  it "advertises client ID metadata documents when approved domains may register clients" do
-    SiteSetting.mcp_oauth_client_id_metadata_policy = "approved_domains"
-
-    get "/.well-known/oauth-authorization-server"
-
-    expect(response.status).to eq(200)
-    expect(response.parsed_body["client_id_metadata_document_supported"]).to eq(true)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["client_id_metadata_document_supported"]).to eq(true)
+    end
   end
 end

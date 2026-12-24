@@ -28,7 +28,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
     end
   end
 
-  describe "GET /admin/plugins/discourse-workflows/data-tables" do
+  describe "#index" do
     fab!(:data_table, :discourse_workflows_data_table)
 
     include_examples "requires admin",
@@ -83,7 +83,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
     end
   end
 
-  describe "GET /admin/plugins/discourse-workflows/data-tables/:id" do
+  describe "#show" do
     fab!(:data_table, :discourse_workflows_data_table)
 
     include_examples "requires admin",
@@ -106,7 +106,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
     end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/data-tables" do
+  describe "#create" do
     include_examples "requires admin",
                      :post,
                      -> { "/admin/plugins/discourse-workflows/data-tables.json" },
@@ -137,7 +137,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/data-tables/:id" do
+  describe "#update" do
     fab!(:data_table, :discourse_workflows_data_table)
 
     include_examples "requires admin",
@@ -160,7 +160,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/data-tables/:id" do
+  describe "#destroy" do
     fab!(:data_table, :discourse_workflows_data_table)
 
     include_examples "requires admin",

@@ -183,7 +183,7 @@ Once the round advances, the old token is spent. Use the **new token** from each
 
 ### Test Examples
 
-See `plugins/discourse-ai/spec/requests/admin/ai_agents_controller_spec.rb` for comprehensive examples:
+See `plugins/discourse-ai/spec/requests/discourse_ai/admin/ai_agents_controller_spec.rb` for comprehensive examples:
 
 - **New streamed conversation:** Lines 1248-1356
 - **Custom tools + resume token:** Lines 1358-1448

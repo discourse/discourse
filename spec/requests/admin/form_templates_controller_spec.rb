@@ -220,33 +220,33 @@ RSpec.describe Admin::FormTemplatesController do
   end
 
   describe "#preview" do
-    fab!(:tag1, :tag)
-    fab!(:tag2, :tag)
-    fab!(:tag3, :tag)
-    fab!(:tag_group) { Fabricate(:tag_group, tags: [tag1, tag2, tag3]) }
-    let!(:form_template_valid) { <<~YAML }
-        - type: tag-chooser
-          id: tag-chooser
-          tag_group: "#{tag_group.name}"
-          attributes:
-            none_label: "Select an item"
-            label: "Enter label here"
-            multiple: true
-      YAML
-    let!(:form_template_invalid) { <<~YAML }
-        - type: input
-          id: dumplicated
-          attributes:
-            label: "label"
-            placeholder: "placeholder"
-        - type: input
-          id: dumplicated
-          attributes:
-            label: "label"
-            placeholder: "placeholder"
-      YAML
-
     context "when logged in as an admin" do
+      fab!(:tag1, :tag)
+      fab!(:tag2, :tag)
+      fab!(:tag3, :tag)
+      fab!(:tag_group) { Fabricate(:tag_group, tags: [tag1, tag2, tag3]) }
+      let!(:form_template_valid) { <<~YAML }
+          - type: tag-chooser
+            id: tag-chooser
+            tag_group: "#{tag_group.name}"
+            attributes:
+              none_label: "Select an item"
+              label: "Enter label here"
+              multiple: true
+        YAML
+      let!(:form_template_invalid) { <<~YAML }
+          - type: input
+            id: dumplicated
+            attributes:
+              label: "label"
+              placeholder: "placeholder"
+          - type: input
+            id: dumplicated
+            attributes:
+              label: "label"
+              placeholder: "placeholder"
+        YAML
+
       before { sign_in(admin) }
 
       it "processes a valid template" do
@@ -309,36 +309,36 @@ RSpec.describe Admin::FormTemplatesController do
         expect(response.status).to eq(400)
       end
     end
-  end
 
-  context "with content localization enabled" do
-    fab!(:french_admin) { Fabricate(:admin, locale: "fr") }
-    fab!(:french_localization, :form_template_localization)
+    context "with content localization enabled" do
+      fab!(:french_admin) { Fabricate(:admin, locale: "fr") }
+      fab!(:french_localization, :form_template_localization)
 
-    before do
-      SiteSetting.content_localization_enabled = true
-      sign_in(french_admin)
-    end
+      before do
+        SiteSetting.content_localization_enabled = true
+        sign_in(french_admin)
+      end
 
-    it "previews a saved template in its source language" do
-      template = french_localization.form_template
-      french_localization.update!(
-        translations:
-          french_localization.translations.merge(
-            "name" => {
-              "text" => "Rapport",
-              "source" => template.name,
-            },
-          ),
-      )
+      it "previews a saved template in its source language" do
+        template = french_localization.form_template
+        french_localization.update!(
+          translations:
+            french_localization.translations.merge(
+              "name" => {
+                "text" => "Rapport",
+                "source" => template.name,
+              },
+            ),
+        )
 
-      get "/admin/customize/form-templates/preview.json", params: { id: template.id }
+        get "/admin/customize/form-templates/preview.json", params: { id: template.id }
 
-      expect(response.status).to eq(200)
-      served = response.parsed_body.fetch("form_template")
-      expect(served.keys).to contain_exactly("id", "name", "template")
-      expect(served["name"]).to eq(template.name)
-      expect(YAML.safe_load(served["template"])[0]["attributes"]["label"]).to eq("Name")
+        expect(response.status).to eq(200)
+        served = response.parsed_body.fetch("form_template")
+        expect(served.keys).to contain_exactly("id", "name", "template")
+        expect(served["name"]).to eq(template.name)
+        expect(YAML.safe_load(served["template"])[0]["attributes"]["label"]).to eq("Name")
+      end
     end
   end
 end

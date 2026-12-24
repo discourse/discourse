@@ -22,6 +22,9 @@ Discourse/NoResetColumnInformationInMigrations:
 Discourse/NoIterationOverRSpecDefinitions:
   Enabled: true
 
+Discourse/RequestSpecStructure:
+  Enabled: true
+
 Discourse/UseSafeHttpClient:
   Exclude:
     - "docs/**/*"
@@ -78,6 +81,14 @@ Lint/Debugger:
   DebuggerMethods:
     SystemHelpers:
       - pause_test
+
+RSpec/DescribeClass:
+  Exclude:
+    - "**/spec/api/**/*"
+
+RSpec/EmptyExampleGroup:
+  Exclude:
+    - "**/spec/api/**/*"
 
 RSpec/InstanceVariable:
   Enabled: true

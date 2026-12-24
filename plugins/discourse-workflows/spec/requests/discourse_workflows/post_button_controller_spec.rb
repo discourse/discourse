@@ -22,7 +22,7 @@ RSpec.describe DiscourseWorkflows::PostButtonController do
     { workflow_id: workflow.id, trigger_node_id: "trigger-1", post_id: post_record.id }
   end
 
-  describe "POST /discourse-workflows/trigger-post-button" do
+  describe "#create" do
     it "requires authentication" do
       post "/discourse-workflows/trigger-post-button.json", params: params
 

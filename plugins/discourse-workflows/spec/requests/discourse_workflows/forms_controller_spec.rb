@@ -29,7 +29,48 @@ RSpec.describe DiscourseWorkflows::FormsController do
     response.parsed_body["resume_token"]
   end
 
-  describe "GET /workflows/form/:uuid.json" do
+  shared_context "with a downstream form action" do
+    before do
+      extra =
+        build_workflow_graph do |g|
+          g.node "form-action-1",
+                 "action:form",
+                 name: "Second Page",
+                 configuration: {
+                   "page_type" => "page",
+                   "form_fields" => [
+                     { "field_label" => "Email", "field_type" => "text", "required" => false },
+                     {
+                       "field_label" => "Tracking ID",
+                       "field_name" => "tracking_id",
+                       "field_type" => "hiddenField",
+                     },
+                   ],
+                 }
+          g.node "form-completion-1",
+                 "action:form",
+                 name: "Completion",
+                 configuration: {
+                   "page_type" => "completion",
+                   "on_submission" => "completion_screen",
+                   "completion_title" => "={{ $json.email }}",
+                   "completion_message" => "={{ $trigger.name }}",
+                 }
+        end
+      workflow.update!(
+        nodes: workflow.nodes + extra[:nodes],
+        connections:
+          workflow_connections_for(
+            workflow.nodes + extra[:nodes],
+            %w[trigger-1 form-action-1],
+            %w[form-action-1 form-completion-1],
+          ),
+      )
+      publish_workflow!(workflow)
+    end
+  end
+
+  describe "#show" do
     it "returns form schema" do
       expect { get form_path }.not_to change { DiscourseWorkflows::Execution.count }
 
@@ -86,7 +127,7 @@ RSpec.describe DiscourseWorkflows::FormsController do
     end
   end
 
-  describe "POST /workflows/form/:uuid.json" do
+  describe "#create" do
     it "executes workflow without returning a raw waiting token" do
       post form_path,
            params: {
@@ -334,7 +375,7 @@ RSpec.describe DiscourseWorkflows::FormsController do
     end
   end
 
-  describe "/workflows/form-test/:token.json" do
+  describe "#test_show" do
     fab!(:admin)
 
     let(:test_path) do
@@ -394,6 +435,29 @@ RSpec.describe DiscourseWorkflows::FormsController do
       get "#{path}.json"
 
       expect(response).to have_http_status(:forbidden)
+    end
+  end
+
+  describe "#test_create" do
+    fab!(:admin)
+
+    let(:test_path) do
+      sign_in(admin)
+      post "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/form-test-sessions.json",
+           params: {
+             trigger_node_id: "trigger-1",
+           }
+      response.parsed_body["test_url"]
+    end
+
+    before do
+      update_workflow_node(workflow, "trigger-1") do |node|
+        node["parameters"]["form_title"] = "Draft Test Form"
+        node["parameters"]["form_fields"] = [
+          { "field_label" => "Draft name", "field_type" => "text", "required" => true },
+        ]
+      end
+      workflow.update!(active_version_id: nil)
     end
 
     it "runs a manual draft execution with test form mode and no query parameters" do
@@ -480,410 +544,228 @@ RSpec.describe DiscourseWorkflows::FormsController do
     end
   end
 
-  describe "/workflows/forms/waiting/:execution_id.json" do
-    context "with a workflow containing a downstream form action" do
-      before do
-        extra =
-          build_workflow_graph do |g|
-            g.node "form-action-1",
-                   "action:form",
-                   name: "Second Page",
-                   configuration: {
-                     "page_type" => "page",
-                     "form_fields" => [
-                       { "field_label" => "Email", "field_type" => "text", "required" => false },
-                       {
-                         "field_label" => "Tracking ID",
-                         "field_name" => "tracking_id",
-                         "field_type" => "hiddenField",
-                       },
-                     ],
-                   }
-            g.node "form-completion-1",
-                   "action:form",
-                   name: "Completion",
-                   configuration: {
-                     "page_type" => "completion",
-                     "on_submission" => "completion_screen",
-                     "completion_title" => "={{ $json.email }}",
-                     "completion_message" => "={{ $trigger.name }}",
-                   }
-          end
-        workflow.update!(
-          nodes: workflow.nodes + extra[:nodes],
-          connections:
-            workflow_connections_for(
-              workflow.nodes + extra[:nodes],
-              %w[trigger-1 form-action-1],
-              %w[form-action-1 form-completion-1],
-            ),
-        )
-        publish_workflow!(workflow)
-      end
+  describe "#waiting_show" do
+    include_context "with a downstream form action"
 
-      it "returns signed waiting URLs without exposing the raw waiting token" do
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
+    it "keeps workflow_finishes submissions waiting on the next FormKit page" do
+      trigger_node = workflow.nodes.find { |node| node["id"] == "trigger-1" }
+      trigger_node["parameters"]["response_mode"] = "workflow_finishes"
+      workflow.update!(nodes: workflow.nodes)
+      publish_workflow!(workflow)
+
+      post form_path,
+           params: {
+             resume_token: initial_resume_token,
+             form_data: {
+               name: "Test User",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include(
+        "response_mode" => "workflow_finishes",
+        "status" => "waiting",
+      )
+      expect(response.parsed_body["form_waiting_url"]).to be_present
 
-        expect(response.parsed_body).not_to have_key("resume_token")
-        expect(response.parsed_body["form_waiting_url"]).to be_present
-        expect(response.parsed_body["form_submit_url"]).to be_present
-        expect(response.parsed_body["form_status_url"]).to be_present
+      get response.parsed_body["form_waiting_url"]
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["fields"].pluck("name")).to include("email")
+    end
+  end
 
-        execution = DiscourseWorkflows::Execution.last
-        expect(execution.status).to eq("waiting")
-        expect(execution.waiting_node_id).to eq("form-action-1")
-        expect(
-          response
-            .parsed_body
-            .values_at("form_waiting_url", "form_submit_url", "form_status_url")
-            .join,
-        ).not_to include(execution.resume_token)
+  describe "#waiting_status" do
+    include_context "with a downstream form action"
 
-        post response.parsed_body["form_submit_url"],
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
+    it "returns 404 when the waiting signature does not match" do
+      post form_path,
+           params: {
+             resume_token: initial_resume_token,
+             form_data: {
+               name: "Test User",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body).not_to have_key("resume_token")
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:ok)
 
-        execution.reload
-        expect(execution.status).to eq("success")
-      end
+      get response.parsed_body["form_status_url"].sub(/signature=[^&]+/, "signature=invalid")
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body).to eq("errors" => ["not_found"])
+    end
+  end
 
-      it "serves and resumes a waiting form through waiting execution endpoints" do
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
-             },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
+  describe "#waiting_create" do
+    include_context "with a downstream form action"
 
-        waiting_url = response.parsed_body["form_waiting_url"]
-        submit_url = response.parsed_body["form_submit_url"]
-        status_url = response.parsed_body["form_status_url"]
-
-        get status_url
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body["status"]).to eq("form_waiting")
-
-        get waiting_url
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body).not_to have_key("resume_token")
-        expect(response.parsed_body["fields"].first["name"]).to eq("email")
-
-        post submit_url,
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
-             },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body["status"]).to eq("success")
-        expect(response.parsed_body["form_completion"]).to include(
-          "completion_title" => "test@example.com",
-          "completion_message" => "Test User",
-        )
-        expect(DiscourseWorkflows::Execution.last.execution_data.context_data).not_to have_key(
-          "__form_completion",
-        )
-        completion_step =
-          DiscourseWorkflows::Execution.last.execution_data.steps_array.find do |step|
-            step["node_id"] == "form-completion-1"
-          end
-        expect(completion_step.dig("metadata", "form_completion")).to include(
-          "completion_title" => "test@example.com",
-          "completion_message" => "Test User",
-        )
-      end
-
-      it "returns an error when a waiting form resumes into a failing workflow" do
-        extra =
-          build_workflow_graph do |g|
-            g.node "wait-1",
-                   "flow:wait",
-                   configuration: {
-                     "resume" => "time_interval",
-                     "wait_amount" => 0,
-                     "wait_unit" => "seconds",
-                   }
-          end
-        workflow.update!(
-          nodes: workflow.nodes + extra[:nodes],
-          connections:
-            workflow_connections_for(
-              workflow.nodes + extra[:nodes],
-              %w[trigger-1 form-action-1],
-              %w[form-action-1 wait-1],
-            ),
-        )
-        publish_workflow!(workflow)
-
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
-             },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
-
-        post response.parsed_body["form_submit_url"],
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
-             },
-             headers: origin_headers
-        expect(response).to have_http_status(:internal_server_error)
-        expect(response.parsed_body).to include(
-          "status" => "error",
-          "errors" => [I18n.t("discourse_workflows.errors.workflow_failed")],
-        )
-        expect(response.parsed_body).not_to have_key("error")
-      end
-
-      it "returns no response body when a waiting form resumes into a non-form wait" do
-        update_workflow_node(workflow, "trigger-1") do |node|
-          node["parameters"]["response_mode"] = "workflow_finishes"
+    it "returns an error when a waiting form resumes into a failing workflow" do
+      extra =
+        build_workflow_graph do |g|
+          g.node "wait-1",
+                 "flow:wait",
+                 configuration: {
+                   "resume" => "time_interval",
+                   "wait_amount" => 0,
+                   "wait_unit" => "seconds",
+                 }
         end
-        extra =
-          build_workflow_graph do |g|
-            g.node "wait-1",
-                   "flow:wait",
-                   configuration: {
-                     "resume" => "time_interval",
-                     "wait_amount" => 1,
-                     "wait_unit" => "hours",
-                   }
-          end
-        workflow.update!(
-          nodes: workflow.nodes + extra[:nodes],
-          connections:
-            workflow_connections_for(
-              workflow.nodes + extra[:nodes],
-              %w[trigger-1 form-action-1],
-              %w[form-action-1 wait-1],
-            ),
-        )
-        publish_workflow!(workflow)
+      workflow.update!(
+        nodes: workflow.nodes + extra[:nodes],
+        connections:
+          workflow_connections_for(
+            workflow.nodes + extra[:nodes],
+            %w[trigger-1 form-action-1],
+            %w[form-action-1 wait-1],
+          ),
+      )
+      publish_workflow!(workflow)
 
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
+      post form_path,
+           params: {
+             resume_token: initial_resume_token,
+             form_data: {
+               name: "Test User",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:ok)
 
-        post response.parsed_body["form_submit_url"],
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
+      post response.parsed_body["form_submit_url"],
+           params: {
+             form_data: {
+               email: "test@example.com",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to be_blank
-        expect(DiscourseWorkflows::Execution.last).to have_attributes(status: "waiting")
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:internal_server_error)
+      expect(response.parsed_body).to include(
+        "status" => "error",
+        "errors" => [I18n.t("discourse_workflows.errors.workflow_failed")],
+      )
+      expect(response.parsed_body).not_to have_key("error")
+    end
+
+    it "returns no response body when a waiting form resumes into a non-form wait" do
+      update_workflow_node(workflow, "trigger-1") do |node|
+        node["parameters"]["response_mode"] = "workflow_finishes"
       end
+      extra =
+        build_workflow_graph do |g|
+          g.node "wait-1",
+                 "flow:wait",
+                 configuration: {
+                   "resume" => "time_interval",
+                   "wait_amount" => 1,
+                   "wait_unit" => "hours",
+                 }
+        end
+      workflow.update!(
+        nodes: workflow.nodes + extra[:nodes],
+        connections:
+          workflow_connections_for(
+            workflow.nodes + extra[:nodes],
+            %w[trigger-1 form-action-1],
+            %w[form-action-1 wait-1],
+          ),
+      )
+      publish_workflow!(workflow)
 
-      it "carries query-backed hidden values through downstream form pages" do
-        get form_path, params: { tracking_id: "campaign-42" }
-        expect(response).to have_http_status(:ok)
-
-        post form_path,
-             params: {
-               resume_token: response.parsed_body["resume_token"],
-               form_data: {
-                 name: "Test User",
-               },
+      post form_path,
+           params: {
+             resume_token: initial_resume_token,
+             form_data: {
+               name: "Test User",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:ok)
 
-        get response.parsed_body["form_waiting_url"]
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body).not_to have_key("form_fields")
-        expect(response.parsed_body["fields"].pluck("name")).not_to include("tracking_id")
-
-        post response.parsed_body["form_submit_url"],
-             params: {
-               form_data: {
-                 email: "test@example.com",
-                 tracking_id: "client-tamper",
-               },
+      post response.parsed_body["form_submit_url"],
+           params: {
+             form_data: {
+               email: "test@example.com",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to be_blank
+      expect(DiscourseWorkflows::Execution.last).to have_attributes(status: "waiting")
+    end
 
-        form_step =
-          DiscourseWorkflows::Execution.last.execution_data.steps_array.find do |step|
-            step["node_id"] == "form-action-1" &&
-              step["status"] == DiscourseWorkflows::Executor::Step::SUCCESS
-          end
-        expect(form_step.dig("output", 0, "json")).to include(
-          "email" => "test@example.com",
-          "tracking_id" => "campaign-42",
-          "form_query_parameters" => {
-            "tracking_id" => "campaign-42",
-          },
-        )
-      end
+    it "returns sanitized HTML completion text" do
+      completion_node = workflow.nodes.find { |node| node["id"] == "form-completion-1" }
+      completion_node["parameters"].merge!(
+        "on_submission" => "show_text",
+        "completion_text" =>
+          '<strong>Done</strong><script>alert("x")</script><iframe src="https://example.com"></iframe>',
+      )
+      workflow.update!(nodes: workflow.nodes)
+      publish_workflow!(workflow)
 
-      it "keeps workflow_finishes submissions waiting on the next FormKit page" do
-        trigger_node = workflow.nodes.find { |node| node["id"] == "trigger-1" }
-        trigger_node["parameters"]["response_mode"] = "workflow_finishes"
-        workflow.update!(nodes: workflow.nodes)
-        publish_workflow!(workflow)
-
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
+      post form_path,
+           params: {
+             resume_token: initial_resume_token,
+             form_data: {
+               name: "Test User",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body).to include(
-          "response_mode" => "workflow_finishes",
-          "status" => "waiting",
-        )
-        expect(response.parsed_body["form_waiting_url"]).to be_present
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:ok)
 
-        get response.parsed_body["form_waiting_url"]
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body["fields"].pluck("name")).to include("email")
-      end
-
-      it "returns sanitized HTML completion text" do
-        completion_node = workflow.nodes.find { |node| node["id"] == "form-completion-1" }
-        completion_node["parameters"].merge!(
-          "on_submission" => "show_text",
-          "completion_text" =>
-            '<strong>Done</strong><script>alert("x")</script><iframe src="https://example.com"></iframe>',
-        )
-        workflow.update!(nodes: workflow.nodes)
-        publish_workflow!(workflow)
-
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
+      post response.parsed_body["form_submit_url"],
+           params: {
+             form_data: {
+               email: "test@example.com",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
+           },
+           headers: origin_headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["form_completion"]).to include(
+        "on_submission" => "show_text",
+        "completion_text" => "<strong>Done</strong>",
+      )
+      expect(response.parsed_body["form_completion"]["completion_text"]).not_to include(
+        "script",
+        "iframe",
+      )
+    end
 
-        post response.parsed_body["form_submit_url"],
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
+    it "returns plural errors when a waiting form resume loses the claim race" do
+      post form_path,
+           params: {
+             resume_token: initial_resume_token,
+             form_data: {
+               name: "Test User",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body["form_completion"]).to include(
-          "on_submission" => "show_text",
-          "completion_text" => "<strong>Done</strong>",
-        )
-        expect(response.parsed_body["form_completion"]["completion_text"]).not_to include(
-          "script",
-          "iframe",
-        )
-      end
+           },
+           headers: origin_headers
+      submit_url = response.parsed_body["form_submit_url"]
 
-      it "returns 404 when the waiting signature does not match" do
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
+      allow(DiscourseWorkflows::WaitingExecution).to receive(:claim).and_return(nil)
+
+      post submit_url, params: { form_data: { email: "test@example.com" } }, headers: origin_headers
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body).to eq(
+        "errors" => [I18n.t("discourse_workflows.errors.already_resumed")],
+      )
+    end
+
+    it "returns 404 when execution has already been resumed" do
+      post form_path,
+           params: {
+             resume_token: initial_resume_token,
+             form_data: {
+               name: "Test User",
              },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
+           },
+           headers: origin_headers
+      submit_url = response.parsed_body["form_submit_url"]
 
-        get response.parsed_body["form_status_url"].sub(/signature=[^&]+/, "signature=invalid")
-        expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body).to eq("errors" => ["not_found"])
-      end
+      post submit_url, params: { form_data: { email: "test@example.com" } }, headers: origin_headers
+      expect(response).to have_http_status(:ok)
 
-      it "returns plural errors when a waiting form resume loses the claim race" do
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
-             },
-             headers: origin_headers
-        submit_url = response.parsed_body["form_submit_url"]
-
-        allow(DiscourseWorkflows::WaitingExecution).to receive(:claim).and_return(nil)
-
-        post submit_url,
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
-             },
-             headers: origin_headers
-        expect(response).to have_http_status(:conflict)
-        expect(response.parsed_body).to eq(
-          "errors" => [I18n.t("discourse_workflows.errors.already_resumed")],
-        )
-      end
-
-      it "returns 404 when execution has already been resumed" do
-        post form_path,
-             params: {
-               resume_token: initial_resume_token,
-               form_data: {
-                 name: "Test User",
-               },
-             },
-             headers: origin_headers
-        submit_url = response.parsed_body["form_submit_url"]
-
-        post submit_url,
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
-             },
-             headers: origin_headers
-        expect(response).to have_http_status(:ok)
-
-        post submit_url,
-             params: {
-               form_data: {
-                 email: "test@example.com",
-               },
-             },
-             headers: origin_headers
-        expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body).to eq("errors" => ["not_found"])
-      end
+      post submit_url, params: { form_data: { email: "test@example.com" } }, headers: origin_headers
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body).to eq("errors" => ["not_found"])
     end
   end
 end

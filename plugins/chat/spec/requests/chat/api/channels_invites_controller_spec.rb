@@ -13,7 +13,7 @@ RSpec.describe Chat::Api::ChannelsInvitesController do
     sign_in(current_user)
   end
 
-  describe "create" do
+  describe "#create" do
     describe "success" do
       it "notifies the invited users" do
         expect {

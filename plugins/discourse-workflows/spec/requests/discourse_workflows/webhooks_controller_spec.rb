@@ -16,7 +16,7 @@ RSpec.describe DiscourseWorkflows::WebhooksController do
     Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
   end
 
-  describe "POST /workflows/webhooks/:path" do
+  describe "#receive" do
     it "enqueues workflow execution for matching webhook" do
       post "/workflows/webhooks/my-hook.json",
            params: { foo: "bar" }.to_json,
@@ -170,118 +170,6 @@ RSpec.describe DiscourseWorkflows::WebhooksController do
 
       trigger_data = Jobs::DiscourseWorkflows::ExecuteWorkflow.jobs.last["args"][0]["trigger_data"]
       expect(trigger_data["body"]).to eq({ "data" => "test" })
-    end
-
-    context "when receiving test webhooks" do
-      def start_webhook_test_listener
-        DiscourseWorkflows::WebhookTestListener.create!(
-          workflow: workflow,
-          user: admin,
-          trigger_node: workflow.find_node("webhook-1"),
-        )
-      end
-
-      before { unpublish_workflow!(workflow) }
-
-      it "returns 404 when no listener exists" do
-        post "/workflows/webhook-test/my-hook.json",
-             params: { foo: "bar" }.to_json,
-             headers: {
-               "CONTENT_TYPE" => "application/json",
-             }
-
-        expect(response).to have_http_status(:not_found)
-      end
-
-      it "executes the draft workflow for the first matching request" do
-        listener = start_webhook_test_listener
-
-        expect do
-          post "#{listener.test_url}.json?source=test",
-               params: { foo: "bar" }.to_json,
-               headers: {
-                 "CONTENT_TYPE" => "application/json",
-               }
-        end.to change { DiscourseWorkflows::Execution.count }.by(1)
-
-        expect(response).to have_http_status(:ok)
-        execution = DiscourseWorkflows::Execution.last
-        expect(execution).to have_attributes(
-          workflow_id: workflow.id,
-          trigger_node_id: "webhook-1",
-          execution_mode: "manual",
-          status: "success",
-        )
-        expect(execution.trigger_data).to include(
-          "body" => {
-            "foo" => "bar",
-          },
-          "query" => {
-            "source" => "test",
-          },
-          "method" => "POST",
-          "webhook_url" => "#{Discourse.base_url}#{listener.test_url}",
-        )
-      end
-
-      it "consumes the listener after the first matching request" do
-        listener = start_webhook_test_listener
-
-        2.times do
-          post "#{listener.test_url}.json",
-               params: {}.to_json,
-               headers: {
-                 "CONTENT_TYPE" => "application/json",
-               }
-        end
-
-        expect(response).to have_http_status(:not_found)
-      end
-
-      it "does not consume the listener when HTTP method does not match" do
-        listener = start_webhook_test_listener
-
-        get "#{listener.test_url}.json"
-        expect(response).to have_http_status(:not_found)
-
-        post "#{listener.test_url}.json",
-             params: {}.to_json,
-             headers: {
-               "CONTENT_TYPE" => "application/json",
-             }
-        expect(response).to have_http_status(:ok)
-      end
-
-      it "does not consume the listener without the listener id in the URL" do
-        listener = start_webhook_test_listener
-
-        post "/workflows/webhook-test/my-hook.json",
-             params: {}.to_json,
-             headers: {
-               "CONTENT_TYPE" => "application/json",
-             }
-        expect(response).to have_http_status(:not_found)
-
-        post "#{listener.test_url}.json",
-             params: {}.to_json,
-             headers: {
-               "CONTENT_TYPE" => "application/json",
-             }
-        expect(response).to have_http_status(:ok)
-      end
-
-      it "returns 404 after the listener is cancelled" do
-        listener = start_webhook_test_listener
-        DiscourseWorkflows::WebhookTestListener.cancel!(listener)
-
-        post "#{listener.test_url}.json",
-             params: {}.to_json,
-             headers: {
-               "CONTENT_TYPE" => "application/json",
-             }
-
-        expect(response).to have_http_status(:not_found)
-      end
     end
 
     context "when resuming a waiting webhook" do
@@ -1007,6 +895,118 @@ RSpec.describe DiscourseWorkflows::WebhooksController do
           Jobs::DiscourseWorkflows::ExecuteWorkflow.jobs.last["args"][0]["trigger_data"]
         expect(trigger_data["headers"]).to include("proxy-authorization" => "[FILTERED]")
       end
+    end
+  end
+
+  describe "#receive_test" do
+    def start_webhook_test_listener
+      DiscourseWorkflows::WebhookTestListener.create!(
+        workflow: workflow,
+        user: admin,
+        trigger_node: workflow.find_node("webhook-1"),
+      )
+    end
+
+    before { unpublish_workflow!(workflow) }
+
+    it "returns 404 when no listener exists" do
+      post "/workflows/webhook-test/my-hook.json",
+           params: { foo: "bar" }.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "executes the draft workflow for the first matching request" do
+      listener = start_webhook_test_listener
+
+      expect do
+        post "#{listener.test_url}.json?source=test",
+             params: { foo: "bar" }.to_json,
+             headers: {
+               "CONTENT_TYPE" => "application/json",
+             }
+      end.to change { DiscourseWorkflows::Execution.count }.by(1)
+
+      expect(response).to have_http_status(:ok)
+      execution = DiscourseWorkflows::Execution.last
+      expect(execution).to have_attributes(
+        workflow_id: workflow.id,
+        trigger_node_id: "webhook-1",
+        execution_mode: "manual",
+        status: "success",
+      )
+      expect(execution.trigger_data).to include(
+        "body" => {
+          "foo" => "bar",
+        },
+        "query" => {
+          "source" => "test",
+        },
+        "method" => "POST",
+        "webhook_url" => "#{Discourse.base_url}#{listener.test_url}",
+      )
+    end
+
+    it "consumes the listener after the first matching request" do
+      listener = start_webhook_test_listener
+
+      2.times do
+        post "#{listener.test_url}.json",
+             params: {}.to_json,
+             headers: {
+               "CONTENT_TYPE" => "application/json",
+             }
+      end
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "does not consume the listener when HTTP method does not match" do
+      listener = start_webhook_test_listener
+
+      get "#{listener.test_url}.json"
+      expect(response).to have_http_status(:not_found)
+
+      post "#{listener.test_url}.json",
+           params: {}.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "does not consume the listener without the listener id in the URL" do
+      listener = start_webhook_test_listener
+
+      post "/workflows/webhook-test/my-hook.json",
+           params: {}.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+      expect(response).to have_http_status(:not_found)
+
+      post "#{listener.test_url}.json",
+           params: {}.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "returns 404 after the listener is cancelled" do
+      listener = start_webhook_test_listener
+      DiscourseWorkflows::WebhookTestListener.cancel!(listener)
+
+      post "#{listener.test_url}.json",
+           params: {}.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+
+      expect(response).to have_http_status(:not_found)
     end
   end
 end

@@ -53,17 +53,15 @@ RSpec.describe NotificationsController do
         expect(response.body).not_to include(reviewable.topic.title)
       end
     end
-  end
 
-  context "when logged in" do
-    context "as normal user" do
-      fab!(:user) { sign_in(Fabricate(:user)) }
-      fab!(:acting_user, :user)
-      fab!(:notification) do
-        Fabricate(:notification, user: user, data: { username: acting_user.username }.to_json)
-      end
+    context "when logged in" do
+      context "as normal user" do
+        fab!(:user) { sign_in(Fabricate(:user)) }
+        fab!(:acting_user, :user)
+        fab!(:notification) do
+          Fabricate(:notification, user: user, data: { username: acting_user.username }.to_json)
+        end
 
-      describe "#index" do
         it "returns recent notifications" do
           get "/notifications", params: { recent: true }
           expect(response.status).to eq(200)
@@ -733,55 +731,71 @@ RSpec.describe NotificationsController do
           end
         end
       end
+    end
 
-      it "marks every notification as read" do
-        put "/notifications/mark-read.json"
+    context "when not logged in" do
+      it "requires authentication" do
+        get "/notifications.json", params: { recent: true }
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "with user api keys" do
+      fab!(:user)
+      let(:user_api_key) do
+        UserApiKey.create!(
+          scopes: ["notifications"].map { |name| UserApiKeyScope.new(name: name) },
+          user_id: user.id,
+        )
+      end
+
+      before { SiteSetting.user_api_key_allowed_groups = Group::AUTO_GROUPS[:trust_level_0] }
+
+      it "allows access to notifications#index" do
+        get "/notifications.json", headers: { "User-Api-Key": user_api_key.key }
         expect(response.status).to eq(200)
       end
+    end
+  end
 
-      it "can update a single notification" do
-        notification2 = Fabricate(:notification, user: user)
-        put "/notifications/mark-read.json", params: { id: notification.id }
-        expect(response.status).to eq(200)
-
-        notification.reload
-        notification2.reload
-
-        expect(notification.read).to eq(true)
-        expect(notification2.read).to eq(false)
-      end
-
-      it "updates the `read` status" do
-        expect(user.reload.unread_notifications).to eq(1)
-        expect(user.reload.notifications.unread.count).to eq(1)
-
-        put "/notifications/mark-read.json"
-
-        expect(response.status).to eq(200)
-        user.reload
-        expect(user.reload.unread_notifications).to eq(0)
-        expect(user.reload.notifications.unread.count).to eq(0)
-      end
-
-      describe "#create" do
-        it "can't create notification" do
-          create_notification(user.id, 403, :to)
+  describe "#mark_read" do
+    context "when logged in" do
+      context "as normal user" do
+        fab!(:user) { sign_in(Fabricate(:user)) }
+        fab!(:acting_user, :user)
+        fab!(:notification) do
+          Fabricate(:notification, user: user, data: { username: acting_user.username }.to_json)
         end
-      end
 
-      describe "#update" do
-        it "can't update notification" do
-          update_notification(Fabricate(:topic).id, 403, :to_not)
+        it "marks every notification as read" do
+          put "/notifications/mark-read.json"
+          expect(response.status).to eq(200)
         end
-      end
 
-      describe "#destroy" do
-        it "can't delete notification" do
-          delete_notification(403, :to)
+        it "can update a single notification" do
+          notification2 = Fabricate(:notification, user: user)
+          put "/notifications/mark-read.json", params: { id: notification.id }
+          expect(response.status).to eq(200)
+
+          notification.reload
+          notification2.reload
+
+          expect(notification.read).to eq(true)
+          expect(notification2.read).to eq(false)
         end
-      end
 
-      describe "#mark_read" do
+        it "updates the `read` status" do
+          expect(user.reload.unread_notifications).to eq(1)
+          expect(user.reload.notifications.unread.count).to eq(1)
+
+          put "/notifications/mark-read.json"
+
+          expect(response.status).to eq(200)
+          user.reload
+          expect(user.reload.unread_notifications).to eq(0)
+          expect(user.reload.notifications.unread.count).to eq(0)
+        end
+
         context "when targeting a notification by id" do
           it "can mark a notification as read" do
             expect {
@@ -872,86 +886,124 @@ RSpec.describe NotificationsController do
         end
       end
     end
+  end
 
-    context "as admin" do
-      fab!(:admin) { sign_in(Fabricate(:admin)) }
+  describe "#create" do
+    context "when logged in" do
+      context "as normal user" do
+        fab!(:user) { sign_in(Fabricate(:user)) }
+        fab!(:acting_user, :user)
+        fab!(:notification) do
+          Fabricate(:notification, user: user, data: { username: acting_user.username }.to_json)
+        end
 
-      describe "#create" do
+        it "can't create notification" do
+          create_notification(user.id, 403, :to)
+        end
+      end
+
+      context "as admin" do
+        fab!(:admin) { sign_in(Fabricate(:admin)) }
+
         it "can create notification" do
           create_notification(admin.id, 200, :to_not)
           expect(response.parsed_body["id"]).to_not eq(nil)
         end
       end
-
-      describe "#update" do
-        it "can update notification" do
-          update_notification(8, 200, :to)
-          expect(response.parsed_body["topic_id"]).to eq(8)
-        end
-      end
-
-      describe "#destroy" do
-        it "can delete notification" do
-          delete_notification(200, :to_not)
-        end
-      end
-    end
-  end
-
-  context "when not logged in" do
-    describe "#index" do
-      it "requires authentication" do
-        get "/notifications.json", params: { recent: true }
-        expect(response.status).to eq(403)
-      end
     end
 
-    describe "#create" do
+    context "when not logged in" do
       it "can't create notification" do
         user = Fabricate(:user)
         create_notification(user.id, 403, :to)
       end
     end
+  end
 
-    describe "#update" do
+  describe "#update" do
+    context "when logged in" do
+      context "as normal user" do
+        fab!(:user) { sign_in(Fabricate(:user)) }
+        fab!(:acting_user, :user)
+        fab!(:notification) do
+          Fabricate(:notification, user: user, data: { username: acting_user.username }.to_json)
+        end
+
+        it "can't update notification" do
+          update_notification(Fabricate(:topic).id, 403, :to_not)
+        end
+      end
+
+      context "as admin" do
+        fab!(:admin) { sign_in(Fabricate(:admin)) }
+
+        it "can update notification" do
+          update_notification(8, 200, :to)
+          expect(response.parsed_body["topic_id"]).to eq(8)
+        end
+      end
+    end
+
+    context "when not logged in" do
       it "can't update notification" do
         update_notification(Fabricate(:topic).id, 403, :to_not)
       end
     end
+  end
 
-    describe "#destroy" do
+  describe "#destroy" do
+    context "when logged in" do
+      context "as normal user" do
+        fab!(:user) { sign_in(Fabricate(:user)) }
+        fab!(:acting_user, :user)
+        fab!(:notification) do
+          Fabricate(:notification, user: user, data: { username: acting_user.username }.to_json)
+        end
+
+        it "can't delete notification" do
+          delete_notification(403, :to)
+        end
+      end
+
+      context "as admin" do
+        fab!(:admin) { sign_in(Fabricate(:admin)) }
+
+        it "can delete notification" do
+          delete_notification(200, :to_not)
+        end
+      end
+    end
+
+    context "when not logged in" do
       it "can't delete notification" do
         delete_notification(403, :to)
       end
     end
+  end
 
-    describe "#totals" do
+  describe "#totals" do
+    context "when not logged in" do
       it "can't see notification totals" do
         get "/notifications/totals.json"
         expect(response.status).to eq(403)
       end
     end
-  end
 
-  context "with user api keys" do
-    fab!(:user)
-    let(:user_api_key) do
-      UserApiKey.create!(
-        scopes: ["notifications"].map { |name| UserApiKeyScope.new(name: name) },
-        user_id: user.id,
-      )
-    end
+    context "with user api keys" do
+      fab!(:user)
+      let(:user_api_key) do
+        UserApiKey.create!(
+          scopes: ["notifications"].map { |name| UserApiKeyScope.new(name: name) },
+          user_id: user.id,
+        )
+      end
 
-    before { SiteSetting.user_api_key_allowed_groups = Group::AUTO_GROUPS[:trust_level_0] }
+      before { SiteSetting.user_api_key_allowed_groups = Group::AUTO_GROUPS[:trust_level_0] }
 
-    it "allows access to notifications#totals" do
-      get "/notifications/totals.json", headers: { "User-Api-Key": user_api_key.key }
-      expect(response.status).to eq(200)
-    end
-
-    it "allows access to notifications#index" do
-      get "/notifications.json", headers: { "User-Api-Key": user_api_key.key }
-      expect(response.status).to eq(200)
+      it "allows access to notifications#totals" do
+        get "/notifications/totals.json", headers: { "User-Api-Key": user_api_key.key }
+        expect(response.status).to eq(200)
+      end
     end
   end
 end

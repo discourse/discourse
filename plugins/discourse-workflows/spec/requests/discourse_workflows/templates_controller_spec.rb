@@ -10,27 +10,27 @@ RSpec.describe DiscourseWorkflows::TemplatesController do
 
   after { DiscourseWorkflows::TemplateStore.reset_cache! }
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404" do
-      get "/admin/plugins/discourse-workflows/templates.json"
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/templates" do
+  describe "#index" do
     it "returns the templates" do
       get "/admin/plugins/discourse-workflows/templates.json"
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body["templates"].map { |t| t["id"] }).to include("auto-tag-topics")
     end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404" do
+        get "/admin/plugins/discourse-workflows/templates.json"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
-  describe "GET /admin/plugins/discourse-workflows/templates/:id" do
+  describe "#show" do
     it "returns the template" do
       get "/admin/plugins/discourse-workflows/templates/auto-tag-topics.json"
 

@@ -580,24 +580,869 @@ RSpec.describe CategoriesController do
     end
   end
 
-  describe "extensibility event" do
-    before { sign_in(admin) }
+  describe "#update" do
+    context "with jobs run immediately" do
+      fab!(:mod_group_1, :group)
+      fab!(:mod_group_2, :group)
+      fab!(:mod_group_3, :group)
 
-    it "triggers the category updated event once" do
-      events =
-        DiscourseEvent.track_events do
-          put "/categories/#{category.id}.json",
+      before { Jobs.run_immediately! }
+
+      it "requires the user to be logged in" do
+        put "/categories/category.json"
+        expect(response.status).to eq(403)
+      end
+
+      describe "logged in" do
+        before { sign_in(admin) }
+
+        it "raises an exception if they don't have permission to edit it" do
+          sign_in(Fabricate(:user))
+          put "/categories/#{category.slug}.json",
               params: {
                 name: "hello",
                 color: "ff0",
                 text_color: "fff",
               }
+          expect(response).to be_forbidden
         end
 
-      category_updated_events = events.select { |event| event[:event_name] == :category_updated }
+        it "returns 422 when changing the permissions of a special category" do
+          category.set_permissions(staff: :full)
+          category.save!
+          SiteSetting.staff_category_id = category.id
 
-      expect(category_updated_events.size).to eq(1)
-      expect(category_updated_events.pluck(:params).map(&:first)).to all(eq(category))
+          put "/categories/#{category.id}.json", params: { permissions: { "everyone" => 1 } }
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to contain_exactly(
+            I18n.t("category.errors.special_category_permissions"),
+          )
+          expect(category.reload.read_restricted).to eq(true)
+        end
+
+        it "updates a special category when its current permissions are resubmitted" do
+          category.set_permissions(staff: :full)
+          category.save!
+          SiteSetting.staff_category_id = category.id
+
+          put "/categories/#{category.id}.json",
+              params: {
+                name: "Renamed staff",
+                permissions: {
+                  "staff" => 1,
+                },
+              }
+
+          expect(response.status).to eq(200)
+          expect(category.reload.name).to eq("Renamed staff")
+        end
+
+        it "returns errors on a duplicate category name" do
+          other_category = Fabricate(:category, name: "Other", user: admin)
+          put "/categories/#{category.id}.json",
+              params: {
+                name: other_category.name,
+                color: "ff0",
+                text_color: "fff",
+              }
+          expect(response.status).to eq(422)
+        end
+
+        it "returns errors when there is a name conflict while moving a category into another" do
+          parent_category = Fabricate(:category, name: "Parent", user: admin)
+          Fabricate(
+            :category,
+            name: category.name,
+            user: admin,
+            parent_category:,
+            slug: "a-different-slug",
+          )
+
+          put "/categories/#{category.id}.json", params: { parent_category_id: parent_category.id }
+
+          expect(response.status).to eq(422)
+        end
+
+        it "returns 422 if email_in address is already in use for other category" do
+          Fabricate(:category, name: "Other", email_in: "mail@example.com")
+
+          put "/categories/#{category.id}.json",
+              params: {
+                name: "Email",
+                email_in: "mail@example.com",
+                color: "ff0",
+                text_color: "fff",
+              }
+          expect(response.status).to eq(422)
+        end
+
+        describe "success" do
+          it "updates attributes correctly" do
+            SiteSetting.tagging_enabled = true
+            readonly = CategoryGroup.permission_types[:readonly]
+            create_post = CategoryGroup.permission_types[:create_post]
+            tag_group = Fabricate(:tag_group)
+            form_template_1 = Fabricate(:form_template)
+            form_template_2 = Fabricate(:form_template)
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  name: "hello",
+                  color: "ff0",
+                  text_color: "fff",
+                  slug: "hello-category",
+                  auto_close_hours: 72,
+                  permissions: {
+                    "everyone" => readonly,
+                    "staff" => create_post,
+                  },
+                  custom_fields: {
+                    "dancing" => "frogs",
+                    "running" => %w[turtle salamander],
+                    "enable_thingy" => true,
+                  },
+                  minimum_required_tags: "",
+                  allow_global_tags: "true",
+                  required_tag_groups: [{ name: tag_group.name, min_count: 2 }],
+                  form_template_ids: [form_template_1.id, form_template_2.id],
+                  topic_title_placeholder: "test topic title placeholder",
+                }
+
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.category_groups.map { |g| [g.group_id, g.permission_type] }.sort).to eq(
+              [[Group[:everyone].id, readonly], [Group[:staff].id, create_post]],
+            )
+            expect(category.name).to eq("hello")
+            expect(category.slug).to eq("hello-category")
+            expect(category.color).to eq("ff0")
+            expect(category.auto_close_hours).to eq(72)
+            expect(category.custom_fields).to eq(
+              "dancing" => "frogs",
+              "running" => %w[turtle salamander],
+              "enable_thingy" => "true",
+            )
+            expect(category.minimum_required_tags).to eq(0)
+            expect(category.allow_global_tags).to eq(true)
+            expect(category.category_required_tag_groups.count).to eq(1)
+            expect(category.category_required_tag_groups.first.tag_group.id).to eq(tag_group.id)
+            expect(category.category_required_tag_groups.first.min_count).to eq(2)
+            expect(category.form_template_ids).to eq([form_template_1.id, form_template_2.id])
+            expect(category.topic_title_placeholder).to eq("test topic title placeholder")
+          end
+
+          it "revokes anonymous access to existing uploads when a public category becomes private" do
+            setup_s3
+            SiteSetting.secure_uploads = true
+            topic = Fabricate(:topic, category: category)
+            post = Fabricate(:post, topic: topic)
+            upload = Fabricate(:upload_s3, access_control_post: post)
+            UploadReference.create!(upload: upload, target: post)
+            stub_upload(upload)
+
+            delete "/session/#{admin.username}.json"
+            get upload.short_path
+
+            expect(response).to redirect_to(upload.url)
+
+            sign_in(admin)
+            put "/categories/#{category.id}.json",
+                params: {
+                  permissions: {
+                    "admins" => CategoryGroup.permission_types[:full],
+                  },
+                }
+
+            expect(response).to have_http_status(:ok)
+            expect(response.parsed_body["category"]["read_restricted"]).to eq(true)
+
+            delete "/session/#{admin.username}.json"
+            get upload.short_path
+
+            expect(response).to have_http_status(:forbidden)
+            expect(response.body).to include(I18n.t("page_forbidden.title"))
+          end
+
+          it "revokes anonymous access to uploads retained in a deleted topic" do
+            setup_s3
+            SiteSetting.secure_uploads = true
+            topic = Fabricate(:topic, category: category)
+            post = Fabricate(:post, topic: topic)
+            upload = Fabricate(:upload_s3, access_control_post: post)
+            UploadReference.create!(upload: upload, target: post)
+            stub_upload(upload)
+
+            delete "/session/#{admin.username}.json"
+            get upload.short_path
+
+            expect(response).to redirect_to(upload.url)
+
+            sign_in(admin)
+            delete "/t/#{topic.id}.json"
+
+            expect(response).to have_http_status(:ok)
+            expect(Topic.with_deleted.find(topic.id)).to be_trashed
+            expect(Post.with_deleted.find(post.id)).to be_trashed
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  permissions: {
+                    "admins" => CategoryGroup.permission_types[:full],
+                  },
+                }
+
+            expect(response).to have_http_status(:ok)
+            expect(response.parsed_body["category"]["read_restricted"]).to eq(true)
+
+            delete "/session/#{admin.username}.json"
+            get upload.short_path
+
+            expect(response).to have_http_status(:forbidden)
+            expect(response.body).to include(I18n.t("page_forbidden.title"))
+          end
+
+          it "updates description and revises category topic OP to stay in sync" do
+            cat = Fabricate(:category_with_definition, user: admin)
+            raw_description = "New **markdown** description here"
+
+            put "/categories/#{cat.id}.json", params: { description: raw_description }
+
+            expect(response.status).to eq(200)
+            cat.reload
+            expect(cat.description).to include("<strong>markdown</strong>")
+            expect(cat.topic.first_post.raw).to eq(raw_description)
+            expect(cat.topic.first_post.cooked).to include("<strong>markdown</strong>")
+          end
+
+          it "updates the retained About topic's listing and pin when switching modes" do
+            other_admin = Fabricate(:admin)
+            cat = Fabricate(:category_with_definition, user: other_admin)
+            about_post = cat.topic.first_post
+            description = "**Simple** description"
+
+            put "/categories/#{cat.id}.json",
+                params: {
+                  description_mode: "simple",
+                  simple_description: description,
+                }
+
+            expect(response.status).to eq(200)
+            expect(cat.reload.description).to include("<strong>Simple</strong>")
+            expect(cat.topic).not_to be_visible
+            expect(cat.topic.pinned_at).to be_nil
+            expect(cat.topic.posts.find_by!(action_code: "visible.disabled").user).to eq(admin)
+            expect(cat.topic.posts.find_by!(action_code: "pinned.disabled").user).to eq(admin)
+            about_post.revise(admin, raw: "**Topic** description")
+            expect(cat.reload.description).to include("<strong>Simple</strong>")
+
+            sign_in(other_admin)
+            put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
+
+            expect(response.status).to eq(200)
+            expect(cat.reload.description).to eq("<strong>Topic</strong> description")
+            expect(cat.topic.first_post).to eq(about_post)
+            expect(cat.topic).to be_visible
+            expect(cat.topic.pinned_at).to be_present
+            expect(cat.topic).not_to be_pinned_globally
+            expect(cat.topic.posts.find_by!(action_code: "visible.enabled").user).to eq(other_admin)
+            expect(cat.topic.posts.find_by!(action_code: "pinned.enabled").user).to eq(other_admin)
+            expect(cat.simple_description).to eq(description)
+          end
+
+          it "creates an About topic when a simple category switches to topic mode" do
+            cat = Fabricate(:category, user: admin, description_mode: :simple)
+
+            put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
+
+            expect(response.status).to eq(200)
+            expect(cat.reload.topic.first_post.raw).to eq(Category.post_template)
+            expect(response.parsed_body.dig("category", "topic_url")).to eq(cat.topic_url)
+          end
+
+          it "logs the changes correctly" do
+            category.update!(
+              permissions: {
+                "admins" => CategoryGroup.permission_types[:create_post],
+              },
+            )
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  name: "new name",
+                  color: category.color,
+                  text_color: category.text_color,
+                  slug: category.slug,
+                  permissions: {
+                    "everyone" => CategoryGroup.permission_types[:create_post],
+                  },
+                }
+            expect(response.status).to eq(200)
+            expect(UserHistory.count).to eq(3) # 2 + 1 (bootstrap first admin)
+          end
+
+          it "does not log false permission changes when everyone group name is localized" do
+            original_name = Group[:everyone].name
+            localized_name = "jeder"
+
+            Group[:everyone].update!(name: localized_name)
+
+            category_with_no_permissions = Fabricate(:category, user: admin)
+            category_with_no_permissions.category_groups.destroy_all
+
+            put "/categories/#{category_with_no_permissions.id}.json",
+                params: {
+                  name: category_with_no_permissions.name,
+                  color: category_with_no_permissions.color,
+                  text_color: category_with_no_permissions.text_color,
+                  slug: category_with_no_permissions.slug,
+                  permissions: {
+                    localized_name => CategoryGroup.permission_types[:full],
+                  },
+                }
+
+            expect(response.status).to eq(200)
+
+            expect(
+              UserHistory.exists?(
+                action: UserHistory.actions[:change_category_settings],
+                category_id: category_with_no_permissions.id,
+                subject: "permissions",
+              ),
+            ).to eq(false)
+          ensure
+            Group[:everyone].update!(name: original_name)
+          end
+
+          it "updates per-category settings correctly" do
+            category.require_topic_approval = false
+            category.require_reply_approval = false
+
+            category.navigate_to_first_post_after_read = false
+            category.save!
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  name: category.name,
+                  color: category.color,
+                  text_color: category.text_color,
+                  navigate_to_first_post_after_read: true,
+                  category_setting_attributes: {
+                    require_reply_approval: true,
+                    require_topic_approval: true,
+                    num_auto_bump_daily: 10,
+                  },
+                }
+
+            category.reload
+            expect(category.require_topic_approval?).to eq(true)
+            expect(category.require_reply_approval?).to eq(true)
+            expect(category.num_auto_bump_daily).to eq(10)
+            expect(category.navigate_to_first_post_after_read).to eq(true)
+          end
+
+          it "can remove required tag group" do
+            SiteSetting.tagging_enabled = true
+            category.update!(
+              category_required_tag_groups: [
+                CategoryRequiredTagGroup.new(tag_group: Fabricate(:tag_group)),
+              ],
+            )
+            put "/categories/#{category.id}.json",
+                params: {
+                  name: category.name,
+                  color: category.color,
+                  text_color: category.text_color,
+                  allow_global_tags: "false",
+                  min_tags_from_required_group: 1,
+                  required_tag_groups: [],
+                }
+
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.category_required_tag_groups).to be_empty
+          end
+
+          it "preloads user fields including has_children" do
+            Fabricate(:category, parent_category: category)
+
+            put "/categories/#{category.id}.json", params: { default_list_filter: "none" }
+            expect(response.status).to eq(200)
+            cat_json = response.parsed_body["category"]
+            expect(cat_json["has_children"]).to eq(true)
+            expect(cat_json["subcategory_count"]).to eq(1)
+          end
+
+          it "returns has_children false when category has no children" do
+            put "/categories/#{category.id}.json", params: { default_list_filter: "all" }
+
+            expect(response.status).to eq(200)
+            cat_json = response.parsed_body["category"]
+            expect(cat_json["has_children"]).to eq(false)
+            expect(cat_json["subcategory_count"]).to eq(nil)
+          end
+
+          context "with appearance settings set" do
+            before do
+              category.update!(
+                sort_order: "likes",
+                sort_ascending: true,
+                default_view: "top",
+                default_top_period: "weekly",
+                default_list_filter: "none",
+              )
+            end
+
+            it "resets the appearance settings that are sent as null" do
+              put "/categories/#{category.id}.json",
+                  params: {
+                    sort_order: nil,
+                    sort_ascending: nil,
+                    default_view: nil,
+                    default_top_period: nil,
+                    default_list_filter: nil,
+                  },
+                  as: :json
+
+              expect(response.status).to eq(200)
+              category.reload
+              expect(category.sort_order).to eq(nil)
+              expect(category.sort_ascending).to eq(nil)
+              expect(category.default_view).to eq(nil)
+              expect(category.default_top_period).to eq(nil)
+              expect(category.default_list_filter).to eq(nil)
+            end
+
+            it "keeps the appearance settings that are not sent at all" do
+              put "/categories/#{category.id}.json", params: { name: "hello" }, as: :json
+
+              expect(response.status).to eq(200)
+              category.reload
+              expect(category.name).to eq("hello")
+              expect(category.sort_order).to eq("likes")
+              expect(category.sort_ascending).to eq(true)
+              expect(category.default_view).to eq("top")
+              expect(category.default_top_period).to eq("weekly")
+              expect(category.default_list_filter).to eq("none")
+            end
+          end
+
+          it "does not update other fields" do
+            SiteSetting.tagging_enabled = true
+            tag_group_1 = Fabricate(:tag_group)
+            tag_group_2 = Fabricate(:tag_group)
+
+            category.update!(
+              allowed_tags: %w[hello world],
+              allowed_tag_groups: [tag_group_1.name],
+              category_required_tag_groups: [CategoryRequiredTagGroup.new(tag_group: tag_group_2)],
+              custom_fields: {
+                field_1: "hello",
+                field_2: "hello",
+              },
+            )
+
+            put "/categories/#{category.id}.json"
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.tags.pluck(:name)).to contain_exactly("hello", "world")
+            expect(category.tag_groups.pluck(:name)).to contain_exactly(tag_group_1.name)
+            expect(category.category_required_tag_groups.first.tag_group).to eq(tag_group_2)
+            expect(category.custom_fields).to eq({ "field_1" => "hello", "field_2" => "hello" })
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  allowed_tags: [],
+                  custom_fields: {
+                    field_1: nil,
+                  },
+                }
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.tags).to be_blank
+            expect(category.tag_groups.pluck(:name)).to contain_exactly(tag_group_1.name)
+            expect(category.category_required_tag_groups.first.tag_group).to eq(tag_group_2)
+            expect(category.custom_fields).to eq({ "field_2" => "hello" })
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  allowed_tags: [],
+                  allowed_tag_groups: [],
+                  required_tag_groups: [],
+                  custom_fields: {
+                    field_1: "hi",
+                    field_2: nil,
+                  },
+                }
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.tags).to be_blank
+            expect(category.tag_groups).to be_blank
+            expect(category.category_required_tag_groups).to eq([])
+            expect(category.custom_fields).to eq({ "field_1" => "hi" })
+            expect(category.form_template_ids.count).to eq(0)
+          end
+
+          it "persists boolean false for custom fields" do
+            put "/categories/#{category.id}.json",
+                params: { custom_fields: { bool_field: false } }.to_json,
+                headers: {
+                  "CONTENT_TYPE" => "application/json",
+                }
+            expect(response.status).to eq(200)
+            expect(category.reload.custom_fields).to have_key("bool_field")
+          end
+
+          it "doesn't set category moderation groups if the enable_category_group_moderation setting is false" do
+            SiteSetting.enable_category_group_moderation = false
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  moderating_group_ids: [mod_group_1.id],
+                }
+            expect(response.status).to eq(200)
+            expect(category.reload.moderating_groups).to be_blank
+          end
+
+          it "sets category moderation groups if the enable_category_group_moderation setting is true" do
+            SiteSetting.enable_category_group_moderation = true
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  moderating_group_ids: [mod_group_1.id],
+                }
+            expect(response.status).to eq(200)
+            expect(category.reload.moderating_groups).to contain_exactly(mod_group_1)
+          end
+
+          it "removes category moderation groups and adds groups according to the moderating_group_ids param" do
+            SiteSetting.enable_category_group_moderation = true
+
+            category.update!(moderating_group_ids: [mod_group_2.id])
+            expect(category.reload.moderating_groups).to contain_exactly(mod_group_2)
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  moderating_group_ids: [mod_group_1.id, mod_group_3.id],
+                }
+            expect(response.status).to eq(200)
+            expect(category.reload.moderating_groups).to contain_exactly(mod_group_1, mod_group_3)
+          end
+
+          it "can remove all category moderation groups" do
+            SiteSetting.enable_category_group_moderation = true
+
+            category.update!(moderating_group_ids: [mod_group_2.id, mod_group_1.id])
+            expect(category.reload.moderating_groups).to contain_exactly(mod_group_2, mod_group_1)
+
+            put "/categories/#{category.id}.json", params: { moderating_group_ids: [] }
+            expect(response.status).to eq(200)
+            expect(category.reload.moderating_groups).to be_blank
+          end
+
+          it "sets topic_posting_review_mode to everyone" do
+            put "/categories/#{category.id}.json",
+                params: {
+                  category_setting_attributes: {
+                    topic_posting_review_mode: "everyone",
+                  },
+                }
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.category_setting.topic_posting_review_mode).to eq("everyone")
+          end
+
+          it "sets topic_posting_review_mode to everyone_except with group IDs" do
+            put "/categories/#{category.id}.json",
+                params: {
+                  category_setting_attributes: {
+                    topic_posting_review_mode: "everyone_except",
+                  },
+                  topic_posting_review_group_ids: [mod_group_1.id, mod_group_2.id],
+                }
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.category_setting.topic_posting_review_mode).to eq("everyone_except")
+            expect(category.topic_posting_review_group_ids).to contain_exactly(
+              mod_group_1.id,
+              mod_group_2.id,
+            )
+          end
+
+          it "sets reply_posting_review_mode to no_one_except with group IDs" do
+            put "/categories/#{category.id}.json",
+                params: {
+                  category_setting_attributes: {
+                    reply_posting_review_mode: "no_one_except",
+                  },
+                  reply_posting_review_group_ids: [mod_group_3.id],
+                }
+            expect(response.status).to eq(200)
+            category.reload
+            expect(category.category_setting.reply_posting_review_mode).to eq("no_one_except")
+            expect(category.reply_posting_review_group_ids).to contain_exactly(mod_group_3.id)
+          end
+
+          it "returns 422 for invalid posting review modes" do
+            %w[topic_posting_review_mode reply_posting_review_mode].each do |review_mode|
+              expect do
+                put "/categories/#{category.id}.json",
+                    params: {
+                      category_setting_attributes: {
+                        review_mode => "invalid",
+                      },
+                    }
+              end.not_to raise_error
+
+              expect(response).to have_http_status(:unprocessable_entity)
+              expect(response.parsed_body["errors"].join(" ").downcase).to include(
+                review_mode.humanize.downcase,
+                "is not included in the list",
+              )
+              expect(category.reload.category_setting.public_send(review_mode)).to eq("no_one")
+            end
+          end
+
+          it "can correctly convert blank strings to appropriate null values" do
+            put "/categories/#{category.id}.json",
+                params: {
+                  email_in: "",
+                  minimum_required_tags: "",
+                }
+            expect(response.status).to eq(200)
+            expect(category.reload.email_in).to be_nil
+            expect(category.reload.minimum_required_tags).to eq(0)
+          end
+
+          it "can correctly convert explicit nulls to appropriate null values" do
+            category.update!(email_in: "ted@discourse.org", minimum_required_tags: 5)
+
+            put "/categories/#{category.id}.json",
+                params: {
+                  email_in: nil,
+                  minimum_required_tags: nil,
+                },
+                as: :json
+
+            expect(response.status).to eq(200)
+            expect(category.reload.email_in).to be_nil
+            expect(category.reload.minimum_required_tags).to eq(0)
+          end
+
+          it "does not convert params when their key isn't present" do
+            category.update!(email_in: "ted@discourse.org", minimum_required_tags: 5)
+
+            put "/categories/#{category.id}.json", params: {}
+
+            expect(response.status).to eq(200)
+            expect(category.reload.email_in).to eq("ted@discourse.org")
+            expect(category.reload.minimum_required_tags).to eq(5)
+          end
+
+          context "when category_type_site_settings are provided" do
+            it "can set site_settings for the category type when they match the schema" do
+              Categories::Types::Discussion.stubs(:configuration_schema).returns(
+                { site_settings: { max_category_nesting: 2 } },
+              )
+              put "/categories/#{category.id}.json",
+                  params: {
+                    category_type_site_settings: {
+                      "max_category_nesting" => 3,
+                    },
+                  }
+
+              expect(response.status).to eq(200)
+              expect(SiteSetting.max_category_nesting).to eq(3)
+            end
+
+            it "does not set the schema value for site settings when overrides are not provided" do
+              SiteSetting.max_category_nesting = 3
+              Categories::Types::Discussion.stubs(:configuration_schema).returns(
+                { site_settings: { max_category_nesting: 2 } },
+              )
+              put "/categories/#{category.id}.json", params: {}
+
+              expect(response.status).to eq(200)
+              expect(SiteSetting.max_category_nesting).to eq(3)
+            end
+          end
+
+          it "updates locale when content_localization_enabled" do
+            SiteSetting.content_localization_enabled = true
+
+            put "/categories/#{category.id}.json", params: { locale: "ja" }
+            expect(response.status).to eq(200)
+            expect(category.reload.locale).to eq("ja")
+          end
+
+          it "does not update locale when content_localization_enabled is false" do
+            SiteSetting.content_localization_enabled = false
+
+            put "/categories/#{category.id}.json", params: { locale: "ja" }
+            expect(response.status).to eq(200)
+            expect(category.reload.locale).to be_nil
+          end
+
+          context "when adding category_types that enable plugins" do
+            let(:test_type_class) do
+              Class.new(Categories::Types::Base) do
+                type_id :test_plugin_type
+
+                def self.enable_plugin
+                end
+
+                def self.plugin_enabled?
+                  false
+                end
+
+                def self.category_matches?(category)
+                  false
+                end
+
+                def self.find_matches
+                  Category.none
+                end
+
+                def self.configure_category(category, guardian:, configuration_values: {})
+                end
+
+                def self.unconfigure_category(category, guardian:)
+                end
+              end
+            end
+
+            before do
+              plugin = Plugin::Instance.new
+              plugin.stubs(:humanized_name).returns("Test")
+              Discourse.plugins_by_name["discourse-test-plugin"] = plugin
+              Categories::TypeRegistry.register(
+                test_type_class,
+                plugin_identifier: "discourse-test-plugin",
+              )
+            end
+
+            after do
+              Discourse.plugins_by_name.delete("discourse-test-plugin")
+              Categories::TypeRegistry.reset!
+            end
+
+            it "returns 422 when a moderator tries to add a plugin-enabling type" do
+              sign_in(Fabricate(:moderator))
+              SiteSetting.moderators_manage_categories = true
+
+              put "/categories/#{category.id}.json",
+                  params: {
+                    category_types: %w[test_plugin_type],
+                  }
+
+              expect(response.status).to eq(422)
+              expect(response.parsed_body["errors"]).to include(
+                I18n.t(
+                  "category_types.requires_plugin",
+                  type_name: "Test plugin type",
+                  plugin_name: "Test",
+                ),
+              )
+            end
+
+            it "allows an admin to add a plugin-enabling type" do
+              put "/categories/#{category.id}.json",
+                  params: {
+                    category_types: %w[test_plugin_type],
+                  }
+
+              expect(response.status).to eq(200)
+            end
+          end
+        end
+      end
+
+      describe "plugin category parameters" do
+        let(:plugin_instance) { Plugin::Instance.new.tap { |p| p.stubs(:enabled?).returns(true) } }
+        let(:callback) do
+          Proc.new do |category, value|
+            @callback_category = category
+            @callback_value = value
+          end
+        end
+
+        before { sign_in(admin) }
+
+        after { DiscoursePluginRegistry.reset_register!(:category_update_param_with_callback) }
+
+        it "processes plugin parameters when plugin is enabled" do
+          plugin_instance.register_category_update_param_with_callback(:test_param, &callback)
+
+          put "/categories/#{category.id}.json",
+              params: {
+                name: category.name,
+                color: category.color,
+                test_param: "test_value",
+              }
+
+          expect(response.status).to eq(200)
+          expect(@callback_category.id).to eq(category.id)
+          expect(@callback_value).to eq("test_value")
+        end
+
+        it "ignores plugin parameters when plugin is disabled" do
+          plugin_instance.register_category_update_param_with_callback(:test_param, &callback)
+          plugin_instance.stubs(:enabled?).returns(false)
+
+          put "/categories/#{category.id}.json",
+              params: {
+                name: category.name,
+                color: category.color,
+                test_param: "test_value",
+              }
+
+          expect(response.status).to eq(200)
+          expect(@callback_category).to eq(nil)
+          expect(@callback_value).to eq(nil)
+        end
+
+        it "safely handles when attribute is absent" do
+          plugin_instance.register_category_update_param_with_callback(:test_param, &callback)
+
+          put "/categories/#{category.id}.json", params: {}
+
+          expect(response.status).to eq(200)
+        end
+
+        it "rolls back category update if plugin callback fails" do
+          original_name = category.name
+          plugin_instance.register_category_update_param_with_callback(:test_param) do |_|
+            raise "Plugin callback error"
+          end
+
+          put "/categories/#{category.id}.json", params: { test_param: 1 }
+
+          expect(response.status).to eq(500)
+          category.reload
+          expect(category.name).to eq(original_name)
+        end
+      end
+    end
+
+    context "when tracking extensibility events" do
+      before { sign_in(admin) }
+
+      it "triggers the category updated event once" do
+        events =
+          DiscourseEvent.track_events do
+            put "/categories/#{category.id}.json",
+                params: {
+                  name: "hello",
+                  color: "ff0",
+                  text_color: "fff",
+                }
+          end
+
+        category_updated_events = events.select { |event| event[:event_name] == :category_updated }
+
+        expect(category_updated_events.size).to eq(1)
+        expect(category_updated_events.pluck(:params).map(&:first)).to all(eq(category))
+      end
     end
   end
 
@@ -1208,833 +2053,6 @@ RSpec.describe CategoriesController do
     end
   end
 
-  describe "#update" do
-    fab!(:mod_group_1, :group)
-    fab!(:mod_group_2, :group)
-    fab!(:mod_group_3, :group)
-
-    before { Jobs.run_immediately! }
-
-    it "requires the user to be logged in" do
-      put "/categories/category.json"
-      expect(response.status).to eq(403)
-    end
-
-    describe "logged in" do
-      before { sign_in(admin) }
-
-      it "raises an exception if they don't have permission to edit it" do
-        sign_in(Fabricate(:user))
-        put "/categories/#{category.slug}.json",
-            params: {
-              name: "hello",
-              color: "ff0",
-              text_color: "fff",
-            }
-        expect(response).to be_forbidden
-      end
-
-      it "returns 422 when changing the permissions of a special category" do
-        category.set_permissions(staff: :full)
-        category.save!
-        SiteSetting.staff_category_id = category.id
-
-        put "/categories/#{category.id}.json", params: { permissions: { "everyone" => 1 } }
-
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"]).to contain_exactly(
-          I18n.t("category.errors.special_category_permissions"),
-        )
-        expect(category.reload.read_restricted).to eq(true)
-      end
-
-      it "updates a special category when its current permissions are resubmitted" do
-        category.set_permissions(staff: :full)
-        category.save!
-        SiteSetting.staff_category_id = category.id
-
-        put "/categories/#{category.id}.json",
-            params: {
-              name: "Renamed staff",
-              permissions: {
-                "staff" => 1,
-              },
-            }
-
-        expect(response.status).to eq(200)
-        expect(category.reload.name).to eq("Renamed staff")
-      end
-
-      it "returns errors on a duplicate category name" do
-        other_category = Fabricate(:category, name: "Other", user: admin)
-        put "/categories/#{category.id}.json",
-            params: {
-              name: other_category.name,
-              color: "ff0",
-              text_color: "fff",
-            }
-        expect(response.status).to eq(422)
-      end
-
-      it "returns errors when there is a name conflict while moving a category into another" do
-        parent_category = Fabricate(:category, name: "Parent", user: admin)
-        Fabricate(
-          :category,
-          name: category.name,
-          user: admin,
-          parent_category:,
-          slug: "a-different-slug",
-        )
-
-        put "/categories/#{category.id}.json", params: { parent_category_id: parent_category.id }
-
-        expect(response.status).to eq(422)
-      end
-
-      it "returns 422 if email_in address is already in use for other category" do
-        Fabricate(:category, name: "Other", email_in: "mail@example.com")
-
-        put "/categories/#{category.id}.json",
-            params: {
-              name: "Email",
-              email_in: "mail@example.com",
-              color: "ff0",
-              text_color: "fff",
-            }
-        expect(response.status).to eq(422)
-      end
-
-      describe "success" do
-        it "updates attributes correctly" do
-          SiteSetting.tagging_enabled = true
-          readonly = CategoryGroup.permission_types[:readonly]
-          create_post = CategoryGroup.permission_types[:create_post]
-          tag_group = Fabricate(:tag_group)
-          form_template_1 = Fabricate(:form_template)
-          form_template_2 = Fabricate(:form_template)
-
-          put "/categories/#{category.id}.json",
-              params: {
-                name: "hello",
-                color: "ff0",
-                text_color: "fff",
-                slug: "hello-category",
-                auto_close_hours: 72,
-                permissions: {
-                  "everyone" => readonly,
-                  "staff" => create_post,
-                },
-                custom_fields: {
-                  "dancing" => "frogs",
-                  "running" => %w[turtle salamander],
-                  "enable_thingy" => true,
-                },
-                minimum_required_tags: "",
-                allow_global_tags: "true",
-                required_tag_groups: [{ name: tag_group.name, min_count: 2 }],
-                form_template_ids: [form_template_1.id, form_template_2.id],
-                topic_title_placeholder: "test topic title placeholder",
-              }
-
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.category_groups.map { |g| [g.group_id, g.permission_type] }.sort).to eq(
-            [[Group[:everyone].id, readonly], [Group[:staff].id, create_post]],
-          )
-          expect(category.name).to eq("hello")
-          expect(category.slug).to eq("hello-category")
-          expect(category.color).to eq("ff0")
-          expect(category.auto_close_hours).to eq(72)
-          expect(category.custom_fields).to eq(
-            "dancing" => "frogs",
-            "running" => %w[turtle salamander],
-            "enable_thingy" => "true",
-          )
-          expect(category.minimum_required_tags).to eq(0)
-          expect(category.allow_global_tags).to eq(true)
-          expect(category.category_required_tag_groups.count).to eq(1)
-          expect(category.category_required_tag_groups.first.tag_group.id).to eq(tag_group.id)
-          expect(category.category_required_tag_groups.first.min_count).to eq(2)
-          expect(category.form_template_ids).to eq([form_template_1.id, form_template_2.id])
-          expect(category.topic_title_placeholder).to eq("test topic title placeholder")
-        end
-
-        it "revokes anonymous access to existing uploads when a public category becomes private" do
-          setup_s3
-          SiteSetting.secure_uploads = true
-          topic = Fabricate(:topic, category: category)
-          post = Fabricate(:post, topic: topic)
-          upload = Fabricate(:upload_s3, access_control_post: post)
-          UploadReference.create!(upload: upload, target: post)
-          stub_upload(upload)
-
-          delete "/session/#{admin.username}.json"
-          get upload.short_path
-
-          expect(response).to redirect_to(upload.url)
-
-          sign_in(admin)
-          put "/categories/#{category.id}.json",
-              params: {
-                permissions: {
-                  "admins" => CategoryGroup.permission_types[:full],
-                },
-              }
-
-          expect(response).to have_http_status(:ok)
-          expect(response.parsed_body["category"]["read_restricted"]).to eq(true)
-
-          delete "/session/#{admin.username}.json"
-          get upload.short_path
-
-          expect(response).to have_http_status(:forbidden)
-          expect(response.body).to include(I18n.t("page_forbidden.title"))
-        end
-
-        it "revokes anonymous access to uploads retained in a deleted topic" do
-          setup_s3
-          SiteSetting.secure_uploads = true
-          topic = Fabricate(:topic, category: category)
-          post = Fabricate(:post, topic: topic)
-          upload = Fabricate(:upload_s3, access_control_post: post)
-          UploadReference.create!(upload: upload, target: post)
-          stub_upload(upload)
-
-          delete "/session/#{admin.username}.json"
-          get upload.short_path
-
-          expect(response).to redirect_to(upload.url)
-
-          sign_in(admin)
-          delete "/t/#{topic.id}.json"
-
-          expect(response).to have_http_status(:ok)
-          expect(Topic.with_deleted.find(topic.id)).to be_trashed
-          expect(Post.with_deleted.find(post.id)).to be_trashed
-
-          put "/categories/#{category.id}.json",
-              params: {
-                permissions: {
-                  "admins" => CategoryGroup.permission_types[:full],
-                },
-              }
-
-          expect(response).to have_http_status(:ok)
-          expect(response.parsed_body["category"]["read_restricted"]).to eq(true)
-
-          delete "/session/#{admin.username}.json"
-          get upload.short_path
-
-          expect(response).to have_http_status(:forbidden)
-          expect(response.body).to include(I18n.t("page_forbidden.title"))
-        end
-
-        it "updates description and revises category topic OP to stay in sync" do
-          cat = Fabricate(:category_with_definition, user: admin)
-          raw_description = "New **markdown** description here"
-
-          put "/categories/#{cat.id}.json", params: { description: raw_description }
-
-          expect(response.status).to eq(200)
-          cat.reload
-          expect(cat.description).to include("<strong>markdown</strong>")
-          expect(cat.topic.first_post.raw).to eq(raw_description)
-          expect(cat.topic.first_post.cooked).to include("<strong>markdown</strong>")
-        end
-
-        it "updates the retained About topic's listing and pin when switching modes" do
-          other_admin = Fabricate(:admin)
-          cat = Fabricate(:category_with_definition, user: other_admin)
-          about_post = cat.topic.first_post
-          description = "**Simple** description"
-
-          put "/categories/#{cat.id}.json",
-              params: {
-                description_mode: "simple",
-                simple_description: description,
-              }
-
-          expect(response.status).to eq(200)
-          expect(cat.reload.description).to include("<strong>Simple</strong>")
-          expect(cat.topic).not_to be_visible
-          expect(cat.topic.pinned_at).to be_nil
-          expect(cat.topic.posts.find_by!(action_code: "visible.disabled").user).to eq(admin)
-          expect(cat.topic.posts.find_by!(action_code: "pinned.disabled").user).to eq(admin)
-          about_post.revise(admin, raw: "**Topic** description")
-          expect(cat.reload.description).to include("<strong>Simple</strong>")
-
-          sign_in(other_admin)
-          put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
-
-          expect(response.status).to eq(200)
-          expect(cat.reload.description).to eq("<strong>Topic</strong> description")
-          expect(cat.topic.first_post).to eq(about_post)
-          expect(cat.topic).to be_visible
-          expect(cat.topic.pinned_at).to be_present
-          expect(cat.topic).not_to be_pinned_globally
-          expect(cat.topic.posts.find_by!(action_code: "visible.enabled").user).to eq(other_admin)
-          expect(cat.topic.posts.find_by!(action_code: "pinned.enabled").user).to eq(other_admin)
-          expect(cat.simple_description).to eq(description)
-        end
-
-        it "creates an About topic when a simple category switches to topic mode" do
-          cat = Fabricate(:category, user: admin, description_mode: :simple)
-
-          put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
-
-          expect(response.status).to eq(200)
-          expect(cat.reload.topic.first_post.raw).to eq(Category.post_template)
-          expect(response.parsed_body.dig("category", "topic_url")).to eq(cat.topic_url)
-        end
-
-        it "logs the changes correctly" do
-          category.update!(
-            permissions: {
-              "admins" => CategoryGroup.permission_types[:create_post],
-            },
-          )
-
-          put "/categories/#{category.id}.json",
-              params: {
-                name: "new name",
-                color: category.color,
-                text_color: category.text_color,
-                slug: category.slug,
-                permissions: {
-                  "everyone" => CategoryGroup.permission_types[:create_post],
-                },
-              }
-          expect(response.status).to eq(200)
-          expect(UserHistory.count).to eq(3) # 2 + 1 (bootstrap first admin)
-        end
-
-        it "does not log false permission changes when everyone group name is localized" do
-          original_name = Group[:everyone].name
-          localized_name = "jeder"
-
-          Group[:everyone].update!(name: localized_name)
-
-          category_with_no_permissions = Fabricate(:category, user: admin)
-          category_with_no_permissions.category_groups.destroy_all
-
-          put "/categories/#{category_with_no_permissions.id}.json",
-              params: {
-                name: category_with_no_permissions.name,
-                color: category_with_no_permissions.color,
-                text_color: category_with_no_permissions.text_color,
-                slug: category_with_no_permissions.slug,
-                permissions: {
-                  localized_name => CategoryGroup.permission_types[:full],
-                },
-              }
-
-          expect(response.status).to eq(200)
-
-          expect(
-            UserHistory.exists?(
-              action: UserHistory.actions[:change_category_settings],
-              category_id: category_with_no_permissions.id,
-              subject: "permissions",
-            ),
-          ).to eq(false)
-        ensure
-          Group[:everyone].update!(name: original_name)
-        end
-
-        it "updates per-category settings correctly" do
-          category.require_topic_approval = false
-          category.require_reply_approval = false
-
-          category.navigate_to_first_post_after_read = false
-          category.save!
-
-          put "/categories/#{category.id}.json",
-              params: {
-                name: category.name,
-                color: category.color,
-                text_color: category.text_color,
-                navigate_to_first_post_after_read: true,
-                category_setting_attributes: {
-                  require_reply_approval: true,
-                  require_topic_approval: true,
-                  num_auto_bump_daily: 10,
-                },
-              }
-
-          category.reload
-          expect(category.require_topic_approval?).to eq(true)
-          expect(category.require_reply_approval?).to eq(true)
-          expect(category.num_auto_bump_daily).to eq(10)
-          expect(category.navigate_to_first_post_after_read).to eq(true)
-        end
-
-        it "can remove required tag group" do
-          SiteSetting.tagging_enabled = true
-          category.update!(
-            category_required_tag_groups: [
-              CategoryRequiredTagGroup.new(tag_group: Fabricate(:tag_group)),
-            ],
-          )
-          put "/categories/#{category.id}.json",
-              params: {
-                name: category.name,
-                color: category.color,
-                text_color: category.text_color,
-                allow_global_tags: "false",
-                min_tags_from_required_group: 1,
-                required_tag_groups: [],
-              }
-
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.category_required_tag_groups).to be_empty
-        end
-
-        it "preloads user fields including has_children" do
-          Fabricate(:category, parent_category: category)
-
-          put "/categories/#{category.id}.json", params: { default_list_filter: "none" }
-          expect(response.status).to eq(200)
-          cat_json = response.parsed_body["category"]
-          expect(cat_json["has_children"]).to eq(true)
-          expect(cat_json["subcategory_count"]).to eq(1)
-        end
-
-        it "returns has_children false when category has no children" do
-          put "/categories/#{category.id}.json", params: { default_list_filter: "all" }
-
-          expect(response.status).to eq(200)
-          cat_json = response.parsed_body["category"]
-          expect(cat_json["has_children"]).to eq(false)
-          expect(cat_json["subcategory_count"]).to eq(nil)
-        end
-
-        context "with appearance settings set" do
-          before do
-            category.update!(
-              sort_order: "likes",
-              sort_ascending: true,
-              default_view: "top",
-              default_top_period: "weekly",
-              default_list_filter: "none",
-            )
-          end
-
-          it "resets the appearance settings that are sent as null" do
-            put "/categories/#{category.id}.json",
-                params: {
-                  sort_order: nil,
-                  sort_ascending: nil,
-                  default_view: nil,
-                  default_top_period: nil,
-                  default_list_filter: nil,
-                },
-                as: :json
-
-            expect(response.status).to eq(200)
-            category.reload
-            expect(category.sort_order).to eq(nil)
-            expect(category.sort_ascending).to eq(nil)
-            expect(category.default_view).to eq(nil)
-            expect(category.default_top_period).to eq(nil)
-            expect(category.default_list_filter).to eq(nil)
-          end
-
-          it "keeps the appearance settings that are not sent at all" do
-            put "/categories/#{category.id}.json", params: { name: "hello" }, as: :json
-
-            expect(response.status).to eq(200)
-            category.reload
-            expect(category.name).to eq("hello")
-            expect(category.sort_order).to eq("likes")
-            expect(category.sort_ascending).to eq(true)
-            expect(category.default_view).to eq("top")
-            expect(category.default_top_period).to eq("weekly")
-            expect(category.default_list_filter).to eq("none")
-          end
-        end
-
-        it "does not update other fields" do
-          SiteSetting.tagging_enabled = true
-          tag_group_1 = Fabricate(:tag_group)
-          tag_group_2 = Fabricate(:tag_group)
-
-          category.update!(
-            allowed_tags: %w[hello world],
-            allowed_tag_groups: [tag_group_1.name],
-            category_required_tag_groups: [CategoryRequiredTagGroup.new(tag_group: tag_group_2)],
-            custom_fields: {
-              field_1: "hello",
-              field_2: "hello",
-            },
-          )
-
-          put "/categories/#{category.id}.json"
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.tags.pluck(:name)).to contain_exactly("hello", "world")
-          expect(category.tag_groups.pluck(:name)).to contain_exactly(tag_group_1.name)
-          expect(category.category_required_tag_groups.first.tag_group).to eq(tag_group_2)
-          expect(category.custom_fields).to eq({ "field_1" => "hello", "field_2" => "hello" })
-
-          put "/categories/#{category.id}.json",
-              params: {
-                allowed_tags: [],
-                custom_fields: {
-                  field_1: nil,
-                },
-              }
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.tags).to be_blank
-          expect(category.tag_groups.pluck(:name)).to contain_exactly(tag_group_1.name)
-          expect(category.category_required_tag_groups.first.tag_group).to eq(tag_group_2)
-          expect(category.custom_fields).to eq({ "field_2" => "hello" })
-
-          put "/categories/#{category.id}.json",
-              params: {
-                allowed_tags: [],
-                allowed_tag_groups: [],
-                required_tag_groups: [],
-                custom_fields: {
-                  field_1: "hi",
-                  field_2: nil,
-                },
-              }
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.tags).to be_blank
-          expect(category.tag_groups).to be_blank
-          expect(category.category_required_tag_groups).to eq([])
-          expect(category.custom_fields).to eq({ "field_1" => "hi" })
-          expect(category.form_template_ids.count).to eq(0)
-        end
-
-        it "persists boolean false for custom fields" do
-          put "/categories/#{category.id}.json",
-              params: { custom_fields: { bool_field: false } }.to_json,
-              headers: {
-                "CONTENT_TYPE" => "application/json",
-              }
-          expect(response.status).to eq(200)
-          expect(category.reload.custom_fields).to have_key("bool_field")
-        end
-
-        it "doesn't set category moderation groups if the enable_category_group_moderation setting is false" do
-          SiteSetting.enable_category_group_moderation = false
-
-          put "/categories/#{category.id}.json", params: { moderating_group_ids: [mod_group_1.id] }
-          expect(response.status).to eq(200)
-          expect(category.reload.moderating_groups).to be_blank
-        end
-
-        it "sets category moderation groups if the enable_category_group_moderation setting is true" do
-          SiteSetting.enable_category_group_moderation = true
-
-          put "/categories/#{category.id}.json", params: { moderating_group_ids: [mod_group_1.id] }
-          expect(response.status).to eq(200)
-          expect(category.reload.moderating_groups).to contain_exactly(mod_group_1)
-        end
-
-        it "removes category moderation groups and adds groups according to the moderating_group_ids param" do
-          SiteSetting.enable_category_group_moderation = true
-
-          category.update!(moderating_group_ids: [mod_group_2.id])
-          expect(category.reload.moderating_groups).to contain_exactly(mod_group_2)
-
-          put "/categories/#{category.id}.json",
-              params: {
-                moderating_group_ids: [mod_group_1.id, mod_group_3.id],
-              }
-          expect(response.status).to eq(200)
-          expect(category.reload.moderating_groups).to contain_exactly(mod_group_1, mod_group_3)
-        end
-
-        it "can remove all category moderation groups" do
-          SiteSetting.enable_category_group_moderation = true
-
-          category.update!(moderating_group_ids: [mod_group_2.id, mod_group_1.id])
-          expect(category.reload.moderating_groups).to contain_exactly(mod_group_2, mod_group_1)
-
-          put "/categories/#{category.id}.json", params: { moderating_group_ids: [] }
-          expect(response.status).to eq(200)
-          expect(category.reload.moderating_groups).to be_blank
-        end
-
-        it "sets topic_posting_review_mode to everyone" do
-          put "/categories/#{category.id}.json",
-              params: {
-                category_setting_attributes: {
-                  topic_posting_review_mode: "everyone",
-                },
-              }
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.category_setting.topic_posting_review_mode).to eq("everyone")
-        end
-
-        it "sets topic_posting_review_mode to everyone_except with group IDs" do
-          put "/categories/#{category.id}.json",
-              params: {
-                category_setting_attributes: {
-                  topic_posting_review_mode: "everyone_except",
-                },
-                topic_posting_review_group_ids: [mod_group_1.id, mod_group_2.id],
-              }
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.category_setting.topic_posting_review_mode).to eq("everyone_except")
-          expect(category.topic_posting_review_group_ids).to contain_exactly(
-            mod_group_1.id,
-            mod_group_2.id,
-          )
-        end
-
-        it "sets reply_posting_review_mode to no_one_except with group IDs" do
-          put "/categories/#{category.id}.json",
-              params: {
-                category_setting_attributes: {
-                  reply_posting_review_mode: "no_one_except",
-                },
-                reply_posting_review_group_ids: [mod_group_3.id],
-              }
-          expect(response.status).to eq(200)
-          category.reload
-          expect(category.category_setting.reply_posting_review_mode).to eq("no_one_except")
-          expect(category.reply_posting_review_group_ids).to contain_exactly(mod_group_3.id)
-        end
-
-        it "returns 422 for invalid posting review modes" do
-          %w[topic_posting_review_mode reply_posting_review_mode].each do |review_mode|
-            expect do
-              put "/categories/#{category.id}.json",
-                  params: {
-                    category_setting_attributes: {
-                      review_mode => "invalid",
-                    },
-                  }
-            end.not_to raise_error
-
-            expect(response).to have_http_status(:unprocessable_entity)
-            expect(response.parsed_body["errors"].join(" ").downcase).to include(
-              review_mode.humanize.downcase,
-              "is not included in the list",
-            )
-            expect(category.reload.category_setting.public_send(review_mode)).to eq("no_one")
-          end
-        end
-
-        it "can correctly convert blank strings to appropriate null values" do
-          put "/categories/#{category.id}.json", params: { email_in: "", minimum_required_tags: "" }
-          expect(response.status).to eq(200)
-          expect(category.reload.email_in).to be_nil
-          expect(category.reload.minimum_required_tags).to eq(0)
-        end
-
-        it "can correctly convert explicit nulls to appropriate null values" do
-          category.update!(email_in: "ted@discourse.org", minimum_required_tags: 5)
-
-          put "/categories/#{category.id}.json",
-              params: {
-                email_in: nil,
-                minimum_required_tags: nil,
-              },
-              as: :json
-
-          expect(response.status).to eq(200)
-          expect(category.reload.email_in).to be_nil
-          expect(category.reload.minimum_required_tags).to eq(0)
-        end
-
-        it "does not convert params when their key isn't present" do
-          category.update!(email_in: "ted@discourse.org", minimum_required_tags: 5)
-
-          put "/categories/#{category.id}.json", params: {}
-
-          expect(response.status).to eq(200)
-          expect(category.reload.email_in).to eq("ted@discourse.org")
-          expect(category.reload.minimum_required_tags).to eq(5)
-        end
-
-        context "when category_type_site_settings are provided" do
-          it "can set site_settings for the category type when they match the schema" do
-            Categories::Types::Discussion.stubs(:configuration_schema).returns(
-              { site_settings: { max_category_nesting: 2 } },
-            )
-            put "/categories/#{category.id}.json",
-                params: {
-                  category_type_site_settings: {
-                    "max_category_nesting" => 3,
-                  },
-                }
-
-            expect(response.status).to eq(200)
-            expect(SiteSetting.max_category_nesting).to eq(3)
-          end
-
-          it "does not set the schema value for site settings when overrides are not provided" do
-            SiteSetting.max_category_nesting = 3
-            Categories::Types::Discussion.stubs(:configuration_schema).returns(
-              { site_settings: { max_category_nesting: 2 } },
-            )
-            put "/categories/#{category.id}.json", params: {}
-
-            expect(response.status).to eq(200)
-            expect(SiteSetting.max_category_nesting).to eq(3)
-          end
-        end
-
-        it "updates locale when content_localization_enabled" do
-          SiteSetting.content_localization_enabled = true
-
-          put "/categories/#{category.id}.json", params: { locale: "ja" }
-          expect(response.status).to eq(200)
-          expect(category.reload.locale).to eq("ja")
-        end
-
-        it "does not update locale when content_localization_enabled is false" do
-          SiteSetting.content_localization_enabled = false
-
-          put "/categories/#{category.id}.json", params: { locale: "ja" }
-          expect(response.status).to eq(200)
-          expect(category.reload.locale).to be_nil
-        end
-
-        context "when adding category_types that enable plugins" do
-          let(:test_type_class) do
-            Class.new(Categories::Types::Base) do
-              type_id :test_plugin_type
-
-              def self.enable_plugin
-              end
-
-              def self.plugin_enabled?
-                false
-              end
-
-              def self.category_matches?(category)
-                false
-              end
-
-              def self.find_matches
-                Category.none
-              end
-
-              def self.configure_category(category, guardian:, configuration_values: {})
-              end
-
-              def self.unconfigure_category(category, guardian:)
-              end
-            end
-          end
-
-          before do
-            plugin = Plugin::Instance.new
-            plugin.stubs(:humanized_name).returns("Test")
-            Discourse.plugins_by_name["discourse-test-plugin"] = plugin
-            Categories::TypeRegistry.register(
-              test_type_class,
-              plugin_identifier: "discourse-test-plugin",
-            )
-          end
-
-          after do
-            Discourse.plugins_by_name.delete("discourse-test-plugin")
-            Categories::TypeRegistry.reset!
-          end
-
-          it "returns 422 when a moderator tries to add a plugin-enabling type" do
-            sign_in(Fabricate(:moderator))
-            SiteSetting.moderators_manage_categories = true
-
-            put "/categories/#{category.id}.json", params: { category_types: %w[test_plugin_type] }
-
-            expect(response.status).to eq(422)
-            expect(response.parsed_body["errors"]).to include(
-              I18n.t(
-                "category_types.requires_plugin",
-                type_name: "Test plugin type",
-                plugin_name: "Test",
-              ),
-            )
-          end
-
-          it "allows an admin to add a plugin-enabling type" do
-            put "/categories/#{category.id}.json", params: { category_types: %w[test_plugin_type] }
-
-            expect(response.status).to eq(200)
-          end
-        end
-      end
-    end
-
-    describe "plugin category parameters" do
-      let(:plugin_instance) { Plugin::Instance.new.tap { |p| p.stubs(:enabled?).returns(true) } }
-      let(:callback) do
-        Proc.new do |category, value|
-          @callback_category = category
-          @callback_value = value
-        end
-      end
-
-      before { sign_in(admin) }
-
-      after { DiscoursePluginRegistry.reset_register!(:category_update_param_with_callback) }
-
-      it "processes plugin parameters when plugin is enabled" do
-        plugin_instance.register_category_update_param_with_callback(:test_param, &callback)
-
-        put "/categories/#{category.id}.json",
-            params: {
-              name: category.name,
-              color: category.color,
-              test_param: "test_value",
-            }
-
-        expect(response.status).to eq(200)
-        expect(@callback_category.id).to eq(category.id)
-        expect(@callback_value).to eq("test_value")
-      end
-
-      it "ignores plugin parameters when plugin is disabled" do
-        plugin_instance.register_category_update_param_with_callback(:test_param, &callback)
-        plugin_instance.stubs(:enabled?).returns(false)
-
-        put "/categories/#{category.id}.json",
-            params: {
-              name: category.name,
-              color: category.color,
-              test_param: "test_value",
-            }
-
-        expect(response.status).to eq(200)
-        expect(@callback_category).to eq(nil)
-        expect(@callback_value).to eq(nil)
-      end
-
-      it "safely handles when attribute is absent" do
-        plugin_instance.register_category_update_param_with_callback(:test_param, &callback)
-
-        put "/categories/#{category.id}.json", params: {}
-
-        expect(response.status).to eq(200)
-      end
-
-      it "rolls back category update if plugin callback fails" do
-        original_name = category.name
-        plugin_instance.register_category_update_param_with_callback(:test_param) do |_|
-          raise "Plugin callback error"
-        end
-
-        put "/categories/#{category.id}.json", params: { test_param: 1 }
-
-        expect(response.status).to eq(500)
-        category.reload
-        expect(category.name).to eq(original_name)
-      end
-    end
-  end
-
   describe "#update_slug" do
     it "requires the user to be logged in" do
       put "/category/category/slug.json"
@@ -2081,7 +2099,7 @@ RSpec.describe CategoriesController do
     end
   end
 
-  describe "#categories_and_topics" do
+  describe "#categories_and_latest" do
     fab!(:topics) { Fabricate.times(10, :topic) }
 
     it "works when SiteSetting.categories_topics is non-null" do
@@ -2140,70 +2158,6 @@ RSpec.describe CategoriesController do
       expect(response.parsed_body["topic_list"]["more_topics_url"]).to start_with("/latest")
     end
 
-    it "includes more_topics_url in the response to /categories_and_top" do
-      SiteSetting.categories_topics = 5
-
-      Fabricate.times(10, :topic, category: category, like_count: 1000, posts_count: 100)
-      TopTopic.refresh!
-
-      get "/categories_and_top.json"
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["topic_list"]["more_topics_url"]).to start_with("/top")
-    end
-
-    it "includes more_topics_url in the response to /categories_and_hot" do
-      SiteSetting.categories_topics = 5
-
-      Fabricate.times(10, :topic, category: category, like_count: 1000, posts_count: 100)
-      TopicHotScore.update_scores
-
-      get "/categories_and_hot.json"
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["topic_list"]["more_topics_url"]).to start_with("/hot")
-    end
-
-    describe "Showing top topics from private categories" do
-      it "returns the top topic from the private category when the user is a member" do
-        SiteSetting.categories_topics = 5
-        restricted_group = Fabricate(:group)
-        private_cat = Fabricate(:private_category, group: restricted_group)
-        private_topic = Fabricate(:topic, category: private_cat, like_count: 1000, posts_count: 100)
-        TopTopic.refresh!
-        restricted_group.add(user)
-        sign_in(user)
-
-        get "/categories_and_top.json"
-        parsed_topic =
-          response
-            .parsed_body
-            .dig("topic_list", "topics")
-            .detect { |t| t.dig("id") == private_topic.id }
-
-        expect(parsed_topic).to be_present
-      end
-    end
-
-    describe "Showing hot topics from private categories" do
-      it "returns the hot topic from the private category when the user is a member" do
-        SiteSetting.categories_topics = 5
-        restricted_group = Fabricate(:group)
-        private_cat = Fabricate(:private_category, group: restricted_group)
-        private_topic = Fabricate(:topic, category: private_cat, like_count: 1000, posts_count: 100)
-        TopicHotScore.create!(topic_id: private_topic.id, score: 1.0)
-        restricted_group.add(user)
-        sign_in(user)
-
-        get "/categories_and_hot.json"
-        parsed_topic =
-          response
-            .parsed_body
-            .dig("topic_list", "topics")
-            .detect { |t| t.dig("id") == private_topic.id }
-
-        expect(parsed_topic).to be_present
-      end
-    end
-
     it "only counts categories the user can see when calculating topics per page" do
       SiteSetting.categories_topics = 0
       restricted_group = Fabricate(:group)
@@ -2229,6 +2183,98 @@ RSpec.describe CategoriesController do
         sign_in(admin)
         get "/categories_and_latest.json"
         expect(response.parsed_body["topic_list"]["topics"].size).to eq(7)
+      end
+    end
+  end
+
+  describe "#categories_and_top" do
+    context "with several existing topics" do
+      fab!(:topics) { Fabricate.times(10, :topic) }
+
+      it "includes more_topics_url in the response to /categories_and_top" do
+        SiteSetting.categories_topics = 5
+
+        Fabricate.times(10, :topic, category: category, like_count: 1000, posts_count: 100)
+        TopTopic.refresh!
+
+        get "/categories_and_top.json"
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topic_list"]["more_topics_url"]).to start_with("/top")
+      end
+
+      describe "Showing top topics from private categories" do
+        it "returns the top topic from the private category when the user is a member" do
+          SiteSetting.categories_topics = 5
+          restricted_group = Fabricate(:group)
+          private_cat = Fabricate(:private_category, group: restricted_group)
+          private_topic =
+            Fabricate(:topic, category: private_cat, like_count: 1000, posts_count: 100)
+          TopTopic.refresh!
+          restricted_group.add(user)
+          sign_in(user)
+
+          get "/categories_and_top.json"
+          parsed_topic =
+            response
+              .parsed_body
+              .dig("topic_list", "topics")
+              .detect { |t| t.dig("id") == private_topic.id }
+
+          expect(parsed_topic).to be_present
+        end
+      end
+    end
+
+    context "with a single existing topic" do
+      fab!(:topic) { Fabricate(:topic, user: user) }
+
+      it "returns top topics" do
+        Fabricate(:topic, like_count: 1000, posts_count: 100)
+        TopTopic.refresh!
+
+        get "/categories_and_top.json"
+        data = response.parsed_body
+        expect(data["topic_list"]["topics"].length).to eq(1)
+
+        get "/categories_and_latest.json"
+        data = response.parsed_body
+        expect(data["topic_list"]["topics"].length).to eq(2)
+      end
+    end
+  end
+
+  describe "#categories_and_hot" do
+    fab!(:topics) { Fabricate.times(10, :topic) }
+
+    it "includes more_topics_url in the response to /categories_and_hot" do
+      SiteSetting.categories_topics = 5
+
+      Fabricate.times(10, :topic, category: category, like_count: 1000, posts_count: 100)
+      TopicHotScore.update_scores
+
+      get "/categories_and_hot.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["more_topics_url"]).to start_with("/hot")
+    end
+
+    describe "Showing hot topics from private categories" do
+      it "returns the hot topic from the private category when the user is a member" do
+        SiteSetting.categories_topics = 5
+        restricted_group = Fabricate(:group)
+        private_cat = Fabricate(:private_category, group: restricted_group)
+        private_topic = Fabricate(:topic, category: private_cat, like_count: 1000, posts_count: 100)
+        TopicHotScore.create!(topic_id: private_topic.id, score: 1.0)
+        restricted_group.add(user)
+        sign_in(user)
+
+        get "/categories_and_hot.json"
+        parsed_topic =
+          response
+            .parsed_body
+            .dig("topic_list", "topics")
+            .detect { |t| t.dig("id") == private_topic.id }
+
+        expect(parsed_topic).to be_present
       end
     end
   end

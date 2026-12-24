@@ -15,7 +15,7 @@ RSpec.describe DiscourseWorkflows::WebhookTestListenersController do
     Fabricate(:discourse_workflows_workflow, created_by: admin, published: false, **graph)
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows/:id/webhook-test-listeners.json" do
+  describe "#create" do
     it "requires an admin" do
       sign_in(Fabricate(:user))
 
@@ -44,7 +44,7 @@ RSpec.describe DiscourseWorkflows::WebhookTestListenersController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/workflows/:id/webhook-test-listeners/:listener_id.json" do
+  describe "#destroy" do
     it "cancels the listener" do
       sign_in(admin)
       listener =

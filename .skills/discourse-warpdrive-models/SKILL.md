@@ -22,7 +22,7 @@ A model is converted if its class in `app/models/` extends `RestCompatModel` (or
 A record is a proxy over the cache; reading a field the schema doesn't declare **throws in dev/test and returns `undefined` in production**. `Object.keys`, `for...in`, and `toJSON` see only schema fields. Therefore:
 
 - Declare more attributes than seems necessary — a field only one endpoint sends still needs a line.
-- To find every field, read the Ruby serializers (`app/serializers/`, including subclasses and `add_to_serializer` calls) and the API JSON schemas (`spec/requests/api/schemas/json/`) — not just one sample payload.
+- To find every field, read the Ruby serializers (`app/serializers/`, including subclasses and `add_to_serializer` calls) and the API JSON schemas (`spec/api/schemas/json/`) — not just one sample payload.
 - Anything still arriving via `extra-attributes.ts` is unfinished work, not a pattern to rely on.
 
 ## Creating a new model

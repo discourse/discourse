@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe Chat::Api::ChannelsCurrentUserMembershipController do
+describe Chat::Api::ChannelsCurrentUserMembershipFollowsController do
   fab!(:current_user, :user)
 
   before do

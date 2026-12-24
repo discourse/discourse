@@ -2664,7 +2664,7 @@ RSpec.describe Admin::DashboardController do
     end
   end
 
-  describe "#mount_report and #unmount_report" do
+  shared_context "with a fake report provider" do
     before { AdminDashboardReport.delete_all }
 
     let(:fake_provider) do
@@ -2687,6 +2687,10 @@ RSpec.describe Admin::DashboardController do
         entry[:value] == fake_provider
       end
     end
+  end
+
+  describe "#mount_report" do
+    include_context "with a fake report provider"
 
     context "when not signed in" do
       it "denies access" do
@@ -2800,30 +2804,36 @@ RSpec.describe Admin::DashboardController do
         )
         expect(AdminDashboardReport.count).to eq(AdminDashboardReport::VISIBLE_CAP)
       end
+    end
+  end
 
-      it "removes only the named report" do
-        AdminDashboardReport.create!(source: "fake_source", identifier: "a", position: 0)
-        AdminDashboardReport.create!(source: "fake_source", identifier: "b", position: 1)
+  describe "#unmount_report" do
+    include_context "with a fake report provider"
 
-        delete "/admin/dashboard/reports/mount.json",
-               params: {
-                 source: "fake_source",
-                 identifier: "a",
-               }
+    before { sign_in(admin) }
 
-        expect(response.status).to eq(204)
-        expect(AdminDashboardReport.pluck(:identifier)).to eq(["b"])
-      end
+    it "removes only the named report" do
+      AdminDashboardReport.create!(source: "fake_source", identifier: "a", position: 0)
+      AdminDashboardReport.create!(source: "fake_source", identifier: "b", position: 1)
 
-      it "succeeds when the report is not mounted" do
-        delete "/admin/dashboard/reports/mount.json",
-               params: {
-                 source: "fake_source",
-                 identifier: "missing",
-               }
+      delete "/admin/dashboard/reports/mount.json",
+             params: {
+               source: "fake_source",
+               identifier: "a",
+             }
 
-        expect(response.status).to eq(204)
-      end
+      expect(response.status).to eq(204)
+      expect(AdminDashboardReport.pluck(:identifier)).to eq(["b"])
+    end
+
+    it "succeeds when the report is not mounted" do
+      delete "/admin/dashboard/reports/mount.json",
+             params: {
+               source: "fake_source",
+               identifier: "missing",
+             }
+
+      expect(response.status).to eq(204)
     end
   end
 end

@@ -253,6 +253,87 @@ RSpec.describe Live::RoomMembershipsController do
       expect(metadata[:role]).to eq("participant")
       expect(metadata[:hand_raised_at]).to be_a(Float)
     end
+
+    describe "livekit permission sync" do
+      before do
+        SiteSetting.live_livekit_url = "wss://livekit.example.com"
+        SiteSetting.live_livekit_api_key = "lk_api_key"
+        SiteSetting.live_livekit_api_secret = "lk_api_secret"
+        room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+        Live::ParticipantTracker.pin_transport!(room.id, "livekit")
+        Live::ParticipantTracker.add(room.id, member.id)
+        sign_in(room_owner)
+      end
+
+      after { Live::ParticipantTracker.clear(room.id) }
+
+      def update_participant_stub
+        stub_request(
+          :post,
+          "https://livekit.example.com/twirp/livekit.RoomService/UpdateParticipant",
+        )
+      end
+
+      it "grants publishing on the SFU when a present stage listener is promoted" do
+        update_participant_stub
+
+        put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
+            params: {
+              role: "speaker",
+            }
+
+        expect(response.status).to eq(200)
+        expect(
+          a_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.RoomService/UpdateParticipant",
+          ).with do |req|
+            body = JSON.parse(req.body)
+            body["identity"] == member.id.to_s && body["permission"]["canPublish"] == true &&
+              body["permission"]["canSubscribe"] == true
+          end,
+        ).to have_been_made.once
+      end
+
+      it "still succeeds when LiveKit is down" do
+        update_participant_stub.to_timeout
+
+        put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
+            params: {
+              role: "speaker",
+            }
+
+        expect(response.status).to eq(200)
+        expect(participant_membership.reload).to be_speaker
+      end
+
+      it "makes zero HTTP calls for a mesh room" do
+        Live::ParticipantTracker.clear_transport_pin(room.id)
+        Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+        stub = update_participant_stub
+
+        put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
+            params: {
+              role: "speaker",
+            }
+
+        expect(response.status).to eq(200)
+        expect(stub).not_to have_been_requested
+      end
+
+      it "makes zero HTTP calls when the member is not in the call" do
+        Live::ParticipantTracker.remove(room.id, member.id)
+        stub = update_participant_stub
+
+        put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
+            params: {
+              role: "speaker",
+            }
+
+        expect(response.status).to eq(200)
+        expect(stub).not_to have_been_requested
+      end
+    end
   end
 
   describe "#destroy" do
@@ -291,133 +372,76 @@ RSpec.describe Live::RoomMembershipsController do
 
       expect(response.status).to eq(204)
     end
-  end
 
-  describe "livekit permission sync" do
-    before do
-      SiteSetting.live_livekit_url = "wss://livekit.example.com"
-      SiteSetting.live_livekit_api_key = "lk_api_key"
-      SiteSetting.live_livekit_api_secret = "lk_api_secret"
-      room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
-      Live::ParticipantTracker.pin_transport!(room.id, "livekit")
-      Live::ParticipantTracker.add(room.id, member.id)
-      sign_in(room_owner)
-    end
+    describe "livekit permission sync" do
+      before do
+        SiteSetting.live_livekit_url = "wss://livekit.example.com"
+        SiteSetting.live_livekit_api_key = "lk_api_key"
+        SiteSetting.live_livekit_api_secret = "lk_api_secret"
+        room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+        Live::ParticipantTracker.pin_transport!(room.id, "livekit")
+        Live::ParticipantTracker.add(room.id, member.id)
+        sign_in(room_owner)
+      end
 
-    after { Live::ParticipantTracker.clear(room.id) }
+      after { Live::ParticipantTracker.clear(room.id) }
 
-    def update_participant_stub
-      stub_request(:post, "https://livekit.example.com/twirp/livekit.RoomService/UpdateParticipant")
-    end
-
-    it "grants publishing on the SFU when a present stage listener is promoted" do
-      update_participant_stub
-
-      put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
-          params: {
-            role: "speaker",
-          }
-
-      expect(response.status).to eq(200)
-      expect(
-        a_request(
-          :post,
-          "https://livekit.example.com/twirp/livekit.RoomService/UpdateParticipant",
-        ).with do |req|
-          body = JSON.parse(req.body)
-          body["identity"] == member.id.to_s && body["permission"]["canPublish"] == true &&
-            body["permission"]["canSubscribe"] == true
-        end,
-      ).to have_been_made.once
-    end
-
-    it "evicts a member from the SFU when their private room membership is removed" do
-      Live::ParticipantTracker.remove(room.id, member.id)
-      update_stub = update_participant_stub
-      remove_stub =
+      def update_participant_stub
         stub_request(
           :post,
-          "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
-        ).with(body: { identity: member.id.to_s, room: Live::Livekit.room_name(room) }.to_json)
-
-      delete "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json"
-
-      expect(response.status).to eq(204)
-      expect(remove_stub).to have_been_requested.once
-      expect(update_stub).not_to have_been_requested
-    end
-
-    it "evicts a removed member from the SFU after the transport pin expired" do
-      Live::ParticipantTracker.remove(room.id, member.id)
-      Live::ParticipantTracker.clear_transport_pin(room.id)
-      remove_stub =
-        stub_request(
-          :post,
-          "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
-        ).with(body: { identity: member.id.to_s, room: Live::Livekit.room_name(room) }.to_json)
-
-      delete "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json"
-
-      expect(response.status).to eq(204)
-      expect(remove_stub).to have_been_requested.once
-    end
-
-    it "revokes publishing on the SFU when a present speaker's public room membership is removed" do
-      room.update!(public: true)
-      participant_membership.update!(role: Live::RoomMembership::ROLE_SPEAKER)
-      update_participant_stub
-
-      delete "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json"
-
-      expect(response.status).to eq(204)
-      expect(
-        a_request(
-          :post,
           "https://livekit.example.com/twirp/livekit.RoomService/UpdateParticipant",
-        ).with do |req|
-          body = JSON.parse(req.body)
-          body["identity"] == member.id.to_s && body["permission"]["canPublish"] == false
-        end,
-      ).to have_been_made.once
-    end
+        )
+      end
 
-    it "still succeeds when LiveKit is down" do
-      update_participant_stub.to_timeout
+      it "evicts a member from the SFU when their private room membership is removed" do
+        Live::ParticipantTracker.remove(room.id, member.id)
+        update_stub = update_participant_stub
+        remove_stub =
+          stub_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+          ).with(body: { identity: member.id.to_s, room: Live::Livekit.room_name(room) }.to_json)
 
-      put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
-          params: {
-            role: "speaker",
-          }
+        delete "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json"
 
-      expect(response.status).to eq(200)
-      expect(participant_membership.reload).to be_speaker
-    end
+        expect(response.status).to eq(204)
+        expect(remove_stub).to have_been_requested.once
+        expect(update_stub).not_to have_been_requested
+      end
 
-    it "makes zero HTTP calls for a mesh room" do
-      Live::ParticipantTracker.clear_transport_pin(room.id)
-      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
-      stub = update_participant_stub
+      it "evicts a removed member from the SFU after the transport pin expired" do
+        Live::ParticipantTracker.remove(room.id, member.id)
+        Live::ParticipantTracker.clear_transport_pin(room.id)
+        remove_stub =
+          stub_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+          ).with(body: { identity: member.id.to_s, room: Live::Livekit.room_name(room) }.to_json)
 
-      put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
-          params: {
-            role: "speaker",
-          }
+        delete "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json"
 
-      expect(response.status).to eq(200)
-      expect(stub).not_to have_been_requested
-    end
+        expect(response.status).to eq(204)
+        expect(remove_stub).to have_been_requested.once
+      end
 
-    it "makes zero HTTP calls when the member is not in the call" do
-      Live::ParticipantTracker.remove(room.id, member.id)
-      stub = update_participant_stub
+      it "revokes publishing on the SFU when a present speaker's public room membership is removed" do
+        room.update!(public: true)
+        participant_membership.update!(role: Live::RoomMembership::ROLE_SPEAKER)
+        update_participant_stub
 
-      put "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json",
-          params: {
-            role: "speaker",
-          }
+        delete "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json"
 
-      expect(response.status).to eq(200)
-      expect(stub).not_to have_been_requested
+        expect(response.status).to eq(204)
+        expect(
+          a_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.RoomService/UpdateParticipant",
+          ).with do |req|
+            body = JSON.parse(req.body)
+            body["identity"] == member.id.to_s && body["permission"]["canPublish"] == false
+          end,
+        ).to have_been_made.once
+      end
     end
   end
 end

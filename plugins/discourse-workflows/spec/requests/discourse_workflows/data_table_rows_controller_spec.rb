@@ -37,7 +37,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
     end
   end
 
-  describe "GET /admin/plugins/discourse-workflows/data-tables/:id/rows" do
+  describe "#index" do
     fab!(:row) { insert_data_table_row(data_table, "email" => "test@test.com") }
 
     include_examples "requires admin",
@@ -80,7 +80,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
     end
   end
 
-  describe "POST /admin/plugins/discourse-workflows/data-tables/:id/rows" do
+  describe "#create" do
     include_examples "requires admin",
                      :post,
                      -> do
@@ -100,7 +100,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/data-tables/:id/rows" do
+  describe "#update_bulk" do
     fab!(:row) { insert_data_table_row(data_table, "email" => "up@test.com", "score" => 1) }
 
     include_examples "requires admin",
@@ -142,7 +142,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/data-tables/:id/rows" do
+  describe "#destroy_bulk" do
     fab!(:row) { insert_data_table_row(data_table, "email" => "del@test.com") }
     fab!(:row_1) { insert_data_table_row(data_table, "email" => "one@test.com") }
     fab!(:row_2) { insert_data_table_row(data_table, "email" => "two@test.com") }
@@ -194,7 +194,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
     end
   end
 
-  describe "PUT /admin/plugins/discourse-workflows/data-tables/:id/rows/:row_id" do
+  describe "#update" do
     fab!(:row) { insert_data_table_row(data_table, "email" => "cell@test.com", "score" => 1) }
 
     include_examples "requires admin",
@@ -237,7 +237,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
     end
   end
 
-  describe "DELETE /admin/plugins/discourse-workflows/data-tables/:id/rows/:row_id" do
+  describe "#destroy" do
     fab!(:row) { insert_data_table_row(data_table, "email" => "gone@test.com") }
 
     include_examples "requires admin",

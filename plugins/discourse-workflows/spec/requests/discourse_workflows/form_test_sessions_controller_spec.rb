@@ -7,7 +7,7 @@ RSpec.describe DiscourseWorkflows::FormTestSessionsController do
     Fabricate(:discourse_workflows_workflow, created_by: admin, published: false, **graph)
   end
 
-  describe "POST /admin/plugins/discourse-workflows/workflows/:id/form-test-sessions.json" do
+  describe "#create" do
     it "requires an admin" do
       sign_in(Fabricate(:user))
 

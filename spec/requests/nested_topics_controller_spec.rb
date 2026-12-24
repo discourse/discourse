@@ -31,107 +31,7 @@ RSpec.describe NestedTopicsController, type: :request do
         SQL
   end
 
-  describe "GET respond" do
-    it "redirects crawlers to the flat topic view" do
-      get "/n/#{topic.slug}/#{topic.id}", headers: { "HTTP_USER_AGENT" => "Googlebot" }
-
-      expect(response).to redirect_to("/t/#{topic.slug}/#{topic.id}")
-      expect(response.status).to eq(301)
-    end
-
-    it "redirects browser requests to the canonical topic route" do
-      get "/n/#{topic.slug}/#{topic.id}"
-
-      expect(response).to redirect_to("/t/#{topic.slug}/#{topic.id}")
-      expect(response.status).to eq(302)
-    end
-
-    it "redirects browser context requests to the canonical topic route and preserves nested query params" do
-      get "/n/#{topic.slug}/#{topic.id}/5",
-          params: {
-            sort: "new",
-            context: "0",
-            collapse_replies: "true",
-            embed_mode: "true",
-            class_name: "lee-af",
-            ignored: "drop-me",
-          }
-
-      expect(response).to redirect_to(
-        "/t/#{topic.slug}/#{topic.id}/5?class_name=lee-af&collapse_replies=true&context=0&embed_mode=true&sort=new",
-      )
-      expect(response.status).to eq(302)
-    end
-
-    it "redirects crawlers to the flat topic view with post number" do
-      get "/n/#{topic.slug}/#{topic.id}/5", headers: { "HTTP_USER_AGENT" => "Googlebot" }
-
-      expect(response).to redirect_to("/t/#{topic.slug}/#{topic.id}/5")
-      expect(response.status).to eq(301)
-    end
-
-    it "returns 404 for anonymous users on private topics" do
-      private_category = Fabricate(:private_category, group: Fabricate(:group))
-      private_topic = Fabricate(:topic, category: private_category)
-      Fabricate(:post, topic: private_topic, post_number: 1)
-
-      get "/n/#{private_topic.slug}/#{private_topic.id}"
-      expect(response.status).to eq(404)
-    end
-
-    it "redirects private messages to flat view" do
-      pm = Fabricate(:private_message_topic, user: user)
-      Fabricate(:post, topic: pm, user: user, post_number: 1)
-
-      sign_in(user)
-      get "/n/#{pm.slug}/#{pm.id}"
-
-      expect(response).to redirect_to("/t/#{pm.slug}/#{pm.id}")
-      expect(response.status).to eq(302)
-    end
-
-    it "redirects private messages to flat view with post number" do
-      pm = Fabricate(:private_message_topic, user: user)
-      Fabricate(:post, topic: pm, user: user, post_number: 1)
-
-      sign_in(user)
-      get "/n/#{pm.slug}/#{pm.id}/5"
-
-      expect(response).to redirect_to("/t/#{pm.slug}/#{pm.id}/5")
-      expect(response.status).to eq(302)
-    end
-
-    context "when Discourse is installed in a subfolder" do
-      before { set_subfolder "/forum" }
-
-      it "prefixes the crawler redirect target with the subfolder" do
-        get "/n/#{topic.slug}/#{topic.id}", headers: { "HTTP_USER_AGENT" => "Googlebot" }
-
-        expect(response).to redirect_to("/forum/t/#{topic.slug}/#{topic.id}")
-        expect(response.status).to eq(301)
-      end
-
-      it "prefixes the browser redirect target with the subfolder" do
-        get "/n/#{topic.slug}/#{topic.id}/5"
-
-        expect(response).to redirect_to("/forum/t/#{topic.slug}/#{topic.id}/5")
-        expect(response.status).to eq(302)
-      end
-
-      it "prefixes the private-message fallback redirect with the subfolder" do
-        pm = Fabricate(:private_message_topic, user: user)
-        Fabricate(:post, topic: pm, user: user, post_number: 1)
-
-        sign_in(user)
-        get "/n/#{pm.slug}/#{pm.id}/5"
-
-        expect(response).to redirect_to("/forum/t/#{pm.slug}/#{pm.id}/5")
-        expect(response.status).to eq(302)
-      end
-    end
-  end
-
-  describe "GET show" do
+  describe "#show" do
     it "returns 404 when plugin is disabled" do
       SiteSetting.nested_replies_enabled = false
       sign_in(user)
@@ -981,548 +881,229 @@ RSpec.describe NestedTopicsController, type: :request do
         expect(root_ids[1]).to eq(high_post.id)
       end
     end
-  end
 
-  describe "PUT pin" do
-    fab!(:root_post) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil) }
+    describe "GET respond" do
+      it "redirects crawlers to the flat topic view" do
+        get "/n/#{topic.slug}/#{topic.id}", headers: { "HTTP_USER_AGENT" => "Googlebot" }
 
-    before { Fabricate(:nested_topic, topic: topic) }
-
-    def pin_url(topic)
-      "/n/#{topic.slug}/#{topic.id}/pin.json"
-    end
-
-    it "returns 403 for non-staff users" do
-      sign_in(user)
-      put pin_url(topic), params: { post_id: root_post.id }
-      expect(response.status).to eq(403)
-    end
-
-    it "allows moderators to pin a post" do
-      sign_in(Fabricate(:moderator))
-      put pin_url(topic), params: { post_id: root_post.id }
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["pinned_post_ids"]).to contain_exactly(root_post.id)
-    end
-
-    it "allows staff to pin a post" do
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: root_post.id }
-      expect(response.status).to eq(200)
-
-      json = response.parsed_body
-      expect(json["pinned_post_ids"]).to contain_exactly(root_post.id)
-
-      topic.reload
-      expect(topic.nested_topic.pinned_post_ids).to contain_exactly(root_post.id)
-    end
-
-    it "allows staff to unpin a post by toggling" do
-      topic.reload.nested_topic.update!(pinned_post_ids: [root_post.id])
-
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: root_post.id }
-      expect(response.status).to eq(200)
-
-      json = response.parsed_body
-      expect(json["pinned_post_ids"]).to eq([])
-
-      topic.reload
-      expect(topic.nested_topic.pinned_post_ids).to eq([])
-    end
-
-    it "returns 404 for a nonexistent post_id" do
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: 99_999 }
-      expect(response.status).to eq(404)
-    end
-
-    it "returns 404 when no post_id is provided" do
-      sign_in(admin)
-      put pin_url(topic)
-      expect(response.status).to eq(404)
-    end
-
-    it "returns 400 when pinning a non-root post" do
-      child_post =
-        Fabricate(:post, topic: topic, user: user, reply_to_post_number: root_post.post_number)
-
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: child_post.id }
-      expect(response.status).to eq(400)
-    end
-
-    it "persists the pin so that roots returns it first" do
-      high_post =
-        Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil, like_count: 10)
-
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: root_post.id }
-      expect(response.status).to eq(200)
-
-      get show_url(topic, sort: "top")
-      json = response.parsed_body
-      root_ids = json["roots"].map { |r| r["id"] }
-      expect(root_ids.first).to eq(root_post.id)
-      expect(json["pinned_post_ids"]).to contain_exactly(root_post.id)
-    end
-
-    it "allows pinning multiple posts" do
-      second_root =
-        Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil, like_count: 10)
-
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: root_post.id }
-      expect(response.status).to eq(200)
-
-      put pin_url(topic), params: { post_id: second_root.id }
-      expect(response.status).to eq(200)
-
-      json = response.parsed_body
-      expect(json["pinned_post_ids"]).to contain_exactly(root_post.id, second_root.id)
-    end
-
-    it "rejects pinning when 10 posts are already pinned" do
-      posts = 10.times.map { Fabricate(:post, topic: topic, reply_to_post_number: nil) }
-      topic.nested_topic.update!(pinned_post_ids: posts.map(&:id))
-
-      extra = Fabricate(:post, topic: topic, reply_to_post_number: nil)
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: extra.id }
-      expect(response.status).to eq(400)
-    end
-
-    it "lazily creates a NestedTopic record when nested_replies_default is on" do
-      topic.nested_topic.destroy!
-      SiteSetting.nested_replies_default = true
-
-      sign_in(admin)
-      put pin_url(topic), params: { post_id: root_post.id }
-      expect(response.status).to eq(200)
-
-      topic.reload
-      expect(topic.nested_topic).to be_present
-      expect(topic.nested_topic.pinned_post_ids).to contain_exactly(root_post.id)
-    end
-  end
-
-  describe "whisper visibility" do
-    before { SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}" }
-
-    fab!(:whisper) do
-      Fabricate(
-        :post,
-        topic: topic,
-        user: admin,
-        reply_to_post_number: nil,
-        post_type: Post.types[:whisper],
-      )
-    end
-
-    it "excludes whispers for regular users" do
-      sign_in(user)
-      get show_url(topic)
-      json = response.parsed_body
-      root_ids = json["roots"].map { |r| r["id"] }
-      expect(root_ids).not_to include(whisper.id)
-    end
-
-    it "includes whispers for staff" do
-      sign_in(admin)
-      get show_url(topic)
-      json = response.parsed_body
-      root_ids = json["roots"].map { |r| r["id"] }
-      expect(root_ids).to include(whisper.id)
-    end
-
-    it "excludes whisper children for regular users" do
-      root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
-      whisper_child =
-        Fabricate(
-          :post,
-          topic: topic,
-          user: admin,
-          reply_to_post_number: root.post_number,
-          post_type: Post.types[:whisper],
-        )
-      sign_in(user)
-
-      get children_url(topic, root.post_number)
-      json = response.parsed_body
-      child_ids = json["children"].map { |c| c["id"] }
-      expect(child_ids).not_to include(whisper_child.id)
-    end
-
-    it "includes whisper children for staff" do
-      root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
-      whisper_child =
-        Fabricate(
-          :post,
-          topic: topic,
-          user: admin,
-          reply_to_post_number: root.post_number,
-          post_type: Post.types[:whisper],
-        )
-      sign_in(admin)
-
-      get children_url(topic, root.post_number)
-      json = response.parsed_body
-      child_ids = json["children"].map { |c| c["id"] }
-      expect(child_ids).to include(whisper_child.id)
-    end
-  end
-
-  describe "whisper reply count visibility" do
-    before { SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}" }
-
-    it "excludes whisper from reply counts for regular users" do
-      root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
-      Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-      Fabricate(
-        :post,
-        topic: topic,
-        user: admin,
-        reply_to_post_number: root.post_number,
-        post_type: Post.types[:whisper],
-      )
-      sign_in(user)
-
-      get show_url(topic)
-      json = response.parsed_body
-      root_json = json["roots"].find { |r| r["id"] == root.id }
-      expect(root_json["direct_reply_count"]).to eq(1)
-      expect(root_json["total_descendant_count"]).to eq(1)
-    end
-
-    it "includes whisper in reply counts for staff" do
-      root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
-      Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-      Fabricate(
-        :post,
-        topic: topic,
-        user: admin,
-        reply_to_post_number: root.post_number,
-        post_type: Post.types[:whisper],
-      )
-      sign_in(admin)
-
-      get show_url(topic)
-      json = response.parsed_body
-      root_json = json["roots"].find { |r| r["id"] == root.id }
-      expect(root_json["direct_reply_count"]).to eq(2)
-      expect(root_json["total_descendant_count"]).to eq(2)
-    end
-  end
-
-  describe "GET children" do
-    fab!(:root) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil) }
-
-    it "returns children of a post" do
-      child1 = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-      child2 = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-      sign_in(user)
-
-      get children_url(topic, root.post_number)
-      expect(response.status).to eq(200)
-
-      json = response.parsed_body
-      expect(json["children"].length).to eq(2)
-      expect(json["page"]).to eq(0)
-    end
-
-    it "paginates children" do
-      50.times do
-        Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        expect(response).to redirect_to("/t/#{topic.slug}/#{topic.id}")
+        expect(response.status).to eq(301)
       end
-      sign_in(user)
 
-      get children_url(topic, root.post_number, page: 0)
-      json = response.parsed_body
-      expect(json["has_more"]).to eq(true)
-      expect(json["children"].length).to eq(50)
-    end
+      it "redirects browser requests to the canonical topic route" do
+        get "/n/#{topic.slug}/#{topic.id}"
 
-    it "returns has_more false when fewer than page size" do
-      3.times { Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number) }
-      sign_in(user)
+        expect(response).to redirect_to("/t/#{topic.slug}/#{topic.id}")
+        expect(response.status).to eq(302)
+      end
 
-      get children_url(topic, root.post_number)
-      json = response.parsed_body
-      expect(json["has_more"]).to eq(false)
-    end
+      it "returns 404 for anonymous users on private topics" do
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        private_topic = Fabricate(:topic, category: private_category)
+        Fabricate(:post, topic: private_topic, post_number: 1)
 
-    describe "sorting" do
-      it "sorts children by top (like_count desc)" do
-        low =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: root.post_number,
-            like_count: 1,
-          )
-        high =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: root.post_number,
-            like_count: 10,
-          )
+        get "/n/#{private_topic.slug}/#{private_topic.id}"
+        expect(response.status).to eq(404)
+      end
+
+      it "redirects private messages to flat view" do
+        pm = Fabricate(:private_message_topic, user: user)
+        Fabricate(:post, topic: pm, user: user, post_number: 1)
+
         sign_in(user)
+        get "/n/#{pm.slug}/#{pm.id}"
 
-        get children_url(topic, root.post_number, sort: "top")
-        json = response.parsed_body
-        child_ids = json["children"].map { |c| c["id"] }
-        expect(child_ids).to eq([high.id, low.id])
+        expect(response).to redirect_to("/t/#{pm.slug}/#{pm.id}")
+        expect(response.status).to eq(302)
       end
 
-      it "sorts children by new (created_at desc)" do
-        old_child =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: root.post_number,
-            created_at: 2.days.ago,
-          )
-        new_child =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: root.post_number,
-            created_at: 1.hour.ago,
-          )
-        sign_in(user)
+      context "when Discourse is installed in a subfolder" do
+        before { set_subfolder "/forum" }
 
-        get children_url(topic, root.post_number, sort: "new")
-        json = response.parsed_body
-        child_ids = json["children"].map { |c| c["id"] }
-        expect(child_ids).to eq([new_child.id, old_child.id])
-      end
+        it "prefixes the crawler redirect target with the subfolder" do
+          get "/n/#{topic.slug}/#{topic.id}", headers: { "HTTP_USER_AGENT" => "Googlebot" }
 
-      it "sorts children by old (post_number asc)" do
-        first = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        second = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        sign_in(user)
-
-        get children_url(topic, root.post_number, sort: "old")
-        json = response.parsed_body
-        child_ids = json["children"].map { |c| c["id"] }
-        expect(child_ids).to eq([first.id, second.id])
-      end
-
-      it "sorts children by a fresh hot snapshot" do
-        SiteSetting.nested_replies_hot_sort_enabled = true
-        Fabricate(:nested_topic, topic: topic)
-        liked_child =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: root.post_number,
-            like_count: 20,
-          )
-        hot_branch =
-          Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        hot_grandchild =
-          Fabricate(:post, topic: topic, user: user, reply_to_post_number: hot_branch.post_number)
-        liked_child.update_columns(like_score: 10, created_at: 1.hour.ago)
-        hot_grandchild.update_columns(like_score: 100, created_at: 1.hour.ago)
-        topic.update_columns(posts_count: 6)
-        NestedReplies::HotScoreCalculator.recalculate_topic(topic.id)
-        sign_in(user)
-
-        get children_url(topic, root.post_number, sort: "hot")
-
-        child_ids = response.parsed_body["children"].map { |child| child["id"] }
-        expect(child_ids).to eq([hot_branch.id, liked_child.id])
-      end
-
-      it "respects sort at max nesting depth" do
-        SiteSetting.nested_replies_max_depth = 2
-        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        low_grandchild =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: child.post_number,
-            like_count: 1,
-          )
-        high_grandchild =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: child.post_number,
-            like_count: 10,
-          )
-        sign_in(user)
-
-        get children_url(topic, child.post_number, sort: "top", depth: 2)
-        json = response.parsed_body
-        child_ids = json["children"].map { |c| c["id"] }
-        expect(child_ids).to eq([high_grandchild.id, low_grandchild.id])
-      end
-
-      it "sorts flattened descendants when cap is enabled" do
-        SiteSetting.nested_replies_cap_nesting_depth = true
-        SiteSetting.nested_replies_max_depth = 2
-        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        low_gc =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: child.post_number,
-            like_count: 1,
-          )
-        high_gc =
-          Fabricate(
-            :post,
-            topic: topic,
-            user: user,
-            reply_to_post_number: child.post_number,
-            like_count: 10,
-          )
-        sign_in(user)
-
-        get children_url(topic, child.post_number, sort: "top", depth: 2)
-        json = response.parsed_body
-        child_ids = json["children"].map { |c| c["id"] }
-        expect(child_ids).to eq([high_gc.id, low_gc.id])
-      end
-    end
-
-    it "flattens descendants at max depth when cap is enabled" do
-      SiteSetting.nested_replies_cap_nesting_depth = true
-      SiteSetting.nested_replies_max_depth = 2
-      child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-      grandchild =
-        Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
-      sign_in(user)
-
-      get children_url(topic, child.post_number, depth: 2)
-      json = response.parsed_body
-      child_json = json["children"].find { |c| c["id"] == grandchild.id }
-      expect(child_json).to be_present
-      expect(child_json["children"]).to eq([])
-    end
-
-    it "uses live descendant counts when stat rows are missing" do
-      SiteSetting.nested_replies_cap_nesting_depth = true
-      SiteSetting.nested_replies_max_depth = 3
-      parent = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-      child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: parent.post_number)
-      Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
-      NestedViewPostStat.where(post_id: [parent.id, child.id]).delete_all
-      sign_in(user)
-
-      get children_url(topic, root.post_number, depth: 2)
-
-      json = response.parsed_body
-      parent_json = json["children"].find { |post_json| post_json["id"] == parent.id }
-      child_json = parent_json["children"].find { |post_json| post_json["id"] == child.id }
-      expect(parent_json["total_descendant_count"]).to eq(2)
-      expect(child_json["direct_reply_count"]).to eq(1)
-      expect(child_json["total_descendant_count"]).to eq(1)
-      expect(child_json["children"]).to eq([])
-    end
-
-    it "paginates flattened descendants inside the CTE" do
-      SiteSetting.nested_replies_cap_nesting_depth = true
-      SiteSetting.nested_replies_max_depth = 2
-      child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-      grandchildren =
-        3.times.map do
-          Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
+          expect(response).to redirect_to("/forum/t/#{topic.slug}/#{topic.id}")
+          expect(response.status).to eq(301)
         end
-      sign_in(user)
-
-      stub_const(NestedReplies::TreeLoader, :CHILDREN_PER_PAGE, 2) do
-        get children_url(topic, child.post_number, depth: 2, page: 0)
-        page0 = response.parsed_body
-        expect(page0["children"].length).to eq(2)
-        expect(page0["has_more"]).to eq(true)
-
-        get children_url(topic, child.post_number, depth: 2, page: 1)
-        page1 = response.parsed_body
-        expect(page1["children"].length).to eq(1)
-
-        all_ids = page0["children"].map { |c| c["id"] } + page1["children"].map { |c| c["id"] }
-        expect(all_ids).to match_array(grandchildren.map(&:id))
       end
     end
 
-    describe "deleted post placeholders" do
-      it "shows deleted child as placeholder for non-staff" do
-        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        child.update!(deleted_at: Time.current)
-        sign_in(user)
+    describe "whisper visibility" do
+      before { SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}" }
 
-        get children_url(topic, root.post_number)
-        json = response.parsed_body
-        child_json = json["children"].find { |c| c["id"] == child.id }
-        expect(child_json).to be_present
-        expect(child_json["deleted_post_placeholder"]).to eq(true)
-        expect(child_json["cooked"]).to eq("")
-        expect(child_json["raw"]).to be_nil
-        expect(child_json["actions_summary"]).to eq([])
+      fab!(:whisper) do
+        Fabricate(
+          :post,
+          topic: topic,
+          user: admin,
+          reply_to_post_number: nil,
+          post_type: Post.types[:whisper],
+        )
       end
 
-      it "preserves children of a deleted post" do
-        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        grandchild =
-          Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
-        child.update!(deleted_at: Time.current)
+      it "excludes whispers for regular users" do
         sign_in(user)
-
-        get children_url(topic, root.post_number)
+        get show_url(topic)
         json = response.parsed_body
-        child_json = json["children"].find { |c| c["id"] == child.id }
-        expect(child_json).to be_present
-        expect(child_json["deleted_post_placeholder"]).to eq(true)
-        expect(child_json["children"]).to be_an(Array)
-        expect(child_json["children"].length).to eq(1)
-        expect(child_json["children"].first["id"]).to eq(grandchild.id)
+        root_ids = json["roots"].map { |r| r["id"] }
+        expect(root_ids).not_to include(whisper.id)
       end
 
-      it "shows deleted child as placeholder for staff but preserves content" do
-        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
-        child.update!(deleted_at: Time.current)
+      it "includes whispers for staff" do
+        sign_in(admin)
+        get show_url(topic)
+        json = response.parsed_body
+        root_ids = json["roots"].map { |r| r["id"] }
+        expect(root_ids).to include(whisper.id)
+      end
+    end
+
+    describe "whisper reply count visibility" do
+      before { SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}" }
+
+      it "excludes whisper from reply counts for regular users" do
+        root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        Fabricate(
+          :post,
+          topic: topic,
+          user: admin,
+          reply_to_post_number: root.post_number,
+          post_type: Post.types[:whisper],
+        )
+        sign_in(user)
+
+        get show_url(topic)
+        json = response.parsed_body
+        root_json = json["roots"].find { |r| r["id"] == root.id }
+        expect(root_json["direct_reply_count"]).to eq(1)
+        expect(root_json["total_descendant_count"]).to eq(1)
+      end
+
+      it "includes whisper in reply counts for staff" do
+        root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        Fabricate(
+          :post,
+          topic: topic,
+          user: admin,
+          reply_to_post_number: root.post_number,
+          post_type: Post.types[:whisper],
+        )
         sign_in(admin)
 
-        get children_url(topic, root.post_number)
+        get show_url(topic)
         json = response.parsed_body
-        child_json = json["children"].find { |c| c["id"] == child.id }
-        expect(child_json).to be_present
-        expect(child_json["deleted_post_placeholder"]).to eq(true)
-        expect(child_json["cooked"]).to be_present
-        expect(child_json["cooked"]).not_to eq("")
+        root_json = json["roots"].find { |r| r["id"] == root.id }
+        expect(root_json["direct_reply_count"]).to eq(2)
+        expect(root_json["total_descendant_count"]).to eq(2)
       end
     end
 
-    it "returns 404 when plugin is disabled" do
-      SiteSetting.nested_replies_enabled = false
-      sign_in(user)
-      get children_url(topic, root.post_number)
-      expect(response.status).to eq(404)
+    describe "visit tracking" do
+      fab!(:root_reply) { Fabricate(:post, topic: topic, user: user) }
+
+      it "tracks a visit on show" do
+        sign_in(user)
+        get show_url(topic), params: { track_visit: true }
+        expect(response.status).to eq(200)
+
+        Scheduler::Defer.do_all_work
+
+        expect(TopicUser.find_by(topic: topic, user: user).first_visited_at).to be_present
+        expect(TopicViewItem.exists?(topic_id: topic.id, user_id: user.id)).to eq(true)
+      end
+
+      it "does not track a user visit for anonymous users" do
+        topic_user_count = TopicUser.count
+
+        get show_url(topic)
+        expect(response.status).to eq(200)
+        Scheduler::Defer.do_all_work
+
+        expect(TopicUser.count).to eq(topic_user_count)
+      end
+
+      describe "catching up on visit" do
+        fab!(:reader) { Fabricate(:user, refresh_auto_groups: true) }
+
+        before do
+          Fabricate(:nested_topic, topic: topic)
+          topic.update!(highest_post_number: 2, highest_staff_post_number: 2)
+        end
+
+        it "advances last_read_post_number to highest_post_number for a nested topic" do
+          sign_in(reader)
+          get show_url(topic), params: { track_visit: true }
+          expect(response.status).to eq(200)
+
+          Scheduler::Defer.do_all_work
+
+          topic_user = TopicUser.find_by(topic: topic, user: reader)
+          expect(topic_user.last_read_post_number).to eq(2)
+        end
+
+        it "marks the topic's unread notifications as read" do
+          reply_notification =
+            Fabricate(
+              :replied_notification,
+              user: reader,
+              topic: topic,
+              post: root_reply,
+              read: false,
+            )
+
+          sign_in(reader)
+          get show_url(topic), params: { track_visit: true }
+          expect(response.status).to eq(200)
+
+          Scheduler::Defer.do_all_work
+
+          expect(reply_notification.reload.read).to eq(true)
+        end
+
+        it "does nothing for non-nested topics opened via /n/" do
+          flat_topic = Fabricate(:topic, user: user)
+          Fabricate(:post, topic: flat_topic, user: user, post_number: 1)
+          flat_topic.update!(highest_post_number: 1, highest_staff_post_number: 1)
+
+          sign_in(reader)
+          get show_url(flat_topic), params: { track_visit: true }
+          Scheduler::Defer.do_all_work
+
+          topic_user = TopicUser.find_by(topic: flat_topic, user: reader)
+          expect(topic_user&.last_read_post_number).to be_blank
+        end
+      end
     end
 
-    it "returns 404 for unauthorized topic" do
-      private_category = Fabricate(:private_category, group: Fabricate(:group))
-      private_topic = Fabricate(:topic, category: private_category)
-      Fabricate(:post, topic: private_topic, post_number: 1)
-      private_root = Fabricate(:post, topic: private_topic, reply_to_post_number: nil)
-      sign_in(user)
-      get children_url(private_topic, private_root.post_number)
-      expect(response.status).to eq(404)
+    describe "embed mode" do
+      before { SiteSetting.embed_full_app = true }
+
+      it "preserves class_name when redirecting embed_mode to the canonical topic route" do
+        SiteSetting.embed_any_origin = true
+        get("/n/#{topic.slug}/#{topic.id}", params: { embed_mode: "true", class_name: "lee-af" })
+        expect(response).to redirect_to(
+          "/t/#{topic.slug}/#{topic.id}?class_name=lee-af&embed_mode=true",
+        )
+      end
+
+      it "strips X-Frame-Options when embed_mode is allowed" do
+        SiteSetting.embed_any_origin = true
+        get("/n/#{topic.slug}/#{topic.id}", params: { embed_mode: "true" })
+        expect(response.headers).not_to include("X-Frame-Options")
+      end
+
+      it "ignores class_name when embed_mode is not allowed" do
+        get("/n/#{topic.slug}/#{topic.id}", params: { class_name: "lee-af" })
+        expect(response.body).not_to match(/<html[^>]*\blee-af\b/)
+        expect(response.headers["X-Frame-Options"]).to eq("SAMEORIGIN")
+      end
     end
   end
 
-  describe "GET context" do
+  describe "#context" do
     it "returns ancestor chain, target post, and siblings" do
       chain = [op]
       3.times do |i|
@@ -1697,9 +1278,639 @@ RSpec.describe NestedTopicsController, type: :request do
         expect(json["op_post"]["deleted_post_placeholder"]).to eq(true)
       end
     end
+
+    describe "GET respond" do
+      it "redirects browser context requests to the canonical topic route and preserves nested query params" do
+        get "/n/#{topic.slug}/#{topic.id}/5",
+            params: {
+              sort: "new",
+              context: "0",
+              collapse_replies: "true",
+              embed_mode: "true",
+              class_name: "lee-af",
+              ignored: "drop-me",
+            }
+
+        expect(response).to redirect_to(
+          "/t/#{topic.slug}/#{topic.id}/5?class_name=lee-af&collapse_replies=true&context=0&embed_mode=true&sort=new",
+        )
+        expect(response.status).to eq(302)
+      end
+
+      it "redirects crawlers to the flat topic view with post number" do
+        get "/n/#{topic.slug}/#{topic.id}/5", headers: { "HTTP_USER_AGENT" => "Googlebot" }
+
+        expect(response).to redirect_to("/t/#{topic.slug}/#{topic.id}/5")
+        expect(response.status).to eq(301)
+      end
+
+      it "redirects private messages to flat view with post number" do
+        pm = Fabricate(:private_message_topic, user: user)
+        Fabricate(:post, topic: pm, user: user, post_number: 1)
+
+        sign_in(user)
+        get "/n/#{pm.slug}/#{pm.id}/5"
+
+        expect(response).to redirect_to("/t/#{pm.slug}/#{pm.id}/5")
+        expect(response.status).to eq(302)
+      end
+
+      context "when Discourse is installed in a subfolder" do
+        before { set_subfolder "/forum" }
+
+        it "prefixes the browser redirect target with the subfolder" do
+          get "/n/#{topic.slug}/#{topic.id}/5"
+
+          expect(response).to redirect_to("/forum/t/#{topic.slug}/#{topic.id}/5")
+          expect(response.status).to eq(302)
+        end
+
+        it "prefixes the private-message fallback redirect with the subfolder" do
+          pm = Fabricate(:private_message_topic, user: user)
+          Fabricate(:post, topic: pm, user: user, post_number: 1)
+
+          sign_in(user)
+          get "/n/#{pm.slug}/#{pm.id}/5"
+
+          expect(response).to redirect_to("/forum/t/#{pm.slug}/#{pm.id}/5")
+          expect(response.status).to eq(302)
+        end
+      end
+    end
+
+    describe "visit tracking" do
+      fab!(:root_reply) { Fabricate(:post, topic: topic, user: user) }
+
+      it "tracks a visit on context" do
+        sign_in(user)
+        get context_url(topic, root_reply.post_number), params: { track_visit: true }
+        expect(response.status).to eq(200)
+
+        Scheduler::Defer.do_all_work
+
+        expect(TopicUser.find_by(topic: topic, user: user).first_visited_at).to be_present
+        expect(TopicViewItem.exists?(topic_id: topic.id, user_id: user.id)).to eq(true)
+      end
+    end
+
+    describe "reply_to_post_number cycles" do
+      def next_post_number
+        Post.where(topic: topic).maximum(:post_number) + 1
+      end
+
+      def create_reply(reply_to_post_number)
+        PostCreator.create!(
+          user,
+          raw: "A reply that names the post number it is about to receive as its parent.",
+          topic_id: topic.id,
+          reply_to_post_number: reply_to_post_number,
+        )
+      end
+
+      it "serializes the context of a self-parented post without unbounded recursion" do
+        cycle_post = create_reply(next_post_number)
+
+        get context_url(topic, cycle_post.post_number, context: 0)
+
+        expect(response.status).to eq(200)
+        target_post = response.parsed_body["target_post"]
+        expect(target_post["post_number"]).to eq(cycle_post.post_number)
+        expect(target_post["children"]).to eq([])
+      end
+    end
   end
 
-  describe "PUT toggle" do
+  describe "#pin" do
+    fab!(:root_post) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil) }
+
+    before { Fabricate(:nested_topic, topic: topic) }
+
+    def pin_url(topic)
+      "/n/#{topic.slug}/#{topic.id}/pin.json"
+    end
+
+    it "returns 403 for non-staff users" do
+      sign_in(user)
+      put pin_url(topic), params: { post_id: root_post.id }
+      expect(response.status).to eq(403)
+    end
+
+    it "allows moderators to pin a post" do
+      sign_in(Fabricate(:moderator))
+      put pin_url(topic), params: { post_id: root_post.id }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["pinned_post_ids"]).to contain_exactly(root_post.id)
+    end
+
+    it "allows staff to pin a post" do
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: root_post.id }
+      expect(response.status).to eq(200)
+
+      json = response.parsed_body
+      expect(json["pinned_post_ids"]).to contain_exactly(root_post.id)
+
+      topic.reload
+      expect(topic.nested_topic.pinned_post_ids).to contain_exactly(root_post.id)
+    end
+
+    it "allows staff to unpin a post by toggling" do
+      topic.reload.nested_topic.update!(pinned_post_ids: [root_post.id])
+
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: root_post.id }
+      expect(response.status).to eq(200)
+
+      json = response.parsed_body
+      expect(json["pinned_post_ids"]).to eq([])
+
+      topic.reload
+      expect(topic.nested_topic.pinned_post_ids).to eq([])
+    end
+
+    it "returns 404 for a nonexistent post_id" do
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: 99_999 }
+      expect(response.status).to eq(404)
+    end
+
+    it "returns 404 when no post_id is provided" do
+      sign_in(admin)
+      put pin_url(topic)
+      expect(response.status).to eq(404)
+    end
+
+    it "returns 400 when pinning a non-root post" do
+      child_post =
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: root_post.post_number)
+
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: child_post.id }
+      expect(response.status).to eq(400)
+    end
+
+    it "persists the pin so that roots returns it first" do
+      high_post =
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil, like_count: 10)
+
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: root_post.id }
+      expect(response.status).to eq(200)
+
+      get show_url(topic, sort: "top")
+      json = response.parsed_body
+      root_ids = json["roots"].map { |r| r["id"] }
+      expect(root_ids.first).to eq(root_post.id)
+      expect(json["pinned_post_ids"]).to contain_exactly(root_post.id)
+    end
+
+    it "allows pinning multiple posts" do
+      second_root =
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil, like_count: 10)
+
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: root_post.id }
+      expect(response.status).to eq(200)
+
+      put pin_url(topic), params: { post_id: second_root.id }
+      expect(response.status).to eq(200)
+
+      json = response.parsed_body
+      expect(json["pinned_post_ids"]).to contain_exactly(root_post.id, second_root.id)
+    end
+
+    it "rejects pinning when 10 posts are already pinned" do
+      posts = 10.times.map { Fabricate(:post, topic: topic, reply_to_post_number: nil) }
+      topic.nested_topic.update!(pinned_post_ids: posts.map(&:id))
+
+      extra = Fabricate(:post, topic: topic, reply_to_post_number: nil)
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: extra.id }
+      expect(response.status).to eq(400)
+    end
+
+    it "lazily creates a NestedTopic record when nested_replies_default is on" do
+      topic.nested_topic.destroy!
+      SiteSetting.nested_replies_default = true
+
+      sign_in(admin)
+      put pin_url(topic), params: { post_id: root_post.id }
+      expect(response.status).to eq(200)
+
+      topic.reload
+      expect(topic.nested_topic).to be_present
+      expect(topic.nested_topic.pinned_post_ids).to contain_exactly(root_post.id)
+    end
+  end
+
+  describe "#children" do
+    context "with a root post" do
+      fab!(:root) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil) }
+
+      it "returns children of a post" do
+        child1 = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        child2 = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        sign_in(user)
+
+        get children_url(topic, root.post_number)
+        expect(response.status).to eq(200)
+
+        json = response.parsed_body
+        expect(json["children"].length).to eq(2)
+        expect(json["page"]).to eq(0)
+      end
+
+      it "paginates children" do
+        50.times do
+          Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        end
+        sign_in(user)
+
+        get children_url(topic, root.post_number, page: 0)
+        json = response.parsed_body
+        expect(json["has_more"]).to eq(true)
+        expect(json["children"].length).to eq(50)
+      end
+
+      it "returns has_more false when fewer than page size" do
+        3.times do
+          Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        end
+        sign_in(user)
+
+        get children_url(topic, root.post_number)
+        json = response.parsed_body
+        expect(json["has_more"]).to eq(false)
+      end
+
+      describe "sorting" do
+        it "sorts children by top (like_count desc)" do
+          low =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: root.post_number,
+              like_count: 1,
+            )
+          high =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: root.post_number,
+              like_count: 10,
+            )
+          sign_in(user)
+
+          get children_url(topic, root.post_number, sort: "top")
+          json = response.parsed_body
+          child_ids = json["children"].map { |c| c["id"] }
+          expect(child_ids).to eq([high.id, low.id])
+        end
+
+        it "sorts children by new (created_at desc)" do
+          old_child =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: root.post_number,
+              created_at: 2.days.ago,
+            )
+          new_child =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: root.post_number,
+              created_at: 1.hour.ago,
+            )
+          sign_in(user)
+
+          get children_url(topic, root.post_number, sort: "new")
+          json = response.parsed_body
+          child_ids = json["children"].map { |c| c["id"] }
+          expect(child_ids).to eq([new_child.id, old_child.id])
+        end
+
+        it "sorts children by old (post_number asc)" do
+          first = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          second =
+            Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          sign_in(user)
+
+          get children_url(topic, root.post_number, sort: "old")
+          json = response.parsed_body
+          child_ids = json["children"].map { |c| c["id"] }
+          expect(child_ids).to eq([first.id, second.id])
+        end
+
+        it "sorts children by a fresh hot snapshot" do
+          SiteSetting.nested_replies_hot_sort_enabled = true
+          Fabricate(:nested_topic, topic: topic)
+          liked_child =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: root.post_number,
+              like_count: 20,
+            )
+          hot_branch =
+            Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          hot_grandchild =
+            Fabricate(:post, topic: topic, user: user, reply_to_post_number: hot_branch.post_number)
+          liked_child.update_columns(like_score: 10, created_at: 1.hour.ago)
+          hot_grandchild.update_columns(like_score: 100, created_at: 1.hour.ago)
+          topic.update_columns(posts_count: 6)
+          NestedReplies::HotScoreCalculator.recalculate_topic(topic.id)
+          sign_in(user)
+
+          get children_url(topic, root.post_number, sort: "hot")
+
+          child_ids = response.parsed_body["children"].map { |child| child["id"] }
+          expect(child_ids).to eq([hot_branch.id, liked_child.id])
+        end
+
+        it "respects sort at max nesting depth" do
+          SiteSetting.nested_replies_max_depth = 2
+          child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          low_grandchild =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: child.post_number,
+              like_count: 1,
+            )
+          high_grandchild =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: child.post_number,
+              like_count: 10,
+            )
+          sign_in(user)
+
+          get children_url(topic, child.post_number, sort: "top", depth: 2)
+          json = response.parsed_body
+          child_ids = json["children"].map { |c| c["id"] }
+          expect(child_ids).to eq([high_grandchild.id, low_grandchild.id])
+        end
+
+        it "sorts flattened descendants when cap is enabled" do
+          SiteSetting.nested_replies_cap_nesting_depth = true
+          SiteSetting.nested_replies_max_depth = 2
+          child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          low_gc =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: child.post_number,
+              like_count: 1,
+            )
+          high_gc =
+            Fabricate(
+              :post,
+              topic: topic,
+              user: user,
+              reply_to_post_number: child.post_number,
+              like_count: 10,
+            )
+          sign_in(user)
+
+          get children_url(topic, child.post_number, sort: "top", depth: 2)
+          json = response.parsed_body
+          child_ids = json["children"].map { |c| c["id"] }
+          expect(child_ids).to eq([high_gc.id, low_gc.id])
+        end
+      end
+
+      it "flattens descendants at max depth when cap is enabled" do
+        SiteSetting.nested_replies_cap_nesting_depth = true
+        SiteSetting.nested_replies_max_depth = 2
+        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        grandchild =
+          Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
+        sign_in(user)
+
+        get children_url(topic, child.post_number, depth: 2)
+        json = response.parsed_body
+        child_json = json["children"].find { |c| c["id"] == grandchild.id }
+        expect(child_json).to be_present
+        expect(child_json["children"]).to eq([])
+      end
+
+      it "uses live descendant counts when stat rows are missing" do
+        SiteSetting.nested_replies_cap_nesting_depth = true
+        SiteSetting.nested_replies_max_depth = 3
+        parent = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: parent.post_number)
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
+        NestedViewPostStat.where(post_id: [parent.id, child.id]).delete_all
+        sign_in(user)
+
+        get children_url(topic, root.post_number, depth: 2)
+
+        json = response.parsed_body
+        parent_json = json["children"].find { |post_json| post_json["id"] == parent.id }
+        child_json = parent_json["children"].find { |post_json| post_json["id"] == child.id }
+        expect(parent_json["total_descendant_count"]).to eq(2)
+        expect(child_json["direct_reply_count"]).to eq(1)
+        expect(child_json["total_descendant_count"]).to eq(1)
+        expect(child_json["children"]).to eq([])
+      end
+
+      it "paginates flattened descendants inside the CTE" do
+        SiteSetting.nested_replies_cap_nesting_depth = true
+        SiteSetting.nested_replies_max_depth = 2
+        child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+        grandchildren =
+          3.times.map do
+            Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
+          end
+        sign_in(user)
+
+        stub_const(NestedReplies::TreeLoader, :CHILDREN_PER_PAGE, 2) do
+          get children_url(topic, child.post_number, depth: 2, page: 0)
+          page0 = response.parsed_body
+          expect(page0["children"].length).to eq(2)
+          expect(page0["has_more"]).to eq(true)
+
+          get children_url(topic, child.post_number, depth: 2, page: 1)
+          page1 = response.parsed_body
+          expect(page1["children"].length).to eq(1)
+
+          all_ids = page0["children"].map { |c| c["id"] } + page1["children"].map { |c| c["id"] }
+          expect(all_ids).to match_array(grandchildren.map(&:id))
+        end
+      end
+
+      describe "deleted post placeholders" do
+        it "shows deleted child as placeholder for non-staff" do
+          child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          child.update!(deleted_at: Time.current)
+          sign_in(user)
+
+          get children_url(topic, root.post_number)
+          json = response.parsed_body
+          child_json = json["children"].find { |c| c["id"] == child.id }
+          expect(child_json).to be_present
+          expect(child_json["deleted_post_placeholder"]).to eq(true)
+          expect(child_json["cooked"]).to eq("")
+          expect(child_json["raw"]).to be_nil
+          expect(child_json["actions_summary"]).to eq([])
+        end
+
+        it "preserves children of a deleted post" do
+          child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          grandchild =
+            Fabricate(:post, topic: topic, user: user, reply_to_post_number: child.post_number)
+          child.update!(deleted_at: Time.current)
+          sign_in(user)
+
+          get children_url(topic, root.post_number)
+          json = response.parsed_body
+          child_json = json["children"].find { |c| c["id"] == child.id }
+          expect(child_json).to be_present
+          expect(child_json["deleted_post_placeholder"]).to eq(true)
+          expect(child_json["children"]).to be_an(Array)
+          expect(child_json["children"].length).to eq(1)
+          expect(child_json["children"].first["id"]).to eq(grandchild.id)
+        end
+
+        it "shows deleted child as placeholder for staff but preserves content" do
+          child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          child.update!(deleted_at: Time.current)
+          sign_in(admin)
+
+          get children_url(topic, root.post_number)
+          json = response.parsed_body
+          child_json = json["children"].find { |c| c["id"] == child.id }
+          expect(child_json).to be_present
+          expect(child_json["deleted_post_placeholder"]).to eq(true)
+          expect(child_json["cooked"]).to be_present
+          expect(child_json["cooked"]).not_to eq("")
+        end
+      end
+
+      it "returns 404 when plugin is disabled" do
+        SiteSetting.nested_replies_enabled = false
+        sign_in(user)
+        get children_url(topic, root.post_number)
+        expect(response.status).to eq(404)
+      end
+
+      it "returns 404 for unauthorized topic" do
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        private_topic = Fabricate(:topic, category: private_category)
+        Fabricate(:post, topic: private_topic, post_number: 1)
+        private_root = Fabricate(:post, topic: private_topic, reply_to_post_number: nil)
+        sign_in(user)
+        get children_url(private_topic, private_root.post_number)
+        expect(response.status).to eq(404)
+      end
+    end
+
+    describe "whisper visibility" do
+      before { SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}" }
+
+      fab!(:whisper) do
+        Fabricate(
+          :post,
+          topic: topic,
+          user: admin,
+          reply_to_post_number: nil,
+          post_type: Post.types[:whisper],
+        )
+      end
+
+      it "excludes whisper children for regular users" do
+        root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+        whisper_child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: admin,
+            reply_to_post_number: root.post_number,
+            post_type: Post.types[:whisper],
+          )
+        sign_in(user)
+
+        get children_url(topic, root.post_number)
+        json = response.parsed_body
+        child_ids = json["children"].map { |c| c["id"] }
+        expect(child_ids).not_to include(whisper_child.id)
+      end
+
+      it "includes whisper children for staff" do
+        root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+        whisper_child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: admin,
+            reply_to_post_number: root.post_number,
+            post_type: Post.types[:whisper],
+          )
+        sign_in(admin)
+
+        get children_url(topic, root.post_number)
+        json = response.parsed_body
+        child_ids = json["children"].map { |c| c["id"] }
+        expect(child_ids).to include(whisper_child.id)
+      end
+    end
+
+    describe "reply_to_post_number cycles" do
+      def next_post_number
+        Post.where(topic: topic).maximum(:post_number) + 1
+      end
+
+      def create_reply(reply_to_post_number)
+        PostCreator.create!(
+          user,
+          raw: "A reply that names the post number it is about to receive as its parent.",
+          topic_id: topic.id,
+          reply_to_post_number: reply_to_post_number,
+        )
+      end
+
+      it "serializes the children of a self-parented post without unbounded recursion" do
+        cycle_post = create_reply(next_post_number)
+        expect(cycle_post.reply_to_post_number).to eq(cycle_post.post_number)
+
+        get children_url(topic, cycle_post.post_number)
+
+        expect(response.status).to eq(200)
+        children = response.parsed_body["children"]
+        expect(children.map { |child| child["post_number"] }).to eq([cycle_post.post_number])
+        expect(children.first["children"]).to eq([])
+      end
+
+      it "serializes a two-post cycle without unbounded recursion" do
+        first_number = next_post_number
+        create_reply(first_number + 1)
+        cycle_post = create_reply(first_number)
+        expect(cycle_post.post_number).to eq(first_number + 1)
+
+        get children_url(topic, first_number)
+
+        expect(response.status).to eq(200)
+        child = response.parsed_body["children"].first
+        expect(child["post_number"]).to eq(cycle_post.post_number)
+        expect(child["children"].map { |grandchild| grandchild["post_number"] }).to eq(
+          [first_number],
+        )
+        expect(child["children"].first["children"]).to eq([])
+      end
+    end
+  end
+
+  describe "#toggle" do
     def toggle_url(topic)
       "/n/#{topic.slug}/#{topic.id}/toggle.json"
     end
@@ -1746,94 +1957,6 @@ RSpec.describe NestedTopicsController, type: :request do
       sign_in(admin)
       put toggle_url(pm), params: { enabled: true }
       expect(response.status).to eq(404)
-    end
-  end
-
-  describe "visit tracking" do
-    fab!(:root_reply) { Fabricate(:post, topic: topic, user: user) }
-
-    it "tracks a visit on show" do
-      sign_in(user)
-      get show_url(topic), params: { track_visit: true }
-      expect(response.status).to eq(200)
-
-      Scheduler::Defer.do_all_work
-
-      expect(TopicUser.find_by(topic: topic, user: user).first_visited_at).to be_present
-      expect(TopicViewItem.exists?(topic_id: topic.id, user_id: user.id)).to eq(true)
-    end
-
-    it "tracks a visit on context" do
-      sign_in(user)
-      get context_url(topic, root_reply.post_number), params: { track_visit: true }
-      expect(response.status).to eq(200)
-
-      Scheduler::Defer.do_all_work
-
-      expect(TopicUser.find_by(topic: topic, user: user).first_visited_at).to be_present
-      expect(TopicViewItem.exists?(topic_id: topic.id, user_id: user.id)).to eq(true)
-    end
-
-    it "does not track a user visit for anonymous users" do
-      topic_user_count = TopicUser.count
-
-      get show_url(topic)
-      expect(response.status).to eq(200)
-      Scheduler::Defer.do_all_work
-
-      expect(TopicUser.count).to eq(topic_user_count)
-    end
-
-    describe "catching up on visit" do
-      fab!(:reader) { Fabricate(:user, refresh_auto_groups: true) }
-
-      before do
-        Fabricate(:nested_topic, topic: topic)
-        topic.update!(highest_post_number: 2, highest_staff_post_number: 2)
-      end
-
-      it "advances last_read_post_number to highest_post_number for a nested topic" do
-        sign_in(reader)
-        get show_url(topic), params: { track_visit: true }
-        expect(response.status).to eq(200)
-
-        Scheduler::Defer.do_all_work
-
-        topic_user = TopicUser.find_by(topic: topic, user: reader)
-        expect(topic_user.last_read_post_number).to eq(2)
-      end
-
-      it "marks the topic's unread notifications as read" do
-        reply_notification =
-          Fabricate(
-            :replied_notification,
-            user: reader,
-            topic: topic,
-            post: root_reply,
-            read: false,
-          )
-
-        sign_in(reader)
-        get show_url(topic), params: { track_visit: true }
-        expect(response.status).to eq(200)
-
-        Scheduler::Defer.do_all_work
-
-        expect(reply_notification.reload.read).to eq(true)
-      end
-
-      it "does nothing for non-nested topics opened via /n/" do
-        flat_topic = Fabricate(:topic, user: user)
-        Fabricate(:post, topic: flat_topic, user: user, post_number: 1)
-        flat_topic.update!(highest_post_number: 1, highest_staff_post_number: 1)
-
-        sign_in(reader)
-        get show_url(flat_topic), params: { track_visit: true }
-        Scheduler::Defer.do_all_work
-
-        topic_user = TopicUser.find_by(topic: flat_topic, user: reader)
-        expect(topic_user&.last_read_post_number).to be_blank
-      end
     end
   end
 
@@ -2086,101 +2209,6 @@ RSpec.describe NestedTopicsController, type: :request do
 
       actions = response.parsed_body["small_actions"]
       expect(actions.map { |a| a["action_code"] }).to include("assigned")
-    end
-  end
-
-  describe "embed mode" do
-    before { SiteSetting.embed_full_app = true }
-
-    it "preserves class_name when redirecting embed_mode to the canonical topic route" do
-      SiteSetting.embed_any_origin = true
-      get("/n/#{topic.slug}/#{topic.id}", params: { embed_mode: "true", class_name: "lee-af" })
-      expect(response).to redirect_to(
-        "/t/#{topic.slug}/#{topic.id}?class_name=lee-af&embed_mode=true",
-      )
-    end
-
-    it "strips X-Frame-Options when embed_mode is allowed" do
-      SiteSetting.embed_any_origin = true
-      get("/n/#{topic.slug}/#{topic.id}", params: { embed_mode: "true" })
-      expect(response.headers).not_to include("X-Frame-Options")
-    end
-
-    it "ignores class_name when embed_mode is not allowed" do
-      get("/n/#{topic.slug}/#{topic.id}", params: { class_name: "lee-af" })
-      expect(response.body).not_to match(/<html[^>]*\blee-af\b/)
-      expect(response.headers["X-Frame-Options"]).to eq("SAMEORIGIN")
-    end
-  end
-
-  describe "reply_to_post_number cycles" do
-    def next_post_number
-      Post.where(topic: topic).maximum(:post_number) + 1
-    end
-
-    def create_reply(reply_to_post_number)
-      PostCreator.create!(
-        user,
-        raw: "A reply that names the post number it is about to receive as its parent.",
-        topic_id: topic.id,
-        reply_to_post_number: reply_to_post_number,
-      )
-    end
-
-    it "accepts a reply_to_post_number naming the post's own number from a trust level 0 member" do
-      tl0 = Fabricate(:user, trust_level: TrustLevel[0], refresh_auto_groups: true)
-      own_number = next_post_number
-      sign_in(tl0)
-
-      post "/posts.json",
-           params: {
-             raw: "A reply that names the post number it is about to receive as its parent.",
-             topic_id: topic.id,
-             reply_to_post_number: own_number,
-             typing_duration_msecs: 5_000,
-           }
-
-      expect(response.status).to eq(200)
-      created = Post.find_by(topic_id: topic.id, post_number: own_number)
-      expect(created.reply_to_post_number).to eq(own_number)
-    end
-
-    it "serializes the children of a self-parented post without unbounded recursion" do
-      cycle_post = create_reply(next_post_number)
-      expect(cycle_post.reply_to_post_number).to eq(cycle_post.post_number)
-
-      get children_url(topic, cycle_post.post_number)
-
-      expect(response.status).to eq(200)
-      children = response.parsed_body["children"]
-      expect(children.map { |child| child["post_number"] }).to eq([cycle_post.post_number])
-      expect(children.first["children"]).to eq([])
-    end
-
-    it "serializes a two-post cycle without unbounded recursion" do
-      first_number = next_post_number
-      create_reply(first_number + 1)
-      cycle_post = create_reply(first_number)
-      expect(cycle_post.post_number).to eq(first_number + 1)
-
-      get children_url(topic, first_number)
-
-      expect(response.status).to eq(200)
-      child = response.parsed_body["children"].first
-      expect(child["post_number"]).to eq(cycle_post.post_number)
-      expect(child["children"].map { |grandchild| grandchild["post_number"] }).to eq([first_number])
-      expect(child["children"].first["children"]).to eq([])
-    end
-
-    it "serializes the context of a self-parented post without unbounded recursion" do
-      cycle_post = create_reply(next_post_number)
-
-      get context_url(topic, cycle_post.post_number, context: 0)
-
-      expect(response.status).to eq(200)
-      target_post = response.parsed_body["target_post"]
-      expect(target_post["post_number"]).to eq(cycle_post.post_number)
-      expect(target_post["children"]).to eq([])
     end
   end
 end

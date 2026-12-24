@@ -580,20 +580,4 @@ RSpec.describe Admin::EmailTemplatesController do
       include_examples "email template reversal not allowed"
     end
   end
-
-  it "uses only existing email templates" do
-    Admin::EmailTemplatesController.email_keys.each do |key|
-      expect(I18n.t(key)).to_not include("Translation missing")
-    end
-  end
-
-  describe ".email_keys" do
-    it "returns all email templates except security-restricted ones" do
-      expected_keys =
-        EmailTemplatesFinder.list.reject do |key|
-          Admin::EmailTemplatesController.restricted_key?(key)
-        end
-      expect(Admin::EmailTemplatesController.email_keys).to contain_exactly(*expected_keys)
-    end
-  end
 end

@@ -5,19 +5,7 @@ RSpec.describe DiscourseWorkflows::FilterOptionsController do
 
   before { sign_in(admin) }
 
-  context "when not logged in as admin" do
-    fab!(:user)
-
-    before { sign_in(user) }
-
-    it "returns 404" do
-      get "/admin/plugins/discourse-workflows/filter-options/posts.json"
-
-      expect(response).to have_http_status(:not_found)
-    end
-  end
-
-  describe "GET /admin/plugins/discourse-workflows/filter-options/posts" do
+  describe "#posts" do
     it "returns post filter option info" do
       get "/admin/plugins/discourse-workflows/filter-options/posts.json"
 
@@ -32,6 +20,18 @@ RSpec.describe DiscourseWorkflows::FilterOptionsController do
         "status:open",
         "order:latest",
       )
+    end
+
+    context "when not logged in as admin" do
+      fab!(:user)
+
+      before { sign_in(user) }
+
+      it "returns 404" do
+        get "/admin/plugins/discourse-workflows/filter-options/posts.json"
+
+        expect(response).to have_http_status(:not_found)
+      end
     end
   end
 end
