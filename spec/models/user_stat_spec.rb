@@ -33,7 +33,7 @@ RSpec.describe UserStat do
     it "only counts likes on visible regular posts in visible public topics" do
       like!(Fabricate(:post, user: author))
       like!(Fabricate(:private_message_post, user: author))
-      like!(Fabricate(:post, user: author, post_type: Post.types[:whisper]))
+      like!(Fabricate(:whisper, user: author))
       like!(Fabricate(:post, user: author, hidden: true))
       like!(Fabricate(:post, user: author, deleted_at: Time.zone.now))
       like!(Fabricate(:post, user: author, topic: Fabricate(:topic, visible: false)))

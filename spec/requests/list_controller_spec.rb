@@ -1133,13 +1133,8 @@ RSpec.describe ListController do
     end
 
     it "does not expose a whispered first post" do
-      whisper =
-        Fabricate(
-          :post,
-          topic:,
-          post_type: Post.types[:whisper],
-          raw: "whispered first post latest RSS secret",
-        )
+      whisper = Fabricate(:post, topic:, raw: "whispered first post latest RSS secret")
+      whisper.update_column(:post_type, Post.types[:whisper])
 
       get "/latest.rss"
 

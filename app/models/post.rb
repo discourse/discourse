@@ -77,6 +77,11 @@ class Post < ActiveRecord::Base
 
   before_save :ensure_edit_reason_length
   before_create :enforce_interactive_bot_post_limits
+  before_update :ensure_first_post_is_not_whisper,
+                if: -> do
+                  will_save_change_to_post_type? || will_save_change_to_post_number? ||
+                    will_save_change_to_topic_id?
+                end
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
@@ -1047,7 +1052,10 @@ class Post < ActiveRecord::Base
     result
   end
 
-  before_create { PostCreator.before_create_tasks(self) }
+  before_create do
+    PostCreator.before_create_tasks(self)
+    ensure_first_post_is_not_whisper
+  end
 
   def self.estimate_posts_per_day
     val = Discourse.redis.get("estimated_posts_per_day")
@@ -1448,6 +1456,13 @@ class Post < ActiveRecord::Base
     rescue StandardError => error
       Discourse.warn_exception(error, message: "Failed to publish a committed post change")
     end
+  end
+
+  def ensure_first_post_is_not_whisper
+    return if post_number != 1 || !whisper?
+
+    errors.add(:base, I18n.t("move_posts.first_post_is_whisper"))
+    throw :abort
   end
 
   def enforce_interactive_bot_post_limits

@@ -994,7 +994,10 @@ RSpec.describe TopicsController do
 
       it "rejects a chronological merge that would make a whisper the first post" do
         dest_post = Fabricate(:post, topic: dest_topic)
-        p1.update!(created_at: dest_post.created_at - 1.hour, post_type: Post.types[:whisper])
+        p1.update_columns(
+          created_at: dest_post.created_at - 1.hour,
+          post_type: Post.types[:whisper],
+        )
         sign_in(moderator)
 
         post "/t/#{topic.id}/merge-topic.json",

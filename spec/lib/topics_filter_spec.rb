@@ -354,9 +354,7 @@ RSpec.describe TopicsFilter do
         fab!(:whisperer_group, :group)
         fab!(:whisperer_user) { Fabricate(:user).tap { |u| whisperer_group.add(u) } }
         fab!(:regular_user, :user)
-        fab!(:topic_with_whisper_only) do
-          Fabricate(:post, user: u1, post_type: Post.types[:whisper]).topic
-        end
+        fab!(:topic_with_whisper_only) { Fabricate(:whisper, user: u1).topic }
 
         before { SiteSetting.whispers_allowed_groups = "#{whisperer_group.id}" }
 
@@ -2297,7 +2295,7 @@ RSpec.describe TopicsFilter do
       visible_post = Fabricate(:post, raw: "searchterm")
       _deleted_post = Fabricate(:post, raw: "searchterm", deleted_at: Time.zone.now)
       _hidden_post = Fabricate(:post, raw: "searchterm", hidden: true)
-      _whisper_post = Fabricate(:post, raw: "searchterm", post_type: Post.types[:whisper])
+      _whisper_post = Fabricate(:whisper, raw: "searchterm")
 
       filter = TopicsFilter.new(guardian: Guardian.new)
       scope = filter.filter_from_query_string("searchterm")

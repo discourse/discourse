@@ -269,7 +269,7 @@ RSpec.describe ReviewablesController do
 
         it "excludes inaccessible whispers from the list and counts" do
           SiteSetting.enable_category_group_moderation = true
-          post1.update!(post_type: Post.types[:whisper])
+          post1.update_column(:post_type, Post.types[:whisper])
           sign_in(category_mod)
 
           get "/review.json"
@@ -1051,7 +1051,7 @@ RSpec.describe ReviewablesController do
         end
 
         it "returns 404 for an inaccessible whisper" do
-          post1.update!(post_type: Post.types[:whisper])
+          post1.update_column(:post_type, Post.types[:whisper])
 
           get "/review/#{reviewable.id}.json"
 
@@ -1274,7 +1274,7 @@ RSpec.describe ReviewablesController do
       it "returns 404 to category moderators for an inaccessible whisper" do
         SiteSetting.enable_category_group_moderation = true
         group_user = Fabricate(:group_user)
-        whisper = Fabricate(:post, post_type: Post.types[:whisper])
+        whisper = Fabricate(:whisper)
         Fabricate(
           :category_moderation_group,
           category: whisper.topic.category,

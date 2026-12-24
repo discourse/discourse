@@ -8,15 +8,27 @@ html.mobile-tab-bar-visible {
   --mobile-tab-bar-views-height: calc(
     var(--mobile-tab-bar-item-size) + var(--space-1)
   );
-
-  // The bar is docked, so its background covers the safe area, and what sits
-  // below its contents is only breathing room. The system's inset is capped
-  // rather than fully honoured: past this the row floats away from the edge,
-  // at the cost of the home indicator drawing over the bar's surface.
-  --mobile-tab-bar-bottom-inset: max(
-    var(--space-1),
-    min(var(--space-5), env(safe-area-inset-bottom))
+  --mobile-tab-bar-bottom-inset: min(
+    var(--space-5),
+    env(safe-area-inset-bottom)
   );
+
+  // Installed as a PWA there is no browser chrome to catch a swipe that starts
+  // too low, so a horizontal drag near the bottom edge can pass the gesture
+  // to the OS and switch apps.
+  @media (display-mode: standalone) {
+    --mobile-tab-bar-bottom-inset: max(
+      var(--space-6),
+      calc(env(safe-area-inset-bottom) + var(--space-2))
+    );
+
+    &.ios-device {
+      --mobile-tab-bar-bottom-inset: max(
+        var(--space-6),
+        min(calc(env(safe-area-inset-bottom) + var(--space-2)), var(--space-7))
+      );
+    }
+  }
 
   // Only for what floats above the bar, which has no border to set it off,
   // so it stays close to the surface
@@ -83,27 +95,17 @@ html.mobile-tab-bar-visible {
   }
 }
 
-@mixin mobile-tab-bar-floating($fill: true) {
-  border-radius: var(--mobile-tab-bar-radius);
-  box-shadow: var(--mobile-tab-bar-shadow);
-
-  @if $fill {
-    background: var(--header_background);
-  }
-}
-
 .mobile-tab-bar {
   --mobile-tab-bar-controls-gap: var(--space-2);
   --mobile-tab-bar-badge-size: 1rem;
   --mobile-tab-bar-badge-background: var(--header_background);
-  --mobile-tab-bar-inner-radius: 0;
 
   // The end controls share a box wider than a bare icon, so their icons have
   // room beside the dividers that separate them, and clear of the curved edge
   // of the screen, which crowds anything flush to it. The tap area grows with
   // the box, so nothing gets harder to hit.
   --mobile-tab-bar-control-width: calc(
-    var(--mobile-tab-bar-controls-height) + var(--space-5)
+    var(--mobile-tab-bar-controls-height) + var(--space-3)
   );
   position: fixed;
   bottom: 0;
@@ -333,7 +335,6 @@ html.mobile-tab-bar-visible {
     > li > a {
       min-height: var(--mobile-tab-bar-views-height);
       padding: var(--space-1) var(--space-3);
-      border-radius: var(--mobile-tab-bar-inner-radius);
       color: var(--header_primary-very-high);
       font-size: var(--font-down-1);
 
@@ -391,7 +392,6 @@ html.mobile-tab-bar-visible {
     width: var(--mobile-tab-bar-views-height);
     height: var(--mobile-tab-bar-views-height);
     padding: 0;
-    border-radius: var(--mobile-tab-bar-inner-radius);
 
     // Set off from the views it stands in for
     &::before {
@@ -430,7 +430,6 @@ html.mobile-tab-bar-visible {
     flex: none;
     height: var(--mobile-tab-bar-controls-height);
     pointer-events: auto;
-    border-radius: var(--mobile-tab-bar-inner-radius);
   }
 
   &__menu,
@@ -534,7 +533,7 @@ html.mobile-tab-bar-visible {
     // The label makes this the one control with text in it, so it needs less
     // room at its ends than the icon buttons beside it, but still clear of the
     // screen's curved edge
-    padding-inline: var(--space-5);
+    padding-inline: var(--space-4);
 
     .d-button-label {
       max-width: 8em;
@@ -609,7 +608,6 @@ html.mobile-tab-bar-visible {
     flex: 1 0 var(--mobile-tab-bar-tab-slot, var(--mobile-tab-bar-control-size));
     min-width: var(--mobile-tab-bar-control-size);
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--mobile-tab-bar-inner-radius);
     color: var(--header_primary-medium);
 
     // Outweighs the transparent button style it's built on

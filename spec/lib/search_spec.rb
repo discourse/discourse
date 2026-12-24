@@ -1481,7 +1481,8 @@ RSpec.describe Search do
       user = Fabricate(:user)
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}|#{whisperers_group.id}"
 
-      post.update!(post_type: Post.types[:whisper], raw: "this is a tiger")
+      post.update_column(:post_type, Post.types[:whisper])
+      post.update!(raw: "this is a tiger")
 
       results = Search.execute("tiger")
 
@@ -4095,21 +4096,13 @@ RSpec.describe Search do
   end
 
   describe "whisper search" do
-    fab!(:topic2, :topic)
     fab!(:user)
     fab!(:whisperer, :user)
     fab!(:whisperers_group, :group)
     fab!(:regular_post) do
       Fabricate(:post, topic: topic, raw: "this is a regular post with whisper content")
     end
-    fab!(:whisper_post) do
-      Fabricate(
-        :post,
-        topic: topic2,
-        raw: "this is a whisper post",
-        post_type: Post.types[:whisper],
-      )
-    end
+    fab!(:whisper_post) { Fabricate(:whisper, raw: "this is a whisper post") }
 
     before do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}|#{whisperers_group.id}"

@@ -626,7 +626,7 @@ RSpec.describe TopicLink do
 
       it "does not include links from whisper" do
         url = "https://blog.codinghorror.com/hacker-hack-thyself/"
-        post = Fabricate(:post, raw: "whisper post... #{url}", post_type: Post.types[:whisper])
+        post = Fabricate(:whisper, raw: "whisper post... #{url}")
         TopicLink.extract_from(post)
 
         expect(TopicLink.topic_map(Guardian.new, post.topic_id).count).to eq(0)
