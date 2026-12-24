@@ -19,7 +19,7 @@ import { tinyAvatar } from "discourse/lib/avatar-utils";
 import { setupComposerPosition } from "discourse/lib/composer/composer-position";
 import { decorateImageControls } from "discourse/lib/composer/image-controls";
 import { bind, debounce } from "discourse/lib/decorators";
-import prepareFormTemplateData from "discourse/lib/form-template-validation";
+import renderFormTemplate from "discourse/lib/form-template-validation";
 import {
   fetchUnseenHashtagsInContext,
   linkSeenHashtagsInContext,
@@ -46,6 +46,7 @@ import FormTemplateChooser from "discourse/select-kit/components/form-template-c
 import { applyHtmlDecorators } from "discourse/ui-kit/d-decorated-html";
 import DEditor from "discourse/ui-kit/d-editor";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
+import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
 import { i18n } from "discourse-i18n";
 
 let uploadHandlers = [];
@@ -111,7 +112,7 @@ export default class ComposerEditor extends Component {
 
   fileUploadElementId = "file-uploader";
 
-  #formPreviewRevision = 0;
+  #formPreviewSequence = 0;
 
   init() {
     super.init(...arguments);
@@ -130,13 +131,10 @@ export default class ComposerEditor extends Component {
 
   @computed("composer.formTemplateIds")
   get selectedFormTemplateId() {
-    if (this._selectedFormTemplateId) {
-      return this._selectedFormTemplateId;
-    }
-
-    return (
-      this.composer.model.formTemplateId || this.composer.formTemplateIds?.[0]
-    );
+    const ids = this.composer.formTemplateIds || [];
+    const selectedId =
+      this._selectedFormTemplateId || this.composer.model.formTemplateId;
+    return ids.find((id) => String(id) === String(selectedId)) ?? ids[0];
   }
 
   set selectedFormTemplateId(value) {
@@ -350,6 +348,7 @@ export default class ComposerEditor extends Component {
   @bind
   setupEditor(textManipulation) {
     this.textManipulation = textManipulation;
+    this.composer.registerEditor?.(textManipulation);
     this.uppyComposerUpload.textManipulation = textManipulation;
 
     const input = this.element.querySelector(".d-editor-input");
@@ -374,6 +373,7 @@ export default class ComposerEditor extends Component {
     });
 
     return () => {
+      this.composer.unregisterEditor?.(textManipulation);
       cancel(previewUpdate);
       destroyComposerPosition();
 
@@ -574,25 +574,9 @@ export default class ComposerEditor extends Component {
   }
 
   @action
-  async updateFormPreview() {
-    const revision = ++this.#formPreviewRevision;
-    const formTemplateData = prepareFormTemplateData(
-      document.querySelector("#form-template-form"),
-      this.composer.selectedFormTemplate,
-      false
-    );
-
-    this.composer.model.set("reply", formTemplateData);
-
-    const preview = await this.cachedCookAsync(
-      formTemplateData,
-      this.markdownOptions
-    );
-
-    // Overlapping cooks can finish out of order while the Markdown engine loads.
-    if (revision === this.#formPreviewRevision) {
-      this.preview = preview;
-    }
+  updateFormPreview() {
+    this.#formPreviewSequence++;
+    this._updateFormPreview();
   }
 
   async cachedCookAsync(text, options) {
@@ -602,12 +586,74 @@ export default class ComposerEditor extends Component {
 
   @action
   updateSelectedFormTemplateId(formTemplateId) {
-    this.selectedFormTemplateId = formTemplateId;
+    const id = Array.isArray(formTemplateId)
+      ? formTemplateId[0]
+      : formTemplateId;
+    this.composer.onSelectFormTemplate(null, id);
+    this.selectedFormTemplateId = id ?? [];
   }
 
   @action
   showUploadModal() {
     document.getElementById(this.fileUploadElementId).click();
+  }
+
+  #formPreviewRequest() {
+    const model = this.composer.model;
+    if (!model || this.isDestroying) {
+      return null;
+    }
+    return {
+      sequence: this.#formPreviewSequence,
+      model,
+      categoryId: model.categoryId,
+      templateId: this.selectedFormTemplateId,
+    };
+  }
+
+  #isCurrentFormPreview({ sequence, model, categoryId, templateId }) {
+    return (
+      sequence === this.#formPreviewSequence &&
+      !this.isDestroying &&
+      model === this.composer.model &&
+      categoryId === model.categoryId &&
+      templateId === this.selectedFormTemplateId
+    );
+  }
+
+  @debounce(300)
+  async _updateFormPreview() {
+    const request = this.#formPreviewRequest();
+    if (!request) {
+      return;
+    }
+    try {
+      const result = await renderFormTemplate(
+        document.querySelector("#form-template-form"),
+        this.composer.selectedFormTemplate,
+        request.templateId,
+        request.categoryId,
+        false
+      );
+      if (!result || !this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      const preview = await this.cachedCookAsync(
+        result.raw,
+        this.markdownOptions
+      );
+      if (!this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      request.model.set("reply", result.raw);
+      this.preview = preview;
+    } catch (error) {
+      // the preview runs on every keystroke, so a rejected render keeps the
+      // last good preview and leaves reporting to the save
+      if (!error?.jqXHR) {
+        throw error;
+      }
+    }
   }
 
   @on("didInsertElement")
@@ -1065,13 +1111,27 @@ export default class ComposerEditor extends Component {
           {{yield}}
 
           {{#if (gt this.composer.formTemplateIds.length 1)}}
-            <FormTemplateChooser
-              class="composer-select-form-template"
-              @filteredIds={{this.composer.formTemplateIds}}
-              @onChange={{this.updateSelectedFormTemplateId}}
-              @options={{hash maximum=1}}
-              @value={{this.selectedFormTemplateId}}
-            />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectFormTemplate
+                class="composer-select-form-template"
+                @ariaRequired={{true}}
+                @clearMode="never"
+                @formTemplateIds={{this.composer.formTemplateIds}}
+                @identifier="composer-form-template"
+                @onChange={{this.updateSelectedFormTemplateId}}
+                @value={{this.selectedFormTemplateId}}
+              />
+            {{else}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              <FormTemplateChooser
+                class="composer-select-form-template"
+                @filteredIds={{this.composer.formTemplateIds}}
+                @onChange={{this.updateSelectedFormTemplateId}}
+                @options={{hash maximum=1}}
+                @value={{this.selectedFormTemplateId}}
+              />
+            {{/if}}
           {{/if}}
           <form
             id="form-template-form"

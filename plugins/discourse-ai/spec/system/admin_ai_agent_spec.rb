@@ -31,6 +31,31 @@ RSpec.describe "Admin AI agent configuration" do
     expect(form).to have_no_field_with_name("tools")
   end
 
+  it "hides tools that are turned off on the site, but keeps them on agents that use them" do
+    allow(DiscourseMcp::Tools::SourceSupport).to receive(:available?).and_return(false)
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: []))
+    agent_editor_page.open_tools
+    expect(agent_editor_page).to have_catalog_tool("ListReports")
+    expect(agent_editor_page).to have_no_catalog_tool("GetSourceVersion")
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["GetSourceVersion"]))
+    expect(agent_editor_page).to have_unavailable_tool_count(1)
+    agent_editor_page.open_tools
+    expect(agent_editor_page).to have_catalog_tool("GetSourceVersion")
+    expect(agent_editor_page).to have_unavailable_tool_reason
+    agent_editor_page.show_selected_tools
+    expect(agent_editor_page).to have_no_force_option("GetSourceVersion")
+  end
+
+  it "shows a saved tool that is missing from the catalog as unavailable" do
+    disabled_tool = Fabricate(:ai_tool, enabled: false)
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["custom-#{disabled_tool.id}"]))
+
+    expect(agent_editor_page).to have_unavailable_tool_count(1)
+  end
+
   it "lets admins require uploaded document search on every reply" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)
@@ -50,6 +75,26 @@ RSpec.describe "Admin AI agent configuration" do
     expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
     agent_editor_page.visit_edit(agent)
     expect(agent_editor_page).to have_no_forced_tools
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    fab!(:group) { Fabricate(:group, name: "researchers") }
+
+    it "saves the picked allowed groups" do
+      agent = Fabricate(:ai_agent, allowed_group_ids: [])
+      agent_editor_page.visit_edit(agent)
+
+      groups = PageObjects::Components::UiKit::DSelect.at("#control-allowed_group_ids .d-select")
+      groups.search("research")
+      groups.select_by_name("researchers")
+      groups.close
+      form.submit
+
+      expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+      expect(agent.reload.allowed_group_ids).to eq([group.id])
+    end
   end
 
   it "allows creation of a agent" do
@@ -82,7 +127,10 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent.system_prompt).to eq("You are a helpful bot")
     expect(agent.forced_tool_count).to eq(1)
 
-    expected_tools = [["Read", { "read_private" => nil }, true], ["ListCategories", {}, true]]
+    expected_tools = [
+      ["Read", { "read_private" => nil }, true],
+      ["ListCategories", { "read_private" => nil }, true],
+    ]
     expect(agent.tools).to contain_exactly(*expected_tools)
 
     # lets also test upgrades here... particularly one options was deleted and another added

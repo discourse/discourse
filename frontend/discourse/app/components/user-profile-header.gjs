@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import UserStatusModal from "discourse/components/modal/user-status";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import UserNotificationLevel from "discourse/components/user-notification-level";
 import UserProfileAvatar from "discourse/components/user-profile-avatar";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import formatUsername from "discourse/helpers/format-username";
@@ -320,7 +321,6 @@ export default class UserProfileHeader extends Component {
           </div>
 
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-post-names"
             @outletArgs={{lazyHash model=this.user}}
           />
@@ -384,7 +384,6 @@ export default class UserProfileHeader extends Component {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-profile-primary"
             @outletArgs={{lazyHash model=this.user}}
           />
@@ -410,7 +409,6 @@ export default class UserProfileHeader extends Component {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="li"
             @name="user-profile-controls"
             @outletArgs={{lazyHash model=this.user}}
           />
@@ -438,16 +436,23 @@ export default class UserProfileHeader extends Component {
 
           {{#if this.canMuteOrIgnore}}
             <li>
-              <UserNotificationsDropdown
-                @updateNotificationLevel={{@onUpdateNotificationLevel}}
-                @user={{this.user}}
-                @value={{@notificationLevel}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <UserNotificationLevel
+                  @updateNotificationLevel={{@onUpdateNotificationLevel}}
+                  @user={{this.user}}
+                />
+              {{else}}
+                <UserNotificationsDropdown
+                  @updateNotificationLevel={{@onUpdateNotificationLevel}}
+                  @user={{this.user}}
+                  @value={{@notificationLevel}}
+                />
+              {{/if}}
             </li>
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="li"
             @name="user-profile-admin-actions"
             @outletArgs={{lazyHash model=this.user}}
           />

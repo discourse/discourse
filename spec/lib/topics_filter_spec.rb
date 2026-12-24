@@ -210,6 +210,13 @@ RSpec.describe TopicsFilter do
 
       expect(filter.invalid_filters).to eq([])
     end
+
+    it "accepts queries using the whole filter budget" do
+      closed_topic = Fabricate(:topic, closed: true)
+      query = Array.new(20, "status:closed").join(" ")
+
+      expect(filtered(query)).to contain_exactly(closed_topic.id)
+    end
   end
 
   describe "scope defaulting" do
@@ -379,9 +386,7 @@ RSpec.describe TopicsFilter do
         fab!(:whisperer_group, :group)
         fab!(:whisperer_user) { Fabricate(:user).tap { |u| whisperer_group.add(u) } }
         fab!(:regular_user, :user)
-        fab!(:topic_with_whisper_only) do
-          Fabricate(:post, user: u1, post_type: Post.types[:whisper]).topic
-        end
+        fab!(:topic_with_whisper_only) { Fabricate(:whisper, user: u1).topic }
 
         before { SiteSetting.whispers_allowed_groups = "#{whisperer_group.id}" }
 
@@ -934,6 +939,26 @@ RSpec.describe TopicsFilter do
         end
       end
 
+      describe "when slug generation is disabled" do
+        before { SiteSetting.slug_generation_method = "none" }
+
+        it "resolves manual category slugs and their stored forms" do
+          expected = [topic_in_category.id, topic_in_category_subcategory.id]
+
+          %w[manual café 東京・大阪 हिन्दी].each do |slug|
+            category.update!(slug: slug)
+
+            expect(filtered("category:#{slug}")).to contain_exactly(*expected)
+            expect(filtered("category:#{category.slug}")).to contain_exactly(*expected)
+          end
+        end
+
+        it "rejects encoded category separators" do
+          expect(filtered("category:category%2Ccategory2")).to be_empty
+          expect(filtered("category:category%3Acategory-subcategory")).to be_empty
+        end
+      end
+
       describe "when multiple categories have subcategories with the same name" do
         fab!(:category_subcategory) do
           Fabricate(:category, parent_category: category, name: "subcategory")
@@ -1431,12 +1456,16 @@ RSpec.describe TopicsFilter do
         end
       end
 
-      it "returns topics with tag1 and tag2 but without tag3" do
-        _topic_with_tag_and_tag2_and_tag3 = Fabricate(:topic, tags: [tag, tag2, tag3])
+      it "returns topics with tag1 and tag2 but without tag3 using independent lookups" do
+        Fabricate(:topic, tags: [tag, tag2, tag3])
+        scope =
+          TopicsFilter.new(guardian: Guardian.new).filter_from_query_string(
+            "tags:#{tag.name} tags:#{tag2.name} -tags:#{tag3.name}",
+          )
 
-        expect(filtered("tags:#{tag.name} tags:#{tag2.name} -tags:tag3")).to contain_exactly(
-          topic_with_tag_and_tag2.id,
-        )
+        expect(scope.pluck(:id)).to contain_exactly(topic_with_tag_and_tag2.id)
+        expect(scope.to_sql.scan(/(?:FROM|JOIN) "?topic_tags"?\b/).size).to eq(3)
+        expect(scope.to_sql).to include("topic_tags.topic_id = topics.id")
       end
 
       it "returns topics with any specified tag for `tags:tag1,tag2`" do
@@ -1579,6 +1608,17 @@ RSpec.describe TopicsFilter do
 
       it "returns topics with any tag in the specified tag group" do
         expect(filtered("tag-group:#{tag_group.name}")).to contain_exactly(
+          topic_with_tag.id,
+          topic_with_tag_and_tag2.id,
+          topic_with_tag2.id,
+        )
+      end
+
+      it "does not count literal plus signs in a tag group name as extra conditions" do
+        tag_group.update!(name: "C++")
+        query = Array.new(19, "status:open").join(" ")
+
+        expect(filtered("#{query} tag-group:\"C++\"")).to contain_exactly(
           topic_with_tag.id,
           topic_with_tag_and_tag2.id,
           topic_with_tag2.id,
@@ -2325,7 +2365,7 @@ RSpec.describe TopicsFilter do
       visible_post = Fabricate(:post, raw: "searchterm")
       _deleted_post = Fabricate(:post, raw: "searchterm", deleted_at: Time.zone.now)
       _hidden_post = Fabricate(:post, raw: "searchterm", hidden: true)
-      _whisper_post = Fabricate(:post, raw: "searchterm", post_type: Post.types[:whisper])
+      _whisper_post = Fabricate(:whisper, raw: "searchterm")
 
       filter = TopicsFilter.new(guardian: Guardian.new)
       scope = filter.filter_from_query_string("searchterm")
@@ -2382,6 +2422,28 @@ RSpec.describe TopicsFilter do
       end
 
       expect(filtered("in:watching,solved", Guardian.new(user))).to contain_exactly(solved_topic.id)
+    end
+  end
+
+  context "with restricted tags and in:untagged" do
+    before { SiteSetting.tagging_enabled = true }
+
+    it "includes topics carrying only hidden tags in in:untagged" do
+      hidden_tag = Fabricate(:tag, name: "filter-hidden-tag")
+      visible_tag = Fabricate(:tag, name: "filter-visible-tag")
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [hidden_tag],
+      )
+      hidden_topic = Fabricate(:topic, tags: [hidden_tag])
+      Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = filtered("in:untagged", Guardian.new(user))
+
+      expect(topic_ids).to contain_exactly(hidden_topic.id)
     end
   end
 end

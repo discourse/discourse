@@ -523,6 +523,14 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       include_examples "reporting tool script errors to the model", custom_output: "streamCustomRaw"
     end
 
+    it "disposes the custom tool once the tool call finishes" do
+      DiscourseAi::Agents::Tools::Custom.any_instance.expects(:dispose).once
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "done"]) do
+        playground.reply_to(Fabricate(:post, raw: "Can you use the custom tool?"))
+      end
+    end
+
     it "uses custom tool in conversation" do
       ai_agent.update!(show_thinking: true)
       agent_klass = AiAgent.all_agents.find { |p| p.name == ai_agent.name }
@@ -1405,7 +1413,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         post =
           create_post(
             user: admin,
-            title: "My public topic",
+            topic_id: Fabricate(:topic_with_op).id,
             raw: "Hey @#{agent.user.username}, can you help me?",
             post_type: Post.types[:whisper],
           )
@@ -2022,6 +2030,22 @@ RSpec.describe DiscourseAi::AiBot::Playground do
   end
 
   describe "#reply_to" do
+    it "reads a restricted category as the requester in a PM with the selected agent" do
+      group = Fabricate(:group)
+      group.add(user)
+      category = Fabricate(:private_category, group:)
+      agent = Fabricate(:ai_agent, tools: [["ListCategories", { "read_private" => true }, false]])
+      agent_bot =
+        DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
+      call = DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([[call], "Found it"]) do
+        reply = described_class.new(agent_bot).reply_to(third_post, auto_set_title: false)
+        entry = reply.post_custom_prompt.custom_prompt.find { |item| item[2] == "tool" }
+        expect(entry.first).to include(category.name)
+      end
+    end
+
     it "preserves thinking context between replies and correctly renders" do
       thinking_progress =
         DiscourseAi::Completions::Thinking.new(message: "I should say hello", partial: true)

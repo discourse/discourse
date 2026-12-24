@@ -18,6 +18,7 @@ RSpec.describe "discourse_voice_assets integrity" do
     rnnoise/rnnoise-worklet.js
     rnnoise/rnnoise.wasm
     stt/subtitles-worker.js
+    stt/cohere-tokenizer.json
     stt/vad.js
     stt/ort/ort-wasm-simd-threaded.asyncify.js
     stt/ort/ort-wasm-simd-threaded.asyncify.wasm

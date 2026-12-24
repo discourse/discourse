@@ -14,6 +14,7 @@ module DiscourseAi
     COOK_ENQUEUE_POST_MAX_AGE = 1.day
     BACKFILL_RUNS_PER_HOUR = 4
     MAX_CAPTION_LENGTH = 1_000
+    NOT_IN_POST_ERROR = "no_post_image_nodes"
 
     module_function
 
@@ -33,7 +34,7 @@ module DiscourseAi
       agent.class_instance&.vision_enabled && llm_model&.vision_enabled?
     end
 
-    def process_cooked(doc, post, locale:)
+    def process_cooked(doc, post, locale:, localized: false)
       remove_existing_caption_metadata(doc)
       return if !enabled?
       return if !captionable_post?(post)
@@ -41,7 +42,10 @@ module DiscourseAi
       base62_sha1s = image_base62_sha1s(doc, post_id: post.id)
       base62_sha1s = capped_base62_sha1s(base62_sha1s)
 
-      delete_removed_captions(post, locale, base62_sha1s)
+      # Captions belong to the post's images. A translation can drop images, so
+      # pruning from its markup would delete captions that are regenerated on
+      # the next backfill run.
+      delete_removed_captions(post, base62_sha1s) if !localized
 
       return if base62_sha1s.blank?
 
@@ -100,9 +104,10 @@ module DiscourseAi
       current_base62_sha1s =
         image_base62_sha1s(Nokogiri::HTML5.fragment(post.cooked), post_id: post.id)
       current_base62_sha1s = capped_base62_sha1s(current_base62_sha1s)
-      current_base62_sha1s &= base62_sha1s if base62_sha1s.present?
-      if current_base62_sha1s.blank? && base62_sha1s.blank?
-        record_uncaptionable_backfill_candidate(post, locale)
+      if base62_sha1s.present?
+        current_base62_sha1s &= base62_sha1s
+      else
+        record_uncaptionable_backfill_candidate(post, locale, current_base62_sha1s)
       end
       return 0 if current_base62_sha1s.blank?
 
@@ -391,7 +396,7 @@ module DiscourseAi
       rows =
         AiPostImageCaption
           .where(post_id: post_id, locale: locale, base62_sha1: base62_sha1s)
-          .pluck(:base62_sha1, :description, :attempts, :last_attempted_at)
+          .pluck(:base62_sha1, :description, :attempts, :last_attempted_at, :last_error)
           .index_by(&:first)
 
       base62_sha1s.select do |base62_sha1|
@@ -401,8 +406,11 @@ module DiscourseAi
     end
 
     def retryable_row?(row)
-      _, description, attempts, last_attempted_at = row
+      _, description, attempts, last_attempted_at, last_error = row
       return false if description.present?
+      # Only called for images now in the post, so a skip recorded while it
+      # wasn't must not count against generation.
+      return true if last_error == NOT_IN_POST_ERROR
       return false if attempts.to_i >= MAX_ATTEMPTS
 
       last_attempted_at.blank? || last_attempted_at <= RETRY_AFTER.ago
@@ -466,11 +474,15 @@ module DiscourseAi
         !post.topic.private_message?
     end
 
-    def record_uncaptionable_backfill_candidate(post, locale)
+    # Backfill selects posts by `image_upload_id`, which can point at an image
+    # that is never captioned (in a onebox or quote, or past the per-post
+    # limit). Without a recorded attempt the post would be selected forever.
+    def record_uncaptionable_backfill_candidate(post, locale, current_base62_sha1s)
       upload = Upload.find_by(id: post.image_upload_id)
       return if upload.blank?
+      return if current_base62_sha1s.include?(upload.base62_sha1)
 
-      record_attempt(post, upload, upload.base62_sha1, locale, error: "no_post_image_nodes")
+      record_attempt(post, upload, upload.base62_sha1, locale, error: NOT_IN_POST_ERROR)
     end
 
     def record_attempt(post, upload, base62_sha1, locale, description: nil, error: nil)
@@ -510,7 +522,12 @@ module DiscourseAi
             upload_id = EXCLUDED.upload_id,
             description = EXCLUDED.description,
             source = EXCLUDED.source,
-            attempts = ai_post_image_captions.attempts + 1,
+            attempts = CASE
+              WHEN ai_post_image_captions.last_error = :not_in_post_error
+                AND EXCLUDED.last_error IS DISTINCT FROM :not_in_post_error
+              THEN 1
+              ELSE ai_post_image_captions.attempts + 1
+            END,
             last_attempted_at = EXCLUDED.last_attempted_at,
             last_error = EXCLUDED.last_error,
             updated_at = EXCLUDED.updated_at
@@ -523,6 +540,7 @@ module DiscourseAi
         description: description,
         source: description.present? ? "ai" : "unknown",
         last_error: error,
+        not_in_post_error: NOT_IN_POST_ERROR,
         now: now,
       )
     end
@@ -641,9 +659,8 @@ module DiscourseAi
         Upload.sha1_from_short_path(path)
     end
 
-    def delete_removed_captions(post, locale, base62_sha1s)
+    def delete_removed_captions(post, base62_sha1s)
       scope = AiPostImageCaption.where(post_id: post.id)
-      scope = scope.where(locale: locale) if locale != original_locale(post)
       scope = scope.where.not(base62_sha1: base62_sha1s) if base62_sha1s.present?
       scope.delete_all
     end

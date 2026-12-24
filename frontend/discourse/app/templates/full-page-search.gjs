@@ -20,6 +20,7 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -31,7 +32,6 @@ export default <template>
 
   <section class="search-container">
     <PluginOutlet
-      @connectorTagName="div"
       @name="full-page-search-above-search-header"
       @outletArgs={{lazyHash searchTerm=@controller.searchTerm}}
     />
@@ -156,7 +156,6 @@ export default <template>
 
     <div class="search-advanced">
       <PluginOutlet
-        @connectorTagName="div"
         @name="full-page-search-below-search-header"
         @outletArgs={{lazyHash
           search=@controller.searchTerm
@@ -211,16 +210,30 @@ export default <template>
             {{/if}}
 
             <div class="sort-by inline-form">
-              <label>
+              <label id="search-sort-by-label">
                 {{i18n "search.sort_by"}}
               </label>
-              <ComboBox
-                @content={{@controller.sortOrders}}
-                @id="search-sort-by"
-                @onChange={{@controller.setSortOrder}}
-                @options={{hash castInteger=true}}
-                @value={{@controller.sortOrder}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  @ariaLabelledBy="search-sort-by-label"
+                  @clearMode="never"
+                  @id="search-sort-by"
+                  @onChange={{@controller.setSortOrder}}
+                  @options={{@controller.sortOrders}}
+                  @placement="bottom-end"
+                  @value={{@controller.sortOrder}}
+                  @variant="static"
+                />
+              {{else}}
+                <ComboBox
+                  @content={{@controller.sortOrders}}
+                  @id="search-sort-by"
+                  @onChange={{@controller.setSortOrder}}
+                  @options={{hash castInteger=true}}
+                  @value={{@controller.sortOrder}}
+                />
+              {{/if}}
             </div>
           </div>
         {{/if}}
@@ -235,7 +248,6 @@ export default <template>
       </div>
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="full-page-search-below-search-info"
         @outletArgs={{lazyHash search=@controller.searchTerm}}
       />
@@ -259,7 +271,6 @@ export default <template>
               )
             }}
               <PluginOutlet
-                @connectorTagName="div"
                 @name="full-page-search-before-results"
                 @outletArgs={{lazyHash
                   model=@controller.model

@@ -333,7 +333,10 @@ module(
           "cherry",
           "the counts belong to the text but not to any name, so a digit matches nothing"
         );
-      assert.false(digit.defaultPrevented, "and the key is not consumed");
+      assert.true(
+        digit.defaultPrevented,
+        "but the key is still consumed, so it can't reach a page shortcut"
+      );
     });
 
     test("a single character walks the rows sharing an initial", async function (assert) {

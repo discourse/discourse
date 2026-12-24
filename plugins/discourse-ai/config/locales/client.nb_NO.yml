@@ -38,12 +38,18 @@ nb_NO:
             canned_reply:
               label: "Svar"
     discourse_ai:
+      review_assessment:
+        show_details: "Detaljer"
+        action: "Handling"
+        outcome_spam: "Spam"
+        outcome_inappropriate: "Upassende"
       review_bulk:
         refresh: "Last inn siden på nytt"
-        columns:
-          user: "Bruker"
-          created: "Opprettet"
-          status: "Status"
+      review_scan:
+        all: "Alle"
+        pagination:
+          previous: "Forrige"
+          next: "Neste"
       copied: "Kopiert"
       ai_decoded_transcript:
         type: "Type"
@@ -199,6 +205,11 @@ nb_NO:
           list_status:
             disabled: "Deaktivert"
             active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           moderation: "Moderering"
           appearance: "Utseende"
@@ -207,10 +218,13 @@ nb_NO:
           more: "+%{count} mer"
           fewer: "Vis færre"
         tools_modal:
+          description: "Beskrivelse"
           group: "Gruppe"
           selected: "valgte (%{count})"
           all_groups: "Alle grupper"
           group_count: "%{name} (%{count})"
+          selected_count_label: "valgt"
+          mcp_server_assigned: "Tildelt"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -240,6 +254,8 @@ nb_NO:
         name: "Navn"
         description: "Beskrivelse"
         summary: "Sammendrag"
+        select_credential: "velg"
+        done: "Ferdig"
         save: "Lagre"
         remove_parameter: "Fjern"
         parameter_required: "Påkrevd"
@@ -279,6 +295,13 @@ nb_NO:
           primary: "Primær"
           relevance: "Relevanse"
         primary_badge: "Primær"
+        activity:
+          posts: "Innlegg"
+          topics: "Emner"
+          top_topics: "Mest populære emner"
+          participant_posts:
+            one: "%{count} innlegg"
+            other: "%{count} innlegg"
         hierarchy:
           topics_count:
             one: "%{count} emne"

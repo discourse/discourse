@@ -2,6 +2,7 @@ import { visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import {
   acceptance,
+  publishToMessageBus,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 
@@ -46,6 +47,32 @@ acceptance(`House Ads`, function (needs) {
         },
       },
     },
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/site.json", () =>
+      helper.response({
+        house_creatives: {
+          settings: { topic_list_top: "Updated" },
+          creatives: {
+            Updated: {
+              html: "<div class='updated-house-ad'>Updated ad</div>",
+              category_ids: [],
+            },
+          },
+        },
+      })
+    );
+  });
+
+  test("refreshes logged in ads after a live update", async function (assert) {
+    updateCurrentUser({ staff: false, show_to_groups: true });
+    await visit("/latest");
+
+    await publishToMessageBus("/site/house-creatives/logged-in", {});
+    await visit("/top");
+
+    assert.dom(".updated-house-ad").exists();
   });
 
   test("correct ads show", async function (assert) {

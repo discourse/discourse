@@ -158,6 +158,24 @@ RSpec.describe Chat::UpdateMessageBroadcast do
         expect(thread_publish.data["type"]).to eq("edit")
       end
 
+      context "when a moderator removes the broadcast after the original is trashed" do
+        fab!(:moderator)
+        let(:current_user) { moderator }
+
+        it "removes the channel copy and sends the thread update only to moderators" do
+          thread.original_message.trash!
+
+          events = MessageBus.track_publish { result }
+
+          expect(result).to be_success
+          removal = events.find { |event| event.channel == "/chat/#{channel.id}" }
+          expect(removal.data["broadcast_removed"]).to be(true)
+          edit = events.find { |event| event.channel == "/chat/#{channel.id}/thread/#{thread.id}" }
+          expect(edit.user_ids).to include(moderator.id)
+          expect(edit.user_ids).not_to include(author.id)
+        end
+      end
+
       it "still succeeds when the channel threading was turned off after broadcasting" do
         channel.update!(threading_enabled: false)
 

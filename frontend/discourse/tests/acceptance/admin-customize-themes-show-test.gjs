@@ -5,19 +5,53 @@ import {
   visit,
   waitUntil,
 } from "@ember/test-helpers";
+import { language } from "@codemirror/language";
 import { test } from "qunit";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import {
+  codeEditorValue,
+  codeEditorView,
+} from "discourse/tests/helpers/code-editor-helper";
 import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 acceptance("Admin - Customize - Themes - Show", function (needs) {
   needs.user();
 
   needs.pretender((server, helper) => {
     server.get("/admin/themes", () => {
+      const localTheme = {
+        id: 43,
+        name: "Local custom theme",
+        default: false,
+        component: false,
+        user_selectable: false,
+        enabled: true,
+        supported: true,
+        settings: [],
+        theme_fields: [
+          {
+            name: "header",
+            target: "email",
+            value: "<header>Email header content</header>",
+            type_id: 0,
+          },
+          {
+            name: "footer",
+            target: "email",
+            value: "<footer>Email footer content</footer>",
+            type_id: 0,
+          },
+        ],
+        child_themes: [],
+        parent_themes: [],
+        remote_theme: null,
+      };
       return helper.response({
         themes: [
+          localTheme,
           {
             id: -1,
             name: "Foundation",
@@ -52,6 +86,18 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
                 upload_id: 84,
                 url: "/uploads/default/original/1X/783d7817fd5e44b15d3532ffb13d2f70174a039f.png",
                 filename: "dark.png",
+              },
+              {
+                name: "header",
+                target: "email",
+                value: "<header>Email header content</header>",
+                type_id: 0,
+              },
+              {
+                name: "footer",
+                target: "email",
+                value: "<footer>Email footer content</footer>",
+                type_id: 0,
               },
               {
                 name: "en",
@@ -179,6 +225,99 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
   });
 
+  test("controls email theme editing, preview link, and advanced state", async function (assert) {
+    await visit("/admin/customize/themes/43/email/header/edit");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/themes/43",
+      "disabled email editors redirect back to the theme page"
+    );
+
+    await visit("/admin/customize/themes/43/common/scss/edit");
+    await click(".d-toggle-switch__checkbox");
+    assert
+      .dom('.edit-main-nav a[href*="/email/"]')
+      .doesNotExist("disabled branding has no email tab");
+    await click(".d-toggle-switch__checkbox");
+
+    this.siteSettings.enable_email_theme_header_and_footer = true;
+    await visit("/admin/customize/themes/-1/common/scss/edit");
+    assert
+      .dom('.edit-main-nav a[href*="/email/"]')
+      .doesNotExist("built-in themes have no editable email tab");
+
+    await visit("/admin/customize/themes/43/email/header/edit");
+    assert.strictEqual(
+      codeEditorValue(".theme-editor__code"),
+      "<header>Email header content</header>",
+      "loads the header"
+    );
+    assert
+      .dom(".d-toggle-switch__checkbox")
+      .hasAttribute(
+        "aria-checked",
+        "false",
+        "email tab does not force advanced mode on"
+      );
+    assert
+      .dom(".preview-link")
+      .hasAttribute(
+        "href",
+        "/admin/email/preview?theme_id=43&email_type=test_email",
+        "links email fields to the email preview tool"
+      );
+
+    await click(
+      '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer/edit"]'
+    );
+    assert.strictEqual(
+      codeEditorValue(".theme-editor__code"),
+      "<footer>Email footer content</footer>",
+      "loads the footer"
+    );
+    assert.strictEqual(
+      codeEditorView(".theme-editor__code").state.facet(language)?.name,
+      "html",
+      "keeps HTML mode"
+    );
+    assert
+      .dom(".theme-editor__code")
+      .hasClass("code-editor", "keeps code editor styling");
+
+    await click(
+      '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer_text/edit"]'
+    );
+    assert.strictEqual(
+      codeEditorView(".theme-editor__code").state.facet(language),
+      null,
+      "plain-text overrides use text mode"
+    );
+
+    await click(".d-toggle-switch__checkbox");
+    await click(
+      '.edit-main-nav a[href="/admin/customize/themes/43/common/scss/edit"]'
+    );
+    assert
+      .dom(".d-toggle-switch__checkbox")
+      .hasAttribute(
+        "aria-checked",
+        "true",
+        "retains user-toggled advanced mode"
+      );
+    assert
+      .dom(".preview-link")
+      .hasAttribute(
+        "href",
+        "/admin/themes/43/preview",
+        "uses forum preview for non-email fields"
+      );
+    assert
+      .dom(
+        '.edit-main-nav a[href="/admin/customize/themes/43/email/header/edit"]'
+      )
+      .exists("the email tab remains visible");
+  });
+
   test("shows the compatibility-pinned ref for the pending update", async function (assert) {
     await visit("/admin/customize/themes/42");
 
@@ -194,62 +333,68 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
   });
 });
 
+/** Serves a theme holding palette 1 (light) and 2 (dark), and records what it saves. */
+function setupColorPalettes(needs) {
+  const savedThemes = [];
+
+  needs.pretender((server, helper) => {
+    const theme = {
+      id: 7,
+      name: "Palette theme",
+      default: false,
+      component: false,
+      color_scheme_id: 1,
+      dark_color_scheme_id: 2,
+      user_selectable: false,
+      auto_update: false,
+      remote_theme_id: null,
+      settings: [],
+      supported: true,
+      enabled: true,
+      theme_fields: [],
+      system: false,
+      color_scheme: null,
+      child_themes: [],
+      parent_themes: [],
+      remote_theme: null,
+      translations: [],
+    };
+
+    server.get("/admin/themes", () => {
+      return helper.response({
+        themes: [theme],
+        extras: {
+          color_schemes: [
+            { id: 1, name: "Morning" },
+            { id: 2, name: "Night", is_dark: true },
+            { id: 3, name: "Noon" },
+            { id: 4, name: "Midnight", is_dark: true },
+          ],
+        },
+      });
+    });
+
+    server.put("/admin/themes/7", (request) => {
+      const saved = JSON.parse(request.requestBody).theme;
+      savedThemes.push(saved);
+      return helper.response({ theme: { ...theme, ...saved } });
+    });
+
+    server.get("/admin/config/customize/themes", () => {
+      return helper.response({ themes: [] });
+    });
+  });
+
+  needs.hooks.beforeEach(() => (savedThemes.length = 0));
+  return savedThemes;
+}
+
 acceptance(
   "Admin - Customize - Themes - Show - Color palettes",
   function (needs) {
     needs.user();
 
-    let savedThemes = [];
-
-    needs.pretender((server, helper) => {
-      const theme = {
-        id: 7,
-        name: "Palette theme",
-        default: false,
-        component: false,
-        color_scheme_id: 1,
-        dark_color_scheme_id: 2,
-        user_selectable: false,
-        auto_update: false,
-        remote_theme_id: null,
-        settings: [],
-        supported: true,
-        enabled: true,
-        theme_fields: [],
-        system: false,
-        color_scheme: null,
-        child_themes: [],
-        parent_themes: [],
-        remote_theme: null,
-        translations: [],
-      };
-
-      server.get("/admin/themes", () => {
-        return helper.response({
-          themes: [theme],
-          extras: {
-            color_schemes: [
-              { id: 1, name: "Morning" },
-              { id: 2, name: "Night", is_dark: true },
-              { id: 3, name: "Noon" },
-              { id: 4, name: "Midnight", is_dark: true },
-            ],
-          },
-        });
-      });
-
-      server.put("/admin/themes/7", (request) => {
-        const saved = JSON.parse(request.requestBody).theme;
-        savedThemes.push(saved);
-        return helper.response({ theme: { ...theme, ...saved } });
-      });
-
-      server.get("/admin/config/customize/themes", () => {
-        return helper.response({ themes: [] });
-      });
-    });
-
-    needs.hooks.beforeEach(() => (savedThemes = []));
+    const savedThemes = setupColorPalettes(needs);
 
     test("saves the selected light color palette", async function (assert) {
       await visit("/admin/customize/themes/7");
@@ -315,8 +460,18 @@ acceptance(
     needs.user();
     needs.settings({
       available_locales: [
-        { name: "English", value: "en" },
-        { name: "French", value: "fr" },
+        {
+          name: "English",
+          value: "en",
+          native_name: "English",
+          localized_name: "English",
+        },
+        {
+          name: "French (Français)",
+          value: "fr",
+          native_name: "Français",
+          localized_name: "French",
+        },
       ],
     });
 
@@ -496,6 +651,19 @@ acceptance(
       assert.dom(".theme-translation textarea").hasValue("Bonjour");
     });
 
+    test("picks the translations' language with the new select", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+
+      await visit("/admin/customize/themes/8");
+      const select = dSelect(".translation-selector");
+
+      assert.dSelect(".translation-selector").hasValue("en");
+
+      await select.select("fr");
+
+      assert.dom(".theme-translation textarea").hasValue("Bonjour");
+    });
+
     test("theme-card navigation preserves French text with the selected French locale", async function (assert) {
       await visit("/admin/customize/themes/8");
       const selector = selectKit(".translation-selector");
@@ -554,6 +722,56 @@ acceptance(
       await click(".customize-show-schema__back");
 
       assert.dom(".theme-translation textarea").hasValue(greeting);
+    });
+  }
+);
+
+acceptance(
+  "Admin - Customize - Themes - Show - Color palettes with the new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    const savedThemes = setupColorPalettes(needs);
+
+    test("saves the light and dark color palettes picked with the new select", async function (assert) {
+      await visit("/admin/customize/themes/7");
+
+      const field =
+        ".theme-settings__light-color-scheme .d-select[data-trigger]";
+      assert.dSelect(field).hasName("Morning");
+
+      const select = dSelect(field);
+      await select.open();
+
+      assert.dSelect(select).hasNoneOption("Light (default)");
+      await select.select(3);
+
+      await select.open();
+      assert
+        .dSelect(select)
+        .hasOptionDescription(
+          1,
+          "Active",
+          "the saved palette stays marked until the pick is saved"
+        );
+      await select.close();
+
+      await click(".submit-light-edit");
+
+      assert.deepEqual(savedThemes, [{ color_scheme_id: 3 }]);
+
+      const darkField =
+        ".theme-settings__dark-color-scheme .d-select[data-trigger]";
+      assert.dSelect(darkField).hasName("Night");
+
+      await dSelect(darkField).select(4);
+      await click(".submit-dark-edit");
+
+      assert.deepEqual(savedThemes, [
+        { color_scheme_id: 3 },
+        { dark_color_scheme_id: 4 },
+      ]);
     });
   }
 );

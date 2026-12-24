@@ -102,53 +102,6 @@ acceptance("AI artifact - Shared artifacts profile", function (needs) {
     );
   });
 
-  test("sidebar offers AI sharing links only on the enabled self profile", async function (assert) {
-    this.siteSettings.sidebar_user_navigation = true;
-
-    const artifactsLink =
-      '.user-nav-sidebar-link[href="/u/eviltrout/activity/shared-ai-artifacts"]';
-    const conversationsLink =
-      '.user-nav-sidebar-link[href="/u/eviltrout/activity/shared-ai-conversations"]';
-
-    await visit("/u/eviltrout/activity");
-    assert
-      .dom(artifactsLink)
-      .hasText("Shared AI artifacts", "artifacts appear in the sidebar");
-    assert
-      .dom(conversationsLink)
-      .hasText(
-        "Shared AI conversations",
-        "conversations appear in the sidebar"
-      );
-
-    await click(artifactsLink);
-    assert.strictEqual(
-      currentURL(),
-      "/u/eviltrout/activity/shared-ai-artifacts",
-      "the sidebar opens artifacts"
-    );
-    await click(conversationsLink);
-    assert.strictEqual(
-      currentURL(),
-      "/u/eviltrout/activity/shared-ai-conversations",
-      "the sidebar opens conversations"
-    );
-
-    await visit("/u/charlie/activity");
-    assert
-      .dom('.user-nav-sidebar-link[href*="shared-ai"]')
-      .doesNotExist("AI sharing links are private to the current user");
-
-    this.siteSettings.discourse_ai_enabled = false;
-    await visit("/u/eviltrout/activity");
-    assert
-      .dom(artifactsLink)
-      .doesNotExist("artifacts are hidden when AI is disabled");
-    assert
-      .dom(conversationsLink)
-      .doesNotExist("conversations are hidden when AI is disabled");
-  });
-
   test("self profile offers actions and confirms conversation revoke", async function (assert) {
     await visit("/u/eviltrout/activity");
     assert
@@ -618,14 +571,8 @@ acceptance("AI sharing - Administrator inspection", function (needs) {
     }
   });
 
-  test("system and nonpositive bot profiles have no sidebar links, tabs or direct feeds", async function (assert) {
+  test("system and nonpositive bot profiles have no tabs or direct feeds", async function (assert) {
     for (const username of ["system", "inspectionbot", "zerobot"]) {
-      this.siteSettings.sidebar_user_navigation = true;
-      await visit(`/u/${username}/activity`);
-      assert
-        .dom('.user-nav-sidebar-link[href*="shared-ai"]')
-        .doesNotExist("nonpositive targets have no sidebar inspection links");
-      this.siteSettings.sidebar_user_navigation = false;
       await visit(`/u/${username}/activity`);
       assert
         .dom(".user-nav__activity-shared-artifacts")
@@ -698,16 +645,8 @@ acceptance("AI sharing - Administrator inspection", function (needs) {
     );
   });
 
-  test("sidebar supports inspection and changing profile resets the list and owner controls", async function (assert) {
-    this.siteSettings.sidebar_user_navigation = true;
-    await visit("/u/charlie/activity");
-    const artifactLink =
-      '.user-nav-sidebar-link[href="/u/charlie/activity/shared-ai-artifacts"]';
-    const conversationLink =
-      '.user-nav-sidebar-link[href="/u/charlie/activity/shared-ai-conversations"]';
-    assert.dom(artifactLink).exists("admin sidebar offers artifacts");
-    assert.dom(conversationLink).exists("admin sidebar offers conversations");
-    await click(artifactLink);
+  test("changing profile resets the list and owner controls", async function (assert) {
+    await visit("/u/charlie/activity/shared-ai-artifacts");
     assert
       .dom(".shared-artifacts__actions")
       .doesNotExist("inspected artifacts are read-only");
@@ -733,10 +672,10 @@ acceptance("AI sharing - Administrator inspection", function (needs) {
     this.siteSettings.discourse_ai_enabled = false;
     await visit("/u/charlie/activity");
     assert
-      .dom(artifactLink)
+      .dom(".user-nav__activity-shared-artifacts")
       .doesNotExist("disabled AI hides administrator artifact navigation");
     assert
-      .dom(conversationLink)
+      .dom(".user-nav__activity-shared-conversations")
       .doesNotExist("disabled AI hides administrator conversation navigation");
     await visit("/u/charlie/activity/shared-ai-artifacts");
     assert.notStrictEqual(
@@ -898,7 +837,6 @@ for (const viewer of ["moderator", "anonymous"]) {
     }
     needs.settings({
       discourse_ai_enabled: true,
-      sidebar_user_navigation: true,
     });
     needs.hooks.beforeEach(() => {
       state.requests = 0;
@@ -912,12 +850,7 @@ for (const viewer of ["moderator", "anonymous"]) {
       }
     });
 
-    test("another user's sidebar and direct feeds are inaccessible", async function (assert) {
-      await visit("/u/charlie/activity");
-      assert
-        .dom('.user-nav-sidebar-link[href*="shared-ai"]')
-        .doesNotExist("inspection links are hidden");
-      this.siteSettings.sidebar_user_navigation = false;
+    test("another user's sharing tabs and direct feeds are inaccessible", async function (assert) {
       await visit("/u/charlie/activity");
       assert
         .dom(".user-nav__activity-shared-artifacts")

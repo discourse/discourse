@@ -96,6 +96,8 @@ export interface ComposerFields {
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
   formTemplateId?: number;
+  /** JSON of the form template id and answers, sent when creating the post. */
+  formTemplateData?: string | null;
   composerHeight?: string | number;
   _hasTopicTemplates?: boolean;
 }
@@ -176,6 +178,7 @@ const CLOSED = "closed",
   // When creating, these fields are moved into the post model from the composer model
   _create_serializer: Record<string, string> = {
     raw: "reply",
+    form_template_data: "formTemplateData",
     title: "title",
     unlist_topic: "unlistTopic",
     category: "categoryId",
@@ -847,7 +850,11 @@ export default class Composer extends RestModel {
       return this.targetRecipients && this.targetRecipientsArray.length === 0;
     } else {
       // has a category? (when needed)
-      return this.requiredCategoryMissing;
+      return (
+        this.topicFirstPost &&
+        !this.categoryId &&
+        !this.siteSettings.allow_uncategorized_topics
+      );
     }
   }
 
@@ -896,7 +903,12 @@ export default class Composer extends RestModel {
     });
   }
 
-  @computed("minimumPostLength", "replyLength", "canEditTopicFeaturedLink")
+  @computed(
+    "minimumPostLength",
+    "replyLength",
+    "canEditTopicFeaturedLink",
+    "featuredLink"
+  )
   get missingReplyCharacters() {
     if (
       this.get("post.post_type") === this.site.get("post_types.small_action") ||
@@ -907,11 +919,25 @@ export default class Composer extends RestModel {
     return this.minimumPostLength - this.replyLength;
   }
 
-  @computed("privateMessage", "topicFirstPost", "topic.pm_with_non_human_user")
+  @computed(
+    "privateMessage",
+    "topicFirstPost",
+    "topic.pm_with_non_human_user",
+    "whisper",
+    "replyingToTopic",
+    "editingPost",
+    "post.post_type",
+    "user.admin"
+  )
   get minimumPostLength() {
     let length;
+    const isWhisper =
+      this.whisper ||
+      (this.whisper !== false &&
+        (this.replyingToTopic || this.editingPost) &&
+        this.post?.post_type === this.site.post_types?.whisper);
 
-    if (this.topic?.pm_with_non_human_user) {
+    if (this.topic?.pm_with_non_human_user || isWhisper || this.user?.admin) {
       length = 1;
     } else if (this.privateMessage) {
       length = this.siteSettings.min_personal_message_post_length as number;

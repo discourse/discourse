@@ -52,7 +52,9 @@ class Permalink < ActiveRecord::Base
 
     def normalize(url)
       return url unless @rules
+      # rubocop:disable Discourse/NoDynamicGsubReplacement
       @rules.each { |(regex, sub)| url = url.sub(regex, sub) }
+      # rubocop:enable Discourse/NoDynamicGsubReplacement
 
       url
     end

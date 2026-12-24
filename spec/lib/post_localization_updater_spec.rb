@@ -47,6 +47,17 @@ describe PostLocalizationUpdater do
     )
   end
 
+  it "rejects raw longer than max_post_length before cooking it" do
+    allow(PrettyText).to receive(:cook).and_call_original
+
+    expect {
+      described_class.update(post:, locale:, raw: "a" * (SiteSetting.max_post_length + 1), user:)
+    }.to raise_error(Discourse::InvalidParameters)
+
+    expect(PrettyText).not_to have_received(:cook)
+    expect(post_localization.reload.raw).to eq("古いバージョン")
+  end
+
   context "with author localization" do
     fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author) }

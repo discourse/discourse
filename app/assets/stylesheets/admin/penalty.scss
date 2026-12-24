@@ -70,14 +70,16 @@
 
   .penalty-reason-controls {
     input,
-    .combo-box {
+    .combo-box,
+    .d-select {
       width: 100%;
       margin-bottom: 0.5em;
     }
   }
 
   .penalty-post-controls {
-    .select-kit {
+    .select-kit,
+    .d-select {
       width: 100%;
     }
   }

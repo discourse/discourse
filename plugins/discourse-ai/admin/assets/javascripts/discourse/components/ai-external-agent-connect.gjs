@@ -15,6 +15,8 @@ import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+import DSelect from "discourse/ui-kit/select/d-select";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 import {
   AGENTS_API,
@@ -46,6 +48,22 @@ class AiExternalBotPicker extends ComboBox {
     return BotRow;
   }
 }
+
+const BotPickerHelp = <template>
+  <DInterpolatedTranslation
+    @key={{if
+      @hasSelectableBots
+      "discourse_ai.ai_agent.external.picker_hint"
+      "discourse_ai.ai_agent.external.no_candidates"
+    }}
+    as |Placeholder|
+  >
+    <Placeholder @name="link"><LinkTo
+        @model="bots"
+        @route="adminUsersList.show"
+      >{{t "manage_bots"}}</LinkTo></Placeholder>
+  </DInterpolatedTranslation>
+</template>;
 
 export default class AiExternalAgentConnect extends Component {
   @service externalAiAgentKey;
@@ -89,14 +107,18 @@ export default class AiExternalAgentConnect extends Component {
     }));
   }
 
-  get hasSelectableBots() {
-    return this.botCandidates.some((bot) => !bot.disabled);
+  /** The bots and the state of their keys, with those that already belong to an agent disabled. */
+  get botOptions() {
+    return this.botCandidates.map((bot) =>
+      selectOption(bot, {
+        description: bot.keyStatus,
+        disabled: bot.disabled,
+      })
+    );
   }
 
-  get feature() {
-    return this.featureEnabled
-      ? { ...this.args.model.feature, enabled: true }
-      : this.args.model.feature;
+  get hasSelectableBots() {
+    return this.botCandidates.some((bot) => !bot.disabled);
   }
 
   get trustLevels() {
@@ -193,17 +215,13 @@ export default class AiExternalAgentConnect extends Component {
         @descriptionLabel={{t "connect_description"}}
         @titleLabel={{t "connect"}}
       />
-      {{#if this.feature.enabled}}
-        {{#if (and this.featureEnabled this.feature.sidebar_link)}}
-          <p class="alert alert-info">{{t "notice.refresh"}}</p>
-        {{/if}}
-      {{else}}
+      {{#unless (or @model.feature.enabled this.featureEnabled)}}
         <AiExternalAgentNotice
           @connecting={{true}}
-          @feature={{this.feature}}
+          @feature={{@model.feature}}
           @onEnable={{this.markFeatureEnabled}}
         />
-      {{/if}}
+      {{/unless}}
 
       <Form
         @data={{this.formData}}
@@ -232,6 +250,10 @@ export default class AiExternalAgentConnect extends Component {
           {{#if (eq data.bot_source "existing")}}
             <form.Field
               @format="large"
+              @helpText={{component
+                BotPickerHelp
+                hasSelectableBots=this.hasSelectableBots
+              }}
               @name="user_id"
               @title={{t "bot_user"}}
               @type="custom"
@@ -239,33 +261,45 @@ export default class AiExternalAgentConnect extends Component {
               as |field|
             >
               <field.Control>
-                <AiExternalBotPicker
-                  class="ai-external-agent-connect__picker"
-                  @content={{this.botCandidates}}
-                  @onChange={{field.set}}
-                  @options={{hash
-                    filterable=true
-                    none="discourse_ai.ai_agent.external.choose_bot"
-                  }}
-                  @value={{field.value}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    class="ai-external-agent-connect__picker"
+                    @ariaLabelledBy={{field.labelId}}
+                    @ariaRequired={{field.required}}
+                    @clearMode="never"
+                    @contentClass="ai-external-agent-connect__bots"
+                    @describedBy={{field.describedBy}}
+                    @id={{field.id}}
+                    @invalid={{if field.error true false}}
+                    @labelField="username"
+                    @onChange={{field.set}}
+                    @options={{this.botOptions}}
+                    @texts={{hash placeholder=(t "choose_bot")}}
+                    @value={{field.value}}
+                  >
+                    <:option as |option|>
+                      {{#if option.record.avatar_template}}
+                        {{dAvatar option.record imageSize="tiny"}}
+                      {{/if}}
+                      {{option.label}}
+                    </:option>
+                  </DSelect>
+                {{else}}
+                  <AiExternalBotPicker
+                    aria-describedby={{field.describedBy}}
+                    class="ai-external-agent-connect__picker"
+                    @content={{this.botCandidates}}
+                    @onChange={{field.set}}
+                    @options={{hash
+                      filterable=true
+                      none="discourse_ai.ai_agent.external.choose_bot"
+                    }}
+                    @value={{field.value}}
+                  />
+                {{/if}}
               </field.Control>
             </form.Field>
-            <p class="ai-external-agent-connect__hint">
-              <DInterpolatedTranslation
-                @key={{if
-                  this.hasSelectableBots
-                  "discourse_ai.ai_agent.external.picker_hint"
-                  "discourse_ai.ai_agent.external.no_candidates"
-                }}
-                as |Placeholder|
-              >
-                <Placeholder @name="link"><LinkTo
-                    @model="bots"
-                    @route="adminUsersList.show"
-                  >{{t "manage_bots"}}</LinkTo></Placeholder>
-              </DInterpolatedTranslation>
-            </p>
           {{else}}
             <form.Field
               @format="large"
@@ -286,18 +320,16 @@ export default class AiExternalAgentConnect extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control as |control|>
-                {{#each this.trustLevels as |trustLevel|}}
-                  <control.Option
-                    @value={{trustLevel.id}}
-                  >{{trustLevel.detailedName}}</control.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @labelField="detailedName"
+                @options={{this.trustLevels}}
+                @variant="static"
+              />
             </form.Field>
           {{/if}}
           <form.Field
-            @description={{t "generate_key_description"}}
             @format="large"
+            @helpText={{t "generate_key_description"}}
             @name="generate_api_key"
             @title={{t "generate_api_key"}}
             @type="checkbox"

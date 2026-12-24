@@ -116,7 +116,8 @@ html {
     .top-date-string,
   .select-kit.dropdown-select-box.period-chooser
     .period-chooser-row
-    .top-date-string {
+    .top-date-string,
+  .d-select-period__dates {
     color: var(--primary-high);
   }
 

@@ -87,12 +87,11 @@ module PageObjects
         find(".category-style-trigger").click
       end
 
-      def has_style_emoji?(name)
-        has_css?(".category-style-trigger img.emoji[title='#{name}']")
-      end
+      def has_style_icon?(name, color: nil)
+        selector = ".category-style-trigger .d-icon-#{name}"
+        return has_css?(selector) unless color
 
-      def has_no_style_emoji?
-        has_css?(".category-style-trigger") && has_no_css?(".category-style-trigger img.emoji")
+        has_css?(selector, style: { "color" => color })
       end
 
       def save_settings
@@ -124,6 +123,10 @@ module PageObjects
       end
 
       def has_selected_template?(template_name)
+        if SiteSetting.enable_new_select_controls
+          return form_template_select.has_name?(*template_name.split(","))
+        end
+
         has_css?(".select-category-template .select-kit-header[data-name='#{template_name}']")
       end
 
@@ -148,13 +151,26 @@ module PageObjects
       end
 
       def select_form_template(template_name)
+        if SiteSetting.enable_new_select_controls
+          return form_template_select.select_by_name(template_name)
+        end
+
         find(".select-category-template").click
         find(".select-kit-collection .select-kit-row", text: template_name).click
         find(".select-category-template").click
       end
 
+      def form_template_select
+        PageObjects::Components::UiKit::DSelect.by_identifier("category-form-templates")
+      end
+
       def new_topic_button
         find("#create-topic")
+      end
+
+      def create_first_topic
+        find(".empty-state__cta button").click
+        self
       end
 
       def category_box(category)

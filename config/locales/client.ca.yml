@@ -38,6 +38,7 @@ ca:
         access_permission_editor: "Editor"
         access_permission_owner: "Propietari"
         access_permission_remove: "Elimina"
+        grantee_removed: "Ha suprimit %{name}"
     number:
       format:
         separator: "."
@@ -953,6 +954,19 @@ ca:
       edit: "Edita preferències"
       new_private_message: "Missatge nou"
       private_message: "Missatge"
+      profile_page:
+        visits: "Visites"
+        visit_days:
+          one: "%{formatted_number} dia"
+          other: "%{formatted_number} dies"
+        replies: "Respostes"
+        more_groups: "+%{count} més"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostes"
+        featured_topic_likes:
+          one: "%{formatted_number} 'm'agrada'"
+          other: "%{formatted_number} 'm'agrada'"
       private_messages: "Missatges"
       upcoming_changes:
         for_user:
@@ -2067,6 +2081,16 @@ ca:
         one: "%{count} resposta"
         other: "%{count} respostes"
       collapse: "Redueix"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Afixat"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} respostes"
+        likes_count:
+          one: "%{count} 'm'agrada'"
+          other: "%{count} 'm'agrada'"
       no_replies: "Encara sense respostes"
       deleted_post_placeholder: "[suprimit]"
       ignored_post_placeholder: "[ignorat]"
@@ -2118,7 +2142,22 @@ ca:
       deleted: "El tema ha estat suprimit"
       slow_mode_update:
         enable: "Activa"
-        remove: "Desactiva"
+        hours: "hores"
+        minutes: "minuts"
+        ends_options:
+          later_today: "Més tard avui"
+          tomorrow: "Demà"
+          next_week: "La setmana que ve"
+          next_month: "El mes que ve"
+      slow_mode_notice:
+        edit: "Edita"
+        units:
+          hours_label:
+            one: "%{count} hora"
+            other: "%{count} hores"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minuts"
       topic_status_update:
         title: "Temporitzador de tema"
         save: "Estableix el temporitzador"
@@ -2512,15 +2551,7 @@ ca:
           edit_post: "Edita publicació"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostra la sortida renderitzada amb afegits i eliminacions en línia"
-            button: "HTML"
-          side_by_side:
-            title: "Mostra les diferències entre versions de costat "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostra de costat les diferències del codi en brut "
-            button: "En brut"
+          raw: "En brut"
       raw_email:
         displays:
           raw:
@@ -2543,6 +2574,7 @@ ca:
     category:
       none: "(sense categoria)"
       all: "Totes les categories"
+      choose: "Categoria…"
       edit: "Edita"
       edit_dialog_title: "Edita: %{categoryName}"
       view: "Mostra temes per categories"
@@ -3107,6 +3139,38 @@ ca:
         multi_tag:
           default: "Temes etiquetats amb %{tags}"
         categories: "Totes les categories"
+    command_center:
+      back_to_parent: "Enrere"
+      groups:
+        recent: "Recents"
+        navigation: "Navegació"
+        user: "Compte"
+        categories: "categories"
+        tags: "etiquetes"
+        users: "Usuaris"
+        groups: "Grups"
+        topics: "Temes"
+        admin: "Administració"
+        reports: "Reports"
+        search: "Cerca"
+      scopes:
+        admin: "Administració"
+      actions:
+        create_topic: "Tema nou"
+        log_out: "Tanca la sessió"
+        reply_to_topic: "Respon al tema"
+        tracking_watching: "Vigilant"
+        tracking_tracking: "Seguint"
+        tracking_regular: "Habitual"
+        tracking_muted: "Silenciat"
+      subtitles:
+        category: "Categoria"
+        user: "Usuari"
+        group: "Grup"
+        admin_page: "Administració"
+        admin_theme: "Aparença"
+        admin_report: "Report"
+        active: "Actiu"
   admin_js:
     settings: "Configuració"
     admin:
@@ -3270,8 +3334,6 @@ ca:
           title: "Seguretat"
         spam:
           title: "Brossa"
-        user_api:
-          title: "API d'usuari"
         dashboard:
           title: "Tauler de control"
         users:
@@ -3318,8 +3380,6 @@ ca:
           title: "Components"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Previsualitza el contingut dels correus de resum enviat a usuaris inactius"
             templates:
               title: "Plantilles"
         email_logs:
@@ -3543,8 +3603,15 @@ ca:
         impersonate_all_users: Suplanta qualsevol usuari
         user_placeholder: Introduïu el nom d'usuari
         description_placeholder: Per a què es farà servir aquesta clau?
+        ip:
+          site: "Lloc predeterminat"
+          default_label: "Lloc predeterminat:"
         save: Desa
         revoked: Revocat
+        never_expires: Mai
+        expiry:
+          never: Mai
+          until: "Fins a %{date}"
         continue: Continua
         scopes:
           action: Acció
@@ -3898,6 +3965,7 @@ ca:
             text: "Després de la capçalera"
           footer:
             text: "Peu"
+          email: "Correu electrònic"
           embedded_scss:
             text: "CSS incrustat"
           all_filter: "Tot"
@@ -3980,14 +4048,16 @@ ca:
         user: "Usuari"
         test_email_address: "adreça de correu per al test"
         sent_test: "enviat!"
-        preview_digest_desc: "Previsualitza el contingut dels correus de resum enviat a usuaris inactius."
+        preview_types:
+          digest: "Resum"
+        preview_default_theme: "Lloc predeterminat"
+        preview_subject: "Assumpte"
         refresh: "Actualitza"
         send_digest_label: "Envia aquest resultat a:"
         send_digest: "Envia"
         format: "Format"
         html: "html"
         text: "text"
-        no_result: "No s'han trobat resultats per al resum."
         incoming_emails:
           from_address: "De"
           to_addresses: "A"
@@ -4050,10 +4120,11 @@ ca:
           details: "Detalls"
           previous_value: "Previ"
           new_value: "Nou"
-          show: "Mostra"
           modal_title: "Detalls"
           no_previous: "No hi ha valor previ."
           deleted: "No hi ha valor. S'ha suprimit el registre."
+          api_key_allowed_ips_default: "Lloc predeterminat"
+          api_key_allowed_ips_none: "Cap"
           actions:
             delete_user: "suprimeix l'usuari"
             change_trust_level: "canvia el nivell de confiança"
@@ -4209,11 +4280,22 @@ ca:
               key: "necessari"
             type:
               key: "tipus"
+        tabs:
+          translations: "Traduccions"
+        translations:
+          kinds:
+            description: "Descripció"
+          preview: "Previsualitza"
       impersonate:
         title: "Suplanta"
         help: "Feu servir aquesta eina per a suplantar comptes amb l'objectiu de depurar. Haureu de tancar la sessió quan acabeu."
         not_found: "No s'ha pogut trobar aquest usuari."
         invalid: "No podeu suplantar aquest usuari."
+      bot_roles:
+        timeframe:
+          custom: "Data i hora personalitzades"
+          forever: "Sempre"
+        until: "Fins a %{date}"
       users:
         title: "Usuaris"
         create: "Afegeix usuari administrador"
@@ -4468,6 +4550,7 @@ ca:
         save: "desa"
         cancel: "cancel·la"
       site_settings:
+        no_category: "Sense categoria"
         nav_title: "Configuració"
         no_results: "Sense resultats"
         sections:

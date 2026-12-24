@@ -103,6 +103,7 @@
 }
 
 .topic-footer-presence {
+  overflow-anchor: none;
   grid-column: 1;
   grid-row: 3;
   min-width: 0;
@@ -148,7 +149,6 @@
     padding: var(--below-topic-margin) 0;
   }
 
-  .slow-mode-remove,
   .topic-timer-modify {
     display: flex;
     margin-left: auto;
@@ -195,10 +195,6 @@
 
     @media screen and (width >= 925px) {
       width: 90%; // topic title isn't full-width on wide screens
-    }
-
-    input#edit-title {
-      width: 100%;
     }
 
     .edit-topic__wrapper {
@@ -253,66 +249,143 @@
   a.edit-topic .d-icon {
     font-size: 0.8em;
   }
+}
 
-  .edit-topic-title {
+:where(#topic-title)
+  :where(.topic-category, .edit-category__wrapper, .edit-tags__wrapper) {
+  order: var(--topic-title-metadata-order, 0);
+}
+
+.edit-topic-title {
+  --edit-topic-title-font-size: var(--font-up-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+  min-width: 0;
+
+  // Offset the title padding and border independently of the text direction.
+  margin-inline: calc(-1 * var(--space-2) - 1px);
+
+  @include viewport.until(sm) {
+    --edit-topic-title-font-size: var(--font-up-3);
+  }
+
+  .editing-localization-indicator {
     display: flex;
-    flex-wrap: wrap;
-    box-sizing: border-box;
-    gap: 0.5em;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+
+  // font lives here so the expanding textarea's sizing copy inherits it too
+  .edit-title__wrapper {
+    --expanding-text-area-padding: var(--space-1) var(--space-2);
+    position: relative;
+    flex: 1 1 100%;
+    min-width: 0;
+    font-family: var(--heading-font-family);
+    font-size: var(--edit-topic-title-font-size);
+    font-weight: var(--heading-font-weight);
+    line-height: var(--line-height-medium);
+  }
+
+  // Keep the sizing copy and envelope aligned with the textarea's auto direction.
+  .edit-title__wrapper:has(#edit-title[dir="auto"]:dir(rtl)) {
+    /*! rtl:ignore */
+    direction: rtl;
+  }
+
+  .edit-title__wrapper:has(#edit-title[dir="auto"]:dir(ltr)) {
+    /*! rtl:ignore */
+    direction: ltr;
+  }
+
+  #edit-title {
+    display: block;
     width: 100%;
-    max-width: calc(
-      var(--topic-body-width) + (var(--topic-body-width-padding) * 2) +
-        var(--topic-avatar-width)
-    );
+    margin: 0;
+    font: inherit;
+    background-color: var(--d-input-bg-color);
+    border: var(--d-input-border);
+    border-radius: var(--d-input-border-radius);
+    overflow: hidden;
 
-    .select-kit .category-row {
-      max-width: unset;
-    }
-
-    .editing-localization-indicator {
-      display: flex;
-      align-items: center;
-      gap: var(--space-1);
-      font-size: var(--font-down-1);
-      color: var(--primary-medium);
-      margin-bottom: -0.5em; // matches the flex gap of the edit-title__wrapper
+    &:focus {
+      @include default-focus;
     }
   }
 
-  .edit-title__wrapper {
-    flex: 1 1 100%;
+  .private-message-glyph-wrapper {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-start: var(--space-2);
+    pointer-events: none;
+  }
 
-    #edit-title {
-      width: 100%;
-      margin: 0;
+  // indents only the first line, like the inline glyph in the read-only title
+  .edit-title__wrapper.--private-message {
+    #edit-title,
+    .expanding-text-area::after {
+      text-indent: 1.25em;
     }
   }
 
   .edit-category__wrapper {
     flex: 1 1 5%;
+    min-width: 0;
 
     @include viewport.until(md) {
-      min-width: 0; // allows category name to shrink to fit narrow screens
+      flex-basis: auto;
     }
 
-    .select-kit.combo-box.category-chooser {
-      width: 100%;
-      height: 100%;
+    .select-kit.combo-box.category-chooser,
+    .d-select-category {
+      width: auto;
+      max-width: 100%;
     }
+
+    .select-kit .category-row {
+      max-width: unset;
+    }
+
+    // The held category sizes the picker, as the old combo box did.
+    .d-select__presentation.--beside-input {
+      flex: 0 1 auto;
+      contain: none;
+
+      + .d-select__input {
+        width: 0;
+      }
+    }
+  }
+
+  .edit-category__wrapper,
+  .edit-tags__wrapper {
+    display: flex;
+    align-self: stretch; // matches the height of the buttons sharing the row
   }
 
   .edit-tags__wrapper {
     flex: 1 1 33%;
 
     @include viewport.until(md) {
-      flex: 1 1 100%; // force full row on narrow screens
+      flex-basis: 12em;
+      min-width: 0;
     }
 
-    .mini-tag-chooser {
-      width: 100%;
+    .mini-tag-chooser,
+    .d-select-tag {
+      width: auto;
+      min-width: 12em;
+      max-width: 100%;
+      background: transparent;
     }
 
-    .select-kit-header--filter {
+    .select-kit-header--filter,
+    .d-select__chips {
       flex-wrap: nowrap; // forces the whole input to wrap if needed, rather than individual tags
       min-width: 0;
 
@@ -325,25 +398,121 @@
       }
     }
 
-    .multi-select-filter {
+    .multi-select-filter,
+    .d-select__input {
       flex-shrink: 0;
       min-width: 2em; // always provide a minimal space for input
+    }
+
+    .d-select__chip {
+      padding-block: 0.35em;
+      color: var(--primary-high);
+      background: var(--primary-very-low);
+
+      .discourse-no-touch &:hover {
+        color: var(--primary);
+        background: var(--primary-low);
+      }
+    }
+
+    .d-select__chip-remove:is(:hover, :focus-visible) {
+      color: var(--danger);
+    }
+  }
+
+  .select-kit.combo-box .select-kit-header,
+  .select-kit.multi-select .multi-select-header,
+  :is(.edit-category__wrapper, .edit-tags__wrapper) .d-select__trigger {
+    align-items: center;
+    min-height: 2em;
+    padding-block: 0.15em;
+    background: transparent;
+    border-color: transparent;
+    font-weight: normal;
+  }
+
+  // The old headers' inset, which the wrappers' negative margin aligns with the title.
+  :is(.edit-category__wrapper, .edit-tags__wrapper) .d-select__trigger {
+    padding-inline: 0.5em;
+
+    :is(.d-select__presentation, .d-select__chips, .d-select__input) {
+      font-size: var(--font-down-1);
+    }
+  }
+
+  .discourse-no-touch & {
+    .select-kit.combo-box:not(.is-expanded) .select-kit-header:hover,
+    .select-kit.multi-select:not(.is-expanded) .multi-select-header:hover,
+    :is(.edit-category__wrapper, .edit-tags__wrapper)
+      .d-select__trigger:not(:focus-within, [aria-expanded="true"]):hover {
+      border-color: var(--input-border-color);
+    }
+  }
+
+  .select-kit.is-expanded .select-kit-header,
+  .select-kit .select-kit-header:focus-visible,
+  .select-kit.multi-select .multi-select-header:focus-within,
+  :is(.edit-category__wrapper, .edit-tags__wrapper)
+    .d-select__trigger:is(:focus-within, [aria-expanded="true"]) {
+    background: var(--d-input-bg-color);
+
+    @include default-focus;
+  }
+
+  .select-kit-header--filter .selected-choice.tag-choice {
+    flex-direction: row-reverse;
+    gap: var(--space-1);
+    color: var(--primary-high);
+    background: var(--primary-very-low);
+    border-color: transparent;
+
+    .d-icon {
+      margin: 0;
+      color: var(--primary-medium);
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--primary);
+      background: var(--primary-low);
+      box-shadow: none;
+
+      .d-icon {
+        color: var(--danger);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--d-input-focused-color);
+      outline-offset: -2px;
     }
   }
 
   .edit-controls {
     display: flex;
-    width: 100%;
-    gap: 0.5em;
+    flex: 0 0 auto;
+    max-width: 100%;
+    align-self: flex-end;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+
+    @include viewport.until(sm) {
+      flex-basis: 100%;
+    }
+
+    button {
+      flex-shrink: 0;
+    }
   }
 
-  @include viewport.from(sm) {
-    .remove-featured-link {
-      float: right;
-      text-transform: lowercase;
-      color: var(--primary-med-or-secondary-med);
-      font-size: 0.857rem;
-    }
+  .remove-featured-link {
+    overflow-wrap: anywhere;
+    order: -1;
+    margin-inline-end: var(--space-2);
+    font-size: var(--font-down-1);
+    color: var(--primary-med-or-secondary-med);
+    text-transform: lowercase;
   }
 }
 
@@ -354,38 +523,6 @@
 
 .private_message {
   background: var(--d-content-background);
-
-  #topic-title {
-    .edit-topic-title {
-      position: relative;
-      min-width: 0;
-
-      .private-message-glyph {
-        position: absolute;
-        z-index: 1;
-        left: 0.75em;
-        top: 1.2em;
-
-        .mobile-view & {
-          top: 1.1em;
-        }
-      }
-
-      #edit-title {
-        padding-left: 2.25em;
-      }
-
-      .mini-tag-chooser {
-        margin-left: 0;
-
-        @include viewport.from(sm) {
-          .selected-name {
-            max-width: 500px;
-          }
-        }
-      }
-    }
-  }
 }
 
 .topic-title-outlet {
@@ -493,6 +630,10 @@ a.topic-featured-link {
     .reviewable-item {
       .post-body {
         max-height: unset;
+      }
+
+      .reviewable-actions {
+        margin-top: var(--space-4);
       }
     }
   }

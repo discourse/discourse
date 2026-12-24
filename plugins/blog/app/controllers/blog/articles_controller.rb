@@ -76,6 +76,9 @@ module ::Blog
           @template_variables =
             template_variables(
               article: ArticleVariables.new(publication, preview_token: @theme_preview_token),
+              related: -> do
+                Publication.publicly_visible.related_to(publication).with_article_details
+              end,
             )
         end
         on_failed_policy(:requested_path_is_current) do |publication:|
@@ -116,13 +119,16 @@ module ::Blog
     end
 
     def theme_css
+      if params[:blog_safe_mode] != "1"
+        custom_css = ThemeAssets.rewrite_css(@blog_theme["css"], @blog_theme)
+      end
       css = <<~CSS
         :root {
           --blog-accent-color: ##{@blog_theme["accent_color"]};
           --blog-paper-color: ##{@blog_theme["paper_color"]};
           --blog-ink-color: ##{@blog_theme["ink_color"]};
         }
-        #{@blog_theme["css"] unless params[:blog_safe_mode] == "1"}
+        #{custom_css}
       CSS
       response.headers["X-Robots-Tag"] = "noindex"
       render plain: css, content_type: "text/css"

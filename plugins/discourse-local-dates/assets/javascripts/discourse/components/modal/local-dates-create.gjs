@@ -1,13 +1,13 @@
-/* eslint-disable ember/no-classic-components, ember/no-observers */
-import Component from "@ember/component";
-import EmberObject, { action, computed } from "@ember/object";
-import { schedule } from "@ember/runloop";
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
-import { observes } from "@ember-decorators/object";
+import { modifier } from "ember-modifier";
 import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
-import { debounce } from "discourse/lib/decorators";
+import helperFn from "discourse/helpers/helper-fn";
+import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { applyLocalDates } from "discourse/lib/local-dates";
 import { deepEqual } from "discourse/lib/object";
@@ -20,95 +20,98 @@ import DCalendarDateTimeInput from "discourse/ui-kit/d-calendar-date-time-input"
 import DModal from "discourse/ui-kit/d-modal";
 import DTextField from "discourse/ui-kit/d-text-field";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import { i18n } from "discourse-i18n";
 import generateDateMarkup from "discourse/plugins/discourse-local-dates/lib/local-date-markup-generator";
 
-@tagName("")
+const DATE_FORMAT = "YYYY-MM-DD";
+
 export default class LocalDatesCreate extends Component {
-  timeFormat = "HH:mm:ss";
-  dateFormat = "YYYY-MM-DD";
-  dateTimeFormat = "YYYY-MM-DD HH:mm:ss";
-  date = null;
-  toDate = null;
-  time = null;
-  toTime = null;
-  format = null;
-  formats = null;
-  recurring = null;
-  advancedMode = false;
-  timezone = null;
-  fromSelected = null;
-  toSelected = null;
+  @service currentUser;
+  @service site;
+  @service siteSettings;
+
+  @tracked advancedMode = false;
+  @tracked currentPreview;
+  @tracked date = moment().format(DATE_FORMAT);
+  @tracked format = null;
+  @tracked fromSelected = true;
+  @tracked minDate = null;
+  @tracked recurring = null;
+  @tracked time = null;
+  @tracked timezone = this.currentUserTimezone;
+  @tracked timezones = [];
+  @tracked toDate = null;
+  @tracked toSelected = false;
+  @tracked toTime = null;
   countdown = null;
   displayedTimezone = null;
+  formats = (this.siteSettings.discourse_local_dates_default_formats || "")
+    .split("|")
+    .filter((f) => f);
+  timeFormat = "HH:mm:ss";
+  dateFormat = DATE_FORMAT;
+  dateTimeFormat = "YYYY-MM-DD HH:mm:ss";
 
-  init() {
-    super.init(...arguments);
+  cookPreview = helperFn(() => {
+    if (this.markup) {
+      discourseDebounce(this, this.#renderPreview, INPUT_DELAY);
+    }
+  });
 
-    this._picker = null;
+  applyPreviewDates = modifier((element) => {
+    if (this.currentPreview) {
+      applyLocalDates(
+        element.querySelectorAll(".discourse-local-date"),
+        this.siteSettings
+      );
+    }
+  });
 
-    this.setProperties({
-      timezones: [],
-      formats: (this.siteSettings.discourse_local_dates_default_formats || "")
-        .split("|")
-        .filter((f) => f),
-      timezone: this.currentUserTimezone,
-      date: moment().format(this.dateFormat),
-    });
+  constructor() {
+    super(...arguments);
 
-    const { initialValues } = this.model;
+    const { initialValues } = this.args.model;
 
     if (initialValues) {
-      this.setProperties(initialValues);
+      Object.assign(this, initialValues);
       // open the advanced pane when the date carries an option only editable there
-      this.set(
-        "advancedMode",
-        !!(
-          initialValues.format ||
-          initialValues.recurring ||
-          initialValues.timezones?.length
-        )
+      this.advancedMode = !!(
+        initialValues.format ||
+        initialValues.recurring ||
+        initialValues.timezones?.length
       );
     }
   }
 
   get isEditing() {
-    return !!this.model.initialValues;
+    return !!this.args.model.initialValues;
   }
 
-  @computed("date")
   get fromFilled() {
     return !isEmpty(this.date);
   }
 
-  @computed("toDate")
   get toFilled() {
     return !isEmpty(this.toDate);
   }
 
-  @computed("currentUserTimezone", "options.timezone")
   get timezoneIsDifferentFromUserTimezone() {
-    return !deepEqual(this.currentUserTimezone, this.options?.timezone);
+    return !deepEqual(this.currentUserTimezone, this.options.timezone);
   }
 
-  @computed("date", "toDate", "toTime")
   get isRange() {
     return this.date && (this.toDate || this.toTime);
   }
 
-  @computed("computedConfig", "isRange")
   get isValid() {
-    const fromConfig = this.computedConfig.from;
-    if (
-      !this.computedConfig.from.dateTime ||
-      !this.computedConfig.from.dateTime.isValid()
-    ) {
+    const { from: fromConfig, to: toConfig } = this.computedConfig;
+    if (!fromConfig.dateTime || !fromConfig.dateTime.isValid()) {
       return false;
     }
 
     if (this.isRange) {
-      const toConfig = this.computedConfig.to;
-
       if (
         !toConfig.dateTime ||
         !toConfig.dateTime.isValid() ||
@@ -121,12 +124,11 @@ export default class LocalDatesCreate extends Component {
     return true;
   }
 
-  @computed("date", "time", "isRange", "options.{format,timezone}")
   get fromConfig() {
     const date = this.date;
     let time = this.time;
     const isRange = this.isRange;
-    const options = this.options || {};
+    const options = this.options;
     const timeInferred = time ? false : true;
 
     let dateTime;
@@ -145,21 +147,20 @@ export default class LocalDatesCreate extends Component {
       format = "LL";
     }
 
-    return EmberObject.create({
+    return {
       date: dateTime.format(this.dateFormat),
       time,
       dateTime,
       format,
       range: isRange ? "start" : false,
-    });
+    };
   }
 
-  @computed("toDate", "toTime", "isRange", "options.{timezone,format}")
   get toConfig() {
     let date = this.toDate;
     let time = this.toTime;
     const isRange = this.isRange;
-    const options = this.options || {};
+    const options = this.options;
     const timeInferred = time ? false : true;
 
     if (time && !date) {
@@ -182,25 +183,17 @@ export default class LocalDatesCreate extends Component {
       format = "LL";
     }
 
-    return EmberObject.create({
+    return {
       date: dateTime.format(this.dateFormat),
       time,
       dateTime,
       format,
       range: isRange ? "end" : false,
-    });
+    };
   }
 
-  @computed(
-    "recurring",
-    "timezones",
-    "timezone",
-    "format",
-    "countdown",
-    "displayedTimezone"
-  )
   get options() {
-    return EmberObject.create({
+    return {
       recurring: this.recurring,
       timezones: this.timezones,
       timezone: this.timezone,
@@ -208,33 +201,25 @@ export default class LocalDatesCreate extends Component {
       // no UI of their own: carried through so editing a date keeps them
       countdown: this.countdown,
       displayedTimezone: this.displayedTimezone,
-    });
+    };
   }
 
-  @computed(
-    "fromConfig.date",
-    "toConfig.date",
-    "options.{recurring,timezones,timezone,format}"
-  )
   get computedConfig() {
-    return EmberObject.create({
+    return {
       from: this.fromConfig,
       to: this.toConfig,
       options: this.options,
-    });
+    };
   }
 
-  @computed
   get currentUserTimezone() {
     return this.currentUser.user_option.timezone || moment.tz.guess();
   }
 
-  @computed
   get allTimezones() {
     return moment.tz.names();
   }
 
-  @computed("currentUserTimezone")
   get formattedCurrentUserTimezone() {
     return this.currentUserTimezone
       .replaceAll("_", " ")
@@ -242,7 +227,6 @@ export default class LocalDatesCreate extends Component {
       .replace("/", ", ");
   }
 
-  @computed("formats")
   get previewedFormats() {
     return this.formats.map((format) => {
       return {
@@ -252,7 +236,6 @@ export default class LocalDatesCreate extends Component {
     });
   }
 
-  @computed
   get recurringOptions() {
     const key = "discourse_local_dates.create.form.recurring";
 
@@ -292,120 +275,88 @@ export default class LocalDatesCreate extends Component {
     ];
   }
 
-  @computed("computedConfig.{from,to,options}", "options", "isValid", "isRange")
   get markup() {
-    let text;
-
-    if (this.isValid && this.computedConfig?.from) {
-      if (this.computedConfig?.to && this.computedConfig?.to.range) {
-        text = this._generateDateMarkup(
-          this.computedConfig?.from,
-          this.options,
-          this.isRange,
-          this.computedConfig?.to
-        );
-      } else {
-        text = this._generateDateMarkup(
-          this.computedConfig?.from,
-          this.options,
-          this.isRange
-        );
-      }
+    if (!this.isValid) {
+      return;
     }
-    return text;
+
+    const { from, to, options } = this.computedConfig;
+    return to.range
+      ? generateDateMarkup(from, options, this.isRange, to)
+      : generateDateMarkup(from, options, this.isRange);
   }
 
-  @computed("fromConfig.dateTime")
   get formattedFrom() {
-    return this.fromConfig?.dateTime?.format("LLLL");
+    return this.fromConfig.dateTime.format("LLLL");
   }
 
-  @computed("toConfig.dateTime")
   get formattedTo() {
-    return this.toConfig?.dateTime?.isValid()
-      ? this.toConfig?.dateTime?.format("LLLL")
+    return this.toConfig.dateTime.isValid()
+      ? this.toConfig.dateTime.format("LLLL")
       : i18n("discourse_local_dates.create.form.until");
   }
 
-  @computed("fromSelected", "toSelected")
   get selectedDate() {
     return this.fromSelected ? this.date : this.toDate;
   }
 
-  @computed("fromSelected", "toSelected")
   get selectedTime() {
     return this.fromSelected ? this.time : this.toTime;
-  }
-
-  didInsertElement() {
-    super.didInsertElement(...arguments);
-    this.send("focusFrom");
-  }
-
-  @observes("computedConfig.{from,to,options}", "options", "isValid", "isRange")
-  configChanged() {
-    this._renderPreview();
   }
 
   @action
   updateFormat(format, event) {
     event?.preventDefault();
-    this.set("format", format);
+    this.format = format;
   }
 
   @action
   updateTimezones(timezones) {
-    this.set("timezones", timezones);
+    this.timezones = timezones;
   }
 
   @action
   changeSelectedDate(date) {
     if (this.fromSelected) {
-      this.set("date", date);
+      this.date = date;
     } else {
-      this.set("toDate", date);
+      this.toDate = date;
     }
   }
 
   @action
   changeSelectedTime(time) {
     if (this.fromSelected) {
-      this.set("time", time);
+      this.time = time;
     } else {
-      this.set("toTime", time);
+      this.toTime = time;
     }
   }
 
   @action
   eraseToDateTime() {
-    this.setProperties({
-      toDate: null,
-      toTime: null,
-    });
+    this.toDate = null;
+    this.toTime = null;
     this.focusFrom();
   }
 
   @action
   focusFrom() {
-    this.setProperties({
-      fromSelected: true,
-      toSelected: false,
-      minDate: null,
-    });
+    this.fromSelected = true;
+    this.toSelected = false;
+    this.minDate = null;
   }
 
   @action
   focusTo() {
-    this.setProperties({
-      toSelected: true,
-      fromSelected: false,
-      minDate: this.get("fromConfig.date"),
-    });
+    this.toSelected = true;
+    this.fromSelected = false;
+    this.minDate = this.fromConfig.date;
   }
 
   @action
   toggleAdvancedMode() {
-    this.toggleProperty("advancedMode");
+    this.advancedMode = !this.advancedMode;
   }
 
   @action
@@ -413,33 +364,20 @@ export default class LocalDatesCreate extends Component {
     const markup = this.markup;
 
     if (markup) {
-      this.closeModal();
-      this.model.insertDate(markup);
+      this.args.closeModal();
+      this.args.model.insertDate(markup);
     }
   }
 
   @action
   cancel() {
-    this.closeModal();
+    this.args.closeModal();
   }
 
-  @debounce(INPUT_DELAY)
-  async _renderPreview() {
+  async #renderPreview() {
     if (this.markup) {
-      const result = await cook(this.markup);
-      this.set("currentPreview", result);
-
-      schedule("afterRender", () => {
-        applyLocalDates(
-          document.querySelectorAll(".preview .discourse-local-date"),
-          this.siteSettings
-        );
-      });
+      this.currentPreview = await cook(this.markup);
     }
-  }
-
-  _generateDateMarkup(fromDateTime, options, isRange, toDateTime) {
-    return generateDateMarkup(fromDateTime, options, isRange, toDateTime);
   }
 
   <template>
@@ -454,9 +392,10 @@ export default class LocalDatesCreate extends Component {
     >
       <:body>
         <div class="form">
+          {{this.cookPreview}}
           {{#if this.isValid}}
             {{#if this.timezoneIsDifferentFromUserTimezone}}
-              <div class="preview alert alert-info">
+              <div class="preview alert alert-info" {{this.applyPreviewDates}}>
                 {{i18n "discourse_local_dates.create.form.current_timezone"}}
                 <b
                 >{{this.formattedCurrentUserTimezone}}</b>{{this.currentPreview}}
@@ -467,8 +406,6 @@ export default class LocalDatesCreate extends Component {
               {{i18n "discourse_local_dates.create.form.invalid_date"}}
             </div>
           {{/if}}
-
-          {{this.computeDate}}
 
           <div class="date-time-configuration">
             <div class="inputs-panel">
@@ -508,11 +445,22 @@ export default class LocalDatesCreate extends Component {
               </div>
 
               {{#if this.site.desktopView}}
-                <TimezoneInput
-                  @onChange={{fn (mut this.timezone)}}
-                  @options={{hash icon="globe"}}
-                  @value={{this.timezone}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectTimezone
+                    @icon="globe"
+                    @identifier="local-dates-timezone"
+                    @onChange={{fn (mut this.timezone)}}
+                    @showCurrentTime={{false}}
+                    @value={{this.timezone}}
+                  />
+                {{else}}
+                  <TimezoneInput
+                    @onChange={{fn (mut this.timezone)}}
+                    @options={{hash icon="globe"}}
+                    @value={{this.timezone}}
+                  />
+                {{/if}}
               {{/if}}
             </div>
 
@@ -530,11 +478,22 @@ export default class LocalDatesCreate extends Component {
             </div>
 
             {{#if this.site.mobileView}}
-              <TimezoneInput
-                @onChange={{fn (mut this.timezone)}}
-                @options={{hash icon="globe"}}
-                @value={{this.timezone}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectTimezone
+                  @icon="globe"
+                  @identifier="local-dates-timezone"
+                  @onChange={{fn (mut this.timezone)}}
+                  @showCurrentTime={{false}}
+                  @value={{this.timezone}}
+                />
+              {{else}}
+                <TimezoneInput
+                  @onChange={{fn (mut this.timezone)}}
+                  @options={{hash icon="globe"}}
+                  @value={{this.timezone}}
+                />
+              {{/if}}
             {{/if}}
           </div>
 
@@ -542,7 +501,10 @@ export default class LocalDatesCreate extends Component {
             <div class="advanced-options">
               {{#unless this.isRange}}
                 <div class="control-group recurrence">
-                  <label class="control-label">
+                  <label
+                    class="control-label"
+                    id="local-dates-recurrence-label"
+                  >
                     {{i18n "discourse_local_dates.create.form.recurring_title"}}
                   </label>
                   <p>{{trustHTML
@@ -551,36 +513,67 @@ export default class LocalDatesCreate extends Component {
                       )
                     }}</p>
                   <div class="controls">
-                    <ComboBox
-                      class="recurrence-input"
-                      @content={{this.recurringOptions}}
-                      @onChange={{fn (mut this.recurring)}}
-                      @options={{hash
-                        none="discourse_local_dates.create.form.recurring_none"
-                      }}
-                      @value={{this.recurring}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelect
+                        class="recurrence-input"
+                        @ariaLabelledBy="local-dates-recurrence-label"
+                        @noneOption={{true}}
+                        @onChange={{fn (mut this.recurring)}}
+                        @options={{this.recurringOptions}}
+                        @texts={{hash
+                          noneLabel=(i18n
+                            "discourse_local_dates.create.form.recurring_none"
+                          )
+                        }}
+                        @value={{this.recurring}}
+                        @variant="static"
+                      />
+                    {{else}}
+                      <ComboBox
+                        class="recurrence-input"
+                        @content={{this.recurringOptions}}
+                        @onChange={{fn (mut this.recurring)}}
+                        @options={{hash
+                          none="discourse_local_dates.create.form.recurring_none"
+                        }}
+                        @value={{this.recurring}}
+                      />
+                    {{/if}}
                   </div>
                 </div>
               {{/unless}}
 
               <div class="control-group timezones">
-                <label>{{i18n
-                    "discourse_local_dates.create.form.timezones_title"
-                  }}</label>
+                <label id="local-dates-timezones-label">
+                  {{~i18n "discourse_local_dates.create.form.timezones_title"~}}
+                </label>
                 <p>{{i18n
                     "discourse_local_dates.create.form.timezones_description"
                   }}</p>
                 <div class="controls">
-                  <MultiSelect
-                    class="timezones-input"
-                    @content={{this.allTimezones}}
-                    @nameProperty={{null}}
-                    @onChange={{this.updateTimezones}}
-                    @options={{hash allowAny=false maximum=5}}
-                    @value={{this.timezones}}
-                    @valueProperty={{null}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectTimezone
+                      class="timezones-input"
+                      @ariaLabelledBy="local-dates-timezones-label"
+                      @maximum={{5}}
+                      @multiple={{true}}
+                      @onChange={{this.updateTimezones}}
+                      @showCurrentTime={{false}}
+                      @value={{this.timezones}}
+                    />
+                  {{else}}
+                    <MultiSelect
+                      class="timezones-input"
+                      @content={{this.allTimezones}}
+                      @nameProperty={{null}}
+                      @onChange={{this.updateTimezones}}
+                      @options={{hash allowAny=false maximum=5}}
+                      @value={{this.timezones}}
+                      @valueProperty={{null}}
+                    />
+                  {{/if}}
                 </div>
               </div>
 

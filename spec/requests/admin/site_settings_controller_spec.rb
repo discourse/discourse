@@ -4,6 +4,12 @@ RSpec.describe Admin::SiteSettingsController do
   fab!(:moderator)
   fab!(:user)
 
+  def secret_setting
+    response.parsed_body["site_settings"].find do |setting|
+      setting["setting"] == "discourse_connect_secret"
+    end
+  end
+
   describe "#index" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
@@ -61,6 +67,62 @@ RSpec.describe Admin::SiteSettingsController do
         site_setting_names =
           response.parsed_body["site_settings"].map { |setting| setting["setting"] }
         expect(site_setting_names).not_to include("plugin_setting")
+      end
+
+      context "with secret site settings" do
+        before do
+          SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+          SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        end
+
+        it "returns the value and default to an admin browser session" do
+          get "/admin/site_settings.json"
+
+          expect(secret_setting["value"]).to eq("shjkfdhsfkjh2")
+          expect(secret_setting["default"]).to eq("")
+          expect(secret_setting["secret"]).to eq(true)
+        end
+      end
+    end
+
+    context "when authenticated with an all-users read-only API key" do
+      let(:api_key) { Fabricate(:read_only_api_key, user: nil, created_by: admin) }
+
+      let(:api_headers) { { "Api-Key" => api_key.key, "Api-Username" => admin.username } }
+
+      before do
+        SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+        SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        SiteSetting.enable_discourse_connect = true
+      end
+
+      it "does not expose the value or default of secret site settings" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "does not expose the value or default of secret site settings to a read-scoped user API key" do
+        user_api_key =
+          UserApiKey.create!(user_id: admin.id, scopes: [UserApiKeyScope.new(name: "read")])
+
+        get "/admin/site_settings.json", headers: { "User-Api-Key" => user_api_key.key }
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "still serializes non-secret site settings as an admin browser session does" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        title = response.parsed_body["site_settings"].find { |s| s["setting"] == "title" }
+        expect(title["value"]).to eq(SiteSetting.title)
+        expect(title["default"]).to eq(SiteSetting.defaults.get(:title).to_s)
       end
     end
 
@@ -352,6 +414,47 @@ RSpec.describe Admin::SiteSettingsController do
         expect(SiteSetting.title).to eq("hello")
       end
 
+      it "filters the value of secret settings out of the logged request parameters" do
+        secret = "s3cr3t-mandrill-value"
+
+        put "/admin/site_settings/mandrill_authentication_key.json",
+            params: {
+              mandrill_authentication_key: secret,
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.mandrill_authentication_key).to eq(secret)
+        expect(response.request.filtered_parameters["mandrill_authentication_key"]).to eq(
+          "[FILTERED]",
+        )
+      end
+
+      it "filters the value of secret settings out of the logged request parameters when bulk updating" do
+        secret = "s3cr3t-mandrill-value"
+
+        put "/admin/site_settings/bulk_update.json",
+            params: {
+              settings: {
+                mandrill_authentication_key: {
+                  value: secret,
+                },
+              },
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.mandrill_authentication_key).to eq(secret)
+        expect(response.request.filtered_parameters["settings"]).to eq(
+          { "mandrill_authentication_key" => "[FILTERED]" },
+        )
+      end
+
+      it "keeps logging the value of non-secret settings" do
+        put "/admin/site_settings/title.json", params: { title: "loggable-title" }
+
+        expect(response.status).to eq(204)
+        expect(response.request.filtered_parameters["title"]).to eq("loggable-title")
+      end
+
       it "bulk updates settings" do
         put "/admin/site_settings/bulk_update.json",
             params: {
@@ -481,24 +584,52 @@ RSpec.describe Admin::SiteSettingsController do
           }.not_to change { UserOption.where(email_in_reply_to: false).count }
         end
 
-        it "updates email_digests in existing user options" do
-          UserOption.last.update(email_digests: false)
+        it "changes the digest frequency without turning digests back on" do
+          SiteSetting.default_email_digest_frequency = 10_080
+          subscribed = Fabricate(:user).user_option
+          unsubscribed = Fabricate(:user).user_option
+          unsubscribed.update!(email_digests: false)
 
-          expect {
+          put "/admin/site_settings/default_email_digest_frequency/user_count.json",
+              params: {
+                default_email_digest_frequency: 1440,
+              }
+          expect(response.parsed_body["user_count"]).to eq(
+            UserOption.human_users.where(digest_after_minutes: 10_080, email_digests: true).count,
+          )
+
+          put "/admin/site_settings/default_email_digest_frequency.json",
+              params: {
+                default_email_digest_frequency: 1440,
+                update_existing_user: true,
+              }
+
+          expect(subscribed.reload).to have_attributes(
+            email_digests: true,
+            digest_after_minutes: 1440,
+          )
+          expect(unsubscribed.reload).to have_attributes(
+            email_digests: false,
+            digest_after_minutes: 10_080,
+          )
+        end
+
+        it "turns digests off and on along with a default of never" do
+          SiteSetting.default_email_digest_frequency = 10_080
+          user_option = Fabricate(:user).user_option
+
+          [[0, false], [1440, true]].each do |frequency, email_digests|
             put "/admin/site_settings/default_email_digest_frequency.json",
                 params: {
-                  default_email_digest_frequency: 30,
+                  default_email_digest_frequency: frequency,
                   update_existing_user: true,
                 }
-          }.to change { UserOption.where(email_digests: true).count }.by(1)
 
-          expect {
-            put "/admin/site_settings/default_email_digest_frequency.json",
-                params: {
-                  default_email_digest_frequency: 0,
-                  update_existing_user: true,
-                }
-          }.to change { UserOption.where(email_digests: false).count }.by(User.human_users.count)
+            expect(user_option.reload).to have_attributes(
+              email_digests:,
+              digest_after_minutes: frequency,
+            )
+          end
         end
       end
 

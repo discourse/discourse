@@ -15,7 +15,7 @@ module DiscourseDataExplorer
     end
 
     def param_info
-      object&.params&.uniq { |p| p.identifier }&.map(&:to_hash)
+      object&.params&.uniq { |p| p.identifier }&.map { |p| p.to_hash(guardian: scope) }
     end
 
     def automatic_tags

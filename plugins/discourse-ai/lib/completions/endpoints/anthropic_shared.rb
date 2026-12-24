@@ -15,6 +15,13 @@ module DiscourseAi
         }.freeze
         MIN_THINKING_BUDGET = 1024
         MIN_VISIBLE_OUTPUT_TOKENS = 1024
+        # Omitting thinking on these models would enable adaptive thinking.
+        MESSAGES_THINKING_TYPES_FOR_NONE = {
+          "claude-haiku-5-5" => "disabled",
+          "claude-sonnet-5-5" => "between_tools",
+          "claude-opus-5-5" => "adaptive",
+          "claude-fable-5-2" => "adaptive",
+        }.freeze
         # Models we cannot identify get a generous assumed cap so an
         # undersized guess surfaces as an error when an admin tests the
         # model, instead of silently truncating every response.
@@ -47,7 +54,9 @@ module DiscourseAi
         def normalize_model_params(model_params)
           model_params = model_params.dup
 
-          if thinking_config.present? && thinking_config.enabled?
+          if messages_thinking_type_for_none
+            model_params.except!(:temperature, :top_p, :top_k)
+          elsif thinking_config.present? && thinking_config.enabled?
             strip_sampling_params_for_thinking!(model_params)
           else
             model_params.delete(:top_p) if llm_model.lookup_custom_param("disable_top_p")
@@ -79,18 +88,21 @@ module DiscourseAi
             return DiscourseAi::Completions::ThinkingConfig.unsupported(canonical_effort: effort)
           end
 
-          return DiscourseAi::Completions::ThinkingConfig.explicit_none if effort == "none"
+          thinking_type = messages_thinking_type_for_none if effort == "none"
+          if effort == "none" && !thinking_type
+            return DiscourseAi::Completions::ThinkingConfig.explicit_none
+          end
 
-          if requires_adaptive_thinking?
+          if thinking_type || requires_adaptive_thinking?
+            thinking_type ||= "adaptive"
             total_output_tokens = adaptive_total_output_tokens(model_params)
             return(
               DiscourseAi::Completions::ThinkingConfig.new(
                 canonical_effort: effort,
-                enabled: true,
-                provider_effort: "adaptive",
-                # output_config.effort only accepts low/medium/high/xhigh/max —
-                # no "minimal" — same collapse as the OpenAI effort scale.
-                output_effort: effort == "minimal" ? "low" : effort,
+                enabled: thinking_type != "disabled",
+                provider_effort: thinking_type,
+                # Low is the least effort Anthropic accepts, including when thinking is off.
+                output_effort: %w[none minimal].include?(effort) ? "low" : effort,
                 provider_output_tokens: total_output_tokens,
                 reserved_output_tokens: total_output_tokens,
                 strip_temperature: true,
@@ -144,13 +156,20 @@ module DiscourseAi
         end
 
         def requires_adaptive_thinking?
-          llm_model.lookup_custom_param("adaptive_thinking")
+          messages_thinking_type_for_none.present? ||
+            llm_model.lookup_custom_param("adaptive_thinking")
+        end
+
+        def messages_thinking_type_for_none
+          return if llm_model.provider != "anthropic"
+
+          MESSAGES_THINKING_TYPES_FOR_NONE[canonical_claude_model_name]
         end
 
         def provider_param_thinking_config(model_params)
           return if !supports_anthropic_thinking?
 
-          if llm_model.lookup_custom_param("adaptive_thinking")
+          if requires_adaptive_thinking?
             total_output_tokens = adaptive_total_output_tokens(model_params)
             return(
               DiscourseAi::Completions::ThinkingConfig.new(
@@ -363,8 +382,8 @@ module DiscourseAi
             return
           end
 
-          if thinking_config.provider_effort == "adaptive"
-            options[:thinking] = { type: "adaptive" }
+          if thinking_config.provider_effort.present?
+            options[:thinking] = { type: thinking_config.provider_effort }
             if thinking_config.output_effort.present?
               options[:output_config] = { effort: thinking_config.output_effort }
             end
@@ -467,7 +486,7 @@ module DiscourseAi
 
         def thinking_enabled?(payload)
           thinking = payload[:thinking]
-          thinking.present? && %w[enabled adaptive].include?(thinking[:type].to_s)
+          thinking.present? && %w[enabled adaptive between_tools].include?(thinking[:type].to_s)
         end
 
         def inject_force_tool_guidance(payload, tool_name)

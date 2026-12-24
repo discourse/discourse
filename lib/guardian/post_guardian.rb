@@ -310,7 +310,7 @@ module PostGuardian
   end
 
   def can_recover_post?(post)
-    return false unless post
+    return false if !can_see_post?(post)
 
     # PERF, vast majority of the time topic will not be deleted
     topic = post.topic || Topic.with_deleted.find(post.topic_id) if post.topic_id
@@ -411,6 +411,25 @@ module PostGuardian
       Topic.unscoped.where(category_id: moderated_category_ids).where("topics.id = posts.topic_id")
 
     scope.where("(#{post_rules}) OR EXISTS (#{moderated_topics.select(1).to_sql})")
+  end
+
+  def post_ids_replying_to_non_visible_post_types(posts)
+    return Set.new if can_see_whispers?
+
+    reply_ids = posts.filter_map { |post| post.id if post.reply_to_post_number.present? }
+    return Set.new if reply_ids.empty?
+
+    Post
+      .with_deleted
+      .where(id: reply_ids)
+      .joins(<<~SQL)
+        INNER JOIN posts parents
+          ON parents.topic_id = posts.topic_id
+          AND parents.post_number = posts.reply_to_post_number
+      SQL
+      .where("parents.post_type NOT IN (?)", visible_post_types)
+      .pluck(:id)
+      .to_set
   end
 
   def reviewable_post_scope
@@ -553,7 +572,7 @@ module PostGuardian
     @visible_post_types ||= Topic.visible_post_types(@user)
   end
 
-  def can_create_post_in_topic?(topic)
+  def can_create_post_in_topic?(topic, ignore_slow_mode: false)
     if !SiteSetting.enable_system_message_replies? && topic&.subtype == "system_message"
       return false
     end
@@ -561,6 +580,7 @@ module PostGuardian
     is_pm = !!topic&.private_message?
     return false if is_pm && !can_see_topic?(topic)
     return false if !is_pm && SpamRule::AutoSilence.prevent_posting?(@user)
+    return false if !ignore_slow_mode && topic && !can_reply_in_slow_mode?(topic)
 
     !topic || !topic.category ||
       Category.post_create_allowed(self).where(id: topic.category_id).exists?

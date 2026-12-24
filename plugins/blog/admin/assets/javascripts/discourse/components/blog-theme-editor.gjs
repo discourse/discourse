@@ -16,6 +16,7 @@ import DHighlightedCode from "discourse/ui-kit/d-highlighted-code";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import BlogThemeFields from "./blog-theme-fields.gjs";
 import BlogThemePreview from "./modal/blog-theme-preview.gjs";
@@ -37,6 +38,17 @@ const PAGE_FOR_TEMPLATE = {
   template_about: "about",
   template_not_found: "not_found",
 };
+
+/** Groups the themes a new theme can start from: included ones, then saved drafts. */
+function startFromGroup(theme) {
+  return theme.preset ? "included" : "drafts";
+}
+
+function startFromGroupHeader(key) {
+  return key === "included"
+    ? i18n("blog.admin.start_from_included")
+    : i18n("blog.admin.start_from_drafts");
+}
 
 // Interpolated labels need arguments a template cannot pass.
 function hiddenVariable(prefix, value) {
@@ -76,6 +88,9 @@ function describeCompletion(path, value, { variable }) {
     info: example || undefined,
   };
 }
+
+const ASSET_IN_CSS = 'url("assets/…")';
+const ASSET_IN_TEMPLATE = '{{ assets["…"] }}';
 
 export default class BlogThemeEditor extends Component {
   @service router;
@@ -125,6 +140,28 @@ export default class BlogThemeEditor extends Component {
 
   get draftSources() {
     return (this.args.model.sources ?? []).filter((theme) => !theme.preset);
+  }
+
+  get startFromOptions() {
+    return [...this.includedSources, ...this.draftSources];
+  }
+
+  get previewPageOptions() {
+    return [
+      { id: "index", name: i18n("blog.admin.preview_home") },
+      { id: "archive", name: i18n("blog.admin.preview_archive") },
+      { id: "article", name: i18n("blog.admin.preview_article") },
+      { id: "page", name: i18n("blog.admin.template_page") },
+      { id: "about", name: i18n("blog.admin.template_about") },
+      { id: "not_found", name: i18n("blog.admin.template_not_found") },
+    ];
+  }
+
+  get previewSizeOptions() {
+    return [
+      { id: "desktop", name: i18n("blog.admin.desktop") },
+      { id: "mobile", name: i18n("blog.admin.mobile") },
+    ];
   }
 
   get exportUrl() {
@@ -267,6 +304,7 @@ export default class BlogThemeEditor extends Component {
       site: sample.site,
       article: sample.article,
       articles: sample.articles,
+      related_articles: sample.related_articles,
       page: sample.page,
       labels: sample.labels,
     };
@@ -479,6 +517,7 @@ export default class BlogThemeEditor extends Component {
           type: "POST",
           data: {
             theme,
+            theme_id: this.state.draft.id ?? this.args.model.from,
             page: this.previewPage,
             article_id: this.selectedArticle,
           },
@@ -521,6 +560,7 @@ export default class BlogThemeEditor extends Component {
     const theme = await this.#request(id ? `/${id}` : "", id ? "PUT" : "POST", {
       theme: data,
       revision: this.state.draft.revision,
+      assets_from: id ? undefined : this.args.model.from,
     });
     if (theme) {
       this.formApi.commit();
@@ -609,33 +649,48 @@ export default class BlogThemeEditor extends Component {
 
       {{#if @model.sources}}
         <div class="blog-theme-editor__start-from">
-          <label for="blog-theme-start-from">{{i18n
-              "blog.admin.start_from"
-            }}</label>
-          <DNativeSelect
-            id="blog-theme-start-from"
-            @includeNone={{false}}
-            @onChange={{this.changeStartFrom}}
-            @value={{this.startFrom}}
-            as |select|
-          >
-            <optgroup label={{i18n "blog.admin.start_from_included"}}>
-              {{#each this.includedSources as |theme|}}
-                <select.Option
-                  @value={{theme.id}}
-                >{{theme.name}}</select.Option>
-              {{/each}}
-            </optgroup>
-            {{#if this.draftSources.length}}
-              <optgroup label={{i18n "blog.admin.start_from_drafts"}}>
-                {{#each this.draftSources as |theme|}}
+          <label
+            for="blog-theme-start-from"
+            id="blog-theme-start-from-label"
+          >{{i18n "blog.admin.start_from"}}</label>
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @ariaLabelledBy="blog-theme-start-from-label"
+              @clearMode="never"
+              @groupBy={{startFromGroup}}
+              @groupHeader={{startFromGroupHeader}}
+              @id="blog-theme-start-from"
+              @onChange={{this.changeStartFrom}}
+              @options={{this.startFromOptions}}
+              @value={{this.startFrom}}
+            />
+          {{else}}
+            <DNativeSelect
+              id="blog-theme-start-from"
+              @includeNone={{false}}
+              @onChange={{this.changeStartFrom}}
+              @value={{this.startFrom}}
+              as |select|
+            >
+              <optgroup label={{i18n "blog.admin.start_from_included"}}>
+                {{#each this.includedSources as |theme|}}
                   <select.Option
                     @value={{theme.id}}
                   >{{theme.name}}</select.Option>
                 {{/each}}
               </optgroup>
-            {{/if}}
-          </DNativeSelect>
+              {{#if this.draftSources.length}}
+                <optgroup label={{i18n "blog.admin.start_from_drafts"}}>
+                  {{#each this.draftSources as |theme|}}
+                    <select.Option
+                      @value={{theme.id}}
+                    >{{theme.name}}</select.Option>
+                  {{/each}}
+                </optgroup>
+              {{/if}}
+            </DNativeSelect>
+          {{/if}}
         </div>
       {{/if}}
 
@@ -803,6 +858,21 @@ export default class BlogThemeEditor extends Component {
               @disabled={{or this.actionsDisabled this.customLocked}}
               @label="blog.admin.pull_git"
             />
+          </details>
+        {{/if}}
+        {{#if draft.assets.length}}
+          <details class="blog-theme-editor__assets">
+            <summary>{{i18n "blog.admin.theme_assets"}}</summary>
+            <p>{{i18n
+                "blog.admin.theme_assets_hint"
+                css=ASSET_IN_CSS
+                liquid=ASSET_IN_TEMPLATE
+              }}</p>
+            <ul>
+              {{#each draft.assets as |path|}}
+                <li><code>assets/{{path}}</code></li>
+              {{/each}}
+            </ul>
           </details>
         {{/if}}
       {{/let}}

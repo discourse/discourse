@@ -5,6 +5,25 @@
 # https://translate.discourse.org/
 
 de:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Gemeldeter Kommentar vom Team entfernt"
+      subject_template: "Gemeldeter Kommentar vom Team entfernt"
+      comment_reference: "dein Kommentar"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass %{comment_reference} entfernt wurde.
+
+        %{flag_reason}
+
+        Dieser Kommentar wurde von der Community gemeldet und ein Team-Mitglied hat entschieden, ihn zu entfernen.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
   post:
     post_voting:
       errors:

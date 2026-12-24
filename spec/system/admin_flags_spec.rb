@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin Flags Page" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:post)
 
@@ -13,7 +15,6 @@ describe "Admin Flags Page" do
   before { sign_in(admin) }
 
   it "allows admin to disable, change order, create, update and delete flags" do
-    SiteSetting.enable_new_reordering_controls = false
     SiteSetting.custom_flags_limit = 4
 
     custom_flag =
@@ -44,9 +45,12 @@ describe "Admin Flags Page" do
     admin_flags_page.toggle("spam")
 
     # change order
-    admin_flags_page.move_down("illegal").move_up("custom_flag1")
+    admin_flags_page.move_down_via_list("illegal")
+    expect(admin_flags_page).to have_saved_flag("illegal")
+    admin_flags_page.move_up_via_list("custom_flag1")
+    expect(admin_flags_page).to have_saved_flag("custom_flag1")
 
-    expect(admin_flags_page).to have_flags(
+    expect(admin_flags_page).to have_flags_in_order(
       "Send @%{username} a message",
       "Off-Topic",
       "Inappropriate",
@@ -154,6 +158,11 @@ describe "Admin Flags Page" do
       .select_applies_to("Topic")
       .select_applies_to("Post")
       .click_save
+
+    expect(Flag.find_by(description: "New flag description").applies_to).to contain_exactly(
+      "Topic",
+      "Post",
+    )
 
     expect(admin_flags_page).to have_flags(
       "Send @%{username} a message",

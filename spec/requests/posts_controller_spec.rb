@@ -124,6 +124,33 @@ RSpec.describe PostsController do
       expect(parsed["cooked"]).to eq(new_post.cooked)
     end
 
+    it "omits reply-to details when the parent post became a whisper, except for whisperers" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: post_by_user.topic)
+      reply =
+        Fabricate(
+          :post,
+          topic: post_by_user.topic,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+      parent.revise(admin, post_type: Post.types[:whisper])
+
+      sign_in(user)
+      get "/posts/#{reply.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.keys).not_to include("reply_to_user", "reply_to_post_number")
+
+      sign_in(admin)
+      get "/posts/#{reply.id}.json"
+
+      expect(response.parsed_body).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
     it "localizes posts from Accept-Language for clients classified as crawlers" do
       SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_param = true
@@ -1202,7 +1229,7 @@ RSpec.describe PostsController do
 
       it "does not update the bump date for whispers" do
         created_at = freeze_time 1.day.ago
-        post = Fabricate(:post, post_type: Post.types[:whisper], user: user)
+        post = Fabricate(:whisper, user: user)
 
         unfreeze_time
         put "/posts/#{post.id}.json", params: update_params
@@ -1723,6 +1750,33 @@ RSpec.describe PostsController do
         expect(post.post_type).to eq(2)
       end
     end
+
+    it "does not deliver a queued group SMTP email after the reply is converted to a whisper" do
+      SiteSetting.enable_smtp = true
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      smtp_group = Fabricate(:smtp_group)
+      participant = Fabricate(:user, email: "participant@test.com")
+      pm_topic = Fabricate(:private_message_topic, user: user)
+      TopicAllowedGroup.create!(group: smtp_group, topic: pm_topic)
+      TopicAllowedUser.create!(user: participant, topic: pm_topic)
+      Fabricate(:post, topic: pm_topic, user: user, raw: "the original private message")
+      reply = Fabricate(:post, topic: pm_topic, user: user, raw: "internal reply content")
+      PostAlerter.post_created(reply)
+      job_args = Jobs::GroupSmtpEmail.jobs.last["args"].first
+      expect(job_args["post_id"]).to eq(reply.id)
+
+      sign_in(admin)
+      put "/posts/#{reply.id}/post_type.json", params: { post_type: Post.types[:whisper] }
+      expect(response.status).to eq(200)
+      put "/posts/#{reply.id}.json", params: { post: { raw: "staff only whisper content" } }
+      expect(response.status).to eq(200)
+      expect(reply.reload.post_type).to eq(Post.types[:whisper])
+
+      ActionMailer::Base.deliveries.clear
+      Jobs::GroupSmtpEmail.new.execute(job_args)
+
+      expect(ActionMailer::Base.deliveries).to be_empty
+    end
   end
 
   describe "#rebake" do
@@ -1781,6 +1835,17 @@ RSpec.describe PostsController do
 
       expect(response.status).to be_between(200, 499)
       expect(elapsed).to be < 2
+    end
+
+    it "cooks a post with a src-less iframe containing long whitespace runs" do
+      sign_in(user_trust_level_0)
+
+      raw =
+        "<iframe allow='\n\n#{"[a] " * 50}\n\n</iframe '>\n\n[a]: /u \"x#{" " * 30_000}x\"\n\nHere is the map of the place."
+
+      post "/posts.json", params: { raw: raw, title: "a src-less iframe topic title" }
+
+      expect(response.status).to eq(200)
     end
 
     it "prevents regular users from publishing a global banner while creating a topic" do
@@ -2082,6 +2147,26 @@ RSpec.describe PostsController do
         expect(response.status).to eq(403)
       end
 
+      it "rejects a whisper as the first post of a new topic" do
+        staff_key = ApiKey.create!(user: admin).key
+
+        expect do
+          post "/posts.json",
+               params: {
+                 title: "this is a whispered topic",
+                 raw: "this is a staff whisper",
+                 whisper: true,
+               },
+               headers: {
+                 HTTP_API_USERNAME: admin.username,
+                 HTTP_API_KEY: staff_key,
+               }
+        end.not_to change { Topic.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq([I18n.t("move_posts.first_post_is_whisper")])
+      end
+
       it "allows staff to create whispers with boolean parameter" do
         post_1 = Fabricate(:post)
         staff_key = ApiKey.create!(user: admin).key
@@ -2221,6 +2306,58 @@ RSpec.describe PostsController do
         expect(response.parsed_body["errors"]).to include(
           I18n.t("activerecord.errors.models.topic.attributes.base.unable_to_unlist"),
         )
+      end
+
+      it "keeps content validation for single-user member API keys" do
+        user_key = ApiKey.create!(user: user).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: user_key,
+             }
+
+        expect(response.status).to eq(422)
+        expect(Topic.exists?(user: user, title: "short")).to eq(false)
+      end
+
+      it "allows admin API keys to skip content validation" do
+        admin_key = ApiKey.create!(user: admin).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: admin_key,
+             }
+
+        expect(response.status).to eq(200)
+        expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
+      end
+
+      it "allows all-user API keys to skip content validation" do
+        master_key = Fabricate(:api_key).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: master_key,
+               HTTP_API_USERNAME: user.username,
+             }
+
+        expect(response.status).to eq(200)
+        expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
       end
     end
 
@@ -3203,25 +3340,43 @@ RSpec.describe PostsController do
       context "when topic is in slow mode" do
         fab!(:slow_topic) { Fabricate(:topic, slow_mode_seconds: 86_400) }
 
-        it "enforces slow mode even when auto_track is false" do
+        it "enforces slow mode cooldown and group restrictions with specific error messages" do
+          freeze_time do
+            post "/posts.json",
+                 params: {
+                   raw: "this is the first reply in slow mode",
+                   topic_id: slow_topic.id,
+                   auto_track: false,
+                 }
+
+            expect(response.status).to eq(200)
+
+            post "/posts.json",
+                 params: {
+                   raw: "this is the second reply in slow mode bypassing",
+                   topic_id: slow_topic.id,
+                   auto_track: false,
+                 }
+
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(
+              I18n.t(:slow_mode_enabled, time: RateLimiter.time_left(86_400)),
+            )
+          end
+
+          allowed_group = Fabricate(:group)
+          TopicSlowMode.create!(topic: slow_topic, allowed_group_ids: [allowed_group.id])
+
           post "/posts.json",
                params: {
-                 raw: "this is the first reply in slow mode",
+                 raw: "replying while restricted to another group",
                  topic_id: slow_topic.id,
-                 auto_track: false,
-               }
-
-          expect(response.status).to eq(200)
-
-          post "/posts.json",
-               params: {
-                 raw: "this is the second reply in slow mode bypassing",
-                 topic_id: slow_topic.id,
-                 auto_track: false,
                }
 
           expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to include(I18n.t(:slow_mode_enabled))
+          expect(response.parsed_body["errors"]).to include(
+            I18n.t("slow_mode.restricted_groups", groups: allowed_group.name),
+          )
         end
 
         it "does not create a TopicUser record when auto_track is false" do
@@ -3601,7 +3756,7 @@ RSpec.describe PostsController do
         expect(response.status).to eq(422)
       end
 
-      it "doesn't allow to create topics with featured links if featured links are disabled in settings" do
+      it "reports when featured links are disabled site-wide" do
         SiteSetting.topic_featured_link_enabled = false
         sign_in(user_trust_level_1)
 
@@ -3613,9 +3768,12 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          "Featured links are disabled on this site.",
+        )
       end
 
-      it "doesn't allow to create topics with featured links in the category with forbidden feature links" do
+      it "reports when the category disallows featured links" do
         category = Fabricate(:category, topic_featured_link_allowed: false)
         sign_in(user_trust_level_1)
 
@@ -3628,6 +3786,9 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          "Featured Link is not allowed in this category.",
+        )
       end
     end
 
@@ -5008,6 +5169,17 @@ RSpec.describe PostsController do
           expect(response.body).to eq(visible_raw)
         end
       end
+
+      it "prevents anonymous access to the revision preceding a hidden revision" do
+        post = Fabricate(:post, raw: "Initial public version")
+        post.revise(post.user, raw: "moderator-redacted secret")
+        post.revise(post.user, raw: "Visible version")
+        post.revisions.find_by(number: 3).hide!
+
+        get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
+
+        expect(response).to be_forbidden
+      end
     end
 
     context "with a hidden post" do
@@ -5302,6 +5474,41 @@ RSpec.describe PostsController do
       get "/posts.json"
 
       expect(response.parsed_body["latest_posts"].first["excerpt"]).to eq("翻訳された本文")
+    end
+
+    def replies_to_whispered_parent(count)
+      topic = Fabricate(:post).topic
+      parent = Fabricate(:post, topic: topic)
+      replies =
+        Array.new(count) do
+          Fabricate(
+            :post,
+            topic: topic,
+            reply_to_post_number: parent.post_number,
+            reply_to_user_id: parent.user_id,
+          )
+        end
+      parent.revise(admin, post_type: Post.types[:whisper])
+      replies
+    end
+
+    it "omits reply-to details for whisper parents with the same number of parent lookups for one or many replies" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      replies = replies_to_whispered_parent(1)
+      sign_in(user)
+      get "/posts.json"
+
+      parent_lookups_for_one = track_sql_queries { get "/posts.json" }.grep(/parents\.post_type/)
+      replies += replies_to_whispered_parent(3)
+      parent_lookups_for_many = track_sql_queries { get "/posts.json" }.grep(/parents\.post_type/)
+
+      replies_json =
+        response.parsed_body["latest_posts"].select do |post_json|
+          replies.map(&:id).include?(post_json["id"])
+        end
+      expect(replies_json.size).to eq(4)
+      expect(replies_json.flat_map(&:keys)).not_to include("reply_to_user", "reply_to_post_number")
+      expect(parent_lookups_for_many.count).to eq(parent_lookups_for_one.count)
     end
 
     context "with private posts" do

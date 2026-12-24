@@ -1,11 +1,10 @@
-/* eslint-disable ember/no-classic-components */
+import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import Component, { Input } from "@ember/component";
+import { Input } from "@ember/component";
 import { uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
 import SectionFormLinks from "discourse/components/sidebar/section-form-links";
 import SectionFormLinksReorderable from "discourse/components/sidebar/section-form-links-reorderable";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -25,6 +24,8 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 class Section {
@@ -343,8 +344,8 @@ const TranslationRow = <template>
   {{/let}}
 </template>;
 
-@tagName("")
 export default class SidebarSectionForm extends Component {
+  @service currentUser;
   @service dialog;
   @service languageNameLookup;
   @service router;
@@ -360,7 +361,7 @@ export default class SidebarSectionForm extends Component {
 
   @cached
   get transformedModel() {
-    const section = this.model?.section;
+    const section = this.args.model?.section;
 
     if (section) {
       const sectionLocale = section.locale || this.siteSettings.default_locale;
@@ -384,7 +385,7 @@ export default class SidebarSectionForm extends Component {
           return acc;
         }, []),
         id: section.id,
-        hideTitleInput: this.model.hideSectionHeader,
+        hideTitleInput: this.args.model.hideSectionHeader,
         localizations: this.initLocalizations(
           section.localizations,
           SectionLocalization
@@ -393,7 +394,7 @@ export default class SidebarSectionForm extends Component {
       });
     } else {
       const locale = this.siteSettings.default_locale;
-      const link = this.model?.link;
+      const link = this.args.model?.link;
 
       return new Section({
         links: [
@@ -429,12 +430,12 @@ export default class SidebarSectionForm extends Component {
   }
 
   get initialFocusLinkObjectId() {
-    const index = this.model?.focusLinkIndex;
+    const index = this.args.model?.focusLinkIndex;
     return index === undefined ? undefined : this.activeLinks[index]?.objectId;
   }
 
   get modalAutofocus() {
-    return this.model?.focusLinkIndex === undefined;
+    return this.args.model?.focusLinkIndex === undefined;
   }
 
   get activeSecondaryLinks() {
@@ -544,6 +545,7 @@ export default class SidebarSectionForm extends Component {
       locale,
       name: this.languageNameLookup.getLanguageName(locale),
       localeOptions: this.#localeOptionsFor(locale),
+      localeRecords: this.#toLocaleRecords(this.#localeOptionsFor(locale)),
       sectionLocalization: this.showLocalizations
         ? this.activeLocalizations.find(
             (localization) => localization.locale === locale
@@ -600,6 +602,10 @@ export default class SidebarSectionForm extends Component {
     ]);
   }
 
+  get sourceLocaleRecords() {
+    return this.#toLocaleRecords(this.sourceLocaleOptions);
+  }
+
   @cached
   get localeOptions() {
     const locales = new Set(this.configuredLocales);
@@ -650,7 +656,7 @@ export default class SidebarSectionForm extends Component {
   }
 
   get wasPublic() {
-    return this.model?.section?.public;
+    return this.args.model?.section?.public;
   }
 
   get canDelete() {
@@ -705,7 +711,7 @@ export default class SidebarSectionForm extends Component {
           "sidebar_sections",
           this.currentUser.sidebar_sections.concat(data.sidebar_section)
         );
-        this.closeModal({ createdSection: data.sidebar_section });
+        this.args.closeModal({ createdSection: data.sidebar_section });
       })
       .catch((e) => {
         this.flash = sanitize(extractError(e));
@@ -896,7 +902,7 @@ export default class SidebarSectionForm extends Component {
           .then((data) => {
             this.currentUser.sidebar_sections.shift();
             this.currentUser.sidebar_sections.unshift(data["sidebar_section"]);
-            this.closeModal();
+            this.args.closeModal();
           })
           .catch((e) => {
             this.flash = sanitize(extractError(e));
@@ -904,7 +910,7 @@ export default class SidebarSectionForm extends Component {
           });
       },
       didCancel: () => {
-        this.closeModal();
+        this.args.closeModal();
       },
     });
   }
@@ -922,7 +928,7 @@ export default class SidebarSectionForm extends Component {
   @action
   delete() {
     return this.dialog.deleteConfirm({
-      title: this.model.section.public
+      title: this.args.model.section.public
         ? i18n("sidebar.sections.custom.delete_public_confirm")
         : i18n("sidebar.sections.custom.delete_confirm"),
       didConfirm: () => {
@@ -937,7 +943,7 @@ export default class SidebarSectionForm extends Component {
             );
 
             this.currentUser.set("sidebar_sections", newSidebarSections);
-            this.closeModal();
+            this.args.closeModal();
           })
           .catch((e) => {
             this.flash = sanitize(extractError(e));
@@ -1006,7 +1012,7 @@ export default class SidebarSectionForm extends Component {
           }
         );
         this.currentUser.set("sidebar_sections", newSidebarSections);
-        this.closeModal();
+        this.args.closeModal();
       })
       .catch((e) => {
         this.flash = sanitize(extractError(e));
@@ -1062,6 +1068,23 @@ export default class SidebarSectionForm extends Component {
       name: this.languageNameLookup.getLanguageName(locale),
       value: locale,
     }));
+  }
+
+  /** Swaps each option for the site's record of its locale, which the locale picker lists. */
+  #toLocaleRecords(options) {
+    return options.map((option) => {
+      const record = this.siteSettings.available_locales.find(
+        ({ value }) => value === option.value
+      ) ?? {
+        value: option.value,
+        name: option.name,
+        native_name: option.name,
+        localized_name: option.name,
+      };
+      return option.disabled
+        ? selectOption(record, { disabled: true })
+        : record;
+    });
   }
 
   #syncLocalizationSlots() {
@@ -1192,23 +1215,39 @@ export default class SidebarSectionForm extends Component {
                 data-locale={{group.locale}}
               >
                 <div class="sidebar-section-translations__language-header">
-                  <DNativeSelect
-                    aria-label={{i18n
-                      "sidebar.sections.custom.localizations.locale"
-                    }}
-                    class="sidebar-section-translations__language-select"
-                    @includeNone={{false}}
-                    @onChange={{fn this.setGroupLocale group}}
-                    @value={{group.locale}}
-                    as |select|
-                  >
-                    {{#each group.localeOptions key="value" as |locale|}}
-                      <select.Option
-                        disabled={{locale.disabled}}
-                        @value={{locale.value}}
-                      >{{locale.name}}</select.Option>
-                    {{/each}}
-                  </DNativeSelect>
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectLocale
+                      class="sidebar-section-translations__language-select"
+                      @clearMode="never"
+                      @locales={{group.localeRecords}}
+                      @onChange={{fn this.setGroupLocale group}}
+                      @texts={{hash
+                        ariaLabel=(i18n
+                          "sidebar.sections.custom.localizations.locale"
+                        )
+                      }}
+                      @value={{group.locale}}
+                    />
+                  {{else}}
+                    <DNativeSelect
+                      aria-label={{i18n
+                        "sidebar.sections.custom.localizations.locale"
+                      }}
+                      class="sidebar-section-translations__language-select"
+                      @includeNone={{false}}
+                      @onChange={{fn this.setGroupLocale group}}
+                      @value={{group.locale}}
+                      as |select|
+                    >
+                      {{#each group.localeOptions key="value" as |locale|}}
+                        <select.Option
+                          disabled={{locale.disabled}}
+                          @value={{locale.value}}
+                        >{{locale.name}}</select.Option>
+                      {{/each}}
+                    </DNativeSelect>
+                  {{/if}}
 
                   <DButton
                     class="btn-flat btn-text sidebar-section-translations__remove-language"
@@ -1257,24 +1296,40 @@ export default class SidebarSectionForm extends Component {
           <form class="form-horizontal sidebar-section-form">
             {{#if this.showSourceLocale}}
               <div class="sidebar-section-form__source-locale">
-                <label for="section-source-locale">
+                <label
+                  for="section-source-locale"
+                  id="section-source-locale-label"
+                >
                   {{i18n "sidebar.sections.custom.localizations.language"}}
                 </label>
 
-                <DNativeSelect
-                  class="sidebar-section-form__source-locale-select"
-                  id="section-source-locale"
-                  @includeNone={{false}}
-                  @onChange={{this.setSourceLocale}}
-                  @value={{this.transformedModel.locale}}
-                  as |select|
-                >
-                  {{#each this.sourceLocaleOptions as |locale|}}
-                    <select.Option
-                      @value={{locale.value}}
-                    >{{locale.name}}</select.Option>
-                  {{/each}}
-                </DNativeSelect>
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectLocale
+                    class="sidebar-section-form__source-locale-select"
+                    @ariaLabelledBy="section-source-locale-label"
+                    @clearMode="never"
+                    @id="section-source-locale"
+                    @locales={{this.sourceLocaleRecords}}
+                    @onChange={{this.setSourceLocale}}
+                    @value={{this.transformedModel.locale}}
+                  />
+                {{else}}
+                  <DNativeSelect
+                    class="sidebar-section-form__source-locale-select"
+                    id="section-source-locale"
+                    @includeNone={{false}}
+                    @onChange={{this.setSourceLocale}}
+                    @value={{this.transformedModel.locale}}
+                    as |select|
+                  >
+                    {{#each this.sourceLocaleOptions as |locale|}}
+                      <select.Option
+                        @value={{locale.value}}
+                      >{{locale.name}}</select.Option>
+                    {{/each}}
+                  </DNativeSelect>
+                {{/if}}
 
                 <p class="sidebar-section-form__source-locale-description">
                   {{i18n

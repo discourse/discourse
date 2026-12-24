@@ -49,6 +49,18 @@ module DiscourseAi
             nil
           end
 
+          # custom tools build their message from the reply's context
+          def system_message_for(_context)
+            custom_system_message
+          end
+
+          # Discovery loads the signature and system message on demand unless this is true.
+          # Return true when the system message tells the model when to use the tool.
+          # inject_prompt always runs upfront, so put context the model needs to pick a tool there.
+          def upfront?
+            false
+          end
+
           def allow_partial_tool_calls?
             false
           end
@@ -61,12 +73,22 @@ module DiscourseAi
             false
           end
 
+          # Approvals carry the tool's parameters, so admin-only tools keep them from moderators.
+          def reviewable_by_moderator?
+            true
+          end
+
           # Tools that can take minutes, so conversations can tell the user it is still working.
           def long_running?
             false
           end
 
           def available_for_context?(_context)
+            true
+          end
+
+          # false when a site-wide switch turns the tool off for every conversation
+          def available_on_site?
             true
           end
 
@@ -125,6 +147,9 @@ module DiscourseAi
 
         def details
           I18n.t("discourse_ai.ai_bot.tool_description.#{translation_key}", description_args)
+        end
+
+        def dispose
         end
 
         def approval_title
@@ -288,7 +313,9 @@ module DiscourseAi
           headers: {},
           follow_redirects: false,
           method: :get,
-          body: nil
+          body: nil,
+          max_body_bytes: nil,
+          timeout: nil
         )
           raise "Expecting caller to use a block" if !block_given?
 
@@ -310,6 +337,7 @@ module DiscourseAi
                 validate_uri: true,
                 max_redirects: 5,
                 follow_canonical: true,
+                default_user_agent: DiscourseAi::AiBot::USER_AGENT,
               )
 
             uri = fd.resolve
@@ -343,6 +371,9 @@ module DiscourseAi
             uri.hostname,
             uri.port,
             use_ssl: uri.scheme == "https",
+            max_body_bytes: max_body_bytes,
+            read_timeout: timeout,
+            total_timeout: timeout,
           ) { |http| http.request(request) { |response| yield response, uri } }
         end
 

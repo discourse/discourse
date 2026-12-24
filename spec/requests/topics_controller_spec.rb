@@ -290,6 +290,34 @@ RSpec.describe TopicsController do
       end
     end
 
+    it "rejects a split when a reply it includes would make a whisper the first post" do
+      SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
+      question = Fabricate(:post, user: post_author1, created_at: 3.hours.ago)
+      topic = question.topic
+      whisper =
+        Fabricate(
+          :post,
+          user: admin,
+          topic:,
+          post_type: Post.types[:whisper],
+          created_at: 2.hours.ago,
+        )
+      reply = Fabricate(:post, topic:, created_at: 1.hour.ago)
+      PostReply.create!(post: question, reply: whisper)
+      sign_in(trust_level_4)
+
+      post "/t/#{topic.id}/move-posts.json",
+           params: {
+             title: "A topic split from another",
+             post_ids: [reply.id],
+             reply_post_ids: [question.id],
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to eq([I18n.t("move_posts.first_post_is_whisper")])
+      expect(whisper.reload.topic).to eq(topic)
+    end
+
     describe "moving posts as a group moderator" do
       fab!(:category_moderation_group) do
         Fabricate(:category_moderation_group, category:, group: group_user.group)
@@ -856,7 +884,7 @@ RSpec.describe TopicsController do
 
       context "with failure" do
         it "returns JSON with a false success" do
-          sign_in(moderator)
+          sign_in(admin)
           post "/t/#{message.id}/move-posts.json",
                params: {
                  post_ids: [p2.id],
@@ -964,6 +992,24 @@ RSpec.describe TopicsController do
         expect(response).to be_forbidden
       end
 
+      it "rejects a chronological merge that would make a whisper the first post" do
+        dest_post = Fabricate(:post, topic: dest_topic)
+        p1.update_columns(
+          created_at: dest_post.created_at - 1.hour,
+          post_type: Post.types[:whisper],
+        )
+        sign_in(moderator)
+
+        post "/t/#{topic.id}/merge-topic.json",
+             params: {
+               destination_topic_id: dest_topic.id,
+               chronological_order: "true",
+             }
+
+        expect(response.status).to eq(422)
+        expect(dest_topic.first_post).to eq(dest_post)
+      end
+
       it "moves posts in chronological order" do
         p1.update!(created_at: dest_topic.created_at - 1.hour)
 
@@ -1038,7 +1084,11 @@ RSpec.describe TopicsController do
     end
 
     describe "merging into another message" do
-      fab!(:message) { Fabricate(:private_message_topic, user: user, recipient: user_2) }
+      fab!(:message) do
+        Fabricate(:private_message_topic, user: user, recipient: user_2).tap do |topic|
+          topic.topic_allowed_users.create!(user: moderator)
+        end
+      end
       fab!(:p1) { Fabricate(:post, topic: message, user: trust_level_4) }
       fab!(:p2) do
         Fabricate(:post, topic: message, reply_to_post_number: p1.post_number, user: user)
@@ -1076,6 +1126,56 @@ RSpec.describe TopicsController do
                destination_topic_id: 345,
                archetype: "private_message",
              }
+        expect(response).to be_forbidden
+      end
+
+      it "rejects merging or moving posts from a private message the moderator cannot see" do
+        hidden_pm = Fabricate(:private_message_topic, user: user, recipient: user_2)
+        hidden_post = Fabricate(:post, topic: hidden_pm, user: user)
+        sign_in(moderator)
+
+        expect do
+          post "/t/#{hidden_pm.id}/merge-topic.json",
+               params: {
+                 destination_topic_id: dest_message.id,
+                 archetype: "private_message",
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_message.posts.count }
+
+        expect(response).to be_forbidden
+
+        expect do
+          post "/t/#{hidden_pm.id}/move-posts.json",
+               params: {
+                 post_ids: [hidden_post.id],
+                 destination_topic_id: dest_message.id,
+                 archetype: "private_message",
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_message.posts.count }
+
+        expect(response).to be_forbidden
+      end
+
+      it "rejects merging posts from a restricted category the moderator cannot see" do
+        admin_only_category =
+          Fabricate(:category).tap do |c|
+            c.set_permissions(admins: :full)
+            c.save!
+          end
+        admin_topic = Fabricate(:topic, category: admin_only_category, user: admin)
+        Fabricate(:post, topic: admin_topic, user: admin)
+        sign_in(moderator)
+
+        expect do
+          post "/t/#{admin_topic.id}/merge-topic.json",
+               params: {
+                 destination_topic_id: dest_topic.id,
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_topic.posts.count }
+
         expect(response).to be_forbidden
       end
 
@@ -2454,6 +2554,95 @@ RSpec.describe TopicsController do
         expect(response.status).to eq(200)
       end
 
+      it "does not leak hidden or private-category targets via synonyms or original_tags" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+
+        public_tag = Fabricate(:tag, name: "vis-public")
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        secret_cat_tag = Fabricate(:tag, name: "vis-secret-cat")
+        secret_cat_syn = Fabricate(:tag, name: "vis-cat-alias", target_tag: secret_cat_tag)
+        CategoryTag.create!(category: private_category, tag: secret_cat_tag)
+
+        topic.tags = [public_tag, secret_cat_tag]
+
+        public_tag2 = Fabricate(:tag, name: "vis-public-2")
+        put "/t/#{topic.slug}/#{topic.id}.json",
+            params: {
+              title: "Updated title without conflict",
+              original_tags: [{ id: public_tag.id, name: public_tag.name }],
+              tags: [
+                { id: public_tag.id, name: public_tag.name },
+                { id: public_tag2.id, name: public_tag2.name },
+              ],
+            },
+            as: :json
+        expect(response.status).to eq(200)
+        expect(topic.reload.tags).to contain_exactly(public_tag, public_tag2, secret_cat_tag)
+
+        put "/t/#{topic.slug}/#{topic.id}.json", params: { tags: [secret_cat_syn.name] }
+        expect(response.status).to eq(422)
+        expect(response.body).not_to include(secret_cat_tag.name)
+
+        other_topic = Fabricate(:post, user: topic.user).topic
+        other_topic.tags = [public_tag]
+        put "/t/#{other_topic.slug}/#{other_topic.id}.json", params: { tags: [secret_cat_syn.name] }
+        expect(response.status).to eq(422)
+        expect(response.body).not_to include(secret_cat_tag.name)
+      end
+
+      it "redacts hidden tag names from tag ID refusals and one-per-topic conflicts" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+
+        public_tag = Fabricate(:tag, name: "err-pub-1")
+        public_tag2 = Fabricate(:tag, name: "err-pub-2")
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        secret_cat_tag = Fabricate(:tag, name: "err-secret-cat")
+        CategoryTag.create!(category: private_category, tag: secret_cat_tag)
+
+        topic.tags = [public_tag]
+        put "/t/#{topic.id}/tags.json", params: { tags: [{ id: secret_cat_tag.id }] }, as: :json
+        expect(response.status).to eq(422)
+        expect(response.body).not_to include(secret_cat_tag.name)
+        expect(topic.reload.tags).to contain_exactly(public_tag)
+
+        staff_tag = Fabricate(:tag, name: "err-secret-staff")
+        one_per_group =
+          Fabricate(
+            :tag_group,
+            permissions: {
+              "staff" => 1,
+            },
+            tags: [public_tag, public_tag2, staff_tag],
+            one_per_topic: true,
+          )
+        Fabricate(:tag_group, permissions: { "everyone" => 1 }, tags: [public_tag, public_tag2])
+        topic.category.update!(allowed_tag_groups: [one_per_group.name])
+        topic.tags = [staff_tag]
+
+        put "/t/#{topic.id}/tags.json", params: { tags: [{ id: public_tag.id }] }, as: :json
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("tags.limited_to_one_tag_from_group_without_names"),
+        )
+        expect(response.body).not_to include(staff_tag.name)
+
+        put "/t/#{topic.id}/tags.json",
+            params: {
+              tags: [{ id: public_tag.id }, { id: public_tag2.id }],
+            },
+            as: :json
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t(
+            "tags.limited_to_one_tag_from_group",
+            tags: [public_tag.name, public_tag2.name].sort.join(", "),
+          ),
+        )
+        expect(response.body).not_to include(staff_tag.name)
+      end
+
       it "throws an error if it could not be saved" do
         PostRevisor.any_instance.stubs(:should_revise?).returns(false)
         put "/t/#{topic.slug}/#{topic.id}.json", params: { title: "brand new title" }
@@ -2511,6 +2700,25 @@ RSpec.describe TopicsController do
 
       context "with tags" do
         before { SiteSetting.tagging_enabled = true }
+
+        it "adds a parent required by the destination when resubmitting the same tag ID" do
+          parent = Fabricate(:tag)
+          topic.tags = [tag]
+          group = Fabricate(:tag_group, tags: [tag], parent_tag_id: parent.id)
+          destination =
+            Fabricate(
+              :category,
+              allowed_tag_groups: [group.name],
+              allow_global_tags: false,
+              minimum_required_tags: 2,
+            )
+
+          put "/t/#{topic.id}.json", params: { category_id: destination.id, tags: [{ id: tag.id }] }
+
+          expect(response.status).to eq(200)
+          expect(topic.reload.category).to eq(destination)
+          expect(topic.tags).to contain_exactly(tag, parent)
+        end
 
         describe "tagging by name" do
           it "adds, creates, and removes tags by name, skipping revisions for unchanged tags" do
@@ -3178,6 +3386,37 @@ RSpec.describe TopicsController do
       expect(response.status).to eq(404)
       expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
       expect(response.parsed_body["post_stream"]).to be_nil
+    ensure
+      Middleware::AnonymousCache.clear_all_cache!
+    end
+
+    it "does not poison the crawler cache with the application layout" do
+      global_setting :anon_cache_store_threshold, 2
+      Middleware::AnonymousCache.enable_anon_cache
+      Middleware::AnonymousCache.clear_all_cache!
+
+      crawler_user_agent = "Googlebot/2.1 (+http://www.google.com/bot.html)"
+
+      # Attacker stores application layout with crawler UA + non-HTML content type
+      2.times do
+        get topic.relative_url,
+            headers: {
+              "User-Agent" => crawler_user_agent,
+              "Content-Type" => "application/json",
+            }
+      end
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Discourse-Cached"]).to eq("store")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body.crawler")).to be_nil
+
+      # Real crawler request does not hit the poisoned cache
+      get topic.relative_url, headers: { "User-Agent" => crawler_user_agent }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body.crawler")).to be_present
+      expect(response.body).to include(topic.first_post.cooked)
     ensure
       Middleware::AnonymousCache.clear_all_cache!
     end
@@ -5304,6 +5543,88 @@ RSpec.describe TopicsController do
       expect(response.body).not_to include(post.user.name)
     end
 
+    def reply_json_for(reply)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [reply.id] }
+
+      expect(response.status).to eq(200)
+      response.parsed_body["post_stream"]["posts"].find { |post_json| post_json["id"] == reply.id }
+    end
+
+    it "omits reply-to details when the parent post became a whisper, except for whisperers" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+      parent.revise(admin, post_type: Post.types[:whisper])
+
+      sign_in(user)
+      expect(reply_json_for(reply).keys).not_to include("reply_to_user", "reply_to_post_number")
+
+      sign_in(admin)
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "keeps reply-to details when the parent post is hidden" do
+      parent = Fabricate(:post, topic: topic, user: post_author2, hidden: true)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+
+      sign_in(user)
+
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "runs the same number of queries for one or many replies to a whisper parent" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      replies =
+        [post_author3, post_author4, post_author5].map do |author|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: author,
+            reply_to_post_number: parent.post_number,
+            reply_to_user_id: parent.user_id,
+          )
+        end
+      parent.revise(admin, post_type: Post.types[:whisper])
+      sign_in(user)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+
+      queries_for_one =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: [replies.first.id] }
+        end
+      queries_for_many =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+        end
+
+      expect(response.parsed_body["post_stream"]["posts"].flat_map(&:keys)).not_to include(
+        "reply_to_user",
+        "reply_to_post_number",
+      )
+      expect(queries_for_many.count).to eq(queries_for_one.count)
+    end
+
     it "applies username and summary filters" do
       post2 = Fabricate(:post, user: post_author2, topic: topic, percent_rank: 0.2)
       Fabricate(:post, user: post_author3, topic: topic)
@@ -5635,6 +5956,34 @@ RSpec.describe TopicsController do
 
         expect(response.status).to eq(200)
         expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(2)
+      end
+
+      it "does not match topics by a restricted tag_name" do
+        hidden_tag = Fabricate(:tag, name: "bulk-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        TopicTag.create!(topic_id: topic.id, tag_id: hidden_tag.id)
+
+        post1 = create_post(user: user, topic_id: topic.id)
+        create_post(user: post_author2, topic_id: topic.id)
+
+        put "/topics/bulk.json",
+            params: {
+              tag_name: hidden_tag.name,
+              filter: "unread",
+              operation: {
+                type: "dismiss_posts",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topic_ids"]).to eq([])
+        expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(1)
       end
 
       it "appends tags by id and by name" do
@@ -6693,6 +7042,139 @@ RSpec.describe TopicsController do
     end
   end
 
+  describe "#lookup" do
+    fab!(:muted_category, :category)
+    fab!(:muted_tag, :tag)
+    fab!(:public_topic) { Fabricate(:topic, category:, title: "A public topic to look up") }
+    fab!(:topic_in_muted_category) { Fabricate(:topic, category: muted_category) }
+    fab!(:topic_with_muted_tag) { Fabricate(:topic, tags: [muted_tag]) }
+    fab!(:muted_topic, :topic)
+    fab!(:staff_topic) { Fabricate(:topic, category: staff_category) }
+    fab!(:message_with_user) { Fabricate(:private_message_topic, recipient: user) }
+    fab!(:deleted_topic) { Fabricate(:topic, deleted_at: 1.day.ago) }
+
+    let(:topic_ids) { [public_topic.id] }
+    let(:looked_up_ids) { response.parsed_body["topics"].map { it["id"] } }
+
+    def lookup
+      get "/topics/lookup.json", params: { topic_ids: }
+    end
+
+    context "when signed in" do
+      before do
+        sign_in(user)
+        CategoryUser.set_notification_level_for_category(
+          user,
+          CategoryUser.notification_levels[:muted],
+          muted_category.id,
+        )
+        TagUser.change(user.id, muted_tag.id, TagUser.notification_levels[:muted])
+        TopicUser.change(
+          user.id,
+          muted_topic.id,
+          notification_level: TopicUser.notification_levels[:muted],
+        )
+      end
+
+      it "answers each topic in the shape of a search result" do
+        lookup
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topics"]).to contain_exactly(
+          include(
+            "id" => public_topic.id,
+            "title" => "A public topic to look up",
+            "category_id" => category.id,
+          ),
+        )
+      end
+
+      context "with topics the user muted" do
+        let(:topic_ids) { [topic_in_muted_category.id, topic_with_muted_tag.id, muted_topic.id] }
+
+        it "still answers them" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(*topic_ids)
+        end
+      end
+
+      context "with topics the user cannot see" do
+        let(:topic_ids) do
+          [public_topic.id, staff_topic.id, pm.id, deleted_topic.id, Topic.maximum(:id) + 1]
+        end
+
+        it "leaves them out" do
+          lookup
+
+          expect(response.status).to eq(200)
+          expect(looked_up_ids).to contain_exactly(public_topic.id)
+        end
+      end
+
+      context "with an unlisted topic" do
+        let(:topic_ids) { [invisible_topic.id] }
+
+        it "answers it, as a link to it would open it" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(invisible_topic.id)
+        end
+      end
+
+      context "with ids given as a comma-separated string" do
+        let(:topic_ids) { "#{public_topic.id},#{muted_topic.id}" }
+
+        it "answers each of them" do
+          lookup
+
+          expect(looked_up_ids).to contain_exactly(public_topic.id, muted_topic.id)
+        end
+      end
+
+      context "without ids" do
+        let(:topic_ids) { [] }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+
+      context "with an id that is not a number" do
+        let(:topic_ids) { [public_topic.id, "latest"] }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+
+      context "with more ids than one lookup allows" do
+        let(:topic_ids) { (1..(Topic::LookupByIds::MAX_TOPIC_IDS + 1)).to_a }
+
+        it "is a bad request" do
+          lookup
+
+          expect(response.status).to eq(400)
+        end
+      end
+    end
+
+    context "when signed out" do
+      let(:topic_ids) { [public_topic.id, staff_topic.id, message_with_user.id] }
+
+      it "answers only public topics" do
+        lookup
+
+        expect(response.status).to eq(200)
+        expect(looked_up_ids).to contain_exactly(public_topic.id)
+      end
+    end
+  end
+
   describe "#excerpts" do
     it "returns excerpts for visible posts only" do
       first_post =
@@ -7361,6 +7843,32 @@ RSpec.describe TopicsController do
         expect(log.acting_user_id).to eq(admin.id)
         expect(log.topic_id).to eq(topic.id)
         expect(log.action).to eq(UserHistory.actions[:topic_slow_mode_removed])
+      end
+
+      it "sets allowed groups and cooked notice, returns them in JSON, and rejects invalid groups" do
+        group = Fabricate(:group)
+
+        put "/t/#{topic.id}/slow_mode.json",
+            params: {
+              seconds: "3600",
+              allowed_group_ids: [group.id],
+              notice: "Keep it **civil**.",
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["slow_mode_allowed_groups"]).to eq(
+          [{ "id" => group.id, "name" => group.name }],
+        )
+        expect(response.parsed_body["slow_mode_notice"]).to include("<strong>civil</strong>")
+        expect(response.parsed_body["slow_mode_notice_raw"]).to eq("Keep it **civil**.")
+
+        put "/t/#{topic.id}/slow_mode.json",
+            params: {
+              seconds: "3600",
+              allowed_group_ids: [999_999],
+            }
+
+        expect(response.status).to eq(422)
       end
     end
   end

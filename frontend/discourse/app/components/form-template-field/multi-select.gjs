@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import choiceLabel from "./choice-label.js";
 
 export default class FormTemplateFieldMultiSelect extends Component {
   @action
@@ -45,10 +46,10 @@ export default class FormTemplateFieldMultiSelect extends Component {
           >{{@attributes.none_label}}</option>
         {{/if}}
         {{#each @choices as |choice|}}
-          <option
-            selected={{this.isSelected choice}}
-            value={{choice}}
-          >{{choice}}</option>
+          <option selected={{this.isSelected choice}} value={{choice}}>{{#let
+              (choiceLabel @choiceLabels choice)
+              as |label|
+            }}{{label}}{{/let}}</option>
         {{/each}}
       </select>
     </div>

@@ -63,6 +63,13 @@ en:
         to_self: "Reassign to me"
         to_self_help: "Reassign Topic to me"
         help: "Edit assignment details"
+      command_center:
+        assign_to: "Assign topic to…"
+        assign_to_placeholder: "Search user or group…"
+        assign_to_me: "Assign topic to me"
+        unassign: "Unassign topic"
+        view_assigned: "View assigned topics"
+        group_subtitle: "Group"
       reassign_modal:
         title: "Reassign Topic"
       topic_level_menu:
@@ -91,7 +98,7 @@ en:
         help: "Assign topic to yourself"
       assign_mailer:
         never: "Never"
-        different_users: "Only if assigner and assignee are different users"
+        different_users: "Only when assigned by someone else"
         always: "Always"
       reminders_frequency:
         description: "Frequency for receiving assigned topics reminders"
@@ -108,6 +115,8 @@ en:
               assignable_levels:
                 title: "Who can assign this group"
     user:
+      email_level_when_assigned:
+        label: "Email me when I am assigned a topic or post"
       notification_level_when_assigned:
         label: "When assigned"
         watch_topic: "Watch topic"
@@ -193,6 +202,7 @@ en:
           assigns:
             one: "Are you sure? You have %{count} unread assign notification."
             other: "Are you sure? You have %{count} unread assign notifications."
+          assigns_capped: "Are you sure? You have %{count} unread assign notifications."
     user_menu:
       view_all_assigned: "view all assigned"
       tabs:

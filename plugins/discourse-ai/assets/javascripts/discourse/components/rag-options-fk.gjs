@@ -48,7 +48,7 @@ export default class RagOptionsFk extends Component {
       <@form.Field
         @format="large"
         @name="rag_chunk_overlap_tokens"
-        @title={{i18n "discourse_ai.rag.options.rag_chunk_tokens"}}
+        @title={{i18n "discourse_ai.rag.options.rag_chunk_overlap_tokens"}}
         @tooltip={{i18n
           "discourse_ai.rag.options.rag_chunk_overlap_tokens_help"
         }}
@@ -70,6 +70,7 @@ export default class RagOptionsFk extends Component {
           <field.Control>
             <AiLlmSelector
               class="ai-agent-editor__llms"
+              @field={{field}}
               @llms={{this.visionLlms}}
               @onChange={{field.set}}
               @value={{field.value}}

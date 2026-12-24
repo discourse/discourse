@@ -1064,7 +1064,16 @@ CREATE TABLE public.ai_reviewable_suggestions (
     action_name character varying,
     confidence double precision,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    evaluation_mode character varying DEFAULT 'action'::character varying NOT NULL,
+    spam_probability double precision,
+    other_concern_probability double precision,
+    negative_action_name character varying,
+    outcome_detail character varying,
+    custom_instructions_used boolean DEFAULT false NOT NULL,
+    reviewable_version integer,
+    action_probabilities jsonb,
+    issue_probability double precision
 );
 
 
@@ -1457,7 +1466,9 @@ CREATE TABLE public.api_keys (
     description text,
     key_hash character varying NOT NULL,
     truncated_key character varying NOT NULL,
-    scope_mode integer
+    scope_mode integer,
+    expires_at timestamp(6) without time zone,
+    allowed_ips_include_default boolean DEFAULT true NOT NULL
 );
 
 
@@ -2006,7 +2017,9 @@ CREATE TABLE public.categories (
     emoji character varying,
     icon character varying,
     locale character varying(20),
-    topic_title_placeholder character varying
+    topic_title_placeholder character varying,
+    description_mode integer DEFAULT 0 NOT NULL,
+    simple_description text
 );
 
 
@@ -2435,7 +2448,9 @@ CREATE TABLE public.blog_publications (
     word_count integer,
     co_author_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     page boolean DEFAULT false NOT NULL,
-    blog_id bigint NOT NULL
+    blog_id bigint NOT NULL,
+    author_user_id integer,
+    author_group_id integer
 );
 
 
@@ -2605,6 +2620,42 @@ CREATE SEQUENCE public.bookmarks_id_seq
 --
 
 ALTER SEQUENCE public.bookmarks_id_seq OWNED BY public.bookmarks.id;
+
+
+--
+-- Name: bot_role_grants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bot_role_grants (
+    id bigint NOT NULL,
+    user_id integer NOT NULL,
+    role integer NOT NULL,
+    granted_by_id integer NOT NULL,
+    timeframe character varying NOT NULL,
+    expires_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bot_role_grants_eligible_id CHECK (((user_id <= 0) AND (user_id <> '-1'::integer)))
+);
+
+
+--
+-- Name: bot_role_grants_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bot_role_grants_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bot_role_grants_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bot_role_grants_id_seq OWNED BY public.bot_role_grants.id;
 
 
 --
@@ -3200,7 +3251,7 @@ CREATE TABLE public.category_localizations (
     category_id bigint NOT NULL,
     locale character varying(20) NOT NULL,
     name character varying(50) NOT NULL,
-    description character varying(1000),
+    description character varying(4000),
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -4488,6 +4539,41 @@ ALTER SEQUENCE public.data_explorer_query_tags_id_seq OWNED BY public.data_explo
 
 
 --
+-- Name: data_explorer_query_versions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.data_explorer_query_versions (
+    id bigint NOT NULL,
+    query_id bigint NOT NULL,
+    version_number integer NOT NULL,
+    name character varying,
+    description text,
+    sql text NOT NULL,
+    user_id integer,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.data_explorer_query_versions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.data_explorer_query_versions_id_seq OWNED BY public.data_explorer_query_versions.id;
+
+
+--
 -- Name: data_explorer_tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5375,7 +5461,13 @@ CREATE TABLE public.discourse_post_event_events (
     image_upload_id bigint,
     livestream boolean DEFAULT false NOT NULL,
     recording_url character varying(1000),
-    allow_anonymous_livestream boolean DEFAULT false NOT NULL
+    allow_anonymous_livestream boolean DEFAULT false NOT NULL,
+    livestream_onebox text,
+    livestream_onebox_url text,
+    livestream_onebox_policy text,
+    recording_onebox text,
+    recording_onebox_url text,
+    recording_onebox_policy text
 );
 
 
@@ -5606,6 +5698,42 @@ CREATE SEQUENCE public.discourse_rss_polling_rss_feeds_id_seq
 --
 
 ALTER SEQUENCE public.discourse_rss_polling_rss_feeds_id_seq OWNED BY public.discourse_rss_polling_rss_feeds.id;
+
+
+--
+-- Name: discourse_solved_category_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_solved_category_settings (
+    id bigint NOT NULL,
+    category_id integer NOT NULL,
+    enable_accepted_answers boolean DEFAULT false NOT NULL,
+    notify_on_staff_accept_solved boolean DEFAULT false NOT NULL,
+    empty_box_on_unsolved boolean DEFAULT false NOT NULL,
+    shared_issues_enabled boolean DEFAULT true NOT NULL,
+    auto_close_hours integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.discourse_solved_category_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.discourse_solved_category_settings_id_seq OWNED BY public.discourse_solved_category_settings.id;
 
 
 --
@@ -6439,6 +6567,111 @@ ALTER SEQUENCE public.do_not_disturb_timings_id_seq OWNED BY public.do_not_distu
 
 
 --
+-- Name: doc_categories_indexes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.doc_categories_indexes (
+    id bigint NOT NULL,
+    category_id bigint NOT NULL,
+    index_topic_id bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    auto_index_include_subcategories boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: doc_categories_indexes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.doc_categories_indexes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: doc_categories_indexes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.doc_categories_indexes_id_seq OWNED BY public.doc_categories_indexes.id;
+
+
+--
+-- Name: doc_categories_sidebar_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.doc_categories_sidebar_links (
+    id bigint NOT NULL,
+    sidebar_section_id bigint NOT NULL,
+    title character varying,
+    href text NOT NULL,
+    "position" integer NOT NULL,
+    topic_id bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    icon character varying(100),
+    auto_indexed boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: doc_categories_sidebar_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.doc_categories_sidebar_links_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: doc_categories_sidebar_links_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.doc_categories_sidebar_links_id_seq OWNED BY public.doc_categories_sidebar_links.id;
+
+
+--
+-- Name: doc_categories_sidebar_sections; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.doc_categories_sidebar_sections (
+    id bigint NOT NULL,
+    index_id bigint NOT NULL,
+    title character varying,
+    "position" integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    auto_index boolean DEFAULT false NOT NULL,
+    parent_section_id bigint
+);
+
+
+--
+-- Name: doc_categories_sidebar_sections_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.doc_categories_sidebar_sections_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: doc_categories_sidebar_sections_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.doc_categories_sidebar_sections_id_seq OWNED BY public.doc_categories_sidebar_sections.id;
+
+
+--
 -- Name: draft_sequences; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6908,6 +7141,39 @@ ALTER SEQUENCE public.flags_id_seq OWNED BY public.flags.id;
 
 
 --
+-- Name: form_template_localizations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.form_template_localizations (
+    id bigint NOT NULL,
+    form_template_id bigint NOT NULL,
+    locale character varying(20) NOT NULL,
+    translations jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: form_template_localizations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.form_template_localizations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: form_template_localizations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.form_template_localizations_id_seq OWNED BY public.form_template_localizations.id;
+
+
+--
 -- Name: form_templates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6916,7 +7182,9 @@ CREATE TABLE public.form_templates (
     name character varying NOT NULL,
     template text NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    output_template text,
+    locale character varying(20)
 );
 
 
@@ -7876,7 +8144,8 @@ CREATE TABLE public.invited_users (
     invite_id integer NOT NULL,
     redeemed_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    private_topic_grants_pending boolean DEFAULT false NOT NULL
 );
 
 
@@ -12218,7 +12487,8 @@ CREATE TABLE public.topic_invites (
     topic_id integer NOT NULL,
     invite_id integer NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    deferred_recipient_id integer
 );
 
 
@@ -12388,6 +12658,40 @@ CREATE SEQUENCE public.topic_search_data_topic_id_seq
 --
 
 ALTER SEQUENCE public.topic_search_data_topic_id_seq OWNED BY public.topic_search_data.topic_id;
+
+
+--
+-- Name: topic_slow_modes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.topic_slow_modes (
+    id bigint NOT NULL,
+    topic_id bigint NOT NULL,
+    allowed_group_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
+    notice text,
+    cooked_notice text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.topic_slow_modes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.topic_slow_modes_id_seq OWNED BY public.topic_slow_modes.id;
 
 
 --
@@ -13815,7 +14119,8 @@ CREATE TABLE public.user_options (
     chat_channel_list_filter_starred integer DEFAULT 0 NOT NULL,
     chat_channel_list_filter_dms integer DEFAULT 0 NOT NULL,
     event_reminder_preference integer DEFAULT 0 NOT NULL,
-    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL
+    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    email_level_when_assigned integer
 );
 
 
@@ -14284,6 +14589,38 @@ CREATE SEQUENCE public.users_id_seq
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
+-- Name: video_thumbnails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_thumbnails (
+    id bigint NOT NULL,
+    upload_id integer NOT NULL,
+    thumbnail_upload_id integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_thumbnails_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_thumbnails_id_seq OWNED BY public.video_thumbnails.id;
 
 
 --
@@ -14902,6 +15239,13 @@ ALTER TABLE ONLY public.bookmarks ALTER COLUMN id SET DEFAULT nextval('public.bo
 
 
 --
+-- Name: bot_role_grants id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bot_role_grants ALTER COLUMN id SET DEFAULT nextval('public.bot_role_grants_id_seq'::regclass);
+
+
+--
 -- Name: browser_pageview_country_daily_rollups id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15266,6 +15610,13 @@ ALTER TABLE ONLY public.data_explorer_query_tags ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: data_explorer_query_versions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions ALTER COLUMN id SET DEFAULT nextval('public.data_explorer_query_versions_id_seq'::regclass);
+
+
+--
 -- Name: data_explorer_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15483,6 +15834,13 @@ ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds ALTER COLUMN id SET DEFA
 
 
 --
+-- Name: discourse_solved_category_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings ALTER COLUMN id SET DEFAULT nextval('public.discourse_solved_category_settings_id_seq'::regclass);
+
+
+--
 -- Name: discourse_solved_shared_issues id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15644,6 +16002,27 @@ ALTER TABLE ONLY public.do_not_disturb_timings ALTER COLUMN id SET DEFAULT nextv
 
 
 --
+-- Name: doc_categories_indexes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_indexes ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_indexes_id_seq'::regclass);
+
+
+--
+-- Name: doc_categories_sidebar_links id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_links ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_sidebar_links_id_seq'::regclass);
+
+
+--
+-- Name: doc_categories_sidebar_sections id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_sections ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_sidebar_sections_id_seq'::regclass);
+
+
+--
 -- Name: draft_sequences id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15725,6 +16104,13 @@ ALTER TABLE ONLY public.external_upload_stubs ALTER COLUMN id SET DEFAULT nextva
 --
 
 ALTER TABLE ONLY public.flags ALTER COLUMN id SET DEFAULT nextval('public.flags_id_seq'::regclass);
+
+
+--
+-- Name: form_template_localizations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_template_localizations ALTER COLUMN id SET DEFAULT nextval('public.form_template_localizations_id_seq'::regclass);
 
 
 --
@@ -16750,6 +17136,13 @@ ALTER TABLE ONLY public.topic_localizations ALTER COLUMN id SET DEFAULT nextval(
 
 
 --
+-- Name: topic_slow_modes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes ALTER COLUMN id SET DEFAULT nextval('public.topic_slow_modes_id_seq'::regclass);
+
+
+--
 -- Name: topic_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17076,6 +17469,13 @@ ALTER TABLE ONLY public.user_warnings ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: video_thumbnails id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails ALTER COLUMN id SET DEFAULT nextval('public.video_thumbnails_id_seq'::regclass);
 
 
 --
@@ -17560,6 +17960,14 @@ ALTER TABLE ONLY public.bookmarks
 
 
 --
+-- Name: bot_role_grants bot_role_grants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bot_role_grants
+    ADD CONSTRAINT bot_role_grants_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: browser_pageview_country_daily_rollups browser_pageview_country_daily_rollups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -18000,6 +18408,14 @@ ALTER TABLE ONLY public.data_explorer_query_tags
 
 
 --
+-- Name: data_explorer_query_versions data_explorer_query_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions
+    ADD CONSTRAINT data_explorer_query_versions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: data_explorer_tags data_explorer_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -18256,6 +18672,14 @@ ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds
 
 
 --
+-- Name: discourse_solved_category_settings discourse_solved_category_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings
+    ADD CONSTRAINT discourse_solved_category_settings_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: discourse_solved_shared_issues discourse_solved_shared_issues_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -18448,6 +18872,30 @@ ALTER TABLE ONLY public.do_not_disturb_timings
 
 
 --
+-- Name: doc_categories_indexes doc_categories_indexes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_indexes
+    ADD CONSTRAINT doc_categories_indexes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: doc_categories_sidebar_links doc_categories_sidebar_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_links
+    ADD CONSTRAINT doc_categories_sidebar_links_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: doc_categories_sidebar_sections doc_categories_sidebar_sections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_sections
+    ADD CONSTRAINT doc_categories_sidebar_sections_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: draft_sequences draft_sequences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -18549,6 +18997,14 @@ ALTER TABLE ONLY public.external_upload_stubs
 
 ALTER TABLE ONLY public.flags
     ADD CONSTRAINT flags_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: form_template_localizations form_template_localizations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_template_localizations
+    ADD CONSTRAINT form_template_localizations_pkey PRIMARY KEY (id);
 
 
 --
@@ -19752,6 +20208,14 @@ ALTER TABLE ONLY public.topic_search_data
 
 
 --
+-- Name: topic_slow_modes topic_slow_modes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes
+    ADD CONSTRAINT topic_slow_modes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: topic_tags topic_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20149,6 +20613,14 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.user_search_data
     ADD CONSTRAINT users_search_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: video_thumbnails video_thumbnails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails
+    ADD CONSTRAINT video_thumbnails_pkey PRIMARY KEY (id);
 
 
 --
@@ -20600,6 +21072,13 @@ CREATE UNIQUE INDEX idx_data_explorer_query_tags_on_tag_query ON public.data_exp
 
 
 --
+-- Name: idx_data_explorer_query_versions_on_query_version; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_data_explorer_query_versions_on_query_version ON public.data_explorer_query_versions USING btree (query_id, version_number);
+
+
+--
 -- Name: idx_data_explorer_tags_on_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -20618,6 +21097,34 @@ CREATE UNIQUE INDEX idx_discourse_automation_user_global_notices ON public.disco
 --
 
 CREATE UNIQUE INDEX idx_discourse_calendar_post_event_dates_event_id_starts_at_uniq ON public.discourse_calendar_post_event_dates USING btree (event_id, starts_at);
+
+
+--
+-- Name: idx_doc_categories_indexes_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_indexes_on_category_id ON public.doc_categories_indexes USING btree (category_id);
+
+
+--
+-- Name: idx_doc_categories_indexes_on_index_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_indexes_on_index_topic_id ON public.doc_categories_indexes USING btree (index_topic_id) WHERE ((index_topic_id IS NOT NULL) AND (index_topic_id <> '-1'::integer));
+
+
+--
+-- Name: idx_doc_categories_links_on_section_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_links_on_section_id_and_position ON public.doc_categories_sidebar_links USING btree (sidebar_section_id, "position");
+
+
+--
+-- Name: idx_doc_categories_sections_on_parent_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_sections_on_parent_and_position ON public.doc_categories_sidebar_sections USING btree (index_id, parent_section_id, "position") NULLS NOT DISTINCT;
 
 
 --
@@ -21083,6 +21590,20 @@ CREATE INDEX idx_live_sessions_orphaned ON public.live_sessions USING btree (lef
 
 
 --
+-- Name: idx_mcp_access_tokens_on_authorization_and_expiry; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mcp_access_tokens_on_authorization_and_expiry ON public.mcp_oauth_access_tokens USING btree (mcp_oauth_authorization_id, revoked_at, expires_at);
+
+
+--
+-- Name: idx_mcp_access_tokens_on_authorization_and_last_used; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mcp_access_tokens_on_authorization_and_last_used ON public.mcp_oauth_access_tokens USING btree (mcp_oauth_authorization_id, last_used_at);
+
+
+--
 -- Name: idx_mcp_active_authorizations_unique; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21115,6 +21636,13 @@ CREATE INDEX idx_notifications_speedup_unread_count ON public.notifications USIN
 --
 
 CREATE UNIQUE INDEX idx_on_decision_model_id_usage_date_85aaac4721 ON public.decision_model_credit_daily_usages USING btree (decision_model_id, usage_date);
+
+
+--
+-- Name: idx_on_form_template_id_locale_26f46e9b56; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_form_template_id_locale_26f46e9b56 ON public.form_template_localizations USING btree (form_template_id, locale);
 
 
 --
@@ -21185,6 +21713,13 @@ CREATE INDEX idx_posts_user_id_deleted_at ON public.posts USING btree (user_id) 
 --
 
 CREATE UNIQUE INDEX idx_rag_document_sources_target_url ON public.rag_document_sources USING btree (target_type, target_id, url_digest);
+
+
+--
+-- Name: idx_reviewable_scores_on_workflow_context; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_reviewable_scores_on_workflow_context ON public.reviewable_scores USING btree (context, reviewable_id) WHERE starts_with((context)::text, 'discourse_workflows:workflow:'::text);
 
 
 --
@@ -22182,6 +22717,20 @@ CREATE INDEX index_bookmarks_on_user_id ON public.bookmarks USING btree (user_id
 
 
 --
+-- Name: index_bot_role_grants_on_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bot_role_grants_on_expires_at ON public.bot_role_grants USING btree (expires_at) WHERE (expires_at IS NOT NULL);
+
+
+--
+-- Name: index_bot_role_grants_on_user_id_and_role; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_bot_role_grants_on_user_id_and_role ON public.bot_role_grants USING btree (user_id, role);
+
+
+--
 -- Name: index_browser_pageview_event_scores_on_event_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -22917,6 +23466,13 @@ CREATE INDEX index_discourse_rss_polling_rss_feeds_on_user_id ON public.discours
 
 
 --
+-- Name: index_discourse_solved_category_settings_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_discourse_solved_category_settings_on_category_id ON public.discourse_solved_category_settings USING btree (category_id);
+
+
+--
 -- Name: index_discourse_solved_shared_issues_on_topic_id_and_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -23033,6 +23589,20 @@ CREATE INDEX index_do_not_disturb_timings_on_starts_at ON public.do_not_disturb_
 --
 
 CREATE INDEX index_do_not_disturb_timings_on_user_id ON public.do_not_disturb_timings USING btree (user_id);
+
+
+--
+-- Name: index_doc_categories_sidebar_links_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_doc_categories_sidebar_links_on_topic_id ON public.doc_categories_sidebar_links USING btree (topic_id);
+
+
+--
+-- Name: index_doc_categories_sidebar_sections_on_parent_section_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_doc_categories_sidebar_sections_on_parent_section_id ON public.doc_categories_sidebar_sections USING btree (parent_section_id);
 
 
 --
@@ -25556,6 +26126,13 @@ CREATE INDEX index_topic_search_data_on_topic_id_and_version_and_locale ON publi
 
 
 --
+-- Name: index_topic_slow_modes_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_topic_slow_modes_on_topic_id ON public.topic_slow_modes USING btree (topic_id);
+
+
+--
 -- Name: index_topic_tags_on_tag_id_and_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26487,6 +27064,20 @@ CREATE UNIQUE INDEX index_users_on_username_lower ON public.users USING btree (u
 
 
 --
+-- Name: index_video_thumbnails_on_thumbnail_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_thumbnail_upload_id ON public.video_thumbnails USING btree (thumbnail_upload_id);
+
+
+--
+-- Name: index_video_thumbnails_on_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_upload_id ON public.video_thumbnails USING btree (upload_id);
+
+
+--
 -- Name: index_watched_words_on_action_and_word; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27046,8 +27637,40 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222132154'),
+('20261221082728'),
+('20261221081900'),
+('20261221064616'),
+('20261221064612'),
+('20261218021026'),
+('20261217174640'),
+('20261217162113'),
+('20261216232543'),
+('20261216232540'),
+('20261216232537'),
+('20261216225114'),
+('20261216155718'),
+('20261216114454'),
+('20261215211536'),
+('20261215163826'),
+('20261215123628'),
+('20261215055845'),
+('20261215015105'),
+('20261215012353'),
+('20261214073423'),
+('20261211204529'),
+('20261211184311'),
+('20261210175707'),
+('20261210170944'),
+('20261210044650'),
+('20261210001656'),
+('20261209172544'),
+('20261209054422'),
+('20261208041215'),
 ('20261207185209'),
 ('20261207180000'),
+('20261204172449'),
+('20261203194424'),
 ('20261203171737'),
 ('20261203073329'),
 ('20261203035243'),
@@ -27056,6 +27679,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261202061636'),
 ('20261202014227'),
 ('20261201194744'),
+('20261201053608'),
 ('20261130232309'),
 ('20261127183845'),
 ('20261127101356'),
@@ -27094,18 +27718,22 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261118172233'),
 ('20261117234001'),
 ('20261117200926'),
+('20261116070116'),
 ('20261113163304'),
 ('20261113130002'),
 ('20261113090951'),
 ('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
+('20261112135110'),
 ('20261110093228'),
 ('20261110093224'),
 ('20261110080540'),
 ('20261109184113'),
 ('20261109074217'),
 ('20261109060019'),
+('20261109022141'),
+('20261109022140'),
 ('20261106020035'),
 ('20261105165644'),
 ('20261104164335'),
@@ -27119,6 +27747,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261028093149'),
 ('20261028093146'),
 ('20261026214816'),
+('20261022152814'),
 ('20261021180718'),
 ('20261021180714'),
 ('20261021063131'),
@@ -27418,6 +28047,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260408165014'),
 ('20260407093145'),
 ('20260407065612'),
+('20260406010000'),
 ('20260402141924'),
 ('20260402141912'),
 ('20260402064240'),
@@ -27427,8 +28057,11 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260331024139'),
 ('20260330161714'),
 ('20260327040745'),
+('20260326010000'),
 ('20260326000000'),
 ('20260325120000'),
+('20260325010000'),
+('20260324230000'),
 ('20260324200000'),
 ('20260324004457'),
 ('20260323145627'),
@@ -27575,6 +28208,8 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20250919094856'),
 ('20250919061654'),
 ('20250919010400'),
+('20250918021916'),
+('20250918020855'),
 ('20250917185050'),
 ('20250916082012'),
 ('20250903091723'),

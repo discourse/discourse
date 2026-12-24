@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Navigate with mobile tab bar", mobile: true do
+  with_select_controls(false)
+
   fab!(:current_user) { Fabricate(:admin, username: "alice", refresh_auto_groups: true) }
   fab!(:other_user) { Fabricate(:user, username: "bob", refresh_auto_groups: true) }
 
@@ -16,12 +18,13 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
   before do
     SiteSetting.mobile_footer_navigation = true
     SiteSetting.chat_enabled = false if SiteSetting.respond_to?(:chat_enabled)
-    SiteSetting.sidebar_user_navigation = true
     SiteSetting.hide_new_user_profiles = false
     sign_in(current_user)
   end
 
   it "takes the user back to where they left each section" do
+    SiteSetting.mobile_footer_navigation_tabs = "main|admin"
+
     visit("/latest")
 
     expect(tab_bar).to have_tabs("main", "admin")
@@ -83,6 +86,19 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     tab_bar.click_create_action("Drafts (1)")
 
     expect(page).to have_current_path("/u/#{current_user.username}/activity/drafts")
+  end
+
+  it "keeps the selected filter in view when the filters overflow" do
+    SiteSetting.top_menu = "latest|new|hot|categories|top|read|posted|bookmarks"
+
+    visit("/latest")
+    PageObjects::Pages::Discovery.new.nav_item("bookmarks").click
+
+    expect(tab_bar).to have_visible_active_filter("bookmarks")
+    page.refresh
+    expect(tab_bar).to have_visible_active_filter("bookmarks")
+
+    resize_window(width: 320) { expect(tab_bar).to have_visible_active_filter("bookmarks") }
   end
 
   it "holds the topic list's views and less frequent actions beside the tab bar" do
@@ -299,26 +315,51 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     expect(page).to have_css(".mobile-tab-bar.--views-tucked")
 
+    find(".mobile-tab-bar__menu").send_keys(%i[shift tab])
+    expect(page).to have_css(".mobile-tab-bar__views :focus-visible")
+    expect(find(".mobile-tab-bar__views")).to match_style("opacity" => "1")
+
     page.execute_script("window.scrollTo(0, 200)")
 
     expect(page).to have_no_css(".mobile-tab-bar.--views-tucked")
   end
 
-  it "hides the topic's progress at the end of the topic rather than leaving it to scroll away" do
+  it "docks the topic's progress at the end of the posts like default mobile navigation" do
+    SiteSetting.suggested_topics = 10
     topic = Fabricate(:topic)
     Fabricate.times(8, :post, topic: topic)
+    Fabricate.times(10, :post)
 
-    visit(topic.url)
+    visit("#{topic.url}/8")
 
-    expect(page).to have_css("#topic-progress-wrapper:not(.docked) #topic-progress .nums")
+    expect(page).to have_css(
+      "#topic-progress-wrapper #topic-progress .nums",
+      text: "8 / 8",
+      normalize_ws: true,
+    )
+    expect(page).to have_css(".more-topics__container .topic-list-item")
 
-    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
+    page.execute_script(<<~JS)
+      document.body.dispatchEvent(new WheelEvent("wheel"));
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    JS
 
-    expect(page).to have_css("#topic-progress-wrapper.docked", visible: :hidden)
+    try_until_success do
+      bottom =
+        find("#topic-progress-wrapper", visible: :all).evaluate_script(
+          "this.getBoundingClientRect().bottom",
+        )
+      expect(bottom).to be <= 0
+    end
 
     page.execute_script("window.scrollTo(0, 0)")
 
-    expect(page).to have_css("#topic-progress-wrapper:not(.docked) #topic-progress .nums")
+    try_until_success do
+      rect =
+        find("#topic-progress-wrapper").evaluate_script("this.getBoundingClientRect().toJSON()")
+      expect(rect["top"]).to be > 0
+      expect(rect["bottom"]).to be <= page.evaluate_script("window.innerHeight")
+    end
   end
 
   it "shows topic progress only after the first reply, even with pin history" do
@@ -356,21 +397,11 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_css(".mobile-tab-bar__views + .mobile-tab-bar__create")
     expect(page).to have_css("#topic-progress", count: 1, visible: :all)
 
-    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
-    expect(page).to have_css(progress, visible: :hidden)
-
-    page.execute_script("window.scrollTo(0, 0)")
-    expect(page).to have_css("#{progress} .nums", text: "1 / 12", normalize_ws: true)
     find(progress).send_keys(:enter)
     find(".timeline-fullscreen .now-date").click
 
     expect(page).to have_no_css(".timeline-fullscreen")
-    expect(page).to have_css(
-      "#{progress} .nums",
-      text: "12 / 12",
-      normalize_ws: true,
-      visible: :all,
-    )
+    expect(page).to have_css("#{progress} .nums", text: "12 / 12", normalize_ws: true)
   end
 
   it "offers a new topic only where the topic list would" do

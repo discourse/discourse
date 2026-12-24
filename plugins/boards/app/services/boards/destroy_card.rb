@@ -3,6 +3,7 @@
 module Boards
   class DestroyCard
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :board_id, :integer
@@ -14,10 +15,15 @@ module Boards
 
     model :board
     policy :can_write
-    model :card
-    policy :can_see_card_topic
-    policy :card_is_deletable
-    step :destroy
+
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :card
+      policy :can_see_card_topic
+      policy :card_is_deletable
+      step :destroy
+    end
 
     private
 

@@ -95,7 +95,7 @@ bg:
       rebake_message: "Прегенерирай HTML "
       bookmark_message: "Отметка"
       bookmark_message_edit: "Редактиране на отметка"
-      save: "Запази "
+      save: "Запазване"
       sounds:
         none: "Без"
       title: "чат"
@@ -153,7 +153,7 @@ bg:
         threading_disabled: "Деактивирани"
         notifications: "Известия"
         preview: "Преглед"
-        save: "Запази "
+        save: "Запазване"
         saved: "Запазено"
         unfollow: "Напусни"
         category_label: "Категория"
@@ -170,15 +170,22 @@ bg:
         title: "Канали"
         options:
           filter: "Филтър"
+          sort: "Подреждане"
+          current_sort: "Подреждане: %{sort}"
         filter:
           mentions: "Споменавания"
+        sort:
+          title: "Сортиране на каналите по:"
+          alphabetical: "Азбучен ред"
+          recent_activity: "Скорошна дейност"
+          priority: "Приоритет"
       incoming_webhooks:
         back: "Назад"
         description: "Описание"
         delete: "Изтрий"
         emoji: "Емотикони"
         name: "Име"
-        save: "Запази "
+        save: "Запазване"
         edit: "Редактирай"
         system: "система"
         url: "URL"
@@ -203,7 +210,7 @@ bg:
         last_reply: "последен отговор"
         notifications:
           regular:
-            title: "Нормален"
+            title: "Нормално"
           tracking:
             title: "Следене"
           watching:
@@ -214,6 +221,8 @@ bg:
       draft_channel_screen:
         header: "Ново Съобщение"
         cancel: "Прекрати"
+      command_center:
+        group: "Чат"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
     discourse_automation:
@@ -229,6 +238,8 @@ bg:
     keyboard_shortcuts_help:
       chat:
         title: "Чат"
+    user_menu:
+      no_chat_notifications_title: "Все още нямате известия за чат"
     styleguide:
       sections:
         chat:

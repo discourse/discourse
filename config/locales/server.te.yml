@@ -258,7 +258,6 @@ te:
   user_is_suspended: "సస్పెండైన సభ్యులు టపా రాయుట వీలవదు"
   topic_not_found: "ఏదో తప్పు జరిగింది. బహుశా ఈ అంశం ముగిసింది లేదా మీరు చూస్తూ ఉండగా తొలగించబడింది?"
   watched_words_auto_tag: "స్వయంచాలకంగా ట్యాగ్ చేసిన విషయం"
-  slow_mode_enabled: "ఈ విషయం స్లో మోడ్‌లో ఉంది."
   just_posted_that: "ఇది ఇప్పుడే రాసిన విషయంలా ఉంది. డూప్లికేటు టపా?"
   invalid_characters: "చెల్లని అక్షరాలు ఉన్నాయి."
   next_page: "తరువాతి పుట →"
@@ -332,10 +331,6 @@ te:
       staff: "సిబ్బంది"
       anonymous_users: "అనామక సభ్యులు"
       logged_in_users: "లాగిన్ చేసిన సభ్యులు"
-  education:
-    until_posts:
-      one: "%{count} పోస్ట్"
-      other: "%{count} పోస్ట్‌లు"
   activerecord:
     attributes:
       category:
@@ -346,6 +341,8 @@ te:
         category_id: "వర్గం"
       post:
         raw: "శరీరం"
+      post_localization:
+        raw: "బాడీ"
       user_profile:
         bio_raw: "నా గురించి"
       user:
@@ -400,6 +397,10 @@ te:
           attributes:
             linkable_type:
               invalid: "చెల్లుబాటు కాదు"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "భవిష్యత్తులో ఉండాలి."
       <<: *errors
   uncategorized_category_name: "వర్గీకరించని"
   general_category_name: "సాధారణ"
@@ -646,20 +647,9 @@ te:
     marked_insecure_from_theme_component_reason: "థీమ్ భాగంలో ఉపయోగించిన అప్లోడ్"
   unsubscribe:
     unsubscribe: "చందాను తీసివేయండి"
-    stop_watching_topic: "ఈ విషయాన్నీ అనుసరించటం ఆపివేయండి, %{link}"
     unwatch_category: "%{category} లో అన్ని విషయాలను అనుసరించడం ఆపివేయండి"
-    mailing_list_mode: "మెయిలింగ్ జాబితా మోడ్ను ఆపివేయండి"
     all: "%{sitename} నుండి నాకు ఎలాంటి మెయిల్ పంపవద్దు"
     log_out: "లాగవుట్"
-    submit: "ప్రాధాన్యతలను సేవ్ చేయండి"
-    digest_frequency:
-      never: "ఎప్పటికీ వద్దు"
-      every_30_minutes: "ప్రతి 30 నిమిషాలకు"
-      every_hour: "గంటకోసారి"
-      daily: "ప్రతిరోజూ"
-      weekly: "ప్రతీవారం"
-      every_month: "ప్రతి నెల"
-      every_six_months: "ప్రతి ఆరు నెలలకు"
   user_api_key:
     authorize: "అధికారం ఇవ్వండి"
     deny: "రద్దుచేయండి"
@@ -1086,7 +1076,6 @@ te:
     allow_uncategorized_topics: "కొత్త టాపిక్‌ను సృష్టించేటప్పుడు వర్గం డ్రాప్‌డౌన్‌ను ప్రీ-పాపులేట్ చేయడానికి ఉపయోగించే వర్గం."
     allow_duplicate_topic_titles: "సమరూపమైన,నకిలీ శీర్షికలతో విషయాలను అనుమతించు."
     unique_posts_mins: "ఒక వినియోగదారు ఎన్ని నిమిషాల తర్వాత మళ్ళీ అదే విషయంతో ఒక టపా చేయవచ్చు "
-    educate_until_posts: "సభ్యుడు వారి మొదటి (n) కొత్త పోస్ట్‌లను టైప్ చేయడం ప్రారంభించినప్పుడు, కంపోజర్‌లో పాప్-అప్ కొత్త సభ్యుడి విద్యా ప్యానెల్‌ను చూపండి."
     site_description: "ఈ సైట్‌ని ఒక వాక్యంలో వివరించండి. అనామక వినియోగదారులతో సహా సందర్శకులందరికీ కనిపిస్తుంది."
     short_site_description: "కొన్ని పదాలలో చిన్న వివరణ. అనామక వినియోగదారులతో సహా సందర్శకులందరికీ కనిపిస్తుంది."
     contact_email: "ఈ సైట్‌కు బాధ్యత వహించే ముఖ్య పరిచయస్తుల ఇమెయిల్ చిరునామా. క్లిష్టమైన నోటిఫికేషన్‌ల కోసం ఉపయోగించబడుతుంది మరియు <a href='%{base_path}/about' target='_blank'>/ గురించి</a>లో కూడా ప్రదర్శించబడుతుంది. పబ్లిక్ సైట్‌లలో అనామక వినియోగదారులకు కనిపిస్తుంది."
@@ -1817,6 +1806,16 @@ te:
   download_backup_mailer:
     title: "బ్యాకప్ మెయిలర్‌ని డౌన్‌లోడ్ చేయండి"
     subject_template: "[%{email_prefix}] సైట్ బ్యాకప్ డౌన్‌లోడ్"
+  bot_roles:
+    timeframes:
+      forever: "ఎప్పటికీ"
+    confirm:
+      grant: "అడ్మిన్ యాక్సెస్ మంజూరు చేయండి"
+      cancel: "రద్దుచేయండి"
+    audit:
+      active: "క్రియాశీల"
+      revoked: "రద్దు చేయబడింది"
+      expired: "గడువు ముగిసింది"
   admin_confirmation_mailer:
     title: "అడ్మిన్ నిర్ధారణ"
   test_mailer:

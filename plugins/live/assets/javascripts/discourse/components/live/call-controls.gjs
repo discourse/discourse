@@ -2,19 +2,24 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import DComboButton from "discourse/ui-kit/d-combo-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DShortcut from "discourse/ui-kit/d-shortcut";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
   isAiMode,
   NOISE_SUPPRESSION_MODES,
 } from "../../lib/live/audio-processing.js";
+import deferred from "../../lib/live/deferred.js";
 import {
   enumerateAudioDevices,
   enumerateVideoDevices,
@@ -25,11 +30,14 @@ import { prefetchEngineAssets } from "../../lib/live/noise-suppression.js";
 import {
   engineForMode,
   noiseSuppressionModeLabel,
+  noiseSuppressionModeOption,
 } from "../../lib/live/ns-engines.js";
 import { queuePosition } from "../../lib/live/speak-queue.js";
+import LiveCaptionSettingsModal from "../modal/live-caption-settings.gjs";
 import LiveVideoSettingsModal from "../modal/live-video-settings.gjs";
 import LiveVoiceSettingsModal from "../modal/live-voice-settings.gjs";
 import LiveCallSubmenu from "./call-submenu.gjs";
+import SelectLiveDevice from "./select-live-device.gjs";
 
 const AUDIO_MENU = "live-audio-menu";
 const VIDEO_MENU = "live-video-menu";
@@ -53,11 +61,21 @@ export default class LiveCallControls extends Component {
   @tracked audioOutputDevices = [];
   @tracked videoInputDevices = [];
   @tracked recordingPending = false;
+  @tracked audioInputWithheld = false;
+  @tracked audioOutputWithheld = false;
+  @tracked videoInputWithheld = false;
+
+  /** Settle at the first listing of each kind, so a select asked before it waits instead of reading an empty list. */
+  #audioListing = deferred();
+  #videoListing = deferred();
 
   #onDeviceChange = () => {
     this.#listAudioDevices();
     this.loadVideoDevices();
   };
+  @tracked _audioDevicesListed = false;
+
+  @tracked _videoDevicesListed = false;
 
   constructor() {
     super(...arguments);
@@ -77,6 +95,24 @@ export default class LiveCallControls extends Component {
 
   get room() {
     return this.args.room;
+  }
+
+  get inputDeviceChoices() {
+    return this._audioDevicesListed
+      ? this.audioInputDevices
+      : this.#audioListing.promise.then(() => this.audioInputDevices);
+  }
+
+  get outputDeviceChoices() {
+    return this._audioDevicesListed
+      ? this.audioOutputDevices
+      : this.#audioListing.promise.then(() => this.audioOutputDevices);
+  }
+
+  get cameraChoices() {
+    return this._videoDevicesListed
+      ? this.videoInputDevices
+      : this.#videoListing.promise.then(() => this.videoInputDevices);
   }
 
   get videoAllowed() {
@@ -179,6 +215,10 @@ export default class LiveCallControls extends Component {
     return this.liveWebrtc.noiseSuppressionState === "on";
   }
 
+  get noiseSuppressionModeOptions() {
+    return NOISE_SUPPRESSION_MODES.map(noiseSuppressionModeOption);
+  }
+
   get noiseSuppressionStarting() {
     return this.liveWebrtc.noiseSuppressionState === "starting";
   }
@@ -207,6 +247,39 @@ export default class LiveCallControls extends Component {
     return this.screenShareActive
       ? i18n("live.video.screen_share_stop")
       : i18n("live.video.screen_share_start");
+  }
+
+  get subtitlesAvailable() {
+    return this.liveWebrtc.subtitlesAvailable;
+  }
+
+  get captionsTitle() {
+    return this.liveWebrtc.subtitlesEnabled
+      ? i18n("live.caption_settings.turn_off")
+      : i18n("live.caption_settings.turn_on");
+  }
+
+  get transcribing() {
+    return this.liveWebrtc.isTranscribingRoom(this.room?.id);
+  }
+
+  get transcriptToggleTitle() {
+    return this.transcribing
+      ? i18n("live.transcript.stop")
+      : i18n("live.transcript.start");
+  }
+
+  get transcriptDraftable() {
+    return (
+      this.liveWebrtc.transcriptEntries?.length > 0 &&
+      Number(this.liveWebrtc.transcriptEntriesRoomId) === Number(this.room?.id)
+    );
+  }
+
+  get transcriptDraftLabel() {
+    return this.transcribing
+      ? i18n("live.transcript.stop_and_open")
+      : i18n("live.transcript.draft_topic");
   }
 
   get deafenTitle() {
@@ -298,6 +371,29 @@ export default class LiveCallControls extends Component {
   }
 
   @action
+  toggleSubtitles() {
+    this.liveWebrtc.toggleSubtitles();
+  }
+
+  @action
+  toggleTranscript(closeMenu) {
+    closeMenu?.();
+    this.liveWebrtc.toggleTranscriptRecording(this.room.id);
+  }
+
+  @action
+  draftTranscriptTopic(closeMenu) {
+    closeMenu?.();
+    this.liveWebrtc.openTranscriptDraft();
+  }
+
+  @action
+  async openCaptionSettings(closeMenu) {
+    await closeMenu?.();
+    this.modal.show(LiveCaptionSettingsModal);
+  }
+
+  @action
   async toggleRaiseHand() {
     try {
       await ajax(`/live/rooms/${this.room.id}/request_to_speak`, {
@@ -356,6 +452,11 @@ export default class LiveCallControls extends Component {
   }
 
   @action
+  pickNoiseSuppressionMode(mode) {
+    this.liveWebrtc.setNoiseSuppressionMode(mode);
+  }
+
+  @action
   openNoiseSuppressionMenu(_actionArg, event) {
     this.#openSubmenu(
       event,
@@ -383,11 +484,29 @@ export default class LiveCallControls extends Component {
 
   @action
   async loadVideoDevices() {
-    const inputs = await enumerateVideoDevices();
+    const { inputs, withheld } = await enumerateVideoDevices();
     if (this.isDestroying) {
       return;
     }
     this.videoInputDevices = [this.#systemDefaultDevice(), ...inputs];
+    this.videoInputWithheld = withheld;
+    this._videoDevicesListed = true;
+    this.#videoListing.resolve();
+  }
+
+  @action
+  pickInputDevice(deviceId) {
+    this.liveWebrtc.setInputDevice(deviceId);
+  }
+
+  @action
+  pickOutputDevice(deviceId) {
+    this.liveWebrtc.setOutputDevice(deviceId);
+  }
+
+  @action
+  pickCamera(deviceId) {
+    this.liveWebrtc.setVideoInputDevice(deviceId);
   }
 
   @action
@@ -433,13 +552,18 @@ export default class LiveCallControls extends Component {
   }
 
   async #listAudioDevices() {
-    const { inputs, outputs } = await enumerateAudioDevices();
+    const { inputs, outputs, inputsWithheld, outputsWithheld } =
+      await enumerateAudioDevices();
     if (this.isDestroying) {
       return;
     }
     const defaultDevice = this.#systemDefaultDevice();
     this.audioInputDevices = [defaultDevice, ...inputs];
     this.audioOutputDevices = [defaultDevice, ...outputs];
+    this.audioInputWithheld = inputsWithheld;
+    this.audioOutputWithheld = outputsWithheld;
+    this._audioDevicesListed = true;
+    this.#audioListing.resolve();
   }
 
   #systemDefaultDevice() {
@@ -485,15 +609,20 @@ export default class LiveCallControls extends Component {
 
   <template>
     {{#unless this.isStageListener}}
-      <div class="live-call-controls__combo live-call-controls__mic-combo">
+      <DComboButton
+        class="live-call-controls__combo live-call-controls__mic-combo"
+        @btnTypeClass="btn-default"
+        @hasMenu={{true}}
+        as |combo|
+      >
         <DShortcut
           @keys={{unless this.liveWebrtc.pttEnabled "mod+d"}}
           as |shortcut|
         >
-          <DButton
+          <combo.Button
             aria-keyshortcuts={{shortcut.aria}}
             class={{dConcatClass
-              "btn-default live-call-controls__combo-main"
+              "live-call-controls__combo-main"
               (if this.liveWebrtc.audioEnabled "" "--off")
             }}
             @action={{this.toggleMute}}
@@ -516,19 +645,35 @@ export default class LiveCallControls extends Component {
                 {{dIcon "discourse-sparkles"}}
               </span>
             {{/if}}
-          </DButton>
+          </combo.Button>
         </DShortcut>
-        <DMenu
+        <combo.Menu
+          class="live-call-controls__combo-caret"
           @ariaLabel={{i18n "live.room.audio_options"}}
           @icon="angle-down"
           @identifier="live-audio-menu"
           @onShow={{this.loadAudioDevices}}
           @placement="top-end"
           @title={{i18n "live.room.audio_options"}}
-          @triggerClass="btn-default live-call-controls__combo-caret"
+          as |audioMenu|
         >
-          <:content as |audioMenu|>
-            <DDropdownMenu as |dropdown|>
+          <DDropdownMenu as |dropdown|>
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <dropdown.item>
+                <SelectLiveDevice
+                  class="live-call-menu__input-select"
+                  @caption={{i18n "live.voice_settings.input_audio"}}
+                  @devices={{this.inputDeviceChoices}}
+                  @icon="microphone"
+                  @kind="audioinput"
+                  @menuItem={{true}}
+                  @onChange={{this.pickInputDevice}}
+                  @value={{this.liveWebrtc.inputDeviceId}}
+                  @withheld={{this.audioInputWithheld}}
+                />
+              </dropdown.item>
+            {{else}}
               <dropdown.item>
                 <DButton
                   class="btn-transparent live-call-menu__device-row"
@@ -545,7 +690,24 @@ export default class LiveCallControls extends Component {
                   {{/if}}
                 </DButton>
               </dropdown.item>
-              {{#if this.audioOutputSupported}}
+            {{/if}}
+            {{#if this.audioOutputSupported}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <dropdown.item>
+                  <SelectLiveDevice
+                    class="live-call-menu__output-select"
+                    @caption={{i18n "live.voice_settings.output_audio"}}
+                    @devices={{this.outputDeviceChoices}}
+                    @icon="volume-high"
+                    @kind="audiooutput"
+                    @menuItem={{true}}
+                    @onChange={{this.pickOutputDevice}}
+                    @value={{this.liveWebrtc.outputDeviceId}}
+                    @withheld={{this.audioOutputWithheld}}
+                  />
+                </dropdown.item>
+              {{else}}
                 <dropdown.item>
                   <DButton
                     class="btn-transparent live-call-menu__device-row"
@@ -563,7 +725,28 @@ export default class LiveCallControls extends Component {
                   </DButton>
                 </dropdown.item>
               {{/if}}
-              <dropdown.divider />
+            {{/if}}
+            <dropdown.divider />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <dropdown.item>
+                <DSelect
+                  class="live-call-menu__noise-suppression-select"
+                  @clearMode="never"
+                  @descriptionField="description"
+                  @disabled={{this.noiseSuppressionStarting}}
+                  @icon="discourse-sparkles"
+                  @menuItem={{true}}
+                  @onChange={{this.pickNoiseSuppressionMode}}
+                  @options={{this.noiseSuppressionModeOptions}}
+                  @texts={{hash
+                    caption=(i18n "live.voice_settings.noise_suppression")
+                  }}
+                  @value={{this.liveWebrtc.noiseSuppressionMode}}
+                  @variant="static"
+                />
+              </dropdown.item>
+            {{else}}
               <dropdown.item>
                 <DButton
                   class="btn-transparent live-call-menu__device-row live-call-menu__noise-suppression"
@@ -579,18 +762,19 @@ export default class LiveCallControls extends Component {
                   </span>
                 </DButton>
               </dropdown.item>
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent"
-                  @action={{fn this.openVoiceSettings audioMenu.close}}
-                  @icon="sliders"
-                  @label="live.voice_settings.audio_settings"
-                />
-              </dropdown.item>
-            </DDropdownMenu>
-          </:content>
-        </DMenu>
-      </div>
+            {{/if}}
+            <dropdown.divider />
+            <dropdown.item>
+              <DButton
+                class="btn-transparent"
+                @action={{fn this.openVoiceSettings audioMenu.close}}
+                @icon="sliders"
+                @label="live.voice_settings.audio_settings"
+              />
+            </dropdown.item>
+          </DDropdownMenu>
+        </combo.Menu>
+      </DComboButton>
     {{/unless}}
     {{#if this.isStageListener}}
       <DMenu
@@ -605,22 +789,39 @@ export default class LiveCallControls extends Component {
         <:content as |audioMenu|>
           <DDropdownMenu as |dropdown|>
             {{#if this.audioOutputSupported}}
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent live-call-menu__device-row"
-                  @action={{this.openOutputDeviceMenu}}
-                  @forwardEvent={{true}}
-                  @icon="volume-high"
-                  @label="live.voice_settings.output_audio"
-                  @suffixIcon="angle-right"
-                >
-                  {{#if this.currentOutputDeviceName}}
-                    <span class="live-call-menu__current-device">
-                      {{this.currentOutputDeviceName}}
-                    </span>
-                  {{/if}}
-                </DButton>
-              </dropdown.item>
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <dropdown.item>
+                  <SelectLiveDevice
+                    class="live-call-menu__output-select"
+                    @caption={{i18n "live.voice_settings.output_audio"}}
+                    @devices={{this.outputDeviceChoices}}
+                    @icon="volume-high"
+                    @kind="audiooutput"
+                    @menuItem={{true}}
+                    @onChange={{this.pickOutputDevice}}
+                    @value={{this.liveWebrtc.outputDeviceId}}
+                    @withheld={{this.audioOutputWithheld}}
+                  />
+                </dropdown.item>
+              {{else}}
+                <dropdown.item>
+                  <DButton
+                    class="btn-transparent live-call-menu__device-row"
+                    @action={{this.openOutputDeviceMenu}}
+                    @forwardEvent={{true}}
+                    @icon="volume-high"
+                    @label="live.voice_settings.output_audio"
+                    @suffixIcon="angle-right"
+                  >
+                    {{#if this.currentOutputDeviceName}}
+                      <span class="live-call-menu__current-device">
+                        {{this.currentOutputDeviceName}}
+                      </span>
+                    {{/if}}
+                  </DButton>
+                </dropdown.item>
+              {{/if}}
             {{/if}}
             <dropdown.item>
               <DButton
@@ -659,45 +860,57 @@ export default class LiveCallControls extends Component {
         @title="live.stage.step_down"
       />
     {{/if}}
-    {{! Capture buttons are plain <button>s on purpose: DButton defers its
-    action via next(), which lands outside the click event dispatch — Firefox
-    only allows getDisplayMedia during the actual dispatch, so a deferred call
-    throws NotAllowedError. }}
     {{#if this.videoAllowed}}
-      <div class="live-call-controls__combo">
+      <DComboButton
+        class="live-call-controls__combo"
+        @btnTypeClass="btn-default"
+        @hasMenu={{true}}
+        as |combo|
+      >
         <DShortcut
           @keys={{if this.cameraShortcutEnabled "mod+e"}}
           as |shortcut|
         >
-          <button
+          <combo.Button
             aria-keyshortcuts={{shortcut.aria}}
-            aria-label={{this.cameraTitle}}
             class={{dConcatClass
-              "btn btn-icon no-text btn-default live-call-controls__combo-main"
+              "live-call-controls__combo-main"
               (if this.cameraActive "--active")
             }}
-            disabled={{this.cameraDisabled}}
-            title={{this.cameraTitleFor shortcut.label}}
-            type="button"
-            {{on "click" this.toggleCamera}}
-          >
-            {{dIcon (if this.cameraActive "video" "video-slash")}}
-            {{! Zero-width space: matches DButton so an icon-only button keeps
-            full button height and aligns with its DButton siblings. }}
-            <span aria-hidden="true">&#8203;</span>
-          </button>
+            @action={{this.toggleCamera}}
+            @disabled={{this.cameraDisabled}}
+            @icon={{if this.cameraActive "video" "video-slash"}}
+            @translatedAriaLabel={{this.cameraTitle}}
+            @translatedTitle={{this.cameraTitleFor shortcut.label}}
+          />
         </DShortcut>
-        <DMenu
+        <combo.Menu
+          class="live-call-controls__combo-caret"
           @ariaLabel={{i18n "live.room.video_options"}}
           @icon="angle-down"
           @identifier="live-video-menu"
           @onShow={{this.loadVideoDevices}}
           @placement="top-end"
           @title={{i18n "live.room.video_options"}}
-          @triggerClass="btn-default live-call-controls__combo-caret"
+          as |videoMenu|
         >
-          <:content as |videoMenu|>
-            <DDropdownMenu as |dropdown|>
+          <DDropdownMenu as |dropdown|>
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <dropdown.item>
+                <SelectLiveDevice
+                  class="live-call-menu__camera-select"
+                  @caption={{i18n "live.video_settings.camera"}}
+                  @devices={{this.cameraChoices}}
+                  @icon="video"
+                  @kind="videoinput"
+                  @menuItem={{true}}
+                  @onChange={{this.pickCamera}}
+                  @value={{this.liveWebrtc.videoInputDeviceId}}
+                  @withheld={{this.videoInputWithheld}}
+                />
+              </dropdown.item>
+            {{else}}
               <dropdown.item>
                 <DButton
                   class="btn-transparent live-call-menu__device-row"
@@ -714,19 +927,31 @@ export default class LiveCallControls extends Component {
                   {{/if}}
                 </DButton>
               </dropdown.item>
-              <dropdown.divider />
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent"
-                  @action={{fn this.openVideoSettings videoMenu.close}}
-                  @icon="sliders"
-                  @label="live.video_settings.title"
-                />
-              </dropdown.item>
-            </DDropdownMenu>
-          </:content>
-        </DMenu>
-      </div>
+            {{/if}}
+            <dropdown.divider />
+            <PluginOutlet
+              @name="live-video-menu-items"
+              @outletArgs={{lazyHash
+                room=this.room
+                dropdown=dropdown
+                closeMenu=videoMenu.close
+              }}
+            />
+            <dropdown.item>
+              <DButton
+                class="btn-transparent"
+                @action={{fn this.openVideoSettings videoMenu.close}}
+                @icon="sliders"
+                @label="live.video_settings.title"
+              />
+            </dropdown.item>
+          </DDropdownMenu>
+        </combo.Menu>
+      </DComboButton>
+      <PluginOutlet
+        @name="live-call-controls-after-video"
+        @outletArgs={{lazyHash room=this.room}}
+      />
     {{/if}}
     <DButton
       class={{dConcatClass
@@ -750,6 +975,10 @@ export default class LiveCallControls extends Component {
       />
     {{/if}}
     {{#if this.showScreenShare}}
+      {{! A plain <button> on purpose: DButton defers its action via next(),
+      which lands outside the click event dispatch — Firefox only allows
+      getDisplayMedia during the actual dispatch, so a deferred call throws
+      NotAllowedError. }}
       <button
         aria-label={{this.screenShareTitle}}
         class={{dConcatClass
@@ -764,6 +993,75 @@ export default class LiveCallControls extends Component {
         {{dIcon "display"}}
         <span aria-hidden="true">&#8203;</span>
       </button>
+    {{/if}}
+    {{#if this.subtitlesAvailable}}
+      <DComboButton
+        class="live-call-controls__combo live-call-controls__captions-combo"
+        @btnTypeClass="btn-default"
+        @hasMenu={{true}}
+        as |combo|
+      >
+        <combo.Button
+          class={{dConcatClass
+            "live-call-controls__combo-main"
+            (if this.liveWebrtc.subtitlesEnabled "--active")
+          }}
+          @action={{this.toggleSubtitles}}
+          @icon={{if
+            this.liveWebrtc.subtitlesEnabled
+            "closed-captioning"
+            "far-closed-captioning"
+          }}
+          @translatedAriaLabel={{this.captionsTitle}}
+          @translatedTitle={{this.captionsTitle}}
+        />
+        <combo.Menu
+          class={{dConcatClass
+            "live-call-controls__combo-caret"
+            (if this.transcribing "--recording")
+          }}
+          @ariaLabel={{i18n "live.room.captions_options"}}
+          @icon="angle-down"
+          @identifier="live-captions-menu"
+          @modalForMobile={{true}}
+          @placement="top-end"
+          @title={{i18n "live.room.captions_options"}}
+          as |captionsMenu|
+        >
+          <DDropdownMenu as |dropdown|>
+            <dropdown.item>
+              <DButton
+                class={{dConcatClass
+                  "btn-transparent live-call-controls__transcript-toggle"
+                  (if this.transcribing "--recording")
+                }}
+                @action={{fn this.toggleTranscript captionsMenu.close}}
+                @icon={{if this.transcribing "stop" "far-file-lines"}}
+                @translatedLabel={{this.transcriptToggleTitle}}
+              />
+            </dropdown.item>
+            {{#if this.transcriptDraftable}}
+              <dropdown.item>
+                <DButton
+                  class="btn-transparent live-call-controls__transcript-draft"
+                  @action={{fn this.draftTranscriptTopic captionsMenu.close}}
+                  @icon="up-right-from-square"
+                  @translatedLabel={{this.transcriptDraftLabel}}
+                />
+              </dropdown.item>
+            {{/if}}
+            <dropdown.divider />
+            <dropdown.item>
+              <DButton
+                class="btn-transparent"
+                @action={{fn this.openCaptionSettings captionsMenu.close}}
+                @icon="sliders"
+                @label="live.caption_settings.title"
+              />
+            </dropdown.item>
+          </DDropdownMenu>
+        </combo.Menu>
+      </DComboButton>
     {{/if}}
   </template>
 }

@@ -191,7 +191,14 @@ def remap_posts(find, type, ignore_case, replace = "")
           Regexp.new(find, ignore_case)
         end
 
-      new_raw = p.raw.gsub(regex, replace)
+      new_raw =
+        if type == "regex"
+          # rubocop:disable Discourse/NoDynamicGsubReplacement
+          p.raw.gsub(regex, replace)
+          # rubocop:enable Discourse/NoDynamicGsubReplacement
+        else
+          p.raw.gsub(regex) { replace }
+        end
 
       if new_raw != p.raw
         begin
@@ -542,7 +549,7 @@ def missing_uploads
 
           post.reload
           new_raw = post.raw.dup
-          new_raw = new_raw.gsub(path, upload.url)
+          new_raw = new_raw.gsub(path) { upload.url }
 
           PostRevisor.new(post, Topic.with_deleted.find_by(id: post.topic_id)).revise!(
             Discourse.system_user,
@@ -645,10 +652,10 @@ def recover_uploads_from_index(path)
       uploads.map! do |upload|
         orig = upload
         if raw.scan(upload).length == 0
-          upload = upload.sub(SiteSetting.Upload.s3_cdn_url, SiteSetting.Upload.s3_base_url)
+          upload = upload.sub(SiteSetting.Upload.s3_cdn_url) { SiteSetting.Upload.s3_base_url }
         end
         if raw.scan(upload).length == 0
-          upload = upload.sub(SiteSetting.Upload.s3_base_url, Discourse.base_url)
+          upload = upload.sub(SiteSetting.Upload.s3_base_url) { Discourse.base_url }
         end
         upload = upload.sub(Discourse.base_url + "/", "/") if raw.scan(upload).length == 0
         if raw.scan(upload).length == 0
@@ -683,16 +690,12 @@ def recover_uploads_from_index(path)
 
       name = File.basename(url).split("_")[0].split(".")[0]
       puts "Searching for #{url} (#{name}) in index"
-      if name.length != 40
-        puts "Skipping #{url} in #{post.full_url} cause it appears to have a short file name"
+      if name !~ /\A\h{40}\z/
+        puts "Skipping #{url} in #{post.full_url} cause it appears to have an invalid file name"
         next
       end
       found =
-        begin
-          `cat #{path} | grep #{name} | grep original`.split("\n")[0]
-        rescue StandardError
-          nil
-        end
+        File.foreach(path).find { |line| line.include?(name) && line.include?("original") }&.chomp
       if found.blank?
         puts "Skipping #{url} in #{post.full_url} cause it missing from index"
         next
@@ -707,7 +710,7 @@ def recover_uploads_from_index(path)
       File.open(found) do |f|
         upload = UploadCreator.new(f, "upload").create_for(post.user_id)
         if upload && upload.url
-          post.raw = post.raw.sub(url, upload.url)
+          post.raw = post.raw.sub(url) { upload.url }
           changed = true
         else
           puts "Skipping #{url} in #{post.full_url} unable to create upload (unknown error)"

@@ -47,6 +47,19 @@ describe TopicLocalizationUpdater do
     )
   end
 
+  it "rejects a title longer than max_topic_title_length without storing it" do
+    expect {
+      described_class.update(
+        topic:,
+        locale:,
+        title: "a" * (SiteSetting.max_topic_title_length + 1),
+        user:,
+      )
+    }.to raise_error(Discourse::InvalidParameters)
+
+    expect(topic_localization.reload.title).to eq("古いバージョン")
+  end
+
   context "with author localization" do
     fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_topic) { Fabricate(:topic, user: author) }

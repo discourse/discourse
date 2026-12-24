@@ -166,7 +166,6 @@ tr_TR:
       email_frequency:
         description: "Yalnızca sizi son 15 dakika içinde görmediğimiz takdirde size e-posta göndeririz."
         never: "Asla"
-        title: "Bana doğrudan mesaj veya grup sohbeti gönderildiğinde bana e-posta gönderin."
         when_away: "Sadece uzaktayken"
       header_indicator_preference:
         title: "Etkinlik göstergesini başlıkta gösterin"
@@ -703,6 +702,10 @@ tr_TR:
         options:
           frequent: "En sık kullanılan sohbet tepkileri"
           custom: "Özel tepkiler"
+      command_center:
+        group: "Sohbet"
+        new_message: "Yeni sohbet mesajı"
+        chat_with_group: "%{group} ile sohbet edin"
     notifications:
       chat_invitation: "sizi bir sohbet kanalına katılmaya davet etti"
       chat_invitation_html: "<span>%{username}</span> <span>sizi bir sohbet kanalına katılmaya davet etti</span>"

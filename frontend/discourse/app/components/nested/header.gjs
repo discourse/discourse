@@ -70,11 +70,7 @@ export default class NestedHeader extends Component {
         </h1>
         <TopicCategory class="topic-category" @topic={{@topic}} />
       {{/if}}
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-title"
-        @outletArgs={{lazyHash model=@topic}}
-      />
+      <PluginOutlet @name="topic-title" @outletArgs={{lazyHash model=@topic}} />
     </div>
   </template>
 }

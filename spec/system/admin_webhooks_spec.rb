@@ -1,6 +1,8 @@
 #frozen_string_literal: true
 
 describe "Admin Webhooks Page" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:tag)
 
@@ -72,5 +74,35 @@ describe "Admin Webhooks Page" do
     webhooks_page.click_edit("https://www.example.com/4")
 
     expect(tag_chooser).to have_selected_name(tag.name)
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    let(:form) { PageObjects::Components::FormKit.new(".form-kit") }
+
+    it "lets an admin create a webhook with a tag filter that persists when re-editing" do
+      webhooks_page.visit_page
+      webhooks_page.click_add
+
+      expect(form.field("tags").component).to have_css(".form-kit__control-tag-chooser.d-select")
+
+      form.field("tags").select(tag.name)
+
+      expect(form.field("tags")).to have_selected_names(tag.name)
+
+      webhooks_page.fill_payload_url("https://www.example.com/4")
+      webhooks_page.click_save
+
+      expect(webhooks_page).to have_webhook_details("https://www.example.com/4")
+
+      webhook = WebHook.find_by(payload_url: "https://www.example.com/4")
+      expect(webhook.tags).to contain_exactly(tag)
+
+      webhooks_page.click_back
+      webhooks_page.click_edit("https://www.example.com/4")
+
+      expect(form.field("tags")).to have_selected_names(tag.name)
+    end
   end
 end

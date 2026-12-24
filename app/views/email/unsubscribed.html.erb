@@ -1,6 +1,6 @@
 <div class="container unsubscribe simple-page">
   <h1><%= t "unsubscribed.title" %></h1>
-  <p><%= t("unsubscribed.description", email: @email, url: path("/my/preferences")).html_safe %></p>
+  <p><%= t("unsubscribed.description", email: @email, url: path("/my/preferences/emails")).html_safe %></p>
 
   <%- if @topic %>
     <p><%= t("unsubscribed.topic_description", link: render_topic_title(@topic)).html_safe %></p>

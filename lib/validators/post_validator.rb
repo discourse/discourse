@@ -1,11 +1,26 @@
 # frozen_string_literal: true
 
 class PostValidator < ActiveModel::Validator
+  def self.skips_content_validation?(record)
+    record.acting_user&.staged? ||
+      (record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id))
+  end
+
+  def self.raw_exceeds_max_length?(record)
+    return false if record.skip_validation
+
+    length = record.raw.to_s.length
+    return false if length <= SiteSetting.max_post_length
+    return false if skips_content_validation?(record)
+
+    overhead = record.system_generated_post_length_overhead_for_validation
+    length > SiteSetting.max_post_length + (overhead.positive? ? overhead : 0)
+  end
+
   def validate(record)
     presence(record)
 
-    return if record.acting_user&.staged?
-    return if record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id)
+    return if self.class.skips_content_validation?(record)
 
     post_body_validator(record)
     max_posts_validator(record)
@@ -36,7 +51,7 @@ class PostValidator < ActiveModel::Validator
     stripped_length(post)
     return if post.topic&.pm_with_non_human_user?
 
-    raw_quality(post)
+    raw_quality(post) unless skip_min_length?(post)
     WatchedWordsValidator.new(attributes: [:raw]).validate(post) if !post.acting_user&.staged
   end
 
@@ -55,6 +70,12 @@ class PostValidator < ActiveModel::Validator
       else
         SiteSetting.post_length
       end
+
+    range = (1..range.end) if range.begin > 1 && skip_min_length?(post)
+
+    generated_overhead = post.system_generated_post_length_overhead_for_validation
+
+    range = range.begin..(range.end + generated_overhead) if generated_overhead.positive?
 
     StrippedLengthValidator.validate(
       post,
@@ -235,6 +256,10 @@ class PostValidator < ActiveModel::Validator
   def raw_quality(post)
     return if TextSentinel.body_sentinel(post.raw, private_message: private_message?(post)).valid?
     post.errors.add(:raw, I18n.t(:is_invalid))
+  end
+
+  def skip_min_length?(post)
+    post.whisper? || post.acting_user&.admin?
   end
 
   def acting_user_is_trusted?(post, level = 1)

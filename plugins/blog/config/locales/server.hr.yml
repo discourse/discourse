@@ -14,8 +14,10 @@ hr:
     about: O nama
     community: Zajednica
     preview: Pregled
+    tags: oznake
     author: Autor
     search: Pretraživanje
+    search_placeholder: "Traži…"
     replies:
       one: "%{count} odgovor"
       few: "%{count} odgovora"

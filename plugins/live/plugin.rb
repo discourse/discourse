@@ -87,6 +87,7 @@ register_svg_icon "circle-nodes"
 register_svg_icon "magnet"
 register_svg_icon "copy"
 register_svg_icon "closed-captioning"
+register_svg_icon "far-closed-captioning"
 register_svg_icon "stop"
 register_svg_icon "far-file-lines"
 register_svg_icon "stethoscope"
@@ -112,7 +113,10 @@ after_initialize do
 
   Discourse::Application.routes.append { mount ::Live::Engine, at: "/live" }
 
-  Guardian.prepend Live::GuardianExtension
+  reloadable_patch do
+    Guardian.prepend Live::GuardianExtension
+    User.include Live::UserExtension
+  end
 
   register_reviewable_type ReviewableLiveUser
 
@@ -144,12 +148,14 @@ after_initialize do
   register_hashtag_type_priority_for_context("room", "topic-composer", 5)
   refresh_chat_hashtag_configurations
 
-  Oneboxer.register_local_handler("live/page") do |url, route|
-    Live::OneboxHandler.handle(url, route)
-  end
+  reloadable_patch do
+    Oneboxer.register_local_handler("live/page") do |url, route|
+      Live::OneboxHandler.handle(url, route)
+    end
 
-  InlineOneboxer.register_local_handler("live/page") do |url, route|
-    Live::InlineOneboxHandler.handle(url, route)
+    InlineOneboxer.register_local_handler("live/page") do |url, route|
+      Live::InlineOneboxHandler.handle(url, route)
+    end
   end
 
   # Gates the user-card call button: the viewer needs the direct-call
@@ -163,6 +169,7 @@ after_initialize do
   ) { scope.can_call_live_user?(object) }
 
   add_to_serializer(:current_user, :live_can_send_files) { scope.can_send_live_file? }
+  add_to_serializer(:current_user, :live_can_start_call) { scope.can_start_live_call? }
 
   add_to_serializer(:site, :live_file_transfers_available) do
     SiteSetting.live_enabled? && SiteSetting.live_file_transfer_allowed_groups_map.present?

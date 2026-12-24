@@ -25,6 +25,7 @@ const SAFE_PEER_TIMING = {
 };
 
 class LiveRoomsStub extends Service {
+  signalSubscriptions = [];
   #roomHandlers = new Map();
   #roomsById = new Map();
 
@@ -57,6 +58,10 @@ class LiveRoomsStub extends Service {
     if (!callbacks.size) {
       this.#roomHandlers.delete(roomId);
     }
+  }
+
+  subscribeToSignals(roomId, lastId) {
+    this.signalSubscriptions.push({ roomId, lastId });
   }
 
   emit(roomId, payload) {
@@ -577,6 +582,16 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     globalThis.MediaStream = this.originalMediaStream;
   });
 
+  test("counts only present members toward the video publisher cap", function (assert) {
+    this.room.active_participants = [
+      { id: 1, is_video_on: true },
+      { id: 2, is_screen_sharing: true, reconnecting: true },
+      { id: 3 },
+    ];
+
+    assert.strictEqual(this.subject.videoPublisherCount(this.room.id), 1);
+  });
+
   test("notifies call participants when the private chat is disconnected", async function (assert) {
     await this.subject.join(this.room);
     const toasts = this.owner.lookup("service:toasts");
@@ -898,6 +913,22 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     assert.strictEqual(this.subject.iceTransportPolicy, "relay");
   });
 
+  test("join subscribes to signals from the position the server returned", async function (assert) {
+    pretender.post("/live/rooms/1/join", () =>
+      response({
+        participant_session_id: "session-abc",
+        signal_message_bus_last_id: 7,
+        room: JSON.parse(JSON.stringify(this.room)),
+      })
+    );
+
+    await this.subject.join(this.room);
+
+    assert.deepEqual(this.rooms.signalSubscriptions, [
+      { roomId: 1, lastId: 7 },
+    ]);
+  });
+
   test("ICE configuration survives a join response without an ice payload", async function (assert) {
     const servers = [{ urls: "stun:stun.example.com:3478" }];
 
@@ -1200,93 +1231,6 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
         signalRequests[0],
         { recipientId: 2, type: "offer", sdp: "fake-offer" },
         "sends a fallback offer to the lower-id peer after the short retry delay"
-      );
-    } finally {
-      audioEnvironment.restore();
-    }
-  });
-
-  test("simultaneous join offers resolve glare by rebuilding the peer on the lower user id side", async function (assert) {
-    assert.timeout(2000);
-
-    const rawTrack = createFakeTrack("raw-track");
-    const rawStream = createFakeStream("raw-stream", rawTrack);
-    const audioEnvironment = installFakeAudioEnvironment({
-      rawStream,
-      processedStream: createFakeStream(
-        "processed-stream",
-        createFakeTrack("processed-track")
-      ),
-    });
-    const signalRequests = [];
-
-    this.currentUser.id = 2;
-    this.room.room_type = "open";
-    this.room.membership.role_name = "participant";
-    this.room.active_participants = [
-      { id: this.currentUser.id, role: "participant" },
-      { id: 50, role: "participant" },
-    ];
-
-    pretender.post("/live/rooms/1/signal", (request) => {
-      signalRequests.push(signalPayloadFrom(request));
-      return response({});
-    });
-
-    try {
-      await this.subject.join(this.room);
-      await waitUntil(() => signalRequests.length === 1);
-
-      const candidate = {
-        candidate: "candidate:1 1 UDP 2122252543 127.0.0.1 3478 typ host",
-        sdpMid: "0",
-        sdpMLineIndex: 0,
-      };
-      this.rooms.emit(1, {
-        type: "signal",
-        sender_id: 50,
-        events: [
-          { type: "candidate", candidate },
-          { type: "offer", sdp: "simultaneous-offer" },
-        ],
-      });
-      await waitUntil(() => signalRequests.length === 2);
-
-      const [offeringPc, pc] = FakeRTCPeerConnection.instances;
-      assert.deepEqual(
-        signalRequests[0],
-        { recipientId: 50, type: "offer", sdp: "fake-offer" },
-        "sends the initial offer before receiving the competing offer"
-      );
-      assert.deepEqual(
-        signalRequests[1],
-        { recipientId: 50, type: "answer", sdp: "fake-answer" },
-        "answers the competing offer"
-      );
-      assert.strictEqual(
-        offeringPc.connectionState,
-        "closed",
-        "closes the connection that carried the losing offer"
-      );
-      assert.strictEqual(
-        offeringPc.localDescription.type,
-        "offer",
-        "does not roll back the losing offer"
-      );
-      assert.strictEqual(
-        pc.remoteDescription.sdp,
-        "simultaneous-offer",
-        "accepts the competing offer on a fresh connection"
-      );
-      assert.strictEqual(
-        pc.addedCandidates.length,
-        1,
-        "keeps a candidate that arrived ahead of the competing offer"
-      );
-      assert.strictEqual(
-        pc.localDescription.type,
-        "answer",
-        "finishes glare resolution with an answer"
       );
     } finally {
       audioEnvironment.restore();

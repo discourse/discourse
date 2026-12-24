@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-shared_examples "signup scenarios" do
+describe "Signup" do
   let(:signup_page) { PageObjects::Pages::Signup.new }
   let(:login_page) { PageObjects::Pages::Login.new }
   let(:invite_form) { PageObjects::Pages::InviteForm.new }
@@ -276,6 +276,28 @@ shared_examples "signup scenarios" do
     end
   end
 
+  context "when normalized email already exists" do
+    fab!(:existing_user) { Fabricate(:user, email: "johndoe@example.com") }
+
+    before do
+      SiteSetting.normalize_emails = true
+      SiteSetting.hide_email_address_taken = false
+    end
+
+    it "shows an alias error during signup" do
+      signup_page
+        .open
+        .fill_email("johndoe+something@example.com")
+        .fill_username("johnalias")
+        .fill_password("supersecurepassword")
+      expect(signup_page).to have_valid_username
+      expect(signup_page).to have_valid_password
+      expect(signup_page).to have_content(
+        User.new.errors.full_message(:email, I18n.t("user.email.alias_taken")),
+      )
+    end
+  end
+
   context "when site is invite only" do
     before { SiteSetting.invite_only = true }
 
@@ -388,15 +410,5 @@ shared_examples "signup scenarios" do
         I18n.t("js.user_fields.required_select", name: user_field_dropdown.name),
       )
     end
-  end
-end
-
-describe "Signup" do
-  context "when desktop" do
-    include_examples "signup scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "signup scenarios"
   end
 end

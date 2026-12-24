@@ -2,103 +2,13 @@
 
 module DiscourseAi
   module Translation
-    class PostCandidates
+    class PostCandidates < BaseCandidates
       def self.progress_summary
-        supported_locales = SiteSetting.content_localization_supported_locales.split("|")
-        eligible_posts_sql = get.select(:id, :locale).to_sql
-
-        sql = <<~SQL
-          WITH #{DiscourseAi::Translation.supported_locale_bases_cte},
-          eligible_posts AS (
-            SELECT id,
-                   locale,
-                   split_part(
-                     lower(replace(locale, '-', '_')), '_', 1
-                   ) AS source_base
-            FROM (#{eligible_posts_sql}) candidates
-          ),
-          localization_coverage AS (
-            SELECT pl.post_id,
-                   array_agg(
-                     split_part(
-                       lower(replace(pl.locale, '-', '_')), '_', 1
-                     )
-                   ) AS bases
-            FROM post_localizations pl
-            GROUP BY pl.post_id
-          )
-          SELECT
-            COUNT(*)::bigint AS total_count,
-            COUNT(*) FILTER (
-              WHERE ep.locale IS NOT NULL
-                AND supported.bases <@ (
-                  COALESCE(lc.bases, ARRAY[]::text[]) || ep.source_base
-                )
-            )::bigint AS translated_count,
-            COUNT(*) FILTER (
-              WHERE ep.locale IS NULL
-            )::bigint AS needs_language_detection_count
-          FROM eligible_posts ep
-          CROSS JOIN supported
-          LEFT JOIN localization_coverage lc ON lc.post_id = ep.id
-        SQL
-
-        result = DB.query(sql, supported_locales:).first
-
-        {
-          target_type: "post",
-          total_count: result.total_count,
-          translated_count: result.translated_count,
-          needs_language_detection_count: result.needs_language_detection_count,
-        }
+        summarize_progress("post", progress_eligible_posts_sql)
       end
 
       def self.progress_details
-        backfill_start_at = DiscourseAi::Translation.backfill_start_at
-        main_posts =
-          (backfill_start_at ? Post.where("posts.created_at >= ?", backfill_start_at) : Post.none)
-            .where(deleted_at: nil)
-            .where.not(raw: [nil, ""])
-
-        main_posts =
-          main_posts.where(
-            "posts.user_id > 0",
-          ) unless SiteSetting.ai_translation_include_bot_content
-
-        main_posts = main_posts.joins(:topic)
-        category_condition, category_params =
-          DiscourseAi::Translation.category_scope_condition(category_column: "topics.category_id")
-        main_posts =
-          main_posts.where(
-            "topics.archetype = :pm OR (#{category_condition})",
-            category_params.merge(pm: Archetype.private_message),
-          )
-
-        case SiteSetting.ai_translation_personal_messages
-        when "group"
-          main_posts =
-            main_posts.where(
-              "topics.archetype != :pm OR topics.id IN (SELECT topic_id FROM topic_allowed_groups)",
-              pm: Archetype.private_message,
-            )
-        when "none", nil
-          main_posts = main_posts.where.not(topics: { archetype: Archetype.private_message })
-        end
-
-        banner_posts =
-          Post
-            .where(deleted_at: nil)
-            .where.not(raw: [nil, ""])
-            .joins(:topic)
-            .where(topics: { archetype: Archetype.banner, deleted_at: nil })
-        banner_posts =
-          banner_posts.where(
-            "posts.user_id > 0",
-          ) unless SiteSetting.ai_translation_include_bot_content
-
-        eligible_posts_sql =
-          "(#{main_posts.select("posts.id, posts.locale").to_sql}) UNION " \
-            "(#{banner_posts.select("posts.id, posts.locale").to_sql})"
+        eligible_posts_sql = progress_eligible_posts_sql
         supported_locales =
           ActiveRecord::Base.connection.quote(SiteSetting.content_localization_supported_locales)
 
@@ -220,6 +130,11 @@ module DiscourseAi
       # all posts that are eligible for translation based on site settings,
       # including those without locale detected yet.
       def self.get
+        regular, banners = eligible_scopes
+        regular.or(banners)
+      end
+
+      def self.eligible_scopes
         backfill_start_at = DiscourseAi::Translation.backfill_start_at
         posts =
           (backfill_start_at ? Post.where("posts.created_at >= ?", backfill_start_at) : Post.none)
@@ -264,10 +179,16 @@ module DiscourseAi
           banner_posts.where(
             "posts.user_id > 0",
           ) unless SiteSetting.ai_translation_include_bot_content
-        posts = posts.or(banner_posts)
-
-        posts
+        [posts, banner_posts]
       end
+
+      def self.progress_eligible_posts_sql
+        eligible_scopes
+          .map { |scope| "(#{scope.select("posts.id, posts.locale").to_sql})" }
+          .join(" UNION ")
+      end
+
+      private_class_method :eligible_scopes, :progress_eligible_posts_sql
     end
   end
 end
