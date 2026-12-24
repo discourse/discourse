@@ -56,11 +56,11 @@ export const stripQuotationMarks = (value) =>
   (value || "").replace(QUOTATION_MARKS_PATTERN, "");
 
 const QUOTATION_MARKS_NO_MATCH = QUOTATION_MARKS.map(
-  ([a, b]) => `${a}[^${b}]+${b}`
+  ([a, b]) => `${a}[^${a}${b}]+${b}`
 ).join("|");
 
 const QUOTATION_MARKS_WITH_MATCH = QUOTATION_MARKS.map(
-  ([a, b]) => `${a}([^${b}]+)${b}`
+  ([a, b]) => `${a}([^${a}${b}]+)${b}`
 ).join("|");
 
 // Easiest case is the closing tag which never has any attributes
