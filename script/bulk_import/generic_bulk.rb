@@ -616,6 +616,9 @@ class BulkImport::Generic < BulkImport::Base
     puts "running 'import:ensure_consistency' rake task."
     Rake::Task["import:ensure_consistency"].invoke
 
+    # Not covered by the rake task, but needed to detect unread posts
+    Topic.reset_all_highest!
+
     # Force refresh directory items to sync user stats
     # This is needed even when enable_user_directory is false
     puts "", "Refreshing directory items and syncing user stats..."
@@ -3154,6 +3157,49 @@ class BulkImport::Generic < BulkImport::Base
       reason_posted: TopicUser.notification_reasons[:created_post],
     }
 
+    # Without a read position from the source, treat the whole topic as read. Falling
+    # back to the user's last post would turn every later imported reply into an unread
+    # post, because posting also makes the user track or watch the topic. This runs first
+    # so that the statements below keep the higher position.
+    DB.exec(<<~SQL, params)
+      WITH
+        last_posts AS (
+                        SELECT p.topic_id, MAX(p.post_number) AS number
+                          FROM posts p
+                               JOIN topics t ON t.id = p.topic_id
+                         WHERE p.deleted_at IS NULL
+                           AND #{Topic.public_post_types_sql}
+                           AND t.deleted_at IS NULL
+                           AND t.visible
+                         GROUP BY p.topic_id
+                      ),
+        participants AS (
+                        SELECT user_id, topic_id
+                          FROM posts
+                         WHERE user_id > 0 AND deleted_at IS NULL AND NOT hidden
+                         UNION
+                        SELECT pa.user_id, p.topic_id
+                          FROM post_actions pa
+                               JOIN posts p ON p.id = pa.post_id
+                         WHERE pa.post_action_type_id = :post_action_type_id
+                           AND pa.user_id > 0
+                           AND pa.deleted_at IS NULL
+                           AND p.deleted_at IS NULL
+                           AND NOT p.hidden
+                         UNION
+                        SELECT user_id, topic_id
+                          FROM topic_users
+                         WHERE last_read_post_number IS NULL
+                           AND notification_level >= :notification_level_posted
+                      )
+      INSERT INTO topic_users (user_id, topic_id, last_read_post_number)
+      SELECT participants.user_id, participants.topic_id, last_posts.number
+        FROM participants
+             JOIN last_posts ON last_posts.topic_id = participants.topic_id
+          ON CONFLICT (user_id, topic_id) DO UPDATE SET last_read_post_number = excluded.last_read_post_number
+                                                  WHERE topic_users.last_read_post_number IS NULL
+    SQL
+
     # Like TopicUser.auto_notification, posting history only fills rows without a
     # notification reason. Imported subscriptions, earlier posting history and user
     # changes all carry a reason and survive this pass and later imports.
@@ -3217,25 +3263,22 @@ class BulkImport::Generic < BulkImport::Base
                                                         liked = excluded.liked
     SQL
 
-    DB.exec(<<~SQL, notification_level: NotificationLevels.topic_levels[:watching])
+    # A position from the source can exceed the post numbers assigned by the import,
+    # which would hide future replies.
+    DB.exec(<<~SQL)
       WITH
-        latest_posts AS (
-                          SELECT p.topic_id, MAX(p.post_number) AS number
-                            FROM posts p
-                          WHERE p.deleted_at IS NULL
-                            AND NOT p.hidden
-                            AND p.user_id > 0
-                          GROUP BY p.topic_id
-                        )
+        last_posts AS (
+                        SELECT topic_id, MAX(post_number) AS number
+                          FROM posts
+                         WHERE deleted_at IS NULL
+                           AND #{Topic.staff_post_types_sql}
+                         GROUP BY topic_id
+                      )
       UPDATE topic_users tu
-        SET last_read_post_number = latest_posts.number
-      FROM latest_posts
-           JOIN topics t ON t.id = latest_posts.topic_id
-      WHERE tu.topic_id = latest_posts.topic_id
-        AND tu.notification_level = :notification_level
-        AND tu.last_read_post_number IS NULL
-        AND t.deleted_at IS NULL
-        AND t.visible
+         SET last_read_post_number = last_posts.number
+        FROM last_posts
+       WHERE tu.topic_id = last_posts.topic_id
+         AND tu.last_read_post_number > last_posts.number
     SQL
 
     puts "  Updated topic users in #{(Time.now - start_time).to_i} seconds."
