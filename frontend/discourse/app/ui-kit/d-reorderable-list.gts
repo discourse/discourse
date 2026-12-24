@@ -683,12 +683,12 @@ export default class DReorderableList<T> extends Component<
   }
 
   get removeIcon(): string {
-    return this.args.removeIcon ?? "xmark";
+    return this.args.removeIcon ?? "trash-can";
   }
 
-  /** The remove control's button weight, flat by default for dense rows. */
+  /** The remove control's button classes, flat and small by default for dense rows. */
   get removeButtonClass(): string {
-    return this.args.removeButtonClass ?? "btn-flat";
+    return this.args.removeButtonClass ?? "btn-flat btn-small";
   }
 
   /** Whether the list places the remove control itself. */

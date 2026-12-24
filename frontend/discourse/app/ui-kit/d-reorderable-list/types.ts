@@ -486,7 +486,7 @@ export interface DReorderableListSignature<T> {
     removeIcon?: string;
 
     /**
-     * The remove control's button weight, defaulting to `btn-flat`. List-level
+     * The remove control's button classes, defaulting to `btn-flat btn-small`. List-level
      * for the same reason as `removeIcon`: the control is placed by the list in
      * every mode except manual, where `controls.remove` takes its own
      * `@buttonClass` to override this.
