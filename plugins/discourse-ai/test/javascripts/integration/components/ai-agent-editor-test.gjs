@@ -90,6 +90,27 @@ module("Integration | Component | AiAgentEditor", function (hooks) {
     );
   });
 
+  test("a saved change lets the switches that needed it turn on", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_post_image_captions_enabled: false };
+    toggles.needsSetupReasons = {
+      ai_post_image_captions_enabled: "No vision.",
+    };
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: {} })
+    );
+    pretender.put(`${AGENTS_URL}/1`, () => response({}));
+    await this.renderEditor();
+
+    await formKit().field("description").fillIn("Sees images");
+    await formKit().submit();
+
+    assert.strictEqual(
+      toggles.needsSetup("ai_post_image_captions_enabled"),
+      undefined
+    );
+  });
+
   // parity: plugin-ai.agents.create-user
   test("creates a user for the agent", async function (assert) {
     pretender.post(`${AGENTS_URL}/1/create-user.json`, () =>

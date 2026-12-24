@@ -41,6 +41,7 @@ import AiAutomaticImageTools from "./ai-automatic-image-tools.gjs";
 import AiAgentToolsModal from "./modal/ai-agent-tools-modal.gjs";
 
 export default class AgentEditor extends Component {
+  @service adminFeatureToggles;
   @service router;
   @service site;
   @service dialog;
@@ -248,6 +249,7 @@ export default class AgentEditor extends Component {
       );
 
       await agentToSave.save();
+      this.adminFeatureToggles.recheckSetup();
       await this.formApi.setProperties(this.formDataFor(agentToSave));
       this.formApi.commit();
       this.#sortAgents();
@@ -279,6 +281,7 @@ export default class AgentEditor extends Component {
       message: i18n("discourse_ai.ai_agent.confirm_delete"),
       didConfirm: () => {
         return this.args.model.destroyRecord().then(() => {
+          this.adminFeatureToggles.recheckSetup();
           removeValueFromArray(this.args.agents.content, this.args.model);
           this.router.transitionTo(
             "adminPlugins.show.discourse-ai-agents.index"
