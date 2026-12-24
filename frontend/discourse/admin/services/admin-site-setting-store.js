@@ -115,6 +115,14 @@ export default class AdminSiteSettingStore extends Service {
     );
   }
 
+  // A dependent that only shows once the settings it depends on allow it.
+  isHidden(setting) {
+    return (
+      setting.depends_behavior === "hidden" &&
+      !this.dependenciesSatisfied(setting)
+    );
+  }
+
   // A setting shown while a setting it depends on leaves it out of effect.
   isNotInEffect(setting) {
     return (
