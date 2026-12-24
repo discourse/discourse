@@ -3887,7 +3887,7 @@ RSpec.describe Email::Receiver do
         expect(topic.posts.last.created_at).to eq_time(now)
       end
 
-      it "rejects a reply key used by a sender copied on an earlier email" do
+      it "accepts emails with wrong reply key if the system knows about the forwarded email" do
         Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true)
         Fabricate(
           :incoming_email,
@@ -3913,7 +3913,25 @@ RSpec.describe Email::Receiver do
           user: user,
         )
 
-        expect { process(:reply_user_not_matching_but_known) }.to raise_error(
+        expect { process(:reply_user_not_matching_but_known) }.to change { topic.posts.count }
+      end
+
+      it "rejects a substituted sender using a reply key issued to another user" do
+        Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true)
+        Fabricate(
+          :incoming_email,
+          to_addresses: "reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com",
+          cc_addresses: "bob@bar.com",
+          topic: topic,
+          post: post,
+          user: user,
+        )
+        mail = Mail.new(email(:reply_user_not_matching_but_known))
+        mail.from = user.email
+        mail[:x_original_from] = "bob@bar.com"
+        mail.reply_to = "bob@bar.com"
+
+        expect { Email::Receiver.new(mail.to_s).process! }.to raise_error(
           Email::Receiver::ReplyUserNotMatchingError,
         )
       end
