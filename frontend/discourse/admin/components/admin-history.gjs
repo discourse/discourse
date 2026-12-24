@@ -59,7 +59,7 @@ export default class AdminHistory extends Component {
   }
 
   <template>
-    <div class="admin-history">
+    <div class="admin-history__content">
       <AdminLoadedContent
         @load={{this.load}}
         @loaded={{this.adminFeaturesHistory.loaded}}

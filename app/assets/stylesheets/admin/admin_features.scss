@@ -317,10 +317,21 @@
   }
 }
 
+// The filter row starts as far below the header's tabs as every tab's content.
+.admin-history__content,
+.admin-recent-changes__content {
+  .d-filter-controls {
+    margin-top: var(--space-4);
+  }
+}
+
+// Not on the block itself, a class that the page around the header has too.
 .admin-history {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
 
   &__pages {
     display: flex;
@@ -342,18 +353,26 @@
 }
 
 .admin-recent-changes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
 
   &__place {
     color: var(--primary-medium);
     font-size: var(--font-down-1);
   }
 
-  // Long values wrap, and don't squeeze the setting's name
-  .admin-recent-changes__values {
+  // Long values wrap, and don't squeeze the setting's name. On phones the
+  // cell is a flex row, which would make each value a column.
+  .d-table__cell.admin-recent-changes__values {
+    display: block;
     overflow-wrap: anywhere;
+
+    @include viewport.from(md) {
+      display: table-cell;
+    }
   }
 
   .d-table__cell.--overview {
