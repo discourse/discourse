@@ -1,4 +1,6 @@
 import { tracked } from "@glimmer/tracking";
+import { destroy } from "@ember/destroyable";
+import { _backburner, run } from "@ember/runloop";
 import Service from "@ember/service";
 import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -128,6 +130,50 @@ module("Integration | ui-kit | DBreadcrumbs", function (hooks) {
     assert
       .dom(".d-breadcrumbs li")
       .hasAttribute("aria-current", "page", "the remaining item is current");
+  });
+
+  test("a container leaves the service when it is removed", async function (assert) {
+    const shown = tracked(true);
+    const breadcrumbs = this.owner.lookup("service:breadcrumbs");
+
+    await render(
+      <template>
+        {{#if shown.value}}
+          <DBreadcrumbsContainer />
+        {{/if}}
+        <DBreadcrumbsItem @label="Admin" @path="/admin" />
+      </template>
+    );
+    assert.strictEqual(
+      breadcrumbs.containers.size,
+      1,
+      "container is registered while rendered"
+    );
+
+    shown.value = false;
+    await settled();
+
+    assert.strictEqual(
+      breadcrumbs.containers.size,
+      0,
+      "container is unregistered after removal"
+    );
+  });
+
+  test("destroying the owner does not leave pending timers", async function (assert) {
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @label="Admin" @path="/admin" />
+      </template>
+    );
+
+    run(() => destroy(this.owner));
+
+    assert.false(
+      _backburner.hasTimers(),
+      "owner teardown does not schedule deferred cleanup timers"
+    );
   });
 
   module("an item without @route or @path", function (nestedHooks) {

@@ -6,7 +6,7 @@ import "discourse/static/markdown-it";
 /* eslint-enable simple-import-sort/imports */
 
 import { ASYNC_OBSERVERS, SYNC_OBSERVERS } from "@ember/-internals/metal";
-import { run } from "@ember/runloop";
+import { _backburner, run } from "@ember/runloop";
 import {
   getSettledState,
   isSettled,
@@ -54,6 +54,7 @@ import {
   currentSettings,
   resetSettings,
 } from "discourse/tests/helpers/site-settings";
+import skipQueueStacks from "discourse/tests/helpers/skip-queue-stacks";
 import setupNavigationGuard from "discourse/tests/navigation-guard";
 import {
   disableLoadMoreObserver,
@@ -441,6 +442,9 @@ export default async function setupTests(config) {
   if (headlessTestem) {
     // Nobody sees this report, and it keeps every passed test's DOM to unhide later
     QUnit.config.reporters.html = false;
+    if (!getUrlParameter("backburner_debug")) {
+      skipQueueStacks(_backburner);
+    }
   } else {
     setupToolbar();
   }

@@ -1,4 +1,6 @@
 import Component from "@glimmer/component";
+import { isDestroying } from "@ember/destroyable";
+import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import type { BreadcrumbsService } from "discourse/ui-kit/d-breadcrumbs-item";
@@ -23,7 +25,12 @@ export default class DBreadcrumbsContainer extends Component<DBreadcrumbsContain
     const container = { element };
 
     this.breadcrumbs.containers.add(container);
-    return () => this.breadcrumbs.containers.delete(container);
+    return () => {
+      const owner = getOwner(this);
+      if (!owner || !isDestroying(owner)) {
+        this.breadcrumbs.containers.delete(container);
+      }
+    };
   });
 
   get lastItemIndex() {
