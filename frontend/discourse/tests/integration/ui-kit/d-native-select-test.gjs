@@ -201,8 +201,6 @@ module("Integration | ui-kit | DNativeSelect", function (hooks) {
 module("Integration | ui-kit | DNativeSelect | deprecation", function (hooks) {
   setupRenderingTest(hooks);
 
-  const ID = "discourse.legacy-select.native-select";
-
   hooks.beforeEach(function () {
     disableRaiseOnDeprecation();
     sinon.stub(console, "warn");
@@ -216,27 +214,11 @@ module("Integration | ui-kit | DNativeSelect | deprecation", function (hooks) {
     enableRaiseOnDeprecation();
   });
 
-  const reports = (stub) =>
-    stub.getCalls().filter((call) => call.args[0] === ID).length;
-
-  test("a render with the new select controls is reported once", async function (assert) {
+  test("rendering it with the new select controls is not deprecated", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
-
-    await render(
-      <template>
-        <DNativeSelect @onChange={{noop}} />
-        <DNativeSelect @onChange={{noop}} />
-      </template>
-    );
-
-    assert.strictEqual(reports(this.counterStub), 1);
-  });
-
-  test("nothing is reported with the flag off", async function (assert) {
-    this.siteSettings.enable_new_select_controls = false;
 
     await render(<template><DNativeSelect @onChange={{noop}} /></template>);
 
-    assert.strictEqual(reports(this.counterStub), 0);
+    assert.strictEqual(this.counterStub.callCount, 0);
   });
 });
