@@ -1256,17 +1256,6 @@ table#user-badges {
   }
 }
 
-@mixin value-btn {
-  width: 29px;
-  border: 1px solid var(--primary-low);
-  outline: none;
-  padding: 0;
-
-  &:focus {
-    border-color: var(--tertiary);
-  }
-}
-
 .value-list {
   .value {
     padding: 0.125em 0;
@@ -1281,10 +1270,10 @@ table#user-badges {
     .value-input {
       box-sizing: border-box;
       flex: 1 0 0;
-      border-color: var(--primary-low);
       cursor: pointer;
       margin: 0;
       min-width: 0;
+      border-radius: var(--d-input-border-radius);
 
       &:focus {
         border-color: var(--tertiary);
@@ -1294,9 +1283,6 @@ table#user-badges {
 
     .remove-value-btn {
       margin-right: 0.25em;
-      flex: 0 0 auto;
-
-      @include value-btn;
     }
 
     .shift-up-value-btn,
@@ -1329,7 +1315,7 @@ table#user-badges {
     align-items: center;
     min-height: 30px;
     color: var(--primary);
-    border-color: var(--primary-low);
+    border-color: var(--token-color-border-input);
     padding-left: 10px;
     padding-right: 10px;
 
@@ -1350,19 +1336,11 @@ table#user-badges {
   }
 }
 
-.value .add-emoji-button {
-  display: block;
-  background-color: var(--primary-low);
-  border: none;
-}
-
 .value .add-value-btn,
 .shift-up-value-btn,
 .shift-down-value-btn {
   margin-right: 0 !important;
   margin-left: 0.25em;
-
-  @include value-btn;
 }
 
 .secret-value-list {
@@ -1389,23 +1367,18 @@ table#user-badges {
     .add-value-btn,
     .secret-value-list__reveal {
       margin-left: 0.25em;
-
-      @include value-btn;
     }
   }
 }
 
 .simple-list-input {
   display: flex;
+  gap: var(--space-2);
 
   .add-value-input {
     margin: 0;
     box-sizing: border-box;
     flex: 1 0 0px;
-  }
-
-  .add-value-btn {
-    margin-left: 0.25em;
   }
 }
 
@@ -1487,25 +1460,17 @@ a.inline-editable-field {
    above once the change ships. */
 
 .value-list .value {
-  .d-reorderable-list__remove {
-    margin-left: 0.25em;
-    flex: 0 0 auto;
-
-    @include value-btn;
-  }
-
   /* A closed set is reordered and removed, never typed into. It keeps the
      field's footprint so rows line up with the free-text variant, but reads as
      filled rather than editable. */
 
   .value-input.--readonly {
+    @include form-item-sizing;
     display: flex;
     align-items: center;
-    min-height: 2em;
-    padding: 0 0.5em;
+    height: var(--space-9);
     background: var(--primary-very-low);
     border: 1px solid var(--primary-low);
-    color: var(--primary);
     cursor: default;
     overflow: hidden;
     text-overflow: ellipsis;
