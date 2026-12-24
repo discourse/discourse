@@ -58,5 +58,34 @@ module(
         { identifier: "bob", attendance: "not_going" },
       ]);
     });
+
+    test("with the new select controls, a private event invites the picked group", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      let body;
+      pretender.post(
+        "/discourse-post-event/events/7/bulk-invite.json",
+        (request) => {
+          body = JSON.parse(request.requestBody);
+          return response({ success: true });
+        }
+      );
+      const model = { event: { id: 7, isPrivate: true } };
+
+      await render(<template><ModalContainer /></template>);
+      this.owner.lookup("service:modal").show(PostEventBulkInvite, { model });
+      await settled();
+      const identifier = dSelect(".bulk-invite-identifier");
+      await identifier.open();
+      assert
+        .dSelect(identifier)
+        .hasNoOption("staff", "automatic groups aren't offered");
+      await identifier.select("custom_group");
+
+      await click(".send-bulk-invites");
+
+      assert.deepEqual(body.invitees, [
+        { identifier: "custom_group", attendance: "going" },
+      ]);
+    });
   }
 );

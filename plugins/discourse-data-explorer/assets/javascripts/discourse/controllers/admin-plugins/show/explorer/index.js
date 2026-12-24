@@ -16,6 +16,7 @@ import { findQueries } from "discourse/plugins/discourse-data-explorer/discourse
 export default class PluginsExplorerController extends Controller {
   @service dialog;
   @service router;
+  @service siteSettings;
   @service store;
   @service toasts;
   @service warpStore;
@@ -64,6 +65,24 @@ export default class PluginsExplorerController extends Controller {
 
   get textFilter() {
     return this._currentFilter;
+  }
+
+  /**
+   * Whether the tag filter renders the new select controls.
+   *
+   * @returns {boolean} The `enable_new_select_controls` setting.
+   */
+  get newSelectControls() {
+    return this.siteSettings.enable_new_select_controls;
+  }
+
+  /**
+   * The query tags as options for the new tag filter.
+   *
+   * @returns {Array<{id: string, name: string}>} One option per tag.
+   */
+  get tagOptions() {
+    return this.queryTags.map((tag) => ({ id: tag, name: tag }));
   }
 
   get tagSelection() {
@@ -172,9 +191,17 @@ export default class PluginsExplorerController extends Controller {
 
   @action
   onTagFilterChange(selection) {
-    this.tags = selection.map((tag) => tag.name).join(",");
-    this.searchLoading = true;
-    this._fetchQueries();
+    this.#filterByTags(selection.map((tag) => tag.name));
+  }
+
+  /**
+   * Filters the queries by the tag names the new tag filter picked.
+   *
+   * @param {string[]} names - The picked tag names.
+   */
+  @action
+  onTagNamesChange(names) {
+    this.#filterByTags(names);
   }
 
   @action
@@ -238,6 +265,12 @@ export default class PluginsExplorerController extends Controller {
     } finally {
       this.loadingMore = false;
     }
+  }
+
+  #filterByTags(names) {
+    this.tags = names.join(",");
+    this.searchLoading = true;
+    this._fetchQueries();
   }
 
   async _importQuery(file) {

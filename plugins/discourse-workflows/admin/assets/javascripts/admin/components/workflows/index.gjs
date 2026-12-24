@@ -23,6 +23,7 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import confirmDeleteWorkflow from "../../lib/workflows/confirm-delete-workflow.js";
 import AdminTable from "./admin-table.gjs";
@@ -32,6 +33,7 @@ export default class WorkflowsIndex extends Component {
   @service currentUser;
   @service dialog;
   @service router;
+  @service siteSettings;
   @service store;
 
   @tracked loading = false;
@@ -155,7 +157,17 @@ export default class WorkflowsIndex extends Component {
 
   @action
   onTagFilterChange(selection) {
-    this.tagFilter = selection.map((tag) => tag.name);
+    this.onTagNamesChange(selection.map((tag) => tag.name));
+  }
+
+  /**
+   * Filters the workflows by the tag names the new tag filter picked.
+   *
+   * @param {string[]} names - The picked tag names.
+   */
+  @action
+  onTagNamesChange(names) {
+    this.tagFilter = names;
     this.applyFilters();
   }
 
@@ -293,24 +305,51 @@ export default class WorkflowsIndex extends Component {
             @value={{this.nameFilter}}
           />
 
-          <DMultiSelect
-            class="workflows-index__tag-filter"
-            @label={{i18n "discourse_workflows.tags.filter_label"}}
-            @loadFn={{this.loadTags}}
-            @noResultsLabel={{i18n "discourse_workflows.tags.no_results"}}
-            @onChange={{this.onTagFilterChange}}
-            @selection={{this.tagSelection}}
-          >
-            <:selection as |tag|>{{tag.name}}</:selection>
-            <:result as |tag|>
-              <span class="workflows-index__tag-filter-name">
-                {{tag.name}}
-              </span>
-              <span class="workflows-index__tag-filter-count">
-                {{tag.workflow_count}}
-              </span>
-            </:result>
-          </DMultiSelect>
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="workflows-index__tag-filter"
+              @multiple={{true}}
+              @onChange={{this.onTagNamesChange}}
+              @options={{this.workflowTags}}
+              @texts={{hash
+                ariaLabel=(i18n "discourse_workflows.tags.filter_label")
+                noResults=(i18n "discourse_workflows.tags.no_results")
+                placeholder=(i18n "discourse_workflows.tags.filter_label")
+              }}
+              @value={{this.tagFilter}}
+              @valueField="name"
+            >
+              <:option as |option|>
+                <span class="workflows-index__tag-filter-name">
+                  {{option.label}}
+                </span>
+                <span class="workflows-index__tag-filter-count">
+                  {{option.record.workflow_count}}
+                </span>
+              </:option>
+            </DSelect>
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <DMultiSelect
+              class="workflows-index__tag-filter"
+              @label={{i18n "discourse_workflows.tags.filter_label"}}
+              @loadFn={{this.loadTags}}
+              @noResultsLabel={{i18n "discourse_workflows.tags.no_results"}}
+              @onChange={{this.onTagFilterChange}}
+              @selection={{this.tagSelection}}
+            >
+              <:selection as |tag|>{{tag.name}}</:selection>
+              <:result as |tag|>
+                <span class="workflows-index__tag-filter-name">
+                  {{tag.name}}
+                </span>
+                <span class="workflows-index__tag-filter-count">
+                  {{tag.workflow_count}}
+                </span>
+              </:result>
+            </DMultiSelect>
+          {{/if}}
 
           <DButton
             class="btn-default d-filter-controls__reset"
