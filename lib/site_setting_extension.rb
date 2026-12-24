@@ -685,25 +685,30 @@ module SiteSettingExtension
         client_settings_jsons.delete(provider.current_site)
         @parsed_settings_cache&.delete(provider.current_site)
 
-        upcoming_change_default_overrides.each do |setting_name, override|
-          if UpcomingChanges.enabled?(override[:upcoming_change])
-            defaults.activate_upcoming_change_override(override[:upcoming_change])
-            if !setting_modified_from_default?(setting_name)
-              set_current(setting_name, override[:new_default])
-            end
-          else
-            defaults.deactivate_upcoming_change_override(override[:upcoming_change])
-          end
-        end
+        apply_upcoming_change_default_overrides!
       end
 
       refresh_theme_site_settings! if refresh_theme_site_settings
 
       if clear_caches
+        expire_theme_cache = ThemeSiteSetting.can_access_db? && refresh_theme_site_settings
         clear_cache!(
-          expire_theme_site_setting_cache:
-            ThemeSiteSetting.can_access_db? && refresh_theme_site_settings,
+          expire_theme_site_setting_cache: expire_theme_cache,
+          theme_ids: expire_theme_cache ? theme_site_settings.keys : nil,
         )
+      end
+    end
+  end
+
+  def apply_upcoming_change_default_overrides!
+    upcoming_change_default_overrides.each do |setting_name, override|
+      if UpcomingChanges.enabled?(override[:upcoming_change])
+        defaults.activate_upcoming_change_override(override[:upcoming_change])
+        if !setting_modified_from_default?(setting_name)
+          set_current(setting_name, override[:new_default])
+        end
+      else
+        defaults.deactivate_upcoming_change_override(override[:upcoming_change])
       end
     end
   end
@@ -1070,11 +1075,11 @@ module SiteSettingExtension
 
   protected
 
-  def clear_cache!(expire_theme_site_setting_cache: false)
+  def clear_cache!(expire_theme_site_setting_cache: false, theme_ids: nil)
     client_settings_hashes.delete(provider.current_site)
     client_settings_jsons.delete(provider.current_site)
     @parsed_settings_cache&.delete(provider.current_site)
-    Theme.expire_site_setting_cache! if expire_theme_site_setting_cache
+    Theme.expire_site_setting_cache!(theme_ids:) if expire_theme_site_setting_cache
     Site.clear_anon_cache!
   end
 

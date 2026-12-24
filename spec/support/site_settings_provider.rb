@@ -28,13 +28,56 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
       TEST_OVERRIDES.map do |name, value|
         [name, *SiteSetting.type_supervisor.to_db_value(name, value)]
       end
+    @rb_overrides =
+      @overrides.to_h do |name, value, type|
+        [name, SiteSetting.type_supervisor.to_rb_value(name, value, type)]
+      end
   end
 
   def reset!
     clear
     @overrides.each { |name, value, type| save(name, value.dup, type) }
-    SiteSetting.refresh!
-    SiteSetting.modified.merge!(TEST_OVERRIDES)
+
+    if !fast_reset_available?
+      full_reset!
+      return
+    end
+
+    has_setting_groups, has_theme_settings, theme_ids = DB.query_single(<<~SQL)
+        SELECT
+          EXISTS (SELECT 1 FROM site_setting_groups),
+          EXISTS (SELECT 1 FROM theme_site_settings),
+          ARRAY(SELECT id FROM themes WHERE component = false)
+      SQL
+
+    if has_setting_groups || has_theme_settings
+      full_reset!
+      return
+    end
+
+    SiteSetting
+      .send(:mutex)
+      .synchronize do
+        SiteSetting.ensure_listen_for_changes
+
+        defaults_view = SiteSetting.defaults.all(nil, include_upcoming_changes_overrides: false)
+        defaults_view.merge!(@rb_overrides)
+        SiteSetting.shadowed_settings.each do |setting_name|
+          defaults_view[setting_name] = GlobalSetting.public_send(setting_name)
+        end
+
+        SiteSetting.current.replace(defaults_view)
+        SiteSetting.modified.replace(TEST_OVERRIDES)
+        SiteSetting.site_setting_group_ids.clear
+        SiteSetting.send(:uploads).clear
+        SiteSetting.apply_upcoming_change_default_overrides!
+
+        theme_defaults = SiteSetting.defaults.all.slice(*SiteSetting.themeable_site_settings)
+        SiteSetting.theme_site_settings.clear
+        theme_ids.each { |id| SiteSetting.theme_site_settings[id] = theme_defaults.dup }
+
+        SiteSetting.send(:clear_cache!, expire_theme_site_setting_cache: true, theme_ids:)
+      end
   end
 
   # We nuke the DB storage provider from site settings, so we yank out the
@@ -50,5 +93,16 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
     SiteSetting.defaults.set_regardless_of_locale(:automatically_download_gravatars, false)
 
     SiteSetting.provider = new
+  end
+
+  private
+
+  def fast_reset_available?
+    !GlobalSetting.skip_redis? && !GlobalSetting.skip_db? && SiteSetting.provider.equal?(self)
+  end
+
+  def full_reset!
+    SiteSetting.refresh!
+    SiteSetting.modified.merge!(TEST_OVERRIDES)
   end
 end
