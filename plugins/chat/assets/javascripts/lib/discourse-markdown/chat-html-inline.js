@@ -1,7 +1,7 @@
-// inspired from https://github.com/markdown-it/markdown-it/blob/master/lib/rules_inline/html_inline.mjs
 // note that allow lister will run on top of it, so if a tag is allowed here but not on
 // the allow list, then it won't show up
 
+<<<<<<< refs/backport/target
 const inline_names = ["kbd", "mark"];
 
 const patterns = inline_names.join("|");
@@ -96,11 +96,23 @@ function chatHtmlInlineRule(state, silent) {
   state.pos += match[0].length;
   return true;
 }
+=======
+const CHAT_HTML_REGEXP = /<(?:[!?]|\/?(?:kbd|mark|br)[\s/>])/y;
+>>>>>>> refs/backport/source
 
 export function setup(helper) {
   helper.registerPlugin((md) => {
     if (md.options.discourse.features["chat-html-inline"]) {
-      md.inline.ruler.push("chat-html-inline", chatHtmlInlineRule);
+      const { fn: htmlInlineRule } = md.inline.ruler.__rules__.find(
+        (rule) => rule.name === "html_inline"
+      );
+
+      md.inline.ruler.push("chat-html-inline", (state, silent) => {
+        CHAT_HTML_REGEXP.lastIndex = state.pos;
+        return (
+          CHAT_HTML_REGEXP.test(state.src) && htmlInlineRule(state, silent)
+        );
+      });
     }
   });
 }
