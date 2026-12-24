@@ -196,8 +196,13 @@
   // space above them.
   &__page-embed {
     // A filter bar that opens a page (Reports, Upcoming changes, Email
-    // templates, Plugins, Workflow templates); its space below stays.
-    .d-filter-controls:first-child {
+    // templates, Plugins, Workflow templates), or follows a subheader that
+    // shows nothing here (Workflows, Queries); its space below stays.
+    .d-filter-controls:first-child,
+    .d-page-subheader:not(
+        :has(.d-page-subheader__actions, .d-page-subheader__description)
+      )
+      + .d-filter-controls {
       margin-top: 0;
     }
 
