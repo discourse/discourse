@@ -108,6 +108,10 @@
   &__tag-filter {
     min-width: 11em;
 
+    &.d-select {
+      flex: 0 1 16em;
+    }
+
     .d-multi-select-trigger__label {
       white-space: nowrap;
     }

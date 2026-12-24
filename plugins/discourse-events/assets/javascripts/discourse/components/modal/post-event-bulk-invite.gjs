@@ -12,6 +12,7 @@ import Group from "discourse/models/group";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import BulkInviteSampleCsvFile from "../bulk-invite-sample-csv-file.gjs";
@@ -175,16 +176,38 @@ export default class PostEventBulkInvite extends Component {
                 >
                   <field.Control>
                     {{#if @model.event.isPrivate}}
-                      <GroupSelector
-                        class="bulk-invite-identifier"
-                        @groupFinder={{this.groupFinder}}
-                        @groupNames={{field.value}}
-                        @onChangeCallback={{fn this.setGroupIdentifier field}}
-                        @placeholderKey="discourse_post_event.bulk_invite_modal.group_selector_placeholder"
-                        @single={{true}}
-                      />
-                    {{/if}}
-                    {{#if @model.event.isPublic}}
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectGroup
+                          class="bulk-invite-identifier"
+                          @automatic={{false}}
+                          @clearMode="button"
+                          @describedBy={{field.describedBy}}
+                          @disabled={{field.disabled}}
+                          @emit="names"
+                          @id={{field.id}}
+                          @invalid={{if field.error true false}}
+                          @onChange={{field.set}}
+                          @texts={{hash
+                            ariaLabel=field.title
+                            placeholder=(i18n
+                              "discourse_post_event.bulk_invite_modal.group_selector_placeholder"
+                            )
+                          }}
+                          @value={{field.value}}
+                        />
+                      {{else}}
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        <GroupSelector
+                          class="bulk-invite-identifier"
+                          @groupFinder={{this.groupFinder}}
+                          @groupNames={{field.value}}
+                          @onChangeCallback={{fn this.setGroupIdentifier field}}
+                          @placeholderKey="discourse_post_event.bulk_invite_modal.group_selector_placeholder"
+                          @single={{true}}
+                        />
+                      {{/if}}
+                    {{else if @model.event.isPublic}}
                       {{! TODO (select-kit-replacement-cleanup) }}
                       {{#if this.siteSettings.enable_new_select_controls}}
                         <DSelectUser
