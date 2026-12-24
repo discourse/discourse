@@ -60,5 +60,35 @@ describe TopicsController do
       )
       expect(response.body).to match(%r{<span class="post-voting-answer-count__value">3</span>})
     end
+
+    it "excludes whispers and small actions from the answer summary" do
+      whisper = Fabricate(:whisper, topic: topic)
+      Fabricate(:small_action, topic: topic)
+
+      get "/posts/#{whisper.id}.json"
+      expect(response.status).to eq(404)
+
+      get "/t/#{topic.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to include(
+        "answer_count" => 3,
+        "last_answer_post_number" => answer_3.post_number,
+        "last_answered_at" => answer_3.created_at.as_json,
+        "last_answerer" => include("id" => answer_3.user_id),
+      )
+    end
+
+    it "excludes comments on whispers and small actions from the last comment time" do
+      %i[whisper small_action].each do |post_type|
+        hidden_post = Fabricate(post_type, topic: topic)
+        Fabricate(:post_voting_comment, post: hidden_post, created_at: 1.minute.from_now)
+      end
+
+      get "/t/#{topic.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["last_commented_on"]).to eq(comment.created_at.as_json)
+    end
   end
 end
