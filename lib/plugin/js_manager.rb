@@ -152,7 +152,9 @@ module Plugin
       map_dir = "#{base_output_dir}/map/plugins"
 
       entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
-      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      if Rails.env.local? && !production_build? && ENV["DISCOURSE_SKIP_PLUGIN_TEST_ASSETS"] != "1"
+        entrypoints["test"] = "test/javascripts"
+      end
 
       tree = {}
       entrypoints_config = {}
