@@ -326,6 +326,7 @@ RSpec.describe "discourse-presence" do
       editable_post = Fabricate(:post, topic: private_topic, user: editor)
       translation_post = Fabricate(:post, topic: private_topic, user: editor)
       private_message = Fabricate(:private_message_topic, user: editor)
+      Fabricate(:post, topic: private_message, user: editor)
       private_message_whisper = Fabricate(:whisper, topic: private_message, user: editor)
       channel_names = [
         "/discourse-presence/whisper/#{private_topic.id}",
