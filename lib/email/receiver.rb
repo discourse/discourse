@@ -1634,7 +1634,11 @@ module Email
 
       if inline_uploads.present?
         replacements = {}
-        InlineUploads.match_img(raw, uploads: inline_uploads) do |match, src, replacement, _|
+        InlineUploads.match_img(
+          raw,
+          uploads: inline_uploads,
+          with_index: false,
+        ) do |match, src, replacement|
           replacements[match] = replacement if inline_uploads.key?(src)
         end
         raw.gsub!(InlineUploads::IMG_TAG_REGEXP) { |tag| replacements.fetch(tag, tag) }
