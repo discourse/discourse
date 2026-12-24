@@ -749,10 +749,21 @@
   }
 }
 
+// The header's margin is the space above the filter row, as on All settings.
+.admin-history__content,
+.admin-recent-changes__content {
+  .d-filter-controls {
+    margin-top: 0;
+  }
+}
+
+// Not on the block itself, a class that the page around the header has too.
 .admin-history {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5em;
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5em;
+  }
 
   &__pages {
     display: flex;
@@ -762,9 +773,11 @@
 }
 
 .admin-recent-changes {
-  display: flex;
-  flex-direction: column;
-  gap: 1em;
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+  }
 
   &__place {
     color: var(--primary-medium);
@@ -782,9 +795,15 @@
     }
   }
 
-  // Long values wrap, and don't squeeze the setting's name
-  .admin-recent-changes__values {
+  // Long values wrap, and don't squeeze the setting's name. On phones the
+  // cell is a flex row, which would make each value a column.
+  .d-table__cell.admin-recent-changes__values {
+    display: block;
     overflow-wrap: anywhere;
+
+    @include viewport.from(md) {
+      display: table-cell;
+    }
   }
 
   .d-table__cell.--overview {

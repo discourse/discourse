@@ -55,7 +55,7 @@ acceptance("Admin - History page, new navigation off", function (needs) {
     await visit("/admin/history");
 
     assert.dom(".page-not-found").exists("not found");
-    assert.dom(".admin-history").doesNotExist("no history");
+    assert.dom(".admin-history__content").doesNotExist("no history");
     assert.strictEqual(currentURL(), "/admin/history");
     assert.deepEqual(permalinkPaths, ["/admin/history"], "checks permalinks");
   });
@@ -95,7 +95,7 @@ acceptance(
       await visit("/admin/history");
 
       assert.strictEqual(currentURL(), "/admin/history");
-      assert.dom(".admin-history").exists("shows the history");
+      assert.dom(".admin-history__content").exists("shows the history");
     });
   }
 );

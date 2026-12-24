@@ -62,7 +62,7 @@ acceptance("Admin - Recent changes page, new navigation off", function (needs) {
     await visit("/admin/recent-changes");
 
     assert.dom(".page-not-found").exists("not found");
-    assert.dom(".admin-recent-changes").doesNotExist("no changes");
+    assert.dom(".admin-recent-changes__content").doesNotExist("no changes");
     assert.strictEqual(currentURL(), "/admin/recent-changes");
     assert.deepEqual(
       permalinkPaths,
@@ -106,7 +106,7 @@ acceptance(
       await visit("/admin/recent-changes");
 
       assert.strictEqual(currentURL(), "/admin");
-      assert.dom(".admin-recent-changes").doesNotExist();
+      assert.dom(".admin-recent-changes__content").doesNotExist();
       assert.false(
         requestedPaths().includes("/admin/logs/staff_action_logs.json"),
         "doesn't load the log"

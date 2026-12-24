@@ -72,7 +72,7 @@ export default class AdminRecentChanges extends Component {
   }
 
   <template>
-    <div class="admin-recent-changes">
+    <div class="admin-recent-changes__content">
       <DFilterControls
         @inputPlaceholder={{i18n
           "admin.new_navigation.recent_changes.filter_placeholder"
