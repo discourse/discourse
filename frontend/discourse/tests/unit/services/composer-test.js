@@ -791,7 +791,22 @@ module("Unit | Service | composer", function (hooks) {
       this.owner.lookup("service:site")
     );
 
+    const nestedViewCache = this.owner.lookup("service:nested-view-cache");
+    const cacheKey = nestedViewCache.buildKey(105, {});
+    nestedViewCache.save(cacheKey, {
+      formatVersion: 1,
+      modelData: {
+        topic: {
+          id: 105,
+          draft: JSON.stringify({ reply: "Version A" }),
+          draft_sequence: 4,
+        },
+      },
+    });
+    nestedViewCache.useNextTransition();
+
     const route = this.owner.lookup("route:topic.from-params");
+    route.siteSettings.nested_replies_enabled = true;
     let topicRefreshCount = 0;
     const fakeTopic = {
       id: 105,
@@ -850,9 +865,14 @@ module("Unit | Service | composer", function (hooks) {
       "loads the queued edits in the drafts stream"
     );
     assert.strictEqual(
+      nestedViewCache.get(cacheKey),
+      null,
+      "invalidates cached nested topic snapshots after saving the draft"
+    );
+    assert.strictEqual(
       topicRefreshCount,
       1,
-      "refreshes the topic once the queued save finishes"
+      "refreshes the topic instead of restoring a stale cached nested snapshot"
     );
   });
 });

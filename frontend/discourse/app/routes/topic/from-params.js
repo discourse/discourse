@@ -76,9 +76,12 @@ export default class TopicFromParams extends DiscourseRoute {
     const draftKey = topic.draft_key || (topic.id ? `topic_${topic.id}` : null);
 
     if (draftKey && Draft.hasPendingSave(draftKey)) {
-      return Draft.waitForPendingSaves(draftKey).then(() =>
-        this.model(params, transition)
-      );
+      return Draft.waitForPendingSaves(draftKey).then(() => {
+        if (topic.id) {
+          this.nestedViewCache.removeForTopic(topic.id);
+        }
+        return this.model(params, transition);
+      });
     }
 
     if (

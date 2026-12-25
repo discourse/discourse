@@ -101,10 +101,22 @@ export default class TopicDraftsDropdown extends Component {
           return;
         }
 
+        let parsedDraft = {};
+        if (typeof latestDraft === "string") {
+          try {
+            parsedDraft = JSON.parse(latestDraft);
+          } catch {
+            parsedDraft = {};
+          }
+        } else {
+          parsedDraft = latestDraft;
+        }
+
         this.composer.open({
           draft: latestDraft,
           draftKey: draft.draft_key,
           draftSequence: draftData.draft_sequence,
+          ...parsedDraft,
         });
       } catch (error) {
         popupAjaxError(error);

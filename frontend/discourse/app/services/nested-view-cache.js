@@ -82,6 +82,16 @@ export default class NestedViewCacheService extends Service {
     this.#cache.delete(key);
   }
 
+  removeForTopic(topicId) {
+    const prefix = `${topicId}:`;
+    const exactKey = String(topicId);
+    for (const key of this.#cache.keys()) {
+      if (key === exactKey || key.startsWith(prefix)) {
+        this.#cache.delete(key);
+      }
+    }
+  }
+
   buildKey(topicId, params) {
     const parts = [topicId];
     if (params.sort) {

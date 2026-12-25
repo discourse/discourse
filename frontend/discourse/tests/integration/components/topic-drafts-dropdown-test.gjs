@@ -20,6 +20,7 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
       action: Composer.CREATE_TOPIC,
       title: "Version A topic title",
       reply: "Version A reply with enough text to save",
+      locale: "fr",
     };
     let latestSequence = 7;
 
@@ -80,6 +81,7 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
         draftSequence: 7,
         title: "Version A topic title",
         reply: "Version A reply with enough text to save",
+        locale: "fr",
       })
     );
 
@@ -140,6 +142,11 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
       "reopens the composer with the final queued edits"
     );
     assert.strictEqual(
+      composer.model.locale,
+      "fr",
+      "preserves the draft's selected language when reopening from the menu"
+    );
+    assert.strictEqual(
       reopenedSaveRequests[0].get("sequence"),
       "9",
       "reopened composer starts from the sequence written by the queued save"
@@ -159,6 +166,11 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
       JSON.parse(finalParams.get("data")).reply,
       "Version C reply with enough text to save",
       "persists subsequent edits after reopening from the menu"
+    );
+    assert.strictEqual(
+      JSON.parse(finalParams.get("data")).locale,
+      "fr",
+      "persists the selected language on subsequent saves"
     );
   });
 });
