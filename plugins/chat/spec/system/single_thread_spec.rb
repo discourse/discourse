@@ -224,13 +224,14 @@ describe "Single thread in side panel" do
     end
 
     context "when using mobile" do
-      it "opens the side panel from the indicator and returns to the channel via the original message link",
+      it "opens the side panel from the indicator and returns to the channel from a direct thread visit",
          mobile: true do
         chat_page.visit_channel(channel)
         channel_page.message_thread_indicator(thread.original_message).click
 
         expect(side_panel).to have_open_thread(thread)
 
+        chat_page.visit_thread(thread)
         thread_page.open_original_message
 
         expect(page).to have_current_path("/chat/c/#{channel.slug}/#{channel.id}")

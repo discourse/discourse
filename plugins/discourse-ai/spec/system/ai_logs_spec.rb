@@ -145,7 +145,13 @@ RSpec.describe "AI logs admin page" do
     ai_logs_page.select_feature(log.feature_name)
     expect(ai_logs_page).to have_log(log)
 
+    ai_logs_page.clear_filters
+    expect(page).to have_current_path(%r{/ai-logs$}, url: true)
+    expect(ai_logs_page).to have_log(log)
+
+    ai_logs_page.select_period(I18n.t("js.discourse_ai.logs.periods.day"))
     ai_logs_page.select_model(llm_model.display_name)
+    ai_logs_page.search(log.id)
     ai_logs_page.clear_filters
     expect(page).to have_current_path(%r{/ai-logs$}, url: true)
     expect(page).to have_css(".d-filter-controls__input:focus")

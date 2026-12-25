@@ -57,10 +57,6 @@ describe "Doc Category Index Editor | dragging" do
   end
 
   context "with links in two sections" do
-    let(:reference_section_body) do
-      "#{editor.section_selector("Reference")} .doc-category-index-editor__link-list"
-    end
-
     before do
       editor.visit_doc_index_tab(category)
       editor.switch_to_mode("mode_direct")
@@ -70,18 +66,7 @@ describe "Doc Category Index Editor | dragging" do
       editor.add_manual_link(title: "Second", url: "/second")
     end
 
-    it "moves links between sections including an empty section and reorders top-level sections" do
-      drag_and_drop(source: second_link_grip, target: first_link, target_position: above)
-
-      expect(editor).to have_link_order(%w[Second First])
-      expect(editor.links_in_section("Reference")).to be_empty
-      expect(editor.links_in_section("Guides")).to eq(%w[Second First])
-
-      drag_and_drop(source: second_link_grip, target: reference_section_body)
-
-      expect(editor.links_in_section("Reference")).to eq(%w[Second])
-      expect(editor.links_in_section("Guides")).to eq(%w[First])
-
+    it "reorders top-level sections, saves their contents, and moves a link into another section" do
       reference = editor.section_selector("Reference")
       drag_and_drop(
         source: "#{reference} .doc-category-index-editor__move-section",
@@ -97,6 +82,12 @@ describe "Doc Category Index Editor | dragging" do
       expect(editor).to have_section_order(%w[Reference Guides])
       expect(editor.links_in_section("Reference")).to eq(["Second"])
       expect(editor.links_in_section("Guides")).to eq(["First"])
+
+      drag_and_drop(source: second_link_grip, target: first_link, target_position: above)
+
+      expect(editor).to have_link_order(%w[Second First])
+      expect(editor.links_in_section("Reference")).to be_empty
+      expect(editor.links_in_section("Guides")).to eq(%w[Second First])
     end
   end
 
@@ -180,6 +171,26 @@ describe "Doc Category Index Editor | dragging" do
         expect(editor).to have_links_in_section("Guides", count: guide_count)
         expect(editor).to have_no_pending_changes
       end
+    end
+  end
+
+  context "with an empty section" do
+    before do
+      editor.visit_doc_index_tab(category)
+      editor.switch_to_mode("mode_direct")
+      editor.add_section(title: "Guides")
+      editor.add_manual_link(title: "First", url: "/first")
+      editor.add_section(title: "Spare")
+    end
+
+    it "takes a link dropped into a section with no rows" do
+      expect(editor.links_in_section("Spare")).to be_empty
+
+      drag_and_drop(source: first_link_grip, target: spare_section_body)
+
+      expect(editor).to have_link_order(%w[First])
+      expect(editor.links_in_section("Spare")).to eq(%w[First])
+      expect(editor.links_in_section("Guides")).to be_empty
     end
   end
 end

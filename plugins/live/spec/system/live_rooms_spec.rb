@@ -80,7 +80,6 @@ describe "Live rooms" do
       it "controls sidebar room visibility and owner-only room deletion" do
         private_room = Fabricate(:live_room, name: "Private Room", creator: admin, public: false)
         owned_room = Fabricate(:live_room, name: "My Room", creator: user, public: true)
-        room.room_memberships.create!(user: user, role: Live::RoomMembership::ROLE_MODERATOR)
 
         visit("/latest")
 
@@ -89,6 +88,11 @@ describe "Live rooms" do
         expect(live_sidebar).to have_room(owned_room.name)
         expect(live_sidebar).to have_no_room(private_room.name)
 
+        room.room_memberships.create!(user: user, role: Live::RoomMembership::ROLE_MODERATOR)
+        private_room.room_memberships.create!(user: user)
+        visit("/latest")
+        expect(live_sidebar).to have_room(private_room.name)
+
         live_sidebar.room_link(room.id).hover
         live_sidebar.room_link(room.id).find(".sidebar-section-hover-button").click
         click_button(I18n.t("js.live.room.edit"))
@@ -96,10 +100,6 @@ describe "Live rooms" do
         expect(page).to have_no_css(".live-room-info-modal__delete-btn")
         find(".live-room-info-modal .modal-close").click
         expect(page).to have_no_css(".live-room-info-modal")
-
-        private_room.room_memberships.create!(user: user)
-        visit("/latest")
-        expect(live_sidebar).to have_room(private_room.name)
 
         live_sidebar.room_link(owned_room.id).hover
         live_sidebar.room_link(owned_room.id).find(".sidebar-section-hover-button").click
@@ -189,7 +189,7 @@ describe "Live rooms" do
         expect(page).to have_no_css(".live-call-widget")
       end
 
-      it "shows remote fake video on the room page and keeps it attached in widget mode" do
+      it "shows remote fake video when another user publishes a camera stream" do
         using_session(:alice) do
           sign_in(user)
           install_live_fake_media(
@@ -236,21 +236,53 @@ describe "Live rooms" do
             ".live-video-tile.--video[data-user-id='#{other_user.id}'] video.live-video-tile__video"
           expect(page).to have_css(remote_video_selector, wait: 10)
           expect(live_media_track_count(remote_video_selector, timeout: 10)).to eq(1)
+        end
+      end
 
+      it "keeps remote video attached in widget mode" do
+        using_session(:alice) do
+          sign_in(user)
+          install_live_fake_media
+          visit("/live/r/#{room.slug}")
+          click_button(I18n.t("js.live.room.join"))
           click_room_page_widget_mode_button
 
           expect(page).to have_css(".live-call-widget", text: room.name)
           expect(page).to have_current_path("/latest")
+        end
 
+        using_session(:bob) do
+          sign_in(other_user)
+          install_live_fake_media(
+            video_feeds: [
+              {
+                label: "Bob widget camera",
+                width: 640,
+                height: 360,
+                color: "#16a34a",
+                accent: "#7c3aed",
+              },
+            ],
+          )
+          visit("/live/r/#{room.slug}")
+          click_button(I18n.t("js.live.room.join"))
+          click_button(I18n.t("js.live.video.camera_on"))
+
+          local_video_selector =
+            ".live-video-tile.--video[data-user-id='#{other_user.id}'] video.live-video-tile__video"
+          expect(page).to have_css(local_video_selector)
+          expect(live_media_track_count(local_video_selector)).to eq(1)
+        end
+
+        using_session(:alice) do
           remote_tile_selector =
             ".live-call-widget .live-video-tile[data-user-id='#{other_user.id}']"
-          widget_remote_video_selector =
-            "#{remote_tile_selector}.--video video.live-video-tile__video"
+          remote_video_selector = "#{remote_tile_selector}.--video video.live-video-tile__video"
 
           expect(page).to have_css(remote_tile_selector, wait: 10)
-          expect(page).to have_css(widget_remote_video_selector, wait: 10)
-          expect(live_media_track_count(widget_remote_video_selector, timeout: 10)).to eq(1)
-          expect(live_media_track_live?(widget_remote_video_selector, timeout: 10)).to eq(true)
+          expect(page).to have_css(remote_video_selector, wait: 10)
+          expect(live_media_track_count(remote_video_selector, timeout: 10)).to eq(1)
+          expect(live_media_track_live?(remote_video_selector, timeout: 10)).to eq(true)
         end
       end
     end
