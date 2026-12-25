@@ -102,7 +102,7 @@ RSpec.describe TurboTests::Runner do
     expect(reporter.instance_variable_get(:@timings).size).to eq(2)
   end
 
-  it "times out if an unresponsive or trickling listener occupies the worker redis port" do
+  it "times out if a trickling listener occupies the worker redis port" do
     require "turbo_tests/preloader"
     server = TCPServer.new("127.0.0.1", 0)
     port = server.addr[1]
@@ -119,6 +119,8 @@ RSpec.describe TurboTests::Runner do
             end
           rescue IOError, SystemCallError
             nil
+          ensure
+            c.close unless c.closed?
           end
         end
       rescue IOError

@@ -159,15 +159,24 @@ module TurboTests
           out: File::NULL,
         )
 
-      at_exit do
-        Process.kill("SIGTERM", redis_pid)
-        Process.waitpid(redis_pid)
-      rescue Errno::ESRCH, Errno::ECHILD
-        nil
-      end
+      at_exit { stop_worker_redis(redis_pid) }
 
       wait_for_redis(port, redis_pid)
       port
+    end
+
+    def stop_worker_redis(redis_pid, timeout_seconds: 2.0)
+      Process.kill("SIGTERM", redis_pid)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout_seconds
+      while Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+        return if Process.waitpid(redis_pid, Process::WNOHANG)
+
+        sleep 0.02
+      end
+      Process.kill("SIGKILL", redis_pid)
+      Process.waitpid(redis_pid)
+    rescue Errno::ESRCH, Errno::ECHILD
+      nil
     end
 
     def wait_for_redis(port, redis_pid, timeout: REDIS_START_TIMEOUT)
