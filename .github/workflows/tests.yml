@@ -132,12 +132,7 @@ jobs:
 
       - name: Set QUNIT_PARALLEL for QUnit tests
         if: matrix.build_type == 'frontend'
-        run: |
-          if [[ "${{ matrix.target }}" == "core" ]]; then
-            echo "QUNIT_PARALLEL=10" >> "$GITHUB_ENV"
-          else
-            echo "QUNIT_PARALLEL=$(nproc)" >> "$GITHUB_ENV"
-          fi
+        run: echo "QUNIT_PARALLEL=$(nproc)" >> "$GITHUB_ENV"
 
       - name: Seed Git objects from image
         run: |
@@ -404,8 +399,6 @@ jobs:
 
           - name: Plugins RSpec
             if: matrix.build_type == 'backend' && matrix.target == 'plugins'
-            env:
-              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
             run: |
               LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress --exclude-pattern='plugins/*/spec/system/*' plugins/*/spec
 
