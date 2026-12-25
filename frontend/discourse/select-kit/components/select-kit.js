@@ -288,7 +288,7 @@ export default class SelectKit extends Component {
       !this.skipLegacyRenderDeprecation
     ) {
       // Capture the caller's source before afterRender loses the init stack.
-      deprecateSelectKitLegacyRender(this, identifySource(new Error()));
+      deprecateSelectKitLegacyRender(this, identifySource());
     }
 
     this._searchPromise =
