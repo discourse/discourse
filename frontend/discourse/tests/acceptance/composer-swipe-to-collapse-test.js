@@ -18,6 +18,8 @@ async function swipeDown(selector, { to = 120 } = {}) {
     await triggerEvent(selector, "touchmove", at(to / 2));
     offsetMs += 16;
     await triggerEvent(selector, "touchmove", at(to));
+    // settle at the final position so the release velocity is ~0 and the
+    // dismiss decision is distance-based, not a synthetic velocity spike
     offsetMs += 16;
     await triggerEvent(selector, "touchmove", at(to));
     offsetMs += 16;

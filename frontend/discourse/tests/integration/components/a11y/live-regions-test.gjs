@@ -824,13 +824,17 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     await render(<template><A11yLiveRegions /></template>);
     const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => next(resolve));
-
-    a11y.announce("2 results", "polite");
     const now = Date.now();
-    sinon.stub(Date, "now").returns(now + 15);
+    let offsetMs = 0;
+    sinon.stub(Date, "now").callsFake(() => now + offsetMs);
     try {
+      a11y.announce("1 result", "polite");
+      const firstWrite = new Promise((resolve) => next(resolve));
+      offsetMs = 2;
+      await firstWrite;
+
+      a11y.announce("2 results", "polite");
+      offsetMs = 15;
       await waitUntil(() => a11y.liveRegionWriteCount("polite") === 2);
       assert.strictEqual(
         a11y.politeMessage,

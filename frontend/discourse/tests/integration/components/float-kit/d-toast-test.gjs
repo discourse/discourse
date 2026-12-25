@@ -2,6 +2,7 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DToast from "discourse/float-kit/components/d-toast";
 import DToastInstance from "discourse/float-kit/lib/d-toast-instance";
 import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
@@ -37,20 +38,29 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
 
     assert.dom(".fk-d-toast").exists();
 
-    await triggerEvent(".fk-d-toast", "touchstart", {
-      touches: [{ clientX: 0, clientY: 0 }],
-      changedTouches: [{ clientX: 0, clientY: 0 }],
-    });
+    const realNow = Date.now.bind(Date);
+    let offsetMs = 0;
+    const clock = sinon.stub(Date, "now").callsFake(() => realNow() + offsetMs);
+    try {
+      await triggerEvent(".fk-d-toast", "touchstart", {
+        touches: [{ clientX: 0, clientY: 0 }],
+        changedTouches: [{ clientX: 0, clientY: 0 }],
+      });
 
-    await triggerEvent(".fk-d-toast", "touchmove", {
-      touches: [{ clientX: 0, clientY: -100 }],
-      changedTouches: [{ clientX: 0, clientY: -100 }],
-    });
+      offsetMs += 16;
+      await triggerEvent(".fk-d-toast", "touchmove", {
+        touches: [{ clientX: 0, clientY: -100 }],
+        changedTouches: [{ clientX: 0, clientY: -100 }],
+      });
 
-    await triggerEvent(".fk-d-toast", "touchend", {
-      touches: [{ clientX: 0, clientY: -100 }],
-      changedTouches: [{ clientX: 0, clientY: -100 }],
-    });
+      offsetMs += 16;
+      await triggerEvent(".fk-d-toast", "touchend", {
+        touches: [{ clientX: 0, clientY: -100 }],
+        changedTouches: [{ clientX: 0, clientY: -100 }],
+      });
+    } finally {
+      clock.restore();
+    }
 
     assert.true(closing);
   });
