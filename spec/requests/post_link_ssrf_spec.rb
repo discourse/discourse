@@ -50,7 +50,9 @@ RSpec.describe "SSRF protection for post links" do
 
   def addresses_offered_while_crawling(url)
     create_post_linking_to(url)
-    offered_addresses.pop(timeout: 2) || []
+    offered_addresses.pop(true)
+  rescue ThreadError
+    []
   end
 
   context "when the linked host resolves into the '3fff::/20' documentation range" do

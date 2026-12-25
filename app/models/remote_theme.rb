@@ -463,8 +463,9 @@ class RemoteTheme < ActiveRecord::Base
 
     if !skip_update
       self.remote_updated_at = Time.zone.now
-      self.remote_version = importer.version
-      self.local_version = importer.version
+      version = importer.version
+      self.remote_version = version
+      self.local_version = version
       self.local_compat_ref = self.remote_compat_ref = importer.compatibility_resolved_ref
       self.commits_behind = 0
     end
