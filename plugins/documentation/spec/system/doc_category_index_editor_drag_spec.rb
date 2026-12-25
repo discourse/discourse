@@ -85,6 +85,7 @@ describe "Doc Category Index Editor | dragging" do
 
       drag_and_drop(source: second_link_grip, target: first_link, target_position: above)
 
+      expect(editor).to have_link_in_section("Second", "Guides")
       expect(editor).to have_link_order(%w[Second First])
       expect(editor.links_in_section("Reference")).to be_empty
       expect(editor.links_in_section("Guides")).to eq(%w[Second First])
