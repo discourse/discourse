@@ -305,4 +305,32 @@ RSpec.describe ColorScheme do
       )
     end
   end
+
+  describe ".publish_discourse_stylesheets!" do
+    it "only republishes shared core stylesheets when the scheme is used by the default theme" do
+      scheme = Fabricate(:color_scheme)
+      theme = Fabricate(:theme, color_scheme: scheme)
+      theme.set_field(target: :common, name: :scss, value: "body { color: red; }")
+      theme.save!
+
+      messages =
+        MessageBus
+          .track_publish { ColorScheme.publish_discourse_stylesheets!(scheme.id) }
+          .filter { |m| m.channel == "/file-change" }
+      expect(messages.count).to eq(1)
+      expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(:common_theme)
+
+      theme.set_default!
+      messages =
+        MessageBus
+          .track_publish { ColorScheme.publish_discourse_stylesheets!(scheme.id) }
+          .filter { |m| m.channel == "/file-change" }
+      expect(messages.count).to eq(1)
+      expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(
+        :common,
+        :admin,
+        :common_theme,
+      )
+    end
+  end
 end

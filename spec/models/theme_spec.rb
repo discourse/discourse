@@ -524,6 +524,7 @@ RSpec.describe Theme do
   it "correctly notifies about theme changes" do
     cs1 = Fabricate(:color_scheme)
     cs2 = Fabricate(:color_scheme)
+    cs3 = Fabricate(:color_scheme)
 
     theme = Fabricate(:theme, user_selectable: true, user: user, color_scheme_id: cs1.id)
 
@@ -543,6 +544,17 @@ RSpec.describe Theme do
       MessageBus
         .track_publish do
           theme.color_scheme_id = cs2.id
+          theme.save!
+        end
+        .filter { |m| m.channel == "/file-change" }
+    expect(messages.count).to eq(1)
+    expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(:common_theme)
+
+    theme.set_default!
+    messages =
+      MessageBus
+        .track_publish do
+          theme.color_scheme_id = cs3.id
           theme.save!
         end
         .filter { |m| m.channel == "/file-change" }
