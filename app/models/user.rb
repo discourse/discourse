@@ -2288,6 +2288,8 @@ class User < ActiveRecord::Base
     # * default_tags_muted
     %w[watching watching_first_post tracking muted].each do |setting|
       tag_names = SiteSetting.get("default_tags_#{setting}").split("|")
+      next if tag_names.empty?
+
       now = Time.zone.now
 
       Tag
