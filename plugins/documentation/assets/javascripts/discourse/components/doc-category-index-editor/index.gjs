@@ -1419,20 +1419,20 @@ export default class DocCategoryIndexEditor extends Component {
             @disabled={{this.batchMode}}
             @group={{reorderGroup}}
             @items={{this.sections}}
+            @itemTag="div"
             @label={{this.sectionLabel}}
             @listId={{ROOT_LIST}}
             @listLabel={{this.topLevelLabel}}
             @onRemove={{this.removeSection}}
             @rowClass="doc-category-index-editor__section-row"
+            @tag="div"
           >
             <:empty>
-              <li>
-                <DEmptyState
-                  @body={{i18n
-                    "documentation.category_settings.sidebar_structure_editor.empty"
-                  }}
-                />
-              </li>
+              <DEmptyState
+                @body={{i18n
+                  "documentation.category_settings.sidebar_structure_editor.empty"
+                }}
+              />
             </:empty>
             <:row as |section controls|>
               <SectionRow
