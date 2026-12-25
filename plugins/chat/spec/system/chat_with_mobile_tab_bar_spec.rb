@@ -122,21 +122,13 @@ RSpec.describe "Chat with mobile tab bar", mobile: true do
     expect(page).to have_current_path("/chat/search")
   end
 
-  it "searches a channel from the site's own search icon in the header" do
+  it "searches a channel from the chat search icon in the header" do
     SiteSetting.chat_search_enabled = true
 
     chat_page.visit_channel(channel_1)
-
-    expect(page).to have_no_css(".c-navbar__filter")
-
-    find(".d-header .c-navbar .search-dropdown button").click
+    find(".d-header .c-navbar .c-navbar__filter").click
 
     expect(page).to have_css(".chat-channel__filter-bar")
-    expect(page).to have_css(".d-header .c-navbar .search-dropdown.active")
-
-    find(".d-header .c-navbar .search-dropdown button").click
-
-    expect(page).to have_no_css(".chat-channel__filter-bar")
   end
 
   it "keeps the list's options for a member with only the channels to view" do

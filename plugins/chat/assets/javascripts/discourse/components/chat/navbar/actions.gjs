@@ -1,3 +1,4 @@
+import ChannelMenu from "./channel-menu.gjs";
 import CloseDrawerButton from "./close-drawer-button.gjs";
 import ClosePinsButton from "./close-pins-button.gjs";
 import CloseThreadButton from "./close-thread-button.gjs";
@@ -28,6 +29,7 @@ const ChatNavbarActions = <template>
         CloseDrawerButton=CloseDrawerButton
         ToggleDrawerButton=ToggleDrawerButton
         FullPageButton=FullPageButton
+        ChannelMenu=ChannelMenu
         Filter=Filter
       )
     }}

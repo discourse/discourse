@@ -6,6 +6,16 @@ RSpec.describe "Concord sidebar" do
   include_context "with the Concord sidebar"
 
   describe "small screens" do
+    # Where the channel's own box sits, to check what a row above it costs it.
+    def channel_box
+      page.evaluate_script(<<~JS)
+        (() => {
+          const r = document.querySelector(".chat-channel").getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom };
+        })()
+      JS
+    end
+
     def opens_channel_list_from_header
       visit("/chat/c/hangout/#{chat_channel.id}")
 
@@ -106,6 +116,114 @@ RSpec.describe "Concord sidebar" do
       expect(page).to have_current_path(%r{^/search})
       expect(page).to have_css(".full-page-search")
       expect(page).to have_no_css(".concord-search-panel")
+    end
+
+    it "searches the channel's messages in a row under the header on phones", mobile: true do
+      chat_channel.add(admin)
+      Fabricate(:chat_message, chat_channel:, user: admin, message: "hello there")
+      visit("/chat/c/-/#{chat_channel.id}")
+
+      header = find(".concord-channel-header")
+      header.find(".concord-channel-header__search").click
+
+      expect(header).to have_css(".concord-channel-header__name", text: "hangout")
+      # Concord's row, not chat's own bar, which the theme keeps hidden.
+      expect(page).to have_no_css(".c-routes.--channel > .c-navbar-container", visible: :visible)
+      expect(page).to have_css(".concord-channel-header__search-row .chat-channel__filter-bar")
+      expect(page).to have_css(".concord-channel-header__search-row input:focus")
+      expect(page.evaluate_script(<<~JS)).to eq("solid")
+        getComputedStyle(document.querySelector(".chat-channel__filter-bar .filter-input-container")).outlineStyle
+      JS
+      # The header's colours, not the page's: core paints the header with
+      # --header_background, so everything reading on it takes that family.
+      expect(page.evaluate_script(<<~JS)).to eq({ "background" => true, "text" => true })
+        (() => {
+          const probe = (property) => {
+            const el = document.createElement("div");
+            el.style.color = `var(${property})`;
+            document.body.append(el);
+            const color = getComputedStyle(el).color;
+            el.remove();
+            return color;
+          };
+          const row = document.querySelector(".concord-channel-header__search-row");
+          const name = document.querySelector(".concord-channel-header__name");
+          return {
+            background: getComputedStyle(row).backgroundColor === probe("--header_background"),
+            text: getComputedStyle(name).color === probe("--header_primary"),
+          };
+        })()
+      JS
+
+      geometry = page.evaluate_script(<<~JS)
+        (() => {
+          const box = (s) => {
+            const r = document.querySelector(s).getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom, left: r.left, height: r.height };
+          };
+          return {
+            header: box(".d-header"),
+            row: box(".concord-channel-header__search-row"),
+            channel: box(".chat-channel"),
+            composer: box(".chat-composer"),
+            height: window.innerHeight,
+          };
+        })()
+      JS
+      # The row hangs full width under the header, and the page drops below it:
+      # the channel still ends at the window's bottom, so the composer is not
+      # left hanging where the row's room was taken.
+      expect(geometry["row"]["top"]).to be_within(1).of(geometry["header"]["bottom"])
+      expect(geometry["row"]["left"]).to eq(0)
+      expect(geometry["channel"]["top"]).to be_within(1).of(geometry["row"]["bottom"])
+      expect(geometry["channel"]["bottom"]).to be_within(2).of(geometry["height"])
+      expect(geometry["composer"]["bottom"]).to be <= geometry["height"]
+      screenshot("mobile-chat-search")
+
+      header.find(".concord-channel-header__search").click
+      expect(page).to have_no_css(".chat-channel__filter-bar")
+      expect(page).to have_no_css("body.concord-chat-search-row")
+    end
+
+    it "keeps the search row where the site header hosts chat's navbar on phones", mobile: true do
+      SiteSetting.mobile_footer_navigation = true
+      chat_channel.add(admin)
+      Fabricate(:chat_message, chat_channel:, user: admin, message: "hello there")
+      visit("/chat/c/-/#{chat_channel.id}")
+
+      # Chat hands its navbar to the site header, whose contents Concord hides,
+      # so the search would go missing in there.
+      expect(page).to have_css(".c-routes.--channel.--navbar-in-header")
+      before = channel_box
+
+      header = find(".concord-channel-header")
+      header.find(".concord-channel-header__search").click
+
+      expect(page).to have_css(".concord-channel-header__search-row input:focus")
+      expect(page).to have_no_css(".c-header.--site .chat-channel__filter-bar", visible: :visible)
+      geometry = page.evaluate_script(<<~JS)
+        (() => {
+          const row = document.querySelector(".concord-channel-header__search-row");
+          const input = row.querySelector("input").getBoundingClientRect();
+          const header = document.querySelector(".d-header").getBoundingClientRect();
+          return {
+            inputBelowHeader: input.top >= header.bottom,
+            inputHeight: Math.round(input.height),
+            rowTop: row.getBoundingClientRect().top,
+            rowHeight: row.getBoundingClientRect().height,
+            headerBottom: header.bottom,
+          };
+        })()
+      JS
+      expect(geometry["inputBelowHeader"]).to eq(true)
+      expect(geometry["inputHeight"]).to be > 0
+      expect(geometry["rowTop"]).to be_within(1).of(geometry["headerBottom"])
+      # The row costs the channel its top, not its bottom: the page drops under
+      # the row rather than being shortened by it twice over.
+      after = channel_box
+      expect(after["top"]).to be_within(1).of(geometry["rowTop"] + geometry["rowHeight"])
+      expect(after["bottom"]).to be_within(1).of(before["bottom"])
+      screenshot("mobile-chat-search-tab-bar")
     end
 
     it "folds a channel's extra actions into a more menu on phones", mobile: true do

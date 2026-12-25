@@ -25,6 +25,7 @@ export default class ChatRouteChannelPreferences extends Component {
     return {
       mute: this.#muteValue(membership),
       notification_level: membership.notificationLevel,
+      starred: membership.starred,
     };
   }
 
@@ -126,6 +127,27 @@ export default class ChatRouteChannelPreferences extends Component {
     }
   }
 
+  @action
+  async onStarredChange(value, { name, set }) {
+    const previousValue = this.formData[name];
+    set(name, value);
+
+    try {
+      const result = await this.chatApi.updateCurrentUserChannelMembership(
+        this.args.channel.id,
+        { starred: value }
+      );
+
+      this.args.channel.currentUserMembership.starred =
+        result.membership.starred;
+      this.toasts.success({ data: { message: i18n("saved") } });
+    } catch (error) {
+      set(name, previousValue);
+      this.formApi.commitField(name);
+      popupAjaxError(error);
+    }
+  }
+
   #muteValue(membership) {
     if (!membership.muted) {
       return "off";
@@ -178,6 +200,19 @@ export default class ChatRouteChannelPreferences extends Component {
               @options={{this.notificationLevelOptions}}
               @variant="static"
             />
+          </form.Field>
+        {{/if}}
+
+        {{#if @channel.isFollowing}}
+          <form.Field
+            @name="starred"
+            @onSet={{this.onStarredChange}}
+            @showOptional={{false}}
+            @title={{i18n "chat.channel_settings.star_channel"}}
+            @type="toggle"
+            as |field|
+          >
+            <field.Control />
           </form.Field>
         {{/if}}
       </Form>

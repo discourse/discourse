@@ -451,6 +451,9 @@ en:
         name: Name
         description: Description
 
+      channel_menu:
+        title: "More channel actions"
+
       channel_info:
         back_to_all_channels: "All channels"
         back_to_channel: "Back"
@@ -677,6 +680,7 @@ en:
         title: Search chat
         aria_label: "Switch to chat search"
         channel_aria_label: "Search this channel"
+        close: "Close search"
         no_results: "No results found"
         sort_label: "Sort by"
         sort:

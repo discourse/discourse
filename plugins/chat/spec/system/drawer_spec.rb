@@ -146,14 +146,12 @@ RSpec.describe "Drawer" do
     it "hides unusable navbar controls when collapsed and can expand by keyboard or click" do
       drawer_page.visit_channel(channel)
 
-      expect(page).to have_selector(".c-navbar__star-channel-button")
       expect(page).to have_selector(".c-navbar__filter")
       expect(page).to have_selector(".c-navbar__threads-list-button")
 
       drawer_page.collapse
 
       expect(page).to have_selector(".chat-drawer:not(.is-expanded)")
-      expect(page).to have_no_selector(".c-navbar__star-channel-button")
       expect(page).to have_no_selector(".c-navbar__filter")
       expect(page).to have_no_selector(".c-navbar__threads-list-button")
       expect(page).to have_selector(".c-navbar__close-drawer-button")
@@ -166,7 +164,6 @@ RSpec.describe "Drawer" do
 
       drawer_page.expand_with_keyboard
       expect(page).to have_selector(".chat-drawer.is-expanded")
-      expect(page).to have_selector(".c-navbar__star-channel-button")
       expect(page).to have_selector(".c-navbar__filter")
       expect(page).to have_selector(".c-navbar__threads-list-button")
 
@@ -175,7 +172,6 @@ RSpec.describe "Drawer" do
 
       drawer_page.expand
       expect(page).to have_selector(".chat-drawer.is-expanded")
-      expect(page).to have_selector(".c-navbar__star-channel-button")
       expect(page).to have_selector(".c-navbar__filter")
       expect(page).to have_selector(".c-navbar__threads-list-button")
     end
