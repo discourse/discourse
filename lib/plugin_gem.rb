@@ -136,7 +136,16 @@ module PluginGem
 
     # First try with the installed gems only. That works offline and is enough
     # unless a lock changed. Only then ask the gem servers.
-    with_install_lock do
+    begin
+      with_install_lock(File::LOCK_SH) do
+        specs = resolve(dsl, pins, locked, locks.values, app_lock, { local: true })
+        puts "Resolved #{specs.size} plugin gems from #{gemfiles.size} Gemfiles"
+        return specs
+      end
+    rescue Bundler::GemNotFound, Bundler::SolveFailure
+    end
+
+    with_install_lock(File::LOCK_EX) do
       [{ local: true }, {}].each do |options|
         specs = resolve(dsl, pins, locked, locks.values, app_lock, options)
         puts "Resolved #{specs.size} plugin gems from #{gemfiles.size} Gemfiles"
@@ -156,7 +165,7 @@ module PluginGem
   # the installer. flock doesn't need write access, so a lock file created by
   # another user still works. Without access to the directory there is nothing
   # to install, so there is no lock either.
-  def self.with_install_lock
+  def self.with_install_lock(mode = File::LOCK_EX)
     file =
       begin
         FileUtils.mkdir_p(GEMS_DIR)
@@ -166,7 +175,7 @@ module PluginGem
       end
     return yield if !file
 
-    file.flock(File::LOCK_EX)
+    file.flock(mode)
     yield
   ensure
     file&.close
