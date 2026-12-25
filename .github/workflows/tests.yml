@@ -363,10 +363,14 @@ jobs:
       - parallel:
           - name: Core RSpec
             if: matrix.build_type == 'backend' && matrix.target == 'core'
+            env:
+              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
             run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
 
           - name: Plugins RSpec
             if: matrix.build_type == 'backend' && matrix.target == 'plugins'
+            env:
+              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
             run: |
               LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress --exclude-pattern='plugins/*/spec/system/*' plugins/*/spec
 
@@ -397,10 +401,14 @@ jobs:
 
       - name: Core QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
+        env:
+          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
         run: QUNIT_WRITE_EXECUTION_FILE=1 bin/qunit --standalone
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
+        env:
+          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
         run: |
           if ! bin/qunit --rails-port 4566 --target plugins; then
             if [[ -f tmp/test_server_4566.log ]]; then
