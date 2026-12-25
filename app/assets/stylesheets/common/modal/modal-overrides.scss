@@ -890,6 +890,10 @@
   @extend .btn-small;
 }
 
+.dialog-body:has(.confirm-session) {
+  max-height: calc(100dvh - 8rem); // prevents scrollbar unless window is short
+}
+
 .confirm-session {
   &__instructions {
     margin-bottom: 0.5em;
