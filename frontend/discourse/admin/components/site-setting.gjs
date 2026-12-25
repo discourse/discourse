@@ -72,6 +72,7 @@ const SettingControls = <template>
 export default class SiteSettingComponent extends Component {
   @service modal;
   @service router;
+  @service adminFeatureToggles;
   @service adminSiteSettingStore;
   @service siteSettingChangeTracker;
   @service messageBus;
@@ -585,23 +586,26 @@ export default class SiteSettingComponent extends Component {
     }
   }
 
-  _save(settings, values) {
+  async _save(settings, values) {
     if (settings.length === 1) {
       const [setting] = settings;
-      return SiteSetting.update(setting.setting, values.get(setting), {
+      await SiteSetting.update(setting.setting, values.get(setting), {
         updateExistingUsers: setting.updateExistingUsers,
       });
+    } else {
+      const params = {};
+      settings.forEach((setting) => {
+        params[setting.setting] = {
+          value: values.get(setting),
+          backfill: !!setting.updateExistingUsers,
+        };
+      });
+      await SiteSetting.bulkUpdate(params);
     }
 
-    const params = {};
-    settings.forEach((setting) => {
-      params[setting.setting] = {
-        value: values.get(setting),
-        backfill: !!setting.updateExistingUsers,
-      };
-    });
-
-    return SiteSetting.bulkUpdate(params);
+    this.adminFeatureToggles.saved(
+      Object.fromEntries(settings.map((s) => [s.setting, values.get(s)]))
+    );
   }
 
   <template>

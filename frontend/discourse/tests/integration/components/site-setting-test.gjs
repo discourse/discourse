@@ -1236,6 +1236,29 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(".setting-controls__undo").exists("reset to default offered");
   });
 
+  test("a row saved on its own lets the switches that needed it turn on", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { enable_google_oauth2_logins: false };
+    toggles.needsSetupReasons = { enable_google_oauth2_logins: "No ID." };
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: {} })
+    );
+    captureSave("google_oauth2_client_id");
+    await renderSetting({
+      setting: "google_oauth2_client_id",
+      value: "",
+      type: "string",
+    });
+
+    await fillIn(".setting-value input", "id");
+    await triggerEvent(".setting-value form", "submit");
+
+    assert.strictEqual(
+      toggles.needsSetup("enable_google_oauth2_logins"),
+      undefined
+    );
+  });
+
   // parity: settings.form-kit-rows.cancel
   test("horizontal rows restore the saved value on cancel", async function (assert) {
     const setting = SiteSetting.create({
