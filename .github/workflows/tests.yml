@@ -315,18 +315,20 @@ jobs:
               redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
               bin/rake db:check_structure_dump
 
-      - name: Check Zeitwerk reloading
-        if: matrix.build_type == 'backend'
-        run: |
-          if ! bin/rails runner 'Rails.application.reloader.reload!'; then
-            echo
-            echo "---------------------------------------------"
-            echo
-            echo "::error::Zeitwerk reload failed - the app will not be able to reload properly in development."
-            echo "To reproduce locally, run \`bin/rails runner 'Rails.application.reloader.reload!'\`."
-            echo
-            exit 1
-          fi
+          - name: Check Zeitwerk reloading
+            if: matrix.build_type == 'backend'
+            env:
+              RAILS_DB: discourse_checks
+            run: |
+              if ! bin/rails runner 'Rails.application.reloader.reload!'; then
+                echo
+                echo "---------------------------------------------"
+                echo
+                echo "::error::Zeitwerk reload failed - the app will not be able to reload properly in development."
+                echo "To reproduce locally, run \`bin/rails runner 'Rails.application.reloader.reload!'\`."
+                echo
+                exit 1
+              fi
 
       - name: Stage the system test source map reader
         if: matrix.build_type == 'system'
