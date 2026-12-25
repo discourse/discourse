@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import BackButton from "discourse/components/back-button";
 import htmlClass from "discourse/helpers/html-class";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
@@ -35,6 +36,11 @@ export default class WorkflowNewPage extends Component {
   <template>
     {{htmlClass "workflows-page"}}
     <DBreadcrumbsItem @label={{i18n "discourse_workflows.new_workflow"}} />
+
+    <BackButton
+      @label="discourse_workflows.back_to_workflows"
+      @route="adminPlugins.show.discourse-workflows.index"
+    />
 
     <div class="admin-config-page__main-area">
       <div class="workflows-header">

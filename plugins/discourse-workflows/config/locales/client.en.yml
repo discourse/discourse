@@ -141,6 +141,7 @@ en:
         filter: "Filter by name or description"
         no_results: "No templates match your filter"
       new_workflow: "New workflow"
+      back_to_workflows: "Back to workflows"
       default_workflow_name: "My workflow"
       delete: "Delete"
       edit: "Edit"
