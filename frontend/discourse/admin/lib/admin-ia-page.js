@@ -97,11 +97,19 @@ function isOwnPage(found, routeInfo) {
   );
 }
 
+// A section's own overview is only named within it: "AI › Overview".
+function featureTitle(section, item) {
+  return item.id === `${section.id}-overview`
+    ? `${section.name} › ${item.name}`
+    : item.name;
+}
+
 // "{Feature} › {tab}", or just the feature when that says it all: its only
 // tab, or one with the same name (Badges).
-function tabTitle(item, tab) {
+function tabTitle(section, item, tab) {
+  const title = featureTitle(section, item);
   const name = tab && tabNameInFeature(item, tab);
-  return name ? `${item.name} › ${name}` : item.name;
+  return name ? `${title} › ${name}` : title;
 }
 
 /**
@@ -129,19 +137,21 @@ export async function pageForRoute(routeInfo) {
     if (!item) {
       return { title: section.name, icon: section.icon };
     }
-    return { title: tabTitle(item, tab), icon: item.icon };
+    return { title: tabTitle(section, item, tab), icon: item.icon };
   }
 
   const found = featureTabForRoute(routeInfo);
   if (found) {
-    const { item, tab } = found;
+    const { section: home, item, tab } = found;
     if (!isOwnPage(found, routeInfo)) {
       const detail = await detailTitle(routeInfo);
       return {
-        title: detail ? `${item.name} › ${detail}` : tabTitle(item, tab),
+        title: detail
+          ? `${featureTitle(home, item)} › ${detail}`
+          : tabTitle(home, item, tab),
         icon: item.icon,
       };
     }
-    return { title: tabTitle(item, tab), icon: item.icon };
+    return { title: tabTitle(home, item, tab), icon: item.icon };
   }
 }
