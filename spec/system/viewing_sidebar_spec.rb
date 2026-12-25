@@ -10,21 +10,15 @@ describe "Viewing sidebar" do
 
     before { sign_in(user) }
 
-    describe "when using the header dropdown navigation menu" do
-      before { SiteSetting.navigation_menu = "header dropdown" }
-
-      it "shows the sidebar while preserving the header dropdown" do
+    describe "when overriding the navigation menu with query parameters" do
+      it "toggles between sidebar and header dropdown via query parameters" do
+        SiteSetting.navigation_menu = "header dropdown"
         visit("/latest?navigation_menu=sidebar")
 
         expect(sidebar).to be_visible
         expect(page).to have_css(".hamburger-dropdown")
-      end
-    end
 
-    describe "when using the sidebar navigation menu" do
-      before { SiteSetting.navigation_menu = "sidebar" }
-
-      it "shows the header dropdown selected by the query parameter" do
+        SiteSetting.navigation_menu = "sidebar"
         visit("/latest?navigation_menu=header_dropdown")
 
         expect(sidebar).to be_not_visible
@@ -62,39 +56,12 @@ describe "Viewing sidebar" do
       end
     end
 
-    describe "when viewing the 'more' content in the Community sidebar section" do
+    describe "when viewing community links and tags sections" do
       let(:more_trigger_selector) do
         ".sidebar-section[data-section-name='community'] .sidebar-more-section-trigger"
       end
       let(:more_links_selector) { ".sidebar-more-section-content" }
 
-      it "shows the headerless sidebar and lets users open and dismiss community links" do
-        visit("/latest")
-
-        expect(sidebar).to be_visible
-        expect(sidebar).to have_no_panel_header
-
-        find(more_trigger_selector).click
-
-        expect(page).to have_selector(more_links_selector, visible: true)
-
-        expect(page).to have_selector("#{more_trigger_selector}[aria-expanded='true']")
-
-        find(more_trigger_selector).click
-
-        expect(page).not_to have_selector(more_links_selector)
-
-        expect(page).to have_selector("#{more_trigger_selector}[aria-expanded='false']")
-
-        find(more_trigger_selector).click
-
-        find(".d-header-wrap").click
-
-        expect(page).not_to have_selector(more_links_selector)
-      end
-    end
-
-    describe "when viewing the tags section" do
       fab!(:tag1) do
         Fabricate(:tag, name: "tag 1", description: "tag 1 description <script>").tap do |tag|
           Fabricate.times(1, :topic, tags: [tag])
@@ -123,34 +90,28 @@ describe "Viewing sidebar" do
         Fabricate(:tag, name: "tag 6").tap { |tag| Fabricate.times(1, :topic, tags: [tag]) }
       end
 
-      it "hides the tags section when tagging is disabled" do
-        SiteSetting.tagging_enabled = false
-
+      it "displays community more links and tags based on user links, setting, and visibility" do
         visit("/latest")
 
         expect(sidebar).to be_visible
-        expect(sidebar).to have_no_tags_section
-      end
+        expect(sidebar).to have_no_panel_header
 
-      it "hides the tags section when no tags are visible" do
-        Tag.delete_all
+        find(more_trigger_selector).click
+        expect(page).to have_selector(more_links_selector, visible: true)
+        expect(page).to have_selector("#{more_trigger_selector}[aria-expanded='true']")
 
-        visit("/latest")
+        find(more_trigger_selector).click
+        expect(page).not_to have_selector(more_links_selector)
+        expect(page).to have_selector("#{more_trigger_selector}[aria-expanded='false']")
 
-        expect(sidebar).to be_visible
-        expect(sidebar).to have_no_tags_section
-      end
+        find(more_trigger_selector).click
+        find(".d-header-wrap").click
+        expect(page).not_to have_selector(more_links_selector)
 
-      it "shows top tags when the user has not configured tags" do
-        visit("/latest")
-
-        expect(sidebar).to be_visible
         expect(sidebar).to have_tags_section
         expect(sidebar).to have_tag_section_links([tag3, tag2, tag4, tag5, tag1])
         expect(sidebar).to have_all_tags_section_link
-      end
 
-      it "shows the user's tags in alphabetical order" do
         Fabricate(:sidebar_section_link, linkable: tag3, user: user)
         Fabricate(:sidebar_section_link, linkable: tag1, user: user)
         Fabricate(:sidebar_section_link, linkable: tag2, user: user)
@@ -161,14 +122,54 @@ describe "Viewing sidebar" do
         expect(sidebar).to have_tags_section
         expect(sidebar).to have_tag_section_links([tag1, tag2, tag3])
         expect(sidebar).to have_all_tags_section_link
+
+        SiteSetting.tagging_enabled = false
+
+        visit("/latest")
+
+        expect(sidebar).to be_visible
+        expect(sidebar).to have_no_tags_section
+
+        SiteSetting.tagging_enabled = true
+        SidebarSectionLink.where(linkable_type: "Tag").delete_all
+        Tag.delete_all
+
+        visit("/latest")
+
+        expect(sidebar).to be_visible
+        expect(sidebar).to have_no_tags_section
       end
     end
 
     describe "when My messages sidebar link" do
-      it "shows for a user who can send private messages" do
+      fab!(:private_message) do
+        Fabricate(:private_message_post, user: user, recipient: admin).topic
+      end
+      let(:user_private_messages_page) { PageObjects::Pages::UserPrivateMessages.new }
+
+      it "shows for users who can send private messages with unread state and translation overrides" do
         sign_in(admin)
         visit("/")
         expect(sidebar).to have_my_messages_link
+        expect(sidebar).to have_my_messages_link_with_unread_icon
+
+        admin.user_option.update!(sidebar_show_count_of_new_items: true)
+        TranslationOverride.upsert!(
+          "en",
+          "js.sidebar.sections.community.links.my_messages.content",
+          "Overrided",
+        )
+
+        visit("/")
+        expect(sidebar).to have_my_messages_link("Overrided")
+        expect(sidebar).to have_my_messages_link_with_unread_count
+
+        admin.user_option.update!(sidebar_show_count_of_new_items: false)
+        user_private_messages_page.visit(admin)
+        expect(sidebar).to have_my_messages_link_with_unread_icon
+
+        user_private_messages_page.click_unseen_private_message(private_message.id)
+        expect(sidebar).to have_my_messages_link_without_unread_icon
       end
 
       it "hides from a user who cannot send private messages" do
@@ -176,52 +177,6 @@ describe "Viewing sidebar" do
         sign_in(user)
         visit("/")
         expect(sidebar).to have_no_my_messages_link
-      end
-
-      context "with translation override" do
-        fab!(:translation_override) do
-          TranslationOverride.upsert!(
-            "en",
-            "js.sidebar.sections.community.links.my_messages.content",
-            "Overrided",
-          )
-        end
-
-        it "is translated" do
-          sign_in(admin)
-          visit("/")
-          expect(sidebar).to have_my_messages_link("Overrided")
-        end
-      end
-
-      describe "has unread messages" do
-        fab!(:private_message) do
-          Fabricate(:private_message_post, user: user, recipient: admin).topic
-        end
-        let(:user_private_messages_page) { PageObjects::Pages::UserPrivateMessages.new }
-
-        it "shows the new-messages indicator" do
-          sign_in(admin)
-          visit("/")
-          expect(sidebar).to have_my_messages_link_with_unread_icon
-        end
-
-        it "shows the new-item count" do
-          admin.user_option.update!(sidebar_show_count_of_new_items: true)
-          sign_in(admin)
-          visit("/")
-          expect(sidebar).to have_my_messages_link_with_unread_count
-        end
-
-        it "removes the unread icon after every message is read" do
-          sign_in(admin)
-          user_private_messages_page.visit(admin)
-          expect(sidebar).to have_my_messages_link_with_unread_icon
-
-          user_private_messages_page.click_unseen_private_message(private_message.id)
-
-          expect(sidebar).to have_my_messages_link_without_unread_icon
-        end
       end
     end
   end

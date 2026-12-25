@@ -41,17 +41,27 @@ describe "Login via email code" do
     screenshot_marker(label: "code-login-code-step")
   end
 
-  it "logs an existing user in without a password" do
+  it "shows an error for a wrong code, then logs an existing user in with the correct code" do
     start_code_login(user.email)
     expect(page).to have_css(".code-login-form__resend[disabled]")
 
-    fill_code(latest_emailed_code(user.email))
+    code = latest_emailed_code(user.email)
+    wrong_code = code == "000000" ? "000001" : "000000"
+
+    fill_code(wrong_code)
+    expect(page).to have_css(
+      ".code-login-form__error",
+      text: I18n.t("email_login_code.invalid_code"),
+    )
+    screenshot_marker(label: "code-login-wrong-code")
+
+    fill_code(code)
 
     expect(page).to have_css(".header-dropdown-toggle.current-user")
     expect(User.find_by_email(user.email)).to eq(user)
   end
 
-  it "lets the user enter the original code after going back and forward" do
+  it "keeps the original code across Back/Forward and waits for a pending password login" do
     start_code_login(user.email)
     code = latest_emailed_code(user.email)
 
@@ -65,8 +75,22 @@ describe "Login via email code" do
     expect(page).to have_text(user.email)
     expect(login_page).to have_resend_disabled
 
-    fill_code(code)
+    page.go_back
+    login_page.fill(username: "other@example.com", password: "wrong-password")
 
+    cdp.with_paused_request(%r{/session$}) do |password_login|
+      login_page.start_password_login
+      password_login.wait
+
+      page.execute_script("history.forward()")
+      expect(page).to have_text(user.email)
+      expect(login_page).to have_code_verification_pending
+      expect(login_page).to have_code_input_disabled
+      password_login.resume
+    end
+
+    page.driver.settled
+    fill_code(code)
     expect(login_page).to have_logged_in_user
   end
 
@@ -90,28 +114,6 @@ describe "Login via email code" do
     expect(login_page).to have_logged_in_user
   end
 
-  it "waits for a pending password login before accepting the original code on Forward" do
-    start_code_login(user.email)
-    code = latest_emailed_code(user.email)
-    page.go_back
-    login_page.fill(username: "other@example.com", password: "wrong-password")
-
-    cdp.with_paused_request(%r{/session$}) do |password_login|
-      login_page.start_password_login
-      password_login.wait
-
-      page.execute_script("history.forward()")
-      expect(page).to have_text(user.email)
-      expect(login_page).to have_code_verification_pending
-      expect(login_page).to have_code_input_disabled
-      password_login.resume
-    end
-
-    page.driver.settled
-    fill_code(code)
-    expect(login_page).to have_logged_in_user
-  end
-
   it "signs the user in even if they go back while the code is being verified" do
     start_code_login(user.email)
 
@@ -131,7 +133,7 @@ describe "Login via email code" do
     expect(login_page).to have_logged_in_user
   end
 
-  it "blocks another sign-in after leaving and returning to login until verification finishes" do
+  it "blocks another sign-in until verification finishes and lets the user switch addresses after failure" do
     visit("/")
     login_page.open_from_header
     login_page.start_code_request(user.email)
@@ -156,9 +158,7 @@ describe "Login via email code" do
 
     expect(page).to have_field("email", with: "", readonly: false)
     expect(page).to have_no_text(I18n.t("email_login_code.invalid_code"))
-  end
 
-  it "lets the user switch addresses once a failed verification finishes" do
     start_code_login(user.email)
     wrong_code = latest_emailed_code(user.email) == "000000" ? "000001" : "000000"
 
@@ -182,29 +182,11 @@ describe "Login via email code" do
     expect(page).to have_field("email", with: "other@example.com")
   end
 
-  it "signs a new user in if they go back while their account is being created" do
-    email = "new.person@example.com"
-    start_code_login(email)
-    fill_code(latest_emailed_code(email))
-
-    cdp.with_paused_request(%r{/session/login-code/verify}) do |creation|
-      login_page.start_account_creation("new-person")
-      creation.wait
-
-      page.execute_script("history.back()")
-      expect(page).to have_text(I18n.t("js.login.header_title"))
-      creation.resume
-    end
-
-    expect(page).to have_current_path("/")
-    expect(login_page).to have_logged_in_user
-  end
-
-  it "shows the approval confirmation on Forward after going back during submission" do
+  it "handles going back during approval submission and during account creation" do
     SiteSetting.must_approve_users = true
-    email = "awaiting.approval@example.com"
-    start_code_login(email)
-    fill_code(latest_emailed_code(email))
+    approval_email = "awaiting.approval@example.com"
+    start_code_login(approval_email)
+    fill_code(latest_emailed_code(approval_email))
 
     cdp.with_paused_request(%r{/session/login-code/verify}) do |submission|
       login_page.start_approval_request("awaiting-approval")
@@ -224,22 +206,23 @@ describe "Login via email code" do
 
     visit("/signup")
     expect(page).to have_text(I18n.t("js.code_login.signup_email_instructions"))
-  end
 
-  it "shows an error for a wrong code, then accepts the correct one" do
-    start_code_login(user.email)
-    code = latest_emailed_code(user.email)
-    wrong_code = code == "000000" ? "000001" : "000000"
+    SiteSetting.must_approve_users = false
+    email = "new.person@example.com"
+    start_code_login(email)
+    fill_code(latest_emailed_code(email))
 
-    fill_code(wrong_code)
-    expect(page).to have_css(
-      ".code-login-form__error",
-      text: I18n.t("email_login_code.invalid_code"),
-    )
-    screenshot_marker(label: "code-login-wrong-code")
+    cdp.with_paused_request(%r{/session/login-code/verify}) do |creation|
+      login_page.start_account_creation("new-person")
+      creation.wait
 
-    fill_code(code)
-    expect(page).to have_css(".header-dropdown-toggle.current-user")
+      page.execute_script("history.back()")
+      expect(page).to have_text(I18n.t("js.login.header_title"))
+      creation.resume
+    end
+
+    expect(page).to have_current_path("/")
+    expect(login_page).to have_logged_in_user
   end
 
   context "when the user has a second factor" do
@@ -259,7 +242,15 @@ describe "Login via email code" do
     end
   end
 
-  it "defaults to password login and can opt into code login" do
+  it "hides code login when disabled, defaults to password login when enabled, and toggles modes" do
+    SiteSetting.enable_local_logins_via_code = false
+    visit("/login")
+
+    expect(page).to have_css("#login-account-name")
+    expect(page).to have_css("#email-login-link", visible: :all)
+    expect(page).to have_no_css("#one-time-code-link", visible: :all)
+
+    SiteSetting.enable_local_logins_via_code = true
     visit("/login")
     expect(page).to have_css("#login-account-name")
     expect(page).to have_no_css(".code-login-form")
@@ -291,12 +282,14 @@ describe "Login via email code" do
     expect(page).to have_css(".header-dropdown-toggle.current-user")
   end
 
-  context "with a required checkbox user field" do
+  context "with a required checkbox user field and optional full name at signup" do
     fab!(:user_field) do
       Fabricate(:user_field, name: "Terms", field_type: "confirm", required: true)
     end
 
-    it "renders the checkbox at a usable size and lets it be toggled" do
+    before { SiteSetting.full_name_requirement = "optional_at_signup" }
+
+    it "renders the checkbox at a usable size and offers the optional name field" do
       new_email = "new.person@example.com"
 
       visit("/login?mode=code")
@@ -325,8 +318,13 @@ describe "Login via email code" do
       find(".code-login-form__user-fields-step .code-login-form__verify").click
 
       expect(page).to have_css(".code-login-form__signup-details-step")
+      expect(page).to have_css(
+        "label[for='code-login-name']",
+        exact_text: I18n.t("js.user.name.title_optional"),
+      )
 
       fill_in("code-login-username", with: "new-person")
+      fill_in("code-login-name", with: "New Person")
       expect(page).to have_no_css(".code-login-form__continue-to-site[disabled]")
       find(".code-login-form__continue-to-site").click
 
@@ -334,46 +332,7 @@ describe "Login via email code" do
 
       user = User.find_by_email(new_email)
       expect(user.custom_fields["user_field_#{user_field.id}"]).to eq("true")
-    end
-  end
-
-  context "when the full name is optional at signup" do
-    before { SiteSetting.full_name_requirement = "optional_at_signup" }
-
-    it "offers the optional name field when choosing a username" do
-      new_email = "new.person@example.com"
-
-      visit("/login?mode=code")
-      find(".code-login-form__email-step input[type='email']").fill_in(with: new_email)
-      find(".code-login-form__continue").click
-      expect(page).to have_css(".code-login-form__code-step")
-
-      fill_code(latest_emailed_code(new_email))
-
-      expect(page).to have_css(".code-login-form__signup-details-step")
-      expect(page).to have_css(
-        "label[for='code-login-name']",
-        exact_text: I18n.t("js.user.name.title_optional"),
-      )
-      fill_in("code-login-username", with: "new-person")
-      fill_in("code-login-name", with: "New Person")
-      expect(page).to have_no_css(".code-login-form__continue-to-site[disabled]")
-      find(".code-login-form__continue-to-site").click
-
-      expect(page).to have_css(".header-dropdown-toggle.current-user")
-      expect(User.find_by_email(new_email).name).to eq("New Person")
-    end
-  end
-
-  context "when the setting is disabled" do
-    before { SiteSetting.enable_local_logins_via_code = false }
-
-    it "does not offer the code option" do
-      visit("/login")
-
-      expect(page).to have_css("#login-account-name")
-      expect(page).to have_css("#email-login-link", visible: :all)
-      expect(page).to have_no_css("#one-time-code-link", visible: :all)
+      expect(user.name).to eq("New Person")
     end
   end
 end
