@@ -351,172 +351,125 @@ describe "Upcoming Events" do
   end
 
   describe "calendar navigation and views" do
-    describe "navigation buttons" do
-      describe "today button" do
-        it "navigates to current date", time: Time.utc(2025, 6, 2, 19, 00) do
-          visit("/upcoming-events/month/2025/8/1")
+    it "navigates month, week, and day views with today, next, previous, and view switching",
+       time: Time.utc(2025, 6, 2, 19, 00) do
+      visit("/upcoming-events/month/2025/8/1")
 
-          upcoming_events.today
+      upcoming_events.today
+      upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/6/1")
 
-          upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/6/1")
-        end
+      visit("/upcoming-events/month/2025/8/1")
+      upcoming_events.next
+      expect(page).to have_content("September 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/9/1")
 
-        context "in different timezone", timezone: "Europe/London" do
-          fab!(:admin) { Fabricate(:admin, timezone: "Europe/London") }
+      upcoming_events.prev
+      expect(page).to have_content("August 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/8/1")
 
-          it "navigates to current date in day view", time: Time.utc(2025, 6, 2, 19, 00) do
-            visit("/upcoming-events/day/2025/8/1")
+      upcoming_events.prev
+      expect(page).to have_content("July 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
 
-            upcoming_events.today
+      visit("/upcoming-events/week/2025/8/4")
+      upcoming_events.next
+      expect(page).to have_content("Aug 11 – 17, 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
 
-            upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/6/2")
-          end
-        end
+      upcoming_events.prev
+      expect(page).to have_content("Aug 4 – 10, 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
+
+      upcoming_events.prev
+      expect(page).to have_content("Jul 28 – Aug 3, 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
+
+      visit("/upcoming-events/day/2025/8/1")
+      upcoming_events.prev
+      expect(page).to have_content("July 31, 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
+
+      visit("/upcoming-events/month/2025/9/16")
+      upcoming_events.open_week_view
+      upcoming_events.expect_content("Sep 15 – 21, 2025")
+      upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/9/15")
+    end
+
+    context "in different timezone", timezone: "Europe/London" do
+      fab!(:admin) { Fabricate(:admin, timezone: "Europe/London") }
+
+      it "navigates day, week, and month views and today in the user's timezone",
+         time: Time.utc(2025, 6, 2, 19, 00) do
+        visit("/upcoming-events/day/2025/8/1")
+        upcoming_events.today
+        upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/6/2")
+
+        visit("/upcoming-events/day/2025/8/4")
+        upcoming_events.next
+        expect(page).to have_content("August 5, 2025")
+        upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/8/5")
+
+        visit("/upcoming-events/day/2025/8/1")
+        upcoming_events.prev
+        expect(page).to have_content("July 31, 2025")
+        upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
+
+        visit("/upcoming-events/week/2025/8/4")
+        upcoming_events.next
+        expect(page).to have_content("Aug 11 – 17, 2025")
+        upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
+
+        upcoming_events.prev
+        expect(page).to have_content("Aug 4 – 10, 2025")
+        upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
+
+        upcoming_events.prev
+        expect(page).to have_content("Jul 28 – Aug 3, 2025")
+        upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
+
+        visit("/upcoming-events/month/2025/8/1")
+        upcoming_events.prev
+        expect(page).to have_content("July 2025")
+        upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
       end
+    end
 
-      describe "next and previous buttons" do
-        it "navigates to the next month and the previous month" do
-          visit("/upcoming-events/month/2025/8/1")
+    describe "event duration display" do
+      it "displays recurring and non-recurring events with visual heights matching their durations",
+         time: Time.utc(2025, 6, 2, 19, 00) do
+        create_post(
+          user: admin,
+          category:,
+          title: "Recurring short meeting",
+          raw:
+            "[event recurrence=\"every_week\" start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
+        )
+        create_post(
+          user: admin,
+          category:,
+          title: "Recurring long workshop",
+          raw:
+            "[event recurrence=\"every_week\" start=\"2025-06-03 14:00\" end=\"2025-06-03 17:00\"]\n[/event]",
+        )
+        create_post(
+          user: admin,
+          category:,
+          title: "One-off short meeting",
+          raw: "[event start=\"2025-06-04 10:00\" end=\"2025-06-04 11:00\"]\n[/event]",
+        )
+        create_post(
+          user: admin,
+          category:,
+          title: "One-off long workshop",
+          raw: "[event start=\"2025-06-04 14:00\" end=\"2025-06-04 17:00\"]\n[/event]",
+        )
 
-          upcoming_events.next
+        visit("/upcoming-events/week/2025/6/2")
 
-          expect(page).to have_content("September 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/9/1")
-
-          upcoming_events.prev
-          expect(page).to have_content("August 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/8/1")
-
-          upcoming_events.prev
-          expect(page).to have_content("July 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
-        end
-
-        it "navigates to the next week and the previous week" do
-          visit("/upcoming-events/week/2025/8/4")
-
-          upcoming_events.next
-
-          expect(page).to have_content("Aug 11 – 17, 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
-
-          upcoming_events.prev
-          expect(page).to have_content("Aug 4 – 10, 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
-
-          upcoming_events.prev
-          expect(page).to have_content("Jul 28 – Aug 3, 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
-        end
-
-        it "navigates to previous day" do
-          visit("/upcoming-events/day/2025/8/1")
-
-          upcoming_events.prev
-
-          expect(page).to have_content("July 31, 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
-        end
-
-        context "in different timezone", timezone: "Europe/London" do
-          fab!(:admin) { Fabricate(:admin, timezone: "Europe/London") }
-
-          it "navigates to next day" do
-            visit("/upcoming-events/day/2025/8/4")
-
-            upcoming_events.next
-
-            expect(page).to have_content("August 5, 2025")
-            upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/8/5")
-          end
-
-          it "navigates to the next week and the previous week" do
-            visit("/upcoming-events/week/2025/8/4")
-
-            upcoming_events.next
-
-            expect(page).to have_content("Aug 11 – 17, 2025")
-            upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
-
-            upcoming_events.prev
-            expect(page).to have_content("Aug 4 – 10, 2025")
-            upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
-
-            upcoming_events.prev
-            expect(page).to have_content("Jul 28 – Aug 3, 2025")
-            upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
-          end
-
-          it "navigates to previous day" do
-            visit("/upcoming-events/day/2025/8/1")
-
-            upcoming_events.prev
-
-            expect(page).to have_content("July 31, 2025")
-            upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
-          end
-
-          it "navigates to previous month" do
-            visit("/upcoming-events/month/2025/8/1")
-
-            upcoming_events.prev
-
-            expect(page).to have_content("July 2025")
-            upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
-          end
-        end
-      end
-
-      describe "event duration display" do
-        context "with recurring event" do
-          it "displays longer events with appropriate visual height in time grid view",
-             time: Time.utc(2025, 6, 2, 19, 00) do
-            create_post(
-              user: admin,
-              category:,
-              title: "This is a short meeting",
-              raw:
-                "[event recurrence=\"every_week\" start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
-            )
-
-            create_post(
-              user: admin,
-              category:,
-              title: "This is a long workshop",
-              raw:
-                "[event recurrence=\"every_week\" start=\"2025-06-03 14:00\" end=\"2025-06-03 17:00\"]\n[/event]",
-            )
-
-            visit("/upcoming-events/week/2025/6/2")
-
-            expect(upcoming_events).to have_event_height("This is a short meeting", 47)
-            expect(upcoming_events).to have_event_height("This is a long workshop", 143)
-          end
-        end
-
-        context "with non recurring event" do
-          it "displays longer events with appropriate visual height in time grid view",
-             time: Time.utc(2025, 6, 2, 19, 00) do
-            create_post(
-              user: admin,
-              category:,
-              title: "This is a short meeting",
-              raw: "[event start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
-            )
-
-            create_post(
-              user: admin,
-              category:,
-              title: "This is a long workshop",
-              raw: "[event start=\"2025-06-03 14:00\" end=\"2025-06-03 17:00\"]\n[/event]",
-            )
-
-            visit("/upcoming-events/week/2025/6/2")
-
-            expect(upcoming_events).to have_event_height("This is a short meeting", 47)
-            expect(upcoming_events).to have_event_height("This is a long workshop", 143)
-          end
-        end
+        expect(upcoming_events).to have_event_height("Recurring short meeting", 47)
+        expect(upcoming_events).to have_event_height("Recurring long workshop", 143)
+        expect(upcoming_events).to have_event_height("One-off short meeting", 47)
+        expect(upcoming_events).to have_event_height("One-off long workshop", 143)
       end
     end
 
@@ -531,91 +484,51 @@ describe "Upcoming Events" do
         upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/9/15")
       end
     end
-
-    describe "view switching" do
-      it "switching from month to week view keeps the same day" do
-        visit("/upcoming-events/month/2025/9/16")
-
-        upcoming_events.open_week_view
-
-        upcoming_events.expect_content("Sep 15 – 21, 2025")
-        upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/9/15")
-      end
-    end
   end
 
-  describe "with calendar_event_display setting", time: Time.utc(2025, 6, 2, 19, 00) do
-    before do
-      create_post(
-        user: admin,
-        category:,
-        title: "This is a short meeting",
-        raw:
-          "[event recurrence=\"every_week\" start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
-      )
-    end
-
-    context "with block" do
-      before { SiteSetting.calendar_event_display = "block" }
-
-      it "renders block" do
-        visit("/upcoming-events/month/2025/9/16")
-
-        expect(page).to have_selector(".fc-daygrid-block-event")
-      end
-    end
-
-    context "with auto" do
-      before { SiteSetting.calendar_event_display = "auto" }
-
-      it "renders dot" do
-        visit("/upcoming-events/month/2025/9/16")
-
-        expect(page).to have_selector(".fc-daygrid-dot-event")
-      end
-    end
-  end
-
-  context "with tag color", time: Time.utc(2025, 6, 2, 19, 00) do
-    before do
+  describe "event display style and mapped colors", time: Time.utc(2025, 6, 2, 19, 00) do
+    it "respects calendar_event_display on recurring events and maps tag and category colors" do
       SiteSetting.map_events_to_color = [
         { type: "tag", color: "rgb(231, 76, 60)", slug: "awesome-tag" },
+        { type: "category", color: "rgb(52, 152, 219)", slug: "awesome-category" },
       ].to_json
 
-      create_post(
-        user: admin,
-        category:,
-        topic: Fabricate(:topic, tags: [Fabricate(:tag, name: "awesome-tag")]),
-        title: "This is a short meeting",
-        raw: "[event start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
-      )
-    end
+      tag_post =
+        create_post(
+          user: admin,
+          category:,
+          topic:
+            Fabricate(
+              :topic,
+              title: "Tag colored event",
+              tags: [Fabricate(:tag, name: "awesome-tag")],
+            ),
+          raw:
+            "[event recurrence=\"every_week\" start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
+        )
+      category_post =
+        create_post(
+          user: admin,
+          category: Fabricate(:category, slug: "awesome-category"),
+          title: "Category colored event",
+          raw: "[event start=\"2025-06-04 10:00\" end=\"2025-06-04 11:00\"]\n[/event]",
+        )
 
-    it "display the event with the correct color" do
+      SiteSetting.calendar_event_display = "auto"
       visit("/upcoming-events/month/2025/6/16")
 
-      expect(get_rgb_color(find(".fc-daygrid-event-dot"), "borderColor")).to eq("rgb(231, 76, 60)")
-    end
-  end
+      tag_dot = first(".fc-daygrid-event", text: tag_post.topic.title).find(".fc-daygrid-event-dot")
+      category_dot =
+        find(".fc-daygrid-event", text: category_post.topic.title).find(".fc-daygrid-event-dot")
+      expect(get_rgb_color(tag_dot, "borderColor")).to eq("rgb(231, 76, 60)")
+      expect(get_rgb_color(category_dot, "borderColor")).to eq("rgb(52, 152, 219)")
 
-  context "with category color", time: Time.utc(2025, 6, 2, 19, 00) do
-    before do
-      SiteSetting.map_events_to_color = [
-        { type: "category", color: "rgb(231, 76, 60)", slug: "awesome-category" },
-      ].to_json
+      visit("/upcoming-events/month/2025/9/16")
+      expect(page).to have_selector(".fc-daygrid-dot-event")
 
-      create_post(
-        user: admin,
-        category: Fabricate(:category, slug: "awesome-category"),
-        title: "This is a short meeting",
-        raw: "[event start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
-      )
-    end
-
-    it "display the event with the correct color" do
-      visit("/upcoming-events/month/2025/6/16")
-
-      expect(get_rgb_color(find(".fc-daygrid-event-dot"), "borderColor")).to eq("rgb(231, 76, 60)")
+      SiteSetting.calendar_event_display = "block"
+      page.refresh
+      expect(page).to have_selector(".fc-daygrid-block-event")
     end
   end
 end
