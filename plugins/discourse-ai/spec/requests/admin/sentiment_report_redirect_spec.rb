@@ -23,11 +23,14 @@ RSpec.describe "The sentiment report's old URL" do
       )
     end
 
-    it "keeps today's page for moderators" do
+    it "opens the report's page for moderators too" do
       sign_in(moderator)
       get "/admin/reports/sentiment_analysis"
 
-      expect(response.status).to eq(200)
+      expect(response.status).to eq(301)
+      expect(response.location).to eq(
+        "/admin/features/analytics/reports/reports/sentiment_analysis",
+      )
     end
   end
 

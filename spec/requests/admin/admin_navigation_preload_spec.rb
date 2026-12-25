@@ -50,7 +50,7 @@ RSpec.describe AdminNavigationPreload do
     it "preloads moderators only what they can use" do
       sign_in(moderator)
 
-      get "/admin/dashboard"
+      get "/admin"
 
       expect(response.status).to eq(200)
       expect(preloaded.slice(*keys)).to eq(AdminFeatureData.as_json(moderator.guardian).as_json)
