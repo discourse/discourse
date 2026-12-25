@@ -58,7 +58,10 @@ export default class ChatDrawerRoutesChannel extends Component {
       {{didUpdate this.resetFilter @model.channel}}
     >
       {{#if @model.channel}}
-        <Navbar @onClick={{this.chat.toggleDrawer}} as |navbar|>
+        <Navbar
+          @onClick={{unless this.filter this.chat.toggleDrawer}}
+          as |navbar|
+        >
           {{#if this.filter}}
             <ChatChannelFilter
               @filter={{this.filter}}
