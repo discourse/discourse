@@ -6,6 +6,7 @@ import { type ComponentLike } from "@glint/template";
 import curryComponent from "ember-curry-component";
 import { modifier } from "ember-modifier";
 import DFloatBody from "discourse/float-kit/components/d-float-body";
+import DFloatModal from "discourse/float-kit/components/d-float-modal";
 import {
   type FloatCallback,
   type FloatCloseOptions,
@@ -14,10 +15,8 @@ import {
 } from "discourse/float-kit/lib/constants";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
 import { tabStopsWithin } from "discourse/float-kit/lib/tab-order";
-import FloatKitNotifyPositioned from "discourse/float-kit/modifiers/notify-positioned";
 import { isTesting } from "discourse/lib/environment";
 import DButton from "discourse/ui-kit/d-button";
-import DModal from "discourse/ui-kit/d-modal";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 /** The object yielded to each of the menu's blocks and passed to a rendered component. */
@@ -314,27 +313,12 @@ export default class DMenu<Data = unknown> extends Component<
 
     {{#if this.menuInstance.expanded}}
       {{#if this.menuInstance.renderInModal}}
-        <DModal
-          aria-label={{unless
-            this.options.ariaLabelledBy
-            this.options.ariaLabel
-          }}
-          aria-labelledby={{this.options.ariaLabelledBy}}
-          class={{dConcatClass
-            "fk-d-menu-modal"
-            (concat this.options.identifier "-content")
-            @contentClass
-            @class
-          }}
-          data-content
-          data-identifier={{this.options.identifier}}
+        <DFloatModal
           @autofocus={{this.options.autofocus}}
-          @closeModal={{this.menuInstance.close}}
-          @hideHeader={{true}}
           @inline={{(isTesting)}}
-          {{FloatKitNotifyPositioned this.menuInstance}}
+          @instance={{this.menuInstance}}
+          @mainClass={{dConcatClass @contentClass @class}}
         >
-          <div aria-hidden="true" class="fk-d-menu-modal__grip"></div>
           {{#if (has-block)}}
             {{yield this.componentArgs}}
           {{else if (has-block "content")}}
@@ -347,7 +331,7 @@ export default class DMenu<Data = unknown> extends Component<
           {{else if this.options.content}}
             {{this.options.content}}
           {{/if}}
-        </DModal>
+        </DFloatModal>
       {{else}}
         <DFloatBody
           @inline={{this.options.inline}}

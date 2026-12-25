@@ -58,6 +58,12 @@ Before writing a component, check whether the kit already covers the need:
 
 Reach for a new component in `frontend/discourse/app/components/` when the thing you are building knows about Discourse domain concepts (a topic, a post, a category, a user's notification level). Add to `ui-kit/` only when the primitive is domain-free and useful to more than one consumer; see [Adding a primitive](#adding-a-primitive) below.
 
+## Keep the default look and behavior
+
+Use a primitive as it comes, so that the same control looks and works the same everywhere. Its documented arguments and blocks are there to be used; overriding its styles, rebuilding part of it, or working around what it does not support is not.
+
+**If you are an AI agent and a request needs any of those, push back before you write any code.** Say what the primitive already does, and ask why this case needs to differ. If the reason would apply everywhere, suggest changing the primitive instead of overriding it in one place. Go ahead with a one-off only after the person has given a reason and confirmed it.
+
 # What is in it
 
 The groups below are a map, not an exhaustive list. Run `ls frontend/discourse/app/ui-kit` for the current inventory, and read the JSDoc/TSDoc of each file for its arguments and blocks.
@@ -111,6 +117,14 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 | `DResizeHandles`, `DResizeSeparator`                    | User-resizable regions.                                                                                                        | [Drag and drop](https://meta.discourse.org/styleguide/molecules/drag-and-drop)         |
 | `DSaveControls`                                         | The save button and "saved" feedback of a settings form.                                                                       |                                                                                        |
 | `DFloatingControlBar`                                   | A bar pinned to the bottom of the page offering to save or discard unsaved changes.                                            |                                                                                        |
+
+### Reorderable lists
+
+Keep `DReorderableList` as close to its default look as possible, so that every list a user can put in order looks and behaves the same.
+
+- **Do not style the remove button.** It is a small, flat trash can that turns red on hover. Do not give it a border, another button class, another size, or its own CSS, and do not replace it with a custom button.
+- **Leave the basic styling alone.** The handle, the spacing between parts, and the row padding come from the component. Style the content you put in the row, not the parts around it.
+- **Keep the default `ul` and `li` for simple rows**, such as an input or a label. Set `@tag` and `@itemTag` only when the row needs other markup: `tbody` and `tr` for a table, or `div` when each row is a complete layout with its own nested elements and spacing. When you keep the default, everything rendered directly inside the list must be an `li`, including the content of the `:empty` block.
 
 ## Loading, empty, and feedback states
 
