@@ -44,8 +44,9 @@ module TurboTests
 
     def run
       files = selected_files
-      ids, startup_error = resolve_workers(files)
-      prepare_queues(files:, ids:) unless startup_error
+      multisite_files = @ordered ? [] : files.select { |file| TurboTests.multisite_file?(file) }
+      ids, startup_error = resolve_workers(files, multisite_files:)
+      prepare_queues(files:, multisite_files:) unless startup_error
 
       previous_signals = install_signal_handlers
       @telemetry&.record_start(seed: @seed, files: files)
@@ -143,7 +144,7 @@ module TurboTests
       Pathname.new(File.expand_path(path)).relative_path_from(Pathname.pwd).to_s
     end
 
-    def resolve_workers(files)
+    def resolve_workers(files, multisite_files:)
       return [], nil if files.empty?
 
       return ["1"], nil if @ordered
@@ -160,7 +161,7 @@ module TurboTests
         return [], "No parallel test databases found. Run RAILS_ENV=test bin/rake parallel:clone."
       end
 
-      multisite = "multisite" if files.any? { |file| TurboTests.multisite_file?(file) }
+      multisite = "multisite" if multisite_files.any?
       [[*@available.shift(files.size), *multisite], nil]
     end
 
@@ -297,12 +298,9 @@ module TurboTests
       end
     end
 
-    def prepare_queues(files:, ids:)
+    def prepare_queues(files:, multisite_files:)
       @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
-
-      # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
-      @multisite_queue =
-        ids.include?("multisite") ? files.select { |file| TurboTests.multisite_file?(file) } : []
+      @multisite_queue = multisite_files.dup
     end
 
     def dispatch(worker)
