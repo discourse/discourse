@@ -9,6 +9,23 @@ RSpec.describe UserStat do
     expect(user.user_stat.new_since).to be_present
   end
 
+  it "reuses the newly created user for user_stat and user_profile without querying users again" do
+    user = Fabricate.build(:user)
+
+    queries = track_sql_queries { user.save! }
+    stat_insert_index = queries.index { |q| q.include?('INSERT INTO "user_stats"') }
+    expect(stat_insert_index).to be_present
+
+    queries_after_stat_insert = queries[(stat_insert_index + 1)..]
+    user_lookups =
+      queries_after_stat_insert.select do |q|
+        q.match?(/SELECT "users"\.\* FROM "users" WHERE "users"\."id" = #{user.id}\b/)
+      end
+    expect(user_lookups).to be_empty
+    expect(user.association(:user_stat)).not_to be_loaded
+    expect(user.association(:user_profile)).not_to be_loaded
+  end
+
   describe ".recalculate_likes!" do
     fab!(:liker, :user)
     fab!(:author, :user)
