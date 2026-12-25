@@ -536,13 +536,15 @@ RSpec.describe UserMerger do
     end
   end
 
-  it "updates reviewables and reviewable history" do
+  it "updates reviewables, reviewable history and notes" do
     reviewable = Fabricate(:reviewable_queued_post, created_by: source_user)
+    note = Fabricate(:reviewable_note, reviewable:, user: source_user)
 
     merge_users!
 
     expect(reviewable.reload.created_by).to eq(target_user)
     expect(reviewable.reviewable_histories.first.created_by).to eq(target_user)
+    expect(note.reload.user).to eq(target_user)
   end
 
   describe "search logs" do
