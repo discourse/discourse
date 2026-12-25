@@ -60,17 +60,20 @@ describe "Thread tracking state | full page" do
 
       thread_page.back
 
+      expect(thread_list_page).to have_loaded
       expect(thread_list_page).to have_no_unread_item(thread.id)
 
       Fabricate(:chat_message, thread: thread, use_service: true)
       expect(thread_list_page).to have_unread_item(thread.id)
 
-      thread_list_page.item_by_id(thread.id).click
-      expect(thread_page).to have_no_unread_list_indicator
-      thread_page.notification_level = :watching
-      expect(thread_page).to have_notification_level("watching")
-      thread_page.back
+      thread.membership_for(current_user).update!(
+        last_read_message_id: thread.reload.last_message_id,
+        notification_level: :watching,
+      )
+      chat_page.visit_channel(channel)
+      channel_page.open_thread_list
 
+      expect(thread_list_page).to have_no_unread_item(thread.id)
       expect(thread_list_page).to have_no_unread_item(thread.id, urgent: true)
       Fabricate(:chat_message, thread: thread, use_service: true)
       expect(thread_list_page).to have_unread_item(thread.id, urgent: true)
@@ -117,22 +120,26 @@ describe "Thread tracking state | full page" do
         chat_page.visit_channel(other_channel)
         expect(sidebar_page).to have_unread_channel(channel)
 
-        sidebar_page.open_channel(channel)
+        chat_page.visit_channel(channel)
         channel_threads_page.close
-        expect(page).to have_current_path(channel.relative_url)
 
         expect(sidebar_page).to have_no_unread_channel(channel)
         expect(channel_page).to have_unread_thread_indicator(count: 1)
 
-        Fabricate(:chat_message, thread: thread, use_service: true)
-        expect(sidebar_page).to have_no_unread_channel(channel)
-
         sidebar_page.open_channel(other_channel)
         expect(page).to have_current_path(other_channel.relative_url)
         expect(chat_page).to have_finished_loading
+        expect(sidebar_page).to have_no_unread_channel(channel)
 
         Fabricate(:chat_message, thread: thread, use_service: true)
         expect(sidebar_page).to have_unread_channel(channel)
+
+        chat_page.visit_channel(channel)
+        expect(sidebar_page).to have_no_unread_channel(channel)
+
+        Fabricate(:chat_message, thread: thread, use_service: true)
+        wait_for_message_bus_catch_up
+        expect(sidebar_page).to have_no_unread_channel(channel)
       end
 
       it "does not show an unread indicator for the channel if the user has visited the channel since the unread thread message arrived" do

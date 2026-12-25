@@ -47,6 +47,7 @@ RSpec.describe "Chat composer formatting" do
       expect(page).to have_css("#{checkbox}[aria-checked='false']", visible: :all)
 
       channel_page.composer.input.click
+      expect(page).to have_no_css(".chat-composer-dropdown__list")
       channel_page.composer.toggle_formatting_bar
       channel_page.composer.input.send_keys(
         "groceries",

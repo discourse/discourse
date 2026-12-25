@@ -93,7 +93,6 @@ describe "Thread list in side panel | full page" do
     end
 
     it "shows title with emoji, last reply date, untitled excerpt, participants, and opens the selected thread" do
-      freeze_time
       titled_thread =
         chat_thread_with_replies(
           channel: channel,
@@ -101,6 +100,7 @@ describe "Thread list in side panel | full page" do
           reply_users: [current_user],
         )
       titled_thread.update!(title: "What is for dinner? :hamburger:")
+      freeze_time(1.minute.from_now)
       last_reply =
         Fabricate(:chat_message, chat_channel: channel, thread: titled_thread, user: other_user)
       titled_thread.membership_for(other_user).mark_read!(last_reply.id)
