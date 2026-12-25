@@ -31,7 +31,7 @@ class ThemeField < ActiveRecord::Base
   end
 
   after_save do
-    dependent_fields.each(&:invalidate_baked!)
+    dependent_fields.where.not(value_baked: nil).update_all(value_baked: nil)
 
     if upload && svg_sprite_field?
       upsert_svg_sprite!

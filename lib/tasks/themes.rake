@@ -530,6 +530,7 @@ task "themes:qunit_all_official" => :environment do |task, args|
     path = Rails.root.join("themes/#{theme_name}").to_s
 
     if Dir.glob("#{File.join(path, "test")}/**/*.{js,gjs,ts,gts}").any?
+      SystemThemesManager.sync_theme!(theme_name) if ENV["QUNIT_RAILS_ENV"] != "test"
       core_theme_ids_with_qunit_tests << theme_id
     else
       puts "Skipping #{theme_name} as no QUnit tests have been detected"
