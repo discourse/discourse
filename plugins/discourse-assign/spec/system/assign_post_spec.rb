@@ -82,7 +82,6 @@ describe "Assign | Assigning posts" do
       expect(topic_page).to have_post_assignment(post1, staff_user.username)
       expect(topic_page).to have_post_assignment(post2, staff_user.username)
 
-      SiteSetting.assigns_public = true
       SiteSetting.prioritize_full_name_in_ux = true
       named_topic = Fabricate(:topic)
       named_post1 = Fabricate(:post, topic: named_topic)

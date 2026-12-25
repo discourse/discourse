@@ -166,6 +166,9 @@ RSpec.describe "Mobile Chat footer", mobile: true do
         expect(page).to have_css("#c-footer-threads")
         expect(page).to have_no_css("#c-footer-threads .c-unread-indicator")
 
+        thread.membership_for(current_user).destroy!
+        channel.membership_for(current_user).destroy!
+
         dm_channel =
           Fabricate(
             :direct_message_channel,
