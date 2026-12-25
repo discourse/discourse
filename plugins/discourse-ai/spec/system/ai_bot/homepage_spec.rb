@@ -142,7 +142,7 @@ RSpec.describe "AI Bot - Homepage" do
     end
 
     shared_examples "choosing the agent and model" do
-      it "allows navigating to a specific LLM and agent" do
+      it "navigates via query params, syncs URL, and remembers LLM selection" do
         # url encode name
         agent_name = CGI.escape(agent.name)
         llm_name = CGI.escape(claude_2_dup.display_name)
@@ -150,16 +150,12 @@ RSpec.describe "AI Bot - Homepage" do
 
         expect(ai_pm_homepage).to have_selected_agent(agent.name)
         expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
-      end
 
-      it "allows navigating to a specific LLM and agent with slugified names" do
         visit "/discourse-ai/ai-bot/conversations?agent=test-agent&llm=duplicate"
 
         expect(ai_pm_homepage).to have_selected_agent(agent.name)
         expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
-      end
 
-      it "keeps the URL in sync with the selected agent and LLM" do
         ai_pm_homepage.visit
         expect(ai_pm_homepage).to have_new_question_button
 
@@ -169,6 +165,10 @@ RSpec.describe "AI Bot - Homepage" do
         ai_pm_homepage.select_llm(claude_2_dup.display_name)
         expect(page).to have_current_path(/agent=test-agent/)
         expect(page).to have_current_path(/llm=duplicate/)
+
+        # confirm memory works for llm selection
+        ai_pm_homepage.visit
+        expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
       end
 
       it "removes agent from selector when allow_personal_messages is disabled" do
@@ -178,34 +178,37 @@ RSpec.describe "AI Bot - Homepage" do
       ensure
         agent.update!(allow_personal_messages: true)
       end
-
-      it "Allows choosing agent and LLM" do
-        ai_pm_homepage.visit
-
-        ai_pm_homepage.select_llm(claude_2_dup.display_name)
-
-        # confirm memory works for llm selection
-        ai_pm_homepage.visit
-        expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
-      end
     end
 
-    it "allows uploading files to a new conversation" do
+    it "handles file uploads, upload removal, and submission to a new conversation" do
       ai_pm_homepage.visit
       expect(ai_pm_homepage).to have_homepage
 
       file_path_1 = file_from_fixtures("logo.png", "images").path
       file_path_2 = file_from_fixtures("logo.jpg", "images").path
-      attach_file("ai-bot-file-uploader", [file_path_1, file_path_2], make_visible: true)
 
+      attach_file("ai-bot-file-uploader", file_path_1, make_visible: true)
+      expect(page).to have_css(".ai-bot-upload", count: 1)
+      find(".ai-bot-upload__remove").click
+      expect(page).to have_no_css(".ai-bot-upload")
+
+      ai_pm_homepage.input.fill_in(with: "Message without attachments")
+      DiscourseAi::Completions::Llm.with_prepared_responses(["hello user", "topic title"]) do
+        ai_pm_homepage.submit
+        expect(topic_page).to have_content("Message without attachments")
+        expect(page).to have_no_css(".cooked img")
+      end
+
+      find(".ai-new-question-button").click
+      expect(ai_pm_homepage).to have_homepage
+
+      attach_file("ai-bot-file-uploader", [file_path_1, file_path_2], make_visible: true)
       expect(page).to have_css(".ai-bot-upload", count: 2)
 
       ai_pm_homepage.input.fill_in(with: "Here are two image attachments")
-
       expect(page).to have_no_css(".ai-bot-upload--in-progress")
 
-      responses = ["hello user", "topic title"]
-      DiscourseAi::Completions::Llm.with_prepared_responses(responses) do
+      DiscourseAi::Completions::Llm.with_prepared_responses(["hello user", "topic title"]) do
         ai_pm_homepage.submit
         expect(topic_page).to have_content("Here are two image attachments")
         expect(page).to have_css(".cooked img", count: 2)
@@ -236,46 +239,42 @@ RSpec.describe "AI Bot - Homepage" do
       end
     end
 
-    it "allows removing an upload before submission" do
-      ai_pm_homepage.visit
-      expect(ai_pm_homepage).to have_homepage
-
-      file_path = file_from_fixtures("logo.png", "images").path
-      attach_file("ai-bot-file-uploader", file_path, make_visible: true)
-      expect(page).to have_css(".ai-bot-upload", count: 1)
-
-      find(".ai-bot-upload__remove").click
-
-      expect(page).to have_no_css(".ai-bot-upload")
-
-      ai_pm_homepage.input.fill_in(with: "Message without attachments")
-
-      responses = ["hello user", "topic title"]
-      DiscourseAi::Completions::Llm.with_prepared_responses(responses) do
-        ai_pm_homepage.submit
-        expect(topic_page).to have_content("Message without attachments")
-        expect(page).to have_no_css(".cooked img")
+    it "renders landing sidebar sections, validates short messages, toggles shuffle icon, and replies via docked composer" do
+      [
+        5.days.ago,
+        28.days.ago,
+        Time.zone.parse("2024-04-10 15:39:11.406192000 +00:00"),
+      ].each_with_index do |posted_at, idx|
+        older_pm =
+          Fabricate(
+            :private_message_topic,
+            title: "Older AI PM #{idx}",
+            user: user,
+            last_posted_at: posted_at,
+            custom_fields: {
+              DiscourseAi::AiBot::TOPIC_AI_BOT_PM_FIELD => "t",
+              DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD => general_agent.id,
+              DiscourseAi::AiBot::TOPIC_AI_LLM_MODEL_ID_FIELD => claude_2.id,
+            },
+            topic_allowed_users: [
+              Fabricate.build(:topic_allowed_user, user: user),
+              Fabricate.build(:topic_allowed_user, user: bot_user),
+            ],
+          )
+        Fabricate(:post, topic: older_pm, user: user, post_number: 1, raw: "Older post #{idx}")
       end
-    end
 
-    it "displays error when message is too short" do
       visit "/"
-      header.click_bot_button
-
-      ai_pm_homepage.input.fill_in(with: "a")
-      ai_pm_homepage.submit
-      expect(ai_pm_homepage).to have_too_short_dialog
-      dialog.click_yes
-      expect(composer).to be_closed
-    end
-
-    it "opens the AI landing page with conversation history in place of forum sections" do
-      visit "/"
+      expect(header).to have_icon_in_bot_button(icon: "far-discobot")
       header.click_bot_button
 
       expect(ai_pm_homepage).to have_homepage
+      expect(header).to have_icon_in_bot_button(icon: "shuffle")
       expect(sidebar).to be_visible
       expect(sidebar).to have_section("Today")
+      expect(sidebar).to have_section("Last 7 days")
+      expect(sidebar).to have_section("Last 30 days")
+      expect(sidebar).to have_section("2024-3")
       expect(sidebar).to have_section_link(pm.title)
       expect(page).to have_no_css(".sidebar-section .ai-bot-sidebar-empty-state")
       expect(sidebar).to have_no_tags_section
@@ -283,6 +282,32 @@ RSpec.describe "AI Bot - Homepage" do
       expect(sidebar).to have_no_section("chat-dms")
       expect(sidebar).to have_no_section("chat-channels")
       expect(sidebar).to have_no_section("user-threads")
+
+      ai_pm_homepage.input.fill_in(with: "a")
+      ai_pm_homepage.submit
+      expect(ai_pm_homepage).to have_too_short_dialog
+      dialog.click_yes
+      expect(composer).to be_closed
+
+      # Go to a PM and assert that the icon is still shuffle
+      sidebar.click_section_link(pm.title)
+      expect(topic_page).to have_topic_title(pm.title)
+      expect(header).to have_icon_in_bot_button(icon: "shuffle")
+      expect(page).to have_css(".ai-bot-docked-composer")
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(["hello user"]) do
+        find(".ai-bot-docked-composer .d-editor-input").fill_in(with: "Hello bot replying to you")
+        find(".ai-bot-docked-composer .d-editor-input").send_keys(:enter)
+        expect(page).to have_content("Hello bot replying to you")
+      end
+
+      expect(ai_pm_homepage).to have_new_question_button
+      ai_pm_homepage.click_new_question_button
+      expect(ai_pm_homepage).to have_homepage
+
+      # Go back home and assert that the icon is now discobot again
+      header.click_bot_button
+      expect(header).to have_icon_in_bot_button(icon: "far-discobot")
     end
 
     it "shows empty state when no PMs exist" do
@@ -294,69 +319,6 @@ RSpec.describe "AI Bot - Homepage" do
       expect(page).to have_css(".sidebar-section .ai-bot-sidebar-empty-state", visible: true)
     end
 
-    it "displays last_7_days label in the sidebar" do
-      pm.update!(last_posted_at: 5.days.ago)
-      visit "/"
-      header.click_bot_button
-
-      expect(ai_pm_homepage).to have_homepage
-      expect(sidebar).to have_section("Last 7 days")
-    end
-
-    it "displays last_30_days label in the sidebar" do
-      pm.update!(last_posted_at: 28.days.ago)
-      visit "/"
-      header.click_bot_button
-
-      expect(ai_pm_homepage).to have_homepage
-      expect(sidebar).to have_section("Last 30 days")
-    end
-
-    it "displays month and year label in the sidebar for older conversations" do
-      pm.update!(last_posted_at: "2024-04-10 15:39:11.406192000 +00:00")
-      visit "/"
-      header.click_bot_button
-
-      expect(ai_pm_homepage).to have_homepage
-      expect(sidebar).to have_section("2024-3")
-    end
-
-    it "displays the shuffle icon when on homepage or bot PM" do
-      visit "/"
-      expect(header).to have_icon_in_bot_button(icon: "far-discobot")
-      header.click_bot_button
-
-      expect(header).to have_icon_in_bot_button(icon: "shuffle")
-
-      # Go to a PM and assert that the icon is still shuffle
-      ai_pm_homepage.click_fist_sidebar_conversation
-      expect(topic_page).to have_topic_title(pm.title)
-      expect(header).to have_icon_in_bot_button(icon: "shuffle")
-
-      # Go back home and assert that the icon is now discobot again
-      header.click_bot_button
-      expect(header).to have_icon_in_bot_button(icon: "far-discobot")
-    end
-
-    it "starts a new question from the conversation sidebar" do
-      topic_page.visit_topic(pm)
-      expect(sidebar).to be_visible
-      expect(ai_pm_homepage).to have_new_question_button
-      ai_pm_homepage.click_new_question_button
-      expect(ai_pm_homepage).to have_homepage
-    end
-
-    it "can send a new message to the bot via the docked composer" do
-      topic_page.visit_topic(pm)
-      expect(page).to have_css(".ai-bot-docked-composer")
-
-      DiscourseAi::Completions::Llm.with_prepared_responses(["hello user"]) do
-        find(".ai-bot-docked-composer .d-editor-input").fill_in(with: "Hello bot replying to you")
-        find(".ai-bot-docked-composer .d-editor-input").send_keys(:enter)
-        expect(page).to have_content("Hello bot replying to you")
-      end
-    end
-
     context "as a participant who did not start the conversation" do
       let(:viewer) { user_2 }
 
@@ -365,16 +327,13 @@ RSpec.describe "AI Bot - Homepage" do
         Fabricate(:topic_allowed_user, topic: pm, user: user_2)
       end
 
-      it "does not render custom sidebar on non-authored bot pms" do
+      it "does not render custom sidebar on non-authored bot pms or list them in sidebar" do
         topic_page.visit_topic(pm)
 
         expect(sidebar).to be_visible
         expect(sidebar).to have_no_section("ai-conversations-history")
         expect(sidebar).to have_no_css("button.ai-new-question-button")
-      end
 
-      it "does not include non-authored bot pms in sidebar" do
-        visit "/"
         header.click_bot_button
         expect(ai_pm_homepage).to have_homepage
         expect(sidebar).to have_no_section_link(pm.title)
