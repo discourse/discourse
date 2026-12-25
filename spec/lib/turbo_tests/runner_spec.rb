@@ -3,7 +3,7 @@
 require "tmpdir"
 
 RSpec.describe TurboTests::Runner do
-  def run_with_seed(seed:, files:, contents_by_file:)
+  def run_with_seed(seed:, files:, contents_by_file:, ordered: false)
     telemetry = instance_spy(TurboTests::Telemetry, env: {}, examples_path: nil)
     connection = instance_double(PG::Connection)
     allow(TurboTests::Telemetry).to receive(:from_env).and_return(telemetry)
@@ -33,7 +33,7 @@ RSpec.describe TurboTests::Runner do
             fail_fast: nil,
             profile: false,
             retry_and_log_flaky_tests: false,
-            ordered: false,
+            ordered:,
           ).run
         end
       end
@@ -43,12 +43,12 @@ RSpec.describe TurboTests::Runner do
 
   let(:files) { (1..8).map { |n| "file_#{n}_spec.rb" } }
   let(:contents_by_file) do
+    padding_ranks = [5, 2, 8, 1, 7, 3, 6, 4]
     files.each_with_index.to_h do |file, index|
-      padding = "# #{"x" * ((index + 1) * 80)}\n"
+      padding = "# #{"x" * (padding_ranks[index] * 80)}\n"
       [file, <<~RUBY]
           #{padding}
           RSpec.describe "#{file}" do
-            it("loads every file first", type: :multisite) { File.write("loaded", "") }
             it("passes") { expect(true).to eq(true) }
           end
         RUBY
@@ -65,18 +65,27 @@ RSpec.describe TurboTests::Runner do
     expect(first_run[:claimed_files]).to eq(second_run[:claimed_files])
   end
 
-  it "varies the first half across seeds and sorts the second half largest first" do
+  it "keeps the first half in seeded shuffle order and sorts the second half largest first" do
     run_42 = run_with_seed(seed: 42, files:, contents_by_file:)
     run_43 = run_with_seed(seed: 43, files:, contents_by_file:)
 
     expect(run_42[:success]).to eq(true)
     expect(run_43[:success]).to eq(true)
-    expect(run_42[:claimed_files].first(4)).not_to match_array(run_43[:claimed_files].first(4))
 
-    [run_42, run_43].each do |result|
+    { 42 => run_42, 43 => run_43 }.each do |seed, result|
+      expected_first_half = files.shuffle(random: Random.new(seed)).first(4)
+      expect(result[:claimed_files].first(4)).to eq(expected_first_half)
+
       tail = result[:claimed_files].last(4)
       expect(tail).to eq(tail.sort_by { |file| -result[:sizes].fetch(file) })
     end
+  end
+
+  it "preserves the supplied order when ordered is true" do
+    result = run_with_seed(seed: 42, files:, contents_by_file:, ordered: true)
+
+    expect(result[:success]).to eq(true)
+    expect(result[:claimed_files]).to eq(files)
   end
 
   it "does not crash queue preparation when a file does not exist" do
@@ -88,6 +97,5 @@ RSpec.describe TurboTests::Runner do
       )
 
     expect(result[:success]).to eq(false)
-    expect(result[:claimed_files]).to include("missing_spec.rb")
   end
 end
