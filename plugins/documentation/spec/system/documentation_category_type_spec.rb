@@ -250,4 +250,10 @@ RSpec.describe "Documentation category type" do
       expect(editor).to have_link_in_section(topic.title, I18n.t("documentation.all_topics"))
     end
   end
+
+  def documentation_scripts
+    page.evaluate_script(
+      "performance.getEntriesByType('resource').map((entry) => entry.name)",
+    ).grep(%r{/plugins/documentation_.*\.js$})
+  end
 end
