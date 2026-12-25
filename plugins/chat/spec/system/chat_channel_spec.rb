@@ -27,33 +27,20 @@ RSpec.describe "Chat channel" do
       Fabricate(:chat_message, thread: thread_1, use_service: true)
     end
 
-    context "when visiting channel" do
-      it "opens thread panel" do
-        chat_page.visit_channel(channel_1)
+    it "opens thread panel on channel visit, but not on thread or message permalink visits" do
+      chat_page.visit_channel(channel_1)
+      expect(side_panel_page).to have_open_thread_list
 
-        expect(side_panel_page).to have_open_thread_list
-      end
+      chat_page.visit_channel(channel_1, message_id: message_1.id)
+      expect(side_panel_page).to have_no_open_thread_list
+
+      chat_page.visit_thread(thread_1)
+      expect(side_panel_page).to have_no_open_thread_list
     end
 
     context "when visiting channel on mobile", mobile: true do
       it "doesn’t open  thread panel" do
         chat_page.visit_channel(channel_1)
-
-        expect(side_panel_page).to have_no_open_thread_list
-      end
-    end
-
-    context "when visiting thread" do
-      it "doesn’t open thread panel" do
-        chat_page.visit_thread(thread_1)
-
-        expect(side_panel_page).to have_no_open_thread_list
-      end
-    end
-
-    context "when opening channel message" do
-      it "doesn’t open  thread panel" do
-        chat_page.visit_channel(channel_1, message_id: message_1.id)
 
         expect(side_panel_page).to have_no_open_thread_list
       end
@@ -123,10 +110,22 @@ RSpec.describe "Chat channel" do
       end
     end
 
-    it "allows to edit this message once persisted" do
-      chat_page.visit_channel(channel_1)
-      channel_page.send_message("aaaaaa")
+    it "renders code fences, page title emojis, message actions, and secondary options" do
+      channel_1.update!(name: ":dog: Dogs")
+      Fabricate(:chat_message, chat_channel: channel_1, message: <<~MESSAGE)
+        Here's a message with code highlighting
 
+        ```ruby
+        Widget.triangulate(arg: "test")
+        ```
+      MESSAGE
+
+      chat_page.visit_channel(channel_1)
+
+      expect(page).to have_title("#🐕 Dogs - Chat - Discourse")
+      expect(page).to have_selector("code.lang-ruby")
+
+      channel_page.send_message("aaaaaa")
       expect(channel_page.messages).to have_message(persisted: true, text: "aaaaaa")
 
       last_message = find(".chat-message-container:last-child")
@@ -134,6 +133,25 @@ RSpec.describe "Chat channel" do
 
       expect(channel_page).to have_css(
         ".chat-message-actions-container[data-id='#{last_message["data-id"]}']",
+      )
+
+      find(".chat-message-container[data-id='#{message_1.id}']").hover
+
+      expect(channel_page).to have_css(".chat-message-actions-container[data-id='#{message_1.id}']")
+
+      find(".chat-message-actions-container .secondary-actions").click
+      expect(page).to have_css(
+        ".chat-message-actions-container .secondary-actions .select-kit-body",
+      )
+
+      PageObjects::Components::Logo.new.hover
+      expect(page).to have_css(
+        ".chat-message-actions-container .secondary-actions .select-kit-body",
+      )
+
+      find("#site-logo").click
+      expect(page).to have_no_css(
+        ".chat-message-actions-container .secondary-actions .select-kit-body",
       )
     end
   end
@@ -151,20 +169,13 @@ RSpec.describe "Chat channel" do
 
     before { channel_1.update_last_message_id! }
 
-    it "loads the most recent messages after sending a message" do
-      unloaded_message = Fabricate(:chat_message, chat_channel: channel_1)
-      channel_1.update!(last_message: unloaded_message)
-      chat_page.visit_channel(channel_1, message_id: message_1.id)
+    it "scrolls to last read, jumps to bottom, resets active message, holds new messages, and loads latest on send" do
+      channel_1.membership_for(current_user).update!(last_read_message: message_1)
+      chat_page.visit_channel(channel_1)
+
       expect(channel_page).to have_message_in_view(message_1)
-      expect(channel_page.messages).to have_no_message(id: unloaded_message.id)
+      expect(channel_page.messages).to have_no_message(id: history.last.id)
 
-      sent_message = channel_page.send_message
-
-      expect(channel_page.messages).to have_message(text: sent_message, persisted: true)
-      expect(channel_page.messages).to have_message(id: unloaded_message.id)
-    end
-
-    it "jumps to the bottom of the channel when clicking the arrow" do
       unloaded_message = Fabricate(:chat_message, chat_channel: channel_1)
       channel_1.update!(last_message: unloaded_message)
       visit("/chat/c/-/#{channel_1.id}/#{message_1.id}")
@@ -177,32 +188,7 @@ RSpec.describe "Chat channel" do
       expect(channel_page).to have_no_loading_skeleton
       expect(page).to have_css("[data-id='#{unloaded_message.id}']")
       expect(page).to have_css(".-last-read[data-id='#{unloaded_message.id}']")
-    end
 
-    it "scrolls to the correct last read message" do
-      channel_1.membership_for(current_user).update!(last_read_message: message_1)
-      chat_page.visit_channel(channel_1)
-
-      expect(channel_page).to have_message_in_view(message_1)
-      expect(channel_page.messages).to have_no_message(id: history.last.id)
-    end
-
-    it "holds a new message behind the scroll-to-bottom arrow while newer history is unloaded" do
-      visit("/chat/c/-/#{channel_1.id}/#{message_1.id}")
-
-      expect(page).to have_css(".chat-scroll-to-bottom__button.visible")
-
-      new_message = Fabricate(:chat_message, chat_channel: channel_1, use_service: true)
-
-      expect(page).to have_css(".chat-scroll-to-bottom__button.visible")
-
-      find(".chat-channel:not(.loading) .chat-scroll-to-bottom__button.visible").click
-
-      expect(channel_page.messages).to have_message(id: new_message.id)
-    end
-
-    it "resets the active message when scrolling" do
-      chat_page.visit_channel(channel_1)
       last_message = find(".chat-message-container:last-child")
       last_message.hover
       actions = ".chat-message-actions-container[data-id='#{last_message["data-id"]}']"
@@ -210,6 +196,26 @@ RSpec.describe "Chat channel" do
 
       find(".chat-messages-scroller").scroll_to(0, -1000)
       expect(page).to have_no_css(actions)
+
+      visit("/chat/c/-/#{channel_1.id}/#{message_1.id}")
+      expect(page).to have_css(".chat-scroll-to-bottom__button.visible")
+
+      new_message = Fabricate(:chat_message, chat_channel: channel_1, use_service: true)
+      expect(page).to have_css(".chat-scroll-to-bottom__button.visible")
+
+      find(".chat-channel:not(.loading) .chat-scroll-to-bottom__button.visible").click
+      expect(channel_page.messages).to have_message(id: new_message.id)
+
+      unloaded_message_2 = Fabricate(:chat_message, chat_channel: channel_1)
+      channel_1.update!(last_message: unloaded_message_2)
+      chat_page.visit_channel(channel_1, message_id: message_1.id)
+      expect(channel_page).to have_message_in_view(message_1)
+      expect(channel_page.messages).to have_no_message(id: unloaded_message_2.id)
+
+      sent_message = channel_page.send_message
+
+      expect(channel_page.messages).to have_message(text: sent_message, persisted: true)
+      expect(channel_page.messages).to have_message(id: unloaded_message_2.id)
     end
   end
 
@@ -232,27 +238,10 @@ RSpec.describe "Chat channel" do
       channel_1.add(other_user)
     end
 
-    it "highlights mentions and shows the mentioned users’ statuses" do
+    it "highlights mentions, shows statuses, and updates status when expanding a restored message" do
       Fabricate(:user_chat_mention, user: current_user, chat_message: message)
       Fabricate(:user_chat_mention, user: other_user, chat_message: message)
-      chat_page.visit_channel(channel_1)
-
-      expect(page).to have_selector(".mention.--wide", text: "@here")
-      expect(page).to have_selector(".mention.--wide", text: "@all")
-      expect(page).to have_selector(".mention", text: "@#{current_user.username}")
-      expect(page).to have_selector(".mention", text: "@#{other_user.username}")
-      expect(page).to have_selector(".mention", text: "@unexisting")
-      expect(page).to have_selector(".mention.--bot", text: "@system")
-      expect(page).to have_selector(
-        ".mention .user-status-message img[alt='#{current_user.user_status.emoji}']",
-      )
-      expect(page).to have_selector(
-        ".mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
-      )
-    end
-
-    it "renders user status when expanding collapsed message" do
-      message_1 =
+      restorable_message =
         Fabricate(
           :chat_message,
           chat_channel: channel_1,
@@ -261,51 +250,53 @@ RSpec.describe "Chat channel" do
         )
       chat_page.visit_channel(channel_1)
 
-      channel_page.messages.delete(message_1)
-      channel_page.messages.restore(message_1)
+      within(".chat-message-container[data-id='#{message.id}']") do
+        expect(page).to have_selector(".mention.--wide", text: "@here")
+        expect(page).to have_selector(".mention.--wide", text: "@all")
+        expect(page).to have_selector(".mention", text: "@#{current_user.username}")
+        expect(page).to have_selector(".mention", text: "@#{other_user.username}")
+        expect(page).to have_selector(".mention", text: "@unexisting")
+        expect(page).to have_selector(".mention.--bot", text: "@system")
+        expect(page).to have_selector(
+          ".mention .user-status-message img[alt='#{current_user.user_status.emoji}']",
+        )
+        expect(page).to have_selector(
+          ".mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
+        )
+      end
+
+      channel_page.messages.delete(restorable_message)
+      channel_page.messages.restore(restorable_message)
 
       expect(page).to have_selector(
-        ".chat-message-container[data-id=\"#{message_1.id}\"] .mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
+        ".chat-message-container[data-id=\"#{restorable_message.id}\"] .mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
       )
 
       other_user.set_status!("hello", "heart")
 
       expect(page).to have_selector(
-        ".chat-message-container[data-id=\"#{message_1.id}\"] .mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
+        ".chat-message-container[data-id=\"#{restorable_message.id}\"] .mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
       )
     end
   end
 
-  context "when reply is right under" do
+  context "when showing reply-to lines" do
     fab!(:other_user, :user)
 
-    before do
-      Fabricate(:chat_message, in_reply_to: message_1, user: other_user, chat_channel: channel_1)
-      channel_1.add(other_user)
-    end
+    before { channel_1.add(other_user) }
 
-    it "doesn’t show the reply-to line" do
+    it "hides the reply-to line when directly under and shows it when separated" do
+      Fabricate(:chat_message, in_reply_to: message_1, user: other_user, chat_channel: channel_1)
       chat_page.visit_channel(channel_1)
 
       expect(page).to have_no_selector(".chat-reply__excerpt")
-    end
-  end
 
-  context "when reply is not directly connected" do
-    fab!(:other_user, :user)
-    fab!(:intervening_message) do
       Fabricate(:chat_message, user: other_user, chat_channel: channel_1)
-    end
-    fab!(:reply) do
-      Fabricate(:chat_message, in_reply_to: message_1, user: other_user, chat_channel: channel_1)
-    end
-
-    before do
+      reply =
+        Fabricate(:chat_message, in_reply_to: message_1, user: other_user, chat_channel: channel_1)
       channel_1.update!(last_message: reply)
-      channel_1.add(other_user).update!(last_read_message: reply)
-    end
+      channel_1.membership_for(other_user).update!(last_read_message: reply)
 
-    it "shows the reply-to line" do
       chat_page.visit_channel(channel_1)
 
       expect(page).to have_selector(".chat-reply__excerpt")
@@ -344,45 +335,32 @@ RSpec.describe "Chat channel" do
       )
     end
 
-    it "renders text in the reply-to" do
+    it "renders escaped HTML, hashtags, truncated excerpts, urls, and mentions in reply-to excerpts" do
       chat_page.visit_channel(channel_1)
-
       expect(find(".chat-reply .chat-reply__excerpt")["innerHTML"].strip).to eq(
         "&lt;abbr&gt;not abbr&lt;/abbr&gt;",
       )
-    end
 
-    it "renders escaped HTML when including a #" do
       update_message!(message_2, user: other_user, text: "#general <abbr>not abbr</abbr>")
       chat_page.visit_channel(channel_1)
-
       expect(find(".chat-reply .chat-reply__excerpt")["innerHTML"].strip).to eq(
         "#general &lt;abbr&gt;not abbr&lt;/abbr&gt;",
       )
-    end
 
-    it "limits excerpt length" do
       update_message!(message_2, user: other_user, text: ("a" * 160))
       chat_page.visit_channel(channel_1)
-
       expect(find(".chat-reply .chat-reply__excerpt")["innerHTML"].strip).to eq("a" * 150 + "…")
-    end
 
-    it "renders urls correclty in excerpts" do
       update_message!(message_2, user: other_user, text: "https://foo.com")
       chat_page.visit_channel(channel_1)
-
       expect(find(".chat-reply .chat-reply__excerpt")["innerHTML"].strip).to eq("https://foo.com")
-    end
 
-    it "renders safe HTML like mentions (which are just links) in the reply-to" do
       update_message!(
         message_2,
         user: other_user,
         text: "@#{other_user.username} <abbr>not abbr</abbr>",
       )
       chat_page.visit_channel(channel_1)
-
       expect(find(".chat-reply .chat-reply__excerpt")["innerHTML"].strip).to eq(
         "@#{other_user.username} &lt;abbr&gt;not abbr&lt;/abbr&gt;",
       )
@@ -397,55 +375,5 @@ RSpec.describe "Chat channel" do
 
       expect(page).to have_selector(".chat-message-separator__text", text: "Today")
     end
-  end
-
-  context "when a message contains code fence" do
-    fab!(:message_2) { Fabricate(:chat_message, chat_channel: channel_1, message: <<~MESSAGE) }
-      Here's a message with code highlighting
-
-      \`\`\`ruby
-      Widget.triangulate(arg: "test")
-      \`\`\`
-      MESSAGE
-
-    it "adds the correct lang" do
-      chat_page.visit_channel(channel_1)
-
-      expect(page).to have_selector("code.lang-ruby")
-    end
-  end
-
-  context "when opening message secondary options" do
-    it "doesn’t hide dropdown on mouseleave" do
-      chat_page.visit_channel(channel_1)
-      last_message = find(".chat-message-container:last-child")
-      last_message.hover
-
-      expect(page).to have_css(
-        ".chat-message-actions-container[data-id='#{last_message["data-id"]}']",
-      )
-
-      find(".chat-message-actions-container .secondary-actions").click
-      expect(page).to have_css(
-        ".chat-message-actions-container .secondary-actions .select-kit-body",
-      )
-
-      PageObjects::Components::Logo.new.hover
-      expect(page).to have_css(
-        ".chat-message-actions-container .secondary-actions .select-kit-body",
-      )
-
-      find("#site-logo").click
-      expect(page).to have_no_css(
-        ".chat-message-actions-container .secondary-actions .select-kit-body",
-      )
-    end
-  end
-
-  it "renders emojis in page title" do
-    channel_1.update!(name: ":dog: Dogs")
-    chat_page.visit_channel(channel_1)
-
-    expect(page).to have_title("#🐕 Dogs - Chat - Discourse")
   end
 end
