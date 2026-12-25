@@ -161,6 +161,7 @@ export function applyDefaultHandlers() {
 
   pretender.get("/latest.json", () => {
     const json = cloneJSON(fixturesByUrl["/latest.json"]);
+    json.topic_list.topics = json.topic_list.topics.slice(0, 6);
 
     if (loggedIn()) {
       // Stuff to let us post
