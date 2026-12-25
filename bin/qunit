@@ -609,7 +609,7 @@ class QunitRunner
              EOFError => e
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
         if remaining > 0
-          sleep([remaining, 1].min)
+          sleep([remaining, 0.1].min)
           next
         end
 
