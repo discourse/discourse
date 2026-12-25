@@ -287,10 +287,4 @@ RSpec.describe "Documentation category type - topic publishing and index limits"
     category_page.visit(parent)
     expect(sidebar).to have_section_link(parent.name, href: "/about")
   end
-
-  def documentation_scripts
-    page.evaluate_script(
-      "performance.getEntriesByType('resource').map((entry) => entry.name)",
-    ).grep(%r{/plugins/documentation_.*\.js$})
-  end
 end
