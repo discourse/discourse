@@ -91,10 +91,18 @@ RSpec.describe "List channels | Drawer" do
       end
 
       it "keeps alphabetical order with unreads and filters channels from the options menu and empty state" do
+        unread_channel = Fabricate(:category_channel, name: "z unread channel")
+        unread_channel.add(current_user)
+        message = Fabricate(:chat_message, chat_channel: unread_channel, user: sender)
+        unread_channel.update!(last_message: message, messages_count: 1)
+        unread_channel.add(sender).mark_read!(message.id)
+
         drawer_page.visit_index
         expect(drawer_page.channels_index.component).to have_css(
           ".chat-channel-list-options-button",
         )
+        expect(drawer_page).to have_channel(channel_1)
+        expect(drawer_page).to have_unread_channel(unread_channel)
 
         Fabricate(:chat_message, chat_channel: channel_2, user: sender, use_service: true)
         Fabricate(:chat_message, chat_channel: channel_4, user: sender, use_service: true)
@@ -105,9 +113,11 @@ RSpec.describe "List channels | Drawer" do
         expect(drawer_page).to have_channel_at_position(channel_2, 2)
         expect(drawer_page).to have_channel_at_position(channel_3, 3)
         expect(drawer_page).to have_channel_at_position(channel_4, 4)
+        expect(drawer_page).to have_channel_at_position(unread_channel, 5)
 
         drawer_page.channels_index.set_channel_filter("unread")
         expect(drawer_page).to have_no_channel(channel_1)
+        expect(drawer_page).to have_channel(unread_channel)
         expect(drawer_page).to have_channel(channel_2)
         expect(drawer_page).to have_channel(channel_4)
 

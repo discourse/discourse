@@ -154,6 +154,9 @@ describe "Documentation simple mode" do
     expect(page).to have_css("[data-post-number='3']")
     expect(page).to have_css("[data-post-number='4']")
 
+    Fabricate(:post, topic: documentation_topic_2, raw: "Second reply on the second doc topic")
+    Fabricate(:post, topic: documentation_topic_2, raw: "Third reply on the second doc topic")
+
     find(
       ".sidebar-section-link[data-link-name*='#{documentation_topic_2.title.parameterize}']",
     ).click
@@ -165,14 +168,16 @@ describe "Documentation simple mode" do
       normalize_ws: true,
     )
     expect(page).to have_no_css("[data-post-number='2']")
-    expect(toggle).to have_show_comments_button(count: 1)
+    expect(toggle).to have_show_comments_button(count: 3)
 
     topic_page.click_reply_button
     topic_page.send_reply("This is my own new reply")
 
-    expect(page).to have_css("[data-post-number='3']", text: "This is my own new reply")
+    expect(page).to have_css("[data-post-number='5']", text: "This is my own new reply")
     expect(toggle).to have_hide_comments_button
     expect(page).to have_css("[data-post-number='2']")
+    expect(page).to have_css("[data-post-number='3']")
+    expect(page).to have_css("[data-post-number='4']")
   end
 
   it "auto-expands comments when entering on a reply url" do
