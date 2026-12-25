@@ -31,10 +31,10 @@ RSpec.describe "Chat channel" do
       chat_page.visit_channel(channel_1)
       expect(side_panel_page).to have_open_thread_list
 
-      chat_page.visit_thread(thread_1)
+      chat_page.visit_channel(channel_1, message_id: message_1.id)
       expect(side_panel_page).to have_no_open_thread_list
 
-      chat_page.visit_channel(channel_1, message_id: message_1.id)
+      chat_page.visit_thread(thread_1)
       expect(side_panel_page).to have_no_open_thread_list
     end
 
@@ -128,12 +128,9 @@ RSpec.describe "Chat channel" do
       channel_page.send_message("aaaaaa")
       expect(channel_page.messages).to have_message(persisted: true, text: "aaaaaa")
 
-      last_message = find(".chat-message-container:last-child")
-      last_message.hover
+      find(".chat-message-container[data-id='#{message_1.id}']").hover
 
-      expect(channel_page).to have_css(
-        ".chat-message-actions-container[data-id='#{last_message["data-id"]}']",
-      )
+      expect(channel_page).to have_css(".chat-message-actions-container[data-id='#{message_1.id}']")
 
       find(".chat-message-actions-container .secondary-actions").click
       expect(page).to have_css(
@@ -246,18 +243,20 @@ RSpec.describe "Chat channel" do
         )
       chat_page.visit_channel(channel_1)
 
-      expect(page).to have_selector(".mention.--wide", text: "@here")
-      expect(page).to have_selector(".mention.--wide", text: "@all")
-      expect(page).to have_selector(".mention", text: "@#{current_user.username}")
-      expect(page).to have_selector(".mention", text: "@#{other_user.username}")
-      expect(page).to have_selector(".mention", text: "@unexisting")
-      expect(page).to have_selector(".mention.--bot", text: "@system")
-      expect(page).to have_selector(
-        ".mention .user-status-message img[alt='#{current_user.user_status.emoji}']",
-      )
-      expect(page).to have_selector(
-        ".mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
-      )
+      within(".chat-message-container[data-id='#{message.id}']") do
+        expect(page).to have_selector(".mention.--wide", text: "@here")
+        expect(page).to have_selector(".mention.--wide", text: "@all")
+        expect(page).to have_selector(".mention", text: "@#{current_user.username}")
+        expect(page).to have_selector(".mention", text: "@#{other_user.username}")
+        expect(page).to have_selector(".mention", text: "@unexisting")
+        expect(page).to have_selector(".mention.--bot", text: "@system")
+        expect(page).to have_selector(
+          ".mention .user-status-message img[alt='#{current_user.user_status.emoji}']",
+        )
+        expect(page).to have_selector(
+          ".mention .user-status-message img[alt='#{other_user.user_status.emoji}']",
+        )
+      end
 
       channel_page.messages.delete(restorable_message)
       channel_page.messages.restore(restorable_message)

@@ -501,6 +501,12 @@ describe "Post event" do
 
     it "supports inline bulk invite, recurring bulk invite, CSV upload, user invite modal, and ICS export" do
       admin.user_option.update!(default_calendar: "ics")
+      ics_post =
+        PostCreator.create!(
+          admin,
+          title: "Weekly calendar export meetup",
+          raw: "[event start='2222-02-22 14:00' recurrence='every_week']\n[/event]",
+        )
       bulk_post =
         PostCreator.create!(
           admin,
@@ -529,7 +535,7 @@ describe "Post event" do
           raw: "[event name='invite-modal' status='public' start='2222-02-22 00:00']\n[/event]",
         )
 
-      visit(bulk_post.topic.url)
+      visit(ics_post.topic.url)
 
       ics_content = nil
       page.driver.with_browser_page do |browser_page|
@@ -538,6 +544,8 @@ describe "Post event" do
       end
       expect(ics_content).to include("RRULE:")
       expect(ics_content).to include("FREQ=WEEKLY")
+
+      visit(bulk_post.topic.url)
 
       post_event_page.open_bulk_invite_modal
       bulk_invite_modal_page

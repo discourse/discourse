@@ -498,6 +498,8 @@ RSpec.describe "AI Composer helper" do
   end
 
   it "respects AI helper enabled, group, and feature availability settings" do
+    original_allowed_groups = SiteSetting.composer_ai_helper_allowed_groups
+
     SiteSetting.ai_helper_enabled = false
     visit("/latest")
     page.find("#create-topic").click
@@ -513,7 +515,7 @@ RSpec.describe "AI Composer helper" do
     expect(composer).to have_visible_toolbar
     expect(page).to have_no_css(".d-editor-button-bar button.ai-helper-trigger")
 
-    SiteSetting.composer_ai_helper_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
+    SiteSetting.composer_ai_helper_allowed_groups = original_allowed_groups
     SiteSetting.ai_helper_enabled_features = "suggestions"
     visit("/latest")
     page.find("#create-topic").click
