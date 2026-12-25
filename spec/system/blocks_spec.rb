@@ -19,77 +19,54 @@ describe "Block conditions" do
 
   let(:blocks) { PageObjects::Components::Blocks.new }
 
-  describe "user conditions" do
-    context "when anonymous" do
-      it "hides logged-in-only blocks" do
-        visit("/latest")
-
-        expect(blocks).to have_no_block("user-logged-in")
-        expect(blocks).to have_no_block("user-admin")
-        expect(blocks).to have_no_block("user-moderator")
-        expect(blocks).to have_no_block("user-trust-level-2")
-      end
-    end
-
-    context "when logged in as regular user (TL0)" do
-      before { sign_in(trust_level_0_user) }
-
-      it "shows logged-in blocks but not role-specific blocks" do
-        visit("/latest")
-
-        expect(blocks).to have_block("user-logged-in")
-        expect(blocks).to have_no_block("user-admin")
-        expect(blocks).to have_no_block("user-moderator")
-        expect(blocks).to have_no_block("user-trust-level-2")
-      end
-    end
-
-    context "when logged in as TL2 user" do
-      before { sign_in(trust_level_2_user) }
-
-      it "shows trust level blocks" do
-        visit("/latest")
-
-        expect(blocks).to have_block("user-logged-in")
-        expect(blocks).to have_block("user-trust-level-2")
-        expect(blocks).to have_no_block("user-admin")
-      end
-    end
-
-    context "when logged in as moderator" do
-      before { sign_in(moderator) }
-
-      it "shows moderator blocks" do
-        visit("/latest")
-
-        expect(blocks).to have_block("user-logged-in")
-        expect(blocks).to have_block("user-moderator")
-        expect(blocks).to have_no_block("user-admin")
-      end
-    end
-
-    context "when logged in as admin" do
-      before { sign_in(admin) }
-
-      it "shows admin blocks" do
-        visit("/latest")
-
-        expect(blocks).to have_block("user-logged-in")
-        expect(blocks).to have_block("user-admin")
-        # Admins are also moderators
-        expect(blocks).to have_block("user-moderator")
-      end
-    end
-  end
-
-  describe "route conditions" do
+  describe "user, route, setting, and combined conditions" do
     let(:topic_list) { PageObjects::Components::TopicList.new }
     let(:logo) { PageObjects::Components::Logo.new }
 
-    before { sign_in(trust_level_2_user) }
-
-    it "shows discovery blocks on the latest page and switches to topic blocks when opening a topic" do
+    it "hides logged-in and combined blocks for anonymous users" do
       visit("/latest")
+
+      expect(blocks).to have_no_block("user-logged-in")
+      expect(blocks).to have_no_block("user-admin")
+      expect(blocks).to have_no_block("user-moderator")
+      expect(blocks).to have_no_block("user-trust-level-2")
+      expect(blocks).to have_no_block("combined-logged-in-tl1")
+    end
+
+    it "evaluates logged-in and trust level conditions for TL0 and TL1 users" do
+      sign_in(trust_level_0_user)
+      visit("/latest")
+
+      expect(blocks).to have_block("user-logged-in")
+      expect(blocks).to have_no_block("user-admin")
+      expect(blocks).to have_no_block("user-moderator")
+      expect(blocks).to have_no_block("user-trust-level-2")
+      expect(blocks).to have_no_block("combined-logged-in-tl1")
+
+      sign_in(trust_level_1_user)
+      visit("/latest")
+
+      expect(blocks).to have_block("combined-logged-in-tl1")
+    end
+
+    it "evaluates TL2 user, route, setting, desktop viewport, and ordering conditions" do
+      sign_in(trust_level_2_user)
+      visit("/latest")
+
+      expect(blocks).to have_block("user-logged-in")
+      expect(blocks).to have_block("user-trust-level-2")
+      expect(blocks).to have_no_block("user-admin")
+      expect(blocks).to have_no_block("or-admin-or-moderator")
+
+      expect(blocks).to have_block("order-first")
+      expect(blocks).to have_block("order-second")
+      expect(blocks).to have_block("order-third")
+      expect(blocks).to have_block("order-fourth")
+      expect(blocks).to have_block("order-fifth")
+      expect(blocks.has_blocks_in_order?([1, 2, 3, 4, 5])).to be true
+      expect(blocks).to have_block("viewport-desktop")
+      expect(blocks).to have_no_block("viewport-mobile")
+      expect(blocks).to have_block("setting-badges-enabled")
 
       expect(blocks).to have_block("route-discovery")
       expect(blocks).to have_no_block("route-category")
@@ -99,17 +76,14 @@ describe "Block conditions" do
 
       expect(blocks).to have_block("route-topic")
       expect(blocks).to have_no_block("route-discovery")
-    end
 
-    it "shows category blocks on category pages" do
       visit("/c/#{category.slug}/#{category.id}")
 
       expect(blocks).to have_block("route-discovery")
       expect(blocks).to have_block("route-category")
       expect(blocks).to have_no_block("route-topic")
-    end
+      expect(blocks).to have_no_block("combined-admin-category")
 
-    it "shows topic blocks on a direct topic visit and switches to discovery blocks via the logo" do
       visit("/t/#{topic.slug}/#{topic.id}")
 
       expect(blocks).to have_block("route-topic")
@@ -120,127 +94,46 @@ describe "Block conditions" do
 
       expect(blocks).to have_block("route-discovery")
       expect(blocks).to have_no_block("route-topic")
+
+      SiteSetting.enable_badges = false
+      visit("/latest")
+
+      expect(blocks).to have_no_block("setting-badges-enabled")
     end
-  end
 
-  describe "route navigation (SPA)" do
-    before { sign_in(trust_level_2_user) }
+    it "shows moderator and OR blocks for moderators" do
+      sign_in(moderator)
+      visit("/latest")
 
-    it "re-evaluates combined conditions when navigating to category page" do
+      expect(blocks).to have_block("user-logged-in")
+      expect(blocks).to have_block("user-moderator")
+      expect(blocks).to have_no_block("user-admin")
+      expect(blocks).to have_block("or-admin-or-moderator")
+    end
+
+    it "shows admin, OR, and combined admin category blocks across SPA and direct navigation" do
       sign_in(admin)
       visit("/latest")
 
+      expect(blocks).to have_block("user-logged-in")
+      expect(blocks).to have_block("user-admin")
+      # Admins are also moderators
+      expect(blocks).to have_block("user-moderator")
+      expect(blocks).to have_block("or-admin-or-moderator")
       expect(blocks).to have_no_block("combined-admin-category")
 
       find(".sidebar-section-link", text: category.name).click
 
       expect(blocks).to have_block("combined-admin-category")
-    end
-  end
 
-  describe "setting conditions" do
-    before { sign_in(trust_level_2_user) }
+      visit("/c/#{category.slug}/#{category.id}")
 
-    context "when enable_badges is false" do
-      before { SiteSetting.enable_badges = false }
-
-      it "hides setting-dependent block" do
-        visit("/latest")
-
-        expect(blocks).to have_no_block("setting-badges-enabled")
-      end
-    end
-  end
-
-  describe "combined conditions (AND logic)" do
-    context "with logged-in + TL1 requirement" do
-      it "hides block when not logged in" do
-        visit("/latest")
-
-        expect(blocks).to have_no_block("combined-logged-in-tl1")
-      end
-
-      it "hides block when logged in but below TL1" do
-        sign_in(trust_level_0_user)
-        visit("/latest")
-
-        expect(blocks).to have_no_block("combined-logged-in-tl1")
-      end
-
-      it "shows block when logged in and at TL1+" do
-        sign_in(trust_level_1_user)
-        visit("/latest")
-
-        expect(blocks).to have_block("combined-logged-in-tl1")
-      end
-    end
-
-    context "with admin + category route requirement" do
-      it "hides block when admin but not on category page" do
-        sign_in(admin)
-        visit("/latest")
-
-        expect(blocks).to have_no_block("combined-admin-category")
-      end
-
-      it "hides block when on category page but not admin" do
-        sign_in(trust_level_2_user)
-        visit("/c/#{category.slug}/#{category.id}")
-
-        expect(blocks).to have_no_block("combined-admin-category")
-      end
-
-      it "shows block when admin AND on category page" do
-        sign_in(admin)
-        visit("/c/#{category.slug}/#{category.id}")
-
-        expect(blocks).to have_block("combined-admin-category")
-      end
-    end
-  end
-
-  describe "OR conditions (any combinator)" do
-    it "hides block when neither admin nor moderator" do
-      sign_in(trust_level_2_user)
-      visit("/latest")
-
-      expect(blocks).to have_no_block("or-admin-or-moderator")
-    end
-
-    it "shows block when moderator (not admin)" do
-      sign_in(moderator)
-      visit("/latest")
-
-      expect(blocks).to have_block("or-admin-or-moderator")
-    end
-
-    it "shows block when admin (not just moderator)" do
-      sign_in(admin)
-      visit("/latest")
-
-      expect(blocks).to have_block("or-admin-or-moderator")
-    end
-  end
-
-  describe "block ordering and viewport conditions" do
-    before { sign_in(trust_level_2_user) }
-
-    it "shows desktop-only blocks, enabled badge blocks, and the configured block order" do
-      visit("/latest")
-
-      expect(blocks).to have_block("order-first")
-      expect(blocks).to have_block("order-second")
-      expect(blocks).to have_block("order-third")
-      expect(blocks).to have_block("order-fourth")
-      expect(blocks).to have_block("order-fifth")
-
-      expect(blocks.has_blocks_in_order?([1, 2, 3, 4, 5])).to be true
-      expect(blocks).to have_block("viewport-desktop")
-      expect(blocks).to have_no_block("viewport-mobile")
-      expect(blocks).to have_block("setting-badges-enabled")
+      expect(blocks).to have_block("combined-admin-category")
     end
 
     context "when on mobile viewport", mobile: true do
+      before { sign_in(trust_level_2_user) }
+
       it "shows mobile-only blocks and hides desktop-only blocks" do
         visit("/latest")
 

@@ -32,20 +32,26 @@ RSpec.describe "Nested context view" do
     sign_in(user)
   end
 
-  context "with full ancestor context (default)" do
-    it "shows the target with ancestor chain" do
-      nested_view.visit_nested_context(topic, post_number: chain_posts[3].post_number)
+  context "with ancestor context, context=0, pinned posts, and suggested topics" do
+    fab!(:root_reply) { Fabricate(:post, topic: topic, user: user, raw: "A pinned root reply") }
+    fab!(:other_topic) { Fabricate(:post).topic }
 
-      expect(nested_view).to have_context_view
-      expect(nested_view).to have_post(chain_posts[3])
-      expect(nested_view).to have_post(chain_posts[0])
-      expect(nested_view).to have_post(chain_posts[1])
-      expect(nested_view).to have_post(chain_posts[2])
+    before do
+      nested_topic = NestedTopic.find_or_create_by!(topic: topic)
+      nested_topic.toggle_pin(root_reply.id)
     end
 
-    it "shows the desktop context banner with full-topic navigation" do
+    it "renders direct context, excludes pinned badge, navigates full thread, and expands context=0" do
+      nested_view.visit_nested(topic)
+      expect(nested_view).to have_pinned_post(root_reply)
+
       nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
 
+      expect(nested_view).to have_context_view
+      expect(nested_view).to have_highlighted_post(chain_posts[2])
+      expect(nested_view).to have_no_pinned_post(root_reply)
+      expect(nested_view).to have_suggested_topics
+      expect(nested_view).to have_suggested_topic(other_topic)
       expect(nested_view).to have_context_banner
       expect(nested_view).to have_view_full_thread_link
       expect(nested_view).to have_no_view_parent_context_link
@@ -55,26 +61,15 @@ RSpec.describe "Nested context view" do
       expect(nested_view).to have_nested_view
       expect(nested_view).to have_no_context_view
       expect(nested_view).to have_root_post(chain_posts[0])
-    end
 
-    it "keeps the desktop context banner out of the mobile stacked-root view", mobile: true do
-      nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
+      nested_view.visit_nested_context(topic, post_number: chain_posts[3].post_number)
 
       expect(nested_view).to have_context_view
-      expect(nested_view).to have_mobile_focus
-      expect(nested_view).to have_no_context_banner
-    end
+      expect(nested_view).to have_post(chain_posts[3])
+      expect(nested_view).to have_post(chain_posts[0])
+      expect(nested_view).to have_post(chain_posts[1])
+      expect(nested_view).to have_post(chain_posts[2])
 
-    it "opens the context view and highlights the target when the user follows a direct post URL" do
-      nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
-
-      expect(nested_view).to have_highlighted_post(chain_posts[2])
-      expect(nested_view).to have_context_view
-    end
-  end
-
-  context "with context=0 (no ancestors)" do
-    it "renders target at depth 0 with no ancestors" do
       nested_view.visit_nested_context(topic, post_number: chain_posts[3].post_number, context: 0)
 
       expect(nested_view).to have_context_view
@@ -82,11 +77,6 @@ RSpec.describe "Nested context view" do
       expect(nested_view).to have_no_post(chain_posts[0])
       expect(nested_view).to have_no_post(chain_posts[1])
       expect(nested_view).to have_no_post(chain_posts[2])
-    end
-
-    it "offers parent-context navigation" do
-      nested_view.visit_nested_context(topic, post_number: chain_posts[3].post_number, context: 0)
-
       expect(nested_view).to have_context_banner
       expect(nested_view).to have_view_parent_context_link
 
@@ -97,6 +87,14 @@ RSpec.describe "Nested context view" do
       expect(nested_view).to have_post(chain_posts[1])
       expect(nested_view).to have_post(chain_posts[2])
       expect(nested_view).to have_post(chain_posts[3])
+    end
+
+    it "keeps the desktop context banner out of the mobile stacked-root view", mobile: true do
+      nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
+
+      expect(nested_view).to have_context_view
+      expect(nested_view).to have_mobile_focus
+      expect(nested_view).to have_no_context_banner
     end
   end
 
@@ -121,38 +119,18 @@ RSpec.describe "Nested context view" do
 
     before { SiteSetting.nested_replies_max_depth = 10 }
 
-    it "deep-link shows target with windowed ancestors within max_depth" do
+    it "shows windowed ancestors on deep links and starts at depth 0 with context=0" do
       nested_view.visit_nested_context(topic, post_number: deep_chain[12].post_number)
 
       expect(nested_view).to have_context_view
       expect(nested_view).to have_post(deep_chain[12])
       expect(nested_view).to have_post(deep_chain[3])
       expect(nested_view).to have_no_post(deep_chain[1])
-    end
 
-    it "context=0 starts at the target even when ancestors would be truncated" do
       nested_view.visit_nested_context(topic, post_number: deep_chain[12].post_number, context: 0)
 
       expect(nested_view).to have_post_at_depth(deep_chain[12], depth: 0)
       expect(nested_view).to have_no_post(deep_chain[11])
-    end
-  end
-
-  describe "pinned posts are not carried into context view" do
-    fab!(:root_reply) { Fabricate(:post, topic: topic, user: user, raw: "A pinned root reply") }
-
-    before do
-      nested_topic = NestedTopic.find_or_create_by!(topic: topic)
-      nested_topic.toggle_pin(root_reply.id)
-    end
-
-    it "does not show pinned badge in context view" do
-      nested_view.visit_nested(topic)
-      expect(nested_view).to have_pinned_post(root_reply)
-
-      nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
-      expect(nested_view).to have_context_view
-      expect(nested_view).to have_no_pinned_post(root_reply)
     end
   end
 
@@ -167,9 +145,21 @@ RSpec.describe "Nested context view" do
     # rebuild, the inner cascade keeps rendering the *previous* target's
     # chain. The topic route stamps a per-fetch _renderKey on the chain
     # to force a full recreation; these specs guard that.
-    it "moves the highlight to the new ancestor chain and clears it when leaving" do
+    #
+    # Notifications produce /t/slug/id/N URLs; topic/from-params.js
+    # detects is_nested_view and keeps the topic route mounted while loading
+    # the nested context payload. When N is the post we're already viewing,
+    # the target should re-highlight without leaving /t/.
+    it "re-highlights the same post on /t/, moves the highlight across chains, and clears it when leaving" do
       nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
       expect(nested_view).to have_post(chain_posts[2])
+      expect(nested_view).to have_highlighted_post(chain_posts[2])
+
+      nested_view.route_to_topic_post(topic, post_number: chain_posts[2].post_number)
+
+      expect(page).to have_current_path(
+        %r{/t/#{Regexp.escape(topic.slug)}/#{topic.id}/#{chain_posts[2].post_number}\b},
+      )
       expect(nested_view).to have_highlighted_post(chain_posts[2])
       nested_view.remember_highlighted_post(chain_posts[2])
 
@@ -207,33 +197,6 @@ RSpec.describe "Nested context view" do
       )
       expect(nested_view).to have_no_highlighted_post(chain_posts[2])
       expect(nested_view).to have_post(chain_posts[2])
-    end
-
-    # Notifications produce /t/slug/id/N URLs; topic/from-params.js
-    # detects is_nested_view and keeps the topic route mounted while loading
-    # the nested context payload. When N is the post we're already viewing,
-    # the target should re-highlight without leaving /t/.
-    it "keeps the URL on /t/ and re-highlights when /t/ is routed to the post we're already on" do
-      nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
-      expect(nested_view).to have_highlighted_post(chain_posts[2])
-
-      nested_view.route_to_topic_post(topic, post_number: chain_posts[2].post_number)
-
-      expect(page).to have_current_path(
-        %r{/t/#{Regexp.escape(topic.slug)}/#{topic.id}/#{chain_posts[2].post_number}\b},
-      )
-      expect(nested_view).to have_highlighted_post(chain_posts[2])
-    end
-  end
-
-  describe "suggested topics" do
-    fab!(:other_topic) { Fabricate(:post).topic }
-
-    it "renders suggested topics below the chain" do
-      nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
-
-      expect(nested_view).to have_suggested_topics
-      expect(nested_view).to have_suggested_topic(other_topic)
     end
   end
 
