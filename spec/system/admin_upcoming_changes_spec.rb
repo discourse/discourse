@@ -28,25 +28,7 @@ describe "Admin upcoming changes" do
     sign_in(current_user)
   end
 
-  it "shows a list of upcoming changes, their metadata, and plugin changes" do
-    upcoming_changes_page.visit
-    expect(upcoming_changes_page).to have_change(:about_page_extra_groups_show_description)
-    expect(upcoming_changes_page).to have_change(:enable_upload_debug_mode)
-
-    expect(
-      upcoming_changes_page.change_item(:about_page_extra_groups_show_description),
-    ).to have_status(:stable)
-    expect(
-      upcoming_changes_page.change_item(:about_page_extra_groups_show_description),
-    ).to have_impact_role(:all_members)
-
-    expect(upcoming_changes_page).to have_change(:enable_experimental_sample_plugin_feature)
-    expect(
-      upcoming_changes_page.change_item(:enable_experimental_sample_plugin_feature),
-    ).to have_plugin_name("Sample plugin")
-  end
-
-  it "does not show conceptual upcoming changes" do
+  it "shows visible changes, hides conceptual and permanent ones, respects permanent_warning, and filters by metadata" do
     mock_upcoming_change_metadata(
       {
         enable_upload_debug_mode: {
@@ -57,28 +39,23 @@ describe "Admin upcoming changes" do
         },
         about_page_extra_groups_show_description: {
           impact: "feature,all_members",
-          status: :conceptual,
-          impact_type: "feature",
-          impact_role: "all_members",
-        },
-      },
-    )
-
-    upcoming_changes_page.visit
-    expect(upcoming_changes_page).to have_change(:enable_upload_debug_mode)
-    expect(upcoming_changes_page).to have_no_change(:about_page_extra_groups_show_description)
-  end
-
-  it "shows the permanent soon notice for stable changes unless permanent_warning is false" do
-    mock_upcoming_change_metadata(
-      {
-        about_page_extra_groups_show_description: {
-          impact: "feature,all_members",
           status: :stable,
           impact_type: "feature",
           impact_role: "all_members",
         },
-        enable_upload_debug_mode: {
+        show_preview_for_form_templates: {
+          impact: "feature,all_members",
+          status: :conceptual,
+          impact_type: "feature",
+          impact_role: "all_members",
+        },
+        allow_uppercase_posts: {
+          impact: "feature,all_members",
+          status: :permanent,
+          impact_type: "feature",
+          impact_role: "all_members",
+        },
+        enable_markdown_endpoints: {
           impact: "site_setting_default,all_members",
           status: :stable,
           impact_type: "site_setting_default",
@@ -89,354 +66,28 @@ describe "Admin upcoming changes" do
     )
 
     upcoming_changes_page.visit
+    expect(upcoming_changes_page).to have_change(:about_page_extra_groups_show_description)
+    expect(upcoming_changes_page).to have_change(:enable_upload_debug_mode)
+    expect(upcoming_changes_page).to have_no_change(:show_preview_for_form_templates)
+    expect(upcoming_changes_page).to have_no_change(:allow_uppercase_posts)
 
+    expect(
+      upcoming_changes_page.change_item(:about_page_extra_groups_show_description),
+    ).to have_status(:stable)
+    expect(
+      upcoming_changes_page.change_item(:about_page_extra_groups_show_description),
+    ).to have_impact_role(:all_members)
     expect(
       upcoming_changes_page.change_item(:about_page_extra_groups_show_description),
     ).to have_permanent_soon_notice
     expect(
-      upcoming_changes_page.change_item(:enable_upload_debug_mode),
+      upcoming_changes_page.change_item(:enable_markdown_endpoints),
     ).to have_no_permanent_soon_notice
-  end
 
-  describe "when the change depends on other settings" do
-    before do
-      mock_upcoming_change_metadata(
-        {
-          show_preview_for_form_templates: {
-            impact: "feature,all_members",
-            status: :experimental,
-            impact_type: "feature",
-            impact_role: "all_members",
-          },
-          enable_upload_debug_mode: {
-            impact: "other,developers",
-            status: :experimental,
-            impact_type: "other",
-            impact_role: "developers",
-          },
-        },
-      )
-    end
-
-    it "shows a warning notice with links when the dependencies are not met" do
-      SiteSetting.enable_form_templates = false
-      upcoming_changes_page.visit
-
-      change_item = upcoming_changes_page.change_item(:show_preview_for_form_templates)
-      expect(change_item).to have_depends_on_notice(
-        "This change requires Enable form templates to be enabled.",
-      )
-      expect(change_item.find_item(:show_preview_for_form_templates)).to have_link(
-        "Enable form templates",
-        href: "/admin/site_settings/category/all_results?filter=enable_form_templates",
-      )
-      expect(
-        upcoming_changes_page.change_item(:enable_upload_debug_mode),
-      ).to have_no_depends_on_notice
-    end
-
-    it "does not show the notice when the dependencies are met" do
-      SiteSetting.enable_form_templates = true
-      upcoming_changes_page.visit
-
-      expect(
-        upcoming_changes_page.change_item(:show_preview_for_form_templates),
-      ).to have_no_depends_on_notice
-    end
-  end
-
-  it "does not show permanent upcoming changes" do
-    mock_upcoming_change_metadata(
-      {
-        allow_uppercase_posts: {
-          impact: "feature,all_members",
-          status: :permanent,
-          impact_type: "feature",
-          impact_role: "all_members",
-        },
-      },
-    )
-
-    upcoming_changes_page.visit
-    expect(upcoming_changes_page).to have_no_change(:allow_uppercase_posts)
-  end
-
-  it "lets an admin enable and disable an upcoming change with the toggle" do
-    upcoming_changes_page.visit
-    item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-
-    expect(item).to be_disabled
-    item.toggle
-    expect(upcoming_changes_page).to have_enabled_for_success_toast("everyone")
-    expect(item).to be_enabled
-
-    upcoming_changes_page.visit
-    expect(item).to be_enabled
-    item.toggle
-    expect(upcoming_changes_page).to have_disabled_success_toast
-
-    upcoming_changes_page.visit
-    expect(item).to be_disabled
-  end
-
-  it "keeps the configured audience when an admin switches a change off and on" do
-    SiteSetting.enable_upload_debug_mode = true
-    Fabricate(
-      :site_setting_group,
-      name: "enable_upload_debug_mode",
-      group_ids: Group::AUTO_GROUPS[:trust_level_4].to_s,
-    )
-    upcoming_changes_page.visit
-    item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-    expect(item).to have_groups("trust_level_4")
-
-    item.toggle
-    expect(upcoming_changes_page).to have_disabled_success_toast
-    upcoming_changes_page.visit
-    expect(item).to be_disabled
-    expect(item).to have_groups("trust_level_4")
-
-    item.toggle
-    expect(item).to be_enabled
-    upcoming_changes_page.visit
-    expect(item).to have_groups("trust_level_4")
-    expect(item).to be_enabled
-  end
-
-  it "lets an admin refine the default audience starting from the affected role" do
-    upcoming_changes_page.visit
-    item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-    expect(item).to be_disabled
-    expect(item).to have_groups("admins")
-    expect(item).to have_editable_audience
-
-    item.toggle
-    expect(upcoming_changes_page).to have_enabled_for_success_toast("everyone")
-    expect(item).to have_groups("admins")
-    item.add_group("trust_level_4")
-    item.save_groups
-    expect(upcoming_changes_page).to have_groups_updated_success_toast
-
-    upcoming_changes_page.visit
-    expect(item).to have_groups("admins", "trust_level_4")
-    item.remove_group("trust_level_4")
-    item.save_groups
-    expect(upcoming_changes_page).to have_groups_updated_success_toast
-    expect(SiteSettingGroup.where(name: "enable_upload_debug_mode")).to be_empty
-  end
-
-  context "when an upcoming change uses a linked group setting" do
-    before do
-      mock_upcoming_change_metadata(
-        enable_upload_debug_mode: {
-          impact: "other,developers",
-          impact_type: "other",
-          impact_role: "developers",
-          status: :experimental,
-          group_setting: :hidden_post_visible_groups,
-        },
-      )
-    end
-
-    it "lets an admin save the audience separately and retains its mandatory groups" do
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to be_disabled
-      expect(item).to have_groups("admins", "moderators", "trust_level_4")
-      expect(item).to have_locked_group("admins")
-      expect(item).to have_locked_group("moderators")
-      item.remove_group("trust_level_4")
-      item.add_group("trust_level_2")
-      expect(item).to be_disabled
-      item.save_groups
-      expect(upcoming_changes_page).to have_groups_updated_success_toast
-      expect(item).to be_disabled
-
-      upcoming_changes_page.visit
-      expect(item).to have_groups("admins", "moderators", "trust_level_2")
-      item.toggle
-      expect(item).to be_enabled
-
-      upcoming_changes_page.visit
-      expect(item).to be_enabled
-      expect(item).to have_groups("admins", "moderators", "trust_level_2")
-    end
-
-    it "requires a nonempty linked audience before saving without changing the flag" do
-      mock_upcoming_change_metadata(
-        enable_upload_debug_mode: {
-          impact: "other,developers",
-          impact_type: "other",
-          impact_role: "developers",
-          status: :experimental,
-          group_setting: :about_page_extra_groups,
-        },
-      )
-      SiteSetting.about_page_extra_groups = "12"
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to have_groups("trust_level_2")
-      item.remove_group("trust_level_2")
-      expect(item).to have_disabled_group_save
-      expect(item).to have_empty_groups_description
-      expect(item).to be_disabled
-
-      upcoming_changes_page.visit
-      expect(item).to have_groups("trust_level_2")
-      expect(item).to be_disabled
-    end
-  end
-
-  describe "allow_enabled_for restrictions" do
-    def mock_with_allow(allow)
-      mock_upcoming_change_metadata(
-        {
-          enable_upload_debug_mode: {
-            impact: "other,developers",
-            status: :experimental,
-            impact_type: "other",
-            impact_role: "developers",
-            allow_enabled_for: allow,
-          },
-        },
-      )
-    end
-
-    it "shows the affected role as a locked audience for unscoped changes" do
-      mock_with_allow([:everyone])
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to have_locked_audience("admins")
-      item.toggle
-      expect(item).to be_enabled
-      expect(item).to have_locked_audience("admins")
-      expect(SiteSettingGroup.where(name: "enable_upload_debug_mode")).to be_empty
-    end
-
-    it "shows staff as a locked audience for changes limited to staff" do
-      mock_with_allow([:staff])
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to have_locked_audience("staff")
-      item.toggle
-      expect(upcoming_changes_page).to have_enabled_for_success_toast(
-        "staff",
-        translation_args: {
-          staffGroupName: Group.find(Group::AUTO_GROUPS[:staff]).name,
-        },
-      )
-      expect(item).to be_enabled
-    end
-
-    it "keeps staff locked while letting an admin include additional groups" do
-      mock_with_allow(%i[staff specific_groups])
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      item.toggle
-      expect(item).to be_enabled
-      expect(item).to have_groups("staff")
-      expect(item).to have_locked_group("staff")
-      expect(item).to have_staff_description
-      item.add_group("trust_level_4")
-      item.save_groups
-      expect(upcoming_changes_page).to have_groups_updated_success_toast
-
-      upcoming_changes_page.visit
-      expect(item).to have_groups("staff", "trust_level_4")
-      expect(item).to have_locked_group("staff")
-      expect(item).to have_staff_description
-    end
-
-    it "asks for a group before enabling a change limited to specific groups" do
-      mock_with_allow([:specific_groups])
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      item.toggle
-      expect(item).to be_disabled
-      expect(item).to have_no_groups
-      item.add_group("trust_level_4")
-      item.save_groups
-      expect(upcoming_changes_page).to have_enabled_for_success_toast(
-        "specific_groups_with_group_names",
-        translation_args: {
-          groupNames: "trust_level_4",
-          count: 1,
-        },
-      )
-      expect(item).to be_enabled
-
-      upcoming_changes_page.visit
-      expect(item).to have_groups("trust_level_4")
-      item.remove_group("trust_level_4")
-      item.save_groups
-      expect(upcoming_changes_page).to have_disabled_success_toast
-      expect(item).to be_disabled
-    end
-
-    it "shows auto-promoted changes as enabled before an admin configures their scope" do
-      mock_with_allow(%i[staff specific_groups])
-      SiteSetting.enable_upload_debug_mode = true
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to be_enabled
-      expect(item).to have_groups("staff")
-    end
-  end
-
-  context "with the new select controls" do
-    with_select_controls(true)
-
-    def mock_with_allow(allow)
-      mock_upcoming_change_metadata(
-        {
-          enable_upload_debug_mode: {
-            impact: "other,developers",
-            status: :experimental,
-            impact_type: "other",
-            impact_role: "developers",
-            allow_enabled_for: allow,
-          },
-        },
-      )
-    end
-
-    it "lets an admin refine the default audience by saving group changes" do
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      item.toggle
-      expect(item).to have_groups("admins")
-      expect(item).to have_editable_audience
-      item.add_group("trust_level_4")
-      item.save_groups
-      expect(upcoming_changes_page).to have_groups_updated_success_toast
-
-      upcoming_changes_page.visit
-      expect(item).to have_groups("admins", "trust_level_4")
-      item.remove_group("trust_level_4")
-      item.save_groups
-      expect(upcoming_changes_page).to have_groups_updated_success_toast
-      expect(item).to have_groups("admins")
-    end
-
-    it "keeps staff locked while letting an admin include additional groups" do
-      mock_with_allow(%i[staff specific_groups])
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      item.toggle
-      expect(item).to be_enabled
-      expect(item).to have_locked_group("staff")
-      item.add_group("trust_level_4")
-      item.save_groups
-      expect(upcoming_changes_page).to have_groups_updated_success_toast
-
-      upcoming_changes_page.visit
-      expect(item).to have_groups("staff", "trust_level_4")
-      expect(item).to have_locked_group("staff")
-    end
-  end
-
-  it "can filter by name, description, plugin, status, impact type, or enabled/disabled" do
-    upcoming_changes_page.visit
+    expect(upcoming_changes_page).to have_change(:enable_experimental_sample_plugin_feature)
+    expect(
+      upcoming_changes_page.change_item(:enable_experimental_sample_plugin_feature),
+    ).to have_plugin_name("Sample plugin")
 
     # Filter by name
     upcoming_changes_page.filter_controls.type_in_search("upload debug")
@@ -492,9 +143,336 @@ describe "Admin upcoming changes" do
     upcoming_changes_page.filter_controls.select_all_dropdown_option(dropdown_id: "enabled")
   end
 
-  it "updates the filter when a notification is clicked while already on the page" do
+  describe "when the change depends on other settings" do
+    before do
+      mock_upcoming_change_metadata(
+        {
+          show_preview_for_form_templates: {
+            impact: "feature,all_members",
+            status: :experimental,
+            impact_type: "feature",
+            impact_role: "all_members",
+          },
+          enable_upload_debug_mode: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+          },
+        },
+      )
+    end
+
+    it "shows a warning notice with links only when the dependencies are not met" do
+      SiteSetting.enable_form_templates = false
+      upcoming_changes_page.visit
+
+      change_item = upcoming_changes_page.change_item(:show_preview_for_form_templates)
+      expect(change_item).to have_depends_on_notice(
+        "This change requires Enable form templates to be enabled.",
+      )
+      expect(change_item.find_item(:show_preview_for_form_templates)).to have_link(
+        "Enable form templates",
+        href: "/admin/site_settings/category/all_results?filter=enable_form_templates",
+      )
+      expect(
+        upcoming_changes_page.change_item(:enable_upload_debug_mode),
+      ).to have_no_depends_on_notice
+
+      SiteSetting.enable_form_templates = true
+      upcoming_changes_page.visit
+
+      expect(
+        upcoming_changes_page.change_item(:show_preview_for_form_templates),
+      ).to have_no_depends_on_notice
+    end
+  end
+
+  it "lets an admin toggle a change, refine its audience, and retain the configured audience across toggles" do
+    upcoming_changes_page.visit
+    item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
+
+    expect(item).to be_disabled
+    expect(item).to have_groups("admins")
+    expect(item).to have_editable_audience
+
+    item.toggle
+    expect(upcoming_changes_page).to have_enabled_for_success_toast("everyone")
+    expect(item).to be_enabled
+    expect(item).to have_groups("admins")
+
+    upcoming_changes_page.visit
+    expect(item).to be_enabled
+
+    item.remove_group("admins")
+    item.add_group("trust_level_4")
+    item.save_groups
+    expect(upcoming_changes_page).to have_groups_updated_success_toast
+
+    upcoming_changes_page.visit
+    expect(item).to have_groups("trust_level_4")
+
+    item.toggle
+    expect(upcoming_changes_page).to have_disabled_success_toast
+    upcoming_changes_page.visit
+    expect(item).to be_disabled
+    expect(item).to have_groups("trust_level_4")
+
+    item.toggle
+    expect(item).to be_enabled
+    upcoming_changes_page.visit
+    expect(item).to have_groups("trust_level_4")
+    expect(item).to be_enabled
+
+    item.remove_group("trust_level_4")
+    item.add_group("admins")
+    item.save_groups
+    expect(upcoming_changes_page).to have_groups_updated_success_toast
+    expect(SiteSettingGroup.where(name: "enable_upload_debug_mode")).to be_empty
+
+    item.toggle
+    expect(upcoming_changes_page).to have_disabled_success_toast
+
+    upcoming_changes_page.visit
+    expect(item).to be_disabled
+  end
+
+  context "when an upcoming change uses a linked group setting" do
+    before do
+      mock_upcoming_change_metadata(
+        enable_upload_debug_mode: {
+          impact: "other,developers",
+          impact_type: "other",
+          impact_role: "developers",
+          status: :experimental,
+          group_setting: :hidden_post_visible_groups,
+        },
+        about_page_extra_groups_show_description: {
+          impact: "other,developers",
+          impact_type: "other",
+          impact_role: "developers",
+          status: :experimental,
+          group_setting: :about_page_extra_groups,
+        },
+      )
+      SiteSetting.about_page_extra_groups = "12"
+    end
+
+    it "retains mandatory groups, saves linked audiences separately, and requires a nonempty audience" do
+      upcoming_changes_page.visit
+      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
+      expect(item).to be_disabled
+      expect(item).to have_groups("admins", "moderators", "trust_level_4")
+      expect(item).to have_locked_group("admins")
+      expect(item).to have_locked_group("moderators")
+      item.remove_group("trust_level_4")
+      item.add_group("trust_level_2")
+      expect(item).to be_disabled
+      item.save_groups
+      expect(upcoming_changes_page).to have_groups_updated_success_toast
+      expect(item).to be_disabled
+
+      linked_item = upcoming_changes_page.change_item(:about_page_extra_groups_show_description)
+      expect(linked_item).to have_groups("trust_level_2")
+      linked_item.remove_group("trust_level_2")
+      expect(linked_item).to have_disabled_group_save
+      expect(linked_item).to have_empty_groups_description
+      expect(linked_item).to be_disabled
+
+      upcoming_changes_page.visit
+      expect(item).to have_groups("admins", "moderators", "trust_level_2")
+      expect(linked_item).to have_groups("trust_level_2")
+      expect(linked_item).to be_disabled
+
+      item.toggle
+      expect(item).to be_enabled
+
+      upcoming_changes_page.visit
+      expect(item).to be_enabled
+      expect(item).to have_groups("admins", "moderators", "trust_level_2")
+    end
+  end
+
+  describe "allow_enabled_for restrictions" do
+    it "enforces everyone, staff, staff with specific groups, specific groups, and auto-promoted defaults" do
+      SiteSetting.enable_generated_llms_txt = true
+      mock_upcoming_change_metadata(
+        {
+          enable_upload_debug_mode: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+            allow_enabled_for: [:everyone],
+          },
+          about_page_extra_groups_show_description: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+            allow_enabled_for: [:staff],
+          },
+          enable_markdown_endpoints: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+            allow_enabled_for: %i[staff specific_groups],
+          },
+          allow_uppercase_posts: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+            allow_enabled_for: [:specific_groups],
+          },
+          enable_generated_llms_txt: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+            allow_enabled_for: %i[staff specific_groups],
+          },
+        },
+      )
+
+      upcoming_changes_page.visit
+
+      everyone_item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
+      expect(everyone_item).to have_locked_audience("admins")
+      everyone_item.toggle
+      expect(everyone_item).to be_enabled
+      expect(everyone_item).to have_locked_audience("admins")
+      expect(SiteSettingGroup.where(name: "enable_upload_debug_mode")).to be_empty
+
+      staff_item = upcoming_changes_page.change_item(:about_page_extra_groups_show_description)
+      expect(staff_item).to have_locked_audience("staff")
+      staff_item.toggle
+      expect(upcoming_changes_page).to have_enabled_for_success_toast(
+        "staff",
+        translation_args: {
+          staffGroupName: Group.find(Group::AUTO_GROUPS[:staff]).name,
+        },
+      )
+      expect(staff_item).to be_enabled
+
+      auto_promoted_item = upcoming_changes_page.change_item(:enable_generated_llms_txt)
+      expect(auto_promoted_item).to be_enabled
+      expect(auto_promoted_item).to have_groups("staff")
+
+      staff_groups_item = upcoming_changes_page.change_item(:enable_markdown_endpoints)
+      staff_groups_item.toggle
+      expect(staff_groups_item).to be_enabled
+      expect(staff_groups_item).to have_groups("staff")
+      expect(staff_groups_item).to have_locked_group("staff")
+      expect(staff_groups_item).to have_staff_description
+      staff_groups_item.add_group("trust_level_4")
+      staff_groups_item.save_groups
+      expect(upcoming_changes_page).to have_groups_updated_success_toast
+
+      specific_item = upcoming_changes_page.change_item(:allow_uppercase_posts)
+      specific_item.toggle
+      expect(specific_item).to be_disabled
+      expect(specific_item).to have_no_groups
+      specific_item.add_group("trust_level_4")
+      specific_item.save_groups
+      expect(upcoming_changes_page).to have_enabled_for_success_toast(
+        "specific_groups_with_group_names",
+        translation_args: {
+          groupNames: "trust_level_4",
+          count: 1,
+        },
+      )
+      expect(specific_item).to be_enabled
+
+      upcoming_changes_page.visit
+      expect(staff_groups_item).to have_groups("staff", "trust_level_4")
+      expect(staff_groups_item).to have_locked_group("staff")
+      expect(staff_groups_item).to have_staff_description
+
+      expect(specific_item).to have_groups("trust_level_4")
+      specific_item.remove_group("trust_level_4")
+      specific_item.save_groups
+      expect(upcoming_changes_page).to have_disabled_success_toast
+      expect(specific_item).to be_disabled
+    end
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    it "lets an admin refine default and staff-locked audiences by saving group changes" do
+      mock_upcoming_change_metadata(
+        {
+          enable_upload_debug_mode: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+          },
+          about_page_extra_groups_show_description: {
+            impact: "other,developers",
+            status: :experimental,
+            impact_type: "other",
+            impact_role: "developers",
+            allow_enabled_for: %i[staff specific_groups],
+          },
+        },
+      )
+
+      upcoming_changes_page.visit
+      default_item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
+      default_item.toggle
+      expect(default_item).to have_groups("admins")
+      expect(default_item).to have_editable_audience
+      default_item.add_group("trust_level_4")
+      default_item.save_groups
+      expect(upcoming_changes_page).to have_groups_updated_success_toast
+
+      upcoming_changes_page.visit
+      expect(default_item).to have_groups("admins", "trust_level_4")
+
+      staff_item = upcoming_changes_page.change_item(:about_page_extra_groups_show_description)
+      staff_item.toggle
+      expect(staff_item).to be_enabled
+      expect(staff_item).to have_locked_group("staff")
+      staff_item.add_group("trust_level_4")
+      staff_item.save_groups
+      expect(upcoming_changes_page).to have_groups_updated_success_toast
+
+      upcoming_changes_page.visit
+      expect(staff_item).to have_groups("staff", "trust_level_4")
+      expect(staff_item).to have_locked_group("staff")
+
+      default_item.remove_group("trust_level_4")
+      default_item.save_groups
+      expect(upcoming_changes_page).to have_groups_updated_success_toast
+      expect(default_item).to have_groups("admins")
+    end
+  end
+
+  it "shows and clears the sidebar dot for added events and updates the filter from notifications" do
+    sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
     user_menu = PageObjects::Components::UserMenu.new
 
+    current_user.custom_fields["last_visited_upcoming_changes_at"] = Time.current.iso8601
+    current_user.save_custom_fields
+
+    visit "/admin"
+    sidebar.toggle_all_sections
+
+    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_no_css(
+      ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
+    )
+
+    Discourse.stubs(:site_creation_date).returns(1.day.ago)
+    current_user.custom_fields.delete("last_visited_upcoming_changes_at")
+    current_user.save_custom_fields
+
+    UpcomingChangeEvent.create!(
+      event_type: :added,
+      upcoming_change_name: "enable_upload_debug_mode",
+    )
     Fabricate(
       :notification,
       user: current_user,
@@ -520,29 +498,6 @@ describe "Admin upcoming changes" do
       }.to_json,
     )
 
-    visit "/"
-
-    user_menu.open.click_notification_with_href("enable_upload_debug_mode")
-
-    expect(upcoming_changes_page).to have_change(:enable_upload_debug_mode)
-    expect(upcoming_changes_page).to have_no_change(:about_page_extra_groups_show_description)
-
-    user_menu.open.click_notification_with_href("about_page_extra_groups_show_description")
-
-    expect(upcoming_changes_page).to have_change(:about_page_extra_groups_show_description)
-    expect(upcoming_changes_page).to have_no_change(:enable_upload_debug_mode)
-  end
-
-  it "displays a notification dot on the sidebar and clears it when navigating to upcoming changes" do
-    sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
-
-    Discourse.stubs(:site_creation_date).returns(1.day.ago)
-
-    UpcomingChangeEvent.create!(
-      event_type: :added,
-      upcoming_change_name: "enable_upload_debug_mode",
-    )
-
     visit "/admin"
     sidebar.toggle_all_sections
 
@@ -555,20 +510,18 @@ describe "Admin upcoming changes" do
     expect(sidebar.find_section_link("admin_upcoming_changes")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
-  end
 
-  it "does not display a notification dot when there are no new added events" do
-    sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
+    visit "/"
 
-    current_user.custom_fields["last_visited_upcoming_changes_at"] = Time.current.iso8601
-    current_user.save_custom_fields
+    user_menu.open.click_notification_with_href("enable_upload_debug_mode")
 
-    visit "/admin"
-    sidebar.toggle_all_sections
+    expect(upcoming_changes_page).to have_change(:enable_upload_debug_mode)
+    expect(upcoming_changes_page).to have_no_change(:about_page_extra_groups_show_description)
 
-    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_no_css(
-      ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
-    )
+    user_menu.open.click_notification_with_href("about_page_extra_groups_show_description")
+
+    expect(upcoming_changes_page).to have_change(:about_page_extra_groups_show_description)
+    expect(upcoming_changes_page).to have_no_change(:enable_upload_debug_mode)
   end
 
   context "when the staff group name has been localized" do
@@ -600,43 +553,7 @@ describe "Admin upcoming changes" do
     end
   end
 
-  context "when the upcoming change has a default override" do
-    let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
-
-    before do
-      mock_upcoming_change_metadata(
-        {
-          enable_upload_debug_mode: {
-            impact: "other,developers",
-            status: :experimental,
-            impact_type: "other",
-            impact_role: "developers",
-          },
-        },
-      )
-      mock_upcoming_change_default_overrides(
-        {
-          suggested_topics_max_days_old: {
-            upcoming_change: :enable_upload_debug_mode,
-            new_default: 1000,
-          },
-        },
-      )
-      SiteSetting.enable_upload_debug_mode = true
-      SiteSetting.refresh!
-    end
-
-    it "shows information about the default override in the site settings UI" do
-      settings_page.visit("suggested_topics_max_days_old")
-      expect(settings_page).to have_upcoming_change_default_warning(
-        :suggested_topics_max_days_old,
-        old_default: 365,
-        new_default: 1000,
-      )
-    end
-  end
-
-  context "when the upcoming change has a boolean default override and the admin opts out" do
+  context "when the upcoming change has default overrides" do
     let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
 
     before do
@@ -652,6 +569,10 @@ describe "Admin upcoming changes" do
       )
       mock_upcoming_change_default_overrides(
         {
+          suggested_topics_max_days_old: {
+            upcoming_change: :enable_upload_debug_mode,
+            new_default: 1000,
+          },
           limit_suggested_to_category: {
             upcoming_change: :enable_upload_debug_mode,
             new_default: true,
@@ -667,7 +588,14 @@ describe "Admin upcoming changes" do
       clear_mocked_upcoming_change_default_overrides
     end
 
-    it "preserves the admin's opt-out across page reload while still showing the override warning" do
+    it "shows override warnings and preserves a boolean opt-out across page reload" do
+      settings_page.visit("suggested_topics_max_days_old")
+      expect(settings_page).to have_upcoming_change_default_warning(
+        :suggested_topics_max_days_old,
+        old_default: 365,
+        new_default: 1000,
+      )
+
       settings_page.visit("limit_suggested_to_category")
 
       expect(settings_page).to have_upcoming_change_default_warning(
