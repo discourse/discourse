@@ -90,6 +90,7 @@ export default class ChatNavbarChannelMenu extends Component {
               (if item.isActive "--active")
             }}
             @action={{fn this.trigger item}}
+            @ariaPressed={{item.isActive}}
             @icon={{item.icon}}
             @title={{item.label}}
           />
