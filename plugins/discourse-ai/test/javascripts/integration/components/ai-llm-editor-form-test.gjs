@@ -100,6 +100,27 @@ module("Integration | Component | AiLlmEditorForm", function (hooks) {
     assert.form().field("display_name").hasValue("Draft name");
   });
 
+  test("a saved change lets the switches that needed it turn on", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_post_image_captions_enabled: false };
+    toggles.needsSetupReasons = {
+      ai_post_image_captions_enabled: "No vision.",
+    };
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: {} })
+    );
+    pretender.put(LLM_URL.replace(".json", ""), () => response({}));
+    await this.renderEditor();
+
+    await formKit().field("display_name").fillIn("Sees images");
+    await formKit().submit();
+
+    assert.strictEqual(
+      toggles.needsSetup("ai_post_image_captions_enabled"),
+      undefined
+    );
+  });
+
   // parity: plugin-ai.llms.test.draft
   test("tests the values in the form, saved or not", async function (assert) {
     let sent;

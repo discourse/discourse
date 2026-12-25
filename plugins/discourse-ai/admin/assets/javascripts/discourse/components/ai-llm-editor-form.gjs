@@ -284,6 +284,7 @@ export default class AiLlmEditorForm extends Component {
 
     try {
       await this.args.model.save(updatedData);
+      this.adminFeatureToggles.recheckSetup();
 
       if (isNew) {
         addUniqueValueToArray(this.args.llms.content, this.args.model);
