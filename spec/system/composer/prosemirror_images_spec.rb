@@ -43,6 +43,9 @@ describe "Composer - ProseMirror - Images" do
       expect(rich).to have_selector(".composer-image-node img[data-scale='75']")
       find(".composer-image-toolbar__zoom-in").click
       expect(rich).to have_selector(".composer-image-node img[data-scale='100']")
+      expect(page).to have_css("[data-identifier='composer-image-toolbar']")
+      rich.find("p").click
+      expect(page).to have_no_css("[data-identifier='composer-image-toolbar']")
 
       reset_composer
       composer.type_content("Before")

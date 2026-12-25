@@ -292,7 +292,7 @@ describe "Composer Form Templates" do
     expect(composer).to have_no_composer_preview_toggle
   end
 
-  it "shows the correct template, labels, and descriptions when switching categories" do
+  it "shows the correct template when switching categories" do
     category_page.visit(category_no_template)
     category_page.new_topic_button.click
     # first category has no template
@@ -309,16 +309,6 @@ describe "Composer Form Templates" do
     composer.switch_category(category_with_template_2.name)
     expect(composer).to have_form_template
     expect(composer).to have_form_template_field("checkbox")
-
-    composer.switch_category(category_with_template_6.name)
-    expect(composer).to have_no_composer_input
-    expect(composer).to have_form_template
-    expect(composer).to have_form_template_field("input")
-    expect(composer).to have_form_template_field_label("Full name")
-    expect(composer).to have_form_template_field_description("What is your full name?")
-    expect(composer).to have_form_template_field("upload")
-    expect(composer).to have_form_template_field_label("Prescription")
-    expect(composer).to have_form_template_field_description("Upload your prescription")
   end
 
   def form_template_select
@@ -437,7 +427,7 @@ describe "Composer Form Templates" do
     )
   end
 
-  it "rejects invalid file types, publishes one attachment, and replaces it in a single-file field" do
+  it "rejects invalid file types, publishes one attachment, and lets the user replace an attachment in a new single-file field" do
     category_page.visit(category_with_upload_template)
     category_page.new_topic_button.click
 
@@ -511,6 +501,21 @@ describe "Composer Form Templates" do
     expect(page).to have_css(
       "#{topic_page.post_by_number_selector(1)} .cooked .video-placeholder-container",
     )
+  end
+
+  it "shows labels and descriptions when a form template is assigned to the category" do
+    category_page.visit(category_with_template_6)
+    category_page.new_topic_button.click
+    expect(composer).to have_no_composer_input
+    expect(composer).to have_form_template
+
+    expect(composer).to have_form_template_field("input")
+    expect(composer).to have_form_template_field_label("Full name")
+    expect(composer).to have_form_template_field_description("What is your full name?")
+
+    expect(composer).to have_form_template_field("upload")
+    expect(composer).to have_form_template_field_label("Prescription")
+    expect(composer).to have_form_template_field_description("Upload your prescription")
   end
 
   it "shows preview of the form correctly for all input types" do
@@ -626,11 +631,11 @@ describe "Composer Form Templates" do
     end
 
     it "shows custom topic title placeholder and falls back to default when nil" do
-      SiteSetting.topic_featured_link_enabled = false
       category_page.visit(category_with_title_placeholder)
       category_page.new_topic_button.click
       expect(page).to have_field("reply-title", placeholder: "Describe your issue briefly")
 
+      SiteSetting.topic_featured_link_enabled = false
       category_with_title_placeholder.update!(topic_title_placeholder: nil)
       category_page.visit(category_with_title_placeholder)
       category_page.new_topic_button.click
