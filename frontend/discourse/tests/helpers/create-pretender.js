@@ -117,6 +117,18 @@ export function stubLongTopic(server) {
   server.get("/t/280.json", () => response(fixturesByUrl["/t/280/1.json"]));
 }
 
+export function stubLongLatest(server) {
+  server.get("/latest.json", () => {
+    const json = cloneJSON(fixturesByUrl["/latest.json"]);
+
+    if (loggedIn()) {
+      json.topic_list.can_create_topic = true;
+    }
+
+    return response(json);
+  });
+}
+
 const pretender = new Pretender();
 
 const oldRegister = pretender.register;
@@ -165,6 +177,7 @@ export function applyDefaultHandlers() {
 
   pretender.get("/latest.json", () => {
     const json = cloneJSON(fixturesByUrl["/latest.json"]);
+    json.topic_list.topics = json.topic_list.topics.slice(0, 6);
 
     if (loggedIn()) {
       // Stuff to let us post
