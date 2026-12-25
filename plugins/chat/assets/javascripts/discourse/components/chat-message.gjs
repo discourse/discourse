@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -52,6 +53,7 @@ export default class ChatMessage extends Component {
   @service modal;
   @service interactedChatMessage;
 
+  @tracked highlightTerm;
   @tracked isActive = false;
 
   toggleCheckIfPossible = modifier((element) => {
@@ -81,6 +83,11 @@ export default class ChatMessage extends Component {
       }
     };
   });
+
+  constructor() {
+    super(...arguments);
+    this.highlightTerm = this.args.highlightTerm ?? null;
+  }
 
   get pane() {
     return this.threadContext ? this.chatThreadPane : this.chatChannelPane;
@@ -387,6 +394,13 @@ export default class ChatMessage extends Component {
         updateUserStatusOnMention(getOwner(this), mention, user.status);
       });
     });
+  }
+
+  @action
+  updateHighlightTerm(_element, [term = null]) {
+    if (term !== this.highlightTerm) {
+      this.highlightTerm = term;
+    }
   }
 
   @bind
@@ -703,6 +717,7 @@ export default class ChatMessage extends Component {
         data-id={{@message.id}}
         data-thread-id={{@message.thread.id}}
         ...attributes
+        {{didUpdate this.updateHighlightTerm @highlightTerm}}
         {{willDestroy this.willDestroyMessage}}
         {{on "focusin" this.onFocusIn passive=true}}
         {{on "focusout" this.onFocusOut passive=true}}
@@ -781,7 +796,7 @@ export default class ChatMessage extends Component {
                   <ChatMessageText
                     @cooked={{@message.cooked}}
                     @decorate={{this.decorateCookedMessage}}
-                    @decorateArgs={{hash highlightTerm=@highlightTerm}}
+                    @decorateArgs={{hash highlightTerm=this.highlightTerm}}
                     @edited={{@message.edited}}
                     @uploads={{@message.uploads}}
                   />
