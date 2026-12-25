@@ -967,6 +967,94 @@ module("Unit | Service | composer", function (hooks) {
     nestedController.rootNodes = [];
   });
 
+  test("reopening an edit draft preserves its saved locale and explicit locale removal over opts.post.locale", async function (assert) {
+    const store = this.owner.lookup("service:store");
+    const topic = store.createRecord("topic", {
+      id: 110,
+      slug: "topic-110",
+      draft_key: "topic_110",
+      draft_sequence: 2,
+    });
+    const post = store.createRecord("post", {
+      id: 1101,
+      post_number: 1,
+      topic,
+      raw: "Original English post",
+      locale: "en",
+    });
+
+    const saveRequests = [];
+    pretender.get("/posts/1101", () => {
+      return response({
+        id: 1101,
+        topic_id: 110,
+        post_number: 1,
+        raw: "Original English post",
+        locale: "en",
+      });
+    });
+    pretender.post("/drafts.json", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      saveRequests.push(params);
+      return response({ draft_sequence: Number(params.get("sequence")) + 1 });
+    });
+
+    await this.composer.open({
+      action: Composer.EDIT,
+      post,
+      topic,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: post.id,
+        reply: "Edited French text",
+        originalText: "Original English post",
+        locale: "fr",
+      }),
+      draftKey: "topic_110",
+      draftSequence: 2,
+    });
+
+    assert.strictEqual(
+      this.composer.model.locale,
+      "fr",
+      "prefers the saved edit draft locale over opts.post.locale"
+    );
+
+    this.composer.model.set("reply", "Edited French text again");
+    await this.composer.model.saveDraft();
+
+    assert.strictEqual(
+      JSON.parse(saveRequests.at(-1).get("data")).locale,
+      "fr",
+      "persists the saved edit draft locale on subsequent saves"
+    );
+
+    this.composer.close();
+
+    await this.composer.open({
+      action: Composer.EDIT,
+      post,
+      topic,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: post.id,
+        reply: "Edited text with cleared locale",
+        originalText: "Original English post",
+        locale: "",
+      }),
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+
+    assert.strictEqual(
+      this.composer.model.locale,
+      "",
+      "preserves an explicit empty locale in the edit draft instead of falling back to opts.post.locale"
+    );
+
+    this.composer.close();
+  });
+
   test("a rejected save on the same draftKey does not clear an in-flight save from Draft.hasPendingSave", async function (assert) {
     this.composer.set(
       "model",

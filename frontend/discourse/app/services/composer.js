@@ -94,8 +94,8 @@ async function loadDraft(store, opts = {}) {
 
   const composer = store.createRecord("composer");
   await composer.open(attrs);
-  if (attrs.locale) {
-    composer.set("locale", attrs.locale);
+  if (draft && "locale" in draft) {
+    composer.set("locale", draft.locale ?? "");
   }
 
   return composer;
@@ -2147,9 +2147,10 @@ export default class ComposerService extends Service {
       isWarning: false,
       hasTargetGroups: opts.hasGroups,
       warningsDisabled: opts.warningsDisabled,
-      locale: opts.draft
-        ? this._initialLocale(opts) || composerModel.locale || ""
-        : this._initialLocale(opts),
+      locale:
+        opts.draft && composerModel.locale != null
+          ? composerModel.locale
+          : this._initialLocale(opts),
     });
 
     if (!this.model.targetRecipients && opts.recipients) {

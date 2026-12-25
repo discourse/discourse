@@ -25,6 +25,7 @@ export default class TopicDraftsDropdown extends Component {
   @tracked drafts = [];
   @tracked loading = false;
   dMenu;
+  #resumeRequestId = 0;
 
   get draftCount() {
     return this.currentUser.draft_count;
@@ -94,8 +95,19 @@ export default class TopicDraftsDropdown extends Component {
     if (draft.postUrl) {
       DiscourseURL.routeTo(draft.postUrl);
     } else {
+      const requestId = ++this.#resumeRequestId;
+      const initialModel = this.composer.model;
+
       try {
         const draftData = await Draft.get(draft.draft_key);
+        if (
+          this.isDestroying ||
+          requestId !== this.#resumeRequestId ||
+          this.composer.model !== initialModel
+        ) {
+          return;
+        }
+
         if (!draftData?.draft) {
           this.drafts = this.drafts.filter(
             (item) => item.draft_key !== draft.draft_key
@@ -121,6 +133,13 @@ export default class TopicDraftsDropdown extends Component {
           ...parsedDraft,
         });
       } catch (error) {
+        if (
+          this.isDestroying ||
+          requestId !== this.#resumeRequestId ||
+          this.composer.model !== initialModel
+        ) {
+          return;
+        }
         popupAjaxError(error);
       }
     }

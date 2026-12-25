@@ -242,4 +242,95 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
       "does not recreate the deleted draft"
     );
   });
+
+  test("ignores a delayed Draft.get response if another composer opened while loading", async function (assert) {
+    this.currentUser.set("draft_count", 1);
+
+    const composer = this.owner.lookup("service:composer");
+    const getRequests = [];
+
+    pretender.get("/drafts.json", () => {
+      return response({
+        drafts: [
+          {
+            draft_key: Composer.NEW_TOPIC_KEY,
+            sequence: 8,
+            data: JSON.stringify({
+              action: Composer.CREATE_TOPIC,
+              title: "Stale draft title",
+              reply: "Stale draft reply",
+            }),
+            created_at: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      });
+    });
+
+    pretender.get(
+      `/drafts/${Composer.NEW_TOPIC_KEY}.json`,
+      (request) => {
+        getRequests.push(request);
+        return response({
+          draft: JSON.stringify({
+            action: Composer.CREATE_TOPIC,
+            title: "Stale draft title",
+            reply: "Stale draft reply",
+          }),
+          draft_sequence: 8,
+        });
+      },
+      true
+    );
+
+    this.noop = () => {};
+
+    await render(
+      <template>
+        <DMenus />
+        <TopicDraftsDropdown
+          @action={{this.noop}}
+          @label="topic.create"
+          @showDrafts={{true}}
+        />
+      </template>
+    );
+
+    await click("button.topic-drafts-menu-trigger");
+    await waitUntil(() =>
+      document.querySelector(".topic-drafts-menu-content .topic-drafts-item")
+    );
+
+    const resumeClickPromise = click(
+      ".topic-drafts-menu-content .topic-drafts-item:first-child button"
+    );
+    await waitUntil(() => getRequests.length === 1);
+
+    composer.skipAutoSave = true;
+    composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "new_topic_2",
+        draftSequence: 0,
+        title: "Fresh topic title",
+        reply: "",
+      })
+    );
+
+    pretender.resolve(getRequests[0]);
+    await resumeClickPromise;
+    await settled();
+
+    assert.strictEqual(
+      composer.model.draftKey,
+      "new_topic_2",
+      "keeps the newly opened composer instead of replacing it with the delayed draft"
+    );
+    assert.strictEqual(
+      composer.model.title,
+      "Fresh topic title",
+      "preserves the title typed into the newly opened composer"
+    );
+  });
 });

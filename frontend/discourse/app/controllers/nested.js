@@ -485,6 +485,13 @@ export default class NestedController extends Controller {
           opts.draftSequence = draftData.draft_sequence;
         }
       } catch (error) {
+        if (
+          this.isDestroying ||
+          this.topic !== topic ||
+          requestId !== this.#replyDraftRequestId
+        ) {
+          return;
+        }
         popupAjaxError(error);
         return;
       }
