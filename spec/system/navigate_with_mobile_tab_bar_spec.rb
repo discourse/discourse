@@ -91,6 +91,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     SiteSetting.mobile_footer_navigation_tabs = "main|admin"
     visit("/latest")
 
+    expect(page).to have_no_css(".hamburger-dropdown")
     expect(tab_bar).to have_tabs("main", "admin")
     expect(tab_bar).to have_active_tab("main")
 
@@ -103,12 +104,6 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     tab_bar.click_tab("main")
     expect(page).to have_current_path("/latest")
-
-    tab_bar.click_tab("admin")
-    expect(page).to have_current_path(%r{\A/admin/users})
-
-    tab_bar.click_tab("admin")
-    expect(page).to have_current_path("/admin/menu")
 
     user_menu.open
     expect(page).to have_css("#user-menu-button-all-notifications")
@@ -123,6 +118,9 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     tab_bar.click_tab("main")
     expect(page).to have_no_current_path(%r{\A/u/})
     expect(tab_bar).to have_active_tab("main")
+
+    tab_bar.click_tab("admin")
+    expect(page).to have_current_path(%r{\A/admin/users})
 
     tab_bar.click_tab("admin")
     expect(page).to have_current_path("/admin/menu")
@@ -325,6 +323,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     nested_view.click_edit_topic
     expect(nested_view).to have_topic_title_editor
 
+    SiteSetting.nested_replies_enabled = false
     sign_in(other_user)
     topic_page.visit_topic(regular_topic)
 
@@ -435,8 +434,6 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
   end
 
   it "lays out single-section views, topic progress, timeline, and restricted create buttons for regular users" do
-    SiteSetting.hide_disabled_create_topic_button = true
-    SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:everyone]
     readonly_category = Fabricate(:category)
     readonly_category.set_permissions(everyone: :readonly)
     readonly_category.save!
@@ -463,8 +460,11 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     find("#{forum_menu} .sidebar-section-link[data-link-name='everything']").click
     expect(page).to have_current_path("/latest")
 
+    SiteSetting.hide_disabled_create_topic_button = true
+    SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:everyone]
     visit(readonly_category.url)
     expect(page).to have_css(".mobile-tab-bar__create[aria-label='New personal message']")
+    SiteSetting.hide_disabled_create_topic_button = false
 
     visit(pinned_topic.url)
 

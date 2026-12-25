@@ -67,12 +67,14 @@ describe "Reviewables" do
         expect(topic_page).to have_topic_title(post.topic.title)
         expect(topic_page).to have_post_content(post_number: post.post_number, content: post.raw)
 
-        review_page.visit_reviewable(other_reviewable)
+        visit("/review")
 
-        agree_dropdown =
-          PageObjects::Components::SelectKit.new(".dropdown-select-box.post-agree-and-hide")
-        agree_dropdown.expand
-        agree_dropdown.select_row_by_value("post-agree_and_suspend")
+        within("[data-reviewable-id='#{other_reviewable.id}']") do
+          agree_dropdown =
+            PageObjects::Components::SelectKit.new(".dropdown-select-box.post-agree-and-hide")
+          agree_dropdown.expand
+          agree_dropdown.select_row_by_value("post-agree_and_suspend")
+        end
 
         expect(review_page).to have_css(
           "#discourse-modal-title",
@@ -82,10 +84,12 @@ describe "Reviewables" do
         expect(suspend_user_modal).to be_closed
         expect(review_page).to have_reviewable_with_pending_status(other_reviewable)
 
-        disagree_dropdown =
-          PageObjects::Components::SelectKit.new(".dropdown-select-box.post-disagree")
-        disagree_dropdown.expand
-        disagree_dropdown.select_row_by_value("post-disagree")
+        within("[data-reviewable-id='#{other_reviewable.id}']") do
+          disagree_dropdown =
+            PageObjects::Components::SelectKit.new(".dropdown-select-box.post-disagree")
+          disagree_dropdown.expand
+          disagree_dropdown.select_row_by_value("post-disagree")
+        end
 
         expect(toasts).to have_success(I18n.t("reviewables.actions.disagree.complete"))
 
@@ -204,14 +208,28 @@ describe "Reviewables" do
     fab!(:suspect_reviewable) { Fabricate(:suspect_user_reviewable, target: suspect_user) }
     let(:rejection_reason_modal) { PageObjects::Modals::RejectReasonReviewable.new }
 
-    before do
+    it "suspends a suspect user without deleting them and sends a rejection email on reject" do
+      review_page.visit_reviewable(suspect_reviewable)
+      review_page.select_bundled_action(suspect_reviewable, "user-suspend_user")
+
+      suspend_user_modal.suspend("spam profile")
+
+      expect(suspend_user_modal).to be_closed
+      expect(review_page).to have_reviewable_with_problem_confirmed_status(suspect_reviewable)
+      expect(review_page).to have_no_reviewable_actions(suspect_reviewable)
+      expect(suspect_user.reload).to be_suspended
+      expect(
+        UserHistory.find_by(
+          action: UserHistory.actions[:suspend_user],
+          target_user_id: suspect_user.id,
+        ).reviewable_id,
+      ).to eq(suspect_reviewable.id)
+
       SiteSetting.must_approve_users = true
       Jobs.run_immediately!
       user.update!(approved: false)
       user.activate
-    end
 
-    it "sends a rejection email on reject and suspends a suspect user without deleting them" do
       rejection_reason = "user is spamming"
       reviewable = ReviewableUser.find_by_target_id(user.id)
       # cache it for later assertion instead of querying UserHistory
@@ -229,22 +247,6 @@ describe "Reviewables" do
       expect(mail.to).to eq([user_email])
       expect(mail.subject).to match(/You've been rejected on Discourse/)
       expect(mail.body.raw_source).to include rejection_reason
-
-      review_page.visit_reviewable(suspect_reviewable)
-      review_page.select_bundled_action(suspect_reviewable, "user-suspend_user")
-
-      suspend_user_modal.suspend("spam profile")
-
-      expect(suspend_user_modal).to be_closed
-      expect(review_page).to have_reviewable_with_problem_confirmed_status(suspect_reviewable)
-      expect(review_page).to have_no_reviewable_actions(suspect_reviewable)
-      expect(suspect_user.reload).to be_suspended
-      expect(
-        UserHistory.find_by(
-          action: UserHistory.actions[:suspend_user],
-          target_user_id: suspect_user.id,
-        ).reviewable_id,
-      ).to eq(suspect_reviewable.id)
     end
   end
 
@@ -260,9 +262,11 @@ describe "Reviewables" do
     context "with a ReviewableQueuedPost" do
       fab!(:queued_post_reviewable, :reviewable_queued_post)
 
-      it "cancels and confirms author deletion, rejects and suspends, and claims and unclaims" do
+      it "cancels and confirms author deletion, rejects and suspends, revises with custom reasons, and claims and unclaims" do
         suspend_queued = Fabricate(:reviewable_queued_post)
+        custom_revise_queued = Fabricate(:reviewable_queued_post)
         claim_queued = Fabricate(:reviewable_queued_post)
+        revise_modal = PageObjects::Modals::Base.new
 
         review_page.visit_reviewable(queued_post_reviewable)
 
@@ -308,6 +312,21 @@ describe "Reviewables" do
         expect(suspend_queued.reload).to be_rejected
         expect(suspend_queued.target_created_by.reload).to be_suspended
 
+        review_page.visit_reviewable(custom_revise_queued)
+
+        expect(custom_revise_queued).to be_pending
+        expect(custom_revise_queued.target_created_by).to be_present
+
+        review_page.select_bundled_action(custom_revise_queued, "revise_and_reject_post")
+        expect(revise_modal).to be_open
+
+        review_page.select_revise_reason("other_reason")
+        find(".revise-and-reject-reviewable__custom-reason").fill_in(with: "I felt like it")
+        find(".revise-and-reject-reviewable__feedback").fill_in(with: "This is a test")
+        revise_modal.click_primary_button
+
+        expect(review_page).to have_reviewable_with_problem_confirmed_status(custom_revise_queued)
+
         SiteSetting.reviewable_claiming = "required"
         review_page.visit_reviewable(claim_queued)
 
@@ -322,12 +341,11 @@ describe "Reviewables" do
         expect(review_page).to have_no_reviewable_action_dropdown
       end
 
-      it "classifies DSA author deletion and requests revisions with standard and custom reasons" do
+      it "classifies DSA author deletion and requests revisions with standard reasons" do
         enable_dsa_reporting
         modal = PageObjects::Modals::DsaModeration.new
         revise_modal = PageObjects::Modals::Base.new
         revise_queued = Fabricate(:reviewable_queued_post)
-        custom_revise_queued = Fabricate(:reviewable_queued_post)
 
         review_page.visit_reviewable(queued_post_reviewable)
         review_page.select_bundled_action(queued_post_reviewable, "delete_user")
@@ -366,21 +384,6 @@ describe "Reviewables" do
             topic_title: revise_queued.topic.title,
           ),
         )
-
-        review_page.visit_reviewable(custom_revise_queued)
-
-        expect(custom_revise_queued).to be_pending
-        expect(custom_revise_queued.target_created_by).to be_present
-
-        review_page.select_bundled_action(custom_revise_queued, "revise_and_reject_post")
-        expect(revise_modal).to be_open
-
-        review_page.select_revise_reason("other_reason")
-        find(".revise-and-reject-reviewable__custom-reason").fill_in(with: "I felt like it")
-        find(".revise-and-reject-reviewable__feedback").fill_in(with: "This is a test")
-        revise_modal.click_primary_button
-
-        expect(review_page).to have_reviewable_with_problem_confirmed_status(custom_revise_queued)
       end
     end
   end

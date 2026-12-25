@@ -216,6 +216,7 @@ describe "Admin Onboarding Banner" do
       design_wizard_panel.next_step
       design_wizard_panel.save
 
+      expect(design_wizard_panel).to be_hidden
       expect(banner).to be_visible
       theme = Theme.find_default
       expect(theme.color_scheme.base_scheme_id).to eq(
@@ -225,11 +226,26 @@ describe "Admin Onboarding Banner" do
 
       banner.click_step_action("select_theme")
       design_wizard_panel.next_step
+      design_wizard_panel.select_palette_mode("dark")
+      design_wizard_panel.select_palette("dracula")
+      design_wizard_panel.next_step
+      design_wizard_panel.save
+
+      expect(design_wizard_panel).to be_hidden
+      expect(banner).to be_visible
+      theme = Theme.find_default
+      dracula_id = ColorScheme::NAMES_TO_ID_MAP["Dracula"]
+      expect(theme.color_scheme.base_scheme_id).to eq(dracula_id)
+      expect(theme.dark_color_scheme.base_scheme_id).to eq(dracula_id)
+
+      banner.click_step_action("select_theme")
+      design_wizard_panel.next_step
       design_wizard_panel.select_palette_mode("both")
       design_wizard_panel.select_palette("solarized")
       design_wizard_panel.next_step
       design_wizard_panel.save
 
+      expect(design_wizard_panel).to be_hidden
       expect(banner).to be_visible
       theme = Theme.find_default
       expect(theme.color_scheme.base_scheme_id).to eq(
@@ -238,19 +254,6 @@ describe "Admin Onboarding Banner" do
       expect(theme.dark_color_scheme.base_scheme_id).to eq(
         ColorScheme::NAMES_TO_ID_MAP["Solarized Dark"],
       )
-
-      banner.click_step_action("select_theme")
-      design_wizard_panel.next_step
-      design_wizard_panel.select_palette_mode("dark")
-      design_wizard_panel.select_palette("dracula")
-      design_wizard_panel.next_step
-      design_wizard_panel.save
-
-      expect(banner).to be_visible
-      theme = Theme.find_default
-      dracula_id = ColorScheme::NAMES_TO_ID_MAP["Dracula"]
-      expect(theme.color_scheme.base_scheme_id).to eq(dracula_id)
-      expect(theme.dark_color_scheme.base_scheme_id).to eq(dracula_id)
 
       banner.click_step_action("select_theme")
       design_wizard_panel.next_step
