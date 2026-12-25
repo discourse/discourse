@@ -279,7 +279,8 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(status).to be_open
     expect(selected_length.call).to eq("Draft".length)
 
-    visit "/styleguide/molecules/select?group=data"
+    find("[data-test-styleguide-subnav-link='data']").click
+    expect(page).to have_current_path("/styleguide/molecules/select?group=data")
     large_list = PageObjects::Components::UiKit::DSelect.by_identifier("sg-large-list")
     large_list.open
     expect(large_list).to have_option("1")
@@ -290,7 +291,8 @@ RSpec.describe "Styleguide Smoke Test" do
     using_wait_time(5) { expect(error).to have_message(:error) }
     screenshot_marker(label: "styleguide-select-error", only: :desktop)
 
-    visit "/styleguide/molecules/select?group=content"
+    find("[data-test-styleguide-subnav-link='content']").click
+    expect(page).to have_current_path("/styleguide/molecules/select?group=content")
     screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
     grouped = PageObjects::Components::UiKit::DSelect.by_identifier("sg-grouped")
     grouped.open
@@ -299,21 +301,24 @@ RSpec.describe "Styleguide Smoke Test" do
     screenshot_marker(label: "styleguide-select-grouped", only: :desktop)
     grouped.close
 
-    visit "/styleguide/molecules/select?group=selection"
+    find("[data-test-styleguide-subnav-link='selection']").click
+    expect(page).to have_current_path("/styleguide/molecules/select?group=selection")
     maximum = PageObjects::Components::UiKit::DSelect.by_identifier("sg-maximum")
     maximum.open
     expect(maximum).to have_disabled_option("2")
     screenshot_marker(label: "styleguide-select-maximum", only: :desktop)
     maximum.close
 
-    visit "/styleguide/molecules/select?group=appearance"
+    find("[data-test-styleguide-subnav-link='appearance']").click
+    expect(page).to have_current_path("/styleguide/molecules/select?group=appearance")
     icon_only = PageObjects::Components::UiKit::DSelect.by_identifier("sg-icon-only")
     icon_only.open_trigger
     screenshot_marker(label: "styleguide-select-icon-only", only: :desktop)
     icon_only.select("right")
     expect(page).to have_css(".select-examples__aligned[data-alignment='right']")
 
-    visit "/styleguide/molecules/select?group=showcases"
+    find("[data-test-styleguide-subnav-link='showcases']").click
+    expect(page).to have_current_path("/styleguide/molecules/select?group=showcases")
     screenshot_marker(label: "styleguide-select-pickers", only: :desktop)
     colors = PageObjects::Components::UiKit::DSelect.by_identifier("sg-frame-colors")
     colors.open_trigger
@@ -373,102 +378,85 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(styleguide).to have_no_heading("Styleguide")
   end
 
-  it "shows the reader the trail back to the styleguide index" do
-    visit "/styleguide/atoms/buttons"
-
-    expect(styleguide).to have_breadcrumb("Styleguide")
-    expect(styleguide).to have_breadcrumb("Buttons")
-  end
-
-  it "renders the drag and drop examples" do
+  it "renders the drag and drop examples across all groups" do
     visit "/styleguide/molecules/drag-and-drop"
 
     expect(styleguide).to have_heading("Drag and drop")
     # The first group renders by default; the rest are behind the group subnav.
     expect(page).to have_css("[data-test-styleguide-group='basics']")
     expect(page).to have_css(".styleguide-drag-and-drop__zone")
+    expect(page).to have_css(".styleguide-drag-and-drop__swatches")
     screenshot_marker(label: "styleguide-drag-and-drop")
-  end
 
-  # Asserting on each group's own markup, not just its wrapper: the wrapper
-  # renders before a broken example inside it throws, so a wrapper-only check
-  # passes for a group whose examples never mounted.
-  # rubocop:disable Discourse/NoIterationOverRSpecDefinitions
-  {
-    "basics" => ".styleguide-drag-and-drop__swatches",
-    "sources" => ".styleguide-drag-and-drop__grip",
-    "targets" => ".styleguide-drag-and-drop__zone.--inner",
-    "outside" => ".styleguide-drag-and-drop__zone",
-    "reacting" => %w[.styleguide-drag-and-drop__panel .styleguide-drag-and-drop__folder],
-    "resize" => ".styleguide-drag-and-drop__resizable",
-    "gestures" => ".styleguide-drag-and-drop__knob",
-  }.each_slice(4) do |groups|
-    it "renders the #{groups.map(&:first).join(", ")} drag and drop examples" do
-      first_group = groups.first.first
-      visit "/styleguide/molecules/drag-and-drop?group=#{first_group}"
+    # Asserting on each group's own markup, not just its wrapper: the wrapper
+    # renders before a broken example inside it throws, so a wrapper-only check
+    # passes for a group whose examples never mounted.
+    {
+      "sources" => ".styleguide-drag-and-drop__grip",
+      "targets" => ".styleguide-drag-and-drop__zone.--inner",
+      "outside" => ".styleguide-drag-and-drop__zone",
+      "reacting" => %w[.styleguide-drag-and-drop__panel .styleguide-drag-and-drop__folder],
+      "resize" => ".styleguide-drag-and-drop__resizable",
+      "gestures" => ".styleguide-drag-and-drop__knob",
+    }.each do |group, selectors|
+      find("[data-test-styleguide-subnav-link='#{group}']").click
+      expect(page).to have_current_path("/styleguide/molecules/drag-and-drop?group=#{group}")
+      expect(page).to have_css("[data-test-styleguide-group='#{group}']")
+      Array(selectors).each { |selector| expect(page).to have_css(selector) }
 
-      groups.each do |group, selectors|
-        find("[data-test-styleguide-subnav-link='#{group}']").click if group != first_group
-        expect(page).to have_current_path("/styleguide/molecules/drag-and-drop?group=#{group}")
-        expect(page).to have_css("[data-test-styleguide-group='#{group}']")
-        Array(selectors).each { |selector| expect(page).to have_css(selector) }
+      if group == "reacting"
+        expect(page).to have_no_css(".styleguide-drag-and-drop__folder.--open")
+        if ENV["TAKE_SCREENSHOTS"] == "1"
+          page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
+        end
+        screenshot_marker(label: "styleguide-drag-and-drop-dwell")
+
+        find(".styleguide-drag-and-drop__folder-toggle").click
+        expect(page).to have_css(".styleguide-drag-and-drop__folder.--open")
+        expect(page).to have_css(".styleguide-drag-and-drop__folder-row", count: 3)
+        if ENV["TAKE_SCREENSHOTS"] == "1"
+          page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
+        end
+        screenshot_marker(label: "styleguide-drag-and-drop-dwell-open")
+      elsif group == "resize"
+        # The separator and the handles are components; the raw edge is a modifier.
+        expect(page).to have_css(".styleguide-example__kind", count: 3)
       end
     end
   end
 
-  # rubocop:enable Discourse/NoIterationOverRSpecDefinitions
+  it "renders the breadcrumbs, tabs, overflow controls, and overflowing navigation bar examples" do
+    visit "/styleguide/atoms/buttons"
 
-  it "labels each drag and drop example with what it demonstrates" do
-    visit "/styleguide/molecules/drag-and-drop?group=resize"
+    expect(styleguide).to have_breadcrumb("Styleguide")
+    expect(styleguide).to have_breadcrumb("Buttons")
 
-    # The separator and the handles are components; the raw edge is a modifier.
-    expect(page).to have_css(".styleguide-example__kind", count: 3)
-  end
-
-  it "renders the dwell example collapsed and open" do
-    visit "/styleguide/molecules/drag-and-drop?group=reacting"
-
-    expect(page).to have_css(".styleguide-drag-and-drop__folder")
-    expect(page).to have_no_css(".styleguide-drag-and-drop__folder.--open")
-    if ENV["TAKE_SCREENSHOTS"] == "1"
-      page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
-    end
-    screenshot_marker(label: "styleguide-drag-and-drop-dwell")
-
-    find(".styleguide-drag-and-drop__folder-toggle").click
-    expect(page).to have_css(".styleguide-drag-and-drop__folder.--open")
-    expect(page).to have_css(".styleguide-drag-and-drop__folder-row", count: 3)
-    if ENV["TAKE_SCREENSHOTS"] == "1"
-      page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
-    end
-    screenshot_marker(label: "styleguide-drag-and-drop-dwell-open")
-  end
-
-  it "renders the tabs examples" do
-    visit "/styleguide/molecules/tabs"
-
+    sidebar.click_link_in_section("styleguide-category-molecules", "styleguide-section-tabs")
+    expect(page).to have_current_path("/styleguide/molecules/tabs")
     expect(styleguide).to have_heading("Tabs")
     expect(page).to have_css(".d-tabs [role='tablist']", count: 4)
     expect(page).to have_css(".d-tabs [role='tab'][aria-selected='true']", count: 4)
     expect(page).to have_css(".styleguide-tabs.--vertical [aria-orientation='vertical']")
     expect(page).to have_css(".styleguide-tabs.--narrow .d-overflow-controls__btn.--right")
     screenshot_marker(label: "styleguide-tabs")
-  end
 
-  it "renders the overflow controls examples" do
-    visit "/styleguide/molecules/overflow-controls"
-
+    sidebar.click_link_in_section(
+      "styleguide-category-molecules",
+      "styleguide-section-overflow-controls",
+    )
+    expect(page).to have_current_path("/styleguide/molecules/overflow-controls")
     expect(styleguide).to have_heading("Overflow controls")
     expect(page).to have_css(".d-overflow-controls", count: 4)
     expect(page).to have_css(".d-overflow-controls__btn.--right", minimum: 3)
     expect(page).to have_css(".d-overflow-controls__btn.--down")
     expect(page).to have_css(".d-overflow-controls.--owned-scroller ul[data-d-scroll-overflow]")
     screenshot_marker(label: "styleguide-overflow-controls")
-  end
 
-  it "renders the overflowing navigation bar example" do
-    visit "/styleguide/molecules/navigation-bar"
-
+    sidebar.click_link_in_section(
+      "styleguide-category-molecules",
+      "styleguide-section-navigation-bar",
+    )
+    expect(page).to have_current_path("/styleguide/molecules/navigation-bar")
     expect(page).to have_css(
       ".horizontal-overflow-nav .d-overflow-controls__btn.horizontal-overflow-nav__scroll-right",
     )
@@ -507,26 +495,23 @@ RSpec.describe "Styleguide Smoke Test" do
   # for the remaining entries. Each tour stays within a single sidebar category.
   # rubocop:disable Discourse/NoIterationOverRSpecDefinitions
   sections.each do |section, items|
-    items.each_slice(5) do |items_in_tour|
-      titles = items_in_tour.pluck(:title).join(", ")
-      it "renders #{section} sections: #{titles}" do
-        items_in_tour.each_with_index do |item, index|
-          path = "/styleguide#{item[:href]}"
-          log_offset = $system_browser_logger.logs.size
-          if index.zero?
-            visit path
-          else
-            sidebar.click_link_in_section(
-              "styleguide-category-#{section}",
-              "styleguide-section-#{File.basename(item[:href])}",
-            )
-          end
-
-          expect(page).to have_current_path(path)
-          expect(styleguide).to have_heading(item[:title])
-          expect(styleguide).to have_section_body(item[:body], text: item[:body_text])
-          expect_no_render_errors_since(log_offset, section: item[:href])
+    it "renders #{section} sections" do
+      items.each_with_index do |item, index|
+        path = "/styleguide#{item[:href]}"
+        log_offset = $system_browser_logger.logs.size
+        if index.zero?
+          visit path
+        else
+          sidebar.click_link_in_section(
+            "styleguide-category-#{section}",
+            "styleguide-section-#{File.basename(item[:href])}",
+          )
         end
+
+        expect(page).to have_current_path(path)
+        expect(styleguide).to have_heading(item[:title])
+        expect(styleguide).to have_section_body(item[:body], text: item[:body_text])
+        expect_no_render_errors_since(log_offset, section: item[:href])
       end
     end
   end
