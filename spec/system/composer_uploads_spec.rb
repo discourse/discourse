@@ -38,7 +38,7 @@ describe "Uploading files in the composer" do
       SiteSetting.authorized_extensions += "|webm|mp4"
     end
 
-    it "gets a video thumbnail in the composer, post, and topic preview" do
+    it "gets a video thumbnail in the composer, post, and topic preview, and handles multiple video uploads" do
       visit "/new-topic"
       expect(composer).to be_opened
       topic.fill_in_composer_title("Video upload test")
@@ -65,11 +65,42 @@ describe "Uploading files in the composer" do
       within(selector) do
         expect(page).to have_css(".video-placeholder-container[data-thumbnail-src]")
       end
-    end
 
-    it "handles a video where dimensions can't be read gracefully" do
       visit "/new-topic"
       expect(composer).to be_opened
+      topic.fill_in_composer_title("Video upload test")
+
+      file_path_2 = file_from_fixtures("small.mp4", "media").path
+      attach_file("file-uploader", [file_path_1, file_path_2], make_visible: true)
+
+      expect(composer).to have_no_in_progress_uploads
+      expect(composer.preview).to have_css(".onebox-placeholder-container", count: 2)
+    end
+
+    it "handles video dimension, load, and thumbnail generation errors gracefully" do
+      file_path_1 = file_from_fixtures("small.webm", "media").path
+
+      visit "/new-topic"
+      expect(composer).to be_opened
+      topic.fill_in_composer_title("Video Load Error Test")
+
+      # Inject JavaScript to simulate an invalid video file that triggers onerror
+      page.execute_script <<-JS
+        const originalCreateObjectURL = URL.createObjectURL;
+        URL.createObjectURL = function(blob) {
+          // Simulate an invalid video source by returning a fake object URL
+          return 'invalid_video_source.mp4';
+        };
+      JS
+
+      attach_file("file-uploader", file_path_1, make_visible: true)
+
+      expect(composer).to have_no_in_progress_uploads
+      expect(composer.preview).to have_css(".onebox-placeholder-container")
+
+      visit "/new-topic"
+      expect(composer).to be_opened
+      expect(composer.preview).to have_no_css(".onebox-placeholder-container")
       topic.fill_in_composer_title("Zero Width Video Test")
 
       # Inject JavaScript to mock video dimensions
@@ -78,7 +109,6 @@ describe "Uploading files in the composer" do
         HTMLVideoElement.prototype.__defineGetter__('videoHeight', function() { return 0; });
       JS
 
-      file_path_1 = file_from_fixtures("small.webm", "media").path
       attach_file("file-uploader", file_path_1, make_visible: true)
 
       expect(composer).to have_no_in_progress_uploads
@@ -94,43 +124,7 @@ describe "Uploading files in the composer" do
       within(selector) do
         expect(page).to have_no_css(".video-placeholder-container[data-thumbnail-src]")
       end
-    end
 
-    it "handles a video load error gracefully" do
-      visit "/new-topic"
-      expect(composer).to be_opened
-      topic.fill_in_composer_title("Video Load Error Test")
-
-      # Inject JavaScript to simulate an invalid video file that triggers onerror
-      page.execute_script <<-JS
-        const originalCreateObjectURL = URL.createObjectURL;
-        URL.createObjectURL = function(blob) {
-          // Simulate an invalid video source by returning a fake object URL
-          return 'invalid_video_source.mp4';
-        };
-      JS
-
-      file_path_1 = file_from_fixtures("small.webm", "media").path
-      attach_file("file-uploader", file_path_1, make_visible: true)
-
-      expect(composer).to have_no_in_progress_uploads
-      expect(composer.preview).to have_css(".onebox-placeholder-container")
-    end
-
-    it "handles multiple video uploads" do
-      visit "/new-topic"
-      expect(composer).to be_opened
-      topic.fill_in_composer_title("Video upload test")
-
-      file_path_1 = file_from_fixtures("small.webm", "media").path
-      file_path_2 = file_from_fixtures("small.mp4", "media").path
-      attach_file("file-uploader", [file_path_1, file_path_2], make_visible: true)
-
-      expect(composer).to have_no_in_progress_uploads
-      expect(composer.preview).to have_css(".onebox-placeholder-container", count: 2)
-    end
-
-    it "handles thumbnail upload errors gracefully without blocking video upload" do
       visit "/new-topic"
       expect(composer).to be_opened
       topic.fill_in_composer_title("Thumbnail Error Test")
@@ -143,7 +137,6 @@ describe "Uploading files in the composer" do
         };
       JS
 
-      file_path_1 = file_from_fixtures("small.webm", "media").path
       attach_file("file-uploader", file_path_1, make_visible: true)
 
       # Video upload should complete successfully even if thumbnail generation fails
@@ -159,42 +152,7 @@ describe "Uploading files in the composer" do
   context "when multiple images are uploaded" do
     before { SiteSetting.enable_auto_grid_images = true }
 
-    shared_examples "grouping multiple image uploads in a grid" do
-      it "wraps three uploaded images in grid tags" do
-        visit "/new-topic"
-        expect(composer).to be_opened
-
-        file_path_1 = file_from_fixtures("logo.png", "images").path
-        file_path_2 = file_from_fixtures("logo.jpg", "images").path
-        file_path_3 = file_from_fixtures("downsized.png", "images").path
-        attach_file("file-uploader", [file_path_1, file_path_2, file_path_3], make_visible: true)
-
-        expect(composer).to have_no_in_progress_uploads
-        expect(composer.composer_input.value).to match(
-          %r{\[grid\].*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*?\[/grid\]}m,
-        )
-      end
-    end
-
-    context "when the locale is en" do
-      before { SiteSetting.default_locale = "en" }
-
-      include_examples "grouping multiple image uploads in a grid"
-    end
-
-    context "when the locale is fr" do
-      before { SiteSetting.default_locale = "fr" }
-
-      include_examples "grouping multiple image uploads in a grid"
-    end
-
-    context "when the locale is de" do
-      before { SiteSetting.default_locale = "de" }
-
-      include_examples "grouping multiple image uploads in a grid"
-    end
-
-    it "wraps three images, but not two, and can wrap new uploads after clearing the editor" do
+    it "wraps three images in grid tags according to count, existing grid, and setting" do
       visit "/new-topic"
       expect(composer).to be_opened
 
@@ -228,57 +186,46 @@ describe "Uploading files in the composer" do
 
       expect(composer).to have_no_in_progress_uploads
       expect(composer.composer_input.value).to match(three_image_grid)
-    end
-
-    it "does not automatically wrap images in [grid] tags when setting is disabled" do
-      SiteSetting.enable_auto_grid_images = false
-
-      visit "/new-topic"
-      expect(composer).to be_opened
-
-      file_path_1 = file_from_fixtures("logo.png", "images").path
-      file_path_2 = file_from_fixtures("logo.jpg", "images").path
-      file_path_3 = file_from_fixtures("downsized.png", "images").path
-      attach_file("file-uploader", [file_path_1, file_path_2, file_path_3], make_visible: true)
-
-      expect(composer).to have_no_in_progress_uploads
-      expect(composer.composer_input.value).to match(
-        %r{!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\)}m,
-      )
-    end
-
-    it "does not automatically wrap images in [grid] tags when uploading inside an existing [grid]" do
-      visit "/new-topic"
-      expect(composer).to be_opened
 
       composer.fill_content("[grid]\n\n[/grid]")
       composer.move_cursor_after("[grid]\n")
+      attach_file("file-uploader", first_images, make_visible: true)
 
-      file_path_1 = file_from_fixtures("logo.png", "images").path
-      file_path_2 = file_from_fixtures("logo.jpg", "images").path
-      file_path_3 = file_from_fixtures("downsized.png", "images").path
-      attach_file("file-uploader", [file_path_1, file_path_2, file_path_3], make_visible: true)
       expect(composer).to have_no_in_progress_uploads
-      expect(composer.composer_input.value).to match(
-        %r{\[grid\].*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*?\[/grid\]}m,
-      )
-    end
+      expect(composer.composer_input.value).to match(three_image_grid)
 
-    it "automatically wraps images in [grid] when site language is different" do
-      SiteSetting.default_locale = "es"
-
+      SiteSetting.enable_auto_grid_images = false
       visit "/new-topic"
       expect(composer).to be_opened
-
-      file_path_1 = file_from_fixtures("logo.png", "images").path
-      file_path_2 = file_from_fixtures("logo.jpg", "images").path
-      file_path_3 = file_from_fixtures("downsized.png", "images").path
-      attach_file("file-uploader", [file_path_1, file_path_2, file_path_3], make_visible: true)
+      expect(composer).to have_value("")
+      attach_file("file-uploader", first_images, make_visible: true)
 
       expect(composer).to have_no_in_progress_uploads
       expect(composer.composer_input.value).to match(
-        %r{\[grid\].*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*?\[/grid\]}m,
+        /#{image_markup}.*#{image_markup}.*#{image_markup}/m,
       )
+      expect(composer.composer_input.value).not_to include("[grid]")
+    end
+
+    it "wraps three uploaded images in grid tags across locales" do
+      images =
+        %w[logo.png logo.jpg downsized.png].map do |filename|
+          file_from_fixtures(filename, "images").path
+        end
+
+      %w[en fr de es].each do |locale|
+        SiteSetting.default_locale = locale
+
+        visit "/new-topic"
+        expect(composer).to be_opened
+        expect(composer).to have_value("")
+        attach_file("file-uploader", images, make_visible: true)
+
+        expect(composer).to have_no_in_progress_uploads
+        expect(composer.composer_input.value).to match(
+          %r{\[grid\].*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*?\[/grid\]}m,
+        )
+      end
     end
   end
 end
