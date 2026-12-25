@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
@@ -121,6 +122,32 @@ module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
     assert
       .dom(".d-page-subheader .btn-primary")
       .hasText("Add", "the actions are back in the tab");
+  });
+
+  test("the breadcrumbs of a page a tab opens end with the feature", async function (assert) {
+    const item = { id: "concepts", name: "Concepts", tabs: [] };
+    const crumbs = [
+      { label: "AI", path: "/admin/features/ai" },
+      { label: "Concepts", path: "/admin/features/ai/concepts" },
+    ];
+
+    await render(
+      <template>
+        <AdminFeatureItemHeader
+          @breadcrumbs={{crumbs}}
+          @item={{item}}
+          @takesTabActions={{true}}
+        />
+        <DBreadcrumbsItem @label="Concepts" @path="/admin/plugins/concepts" />
+      </template>
+    );
+
+    assert.deepEqual(
+      [...document.querySelectorAll(".d-breadcrumbs__item")].map((crumb) =>
+        crumb.textContent.trim()
+      ),
+      ["Admin", "AI", "Concepts"]
+    );
   });
 
   test("going from a feature without a switch to one with shows its switch", async function (assert) {

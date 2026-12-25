@@ -74,7 +74,9 @@ function tabUrl(section, item, tab) {
 // Outside the feature's own route (`@section` given: the header frames a page
 // a tab opens), in-place tabs link by URL; a route link would merge in that
 // page's query params; `@activeTabId` marks the tab owning the framed page.
-// `@takesTabActions` shows the tab's actions here, after the ones every tab has.
+// `@takesTabActions` (the framed page is a tab's own) shows the tab's actions
+// here, after the ones every tab has, and ends the breadcrumbs with the
+// feature, as on core tabs.
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
@@ -86,7 +88,11 @@ const AdminFeatureItemHeader = <template>
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
       {{#each @breadcrumbs as |crumb|}}
-        <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
+        <DBreadcrumbsItem
+          @endsTrail={{@takesTabActions}}
+          @label={{crumb.label}}
+          @path={{crumb.path}}
+        />
       {{/each}}
     </:breadcrumbs>
     <:actions as |actions|>
