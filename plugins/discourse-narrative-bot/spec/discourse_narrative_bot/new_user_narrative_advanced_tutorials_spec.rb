@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseNarrativeBot::NewUserNarrative do
-  fab!(:welcome_topic) { Fabricate(:topic, title: "Welcome to Discourse") }
   fab!(:narrative_bot) { DiscourseNarrativeBot::Base.new }
   fab!(:discobot_user) { narrative_bot.discobot_user }
   fab!(:discobot_username) { narrative_bot.discobot_username }
@@ -33,11 +32,6 @@ RSpec.describe DiscourseNarrativeBot::NewUserNarrative do
   end
 
   describe "#input" do
-    before do
-      SiteSetting.title = "This is an awesome site!"
-      narrative.set_data(user, state: :begin)
-    end
-
     describe "formatting tutorial" do
       before { narrative.set_data(user, state: :tutorial_formatting, topic_id: topic.id) }
 

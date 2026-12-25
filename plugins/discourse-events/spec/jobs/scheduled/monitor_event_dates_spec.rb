@@ -382,7 +382,6 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
       fab!(:event_author) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
       fab!(:event_category, :category)
       fab!(:going_once_user, :user)
-      fab!(:going_recurring_user, :user)
 
       before do
         SiteSetting.discourse_events_enabled = true

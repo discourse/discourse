@@ -11,23 +11,6 @@ RSpec.describe DiscourseAi::AiBot::Playground do
   end
   fab!(:opus_model, :anthropic_model)
 
-  fab!(:general_agent) do
-    AiAgent
-      .find(DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::General])
-      .tap do |agent|
-        agent.update!(default_llm: claude_2)
-        agent.ensure_user!
-      end
-  end
-  fab!(:bot_user) do
-    prepare_ai_bot_fixtures(bots: [claude_2])
-    general_agent.user
-  end
-
-  fab!(:bot) do
-    DiscourseAi::Agents::Bot.as(bot_user, agent: general_agent.class_instance.new, model: claude_2)
-  end
-
   fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
 
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
