@@ -276,6 +276,12 @@ table.screened-ip-addresses {
 
 // Screened emails
 .screened-emails {
+  td.email {
+    @include viewport.from(md) {
+      max-width: 20vw;
+    }
+  }
+
   td.ip_address {
     overflow-wrap: break-word;
 
