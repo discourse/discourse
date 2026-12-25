@@ -468,6 +468,22 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-content").doesNotHaveAttribute("aria-invalid");
   });
 
+  test("updates the accessible name when the active file changes", async function (assert) {
+    const label = tracked("Styles");
+    await render(
+      <template><CodeEditor @ariaLabel={{label.value}} /></template>
+    );
+
+    assert
+      .dom(".cm-content")
+      .hasAttribute("aria-label", "Styles", "the editable area has a name");
+    label.value = "Script";
+    await settled();
+    assert
+      .dom(".cm-content")
+      .hasAttribute("aria-label", "Script", "the name follows the active file");
+  });
+
   test("is named and focused by its label", async function (assert) {
     await render(
       <template>
@@ -711,6 +727,52 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.true(completionLabels().includes("allow_title"));
   });
 
+  test("loads a new language once when its options change with it", async function (assert) {
+    const language = tracked("sql");
+    const options = tracked({ schema: {} });
+    const builder = sinon.stub().returns([]);
+    const loader = sinon.stub().resolves({ default: builder });
+    registerCodeEditorLanguage("rules", loader);
+
+    await render(
+      <template>
+        <CodeEditor
+          @language={{language.value}}
+          @languageOptions={{options.value}}
+          @value="SELECT 1"
+        />
+      </template>
+    );
+    await waitFor(".cm-content span[class]");
+
+    language.value = "rules";
+    options.value = { keywords: ["allow"] };
+    await settled();
+
+    assert.deepEqual(
+      builder.firstCall.args[1],
+      options.value,
+      "uses the new options"
+    );
+    assert.true(loader.calledOnce, "the editor requests the language once");
+  });
+
+  test("treats null options as omitted for registered languages", async function (assert) {
+    const builder = sinon.stub().returns([]);
+    registerCodeEditorLanguage("rules", async () => ({ default: builder }));
+
+    await render(
+      <template>
+        <CodeEditor @language="rules" @languageOptions={{null}} />
+      </template>
+    );
+
+    assert.true(
+      builder.calledWith(sinon.match.object, undefined),
+      "the builder receives undefined"
+    );
+  });
+
   test("accepts null language options", async function (assert) {
     await render(
       <template>
@@ -871,6 +933,91 @@ module("Integration | Component | code-editor", function (hooks) {
     forceLinting(view);
     await settled();
     assert.dom(".cm-lintRange-warning").hasText("bad");
+  });
+
+  test("applies fresh warnings to the requested line after an insertion", async function (assert) {
+    const warnings = tracked([{ line: 2, message: "Check this" }]);
+    const value = "one\ntwo";
+
+    await render(
+      <template>
+        <CodeEditor @lineWarnings={{warnings.value}} @value={{value}} />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+    const view = codeEditorView();
+    view.dispatch({ changes: { from: 0, insert: "new\n" } });
+    forceLinting(view);
+    await settled();
+    assert
+      .dom(".cm-lintRange-warning")
+      .hasText("two", "the warning follows the original text");
+
+    warnings.value = [...warnings.value];
+    await settled();
+    forceLinting(view);
+    await settled();
+
+    assert
+      .dom(".cm-lintRange-warning")
+      .hasText("one", "fresh results refer to line two");
+  });
+
+  test("clears the gutter immediately when the warned line becomes empty", async function (assert) {
+    const warnings = tracked([{ line: 2, message: "Check this" }]);
+    const value = "ok\nbad";
+
+    await render(
+      <template>
+        <CodeEditor @lineWarnings={{warnings.value}} @value={{value}} />
+      </template>
+    );
+    await waitFor(".cm-lint-marker-warning");
+
+    const view = codeEditorView();
+    const { from, to } = view.state.doc.line(2);
+    view.dispatch({ changes: { from, to } });
+    warnings.value = [];
+    await settled();
+
+    assert
+      .dom(".cm-lint-marker-warning")
+      .doesNotExist("the gutter clears without waiting for another lint pass");
+  });
+
+  test("recovers when an extension filters out a warning update", async function (assert) {
+    const warnings = tracked([{ line: 1, message: "Check this" }]);
+    const value = "one\ntwo";
+    let block = false;
+    const extensions = () =>
+      EditorState.transactionFilter.of((tr) =>
+        block && tr.reconfigured ? [] : tr
+      );
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @lineWarnings={{warnings.value}}
+          @value={{value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+
+    block = true;
+    warnings.value = [{ line: 2, message: "Check this" }];
+    await settled();
+    assert
+      .dom(".cm-lintRange-warning")
+      .hasText("one", "the filter kept the original warning");
+
+    block = false;
+    warnings.value = [...warnings.value];
+    await settled();
+    assert
+      .dom(".cm-lintRange-warning")
+      .hasText("two", "the next update applies");
   });
 
   test("a throwing lint source does not interrupt an external replacement or later edits", async function (assert) {

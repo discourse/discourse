@@ -33,8 +33,8 @@ export type CodeEditorExtensionBuilder = (
 ) => Extension;
 
 /**
- * Builds a language's extensions. `options` is whatever the editor was given
- * as `languageOptions`, so a language decides its own configuration shape.
+ * Builds a language's extensions. Each language defines its own options.
+ * A missing or null `languageOptions` argument becomes `undefined`.
  */
 export type CodeEditorLanguageBuilder = (
   params: CodeEditorParams,

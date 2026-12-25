@@ -277,6 +277,13 @@ acceptance("Blog themes", function (needs) {
       '[data-name="template_layout"]',
       "<main>Unsaved author edits</main>"
     );
+    assert
+      .dom(".blog-theme-editor__template-control .cm-content")
+      .hasAttribute(
+        "aria-label",
+        "Site layout",
+        "the active template names the editor"
+      );
     const editor = find(".blog-theme-editor__template-control");
     const view = codeEditorView('[data-name="template_layout"]');
     const insertVariable = async (name) => {
