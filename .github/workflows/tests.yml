@@ -388,16 +388,13 @@ jobs:
       - name: Remove node_modules
         if: ${{ (success() && (matrix.build_type == 'backend' || matrix.build_type == 'system')) || (!cancelled() && matrix.target == 'themes' && steps.theme-qunit.outcome == 'failure') }}
         run: |
-          if [[ -n "$RUNNER_TEMP" && "$(stat -c %d .)" == "$(stat -c %d "$RUNNER_TEMP")" ]]; then
-            trash="$RUNNER_TEMP/removed_node_modules"
-            mkdir -p "$trash"
-            i=0
+          mkdir -p tmp
+          trash=$(mktemp -d tmp/removed_node_modules.XXXXXX)
+          i=0
+          find . -name node_modules -type d -prune -not -path './tmp/*' -print0 |
             while IFS= read -r -d '' dir; do
               mv "$dir" "$trash/$((i++))"
-            done < <(find . -name node_modules -type d -prune -not -path './tmp/*' -print0)
-          else
-            find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
-          fi
+            done
 
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core'
