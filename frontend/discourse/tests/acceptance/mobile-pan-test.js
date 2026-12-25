@@ -1,5 +1,8 @@
 import { click, triggerEvent, visit } from "@ember/test-helpers";
+import sinon from "sinon";
 import { acceptance, chromeTest } from "discourse/tests/helpers/qunit-helpers";
+
+let swipeTimeOffsetMs = 0;
 
 async function triggerSwipeStart(touchTarget) {
   const emberTesting = document.querySelector("#ember-testing-container");
@@ -36,6 +39,7 @@ async function triggerSwipeStart(touchTarget) {
 }
 
 async function triggerSwipeMove({ x, y, touchTarget }) {
+  swipeTimeOffsetMs += 16;
   const touch = new Touch({
     identifier: "test",
     target: touchTarget,
@@ -49,6 +53,7 @@ async function triggerSwipeMove({ x, y, touchTarget }) {
 }
 
 async function triggerSwipeEnd({ x, y, touchTarget }) {
+  swipeTimeOffsetMs += 16;
   const touch = new Touch({
     identifier: "test",
     target: touchTarget,
@@ -65,6 +70,11 @@ async function triggerSwipeEnd({ x, y, touchTarget }) {
 acceptance("Mobile - menu swipes", function (needs) {
   needs.mobileView();
   needs.user();
+  needs.hooks.beforeEach(() => {
+    swipeTimeOffsetMs = 0;
+    const realNow = Date.now.bind(Date);
+    sinon.stub(Date, "now").callsFake(() => realNow() + swipeTimeOffsetMs);
+  });
 
   chromeTest("swipe to close hamburger", async function (assert) {
     await visit("/");

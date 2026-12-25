@@ -206,7 +206,10 @@ export default class SwipeEvents {
       return oldState;
     }
     const newTimestamp = Date.now();
-    const timeDiffMs = Math.max(newTimestamp - oldState.timestamp, 1);
+    const timeDiffSeconds = newTimestamp - oldState.timestamp;
+    if (timeDiffSeconds === 0) {
+      return oldState;
+    }
     //calculate delta x, y from START location
     const deltaX = e.clientX - oldState.startLocation.x;
     const deltaY = e.clientY - oldState.startLocation.y;
@@ -214,8 +217,8 @@ export default class SwipeEvents {
     //calculate velocity from previous event center location
     const eventDeltaX = e.clientX - oldState.center.x;
     const eventDeltaY = e.clientY - oldState.center.y;
-    const velocityX = eventDeltaX / timeDiffMs;
-    const velocityY = eventDeltaY / timeDiffMs;
+    const velocityX = eventDeltaX / timeDiffSeconds;
+    const velocityY = eventDeltaY / timeDiffSeconds;
     const direction = this.#calculateDirection(oldState, deltaX, deltaY);
 
     return {

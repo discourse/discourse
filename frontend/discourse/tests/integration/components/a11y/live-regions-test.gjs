@@ -950,8 +950,14 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
       }
 
       const a11y = getOwner(this).lookup("service:a11y");
-      a11y.announce("Polite update", "polite");
-      a11y.announce("Urgent error", "assertive");
+      const now = Date.now();
+      const clock = sinon.stub(Date, "now").returns(now);
+      try {
+        a11y.announce("Polite update", "polite");
+        a11y.announce("Urgent error", "assertive");
+      } finally {
+        clock.restore();
+      }
       await settled();
 
       assert.deepEqual(

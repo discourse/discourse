@@ -58,18 +58,27 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   }
 
   async function swipeDown(selector) {
-    await triggerEvent(selector, "touchstart", {
-      touches: [{ clientX: 0, clientY: 0 }],
-      changedTouches: [{ clientX: 0, clientY: 0 }],
-    });
-    await triggerEvent(selector, "touchmove", {
-      touches: [{ clientX: 0, clientY: 200 }],
-      changedTouches: [{ clientX: 0, clientY: 200 }],
-    });
-    await triggerEvent(selector, "touchend", {
-      touches: [],
-      changedTouches: [{ clientX: 0, clientY: 200 }],
-    });
+    const realNow = Date.now.bind(Date);
+    let offsetMs = 0;
+    const clock = sinon.stub(Date, "now").callsFake(() => realNow() + offsetMs);
+    try {
+      await triggerEvent(selector, "touchstart", {
+        touches: [{ clientX: 0, clientY: 0 }],
+        changedTouches: [{ clientX: 0, clientY: 0 }],
+      });
+      offsetMs += 16;
+      await triggerEvent(selector, "touchmove", {
+        touches: [{ clientX: 0, clientY: 200 }],
+        changedTouches: [{ clientX: 0, clientY: 200 }],
+      });
+      offsetMs += 16;
+      await triggerEvent(selector, "touchend", {
+        touches: [],
+        changedTouches: [{ clientX: 0, clientY: 200 }],
+      });
+    } finally {
+      clock.restore();
+    }
   }
 
   test("@label", async function (assert) {
