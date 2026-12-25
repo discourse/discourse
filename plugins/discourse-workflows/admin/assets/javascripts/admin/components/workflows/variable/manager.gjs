@@ -164,7 +164,7 @@ export default class VariablesManager extends PaginatedListManager {
             {{i18n "discourse_workflows.variables.usage_syntax"}}
           </div>
           <DButton
-            class="btn-flat btn-small"
+            class="btn-flat btn-small workflows-variables__syntax"
             @action={{fn this.copySyntax variable.key}}
             @icon="copy"
             @title="discourse_workflows.variables.copy_syntax"

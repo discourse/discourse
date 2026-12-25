@@ -140,6 +140,10 @@
 }
 
 .live-recordings {
+  &__webhook-note {
+    overflow-wrap: anywhere;
+  }
+
   &__status-badge {
     display: inline-block;
     padding: 0.1em 0.5em;
