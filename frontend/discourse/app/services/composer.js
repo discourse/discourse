@@ -119,7 +119,6 @@ export default class ComposerService extends Service {
   @service keyValueStore;
   @service messageBus;
   @service modal;
-  @service nestedViewCache;
   @service router;
   @service session;
   @service site;
@@ -2264,11 +2263,6 @@ export default class ComposerService extends Service {
 
     const trackedPromise = savePromise
       .then((result) => {
-        if (result && model.draftKey?.startsWith("topic_")) {
-          this.nestedViewCache.removeForTopic(
-            model.draftKey.slice("topic_".length)
-          );
-        }
         if (showToast && result && !this.isDestroying) {
           this.toasts.success({
             duration: "short",

@@ -14,42 +14,56 @@ export interface DraftSaveResponse {
   conflict_user?: TopicBasicUser;
 }
 
-const pendingSaves = new Map<string, Promise<unknown>>();
+const pendingSaves = new Map<string, Set<Promise<unknown>>>();
 
 export default class Draft extends EmberObject {
   static hasPendingSave(key?: string): boolean {
-    return key ? pendingSaves.has(key) : pendingSaves.size > 0;
+    if (key) {
+      return (pendingSaves.get(key)?.size ?? 0) > 0;
+    }
+
+    return pendingSaves.size > 0;
   }
 
   static waitForPendingSaves(key?: string): Promise<void> {
     if (key) {
-      const pendingSave = pendingSaves.get(key);
-      if (!pendingSave) {
+      const pending = pendingSaves.get(key);
+      if (!pending || pending.size === 0) {
         return Promise.resolve();
       }
 
-      return pendingSave.then(() => Draft.waitForPendingSaves(key));
+      return Promise.all(Array.from(pending)).then(() =>
+        Draft.waitForPendingSaves(key)
+      );
     }
 
     if (pendingSaves.size === 0) {
       return Promise.resolve();
     }
 
-    return Promise.all(Array.from(pendingSaves.values())).then(() =>
-      Draft.waitForPendingSaves()
+    const allPending = Array.from(pendingSaves.values()).flatMap((set) =>
+      Array.from(set)
     );
+    return Promise.all(allPending).then(() => Draft.waitForPendingSaves());
   }
 
   static trackPendingSave(key: string, promise: Promise<unknown>): void {
+    let pending = pendingSaves.get(key);
+    if (!pending) {
+      pending = new Set();
+      pendingSaves.set(key, pending);
+    }
+
     const tracked = Promise.resolve(promise)
       .catch(() => {})
       .finally(() => {
-        if (pendingSaves.get(key) === tracked) {
+        pending.delete(tracked);
+        if (pending.size === 0 && pendingSaves.get(key) === pending) {
           pendingSaves.delete(key);
         }
       });
 
-    pendingSaves.set(key, tracked);
+    pending.add(tracked);
   }
 
   static clear(key: string, sequence: number): Promise<{ success: "OK" }> {

@@ -51,6 +51,7 @@ function originalTopicPath(topic, params) {
 export default class TopicFromParams extends DiscourseRoute {
   @service appEvents;
   @service composer;
+  @service currentUser;
   @service header;
   @service historyStore;
   @service nestedViewCache;
@@ -76,12 +77,9 @@ export default class TopicFromParams extends DiscourseRoute {
     const draftKey = topic.draft_key || (topic.id ? `topic_${topic.id}` : null);
 
     if (draftKey && Draft.hasPendingSave(draftKey)) {
-      return Draft.waitForPendingSaves(draftKey).then(() => {
-        if (topic.id) {
-          this.nestedViewCache.removeForTopic(topic.id);
-        }
-        return this.model(params, transition);
-      });
+      return Draft.waitForPendingSaves(draftKey).then(() =>
+        this.model(params, transition)
+      );
     }
 
     if (
@@ -331,7 +329,27 @@ export default class TopicFromParams extends DiscourseRoute {
     params._nested.collapseReplies = this.#truthyQueryParam(
       queryParams.collapse_replies || queryParams.collapseReplies
     );
-    return params;
+
+    if (!this.currentUser || EmbedMode.enabled) {
+      return params;
+    }
+
+    return this.#refreshCachedTopicDraft(cached.topic).then(() => params);
+  }
+
+  async #refreshCachedTopicDraft(topic) {
+    const draftKey = topic.draft_key || (topic.id ? `topic_${topic.id}` : null);
+    if (!draftKey) {
+      return;
+    }
+
+    try {
+      const draftData = await Draft.get(draftKey);
+      topic.setProperties({
+        draft: draftData.draft,
+        draft_sequence: draftData.draft_sequence,
+      });
+    } catch {}
   }
 
   async #hydrateNestedParams(topic, params, queryParams, data) {
@@ -381,7 +399,7 @@ export default class TopicFromParams extends DiscourseRoute {
   }
 
   async #loadNestedModel(topic, params, queryParams) {
-    const cachedParams = this.#tryRestoreNestedParamsFromCache(
+    const cachedParams = await this.#tryRestoreNestedParamsFromCache(
       topic,
       params,
       queryParams

@@ -750,6 +750,7 @@ module("Unit | Service | composer", function (hooks) {
 
     const saveRequests = [];
     const listRequests = [];
+    const draftGetRequests = [];
     let latestDraft = { reply: "Version A" };
     let latestSequence = 4;
 
@@ -779,6 +780,14 @@ module("Unit | Service | composer", function (hooks) {
       });
     });
 
+    pretender.get("/drafts/topic_105.json", (request) => {
+      draftGetRequests.push(request);
+      return response({
+        draft: JSON.stringify(latestDraft),
+        draft_sequence: latestSequence,
+      });
+    });
+
     this.composer.collapse();
     await waitUntil(() => saveRequests.length === 1);
 
@@ -791,18 +800,27 @@ module("Unit | Service | composer", function (hooks) {
       this.owner.lookup("service:site")
     );
 
+    const store = this.owner.lookup("service:store");
     const nestedViewCache = this.owner.lookup("service:nested-view-cache");
-    const cacheKey = nestedViewCache.buildKey(105, {});
-    nestedViewCache.save(cacheKey, {
-      formatVersion: 1,
-      modelData: {
-        topic: {
-          id: 105,
-          draft: JSON.stringify({ reply: "Version A" }),
-          draft_sequence: 4,
-        },
-      },
+    const nestedController = this.owner.lookup("controller:nested");
+    const cachedTopic = store.createRecord("topic", {
+      id: 105,
+      slug: "topic-105",
+      draft_key: "topic_105",
+      draft: JSON.stringify({ reply: "Version A" }),
+      draft_sequence: 4,
     });
+    const opPost = store.createRecord("post", {
+      id: 1051,
+      post_number: 1,
+      topic: cachedTopic,
+    });
+    opPost.topic = cachedTopic;
+    nestedController.topic = cachedTopic;
+    nestedController.opPost = opPost;
+    nestedController.sort = "top";
+    nestedController.rootNodes = [];
+    nestedController.saveToCache({ postNumber: 1, offsetFromTop: 0 });
     nestedViewCache.useNextTransition();
 
     const route = this.owner.lookup("route:topic.from-params");
@@ -810,6 +828,7 @@ module("Unit | Service | composer", function (hooks) {
     let topicRefreshCount = 0;
     const fakeTopic = {
       id: 105,
+      slug: "topic-105",
       postStream: {
         refresh() {
           topicRefreshCount += 1;
@@ -826,9 +845,9 @@ module("Unit | Service | composer", function (hooks) {
       "drafts list waits while the autosave is in flight"
     );
     assert.strictEqual(
-      topicRefreshCount,
+      draftGetRequests.length,
       0,
-      "topic route model waits while the autosave is in flight"
+      "cached nested topic draft refresh waits while the autosave is in flight"
     );
 
     pretender.resolve(saveRequests[0]);
@@ -840,13 +859,16 @@ module("Unit | Service | composer", function (hooks) {
       "drafts list still waits while the queued save is in flight"
     );
     assert.strictEqual(
-      topicRefreshCount,
+      draftGetRequests.length,
       0,
-      "topic route model still waits while the queued save is in flight"
+      "cached nested topic draft refresh still waits while the queued save is in flight"
     );
 
     pretender.resolve(saveRequests[1]);
-    await Promise.all([listPromise, routePromise]);
+    const [, restoredDuringSave] = await Promise.all([
+      listPromise,
+      routePromise,
+    ]);
     await settled();
 
     assert.strictEqual(
@@ -865,14 +887,130 @@ module("Unit | Service | composer", function (hooks) {
       "loads the queued edits in the drafts stream"
     );
     assert.strictEqual(
-      nestedViewCache.get(cacheKey),
-      null,
-      "invalidates cached nested topic snapshots after saving the draft"
+      topicRefreshCount,
+      0,
+      "restores the cached nested topic without refetching the full topic"
     );
     assert.strictEqual(
+      restoredDuringSave._nested.topic.draft_sequence,
+      6,
+      "refreshes the cached nested topic draft sequence after waiting on the queued save"
+    );
+    assert.strictEqual(
+      JSON.parse(restoredDuringSave._nested.topic.draft).reply,
+      "Version B",
+      "refreshes the cached nested topic draft content after waiting on the queued save"
+    );
+
+    nestedController.saveToCache({ postNumber: 1, offsetFromTop: 0 });
+    nestedViewCache.useNextTransition();
+    const restoredAfterSave = await route.model({}, {});
+    await settled();
+
+    assert.strictEqual(
       topicRefreshCount,
-      1,
-      "refreshes the topic instead of restoring a stale cached nested snapshot"
+      0,
+      "keeps restoring the cached nested topic after the save settles"
+    );
+    assert.strictEqual(
+      restoredAfterSave._nested.topic.draft_sequence,
+      6,
+      "refreshes stale cached draft sequence even when cached after the save settled"
+    );
+    assert.strictEqual(
+      JSON.parse(restoredAfterSave._nested.topic.draft).reply,
+      "Version B",
+      "refreshes stale cached draft content even when cached after the save settled"
+    );
+
+    nestedController.unsubscribe();
+    nestedController.topic = null;
+    nestedController.rootNodes = [];
+  });
+
+  test("a rejected save on the same draftKey does not clear an in-flight save from Draft.hasPendingSave", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_106",
+        draftSequence: 2,
+        reply: "Version A",
+      })
+    );
+
+    const saveRequests = [];
+    const getRequests = [];
+    let latestDraft = { reply: "Version A" };
+    let latestSequence = 2;
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        saveRequests.push(request);
+        const params = new URLSearchParams(request.requestBody);
+        latestDraft = JSON.parse(params.get("data"));
+        latestSequence = Number(params.get("sequence")) + 1;
+        return response({ draft_sequence: latestSequence });
+      },
+      true
+    );
+
+    pretender.get("/drafts/topic_106.json", (request) => {
+      getRequests.push(request);
+      return response({
+        draft: JSON.stringify(latestDraft),
+        draft_sequence: latestSequence,
+      });
+    });
+
+    this.composer.collapse();
+    await waitUntil(() => saveRequests.length === 1);
+
+    this.composer.model.set("reply", "Version B");
+    this.composer.saveAndCloseComposer();
+
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_106",
+        draftSequence: 2,
+        reply: "",
+      })
+    );
+    this.composer._saveDraft();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    assert.true(
+      Draft.hasPendingSave("topic_106"),
+      "keeps tracking the original queued save after a rejected save settles"
+    );
+
+    const draftPromise = Draft.get("topic_106");
+    await Promise.resolve();
+
+    assert.strictEqual(
+      getRequests.length,
+      0,
+      "Draft.get still waits for the original queued save"
+    );
+
+    pretender.resolve(saveRequests[0]);
+    await waitUntil(() => saveRequests.length === 2);
+    pretender.resolve(saveRequests[1]);
+
+    const draftData = await draftPromise;
+    await settled();
+
+    assert.strictEqual(draftData.draft_sequence, 4);
+    assert.strictEqual(JSON.parse(draftData.draft).reply, "Version B");
+    assert.false(
+      Draft.hasPendingSave("topic_106"),
+      "clears pending state once all saves for the key complete"
     );
   });
 });
