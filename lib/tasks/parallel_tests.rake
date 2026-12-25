@@ -12,7 +12,10 @@ if Rails.env.local?
 
       ActiveRecord::Base.remove_connection
 
-      Parallel.each(1..number_of_processes, in_processes: 4) do |process_number|
+      Parallel.each(
+        1..number_of_processes,
+        in_processes: [number_of_processes, Parallel.processor_count].min,
+      ) do |process_number|
         system(
           "createdb",
           "--maintenance-db=postgres",
