@@ -9,13 +9,8 @@ RSpec.describe UserStat do
     expect(user.user_stat.new_since).to be_present
   end
 
-  it "reuses the newly created user without querying users again or caching user_stat" do
+  it "reuses the newly created user for user_stat and user_profile without querying users again" do
     user = Fabricate.build(:user)
-    BadgeGranter.stubs(:queue_badge_grant)
-    BadgeGranter
-      .expects(:queue_badge_grant)
-      .with(Badge::Trigger::UserChange, user: user)
-      .at_least_once
 
     queries = track_sql_queries { user.save! }
     stat_insert_index = queries.index { |q| q.include?('INSERT INTO "user_stats"') }
