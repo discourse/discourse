@@ -43,6 +43,7 @@ describe "Admin Site Texts Page" do
     site_texts_page.click_replace_text_button
     expect(page.all(".d-modal label span").map(&:text)).to eq(["Uncategorized"])
     page.send_keys(:escape)
+    expect(page).to have_no_css(".d-modal")
 
     site_texts_page.toggle_only_show_results_in_selected_locale
     site_texts_page.search("Passa al contenuto principale")
@@ -77,28 +78,11 @@ describe "Admin Site Texts Page" do
     site_texts_page.toggle_only_show_outdated
     expect(page).to have_css(".site-text", count: 0)
 
-    TranslationOverride.create!(
-      locale: "en",
-      translation_key: "js.skip_to_main_content",
-      value: "Overridden skip text",
-      original_translation: I18n.t("js.skip_to_main_content"),
-      status: "outdated",
-    )
-    I18n.reload!
-
-    site_texts_page.visit
-    site_texts_page.search("skip")
-    site_texts_page.toggle_only_show_overridden
-    expect(page).to have_css(".site-text", count: 1)
-    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
-
-    site_texts_page.toggle_only_show_overridden
     site_texts_page.toggle_only_show_outdated
-    expect(page).to have_css(".site-text", count: 1)
-    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
-
+    site_texts_page.search("skip to main content")
     site_texts_page.edit_translation("js.skip_to_main_content")
     site_texts_page.override_translation("Some overridden value")
+
     site_texts_page.visit
     site_texts_page.search("js.skip_to_main_content")
     expect(site_texts_page).to have_translation_value("Some overridden value")
@@ -108,6 +92,27 @@ describe "Admin Site Texts Page" do
         value: "Some overridden value",
       ),
     ).to eq(true)
+
+    site_texts_page.toggle_only_show_overridden
+    expect(page).to have_css(".site-text", count: 1)
+    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
+
+    site_texts_page.toggle_only_show_overridden
+    site_texts_page.toggle_only_show_outdated
+    expect(page).to have_css(".site-text", count: 0)
+    site_texts_page.toggle_only_show_outdated
+
+    TranslationOverride.find_by!(
+      locale: "en",
+      translation_key: "js.skip_to_main_content",
+    ).update_column(:status, TranslationOverride.statuses[:outdated])
+    I18n.reload!
+
+    site_texts_page.visit
+    site_texts_page.search("js.skip_to_main_content")
+    site_texts_page.toggle_only_show_outdated
+    expect(page).to have_css(".site-text", count: 1)
+    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
   end
 
   it "can filter, edit, and revert a component translation in the selected language" do

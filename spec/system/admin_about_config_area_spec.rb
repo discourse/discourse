@@ -181,6 +181,7 @@ describe "Admin About Config Area Page" do
     describe "the banner image field" do
       it "can upload and remove the banner image via mouse and keyboard nav" do
         SiteSetting.about_banner_image = image_upload
+        toasts = PageObjects::Components::Toasts.new
 
         config_area.visit
 
@@ -188,6 +189,8 @@ describe "Admin About Config Area Page" do
         config_area.general_settings_section.submit
         expect(config_area.general_settings_section).to have_saved_successfully
         expect(SiteSetting.about_banner_image).to eq(nil)
+        toasts.close_button.click
+        expect(toasts).to have_no_message
 
         image_file = file_from_fixtures("logo.png", "images")
         config_area.general_settings_section.banner_image_uploader.select_image_with_keyboard(
@@ -196,6 +199,9 @@ describe "Admin About Config Area Page" do
         expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
         config_area.general_settings_section.submit
         expect(config_area.general_settings_section).to have_saved_successfully
+        expect(SiteSetting.about_banner_image.sha1).to eq(Upload.generate_digest(image_file))
+        toasts.close_button.click
+        expect(toasts).to have_no_message
 
         config_area.general_settings_section.banner_image_uploader.remove_image_with_keyboard
         config_area.general_settings_section.submit

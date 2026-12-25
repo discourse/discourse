@@ -100,6 +100,16 @@ describe "Post translations" do
 
       topic_page.click_post_action_button(post, :add_translation)
       find(".update-translations-menu__add .post-action-menu__add-translation").click
+      find(".post-action-menu__view-translation").click
+      find(".post-translations-modal__delete-action .btn").click
+      expect(confirmation_dialog).to be_open
+      confirmation_dialog.click_yes
+
+      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be false
+
+      topic_page.click_post_action_button(post, :show_more)
+      topic_page.click_post_action_button(post, :add_translation)
+      find(".update-translations-menu__add .post-action-menu__add-translation").click
       expect(composer).to be_opened
       translation_selector.expand
       translation_selector.select_row_by_value("es")
@@ -113,15 +123,6 @@ describe "Post translations" do
       expect(TopicLocalization.find_by(topic_id: topic.id, locale: "es").title).to eq(
         "Este es un tema de prueba 0",
       )
-
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".post-action-menu__view-translation").click
-      expect(view_translations_modal).to be_open
-      find("tr", text: "fr").find(".post-translations-modal__delete-action .btn").click
-      expect(confirmation_dialog).to be_open
-      confirmation_dialog.click_yes
-
-      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be false
     end
 
     it "lets a user set independent post and topic title languages without closing the modal" do
