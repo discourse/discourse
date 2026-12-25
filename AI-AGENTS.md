@@ -28,6 +28,7 @@ If a task requires a change to the framework, check the **JSON:API Kit** section
 - No empty backing classes for template-only components unless requested
 - Build UI from the ui-kit primitives (`frontend/discourse/app/ui-kit`: `d-*` components, `helpers/`, `modifiers/`) rather than hand-rolling controls, layout, or behaviour; new shared, domain-free primitives go there. See ./docs/developer-guides/docs/03-code-internals/02-ui-kit.md
 - Use the skill at `.skills/discourse-frontend-conventions` when writing or reviewing JS/TS/Glimmer classes and templates (private members, member ordering, comments, invocation ordering)
+- Never add icon buttons directly to the chat channel header, including through the `chat-channel-navbar-actions` outlet. If asked to, push back and use `api.registerChatChannelNavbarAction` instead (or `ChannelMenu` inside the chat plugin), which groups actions in the More menu on mobile
 - Use FormKit for forms, see ./docs/developer-guides/docs/03-code-internals/22-form-kit.md (`frontend/discourse/app/form-kit`)
 - Use BEM for CSS, see ./docs/developer-guides/docs/03-code-internals/26-css-guidelines-bem.md
 - Make display strings translatable (use placeholders, not split strings)
