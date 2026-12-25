@@ -119,6 +119,11 @@ let defaultsPending = false;
 let pendingDefaultPrefix;
 let cachedPretenderModules;
 
+function currentRawPrefix() {
+  const prefix = getURL();
+  return prefix === "" && getURL("/x") === "//x" ? "/" : prefix;
+}
+
 function ensureDefaultHandlers() {
   if (!defaultsPending) {
     return;
@@ -126,7 +131,7 @@ function ensureDefaultHandlers() {
 
   defaultsPending = false;
   const prefix = pendingDefaultPrefix;
-  const currentPrefix = getURL();
+  const currentPrefix = currentRawPrefix();
 
   if (currentPrefix !== prefix) {
     setPrefix(prefix);
@@ -161,7 +166,7 @@ export function pretenderHelpers() {
 }
 
 export function applyDefaultHandlers() {
-  pendingDefaultPrefix = getURL();
+  pendingDefaultPrefix = currentRawPrefix();
   defaultsPending = true;
 }
 
