@@ -17,44 +17,49 @@ RSpec.describe "User threads" do
   end
 
   context "when in sidebar" do
-    context "when user has viewable threads" do
-      it "shows a link to user threads" do
-        create_tracked_thread(channel_1)
-        visit("/")
-
-        expect(sidebar_page).to have_user_threads_section
-      end
-    end
-
-    context "when user has no viewable threads" do
-      before { channel_1.add(current_user) }
-
-      it "does not show a link to user threads" do
-        visit("/")
-
-        expect(sidebar_page).to have_no_user_threads_section
-      end
-    end
-
-    context "when user has unreads" do
-      it "has an unread indicator" do
-        thread = create_tracked_thread(channel_1)
-        thread.membership_for(current_user).mark_read!(thread.original_message_id)
-        visit("/")
-
-        expect(sidebar_page).to have_unread_user_threads
-      end
-    end
-
-    it "has no unread indicator when user has no unreads" do
+    it "hides or shows the user threads section and unread indicator as threads change" do
+      channel_1.add(current_user)
       visit("/")
 
+      expect(sidebar_page).to have_no_user_threads_section
       expect(sidebar_page).to have_no_unread_user_threads
+
+      thread = create_tracked_thread(channel_1)
+      visit("/")
+
+      expect(sidebar_page).to have_user_threads_section
+      expect(sidebar_page).to have_no_unread_user_threads
+
+      thread.membership_for(current_user).mark_read!(thread.original_message_id)
+      visit("/")
+
+      expect(sidebar_page).to have_unread_user_threads
     end
 
-    it "lists threads" do
-      create_tracked_threads(5)
+    it "updates live on new replies, opens a thread and navigates back, and lists threads" do
+      thread = create_tracked_thread(channel_1, replies_count: 3)
+      last_user = Fabricate(:user)
 
+      chat_page.visit_user_threads
+      expect(user_threads_page).to have_threads(count: 1)
+
+      last_message = Fabricate(:chat_message, thread: thread, user: last_user, use_service: true)
+
+      indicator = PageObjects::Components::Chat::ThreadIndicator.new(".c-user-thread")
+      expect(indicator).to have_reply_count(4)
+      expect(indicator).to have_participant(last_user)
+      expect(indicator).to have_excerpt(last_message.excerpt)
+      expect(indicator).to have_user(last_user)
+
+      user_threads_page.open_thread(thread)
+
+      expect(chat_page).to have_current_path(thread.relative_url)
+
+      thread_page.back
+
+      expect(user_threads_page).to have_threads
+
+      create_tracked_threads(4)
       chat_page.visit_user_threads
 
       expect(user_threads_page).to have_threads(count: 5)
@@ -72,68 +77,37 @@ RSpec.describe "User threads" do
 
       expect(user_threads_page).to have_threads(count: 11)
     end
-
-    it "can open a thread and go back to the user threads list" do
-      thread = create_tracked_thread(channel_1)
-
-      chat_page.visit_user_threads
-      user_threads_page.open_thread(thread)
-
-      expect(chat_page).to have_current_path(thread.relative_url)
-
-      thread_page.back
-
-      expect(user_threads_page).to have_threads
-    end
-
-    it "updates the thread when another user replies" do
-      thread = create_tracked_thread(channel_1, replies_count: 3)
-      last_user = Fabricate(:user)
-
-      chat_page.visit_user_threads
-
-      last_message = Fabricate(:chat_message, thread: thread, user: last_user, use_service: true)
-
-      indicator = PageObjects::Components::Chat::ThreadIndicator.new(".c-user-thread")
-      expect(indicator).to have_reply_count(4)
-      expect(indicator).to have_participant(last_user)
-      expect(indicator).to have_excerpt(last_message.excerpt)
-      expect(indicator).to have_user(last_user)
-    end
   end
 
   context "when in drawer" do
     before { SiteSetting.chat_threads_enabled = true }
 
-    context "when user has no viewable threads" do
-      before { channel_1.add(current_user) }
-
-      it "does not show a link to user threads" do
-        visit("/")
-        chat_page.open_from_header
-
-        expect(drawer_page).to have_no_user_threads_section
-      end
-    end
-
-    context "when user has unreads" do
-      it "has an unread indicator" do
-        thread = create_tracked_thread(channel_1)
-        thread.membership_for(current_user).mark_read!(thread.original_message_id)
-        visit("/")
-        chat_page.open_from_header
-
-        expect(drawer_page).to have_unread_user_threads
-      end
-    end
-
-    it "has no unread indicator when user has no unreads" do
+    it "shows section visibility, unread indicator, and thread navigation" do
+      channel_1.add(current_user)
       visit("/")
-
       expect(sidebar_page).to have_no_unread_user_threads
+      chat_page.open_from_header
+      expect(drawer_page).to have_no_user_threads_section
+
+      thread = create_tracked_thread(channel_1)
+      thread.membership_for(current_user).mark_read!(thread.original_message_id)
+      visit("/")
+      chat_page.open_from_header
+
+      expect(drawer_page).to have_user_threads_section
+      expect(drawer_page).to have_unread_user_threads
+
+      drawer_page.click_user_threads
+      user_threads_page.open_thread(thread)
+
+      expect(drawer_page).to have_open_thread(thread)
+
+      drawer_page.back
+
+      expect(user_threads_page).to have_threads
     end
 
-    it "lists threads" do
+    it "lists threads and loads more threads on scroll" do
       create_tracked_threads(5)
 
       visit("/")
@@ -141,11 +115,9 @@ RSpec.describe "User threads" do
       drawer_page.click_user_threads
 
       expect(user_threads_page).to have_threads(count: 5)
-    end
 
-    it "can load more threads" do
       # One thread beyond the first page is enough to exercise load-more.
-      create_tracked_threads(11)
+      create_tracked_threads(6)
 
       visit("/")
       chat_page.open_from_header
@@ -156,23 +128,6 @@ RSpec.describe "User threads" do
       user_threads_page.scroll_to_last_thread
 
       expect(user_threads_page).to have_threads(count: 11)
-    end
-
-    it "can open a thread and go back to the user threads list" do
-      thread = create_tracked_thread(channel_1)
-
-      visit("/")
-      chat_page.open_from_header
-      expect(drawer_page).to have_user_threads_section
-
-      drawer_page.click_user_threads
-      user_threads_page.open_thread(thread)
-
-      expect(drawer_page).to have_open_thread(thread)
-
-      drawer_page.back
-
-      expect(user_threads_page).to have_threads
     end
   end
 
