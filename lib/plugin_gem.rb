@@ -136,7 +136,20 @@ module PluginGem
 
     # First try with the installed gems only. That works offline and is enough
     # unless a lock changed. Only then ask the gem servers.
-    with_install_lock do
+    begin
+      with_install_lock(File::LOCK_SH) do
+        if (
+             specs =
+               resolve(dsl, pins, locked, locks.values, app_lock, { local: true }, read_only: true)
+           )
+          puts "Resolved #{specs.size} plugin gems from #{gemfiles.size} Gemfiles"
+          return specs
+        end
+      end
+    rescue Bundler::GemNotFound, Bundler::SolveFailure
+    end
+
+    with_install_lock(File::LOCK_EX) do
       [{ local: true }, {}].each do |options|
         specs = resolve(dsl, pins, locked, locks.values, app_lock, options)
         puts "Resolved #{specs.size} plugin gems from #{gemfiles.size} Gemfiles"
@@ -156,7 +169,7 @@ module PluginGem
   # the installer. flock doesn't need write access, so a lock file created by
   # another user still works. Without access to the directory there is nothing
   # to install, so there is no lock either.
-  def self.with_install_lock
+  def self.with_install_lock(mode = File::LOCK_EX)
     file =
       begin
         FileUtils.mkdir_p(GEMS_DIR)
@@ -166,7 +179,7 @@ module PluginGem
       end
     return yield if !file
 
-    file.flock(File::LOCK_EX)
+    file.flock(mode)
     yield
   ensure
     file&.close
@@ -236,7 +249,7 @@ module PluginGem
     end
   end
 
-  def self.resolve(dsl, pins, locked, locks, app_lock, options)
+  def self.resolve(dsl, pins, locked, locks, app_lock, options, read_only: false)
     # This runs in the child process. Bundler still has the application's
     # paths, gem home and settings. Replace them with the plugin bundle's.
     Bundler.reset_paths!
@@ -312,9 +325,15 @@ module PluginGem
         # Running the installer would reload all gemspecs of the application
         # for nothing.
         if specs.all? { it.is_a?(Bundler::StubSpecification) && !it.installation_missing? }
-          Bundler.create_bundle_path
-          definition.lock
+          if read_only
+            return nil unless File.file?(LOCKFILE) && File.read(LOCKFILE) == definition.to_lock
+          else
+            Bundler.create_bundle_path
+            definition.lock
+          end
         else
+          return nil if read_only
+
           # Building a native extension runs ruby in a subprocess. With
           # RUBYOPT and BUNDLE_GEMFILE still set, that ruby would load the
           # application's bundle into GEM_HOME. GEM_HOME now points at the
