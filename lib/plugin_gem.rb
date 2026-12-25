@@ -138,9 +138,13 @@ module PluginGem
     # unless a lock changed. Only then ask the gem servers.
     begin
       with_install_lock(File::LOCK_SH) do
-        specs = resolve(dsl, pins, locked, locks.values, app_lock, { local: true })
-        puts "Resolved #{specs.size} plugin gems from #{gemfiles.size} Gemfiles"
-        return specs
+        if (
+             specs =
+               resolve(dsl, pins, locked, locks.values, app_lock, { local: true }, read_only: true)
+           )
+          puts "Resolved #{specs.size} plugin gems from #{gemfiles.size} Gemfiles"
+          return specs
+        end
       end
     rescue Bundler::GemNotFound, Bundler::SolveFailure
     end
@@ -245,7 +249,7 @@ module PluginGem
     end
   end
 
-  def self.resolve(dsl, pins, locked, locks, app_lock, options)
+  def self.resolve(dsl, pins, locked, locks, app_lock, options, read_only: false)
     # This runs in the child process. Bundler still has the application's
     # paths, gem home and settings. Replace them with the plugin bundle's.
     Bundler.reset_paths!
@@ -321,9 +325,15 @@ module PluginGem
         # Running the installer would reload all gemspecs of the application
         # for nothing.
         if specs.all? { it.is_a?(Bundler::StubSpecification) && !it.installation_missing? }
-          Bundler.create_bundle_path
-          definition.lock
+          if read_only
+            return nil unless File.file?(LOCKFILE) && File.read(LOCKFILE) == definition.to_lock
+          else
+            Bundler.create_bundle_path
+            definition.lock
+          end
         else
+          return nil if read_only
+
           # Building a native extension runs ruby in a subprocess. With
           # RUBYOPT and BUNDLE_GEMFILE still set, that ruby would load the
           # application's bundle into GEM_HOME. GEM_HOME now points at the
