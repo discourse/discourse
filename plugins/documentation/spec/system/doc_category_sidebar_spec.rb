@@ -246,7 +246,7 @@ describe "Doc Category Sidebar" do
   end
 
   context "when browsing categories and documentation topics" do
-    it "shows main sidebar on regular pages, docs sidebar on category, subcategory, and topics, and overrides subcategory index" do
+    it "shows main sidebar on regular pages and docs sidebar on category, subcategory, and topics" do
       visit("/categories")
       expect(sidebar).to have_section("categories")
 

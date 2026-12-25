@@ -167,6 +167,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
 
     ai_features_page.visit
+    expect(ai_features_page).to have_module_status("search", enabled: true)
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("search")
     expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
