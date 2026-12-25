@@ -425,7 +425,7 @@ export default class AdminBadgeForm extends Component {
           </form.Field>
 
           {{#if (this.hasQuery data.query)}}
-            <form.Container>
+            <form.Container class="badge-query-actions">
               <form.Button
                 class="preview-badge"
                 @action={{fn this.showPreview data "false"}}

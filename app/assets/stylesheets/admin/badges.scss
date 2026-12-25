@@ -1,9 +1,10 @@
+@use "lib/viewport";
+
 // Styles for admin/badges
 .admin-badges {
   // flex page layout
   .badges {
     display: flex;
-    flex-wrap: wrap;
     flex-direction: column;
 
     .badges-header {
@@ -123,6 +124,12 @@
 
     .badge-required {
       font-weight: bold;
+    }
+
+    .badge-query-actions .form-kit__container-content {
+      @include viewport.until(sm) {
+        flex-wrap: wrap;
+      }
     }
   }
 
