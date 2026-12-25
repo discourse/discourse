@@ -236,6 +236,7 @@ jobs:
       - parallel:
           - name: Prepare test databases
             env:
+              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
               RAISE_SEED_ERRORS: "1"
             run: |
               if [[ "${{ matrix.build_type }}" != backend ]]; then
@@ -254,6 +255,7 @@ jobs:
           - name: Checkout official themes
             if: matrix.target == 'themes'
             env:
+              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
               LOAD_PLUGINS: "0"
               SKIP_DB_AND_REDIS: "1"
             run: bin/rake themes:clone_all_official themes:pull_compatible_all
@@ -278,6 +280,7 @@ jobs:
           - name: Check Annotations
             if: matrix.build_type == 'backend'
             env:
+              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
               LOAD_PLUGINS: ""
               RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11000"
@@ -308,6 +311,7 @@ jobs:
           - name: Check structure dump
             if: matrix.build_type == 'backend' && matrix.target == 'core'
             env:
+              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
               RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11001"
               DISCOURSE_REDIS_PORT: "6382"
@@ -364,8 +368,6 @@ jobs:
 
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core'
-        env:
-          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
         run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
 
       - name: Prepare Chrome environment for QUnit
