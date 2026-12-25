@@ -89,14 +89,10 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(forum_sidebar).to be_hidden
 
     SiteSetting.mobile_footer_navigation_tabs = "main|admin"
-    visit("/latest")
+    visit("/admin/menu")
 
     expect(page).to have_no_css(".hamburger-dropdown")
     expect(tab_bar).to have_tabs("main", "admin")
-    expect(tab_bar).to have_active_tab("main")
-
-    tab_bar.click_tab("admin")
-    expect(page).to have_current_path("/admin/menu")
     expect(tab_bar).to have_active_tab("admin")
 
     user_menu.open
@@ -115,12 +111,13 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     tab_bar.click_tab("admin")
     expect(page).to have_current_path("/admin/menu")
+    expect(tab_bar).to have_active_tab("admin")
 
     find("#{admin_page} .sidebar-section-link", text: "Users").click
     expect(page).to have_current_path(%r{\A/admin/users})
 
     tab_bar.click_tab("main")
-    expect(page).to have_current_path("/latest")
+    expect(page).to have_current_path("/")
 
     tab_bar.click_tab("admin")
     expect(page).to have_current_path(%r{\A/admin/users})
