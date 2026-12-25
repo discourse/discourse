@@ -9,25 +9,13 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
-import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
+import { featureRouteModels } from "discourse/admin/lib/admin-ia-feature-route";
 import { tabLinkQueryParams } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
-
-// A tab whose page is elsewhere links to it with all its route's models (an
-// AI module's editor needs the plugin and the module).
-class elsewhereHref extends Helper {
-  @service router;
-
-  compute([tab]) {
-    return (
-      tab.href ?? this.router.urlFor(tab.route, ...(tab.routeModels ?? []))
-    );
-  }
-}
 
 class tabQuery extends Helper {
   @service router;
@@ -67,13 +55,12 @@ function secondaryActions(actions) {
   return { ...actions, Primary: actions.Default };
 }
 
-function tabUrl(section, item, tab) {
-  return featureTabUrl({ section, item, tab });
+function tabModels(section, item, tab) {
+  return [...featureRouteModels(item.id, section.id), tab.id];
 }
 
 // Outside the feature's own route (`@section` given: the header frames a page
-// a tab opens), in-place tabs link by URL; a route link would merge in that
-// page's query params; `@activeTabId` marks the tab owning the framed page.
+// a tab opens), `@activeTabId` marks the tab owning the framed page.
 // `@takesTabActions` (the framed page is a tab's own) shows the tab's actions
 // here, after the ones every tab has, and ends the breadcrumbs with the
 // feature, as on core tabs. AdminFeatureShell registers them itself, without
@@ -118,13 +105,17 @@ const AdminFeatureItemHeader = <template>
     <:tabs>
       {{#each @item.tabs as |tab|}}
         {{#if (opensElsewhere @item tab)}}
+          {{! With all the route's models: an AI module's editor needs the
+            plugin and the module }}
           <DNavItem
             class="admin-feature-item__tab --elsewhere"
             data-tab-id={{tab.id}}
             @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
             @icon={{if (leavesAdmin tab) "arrow-right"}}
-            @path={{elsewhereHref tab}}
+            @models={{tab.routeModels}}
+            @path={{tab.href}}
+            @route={{unless tab.href tab.route}}
           />
         {{else if @section}}
           <DNavItem
@@ -132,7 +123,9 @@ const AdminFeatureItemHeader = <template>
             data-tab-id={{tab.id}}
             @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
-            @path={{tabUrl @section @item tab}}
+            @models={{tabModels @section @item tab}}
+            @query={{tabQuery @item tab}}
+            @route="adminFeatures.item.tab"
           />
         {{else}}
           <DNavItem

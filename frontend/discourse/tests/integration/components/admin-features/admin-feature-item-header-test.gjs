@@ -39,10 +39,18 @@ module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
 
     assert
       .dom(".admin-feature-item__tab[data-tab-id='sam'] a")
-      .hasAttribute("href", "/admin/users/1/sam");
+      .hasAttribute("href", "/admin/users/1/sam")
+      .doesNotHaveAttribute(
+        "data-auto-route",
+        "a route link: leaving for the page stays in the app"
+      );
     assert
       .dom(".admin-feature-item__tab[data-tab-id='sam']")
       .hasClass("active", "the shell marks the page it shows");
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='list'] a")
+      .hasAttribute("href", "/admin/features/members/users/list")
+      .doesNotHaveAttribute("data-auto-route", "back to a tab in the app too");
   });
 
   test("a plugin's header actions are secondary: the tab owns the primary one", async function (assert) {
