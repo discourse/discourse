@@ -18,25 +18,7 @@ RSpec.describe "Concord sidebar" do
       sign_in(newcomer)
     end
 
-    it "can post in a channel whose category only lets them reply" do
-      container = Fabricate(:category, slug: "chat-channels")
-      container.set_permissions(everyone: :readonly)
-      container.save!
-      backing = Fabricate(:category, name: "lfg", parent_category: container)
-      backing.set_permissions(everyone: :create_post)
-      backing.save!
-      lfg = Fabricate(:category_channel, chatable: backing, name: "lfg")
-      visit("/latest")
-
-      channel_link("text-lfg").click
-      find(".chat-composer__input").fill_in(with: "anyone up for a game?")
-      find(".chat-composer__input").send_keys(:enter)
-
-      expect(page).to have_css(".chat-message-text", text: "anyone up for a game?")
-      try_until_success { expect(lfg.chat_messages.last&.message).to eq("anyone up for a game?") }
-    end
-
-    it "lists every channel they can see, and joins one when it's opened" do
+    it "lists visible channels, joins them when opened, and posts in a reply-only backing category" do
       visit("/latest")
 
       expect(channel_link("text-hangout")).to be_present
@@ -53,6 +35,22 @@ RSpec.describe "Concord sidebar" do
       expect(page).to have_css(".chat-channel[data-id='#{porch.id}']")
       try_until_success { expect(porch.membership_for(newcomer).reload.following).to eq(true) }
       expect(channel_link("text-hangout")).to be_present
+
+      container = Fabricate(:category, slug: "chat-channels")
+      container.set_permissions(everyone: :readonly)
+      container.save!
+      backing = Fabricate(:category, name: "lfg", parent_category: container)
+      backing.set_permissions(everyone: :create_post)
+      backing.save!
+      lfg = Fabricate(:category_channel, chatable: backing, name: "lfg")
+      visit("/latest")
+
+      channel_link("text-lfg").click
+      find(".chat-composer__input").fill_in(with: "anyone up for a game?")
+      find(".chat-composer__input").send_keys(:enter)
+
+      expect(page).to have_css(".chat-message-text", text: "anyone up for a game?")
+      try_until_success { expect(lfg.chat_messages.last&.message).to eq("anyone up for a game?") }
     end
   end
 
@@ -98,7 +96,7 @@ RSpec.describe "Concord sidebar" do
       AiAgent.ensure_users!
     end
 
-    it "shows the AI conversations beside the DM button, without leaving the page" do
+    it "toggles AI conversations beside DMs, switches with DM button, and stays active on its own pages" do
       visit("/latest")
 
       link = find(".concord-server-header__ai")
@@ -135,20 +133,6 @@ RSpec.describe "Concord sidebar" do
       expect(page).to have_current_path("/latest")
       expect(page).to have_no_css("body.has-ai-conversations-sidebar")
 
-      # Starting a conversation goes to Discourse AI's page, list and all.
-      find(".concord-server-header__ai").click
-      sidebar.find(".ai-new-question-button").click
-      expect(page).to have_current_path(%r{^/discourse-ai/ai-bot/conversations})
-      expect(page).to have_css(".concord-server-header__ai[aria-pressed='true']")
-    end
-
-    it "opens the conversations on its own pages" do
-      visit("/discourse-ai/ai-bot/conversations")
-      expect(page).to have_css(".concord-server-header__ai[aria-pressed='true']")
-    end
-
-    it "is never pressed at the same time as the DM button" do
-      visit("/latest")
       find(".concord-server-header__dms").click
       expect(page).to have_css(".concord-server-header__dms[aria-pressed='true']")
 
@@ -164,6 +148,15 @@ RSpec.describe "Concord sidebar" do
       expect(back.evaluate_script("getComputedStyle(this).paddingTop")).to eq("0px")
       expect(page).to have_css(".concord-server-header__dms[aria-pressed='true']")
       expect(page).to have_css(".concord-server-header__ai[aria-pressed='false']")
+
+      # Starting a conversation goes to Discourse AI's page, list and all.
+      find(".concord-server-header__ai").click
+      sidebar.find(".ai-new-question-button").click
+      expect(page).to have_current_path(%r{^/discourse-ai/ai-bot/conversations})
+      expect(page).to have_css(".concord-server-header__ai[aria-pressed='true']")
+
+      visit("/discourse-ai/ai-bot/conversations")
+      expect(page).to have_css(".concord-server-header__ai[aria-pressed='true']")
     end
 
     it "can be turned off" do
@@ -180,33 +173,32 @@ RSpec.describe "Concord sidebar" do
     fab!(:topic) { Fabricate(:topic, category: category) }
     fab!(:post) { Fabricate(:post, topic: topic) }
 
-    it "reopens the last channel on the site's address" do
+    it "reopens the last channel or topic's channel, leaves other links alone, and falls back when gone" do
       visit("/chat/c/#{chat_channel.slug}/#{chat_channel.id}")
       expect(page).to have_css(".chat-channel[data-id='#{chat_channel.id}']")
 
       visit("/")
       expect(page).to have_current_path(%r{\A/chat/c/[^/]+/#{chat_channel.id}})
       expect(page).to have_css(".chat-channel[data-id='#{chat_channel.id}']")
-    end
-
-    it "reopens a topic's channel" do
-      visit(topic.relative_url)
-      expect(page).to have_css("#topic-title")
-      visit("/")
-
-      expect(page).to have_current_path(category.relative_url)
-    end
-
-    it "leaves links to other pages alone" do
-      visit("/chat/c/#{chat_channel.slug}/#{chat_channel.id}")
-      expect(page).to have_css(".chat-channel[data-id='#{chat_channel.id}']")
 
       visit("/latest")
       expect(page).to have_css(".topic-list")
       expect(page).to have_current_path("/latest")
-    end
 
-    it "falls back to the homepage when the channel's gone" do
+      visit(topic.relative_url)
+      expect(page).to have_css("#topic-title")
+      visit("/")
+      expect(page).to have_current_path(category.relative_url)
+
+      tag = Fabricate(:tag, name: "campfire-songs")
+      visit("/tag/#{tag.name}")
+      expect(page).to have_css(".concord-channel-header")
+      tag.destroy!
+
+      visit("/")
+      expect(page).to have_css(".topic-list")
+      expect(page).to have_current_path("/")
+
       visit("/chat/c/#{chat_channel.slug}/#{chat_channel.id}")
       expect(page).to have_css(".chat-channel[data-id='#{chat_channel.id}']")
       chat_channel.trash!
@@ -221,17 +213,6 @@ RSpec.describe "Concord sidebar" do
       ).to eq("null")
     end
 
-    it "falls back to the homepage when a tag channel's gone" do
-      tag = Fabricate(:tag, name: "campfire-songs")
-      visit("/tag/#{tag.name}")
-      expect(page).to have_css(".concord-channel-header")
-      tag.destroy!
-
-      visit("/")
-      expect(page).to have_css(".topic-list")
-      expect(page).to have_current_path("/")
-    end
-
     it "can be turned off" do
       theme.update_setting(:remember_last_channel, false)
       theme.save!
@@ -244,38 +225,12 @@ RSpec.describe "Concord sidebar" do
     end
   end
 
-  it "renames a section from its heading menu" do
-    theme.update_setting(:sidebar_sections, [{ "name" => "Old", "channels" => [] }].to_json)
-    theme.save!
-
-    visit("/latest")
-
-    heading = sidebar.find(".sidebar-section[data-section-name='concord-section-old']")
-    heading.find(".sidebar-section-header-wrapper").hover
-    trigger = heading.find("[data-sidebar-action-id='sectionMenu']")
-    trigger_position = trigger.rect.slice("x", "y")
-    trigger.click
-
-    rename = find(".concord-action-menu .btn", text: "Rename section")
-    rename.hover
-    rename.execute_script("this.focus()")
-    expect(trigger.rect.slice("x", "y")).to eq(trigger_position)
-    expect(trigger).to match_style(opacity: "1")
-    rename.click
-
-    rename_form = PageObjects::Components::FormKit.new(".concord-rename-modal form")
-    rename_form.field("name").fill_in("New")
-    rename_form.submit
-
-    expect(sidebar).to have_css(".sidebar-section[data-section-name='concord-section-new']")
-    expect(theme.reload.settings[:sidebar_sections].value.first["name"]).to eq("New")
-  end
-
-  it "centres section carets over the channel icons" do
+  it "centres section carets over channel icons and renames a section from its heading menu" do
     theme.update_setting(
       :sidebar_sections,
       [
         { "name" => "Hangouts", "channels" => [{ "type" => "forum", "id" => category.id }] },
+        { "name" => "Old", "channels" => [] },
       ].to_json,
     )
     theme.save!
@@ -299,6 +254,26 @@ RSpec.describe "Concord sidebar" do
       })()
     JS
     expect(centres.first).to be_within(1).of(centres.last)
+
+    heading = sidebar.find(".sidebar-section[data-section-name='concord-section-old']")
+    heading.find(".sidebar-section-header-wrapper").hover
+    trigger = heading.find("[data-sidebar-action-id='sectionMenu']")
+    trigger_position = trigger.rect.slice("x", "y")
+    trigger.click
+
+    rename = find(".concord-action-menu .btn", text: "Rename section")
+    rename.hover
+    rename.execute_script("this.focus()")
+    expect(trigger.rect.slice("x", "y")).to eq(trigger_position)
+    expect(trigger).to match_style(opacity: "1")
+    rename.click
+
+    rename_form = PageObjects::Components::FormKit.new(".concord-rename-modal form")
+    rename_form.field("name").fill_in("New")
+    rename_form.submit
+
+    expect(sidebar).to have_css(".sidebar-section[data-section-name='concord-section-new']")
+    expect(theme.reload.settings[:sidebar_sections].value.last["name"]).to eq("New")
   end
 
   describe "direct messages" do
@@ -307,7 +282,7 @@ RSpec.describe "Concord sidebar" do
 
     let(:dms_button) { find(".concord-channel-header .concord-server-header__dms") }
 
-    it "swaps the channel list for DMs from beside the server name" do
+    it "swaps between channels and DMs, starts a new DM, follows navigation, and closes a DM" do
       Fabricate(:chat_message, chat_channel: dm_channel, user: friend, message: "hi there")
       visit("/latest")
 
@@ -328,26 +303,21 @@ RSpec.describe "Concord sidebar" do
       sidebar.find(".concord-dm-header__new.btn-default", text: "New DM or group chat").click
       expect(page).to have_css(".chat-modal-new-message")
       send_keys(:escape)
+      expect(page).to have_no_css(".chat-modal-new-message")
 
       find(".concord-channel-header .concord-server-header__dms").click
       expect(sidebar).to have_css(".sidebar-section-link[data-link-name='text-hangout']")
       expect(sidebar).to have_no_css("[data-section-name='concord-dms']")
       expect(sidebar).to have_no_css(".concord-dm-header")
-    end
 
-    it "keeps the DMs showing while a new DM is started from a channel" do
       visit(category.relative_url)
       dms_button.click
-
       sidebar.find(".concord-dm-header__new").click
       expect(page).to have_css(".chat-modal-new-message")
       expect(sidebar).to have_css(".concord-dm-header")
       expect(sidebar).to have_css("[data-section-name='concord-dms']")
-    end
-
-    it "goes back to the channels from the top of the DMs" do
-      visit("/latest")
-      dms_button.click
+      send_keys(:escape)
+      expect(page).to have_no_css(".chat-modal-new-message")
 
       expect(sidebar.find(".concord-dm-header")).to have_css(
         ".concord-dm-header__back + .concord-dm-header__new",
@@ -355,12 +325,16 @@ RSpec.describe "Concord sidebar" do
       sidebar.find(".concord-dm-header__back", text: "Back to all channels").click
       expect(sidebar).to have_css(".sidebar-section-link[data-link-name='text-hangout']")
       expect(dms_button["aria-pressed"]).to eq("false")
-    end
 
-    it "closes a DM from its menu" do
-      visit("/latest")
+      visit("/chat/c/-/#{dm_channel.id}")
+      expect(sidebar).to have_css(".sidebar-section-link[data-link-name='dm-#{dm_channel.id}']")
+      expect(dms_button["aria-pressed"]).to eq("true")
+
+      visit("/c/#{category.slug}/#{category.id}")
+      expect(sidebar).to have_css(".sidebar-section-link[data-link-name='text-hangout']")
+      expect(sidebar).to have_no_css("[data-section-name='concord-dms']")
+
       dms_button.click
-
       row = sidebar.find(".sidebar-section-link[data-link-name='dm-#{dm_channel.id}']")
       row.hover
       row.find(".sidebar-section-hover-button").click
@@ -373,16 +347,6 @@ RSpec.describe "Concord sidebar" do
       menu.find("[data-item-id='close-dm']").click
       expect(sidebar).to have_no_css(".sidebar-section-link[data-link-name='dm-#{dm_channel.id}']")
       expect(dm_channel.membership_for(admin).reload.following).to eq(false)
-    end
-
-    it "follows the page between DMs and the server's channels" do
-      visit("/chat/c/-/#{dm_channel.id}")
-      expect(sidebar).to have_css(".sidebar-section-link[data-link-name='dm-#{dm_channel.id}']")
-      expect(dms_button["aria-pressed"]).to eq("true")
-
-      visit("/c/#{category.slug}/#{category.id}")
-      expect(sidebar).to have_css(".sidebar-section-link[data-link-name='text-hangout']")
-      expect(sidebar).to have_no_css("[data-section-name='concord-dms']")
     end
   end
 end

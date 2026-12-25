@@ -5,17 +5,50 @@ require_relative "../support/concord_sidebar"
 RSpec.describe "Concord sidebar" do
   include_context "with the Concord sidebar"
 
-  it "labels the admin sidebar's way back for the channels" do
-    visit("/admin")
-    expect(sidebar).to have_css(".sidebar-sections__back-to-forum", text: "Back to all channels")
-  end
-
   describe "header" do
     let(:header) { find(".concord-channel-header") }
 
-    it "opens the site's pages from the server name" do
+    it "fills the window, opens server menu and search dropdown, and supports keyboard shortcuts" do
       Fabricate(:reviewable)
       visit("/latest")
+
+      widths = page.evaluate_script(<<~JS)
+        (() => {
+          const rect = (s) => document.querySelector(s).getBoundingClientRect();
+          return {
+            window: window.innerWidth,
+            outlet: rect("#main-outlet-wrapper").width,
+            sidebar: rect(".sidebar-wrapper").left,
+            server: rect(".concord-channel-header .concord-server-header").right,
+            sidebarRight: rect(".sidebar-wrapper").right,
+            content: rect("#main-outlet").left,
+            channel:
+              rect(".concord-channel-header__channel").left +
+              parseFloat(getComputedStyle(document.querySelector(".concord-channel-header__channel")).paddingLeft),
+          };
+        })()
+      JS
+
+      expect(widths["outlet"]).to be_within(20).of(widths["window"])
+      expect(widths["sidebar"]).to eq(0)
+      expect(widths["sidebarRight"]).to be_within(1).of(widths["server"])
+      expect(widths["content"]).to be_within(1).of(widths["channel"])
+
+      overflow =
+        page.evaluate_script(
+          "document.documentElement.scrollWidth - document.documentElement.clientWidth",
+        )
+      expect(overflow).to eq(0)
+
+      header.find(".concord-channel-header__search").click
+      expect(page).to have_css(".concord-search-panel #concord-search-input:focus")
+      expect(page.evaluate_script(<<~JS)).to eq(550)
+        document.querySelector(".concord-search-panel").getBoundingClientRect().width
+      JS
+      screenshot("search")
+
+      send_keys(:escape)
+      expect(page).to have_no_css(".concord-search-panel")
 
       expect(header).to have_css(".concord-server-header__review-badge", text: "1")
       expect(page.evaluate_script(<<~JS)).to eq("absolute")
@@ -30,9 +63,21 @@ RSpec.describe "Concord sidebar" do
 
       menu.find("[data-item-id='about']").click
       expect(page).to have_current_path("/about")
+
+      # Not on the latest page, where / goes to the welcome banner's search.
+      visit("/c/#{category.slug}/#{category.id}")
+      expect(header).to have_css(".concord-channel-header__name", text: "Lounge")
+
+      find("body").send_keys("/")
+      expect(page).to have_css(".concord-search-panel #concord-search-input:focus")
+      send_keys(:escape)
+      expect(page).to have_no_css(".concord-search-panel")
+
+      find("body").send_keys("p")
+      expect(page).to have_css(".concord-user-menu .user-menu")
     end
 
-    it "titles the server menu's pages" do
+    it "titles the server menu's pages and labels the admin sidebar back link" do
       SiteSetting.enable_badges = true
       SiteSetting.enable_group_directory = true
       badge = Badge.find(Badge::FirstLike)
@@ -55,9 +100,13 @@ RSpec.describe "Concord sidebar" do
         )
         screenshot("page#{path.tr("/", "-")}")
       end
+
+      expect(sidebar).to have_css(".sidebar-sections__back-to-forum", text: "Back to all channels")
     end
 
-    it "replaces core's header and chat's channel bar with the channel's own" do
+    it "replaces chat's channel bar, searches channel messages, and opens pins" do
+      chat_channel.add(admin)
+      Fabricate(:chat_message, chat_channel: chat_channel, user: admin, message: "hello there")
       visit("/chat/c/hangout/#{chat_channel.id}")
 
       expect(page).to have_no_css(".d-header > .wrap", visible: :visible)
@@ -70,54 +119,6 @@ RSpec.describe "Concord sidebar" do
       JS
       expect(gap).to be_within(2).of(0)
       screenshot("chat")
-
-      header.find("[data-action-id='pins']").click
-      expect(page).to have_current_path(%r{/chat/c/hangout/#{chat_channel.id}/pins})
-    end
-
-    it "searches from a dropdown without widening the page" do
-      visit("/latest")
-
-      overflow =
-        page.evaluate_script(
-          "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-        )
-      expect(overflow).to eq(0)
-
-      header.find(".concord-channel-header__search").click
-      expect(page).to have_css(".concord-search-panel #concord-search-input:focus")
-      expect(page.evaluate_script(<<~JS)).to eq(550)
-        document.querySelector(".concord-search-panel").getBoundingClientRect().width
-      JS
-      screenshot("search")
-
-      send_keys(:escape)
-      expect(page).to have_no_css(".concord-search-panel")
-    end
-
-    # Not on the latest page, where / goes to the welcome banner's search.
-    it "opens search from its keyboard shortcut" do
-      visit("/c/#{category.slug}/#{category.id}")
-      expect(header).to have_css(".concord-channel-header__name", text: "Lounge")
-
-      find("body").send_keys("/")
-      expect(page).to have_css(".concord-search-panel #concord-search-input:focus")
-      send_keys(:escape)
-      expect(page).to have_no_css(".concord-search-panel")
-    end
-
-    it "opens the user menu from its keyboard shortcut" do
-      visit("/c/#{category.slug}/#{category.id}")
-      expect(header).to have_css(".concord-channel-header__name", text: "Lounge")
-
-      find("body").send_keys("p")
-      expect(page).to have_css(".concord-user-menu .user-menu")
-    end
-
-    it "searches the channel's messages from a chat channel" do
-      chat_channel.add(admin)
-      Fabricate(:chat_message, chat_channel: chat_channel, user: admin, message: "hello there")
-      visit("/chat/c/-/#{chat_channel.id}")
 
       header.find(".concord-channel-header__search").click
       text_left, input_text_left = page.evaluate_script(<<~JS)
@@ -139,19 +140,28 @@ RSpec.describe "Concord sidebar" do
 
       header.find(".concord-channel-header__search").click
       expect(page).to have_no_css(".chat-channel__filter-bar")
+
+      header.find("[data-action-id='pins']").click
+      expect(page).to have_current_path(%r{/chat/c/hangout/#{chat_channel.id}/pins})
     end
 
-    it "shows the category" do
+    it "shows category header, topic header with emoji and composer, and navigates back" do
       category.update!(description: "Sit by the fire")
-      visit("/c/#{category.slug}/#{category.id}")
+      topic =
+        Fabricate(:post, topic: Fabricate(:topic, category:, title: "Best campfire songs")).topic
+      emoji_topic =
+        Fabricate(
+          :post,
+          topic: Fabricate(:topic, category:, title: "Best campfire songs :fire: <b>"),
+        ).topic
 
+      visit("/c/#{category.slug}/#{category.id}")
       expect(page).to have_css(".list-controls")
       expect(page).to have_no_css(".list-controls .category-breadcrumb", visible: :visible)
       expect(page).to have_no_css(
         ".list-controls .notifications-tracking-trigger-btn",
         visible: :visible,
       )
-
       expect(header).to have_css(".concord-channel-header__name", text: "Lounge")
       expect(header).to have_css(".concord-channel-header__description", text: "Sit by the fire")
       expect(page).to have_no_css(".list-controls .edit-category", visible: :visible)
@@ -159,11 +169,54 @@ RSpec.describe "Concord sidebar" do
 
       header.find("[data-action-id='settings']").click
       expect(page).to have_current_path(%r{/c/#{category.slug}/edit})
+
+      visit(emoji_topic.relative_url)
+      name = header.find(".concord-channel-header__name a")
+      expect(name).to have_css("img.emoji")
+      expect(name).to have_text("Best campfire songs")
+      expect(name).to have_text("<b>")
+      expect(name).to have_no_css("b")
+
+      visit(topic.relative_url)
+      expect(header).to have_css(
+        ".concord-channel-header__name a[href='#{topic.relative_url}/1']",
+        text: "Best campfire songs",
+      )
+      expect(header).to have_css(
+        ".concord-channel-header__description a[href='#{category.url}']",
+        text: "Lounge",
+      )
+      expect(header).to have_css(
+        ".concord-channel-header__back[href='#{category.url}'][title='Back to Lounge']",
+      )
+      screenshot("topic")
+      expect(page).to have_css(
+        ".topic-footer-main-buttons + * .notifications-tracking-trigger-btn, #topic-footer-buttons .notifications-tracking-trigger-btn",
+      )
+
+      find(".topic-footer-main-buttons .create").click
+      expect(page).to have_css("#reply-control.open")
+      screenshot("composer")
+
+      header.find(".concord-channel-header__back").click
+      expect(page).to have_current_path(%r{/c/#{category.slug}/#{category.id}})
+      expect(header).to have_css(".concord-channel-header__name", text: "Lounge")
     end
 
-    it "centres a topic in the space beside the channel list" do
+    it "centres a topic on wide screens and cuts the description short before the title on narrow screens" do
       topic = Fabricate(:topic, category:, title: "Best campfire songs")
       20.times { Fabricate(:post, topic:) }
+      long_category = Fabricate(:category, name: "The lounge by the fire where everyone sings")
+      long_topic =
+        Fabricate(
+          :post,
+          topic:
+            Fabricate(
+              :topic,
+              category: long_category,
+              title: "What are the very best campfire songs to know",
+            ),
+        ).topic
 
       resize_window(width: 1920) do
         visit(topic.relative_url)
@@ -192,23 +245,9 @@ RSpec.describe "Concord sidebar" do
         expect(composer_left).to be_within(1).of(posts["left"])
         screenshot("topic-centred-composer")
       end
-    end
-
-    it "cuts the description short before the title" do
-      long_category = Fabricate(:category, name: "The lounge by the fire where everyone sings")
-      topic =
-        Fabricate(
-          :post,
-          topic:
-            Fabricate(
-              :topic,
-              category: long_category,
-              title: "What are the very best campfire songs to know",
-            ),
-        ).topic
 
       resize_window(width: 1000) do
-        visit(topic.relative_url)
+        visit(long_topic.relative_url)
         expect(header).to have_css(".concord-channel-header__name")
 
         title_cut, description_cut = page.evaluate_script(<<~JS)
@@ -221,84 +260,6 @@ RSpec.describe "Concord sidebar" do
         expect(description_cut).to eq(true)
       end
     end
-
-    it "goes back to the forum channel from a topic" do
-      topic =
-        Fabricate(:post, topic: Fabricate(:topic, category:, title: "Best campfire songs")).topic
-      visit(topic.relative_url)
-
-      header.find(".concord-channel-header__back").click
-      expect(page).to have_current_path(%r{/c/#{category.slug}/#{category.id}})
-      expect(header).to have_css(".concord-channel-header__name", text: "Lounge")
-    end
-
-    it "draws emoji in a topic's title" do
-      topic =
-        Fabricate(
-          :post,
-          topic: Fabricate(:topic, category:, title: "Best campfire songs :fire: <b>"),
-        ).topic
-      visit(topic.relative_url)
-
-      name = header.find(".concord-channel-header__name a")
-      expect(name).to have_css("img.emoji")
-      expect(name).to have_text("Best campfire songs")
-      expect(name).to have_text("<b>")
-      expect(name).to have_no_css("b")
-    end
-
-    it "shows a topic's title over its category" do
-      topic =
-        Fabricate(:post, topic: Fabricate(:topic, category:, title: "Best campfire songs")).topic
-      visit(topic.relative_url)
-
-      expect(header).to have_css(
-        ".concord-channel-header__name a[href='#{topic.relative_url}/1']",
-        text: "Best campfire songs",
-      )
-      expect(header).to have_css(
-        ".concord-channel-header__description a[href='#{category.url}']",
-        text: "Lounge",
-      )
-      expect(header).to have_css(
-        ".concord-channel-header__back[href='#{category.url}'][title='Back to Lounge']",
-      )
-      screenshot("topic")
-
-      expect(page).to have_css(
-        ".topic-footer-main-buttons + * .notifications-tracking-trigger-btn, #topic-footer-buttons .notifications-tracking-trigger-btn",
-      )
-
-      find(".topic-footer-main-buttons .create").click
-      expect(page).to have_css("#reply-control.open")
-      screenshot("composer")
-    end
-
-    it "fills the window, with the sidebar under the server name" do
-      visit("/latest")
-
-      widths = page.evaluate_script(<<~JS)
-        (() => {
-          const rect = (s) => document.querySelector(s).getBoundingClientRect();
-          return {
-            window: window.innerWidth,
-            outlet: rect("#main-outlet-wrapper").width,
-            sidebar: rect(".sidebar-wrapper").left,
-            server: rect(".concord-channel-header .concord-server-header").right,
-            sidebarRight: rect(".sidebar-wrapper").right,
-            content: rect("#main-outlet").left,
-            channel:
-              rect(".concord-channel-header__channel").left +
-              parseFloat(getComputedStyle(document.querySelector(".concord-channel-header__channel")).paddingLeft),
-          };
-        })()
-      JS
-
-      expect(widths["outlet"]).to be_within(20).of(widths["window"])
-      expect(widths["sidebar"]).to eq(0)
-      expect(widths["sidebarRight"]).to be_within(1).of(widths["server"])
-      expect(widths["content"]).to be_within(1).of(widths["channel"])
-    end
   end
 
   describe "server name logo" do
@@ -308,16 +269,7 @@ RSpec.describe "Concord sidebar" do
 
     before { SiteSetting.logo = logo }
 
-    it "shows the site name when turned off" do
-      theme.update_setting(:show_logo, false)
-      theme.save!
-      visit("/latest")
-
-      expect(server_header).to have_css(".concord-server-header__title", text: SiteSetting.title)
-      expect(server_header).to have_no_css(".concord-server-header__logo")
-    end
-
-    it "shows the logo at the name's height, with or without the buttons beside it" do
+    it "shows the logo at the name's height, falls back without a logo, and hides when turned off" do
       height = <<~JS
         document.querySelector(".concord-channel-header .concord-server-header__logo img").getBoundingClientRect().height
       JS
@@ -335,12 +287,16 @@ RSpec.describe "Concord sidebar" do
       expect(server_header).to have_no_css(".concord-server-header__create")
       expect(page.evaluate_script(height)).to be_within(1).of(with_buttons)
       expect(with_buttons).to be < 30
-    end
 
-    it "falls back to the site name when there's no logo" do
       SiteSetting.logo = nil
       visit("/latest")
+      expect(server_header).to have_css(".concord-server-header__title", text: SiteSetting.title)
+      expect(server_header).to have_no_css(".concord-server-header__logo")
 
+      SiteSetting.logo = logo
+      theme.update_setting(:show_logo, false)
+      theme.save!
+      visit("/latest")
       expect(server_header).to have_css(".concord-server-header__title", text: SiteSetting.title)
       expect(server_header).to have_no_css(".concord-server-header__logo")
     end
@@ -349,17 +305,7 @@ RSpec.describe "Concord sidebar" do
   describe "home link" do
     let(:server_name) { find(".concord-channel-header .concord-server-header__name") }
 
-    it "can be turned off" do
-      theme.update_setting(:home_link, false)
-      theme.save!
-      visit("/c/#{category.slug}/#{category.id}")
-
-      server_name.click
-      expect(find(".concord-action-menu")).to have_css("[data-item-id='about']")
-      expect(page).to have_no_css(".concord-action-menu [data-item-id='home']")
-    end
-
-    it "leads the server menu, and goes home" do
+    it "leads the server menu, goes home, and can be turned off" do
       visit("/c/#{category.slug}/#{category.id}")
 
       server_name.click
@@ -368,6 +314,14 @@ RSpec.describe "Concord sidebar" do
       )
       find(".concord-action-menu [data-item-id='home']").click
       expect(page).to have_current_path("/")
+
+      theme.update_setting(:home_link, false)
+      theme.save!
+      visit("/c/#{category.slug}/#{category.id}")
+
+      server_name.click
+      expect(find(".concord-action-menu")).to have_css("[data-item-id='about']")
+      expect(page).to have_no_css(".concord-action-menu [data-item-id='home']")
     end
   end
 
@@ -416,7 +370,7 @@ RSpec.describe "Concord sidebar" do
       SiteSetting.content_localization_enabled = true
     end
 
-    it "shows core's switcher left of the header buttons, when core would" do
+    it "shows core's switcher left of the header buttons when enabled and hides it otherwise" do
       SiteSetting.content_localization_language_switcher = "all"
       visit("/latest")
 
@@ -432,9 +386,7 @@ RSpec.describe "Concord sidebar" do
       screenshot("language-switcher")
 
       expect(PageObjects::Components::LanguageSwitcher.new.open).to have_language("ja")
-    end
 
-    it "is hidden when core's is" do
       SiteSetting.content_localization_language_switcher = "anonymous"
       visit("/latest")
 

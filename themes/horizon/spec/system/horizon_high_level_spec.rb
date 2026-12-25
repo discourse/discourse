@@ -3,8 +3,8 @@
 require_relative "page_objects/components/user_color_palette_selector"
 
 describe "Horizon theme | High level" do
-  let!(:horizon_theme) do
-    horizon_theme = upload_theme
+  fab!(:horizon_theme, reload: true) do
+    horizon_theme = upload_theme(set_theme_as_default: false)
     # the bundled Horizon's palettes share these names, and the menu matches by name
     ColorScheme.where(theme_id: Theme::CORE_THEMES["horizon"]).update_all(user_selectable: false)
     ColorScheme
@@ -26,6 +26,8 @@ describe "Horizon theme | High level" do
   fab!(:incorrect_scheme) do
     Fabricate(:color_scheme, name: "Incorrect Scheme", user_selectable: true)
   end
+
+  before { horizon_theme.set_default! }
 
   def run_all_high_level_tests
     expect(page).to have_css(".experimental-screen")

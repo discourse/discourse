@@ -3,8 +3,7 @@
 RSpec.describe "Sidebar New Topic Button" do
   with_select_controls(false)
 
-  before { upload_theme }
-
+  fab!(:theme) { upload_theme(set_theme_as_default: false) }
   fab!(:group)
   fab!(:user) { Fabricate(:user, trust_level: 3, groups: [group]) }
   fab!(:category)
@@ -15,49 +14,39 @@ RSpec.describe "Sidebar New Topic Button" do
     c
   end
 
+  before { theme.set_default! }
+
   context "for signed in users" do
     before { sign_in(user) }
 
-    it "renders the new topic button in the sidebar" do
-      visit("/latest")
-      expect(page).to have_css(".sidebar-new-topic-button__wrapper")
-      expect(page).to have_css(".sidebar-new-topic-button:not(.disabled)")
-    end
-
-    it "opens the composer when clicked" do
-      visit("/")
-      find(".sidebar-new-topic-button").click
-      expect(page).to have_css("#reply-title")
-    end
-
-    it "shows draft menu when drafts exist" do
-      Draft.create!(user: user, draft_key: "topic_1", data: {})
-
-      visit("/")
-      expect(page).to have_css(".sidebar-new-topic-button__wrapper .topic-drafts-menu-trigger")
-    end
-
-    it "opens the composer with the tag pre-filled when on a tag page" do
+    it "renders the new topic button, handles categories and drafts, and opens composer with tag pre-filled" do
       tag = Fabricate(:tag)
       Fabricate(:topic, tags: [tag])
 
+      visit("/latest")
+      expect(page).to have_css(".sidebar-new-topic-button__wrapper")
+      expect(page).to have_css(".sidebar-new-topic-button:not(.disabled)")
+
+      visit("/c/#{private_category.slug}/#{private_category.id}")
+      expect(page).to have_no_css(".sidebar-new-topic-button[disabled]")
+
+      visit("/c/#{category.slug}/#{category.id}")
+      expect(page).to have_no_css(".sidebar-new-topic-button[disabled]")
+
+      visit("/")
+      find(".sidebar-new-topic-button").click
+      expect(page).to have_css("#reply-title")
+
+      Draft.create!(user: user, draft_key: "topic_1", data: {})
+      visit("/")
+      expect(page).to have_css(".sidebar-new-topic-button__wrapper .topic-drafts-menu-trigger")
+
       visit("/tag/#{tag.slug}/#{tag.id}")
       find(".sidebar-new-topic-button").click
-
       expect(page).to have_css("#reply-title")
 
       tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
       expect(tag_chooser).to have_selected_name(tag.name)
-    end
-
-    it "does not disable button when visiting read-only category" do
-      visit("/c/#{private_category.slug}/#{private_category.id}")
-
-      expect(page).to have_no_css(".sidebar-new-topic-button[disabled]")
-
-      visit("/c/#{category.slug}/#{category.id}")
-
-      expect(page).to have_no_css(".sidebar-new-topic-button[disabled]")
     end
   end
 
