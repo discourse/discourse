@@ -17,6 +17,50 @@ acceptance("Discovery filter", function (needs) {
     });
   });
 
+  test("the filter builder is scoped to the filter page", async function (assert) {
+    this.siteSettings.easy_filter_builder = true;
+    await visit("/filter");
+    assert.dom(".filter-navigation-builder__add").exists();
+
+    await visit("/latest");
+    assert.dom(".category-breadcrumb .category-drop").exists();
+    assert.dom(".filter-navigation-builder__add").doesNotExist();
+  });
+
+  test("remembers the selected filter editor on return visits", async function (assert) {
+    this.siteSettings.easy_filter_builder = true;
+    const url = "/filter?q=topic%3A11557";
+    await visit(url);
+    await click(".filter-navigation-builder__add");
+    await click(".filter-navigation-builder__edit-as-text");
+
+    assert
+      .dom(".topic-query-filter__filter-term")
+      .isFocused()
+      .hasValue("topic:11557");
+    assert.dom(".filter-navigation-token").doesNotExist();
+
+    await visit("/latest");
+    await visit(url);
+    assert.dom(".topic-query-filter__filter-term").hasValue("topic:11557");
+
+    assert.dom(".topic-query-filter__mode-toggle .d-icon-sliders").exists();
+    await click(".topic-query-filter__mode-toggle");
+    assert.dom(".filter-navigation-builder__add").isFocused();
+
+    await visit("/latest");
+    await visit(url);
+    assert.dom(".filter-navigation-builder__add").exists();
+    assert.dom(".filter-navigation-token[data-token='topic:11557']").exists();
+
+    await visit("/latest");
+    this.siteSettings.easy_filter_builder = false;
+    await visit(url);
+    assert.dom(".topic-query-filter__filter-term").hasValue("topic:11557");
+    assert.dom(".topic-query-filter__mode-toggle").doesNotExist();
+    assert.dom(".filter-navigation-builder").doesNotExist();
+  });
+
   test("a labeled filter can be reset to the normal filter view", async function (assert) {
     const queryLabel = 'Questions about <plants> & "gardens"?';
     await visit(

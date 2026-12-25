@@ -44,7 +44,13 @@ en:
         add_all: "Add all topics"
         later: "Organize later"
       simple_mode:
-        label: "Simplify the topic list, use smaller post avatars, and collapse comments by default."
+        label: "Simplify the topic list, hide the first post avatar, and collapse comments by default."
+        created_by: "%{editor} created this"
+        edited_by: "%{editor} edited this"
+        more_editors: "+%{count} more"
+        more_editors_aria:
+          one: "Show %{count} more editor"
+          other: "Show %{count} more editors"
         show_comments:
           one: "Show %{count} comment"
           other: "Show %{count} comments"

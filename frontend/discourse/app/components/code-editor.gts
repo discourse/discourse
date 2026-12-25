@@ -152,7 +152,7 @@ export default class CodeEditor extends Component<CodeEditorSignature> {
         <:error>
           <DFlashMessage
             class="code-editor__error"
-            role="alert"
+            @announce={{true}}
             @flash={{i18n "code_editor.load_failed"}}
             @type="error"
           />

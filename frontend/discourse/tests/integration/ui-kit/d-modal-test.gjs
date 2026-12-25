@@ -210,6 +210,16 @@ module("Integration | ui-kit | DModal", function (hooks) {
       <template><DModal @flash="Some message" @inline={{true}} /></template>
     );
     assert.dom(".d-modal .alert").hasText("Some message");
+    assert
+      .dom("#modal-alert")
+      .doesNotHaveAttribute("role", "announces through the a11y service only");
+    assert.deepEqual(
+      this.owner
+        .lookup("service:a11y")
+        .announcementHistory.map(({ text, type }) => ({ text, type })),
+      [{ text: "Some message", type: "assertive" }],
+      "announces an untyped modal flash assertively"
+    );
   });
 
   test("flash type", async function (assert) {
@@ -219,6 +229,31 @@ module("Integration | ui-kit | DModal", function (hooks) {
       </template>
     );
     assert.dom(".d-modal .alert").hasClass("alert-success");
+    assert.deepEqual(
+      this.owner
+        .lookup("service:a11y")
+        .announcementHistory.map(({ text, type }) => ({ text, type })),
+      [{ text: "Some message", type: "polite" }],
+      "announces a non-error modal flash politely"
+    );
+  });
+
+  test("flashAnnounce can silence modal flash announcements", async function (assert) {
+    await render(
+      <template>
+        <DModal
+          @flash="Quiet notice"
+          @flashAnnounce={{false}}
+          @inline={{true}}
+        />
+      </template>
+    );
+    assert.dom(".d-modal .alert").hasText("Quiet notice");
+    assert.deepEqual(
+      this.owner.lookup("service:a11y").announcementHistory,
+      [],
+      "stays silent when @flashAnnounce is false"
+    );
   });
 
   test("dismissable", async function (assert) {
