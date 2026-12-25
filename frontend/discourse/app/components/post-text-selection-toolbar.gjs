@@ -34,18 +34,27 @@ export default class PostTextSelectionToolbar extends Component {
     return (
       this.site.desktopView &&
       this.quoteSharingSources.length > 0 &&
-      !this.topic.invisible &&
-      !this.topic.category?.read_restricted &&
       (this.siteSettings.share_quote_visibility === "all" ||
         (this.siteSettings.share_quote_visibility === "anonymous" &&
           !this.currentUser))
     );
   }
 
+  get isPrivateContext() {
+    return (
+      this.topic.isPrivateMessage ||
+      this.topic.invisible ||
+      this.topic.category?.read_restricted
+    );
+  }
+
   get quoteSharingSources() {
+    const loginRequired = this.siteSettings.login_required;
+
     return Sharing.activeSources(
       this.siteSettings.share_quote_buttons,
-      this.siteSettings.login_required || this.topic.isPrivateMessage
+      loginRequired || this.isPrivateContext,
+      loginRequired
     );
   }
 
@@ -81,6 +90,10 @@ export default class PostTextSelectionToolbar extends Component {
 
   @action
   share(source) {
+    if (source.disabled) {
+      return;
+    }
+
     Sharing.shareSource(source, {
       url: this.shareUrl,
       title: this.topic.title,
@@ -136,10 +149,18 @@ export default class PostTextSelectionToolbar extends Component {
           {{#if this.quoteSharingEnabled}}
             {{#each this.quoteSharingSources as |source|}}
               <DButton
-                class="btn-flat"
+                aria-disabled={{if source.disabled "true"}}
+                class={{dConcatClass
+                  "btn-flat"
+                  (if source.disabled "disabled")
+                }}
                 @action={{fn this.share source}}
                 @icon={{source.icon}}
-                @translatedTitle={{source.title}}
+                @translatedTitle={{if
+                  source.disabled
+                  (i18n "share.private_context")
+                  source.title
+                }}
               />
             {{/each}}
 

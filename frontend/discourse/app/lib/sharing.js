@@ -81,16 +81,39 @@ export default {
     }
   },
 
-  activeSources(linksSetting = "", privateContext = false) {
+  /**
+   * Returns the sources listed in linksSetting (plus any registered through
+   * addSharingId) in the configured order.
+   *
+   * In a private context (private messages, hidden topics, private categories,
+   * or sites requiring login) sources without showInPrivateContext are not
+   * allowed to share. Pass privateContext true to return them with a
+   * `disabled: true` flag so the UI can show them greyed out with an
+   * explanation, or pass hideDisallowed true to filter them out entirely
+   * (used when login is required, where the options are not shown at all).
+   */
+  activeSources(
+    linksSetting = "",
+    privateContext = false,
+    hideDisallowed = false
+  ) {
     const sources = linksSetting
       .split("|")
       .concat(_customSharingIds)
       .map((s) => _sources[s])
       .filter((item) => item != null);
 
-    return privateContext
-      ? sources.filter((s) => s.showInPrivateContext)
-      : sources;
+    if (!privateContext) {
+      return sources;
+    }
+
+    if (hideDisallowed) {
+      return sources.filter((s) => s.showInPrivateContext);
+    }
+
+    return sources.map((s) =>
+      s.showInPrivateContext ? s : { ...s, disabled: true }
+    );
   },
 
   _reset() {
