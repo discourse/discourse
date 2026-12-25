@@ -487,6 +487,7 @@ en:
         list_directory_items: "List user directory"
         get_setup_guide: "Get site setup guide"
         list_reports: "List reports"
+        list_site_settings: "List site settings"
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
@@ -1272,6 +1273,7 @@ en:
         list_mcp_activity: "List your AI agent activity"
         discourse_get_setup_guide: "Get site setup guide"
         discourse_list_reports: "List reports"
+        discourse_list_site_settings: "List site settings"
         discourse_source_version: "Get source version"
         discourse_read_source: "Read source"
         discourse_search_source: "Search source"
@@ -1389,6 +1391,7 @@ en:
         list_mcp_activity: "List the AI agents you connected over MCP and what they did recently"
         discourse_get_setup_guide: "Get the guide for setting up this site, with its current settings"
         discourse_list_reports: "List the admin reports you can open"
+        discourse_list_site_settings: "List site settings and their values, with secrets masked"
         discourse_source_version: "Report this site's Discourse version and Git revision"
         discourse_read_source: "Read a source file in this site's Discourse checkout"
         discourse_search_source: "Find text in this site's Discourse source files"
@@ -1523,6 +1526,7 @@ en:
         read_site_setting: "Reading site setting %{setting_name}"
         discourse_get_setup_guide: "Read the site setup guide"
         discourse_list_reports: "Listed the admin reports"
+        discourse_list_site_settings: "Listed the site settings"
         discourse_source_version: "Checked the site's Discourse version"
         discourse_read_source: "Read the source file %{path}"
         discourse_search_source: "Searched the source for '%{query}'"
@@ -1837,6 +1841,9 @@ en:
       list_reports:
         errors:
           not_allowed: "Only staff can list the site's reports."
+      list_site_settings:
+        errors:
+          not_allowed: "Only administrators can list site settings."
       source:
         errors:
           not_allowed: "Only administrators can read the site's source code."
