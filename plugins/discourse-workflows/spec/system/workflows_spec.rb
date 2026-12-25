@@ -132,13 +132,14 @@ RSpec.describe "Discourse Workflows" do
     editor_page.edit_name("Close old topics")
     expect(page).to have_css(".workflows-show-nav")
     expect(editor_page).to have_name("Close old topics")
+    expect(page).to have_no_css(".d-page-header")
 
     editor_page.click_empty_state_add_node
     editor_page.select_node_type("trigger:topic_closed")
     editor_page.click_add_node
     editor_page.select_node_type("condition:if")
 
-    workflows_page.visit_index
+    editor_page.click_back
     expect(workflows_page).to have_workflow("Close old topics")
   end
 

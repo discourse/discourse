@@ -33,7 +33,7 @@ module DiscourseWorkflows
               control_options: {
                 action_icon: "up-right-from-square",
                 action_label: "discourse_workflows.workflow_call.open_workflow",
-                action_route: "adminPlugins.show.discourse-workflows.show",
+                action_route: "adminPlugins.show.discourse-workflows.edit",
                 action_route_models: [{ source: "field_value" }],
                 value_property: "id",
                 name_property: "name",

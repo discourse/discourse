@@ -85,7 +85,7 @@ module(
       await click(".workflows-variables-table__edit");
 
       assert.deepEqual(transitionedTo, {
-        route: "adminPlugins.show.discourse-workflows.show.variables.edit",
+        route: "adminPlugins.show.discourse-workflows.edit.variables.edit",
         models: [10],
       });
     });
@@ -118,7 +118,7 @@ module(
 
       assert.strictEqual(
         transitionedTo,
-        "adminPlugins.show.discourse-workflows.show.variables.new"
+        "adminPlugins.show.discourse-workflows.edit.variables.new"
       );
     });
 
@@ -140,7 +140,7 @@ module(
 
       assert.strictEqual(
         transitionedTo,
-        "adminPlugins.show.discourse-workflows.show.variables.new"
+        "adminPlugins.show.discourse-workflows.edit.variables.new"
       );
     });
   }

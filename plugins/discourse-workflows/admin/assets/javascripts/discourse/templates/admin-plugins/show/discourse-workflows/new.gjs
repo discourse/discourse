@@ -24,7 +24,7 @@ export default class WorkflowNewPage extends Component {
     try {
       await this.workflow.save({ name });
       this.router.replaceWith(
-        "adminPlugins.show.discourse-workflows.show",
+        "adminPlugins.show.discourse-workflows.edit",
         this.workflow.id
       );
     } catch (e) {

@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import BackButton from "discourse/components/back-button";
 import htmlClass from "discourse/helpers/html-class";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -11,7 +12,7 @@ import Stats from "discourse/plugins/discourse-workflows/admin/components/workfl
 import WorkflowTagsEditor from "discourse/plugins/discourse-workflows/admin/components/workflows/tags-editor";
 import { workflowUrl } from "discourse/plugins/discourse-workflows/admin/lib/workflows/urls";
 
-class WorkflowShowPage extends Component {
+class WorkflowEditPage extends Component {
   get workflow() {
     return this.args.controller.model.workflow;
   }
@@ -44,6 +45,11 @@ class WorkflowShowPage extends Component {
       @path={{this.workflowPath}}
     />
 
+    <BackButton
+      @label="discourse_workflows.back_to_workflows"
+      @route="adminPlugins.show.discourse-workflows.index"
+    />
+
     <div class="admin-config-page__main-area">
       <div class="workflows-header">
         <div class="workflows-header__title-area">
@@ -61,25 +67,25 @@ class WorkflowShowPage extends Component {
       <div class="workflows-show-nav">
         <DHorizontalOverflowNav>
           <DNavItem
-            @currentWhen="adminPlugins.show.discourse-workflows.show.index adminPlugins.show.discourse-workflows.show.node"
+            @currentWhen="adminPlugins.show.discourse-workflows.edit.index adminPlugins.show.discourse-workflows.edit.node"
             @label="discourse_workflows.tabs.workflow"
-            @route="adminPlugins.show.discourse-workflows.show.index"
+            @route="adminPlugins.show.discourse-workflows.edit.index"
           />
           <DNavItem
             @label="discourse_workflows.tabs.executions"
-            @route="adminPlugins.show.discourse-workflows.show.executions"
+            @route="adminPlugins.show.discourse-workflows.edit.executions"
           />
           <DNavItem
             @label="discourse_workflows.tabs.workflow_variables"
-            @route="adminPlugins.show.discourse-workflows.show.variables"
+            @route="adminPlugins.show.discourse-workflows.edit.variables"
           />
           <DNavItem
             @label="discourse_workflows.tabs.settings"
-            @route="adminPlugins.show.discourse-workflows.show.settings"
+            @route="adminPlugins.show.discourse-workflows.edit.settings"
           />
           <DNavItem
             @label="discourse_workflows.tabs.versions"
-            @route="adminPlugins.show.discourse-workflows.show.versions"
+            @route="adminPlugins.show.discourse-workflows.edit.versions"
           />
         </DHorizontalOverflowNav>
 
@@ -90,4 +96,4 @@ class WorkflowShowPage extends Component {
   </template>
 }
 
-export default WorkflowShowPage;
+export default WorkflowEditPage;

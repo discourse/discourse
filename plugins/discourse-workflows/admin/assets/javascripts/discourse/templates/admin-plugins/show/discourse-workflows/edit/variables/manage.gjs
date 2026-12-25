@@ -15,7 +15,7 @@ export default <template>
 
   <BackButton
     @label="discourse_workflows.workflow_variables.back"
-    @route="adminPlugins.show.discourse-workflows.show.variables"
+    @route="adminPlugins.show.discourse-workflows.edit.variables"
   />
 
   <DPageSubheader

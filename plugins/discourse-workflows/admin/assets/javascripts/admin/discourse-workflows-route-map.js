@@ -6,7 +6,7 @@ export default {
   map() {
     this.route("discourse-workflows", { path: "workflows" }, function () {
       this.route("new");
-      this.route("show", { path: "/:id" }, function () {
+      this.route("edit", { path: "/:id" }, function () {
         this.route("node", { path: "/nodes/:node_id" });
         this.route("executions", function () {
           this.route("show", { path: "/:execution_id" });

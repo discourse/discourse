@@ -2,7 +2,7 @@ import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import DiscourseRoute from "discourse/routes/discourse";
 
-export default class DiscourseWorkflowsShowRoute extends DiscourseRoute {
+export default class DiscourseWorkflowsEditRoute extends DiscourseRoute {
   @service store;
 
   async model(params) {
