@@ -3,6 +3,8 @@
 RSpec.describe Jobs::RedeliverWebHookEvents do
   subject(:job) { described_class.new }
 
+  before { job.stubs(:sleep) }
+
   fab!(:web_hook)
   fab!(:web_hook_event1) do
     Fabricate(

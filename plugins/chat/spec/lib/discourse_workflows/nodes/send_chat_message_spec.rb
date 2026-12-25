@@ -68,15 +68,17 @@ RSpec.describe DiscourseWorkflows::Nodes::SendChatMessage::V1 do
     end
 
     it "limits channel options after applying the filter" do
-      201.times { |index| Fabricate(:chat_channel, name: "Load option channel #{index}") }
-      matching_channel = Fabricate(:chat_channel, name: "Targeted workflow channel")
+      stub_const(DiscourseWorkflows::Nodes::ChatChannelSelection, :MAX_LOAD_OPTIONS, 5) do
+        6.times { |index| Fabricate(:chat_channel, name: "Load option channel #{index}") }
+        matching_channel = Fabricate(:chat_channel, name: "Targeted workflow channel")
 
-      expect(load_options.size).to eq(
-        DiscourseWorkflows::Nodes::ChatChannelSelection::MAX_LOAD_OPTIONS,
-      )
-      expect(load_options(filter: "targeted")).to contain_exactly(
-        { id: matching_channel.id, name: matching_channel.name },
-      )
+        expect(load_options.size).to eq(
+          DiscourseWorkflows::Nodes::ChatChannelSelection::MAX_LOAD_OPTIONS,
+        )
+        expect(load_options(filter: "targeted")).to contain_exactly(
+          { id: matching_channel.id, name: matching_channel.name },
+        )
+      end
     end
   end
 

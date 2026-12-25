@@ -254,6 +254,11 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
   end
 
   describe "appearance options" do
+    fab!(:horizon) do
+      SystemThemesManager.sync_theme!("horizon")
+      Theme.horizon_theme
+    end
+
     let(:plugin) { Plugin::Instance.new }
     let(:restricted) { %i[palette_authoring theme_authoring style_authoring mcp_theme_access] }
     let(:modifier) do
@@ -265,10 +270,7 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       end
     end
 
-    before do
-      SystemThemesManager.sync_theme!("horizon")
-      plugin.register_modifier(:admin_assistant_feature_access, &modifier)
-    end
+    before { plugin.register_modifier(:admin_assistant_feature_access, &modifier) }
 
     after do
       DiscoursePluginRegistry.unregister_modifier(
