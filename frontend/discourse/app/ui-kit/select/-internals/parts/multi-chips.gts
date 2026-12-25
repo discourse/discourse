@@ -361,9 +361,16 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     }
   }
 
-  /** Focuses the input before removal so an unmounted button cannot drop focus to the body. */
+  /**
+   * Removes a chip clicked anywhere, its remove button included. Focuses the input before
+   * removal so an unmounted button cannot drop focus to the body. A display-only chip lets the
+   * click through to the trigger.
+   */
   @action
   removeSelected(chip: SelectHeldRow, event?: MouseEvent): void {
+    if (!this.args.triggerChipsInteractive) {
+      return;
+    }
     event?.stopPropagation();
     if (this.args.presenter.isLocked || this.isLockedChip(chip)) {
       return;
@@ -460,7 +467,10 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                 entry.item entry.index (this.isLockedChip entry.item)
                 as |chip index locked|
               }}
-                {{! An exiting chip is only a picture of one, out of reach until its exit ends. }}
+                {{! An exiting chip is only a picture of one, out of reach until its exit ends.
+                  A pointer can remove a chip from anywhere on it. Keyboard and screen reader
+                  users remove it with its button, whose clicks bubble up to the chip. }}
+                {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
                 <li
                   aria-hidden={{if entry.exiting "true"}}
                   class="d-select__chip
@@ -470,6 +480,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                   data-value={{this.chipValue chip}}
                   inert={{entry.exiting}}
                   {{exited entry.done}}
+                  {{on "click" (fn this.removeSelected chip)}}
                 >
                   {{! Interactive chips are named through the remove button; display-only
                   chips expose their own label text. }}
@@ -518,7 +529,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                       class="d-select__chip-remove"
                       tabindex="-1"
                       type="button"
-                      {{on "click" (fn this.removeSelected chip)}}
                       {{on "keydown" (fn this.handleChipKeydown chip index)}}
                     >
                       <span
