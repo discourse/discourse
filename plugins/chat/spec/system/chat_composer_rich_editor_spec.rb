@@ -317,10 +317,11 @@ RSpec.describe "Chat composer rich editor" do
     find(".chat-composer-upload__remove-btn").click
     expect(page).to have_no_css(".chat-composer-upload")
 
+    channel_2 = Fabricate(:chat_channel)
+    channel_2.add(current_user)
     SiteSetting.simultaneous_uploads = 0
-    chat_page.visit_channel(channel_1)
+    chat_page.visit_channel(channel_2)
     expect(channel_page.composer).to have_rich_editor
-    channel_page.composer.fill_in(with: "")
     paste_embedded_image
     expect(page).to have_css(".chat-composer-upload--image")
     expect(page).to have_no_css(".chat-composer-upload--in-progress")
@@ -329,10 +330,11 @@ RSpec.describe "Chat composer rich editor" do
     find(".chat-composer-upload__remove-btn").click
     expect(page).to have_no_css(".chat-composer-upload")
 
+    channel_3 = Fabricate(:chat_channel)
+    channel_3.add(current_user)
     SiteSetting.simultaneous_uploads = 2
-    chat_page.visit_channel(channel_1)
+    chat_page.visit_channel(channel_3)
     expect(channel_page.composer).to have_rich_editor
-    channel_page.composer.fill_in(with: "")
     paste_embedded_image(count: 3)
     expect(channel_page.composer).to have_value("look image image image here")
     expect(page).to have_no_css(".dialog-container")

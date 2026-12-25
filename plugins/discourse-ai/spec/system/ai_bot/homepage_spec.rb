@@ -157,6 +157,9 @@ RSpec.describe "AI Bot - Homepage" do
         ai_pm_homepage.visit
         expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
 
+        ai_pm_homepage.select_agent(general_agent.name)
+        expect(ai_pm_homepage).to have_selected_agent(general_agent.name)
+
         # url encode name
         agent_name = CGI.escape(agent.name)
         llm_name = CGI.escape(claude_2.display_name)
