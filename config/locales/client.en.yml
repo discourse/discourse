@@ -7159,6 +7159,185 @@ en:
 
     filter:
       placeholder: "Filter topics by category, tag, or other criteria"
+      remove_token: "Remove %{token}"
+      edit_token: "Change %{name}"
+      edit_token_placeholder: "Search %{name}…"
+      search_topic_placeholder: "Search topic or enter ID…"
+      add_filter: "Add filter"
+      search_filters: "Search filters…"
+      edit_as_text: "Edit as text"
+      back_to_filters: "Back to filters"
+      use_builder: "Use filter builder"
+      match_mode:
+        label: "How to match topics"
+        include: "Include"
+        exclude: "Exclude"
+      edit_excluded_token: "Change excluded %{name}: %{value}"
+      category_token:
+        this_category_only: "This category only"
+        exclude_subcategories: "Exclude subcategories"
+        only: "%{categories} only"
+      date_editor:
+        relative: "Relative"
+        amount: "Number of time units"
+        unit: "Time unit"
+        apply: "Apply"
+        days:
+          one: "day ago"
+          other: "days ago"
+        weeks:
+          one: "week ago"
+          other: "weeks ago"
+        months:
+          one: "month ago"
+          other: "months ago"
+        years:
+          one: "year ago"
+          other: "years ago"
+        specific_date: "Specific date"
+      token_label:
+        likes_min:
+          one: "%{count}+ like"
+          other: "%{count}+ likes"
+        likes_max:
+          one: "Up to %{count} like"
+          other: "Up to %{count} likes"
+        likes_op_min:
+          one: "%{count}+ first-post like"
+          other: "%{count}+ first-post likes"
+        likes_op_max:
+          one: "Up to %{count} first-post like"
+          other: "Up to %{count} first-post likes"
+        posts_min:
+          one: "%{count}+ post"
+          other: "%{count}+ posts"
+        posts_max:
+          one: "Up to %{count} post"
+          other: "Up to %{count} posts"
+        posters_min:
+          one: "%{count}+ participant"
+          other: "%{count}+ participants"
+        posters_max:
+          one: "Up to %{count} participant"
+          other: "Up to %{count} participants"
+        views_min:
+          one: "%{count}+ view"
+          other: "%{count}+ views"
+        views_max:
+          one: "Up to %{count} view"
+          other: "Up to %{count} views"
+        created_after_days:
+          one: "Created last day"
+          other: "Created last %{count} days"
+        created_after_weeks:
+          one: "Created last week"
+          other: "Created last %{count} weeks"
+        created_after_months:
+          one: "Created last month"
+          other: "Created last %{count} months"
+        created_after_years:
+          one: "Created last year"
+          other: "Created last %{count} years"
+        created_before_days:
+          one: "Created over a day ago"
+          other: "Created over %{count} days ago"
+        created_before_weeks:
+          one: "Created over a week ago"
+          other: "Created over %{count} weeks ago"
+        created_before_months:
+          one: "Created over a month ago"
+          other: "Created over %{count} months ago"
+        created_before_years:
+          one: "Created over a year ago"
+          other: "Created over %{count} years ago"
+        created_after_today: "Created today"
+        created_before_today: "Created before today"
+        created_after_date: "Created since %{date}"
+        created_before_date: "Created before %{date}"
+        activity_after_days:
+          one: "Active last day"
+          other: "Active last %{count} days"
+        activity_after_weeks:
+          one: "Active last week"
+          other: "Active last %{count} weeks"
+        activity_after_months:
+          one: "Active last month"
+          other: "Active last %{count} months"
+        activity_after_years:
+          one: "Active last year"
+          other: "Active last %{count} years"
+        activity_before_days:
+          one: "No activity in a day"
+          other: "No activity in %{count} days"
+        activity_before_weeks:
+          one: "No activity in a week"
+          other: "No activity in %{count} weeks"
+        activity_before_months:
+          one: "No activity in a month"
+          other: "No activity in %{count} months"
+        activity_before_years:
+          one: "No activity in a year"
+          other: "No activity in %{count} years"
+        activity_after_today: "Active today"
+        activity_before_today: "No activity today"
+        activity_after_date: "Active since %{date}"
+        activity_before_date: "No activity since %{date}"
+        latest_post_after_days:
+          one: "Posted last day"
+          other: "Posted last %{count} days"
+        latest_post_after_weeks:
+          one: "Posted last week"
+          other: "Posted last %{count} weeks"
+        latest_post_after_months:
+          one: "Posted last month"
+          other: "Posted last %{count} months"
+        latest_post_after_years:
+          one: "Posted last year"
+          other: "Posted last %{count} years"
+        latest_post_before_days:
+          one: "No posts in a day"
+          other: "No posts in %{count} days"
+        latest_post_before_weeks:
+          one: "No posts in a week"
+          other: "No posts in %{count} weeks"
+        latest_post_before_months:
+          one: "No posts in a month"
+          other: "No posts in %{count} months"
+        latest_post_before_years:
+          one: "No posts in a year"
+          other: "No posts in %{count} years"
+        latest_post_after_today: "Posted today"
+        latest_post_before_today: "No posts today"
+        latest_post_after_date: "Posted since %{date}"
+        latest_post_before_date: "No posts since %{date}"
+        bookmarked_after_days:
+          one: "Bookmarked last day"
+          other: "Bookmarked last %{count} days"
+        bookmarked_after_weeks:
+          one: "Bookmarked last week"
+          other: "Bookmarked last %{count} weeks"
+        bookmarked_after_months:
+          one: "Bookmarked last month"
+          other: "Bookmarked last %{count} months"
+        bookmarked_after_years:
+          one: "Bookmarked last year"
+          other: "Bookmarked last %{count} years"
+        bookmarked_before_days:
+          one: "Bookmarked over a day ago"
+          other: "Bookmarked over %{count} days ago"
+        bookmarked_before_weeks:
+          one: "Bookmarked over a week ago"
+          other: "Bookmarked over %{count} weeks ago"
+        bookmarked_before_months:
+          one: "Bookmarked over a month ago"
+          other: "Bookmarked over %{count} months ago"
+        bookmarked_before_years:
+          one: "Bookmarked over a year ago"
+          other: "Bookmarked over %{count} years ago"
+        bookmarked_after_today: "Bookmarked today"
+        bookmarked_before_today: "Bookmarked before today"
+        bookmarked_after_date: "Bookmarked since %{date}"
+        bookmarked_before_date: "Bookmarked before %{date}"
       description:
         yesterday: "Yesterday"
         last_week: "Last week"

@@ -26,6 +26,7 @@ import type ModalService from "discourse/services/modal";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DFlashMessage, {
+  type FlashAnnounce,
   type FlashType,
 } from "discourse/ui-kit/d-flash-message";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -146,6 +147,19 @@ interface DModalSignature {
 
     /** A flash message shown above the body. Accepts a plain string or trusted HTML. */
     flash?: string | TrustedHTML;
+
+    /**
+     * Whether and how a screen reader announces `@flash`. Defaults to `true`,
+     * announcing errors and untyped messages assertively and other types
+     * politely.
+     */
+    flashAnnounce?: FlashAnnounce;
+
+    /**
+     * Changing this value re-announces `@flash` even when its text has not
+     * changed.
+     */
+    flashAnnounceKey?: unknown;
 
     /** The severity of the `@flash` message. */
     flashType?: FlashType;
@@ -276,6 +290,10 @@ export default class DModal extends Component<DModalSignature> {
     }
 
     return dElement(tagName);
+  }
+
+  get flashAnnounce(): FlashAnnounce {
+    return this.args.flashAnnounce ?? true;
   }
 
   get mobileDismissable() {
@@ -786,7 +804,8 @@ export default class DModal extends Component<DModalSignature> {
 
           <DFlashMessage
             id="modal-alert"
-            role="alert"
+            @announce={{this.flashAnnounce}}
+            @announceKey={{@flashAnnounceKey}}
             @flash={{@flash}}
             @type={{@flashType}}
           />
