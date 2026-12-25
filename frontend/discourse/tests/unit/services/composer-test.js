@@ -1,4 +1,4 @@
-import { settled } from "@ember/test-helpers";
+import { settled, waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -6,6 +6,7 @@ import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import Composer from "discourse/models/composer";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 module("Unit | Service | composer", function (hooks) {
   setupTest(hooks);
@@ -142,6 +143,154 @@ module("Unit | Service | composer", function (hooks) {
     assert.true(
       this.composer.allowPreview,
       "the next composer uses the predicted markdown mode"
+    );
+  });
+
+  test("saveAndCloseComposer waits for an in-flight draft save before saving final edits", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: Composer.NEW_TOPIC_KEY,
+        draftSequence: 0,
+        title: "Draft topic title",
+        reply: "Draft topic body",
+        tags: ["first-tag"],
+      })
+    );
+
+    const toasts = this.owner.lookup("service:toasts");
+    const requests = [];
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        return response({
+          draft_sequence: requests.length === 1 ? 7 : 8,
+        });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 1);
+
+    this.composer.model.set("tags", ["first-tag", "second-tag"]);
+
+    const firstClose = this.composer.saveAndCloseComposer();
+    const duplicateClose = this.composer.saveAndCloseComposer();
+
+    assert.notStrictEqual(
+      this.composer.model,
+      null,
+      "keeps the composer model until the in-flight save settles"
+    );
+
+    pretender.resolve(requests[0]);
+    await waitUntil(() => requests.length === 2);
+    pretender.resolve(requests[1]);
+
+    const [firstResult, duplicateResult] = await Promise.all([
+      firstClose,
+      duplicateClose,
+    ]);
+    await settled();
+
+    const secondParams = new URLSearchParams(requests[1].requestBody);
+    const secondData = JSON.parse(secondParams.get("data"));
+
+    assert.strictEqual(requests.length, 2, "sends one final draft save");
+    assert.strictEqual(
+      secondParams.get("sequence"),
+      "7",
+      "uses the draft_sequence returned by the in-flight save"
+    );
+    assert.deepEqual(
+      secondData.tags.map((tag) => (typeof tag === "string" ? tag : tag.name)),
+      ["first-tag", "second-tag"],
+      "persists edits made while the earlier save was in flight"
+    );
+    assert.true(firstResult, "completes the first save and close");
+    assert.strictEqual(
+      duplicateResult,
+      undefined,
+      "ignores a duplicate click after the first call closes the composer"
+    );
+    assert.strictEqual(this.composer.model, null, "closes the composer");
+    assert.strictEqual(
+      toasts.activeToasts.length,
+      1,
+      "shows one draft saved toast"
+    );
+    assert.strictEqual(
+      toasts.activeToasts[0].options.data.theme,
+      "success",
+      "shows a success toast"
+    );
+    assert.strictEqual(
+      toasts.activeToasts[0].options.data.message,
+      i18n("composer.draft_saved"),
+      "shows the draft saved message"
+    );
+  });
+
+  test("saveAndCloseComposer does not close a replaced composer after an in-flight save settles", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: Composer.NEW_TOPIC_KEY,
+        draftSequence: 0,
+        title: "First draft",
+        reply: "First body",
+      })
+    );
+
+    const requests = [];
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        return response({ draft_sequence: 1 });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 1);
+
+    const pendingClose = this.composer.saveAndCloseComposer();
+    const replacementModel = this.owner
+      .lookup("service:store")
+      .createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "replacement_draft",
+        draftSequence: 0,
+      });
+    this.composer.set("model", replacementModel);
+
+    pretender.resolve(requests[0]);
+    const result = await pendingClose;
+    await settled();
+
+    assert.strictEqual(
+      result,
+      undefined,
+      "aborts when a new composer model replaced the original"
+    );
+    assert.strictEqual(
+      this.composer.model,
+      replacementModel,
+      "leaves the replacement composer open"
+    );
+    assert.strictEqual(
+      requests.length,
+      1,
+      "does not save the replacement composer"
     );
   });
 });

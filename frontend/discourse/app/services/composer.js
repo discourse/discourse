@@ -177,6 +177,7 @@ export default class ComposerService extends Service {
 
   willDestroy() {
     super.willDestroy(...arguments);
+    cancel(this._saveDraftDebounce);
     window.removeEventListener("beforeunload", this._beaconSaveDraft);
   }
 
@@ -1948,8 +1949,25 @@ export default class ComposerService extends Service {
     });
   }
 
-  saveAndCloseComposer() {
-    if (!this.model.anyDirty) {
+  async saveAndCloseComposer() {
+    cancel(this._saveDraftDebounce);
+
+    const model = this.model;
+    if (!model) {
+      return;
+    }
+
+    if (this._saveDraftPromise) {
+      await this._saveDraftPromise.catch(() => {});
+
+      if (this.model !== model) {
+        return;
+      }
+
+      return this.saveAndCloseComposer();
+    }
+
+    if (!model.anyDirty) {
       return this.cancelComposer();
     }
 
