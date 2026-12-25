@@ -17,15 +17,13 @@ export function recentPages(
     if (age > days || exclude.includes(visit.url)) {
       continue;
     }
-    const page = pages.get(visit.url) ?? {
-      ...visit,
-      score: 0,
-      count: 0,
-      lastAt: 0,
-    };
+    const page = pages.get(visit.url) ?? { score: 0, count: 0, lastAt: 0 };
     page.score += 0.5 ** (age / 3);
     page.count++;
-    page.lastAt = Math.max(page.lastAt, visit.at);
+    // The latest visit has the name the page goes by now.
+    if (visit.at >= page.lastAt) {
+      Object.assign(page, visit, { lastAt: visit.at });
+    }
     pages.set(visit.url, page);
   }
 

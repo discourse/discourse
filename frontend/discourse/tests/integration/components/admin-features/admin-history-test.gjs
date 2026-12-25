@@ -68,6 +68,23 @@ module("Integration | Component | AdminHistory", function (hooks) {
     assert.dom(".admin-feature-tile__meta").includesText("3 visits");
   });
 
+  test("a page renamed since goes by its new name", async function (assert) {
+    stubVisits([
+      visit("/admin/badges/1", { title: "Badges › Before", daysAgo: 2 }),
+      visit("/admin/badges/1", { title: "Badges › After" }),
+    ]);
+    await render(<template><AdminHistoryPage /></template>);
+
+    assert.dom(".admin-feature-tile__title").hasText("Badges › After");
+    assert.dom(".admin-feature-tile__meta").includesText("2 visits");
+
+    await fillIn(".d-filter-controls__input", "after");
+    assert.dom(".admin-feature-tile__meta").includesText("2 visits");
+
+    await fillIn(".d-filter-controls__input", "before");
+    assert.dom(".admin-feature-tile").doesNotExist();
+  });
+
   test("says when it can't load, and tries again", async function (assert) {
     pretender.get("/admin/features/history.json", () => response(500, {}));
     await render(<template><AdminHistoryPage /></template>);
