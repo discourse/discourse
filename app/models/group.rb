@@ -859,9 +859,7 @@ class Group < ActiveRecord::Base
     automatic_group_ids = auto_groups_between(:admins, :trust_level_4)
     groups_by_id = where(id: automatic_group_ids).index_by(&:id)
     if groups_by_id.size < automatic_group_ids.size
-      automatic_group_ids.each do |group_id|
-        groups_by_id[group_id] ||= self[AUTO_GROUP_IDS[group_id]]
-      end
+      groups_by_id = automatic_group_ids.index_with { |group_id| self[AUTO_GROUP_IDS[group_id]] }
     end
 
     desired_group_ids = desired_trust_level_groups(user.trust_level)
