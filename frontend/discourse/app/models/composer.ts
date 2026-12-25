@@ -1557,7 +1557,7 @@ export default class Composer extends RestModel {
   }
 
   saveDraft(data?: RestPayload) {
-    if (data ? this.draftSaving : !this.canSaveDraft) {
+    if (data ? this.draftSaving || this.disableDrafts : !this.canSaveDraft) {
       return Promise.reject();
     }
 
@@ -1581,6 +1581,7 @@ export default class Composer extends RestModel {
           this.setProperties({
             draftStatus: i18n("composer.edit_conflict"),
             draftConflictUser: result.conflict_user,
+            draftForceSave: false,
           });
         } else {
           this.setProperties({

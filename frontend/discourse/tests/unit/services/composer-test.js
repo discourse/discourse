@@ -464,4 +464,117 @@ module("Unit | Service | composer", function (hooks) {
       "does not show a draft saved toast when nothing was saved"
     );
   });
+
+  test("saveAndCloseComposer still saves final edits when the preceding autosave succeeds with conflict_user", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.EDIT,
+        composeState: Composer.OPEN,
+        draftKey: "topic_2",
+        draftSequence: 5,
+        draftForceSave: true,
+        originalText: "Original post text",
+        reply: "Edit v1",
+      })
+    );
+
+    const toasts = this.owner.lookup("service:toasts");
+    const requests = [];
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        if (requests.length === 1) {
+          return response({
+            draft_sequence: 8,
+            conflict_user: { id: 2, username: "bob" },
+          });
+        }
+        return response({
+          draft_sequence: 9,
+          conflict_user: { id: 2, username: "bob" },
+        });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 1);
+
+    this.composer.model.set("reply", "Edit v2");
+    this.composer.saveAndCloseComposer();
+
+    pretender.resolve(requests[0]);
+    await waitUntil(() => requests.length === 2);
+    pretender.resolve(requests[1]);
+    await settled();
+
+    const secondParams = new URLSearchParams(requests[1].requestBody);
+    const secondData = JSON.parse(secondParams.get("data"));
+
+    assert.strictEqual(requests.length, 2, "sends the final draft save");
+    assert.strictEqual(
+      secondParams.get("sequence"),
+      "8",
+      "uses the draft_sequence returned alongside conflict_user"
+    );
+    assert.strictEqual(
+      secondParams.get("force_save"),
+      "false",
+      "resets draftForceSave after a successful write with conflict_user"
+    );
+    assert.strictEqual(
+      secondData.reply,
+      "Edit v2",
+      "persists final edits after a 200 conflict_user autosave"
+    );
+    assert.strictEqual(
+      toasts.activeToasts.length,
+      1,
+      "shows the draft saved toast"
+    );
+  });
+
+  test("queued draft save respects disableDrafts and non-closing saves do not queue snapshots", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: Composer.NEW_TOPIC_KEY,
+        draftSequence: 0,
+        title: "Draft title",
+        reply: "Draft body",
+      })
+    );
+
+    const requests = [];
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        return response({ draft_sequence: 1 });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 1);
+
+    this.composer._saveDraft(true);
+    this.composer.model.set("disableDrafts", true);
+    this.composer.close();
+
+    pretender.resolve(requests[0]);
+    await settled();
+
+    assert.strictEqual(
+      requests.length,
+      1,
+      "does not recreate a draft after disableDrafts is set"
+    );
+  });
 });

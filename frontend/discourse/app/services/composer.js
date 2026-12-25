@@ -1955,7 +1955,7 @@ export default class ComposerService extends Service {
     }
 
     this.skipAutoSave = true;
-    this._saveDraft(true);
+    this._saveDraft(true, { queueIfSaving: true });
     this.model.clearState();
     this.close();
     this.appEvents.trigger("composer:cancelled");
@@ -2216,14 +2216,14 @@ export default class ComposerService extends Service {
     }
   }
 
-  _saveDraft(showToast = false) {
+  _saveDraft(showToast = false, { queueIfSaving = false } = {}) {
     cancel(this._saveDraftDebounce);
 
     if (!this.model) {
       return;
     }
 
-    if (this.model.draftSaving && !showToast) {
+    if (this.model.draftSaving && !queueIfSaving) {
       this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
       return;
     }
@@ -2246,12 +2246,12 @@ export default class ComposerService extends Service {
       }
 
       const data = model.serializeDraftData();
-      const pendingSave = this._saveDraftPromise ?? Promise.resolve();
+      const pendingSave = this._saveDraftPromise ?? Promise.resolve(true);
 
       savePromise = pendingSave
-        .catch(() => {})
-        .then(() => {
-          if (model.draftStatus || model.draftConflictUser) {
+        .catch(() => undefined)
+        .then((previousResult) => {
+          if (!previousResult || model.disableDrafts) {
             return Promise.reject();
           }
 
@@ -2262,13 +2262,8 @@ export default class ComposerService extends Service {
     }
 
     const trackedPromise = savePromise
-      .then(() => {
-        if (
-          showToast &&
-          !model.draftStatus &&
-          !model.draftConflictUser &&
-          !this.isDestroying
-        ) {
+      .then((result) => {
+        if (showToast && result && !this.isDestroying) {
           this.toasts.success({
             duration: "short",
             data: {
@@ -2276,8 +2271,9 @@ export default class ComposerService extends Service {
             },
           });
         }
+        return result;
       })
-      .catch(() => {})
+      .catch(() => undefined)
       .finally(() => {
         this._lastDraftSaved = Date.now();
         if (this._saveDraftPromise === trackedPromise) {
