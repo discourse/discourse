@@ -62,9 +62,14 @@ def ci_minify?
   ENV["DISCOURSE_CI_MINIFY"] == "1"
 end
 
+def skip_test_bundle?
+  ENV["DISCOURSE_SKIP_TEST_BUNDLE"] == "1"
+end
+
 def build_info
   info = { "ember_env" => resolved_ember_env, "core_tree_hash" => core_tree_hash }
   info["ci_minify"] = true if ci_minify?
+  info["skip_test_bundle"] = true if skip_test_bundle?
   info
 end
 
@@ -77,7 +82,8 @@ def existing_core_build_usable?
   existing = JSON.parse(File.read(BUILD_INFO_FILE))
   expected = build_info
 
-  if existing == expected
+  if existing == expected ||
+       (expected["skip_test_bundle"] && existing == expected.except("skip_test_bundle"))
     true
   else
     log <<~MSG
