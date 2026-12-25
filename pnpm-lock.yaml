@@ -289,7 +289,7 @@ importers:
         version: 7.29.7(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       '@csstools/postcss-light-dark-function':
         specifier: ^3.0.9
-        version: 3.0.9(postcss@8.5.33)
+        version: 3.0.9(postcss@8.5.35)
       '@glimmer/syntax':
         specifier: ^0.95.0
         version: 0.95.0
@@ -301,7 +301,7 @@ importers:
         version: 7.1.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       autoprefixer:
         specifier: ^10.7.0
-        version: 10.7.0(postcss@8.5.33)
+        version: 10.7.0(postcss@8.5.35)
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.2
         version: 4.0.2
@@ -334,10 +334,10 @@ importers:
         version: 1.0.0
       postcss:
         specifier: ^8.5.33
-        version: 8.5.33
+        version: 8.5.35
       postcss-nesting:
         specifier: ^14.0.3
-        version: 14.0.3(postcss@8.5.33)
+        version: 14.0.3(postcss@8.5.35)
       postcss-value-parser:
         specifier: ^4.2.0
         version: 4.2.0
@@ -346,7 +346,7 @@ importers:
         version: 1.5.1
       source-map-js:
         specifier: ^1.2.4
-        version: 1.2.4
+        version: 1.3.0
       strip-test-selectors:
         specifier: ^0.1.0
         version: 0.1.0
@@ -577,7 +577,7 @@ importers:
         version: 1.8.2(patch_hash=df4aa714a0182a00c6f1955754fbca31b6c4080410011c3dcdad4ab356ba9534)
       prosemirror-codemark:
         specifier: ^0.4.2
-        version: 0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5)
+        version: 0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4)
       prosemirror-commands:
         specifier: ^1.7.2
         version: 1.7.2
@@ -589,10 +589,10 @@ importers:
         version: 1.4.1
       prosemirror-highlightjs:
         specifier: ^0.9.1
-        version: 0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5)
+        version: 0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4)
       prosemirror-history:
-        specifier: ^1.5.2
-        version: 1.5.2
+        specifier: ^1.5.3
+        version: 1.5.3
       prosemirror-inputrules:
         specifier: ^1.7.0
         version: 1.7.0
@@ -600,8 +600,8 @@ importers:
         specifier: ^1.2.3
         version: 1.2.3
       prosemirror-markdown:
-        specifier: ^1.13.9
-        version: 1.13.9
+        specifier: ^1.14.3
+        version: 1.14.3
       prosemirror-model:
         specifier: ^1.25.13
         version: 1.25.13
@@ -612,11 +612,11 @@ importers:
         specifier: ^1.4.4
         version: 1.4.4
       prosemirror-transform:
-        specifier: ^1.12.7
-        version: 1.12.7
+        specifier: ^1.13.0
+        version: 1.13.0
       prosemirror-view:
-        specifier: ^1.42.5
-        version: 1.42.5
+        specifier: ^1.44.4
+        version: 1.44.4
       rete:
         specifier: ^2.0.6
         version: 2.0.6
@@ -821,7 +821,7 @@ importers:
         version: 22.1.0
       source-map-js:
         specifier: ^1.2.4
-        version: 1.2.4
+        version: 1.3.0
       testem:
         specifier: ^3.21.5
         version: 3.21.5(@babel/core@7.29.7(supports-color@10.2.2))(ejs@3.1.10)(handlebars@4.7.10)(supports-color@10.2.2)(underscore@1.13.8)
@@ -890,7 +890,7 @@ importers:
         version: 1.64.0
       source-map-js:
         specifier: ^1.2.4
-        version: 1.2.4
+        version: 1.3.0
 
   frontend/pretty-text-processor:
     dependencies:
@@ -3388,6 +3388,11 @@ packages:
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
 
   ajv-keywords@3.5.2:
     resolution: {integrity: sha512-5p6WTN0DdTGVQk6VjcEju19IgaHudalcfabD7yhDGeA6bcQnmL+CpveLJq/3hvfwd1aof6L386Ougkx6RfyMIQ==}
@@ -5200,6 +5205,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -6824,10 +6830,6 @@ packages:
   postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
 
-  postcss@8.5.33:
-    resolution: {integrity: sha512-RVHEU9/Pp1Fnjr/MpAJsZoADukCKhfIi15OunEYiGktIkYLkPVvC1sioWolGDS7XByMTx9m/IGbro0Js13zhnQ==}
-    engines: {node: ^10 || ^12 || >=14}
-
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
@@ -6922,8 +6924,8 @@ packages:
       prosemirror-state: ^1.4.1
       prosemirror-view: ^1.26.5
 
-  prosemirror-history@1.5.2:
-    resolution: {integrity: sha512-/VCI9OUPT69PzzoKmLJ6xLTkMCXmpt/M6/tOlctR5DjSAinniYgjkw6Ao/Obmq/f5mG5csTQi6a9AWhwFVLSNA==}
+  prosemirror-history@1.5.3:
+    resolution: {integrity: sha512-eVxyydMxDLDud1kfuLjv6TgNeu0gsjoSSZC88gRlZezUblmfhOjPPBI2Xe26619EwlO/0vdeeyio7DQTXj8GrA==}
 
   prosemirror-inputrules@1.7.0:
     resolution: {integrity: sha512-8osbijqTD9BtFWbtWbrJ47zvwwiC4/+Y993VzCKRYjPw3jK+CixvRlFu7UgT6mExqPnu12WOh+IF9l6921vqhA==}
@@ -6931,8 +6933,8 @@ packages:
   prosemirror-keymap@1.2.3:
     resolution: {integrity: sha512-4HucRlpiLd1IPQQXNqeo81BGtkY8Ai5smHhKW9jjPKRc2wQIxksg7Hl1tTI2IfT2B/LgX6bfYvXxEpJl7aKYKw==}
 
-  prosemirror-markdown@1.13.9:
-    resolution: {integrity: sha512-qAI3I9YdtjWHjTCBErc08ivr24KSrUjcTh5dYncCxFM+JS02kT0iHeWYjO35xeTPwt5t8rhFrelewXhXz16WZQ==}
+  prosemirror-markdown@1.14.3:
+    resolution: {integrity: sha512-zQULUOsDGuSlT8Wn9XBkcbko70rs5C0USyf9Vm2ITKbxevwWuEsh5+mp8PZepoQIe6Bbp5o8adDHY0lD5RdKwg==}
 
   prosemirror-model@1.25.13:
     resolution: {integrity: sha512-MlDMWGjYXaYOeCiO17jcybntCOzPnN+97U0809ke2QsgPtxW3n5/sD6ZKyJONUgMw1iP93ohZTjeKjnRJ7L6kQ==}
@@ -6943,11 +6945,11 @@ packages:
   prosemirror-state@1.4.4:
     resolution: {integrity: sha512-6jiYHH2CIGbCfnxdHbXZ12gySFY/fz/ulZE333G6bPqIZ4F+TXo9ifiR86nAHpWnfoNjOb3o5ESi7J8Uz1jXHw==}
 
-  prosemirror-transform@1.12.7:
-    resolution: {integrity: sha512-/e87cbxcM5WJOJrL1IrM9gJqO3EK8LdQoPvs+r4ss1lRO5t5QeqkU0SlmDvcitCSDUbm8s/MxbBB6ds4pY6Xlg==}
+  prosemirror-transform@1.13.0:
+    resolution: {integrity: sha512-vWI7Z5+bhUhc7Ntx4zLAUKKUMTMBEFtDXLU33fiWqOcyq3TMZhB0TRtQwWVVJPf45rGAB6DRxc26EJa+PaGdAA==}
 
-  prosemirror-view@1.42.5:
-    resolution: {integrity: sha512-7qcRaCWM48NC4utNQnx5Obvvs48/jMHXXvOXHH6WlBojmiK15eyxoHYlv5aJARHJHiFccSuWZ7ULW2SPrFAS/g==}
+  prosemirror-view@1.44.4:
+    resolution: {integrity: sha512-en23VTenVnc5O2Mes9akMWcwuzVBSP32RLqRVH9n/aHqiVuz1dkQdDBPuE+S20HLVe7C2n66rrCgFBoHzJ7fOg==}
 
   proxy-addr@2.0.8:
     resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
@@ -7435,10 +7437,6 @@ packages:
     resolution: {integrity: sha512-ssk1HG7whF8N/T1IsNAQrtHG5Cbdi0rAgRJZXYBr9hF5xaHnBNzUx/W6LcthEW7FhOwvZssbESZuO+GxssqAyA==}
     engines: {node: '>=20'}
     hasBin: true
-
-  source-map-js@1.2.4:
-    resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
-    engines: {node: '>=6.0.0'}
 
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
@@ -9472,17 +9470,17 @@ snapshots:
       '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-tokenizer': 4.0.3
 
-  '@csstools/postcss-light-dark-function@3.0.9(postcss@8.5.33)':
+  '@csstools/postcss-light-dark-function@3.0.9(postcss@8.5.35)':
     dependencies:
       '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-tokenizer': 4.0.3
-      '@csstools/postcss-progressive-custom-properties': 5.1.5(postcss@8.5.33)
-      '@csstools/utilities': 3.0.0(postcss@8.5.33)
-      postcss: 8.5.33
+      '@csstools/postcss-progressive-custom-properties': 5.1.5(postcss@8.5.35)
+      '@csstools/utilities': 3.0.0(postcss@8.5.35)
+      postcss: 8.5.35
 
-  '@csstools/postcss-progressive-custom-properties@5.1.5(postcss@8.5.33)':
+  '@csstools/postcss-progressive-custom-properties@5.1.5(postcss@8.5.35)':
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.35
       postcss-value-parser: 4.2.0
 
   '@csstools/selector-resolve-nested@4.0.2(postcss-selector-parser@7.2.1)':
@@ -9493,9 +9491,9 @@ snapshots:
     dependencies:
       postcss-selector-parser: 7.2.1
 
-  '@csstools/utilities@3.0.0(postcss@8.5.33)':
+  '@csstools/utilities@3.0.0(postcss@8.5.35)':
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.35
 
   '@dagrejs/dagre@3.1.4':
     dependencies:
@@ -11320,13 +11318,13 @@ snapshots:
       stubborn-fs: 2.0.0
       when-exit: 2.1.5
 
-  autoprefixer@10.7.0(postcss@8.5.33):
+  autoprefixer@10.7.0(postcss@8.5.35):
     dependencies:
       browserslist: 4.29.6
       caniuse-lite: 1.0.30001826
       fraction.js: 5.3.4
       picocolors: 1.1.1
-      postcss: 8.5.33
+      postcss: 8.5.35
       postcss-value-parser: 4.2.0
 
   available-typed-arrays@1.0.7:
@@ -12143,13 +12141,13 @@ snapshots:
 
   css-loader@5.2.7:
     dependencies:
-      icss-utils: 5.1.0(postcss@8.5.33)
+      icss-utils: 5.1.0(postcss@8.5.35)
       loader-utils: 2.0.4
-      postcss: 8.5.33
-      postcss-modules-extract-imports: 3.1.0(postcss@8.5.33)
-      postcss-modules-local-by-default: 4.2.0(postcss@8.5.33)
-      postcss-modules-scope: 3.2.1(postcss@8.5.33)
-      postcss-modules-values: 4.0.0(postcss@8.5.33)
+      postcss: 8.5.35
+      postcss-modules-extract-imports: 3.1.0(postcss@8.5.35)
+      postcss-modules-local-by-default: 4.2.0(postcss@8.5.35)
+      postcss-modules-scope: 3.2.1(postcss@8.5.35)
+      postcss-modules-values: 4.0.0(postcss@8.5.35)
       postcss-value-parser: 4.2.0
       schema-utils: 3.3.0
       semver: 7.8.6
@@ -12157,7 +12155,7 @@ snapshots:
   css-tree@3.2.1:
     dependencies:
       mdn-data: 2.27.1
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   cssfilter@0.0.10: {}
 
@@ -13816,9 +13814,9 @@ snapshots:
     dependencies:
       safer-buffer: 2.1.2
 
-  icss-utils@5.1.0(postcss@8.5.33):
+  icss-utils@5.1.0(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.35
 
   ieee754@1.2.1: {}
 
@@ -15164,39 +15162,39 @@ snapshots:
 
   postcss-media-query-parser@0.2.3: {}
 
-  postcss-modules-extract-imports@3.1.0(postcss@8.5.33):
+  postcss-modules-extract-imports@3.1.0(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.35
 
-  postcss-modules-local-by-default@4.2.0(postcss@8.5.33):
+  postcss-modules-local-by-default@4.2.0(postcss@8.5.35):
     dependencies:
-      icss-utils: 5.1.0(postcss@8.5.33)
-      postcss: 8.5.33
+      icss-utils: 5.1.0(postcss@8.5.35)
+      postcss: 8.5.35
       postcss-selector-parser: 7.2.1
       postcss-value-parser: 4.2.0
 
-  postcss-modules-scope@3.2.1(postcss@8.5.33):
+  postcss-modules-scope@3.2.1(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.35
       postcss-selector-parser: 7.2.1
 
-  postcss-modules-values@4.0.0(postcss@8.5.33):
+  postcss-modules-values@4.0.0(postcss@8.5.35):
     dependencies:
-      icss-utils: 5.1.0(postcss@8.5.33)
-      postcss: 8.5.33
+      icss-utils: 5.1.0(postcss@8.5.35)
+      postcss: 8.5.35
 
-  postcss-nesting@14.0.3(postcss@8.5.33):
+  postcss-nesting@14.0.3(postcss@8.5.35):
     dependencies:
       '@csstools/selector-resolve-nested': 4.0.2(postcss-selector-parser@7.2.1)
       '@csstools/selector-specificity': 6.0.1(postcss-selector-parser@7.2.1)
-      postcss: 8.5.33
+      postcss: 8.5.35
       postcss-selector-parser: 7.2.1
 
   postcss-resolve-nested-selector@0.1.6: {}
 
-  postcss-safe-parser@7.0.1(postcss@8.5.33):
+  postcss-safe-parser@7.0.1(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.35
 
   postcss-scss@4.0.9(postcss@8.5.35):
     dependencies:
@@ -15207,12 +15205,6 @@ snapshots:
       util-deprecate: 1.0.2
 
   postcss-value-parser@4.2.0: {}
-
-  postcss@8.5.33:
-    dependencies:
-      nanoid: 3.3.20
-      picocolors: 1.1.1
-      source-map-js: 1.2.4
 
   postcss@8.5.35:
     dependencies:
@@ -15267,59 +15259,58 @@ snapshots:
 
   promise.hash.helper@1.0.8: {}
 
-  prosemirror-codemark@0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5):
+  prosemirror-codemark@0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4):
     dependencies:
       prosemirror-inputrules: 1.7.0
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.42.5
+      prosemirror-view: 1.44.4
 
   prosemirror-commands@1.7.2:
     dependencies:
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.13.0
 
   prosemirror-dropcursor@1.8.4:
     dependencies:
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
-      prosemirror-view: 1.42.5
+      prosemirror-transform: 1.13.0
+      prosemirror-view: 1.44.4
 
   prosemirror-gapcursor@1.4.1:
     dependencies:
       prosemirror-keymap: 1.2.3
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.42.5
+      prosemirror-view: 1.44.4
 
-  prosemirror-highlightjs@0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5):
+  prosemirror-highlightjs@0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4):
     dependencies:
       highlight.js: 11.12.0
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.42.5
+      prosemirror-view: 1.44.4
 
-  prosemirror-history@1.5.2:
+  prosemirror-history@1.5.3:
     dependencies:
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
-      prosemirror-view: 1.42.5
+      prosemirror-transform: 1.13.0
+      prosemirror-view: 1.44.4
       rope-sequence: 1.3.4
 
   prosemirror-inputrules@1.7.0:
     dependencies:
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.13.0
 
   prosemirror-keymap@1.2.3:
     dependencies:
       prosemirror-state: 1.4.4
       w3c-keyname: 2.2.8
 
-  prosemirror-markdown@1.13.9:
+  prosemirror-markdown@1.14.3:
     dependencies:
-      '@types/markdown-it': 14.2.0
       markdown-it: 15.0.3
       prosemirror-model: 1.25.13
 
@@ -15331,23 +15322,23 @@ snapshots:
     dependencies:
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.13.0
 
   prosemirror-state@1.4.4:
     dependencies:
       prosemirror-model: 1.25.13
-      prosemirror-transform: 1.12.7
-      prosemirror-view: 1.42.5
+      prosemirror-transform: 1.13.0
+      prosemirror-view: 1.44.4
 
-  prosemirror-transform@1.12.7:
+  prosemirror-transform@1.13.0:
     dependencies:
       prosemirror-model: 1.25.13
 
-  prosemirror-view@1.42.5:
+  prosemirror-view@1.44.4:
     dependencies:
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.13.0
 
   proxy-addr@2.0.8:
     dependencies:
@@ -15973,8 +15964,6 @@ snapshots:
       sort-object-keys: 2.1.0
       tinyglobby: 0.2.17
 
-  source-map-js@1.2.4: {}
-
   source-map-js@1.3.0: {}
 
   source-map-support@0.5.21:
@@ -16240,8 +16229,8 @@ snapshots:
       micromatch: 4.0.8
       normalize-path: 3.0.0
       picocolors: 1.1.1
-      postcss: 8.5.33
-      postcss-safe-parser: 7.0.1(postcss@8.5.33)
+      postcss: 8.5.35
+      postcss-safe-parser: 7.0.1(postcss@8.5.35)
       postcss-selector-parser: 7.2.1
       postcss-value-parser: 4.2.0
       string-width: 8.2.1
