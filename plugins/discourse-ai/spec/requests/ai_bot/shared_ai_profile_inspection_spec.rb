@@ -319,7 +319,7 @@ RSpec.describe "Shared AI profile inspection" do
   end
 
   it "continues past empty bounded inspection pages without exposing unavailable labels" do
-    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 2) do
       stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :MAX_INSPECTION_SCAN, 4) do
         shares =
           5.times.map do |index|

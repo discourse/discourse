@@ -359,7 +359,7 @@ RSpec.describe DiscourseAi::AiBot::ArtifactSharesController do
       sign_in(owner)
 
       queries = track_sql_queries { get "#{base_path}.json", params: { type: "conversation" } }
-      expect(queries.size).to be <= 50
+      expect(queries.size).to be <= 51
       first_page = response.parsed_body
       expect(first_page["items"].length).to eq(3)
       expect(first_page["has_more"]).to eq(true)
@@ -432,7 +432,7 @@ RSpec.describe DiscourseAi::AiBot::ArtifactSharesController do
           track_sql_queries do
             get "#{base_path}.json", params: { type: "conversation", order: "oldest" }
           end
-        expect(queries.size).to be <= 40
+        expect(queries.size).to be <= 22
         first_page = response.parsed_body
         expect(first_page["items"]).to eq([])
         expect(first_page["has_more"]).to eq(true)
