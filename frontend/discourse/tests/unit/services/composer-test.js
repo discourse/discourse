@@ -146,7 +146,7 @@ module("Unit | Service | composer", function (hooks) {
     );
   });
 
-  test("saveAndCloseComposer waits for an in-flight draft save before saving final edits", async function (assert) {
+  test("saveAndCloseComposer closes synchronously and queues final edits behind an in-flight draft save", async function (assert) {
     this.composer.set(
       "model",
       this.owner.lookup("service:store").createRecord("composer", {
@@ -179,23 +179,18 @@ module("Unit | Service | composer", function (hooks) {
 
     this.composer.model.set("tags", ["first-tag", "second-tag"]);
 
-    const firstClose = this.composer.saveAndCloseComposer();
-    const duplicateClose = this.composer.saveAndCloseComposer();
+    const closed = this.composer.saveAndCloseComposer();
 
-    assert.notStrictEqual(
+    assert.true(closed, "returns true synchronously");
+    assert.strictEqual(
       this.composer.model,
       null,
-      "keeps the composer model until the in-flight save settles"
+      "closes the composer synchronously while the save queues"
     );
 
     pretender.resolve(requests[0]);
     await waitUntil(() => requests.length === 2);
     pretender.resolve(requests[1]);
-
-    const [firstResult, duplicateResult] = await Promise.all([
-      firstClose,
-      duplicateClose,
-    ]);
     await settled();
 
     const secondParams = new URLSearchParams(requests[1].requestBody);
@@ -212,13 +207,6 @@ module("Unit | Service | composer", function (hooks) {
       ["first-tag", "second-tag"],
       "persists edits made while the earlier save was in flight"
     );
-    assert.true(firstResult, "completes the first save and close");
-    assert.strictEqual(
-      duplicateResult,
-      undefined,
-      "ignores a duplicate click after the first call closes the composer"
-    );
-    assert.strictEqual(this.composer.model, null, "closes the composer");
     assert.strictEqual(
       toasts.activeToasts.length,
       1,
@@ -236,7 +224,87 @@ module("Unit | Service | composer", function (hooks) {
     );
   });
 
-  test("saveAndCloseComposer does not close a replaced composer after an in-flight save settles", async function (assert) {
+  test("saveAndCloseComposer does not let an earlier composer save clear a newer composer's in-flight promise", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const store = this.owner.lookup("service:store");
+    const requests = [];
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        return response({ draft_sequence: requests.length * 10 });
+      },
+      true
+    );
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "draft_a",
+        draftSequence: 0,
+        title: "Draft A",
+        reply: "Body A",
+      })
+    );
+    this.composer.saveAndCloseComposer();
+    await waitUntil(() => requests.length === 1);
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "draft_b",
+        draftSequence: 0,
+        title: "Draft B",
+        reply: "Body B",
+        tags: ["initial"],
+      })
+    );
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 2);
+
+    pretender.resolve(requests[0]);
+    await waitUntil(() => toasts.activeToasts.length === 1);
+
+    this.composer.model.set("tags", ["initial", "updated"]);
+    this.composer.saveAndCloseComposer();
+
+    assert.strictEqual(
+      requests.length,
+      2,
+      "waits for draft B's in-flight save even after draft A finished"
+    );
+
+    pretender.resolve(requests[1]);
+    await waitUntil(() => requests.length === 3);
+    pretender.resolve(requests[2]);
+    await settled();
+
+    const finalParams = new URLSearchParams(requests[2].requestBody);
+    const finalData = JSON.parse(finalParams.get("data"));
+
+    assert.strictEqual(
+      finalParams.get("draft_key"),
+      "draft_b",
+      "saves draft B's final edits"
+    );
+    assert.strictEqual(
+      finalParams.get("sequence"),
+      "20",
+      "uses the draft_sequence returned by draft B's autosave"
+    );
+    assert.deepEqual(
+      finalData.tags.map((tag) => (typeof tag === "string" ? tag : tag.name)),
+      ["initial", "updated"],
+      "preserves draft B's edits made during its autosave"
+    );
+  });
+
+  test("saveAndCloseComposer omits the success toast when the queued save fails", async function (assert) {
     this.composer.set(
       "model",
       this.owner.lookup("service:store").createRecord("composer", {
@@ -244,17 +312,22 @@ module("Unit | Service | composer", function (hooks) {
         composeState: Composer.OPEN,
         draftKey: Composer.NEW_TOPIC_KEY,
         draftSequence: 0,
-        title: "First draft",
-        reply: "First body",
+        title: "Draft title",
+        reply: "Draft body",
       })
     );
 
+    const toasts = this.owner.lookup("service:toasts");
     const requests = [];
+
     pretender.post(
       "/drafts.json",
       (request) => {
         requests.push(request);
-        return response({ draft_sequence: 1 });
+        if (requests.length === 1) {
+          return response({ draft_sequence: 1 });
+        }
+        return response(409, { errors: ["conflict"] });
       },
       true
     );
@@ -262,35 +335,18 @@ module("Unit | Service | composer", function (hooks) {
     this.composer.collapse();
     await waitUntil(() => requests.length === 1);
 
-    const pendingClose = this.composer.saveAndCloseComposer();
-    const replacementModel = this.owner
-      .lookup("service:store")
-      .createRecord("composer", {
-        action: Composer.CREATE_TOPIC,
-        composeState: Composer.OPEN,
-        draftKey: "replacement_draft",
-        draftSequence: 0,
-      });
-    this.composer.set("model", replacementModel);
+    this.composer.model.set("reply", "Updated draft body");
+    this.composer.saveAndCloseComposer();
 
     pretender.resolve(requests[0]);
-    const result = await pendingClose;
+    await waitUntil(() => requests.length === 2);
+    pretender.resolve(requests[1]);
     await settled();
 
     assert.strictEqual(
-      result,
-      undefined,
-      "aborts when a new composer model replaced the original"
-    );
-    assert.strictEqual(
-      this.composer.model,
-      replacementModel,
-      "leaves the replacement composer open"
-    );
-    assert.strictEqual(
-      requests.length,
-      1,
-      "does not save the replacement composer"
+      toasts.activeToasts.length,
+      0,
+      "does not show a draft saved toast when the final save rejects"
     );
   });
 });

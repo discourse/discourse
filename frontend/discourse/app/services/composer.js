@@ -1949,25 +1949,8 @@ export default class ComposerService extends Service {
     });
   }
 
-  async saveAndCloseComposer() {
-    cancel(this._saveDraftDebounce);
-
-    const model = this.model;
-    if (!model) {
-      return;
-    }
-
-    if (this._saveDraftPromise) {
-      await this._saveDraftPromise.catch(() => {});
-
-      if (this.model !== model) {
-        return;
-      }
-
-      return this.saveAndCloseComposer();
-    }
-
-    if (!model.anyDirty) {
+  saveAndCloseComposer() {
+    if (!this.model.anyDirty) {
       return this.cancelComposer();
     }
 
@@ -2240,35 +2223,83 @@ export default class ComposerService extends Service {
       return;
     }
 
-    if (this.model.draftSaving) {
+    if (this.model.draftSaving && !showToast) {
       this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
-    } else {
-      // This is a temporary solution to avoid losing the current form template state
-      // until we have a proper draft system for these forms
-      if (this.hasFormTemplate) {
-        const form = document.querySelector("#form-template-form");
-        if (form) {
-          this.set("formTemplateInitialValues", getFormTemplateObject(form));
-        }
+      return;
+    }
+
+    // This is a temporary solution to avoid losing the current form template state
+    // until we have a proper draft system for these forms
+    if (this.hasFormTemplate) {
+      const form = document.querySelector("#form-template-form");
+      if (form) {
+        this.set("formTemplateInitialValues", getFormTemplateObject(form));
+      }
+    }
+
+    let savePromise;
+    if (this.model.draftSaving) {
+      const model = this.model;
+      const draftKey = model.draftKey;
+      if (
+        !draftKey ||
+        model.disableDrafts ||
+        model.action === Composer.ADD_TRANSLATION
+      ) {
+        return;
       }
 
-      this._saveDraftPromise = this.model
-        .saveDraft()
+      const data = model.serializeDraftData();
+      const forceSave = model.draftForceSave;
+      const pendingSave = this._saveDraftPromise ?? Promise.resolve();
+
+      savePromise = pendingSave
+        .catch(() => {})
         .then(() => {
-          if (showToast) {
-            this.toasts.success({
-              duration: "short",
-              data: {
-                message: i18n("composer.draft_saved"),
-              },
-            });
-          }
+          model.set("draftSaving", true);
+          const draftSequence = model.draftSequence;
+          model.set("draftSequence", draftSequence + 1);
+
+          return Draft.save(
+            draftKey,
+            draftSequence,
+            data,
+            this.messageBus.clientId,
+            { forceSave }
+          ).then((result) => {
+            if ("draft_sequence" in result) {
+              model.set("draftSequence", result.draft_sequence);
+            }
+            return result;
+          });
         })
         .finally(() => {
-          this._lastDraftSaved = Date.now();
-          this._saveDraftPromise = null;
+          model.set("draftSaving", false);
         });
+    } else {
+      savePromise = this.model.saveDraft();
     }
+
+    const trackedPromise = savePromise
+      .then(() => {
+        if (showToast && !this.isDestroying) {
+          this.toasts.success({
+            duration: "short",
+            data: {
+              message: i18n("composer.draft_saved"),
+            },
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        this._lastDraftSaved = Date.now();
+        if (this._saveDraftPromise === trackedPromise) {
+          this._saveDraftPromise = null;
+        }
+      });
+
+    this._saveDraftPromise = trackedPromise;
   }
 
   @observes("model.reply", "model.title")
