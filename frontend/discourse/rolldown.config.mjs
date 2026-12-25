@@ -63,6 +63,13 @@ export function buildConfig({ devMode } = {}) {
 
   return {
     tsconfig: false,
+    transform: {
+      define: {
+        "import.meta.env.SKIP_CORE_TESTS": JSON.stringify(
+          process.env.DISCOURSE_SKIP_CORE_TESTS === "1"
+        ),
+      },
+    },
     resolve: {
       extensions,
       conditionNames: isProduction ? ["production"] : ["development"],

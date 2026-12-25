@@ -65,7 +65,9 @@ export async function startTests() {
   const testingCore = !hasThemeJs && target === "core";
   if (testingCore) {
     setupEmberOnerrorValidation();
-    availableModules = (await import("./core-test-modules.js")).default;
+    if (!import.meta.env.SKIP_CORE_TESTS) {
+      availableModules = (await import("./core-test-modules.js")).default;
+    }
   }
 
   setup(QUnit.assert);
