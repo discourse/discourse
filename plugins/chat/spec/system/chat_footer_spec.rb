@@ -15,66 +15,47 @@ RSpec.describe "Mobile Chat footer", mobile: true do
   end
 
   context "with multiple tabs" do
-    it "shows footer" do
+    it "shows footer, redirects to channels tab, and hides footer when a channel is open" do
       SiteSetting.chat_threads_enabled = false
 
       visit("/")
       chat_page.open_from_header
 
+      expect(page).to have_current_path("/chat/channels")
       expect(page).to have_css(".c-footer")
       expect(page).to have_css(".c-footer__item", count: 3)
       expect(page).to have_css("#c-footer-direct-messages")
       expect(page).to have_css("#c-footer-channels")
-    end
 
-    it "hides footer when channel is open" do
       chat_page.visit_channel(channel)
 
       expect(page).to have_no_css(".c-footer")
     end
 
-    it "redirects the user to the channels tab" do
+    it "shows threads tab only when user is a member of a channel with viewable threads" do
+      other_channel = Fabricate(:chat_channel, threading_enabled: false)
+      other_channel.add(current_user)
+      channel.remove(current_user)
+      SiteSetting.chat_threads_enabled = true
+
       visit("/")
       chat_page.open_from_header
 
-      expect(page).to have_current_path("/chat/channels")
-    end
+      expect(page).to have_css(".c-footer")
+      expect(page).to have_no_css("#c-footer-threads")
 
-    context "when user has viewable threads" do
-      fab!(:thread) do
-        chat_thread_with_replies(
-          channel: channel,
-          original_message: message,
-          reply_users: [other_user],
-        )
-      end
+      channel.add(current_user)
+      chat_thread_with_replies(
+        channel: channel,
+        original_message: message,
+        reply_users: [other_user],
+      )
 
-      before { SiteSetting.chat_threads_enabled = true }
+      visit("/")
+      chat_page.open_from_header
 
-      it "shows threads tab when user has threads" do
-        visit("/")
-        chat_page.open_from_header
-
-        expect(page).to have_css(".c-footer")
-        expect(page).to have_css("#c-footer-threads")
-      end
-    end
-
-    context "when user is not a member of any channel with threads" do
-      fab!(:other_channel) { Fabricate(:chat_channel, threading_enabled: false) }
-      fab!(:other_channel_membership) { other_channel.add(current_user) }
-
-      before { channel.remove(current_user) }
-
-      it "does not show my threads" do
-        SiteSetting.chat_threads_enabled = true
-
-        visit("/")
-        chat_page.open_from_header
-
-        expect(page).to have_css(".c-footer")
-        expect(page).to have_no_css("#c-footer-threads")
-      end
+      expect(page).to have_css(".c-footer")
+      expect(page).to have_css("#c-footer-threads")
     end
   end
 
@@ -95,22 +76,15 @@ RSpec.describe "Mobile Chat footer", mobile: true do
 
   describe "badges" do
     context "for channels" do
-      it "is unread for messages" do
+      it "shows unread indicator for messages and urgent indicator for mentions" do
+        Jobs.run_immediately!
         Fabricate(:chat_message, chat_channel: channel)
 
         visit("/")
         chat_page.open_from_header
 
         expect(page).to have_css("#c-footer-channels .c-unread-indicator")
-      end
-
-      it "is urgent for mentions" do
-        Jobs.run_immediately!
-
-        visit("/")
-        chat_page.open_from_header
-
-        expect(page).to have_css("#c-footer-channels")
+        expect(page).to have_no_css("#c-footer-channels .c-unread-indicator.-urgent")
 
         Fabricate(
           :chat_message_with_service,
@@ -129,108 +103,86 @@ RSpec.describe "Mobile Chat footer", mobile: true do
       end
       fab!(:dm_message) { Fabricate(:chat_message, chat_channel: dm_channel, user: current_user) }
 
-      it "is urgent" do
+      it "shows urgent indicator for direct messages and thread mentions" do
         visit("/")
         chat_page.open_from_header
 
         expect(page).to have_css("#c-footer-direct-messages .c-unread-indicator.-urgent")
-      end
 
-      context "with threads" do
-        fab!(:thread) { Fabricate(:chat_thread, channel: dm_channel, original_message: dm_message) }
+        Jobs.run_immediately!
+        SiteSetting.chat_threads_enabled = true
+        thread = Fabricate(:chat_thread, channel: dm_channel, original_message: dm_message)
+        dm_channel.membership_for(current_user).mark_read!(dm_message.id)
+        thread.membership_for(current_user).update!(
+          notification_level: ::Chat::NotificationLevels.all[:normal],
+        )
 
-        before do
-          SiteSetting.chat_threads_enabled = true
-          dm_channel.membership_for(current_user).mark_read!(dm_message.id)
-        end
+        visit("/")
+        chat_page.open_from_header
 
-        it "is urgent for thread mentions" do
-          Jobs.run_immediately!
+        expect(page).to have_css("#c-footer-direct-messages")
+        expect(page).to have_no_css("#c-footer-direct-messages .c-unread-indicator.-urgent")
 
-          thread.membership_for(current_user).update!(
-            notification_level: ::Chat::NotificationLevels.all[:normal],
-          )
+        Fabricate(
+          :chat_message_with_service,
+          chat_channel: dm_channel,
+          thread: thread,
+          message: "hello @#{current_user.username}",
+        )
 
-          visit("/")
-          chat_page.open_from_header
-
-          expect(page).to have_css("#c-footer-direct-messages")
-          expect(page).to have_no_css("#c-footer-direct-messages .c-unread-indicator.-urgent")
-
-          Fabricate(
-            :chat_message_with_service,
-            chat_channel: dm_channel,
-            thread: thread,
-            message: "hello @#{current_user.username}",
-          )
-
-          expect(page).to have_css(
-            "#c-footer-direct-messages .c-unread-indicator.-urgent",
-            text: "1",
-          )
-        end
+        expect(page).to have_css("#c-footer-direct-messages .c-unread-indicator.-urgent", text: "1")
       end
     end
 
     context "for my threads" do
-      context "with public channels" do
-        fab!(:thread) { chat_thread_with_replies(channel: channel, original_message: message) }
+      fab!(:thread) { chat_thread_with_replies(channel: channel, original_message: message) }
 
-        before { SiteSetting.chat_threads_enabled = true }
+      before { SiteSetting.chat_threads_enabled = true }
 
-        it "is unread" do
-          visit("/")
-          chat_page.open_from_header
+      it "shows unread, urgent, muted, and direct message thread indicators" do
+        visit("/")
+        chat_page.open_from_header
 
-          expect(page).to have_css("#c-footer-threads .c-unread-indicator")
-        end
+        expect(page).to have_css("#c-footer-threads .c-unread-indicator")
+        expect(page).to have_no_css("#c-footer-threads .c-unread-indicator.-urgent")
 
-        it "is not unread when thread is from a muted channel" do
-          channel.membership_for(current_user).update!(muted: true)
+        thread.membership_for(current_user).update!(
+          notification_level: ::Chat::NotificationLevels.all[:watching],
+        )
 
-          visit("/")
-          chat_page.open_from_header
+        visit("/")
+        chat_page.open_from_header
 
-          expect(page).to have_no_css("#c-footer-threads .c-unread-indicator")
-        end
+        expect(page).to have_css("#c-footer-threads .c-unread-indicator.-urgent")
 
-        it "is urgent for watched thread messages" do
-          thread.membership_for(current_user).update!(
-            notification_level: ::Chat::NotificationLevels.all[:watching],
-          )
+        thread.membership_for(current_user).update!(
+          notification_level: ::Chat::NotificationLevels.all[:tracking],
+        )
+        channel.membership_for(current_user).update!(muted: true)
 
-          visit("/")
-          chat_page.open_from_header
+        visit("/")
+        chat_page.open_from_header
 
-          expect(page).to have_css("#c-footer-threads .c-unread-indicator.-urgent")
-        end
-      end
+        expect(page).to have_css("#c-footer-threads")
+        expect(page).to have_no_css("#c-footer-threads .c-unread-indicator")
 
-      context "with direct messages" do
-        fab!(:dm_channel) do
+        dm_channel =
           Fabricate(
             :direct_message_channel,
             threading_enabled: true,
             users: [current_user, other_user],
           )
-        end
-        fab!(:dm_message) { Fabricate(:chat_message, chat_channel: dm_channel, user: current_user) }
-        fab!(:dm_thread) do
-          chat_thread_with_replies(
-            channel: dm_channel,
-            original_message: dm_message,
-            reply_users: [other_user],
-          )
-        end
+        dm_message = Fabricate(:chat_message, chat_channel: dm_channel, user: current_user)
+        chat_thread_with_replies(
+          channel: dm_channel,
+          original_message: dm_message,
+          reply_users: [other_user],
+        )
 
-        before { SiteSetting.chat_threads_enabled = true }
+        visit("/")
+        chat_page.open_from_header
 
-        it "is unread" do
-          visit("/")
-          chat_page.open_from_header
-
-          expect(page).to have_css("#c-footer-threads .c-unread-indicator")
-        end
+        expect(page).to have_css("#c-footer-threads .c-unread-indicator")
       end
     end
   end
