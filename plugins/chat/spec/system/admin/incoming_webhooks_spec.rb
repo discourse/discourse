@@ -27,15 +27,13 @@ describe "Admin Chat Incoming Webhooks" do
     admin_incoming_webhooks_page.form.field("name").fill_in("Test webhook")
     admin_incoming_webhooks_page.form.field("description").fill_in("Some test content")
     admin_incoming_webhooks_page.form.field("username").fill_in("system")
-    chooser = admin_incoming_webhooks_page.channel_chooser
-    chooser.expand
-    expect(chooser).to have_option_value(other_channel.id)
+    admin_incoming_webhooks_page.open_channels
+    expect(admin_incoming_webhooks_page).to have_channel_option(other_channel)
 
-    chooser.search(chat_channel_1.title)
-    expect(chooser).to have_option_value(chat_channel_1.id)
-    expect(chooser).to have_no_option_value(other_channel.id)
-    chooser.select_row_by_value(chat_channel_1.id)
-    chooser.collapse
+    admin_incoming_webhooks_page.search_channels(chat_channel_1.title)
+    expect(admin_incoming_webhooks_page).to have_channel_option(chat_channel_1)
+    expect(admin_incoming_webhooks_page).to have_no_channel_option(other_channel)
+    admin_incoming_webhooks_page.pick_channel(chat_channel_1)
     # TODO (martin) Add an emoji selection once Joffrey's emoji selector
     # unification has landed in core.
 

@@ -197,5 +197,32 @@ RSpec.describe DiscourseAi::Mcp::ToolRegistry do
 
       expect(classes.map { |klass| klass.signature[:name] }).to eq(["create"])
     end
+
+    it "ignores non-hash tool definitions" do
+      described_class
+        .stubs(:tool_definitions_for)
+        .with(first_server)
+        .returns(
+          [
+            nil,
+            "bad_name",
+            123,
+            ["nested"],
+            { "name" => "search", "description" => "Search Jira", "inputSchema" => {} },
+          ],
+        )
+
+      selected_classes =
+        described_class.tool_classes_for_servers(
+          [first_server],
+          selected_tool_names_by_server: {
+            first_server.id => ["search"],
+          },
+        )
+      all_classes = described_class.tool_classes_for_servers([first_server])
+
+      expect(selected_classes.map { |klass| klass.signature[:name] }).to eq(["search"])
+      expect(all_classes.map { |klass| klass.signature[:name] }).to eq(["search"])
+    end
   end
 end

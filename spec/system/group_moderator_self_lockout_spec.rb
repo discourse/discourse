@@ -8,12 +8,6 @@ describe "Group moderator self-lockout warning" do
 
   let(:group_page) { PageObjects::Pages::Group.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
-  let(:visibility_chooser) do
-    PageObjects::Components::SelectKit.new(".groups-form-visibility-level")
-  end
-  let(:members_visibility_chooser) do
-    PageObjects::Components::SelectKit.new(".groups-form-members-visibility-level")
-  end
   let(:member_dropdown) { PageObjects::Components::SelectKit.new(".group-member-dropdown") }
 
   before { SiteSetting.moderators_manage_groups = true }
@@ -29,8 +23,7 @@ describe "Group moderator self-lockout warning" do
 
     it "shows confirmation dialog for visibility_level change" do
       visit_membership_settings
-      visibility_chooser.expand
-      visibility_chooser.select_row_by_value(Group.visibility_levels[:owners])
+      group_page.select_visibility_level(Group.visibility_levels[:owners])
       group_page.click_save
 
       expect(dialog).to be_open
@@ -39,8 +32,7 @@ describe "Group moderator self-lockout warning" do
 
     it "shows confirmation dialog for members_visibility_level change" do
       visit_membership_settings
-      members_visibility_chooser.expand
-      members_visibility_chooser.select_row_by_value(Group.visibility_levels[:owners])
+      group_page.select_members_visibility_level(Group.visibility_levels[:owners])
       group_page.click_save
 
       expect(dialog).to be_open
@@ -49,8 +41,7 @@ describe "Group moderator self-lockout warning" do
 
     it "saves when confirmed" do
       visit_membership_settings
-      visibility_chooser.expand
-      visibility_chooser.select_row_by_value(Group.visibility_levels[:owners])
+      group_page.select_visibility_level(Group.visibility_levels[:owners])
       group_page.click_save
       dialog.click_yes
 
@@ -60,19 +51,17 @@ describe "Group moderator self-lockout warning" do
 
     it "does not save when cancelled" do
       visit_membership_settings
-      visibility_chooser.expand
-      visibility_chooser.select_row_by_value(Group.visibility_levels[:owners])
+      group_page.select_visibility_level(Group.visibility_levels[:owners])
       group_page.click_save
       dialog.click_no
 
       visit_membership_settings
-      expect(visibility_chooser).to have_selected_value(Group.visibility_levels[:public])
+      expect(group_page).to have_visibility_level(Group.visibility_levels[:public])
     end
 
     it "saves without dialog for non-restrictive visibility levels" do
       visit_membership_settings
-      visibility_chooser.expand
-      visibility_chooser.select_row_by_value(Group.visibility_levels[:staff])
+      group_page.select_visibility_level(Group.visibility_levels[:staff])
       group_page.click_save
 
       expect(group_page).to have_saved
@@ -89,8 +78,7 @@ describe "Group moderator self-lockout warning" do
 
     it "saves without showing dialog" do
       visit_membership_settings
-      visibility_chooser.expand
-      visibility_chooser.select_row_by_value(Group.visibility_levels[:owners])
+      group_page.select_visibility_level(Group.visibility_levels[:owners])
       group_page.click_save
 
       expect(group_page).to have_saved

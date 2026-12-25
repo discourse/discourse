@@ -290,7 +290,10 @@ function channelListOptionsAction(section, menuService) {
       menuService.show(event.currentTarget, {
         ariaLabel: i18n("chat.channel_list.options.title"),
         component: ChatChannelListSidebarMenu,
-        contentRole: "menu",
+        // A menu can't hold the select controls its rows are.
+        contentRole: helperContext().siteSettings.enable_new_select_controls
+          ? "dialog"
+          : "menu",
         identifier: "chat-channel-list-options-menu",
         modalForMobile: true,
         placement: "right-start",

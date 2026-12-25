@@ -23,6 +23,7 @@ import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 const DEFAULT_DURATION_SECONDS = "3600";
@@ -423,13 +424,10 @@ export default class EditSlowMode extends Component {
                 @type="select"
                 as |field|
               >
-                <field.Control @includeNone={{false}} as |select|>
-                  {{#each this.durationOptions as |option|}}
-                    <select.Option @value={{option.id}}>
-                      {{option.name}}
-                    </select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @includeNone={{false}}
+                  @options={{this.durationOptions}}
+                />
               </form.Field>
 
               {{#if (eq transientData.duration "custom")}}
@@ -468,13 +466,10 @@ export default class EditSlowMode extends Component {
                 @type="select"
                 as |field|
               >
-                <field.Control @includeNone={{false}} as |select|>
-                  {{#each this.endOptions as |option|}}
-                    <select.Option @value={{option.id}}>
-                      {{option.name}}
-                    </select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @includeNone={{false}}
+                  @options={{this.endOptions}}
+                />
               </form.Field>
 
               {{#if (eq transientData.ends "custom")}}
@@ -538,15 +533,35 @@ export default class EditSlowMode extends Component {
                 as |field|
               >
                 <field.Control>
-                  <GroupChooser
-                    @content={{this.availableGroups}}
-                    @labelProperty="name"
-                    @onChange={{field.set}}
-                    @options={{hash
-                      filterPlaceholder="topic.slow_mode_update.limit_groups_placeholder"
-                    }}
-                    @value={{field.value}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectGroup
+                      @describedBy={{field.describedBy}}
+                      @disabled={{field.disabled}}
+                      @id={{field.id}}
+                      @invalid={{if field.error true false}}
+                      @multiple={{true}}
+                      @onChange={{field.set}}
+                      @options={{this.availableGroups}}
+                      @texts={{hash
+                        ariaLabel=field.title
+                        placeholder=(i18n
+                          "topic.slow_mode_update.limit_groups_placeholder"
+                        )
+                      }}
+                      @value={{field.value}}
+                    />
+                  {{else}}
+                    <GroupChooser
+                      @content={{this.availableGroups}}
+                      @labelProperty="name"
+                      @onChange={{field.set}}
+                      @options={{hash
+                        filterPlaceholder="topic.slow_mode_update.limit_groups_placeholder"
+                      }}
+                      @value={{field.value}}
+                    />
+                  {{/if}}
                 </field.Control>
               </form.Field>
             </div>

@@ -107,8 +107,18 @@
       }
       box-sizing: border-box;
 
-      .d-button-label {
+      .d-button-label,
+      .messages-dropdown__name {
         @include ellipsis;
+      }
+
+      .d-select__value {
+        display: flex;
+        align-items: center;
+      }
+
+      .messages-dropdown__count {
+        margin-inline-start: 0.25em;
       }
     }
 
@@ -210,6 +220,10 @@
   }
 
   .messages-dropdown-content {
+    .d-select__option .d-icon-d-unread {
+      @extend %unread-icon;
+    }
+
     .dropdown-menu__item {
       .d-icon-d-unread {
         @extend %unread-icon;

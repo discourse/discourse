@@ -14,11 +14,12 @@ end
 #
 # Table name: topic_invites
 #
-#  id         :integer          not null, primary key
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  invite_id  :integer          not null
-#  topic_id   :integer          not null
+#  id                    :integer          not null, primary key
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
+#  deferred_recipient_id :integer
+#  invite_id             :integer          not null
+#  topic_id              :integer          not null
 #
 # Indexes
 #

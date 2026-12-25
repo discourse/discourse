@@ -65,6 +65,15 @@ $solved-color: var(--success);
   }
 }
 
+.d-select.solved-status-filter {
+  width: auto;
+  margin-inline-end: 0.5em;
+
+  .d-select__caret {
+    color: var(--primary-high);
+  }
+}
+
 .fa.accepted {
   color: $solved-color;
 }

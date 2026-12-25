@@ -26,6 +26,7 @@ import type ModalService from "discourse/services/modal";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DFlashMessage, {
+  type FlashAnnounce,
   type FlashType,
 } from "discourse/ui-kit/d-flash-message";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -146,6 +147,19 @@ interface DModalSignature {
 
     /** A flash message shown above the body. Accepts a plain string or trusted HTML. */
     flash?: string | TrustedHTML;
+
+    /**
+     * Whether and how a screen reader announces `@flash`. Defaults to `true`,
+     * announcing errors and untyped messages assertively and other types
+     * politely.
+     */
+    flashAnnounce?: FlashAnnounce;
+
+    /**
+     * Changing this value re-announces `@flash` even when its text has not
+     * changed.
+     */
+    flashAnnounceKey?: unknown;
 
     /** The severity of the `@flash` message. */
     flashType?: FlashType;
@@ -276,6 +290,10 @@ export default class DModal extends Component<DModalSignature> {
     }
 
     return dElement(tagName);
+  }
+
+  get flashAnnounce(): FlashAnnounce {
+    return this.args.flashAnnounce ?? true;
   }
 
   get mobileDismissable() {
@@ -521,7 +539,9 @@ export default class DModal extends Component<DModalSignature> {
       document.activeElement?.closest("form") ||
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
       document.activeElement?.closest(".select-kit") ||
-      this.#focusedComboboxClaimsEnter()
+      this.#focusedComboboxClaimsEnter() ||
+      // A select's search field handles Enter itself, even with no list to pick from.
+      !!document.activeElement?.closest(".d-select__filter")
     ) {
       return false;
     }
@@ -562,7 +582,7 @@ export default class DModal extends Component<DModalSignature> {
 
   /**
    * The focused field when it drives a rendered listbox through `aria-autocomplete` and
-   * `aria-controls`, or `null`.
+   * `aria-controls`, or a select's search field; otherwise `null`.
    */
   #focusedListField(): HTMLInputElement | null {
     const field = document.activeElement;
@@ -571,6 +591,11 @@ export default class DModal extends Component<DModalSignature> {
       !field.hasAttribute("aria-autocomplete")
     ) {
       return null;
+    }
+    // A select's search with no listbox (one that matched nothing, or is below a minimum
+    // length) still owns its keys.
+    if (field.classList.contains("d-select__filter")) {
+      return field;
     }
 
     const controlsListbox = (field.getAttribute("aria-controls") ?? "")
@@ -779,7 +804,8 @@ export default class DModal extends Component<DModalSignature> {
 
           <DFlashMessage
             id="modal-alert"
-            role="alert"
+            @announce={{this.flashAnnounce}}
+            @announceKey={{@flashAnnounceKey}}
             @flash={{@flash}}
             @type={{@flashType}}
           />

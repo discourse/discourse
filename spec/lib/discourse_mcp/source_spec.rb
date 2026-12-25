@@ -21,7 +21,7 @@ RSpec.describe DiscourseMcp::Tools do
   end
 
   before do
-    Rails.stubs(:root).returns(@root)
+    DiscourseMcp::Tools::SourceSupport.stubs(:root).returns(@root)
     Discourse.stubs(:git_version).returns(@revision)
   end
 
@@ -57,7 +57,7 @@ RSpec.describe DiscourseMcp::Tools do
       FileUtils.rm_rf(@root.join(".git"))
       expect(primitive.available?).to eq(true)
       Dir.mktmpdir do |directory|
-        Rails.stubs(:root).returns(Pathname.new(directory))
+        DiscourseMcp::Tools::SourceSupport.stubs(:root).returns(Pathname.new(directory))
         expect(primitive.available?).to eq(false)
       end
     end

@@ -8,6 +8,8 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import A11yLiveRegions, {
   ASSERTIVE_GUARD,
+  disableA11yLiveRegionDelaysInTests,
+  enableA11yLiveRegionDelaysInTests,
   MIN_ELEMENT_AGE,
   POLITE_HOLD,
 } from "discourse/components/a11y/live-regions";
@@ -25,6 +27,10 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
   setupRenderingTest(hooks);
 
   let observers = [];
+
+  hooks.beforeEach(function () {
+    enableA11yLiveRegionDelaysInTests();
+  });
 
   hooks.afterEach(function () {
     observers.forEach((observer) => observer.disconnect());
@@ -912,11 +918,47 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
 
   // The record of what reached each live region, read by tooling that has to pair a delivery with
   // the calls it contains. Text alone cannot do that once same-tick calls are combined.
-  module("announcementHistory", function () {
+  module("announcementHistory", function (historyHooks) {
+    historyHooks.beforeEach(function () {
+      disableA11yLiveRegionDelaysInTests();
+    });
+
     function snapshot(record) {
       const { type, text, delivered, dropped } = record;
       return { type, text, delivered, dropped };
     }
+
+    test("assertive still precedes a simultaneous polite announcement with test delays disabled", async function (assert) {
+      disableClearA11yAnnouncementsInTests();
+      await render(<template><A11yLiveRegions /></template>);
+
+      const order = [];
+      for (const { type, selector } of REGIONS) {
+        const element = find(selector);
+        const observer = new MutationObserver(() => {
+          if (element.textContent.trim() && !order.includes(type)) {
+            order.push(type);
+          }
+        });
+        observer.observe(element, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+        observers.push(observer);
+      }
+
+      const a11y = getOwner(this).lookup("service:a11y");
+      a11y.announce("Polite update", "polite");
+      a11y.announce("Urgent error", "assertive");
+      await settled();
+
+      assert.deepEqual(
+        order,
+        ["assertive", "polite"],
+        "assertive is delivered before polite even when numeric delays are collapsed"
+      );
+    });
 
     test("announce returns increasing call ids, and a call that throws gets none", async function (assert) {
       const a11y = getOwner(this).lookup("service:a11y");

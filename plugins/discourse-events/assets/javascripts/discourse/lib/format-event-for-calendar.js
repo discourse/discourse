@@ -42,14 +42,18 @@ export default function formatEventForCalendar(
   const tagsColorsMap = JSON.parse(mapEventsToColor);
   const { startsAt, endsAt, post } = event;
 
+  // Midnight counts in the zone the calendar displays, not the browser's.
+  const inDisplayZone = (date) =>
+    date && moment.tz(date, timezone || moment.tz.guess());
   const isAllDay =
-    event.allDay || !isNotFullDayEvent(moment(startsAt), moment(endsAt));
+    event.allDay ||
+    !isNotFullDayEvent(inDisplayZone(startsAt), inDisplayZone(endsAt));
 
   // FullCalendar treats end as exclusive for allDay events,
   // so add one day to make the end date inclusive
   let calendarEnd = endsAt || startsAt;
   if (isAllDay && calendarEnd) {
-    calendarEnd = moment(calendarEnd).add(1, "day").format("YYYY-MM-DD");
+    calendarEnd = inDisplayZone(calendarEnd).add(1, "day").format("YYYY-MM-DD");
   }
 
   return {

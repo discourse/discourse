@@ -29,6 +29,10 @@ en:
         description: "Write a custom SQL query to surface anything specific to your community."
     explorer:
       resize_editor: "Resize the query editor"
+      command_center:
+        new_query: "New Data Explorer query"
+        query_subtitle: "Data Explorer query"
+        view_group_reports: "View group reports"
       default_query_notice: "This is a default query, the SQL cannot be edited. To edit the SQL, create a new query."
       view_query: "View"
       queries: "Queries"
@@ -152,6 +156,7 @@ en:
         query_json: "Query definition (JSON)"
       run_time: "Query completed in %{value} ms."
       cached_result_notice: "Showing cached results from %{relative_time}."
+      unsaved_result_notice: "Previewing unsaved changes. Save the query to keep them."
       result_count:
         one: "%{count} result."
         other: "%{count} results."

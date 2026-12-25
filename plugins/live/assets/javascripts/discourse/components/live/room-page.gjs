@@ -18,6 +18,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
   toggleFullscreen,
@@ -95,6 +96,7 @@ export default class LiveRoomPage extends Component {
   @service modal;
   @service routeHistory;
   @service router;
+  @service siteSettings;
   @service liveRooms;
   @service liveWebrtc;
 
@@ -383,6 +385,26 @@ export default class LiveRoomPage extends Component {
     );
   }
 
+  get layoutOptions() {
+    return [
+      {
+        id: LAYOUT_AUTO,
+        name: i18n("live.video.layout_auto"),
+        icon: "wand-magic-sparkles",
+      },
+      {
+        id: LAYOUT_PRESENTATION,
+        name: i18n("live.video.layout_presentation"),
+        icon: "person-chalkboard",
+      },
+      {
+        id: LAYOUT_TILED,
+        name: i18n("live.video.layout_tiled"),
+        icon: "table-cells",
+      },
+    ];
+  }
+
   get layoutIcon() {
     if (this.autoLayout) {
       return "wand-magic-sparkles";
@@ -436,33 +458,6 @@ export default class LiveRoomPage extends Component {
 
   get chatRendered() {
     return this.chatVisible || this.chatClosing;
-  }
-
-  get transcriptAvailable() {
-    return this.liveWebrtc.subtitlesAvailable;
-  }
-
-  get transcribing() {
-    return this.liveWebrtc.isTranscribingRoom(this.room.id);
-  }
-
-  get transcriptToggleTitle() {
-    return this.transcribing
-      ? i18n("live.transcript.stop")
-      : i18n("live.transcript.start");
-  }
-
-  get transcriptDraftable() {
-    return (
-      this.liveWebrtc.transcriptEntries.length > 0 &&
-      Number(this.liveWebrtc.transcriptEntriesRoomId) === Number(this.room.id)
-    );
-  }
-
-  get transcriptDraftLabel() {
-    return this.transcribing
-      ? i18n("live.transcript.stop_and_open")
-      : i18n("live.transcript.draft_topic");
   }
 
   get canDiagnoseConnection() {
@@ -728,18 +723,6 @@ export default class LiveRoomPage extends Component {
   dockAndClose(closeMenu) {
     closeMenu?.();
     this.dockRoom();
-  }
-
-  @action
-  toggleTranscriptFromMenu(closeMenu) {
-    closeMenu?.();
-    this.liveWebrtc.toggleTranscriptRecording(this.room.id);
-  }
-
-  @action
-  draftTranscriptTopic(closeMenu) {
-    closeMenu?.();
-    this.liveWebrtc.openTranscriptDraft();
   }
 
   @action
@@ -1092,16 +1075,34 @@ export default class LiveRoomPage extends Component {
                       @item={{dropdown.item}}
                       @room={{this.room}}
                     />
-                    <dropdown.item>
-                      <DButton
-                        class="btn-transparent live-room-page__layout-trigger"
-                        @action={{this.openLayoutMenu}}
-                        @forwardEvent={{true}}
-                        @icon={{this.layoutIcon}}
-                        @label="live.room.layout"
-                        @suffixIcon="angle-right"
-                      />
-                    </dropdown.item>
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <dropdown.item>
+                        <DSelect
+                          class="live-room-page__layout-select"
+                          @clearMode="never"
+                          @icon={{this.layoutIcon}}
+                          @iconField="icon"
+                          @menuItem={{true}}
+                          @onChange={{this.setLayoutMode}}
+                          @options={{this.layoutOptions}}
+                          @texts={{hash caption=(i18n "live.room.layout")}}
+                          @value={{this.layoutMode}}
+                          @variant="static"
+                        />
+                      </dropdown.item>
+                    {{else}}
+                      <dropdown.item>
+                        <DButton
+                          class="btn-transparent live-room-page__layout-trigger"
+                          @action={{this.openLayoutMenu}}
+                          @forwardEvent={{true}}
+                          @icon={{this.layoutIcon}}
+                          @label="live.room.layout"
+                          @suffixIcon="angle-right"
+                        />
+                      </dropdown.item>
+                    {{/if}}
                     <dropdown.item>
                       <DButton
                         class="btn-transparent"
@@ -1132,39 +1133,6 @@ export default class LiveRoomPage extends Component {
                           @label="live.invite.menu"
                         />
                       </dropdown.item>
-                    {{/if}}
-                    {{#if this.transcriptAvailable}}
-                      <dropdown.item>
-                        <DButton
-                          class={{dConcatClass
-                            "btn-transparent live-room-page__transcript-toggle"
-                            (if this.transcribing "--recording")
-                          }}
-                          @action={{fn
-                            this.toggleTranscriptFromMenu
-                            roomMenu.close
-                          }}
-                          @icon={{if
-                            this.transcribing
-                            "stop"
-                            "closed-captioning"
-                          }}
-                          @translatedLabel={{this.transcriptToggleTitle}}
-                        />
-                      </dropdown.item>
-                      {{#if this.transcriptDraftable}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent live-room-page__transcript-draft"
-                            @action={{fn
-                              this.draftTranscriptTopic
-                              roomMenu.close
-                            }}
-                            @icon="far-file-lines"
-                            @translatedLabel={{this.transcriptDraftLabel}}
-                          />
-                        </dropdown.item>
-                      {{/if}}
                     {{/if}}
                     {{#if this.canDiagnoseConnection}}
                       <dropdown.item>

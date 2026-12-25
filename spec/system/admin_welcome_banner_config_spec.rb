@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin Welcome Banner Config" do
+  with_select_controls(false)
+
   fab!(:admin)
   let(:config_page) { PageObjects::Pages::AdminWelcomeBannerConfig.new }
 

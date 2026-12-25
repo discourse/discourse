@@ -3,16 +3,14 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import DMenu from "discourse/float-kit/components/d-menu";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import { NOISE_SUPPRESSION_MODES } from "../../lib/live/audio-processing.js";
+import deferred from "../../lib/live/deferred.js";
 import { rmsToPercent, sampleRms } from "../../lib/live/input-gate.js";
 import {
   applyOutputDevice,
@@ -25,28 +23,32 @@ import { prefetchEngineAssets } from "../../lib/live/noise-suppression.js";
 import {
   engineForMode,
   noiseSuppressionModeLabel,
+  noiseSuppressionModeOption,
 } from "../../lib/live/ns-engines.js";
-import {
-  STT_MODELS,
-  sttModelLabel,
-  sttModelLanguages,
-} from "../../lib/live/stt-models.js";
+import SelectLiveDevice from "../live/select-live-device.gjs";
 
 const METER_INTERVAL_MS = 50;
 
 export default class LiveVoiceSettingsModal extends Component {
   @service liveWebrtc;
+  @service siteSettings;
 
   @tracked inputDevices = [];
   @tracked outputDevices = [];
   @tracked level = 0;
   @tracked micError = false;
   @tracked testingOutput = false;
+  @tracked inputWithheld = false;
+  @tracked outputWithheld = false;
+
+  /** Settles at the first device listing, so a select asked before it waits instead of reading an empty list. */
+  #firstListing = deferred();
 
   #previewStream = null;
   #previewContext = null;
   #meterTimer = null;
   #onDeviceChange = () => this.refreshDevices();
+  @tracked _devicesListed = false;
 
   constructor() {
     super(...arguments);
@@ -99,17 +101,8 @@ export default class LiveVoiceSettingsModal extends Component {
     }));
   }
 
-  get sttModelOptions() {
-    return Object.keys(STT_MODELS).map((model) => ({
-      id: model,
-      name: sttModelLabel(model),
-      languages: sttModelLanguages(model),
-      selected: model === this.liveWebrtc.sttModel,
-    }));
-  }
-
-  get sttModelName() {
-    return sttModelLabel(this.liveWebrtc.sttModel);
+  get noiseSuppressionModeChoices() {
+    return NOISE_SUPPRESSION_MODES.map(noiseSuppressionModeOption);
   }
 
   get qualityOptions() {
@@ -135,8 +128,12 @@ export default class LiveVoiceSettingsModal extends Component {
     return trustHTML(`left: ${this.gateThreshold}%`);
   }
 
-  get subtitlesAvailable() {
-    return this.liveWebrtc.subtitlesAvailable;
+  get inputDeviceChoices() {
+    return this.#listedDevices(() => this.inputDevices);
+  }
+
+  get outputDeviceChoices() {
+    return this.#listedDevices(() => this.outputDevices);
   }
 
   async startPreview() {
@@ -189,10 +186,13 @@ export default class LiveVoiceSettingsModal extends Component {
   }
 
   async refreshDevices() {
-    const { inputs, outputs } = await enumerateAudioDevices();
+    const { inputs, outputs, inputsWithheld, outputsWithheld } =
+      await enumerateAudioDevices();
     if (this.isDestroying) {
       return;
     }
+    this.inputWithheld = inputsWithheld;
+    this.outputWithheld = outputsWithheld;
 
     const defaultOption = {
       id: SYSTEM_DEFAULT_DEVICE_ID,
@@ -200,6 +200,8 @@ export default class LiveVoiceSettingsModal extends Component {
     };
     this.inputDevices = [defaultOption, ...inputs];
     this.outputDevices = [defaultOption, ...outputs];
+    this._devicesListed = true;
+    this.#firstListing.resolve();
   }
 
   @action
@@ -244,17 +246,6 @@ export default class LiveVoiceSettingsModal extends Component {
     );
     // Processing changes swap the capture out from under the level meter.
     await this.startPreview();
-  }
-
-  @action
-  toggleSubtitles() {
-    this.liveWebrtc.toggleSubtitles();
-  }
-
-  @action
-  async chooseSttModel(model, closeMenu) {
-    await closeMenu({ focusTrigger: true });
-    this.liveWebrtc.setSttModel(model);
   }
 
   @action
@@ -305,6 +296,13 @@ export default class LiveVoiceSettingsModal extends Component {
     }
   }
 
+  /** The devices once listed, or a promise of them until the first listing. */
+  #listedDevices(devices) {
+    return this._devicesListed
+      ? devices()
+      : this.#firstListing.promise.then(devices);
+  }
+
   #stopPreview() {
     if (this.#meterTimer) {
       clearTimeout(this.#meterTimer);
@@ -328,26 +326,46 @@ export default class LiveVoiceSettingsModal extends Component {
     <DModal
       class="live-voice-settings-modal"
       @closeModal={{@closeModal}}
+      @inline={{@inline}}
       @title={{i18n "live.voice_settings.title"}}
     >
       <:body>
         <div class="live-voice-settings">
           <div class="live-voice-settings__field">
-            <label class="live-voice-settings__label">
+            <label
+              class="live-voice-settings__label"
+              id="live-voice-settings-input-label"
+            >
               {{i18n "live.voice_settings.input_device"}}
             </label>
-            <ComboBox
-              class="live-voice-settings__input-select"
-              @content={{this.inputDevices}}
-              @onChange={{this.onInputChange}}
-              @options={{hash none=false}}
-              @value={{this.liveWebrtc.inputDeviceId}}
-            />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <SelectLiveDevice
+                class="live-voice-settings__input-select"
+                @ariaLabelledBy="live-voice-settings-input-label"
+                @devices={{this.inputDeviceChoices}}
+                @kind="audioinput"
+                @onChange={{this.onInputChange}}
+                @value={{this.liveWebrtc.inputDeviceId}}
+                @withheld={{this.inputWithheld}}
+              />
+            {{else}}
+              <ComboBox
+                class="live-voice-settings__input-select"
+                @content={{this.inputDevices}}
+                @onChange={{this.onInputChange}}
+                @options={{hash none=false}}
+                @value={{this.liveWebrtc.inputDeviceId}}
+              />
+            {{/if}}
           </div>
 
           {{#if this.outputSupported}}
             <div class="live-voice-settings__field">
-              <label class="live-voice-settings__label">
+              <label
+                class="live-voice-settings__label"
+                id="live-voice-settings-output-label"
+              >
                 {{i18n "live.voice_settings.output_device"}}
               </label>
               <div class="live-voice-settings__output-row">
@@ -357,6 +375,17 @@ export default class LiveVoiceSettingsModal extends Component {
                     @action={{this.chooseOutputDevice}}
                     @icon="headphones"
                     @label="live.voice_settings.choose_output"
+                  />
+                {{else if this.siteSettings.enable_new_select_controls}}
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  <SelectLiveDevice
+                    class="live-voice-settings__output-select"
+                    @ariaLabelledBy="live-voice-settings-output-label"
+                    @devices={{this.outputDeviceChoices}}
+                    @kind="audiooutput"
+                    @onChange={{this.onOutputChange}}
+                    @value={{this.liveWebrtc.outputDeviceId}}
+                    @withheld={{this.outputWithheld}}
                   />
                 {{else}}
                   <ComboBox
@@ -429,16 +458,34 @@ export default class LiveVoiceSettingsModal extends Component {
           </div>
 
           <div class="live-voice-settings__field">
-            <label class="live-voice-settings__label">
+            <label
+              class="live-voice-settings__label"
+              id="live-voice-settings-noise-suppression-label"
+            >
               {{i18n "live.voice_settings.noise_suppression"}}
             </label>
-            <ComboBox
-              class="live-voice-settings__noise-suppression-select"
-              @content={{this.noiseSuppressionModeOptions}}
-              @onChange={{this.onNoiseSuppressionModeChange}}
-              @options={{hash none=false disabled=this.busy}}
-              @value={{this.liveWebrtc.noiseSuppressionMode}}
-            />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="live-voice-settings__noise-suppression-select"
+                @ariaLabelledBy="live-voice-settings-noise-suppression-label"
+                @clearMode="never"
+                @descriptionField="description"
+                @disabled={{this.busy}}
+                @onChange={{this.onNoiseSuppressionModeChange}}
+                @options={{this.noiseSuppressionModeChoices}}
+                @value={{this.liveWebrtc.noiseSuppressionMode}}
+                @variant="static"
+              />
+            {{else}}
+              <ComboBox
+                class="live-voice-settings__noise-suppression-select"
+                @content={{this.noiseSuppressionModeOptions}}
+                @onChange={{this.onNoiseSuppressionModeChange}}
+                @options={{hash none=false disabled=this.busy}}
+                @value={{this.liveWebrtc.noiseSuppressionMode}}
+              />
+            {{/if}}
             <p class="live-voice-settings__hint">
               {{i18n "live.voice_settings.noise_suppression_hint"}}
             </p>
@@ -468,78 +515,34 @@ export default class LiveVoiceSettingsModal extends Component {
             </p>
           </div>
 
-          {{#if this.subtitlesAvailable}}
-            <div class="live-voice-settings__field">
-              <DToggleSwitch
-                class="live-voice-settings__subtitles-toggle"
-                @label="live.voice_settings.subtitles"
-                @state={{this.liveWebrtc.subtitlesEnabled}}
-                {{on "click" this.toggleSubtitles}}
-              />
-              <p class="live-voice-settings__hint">
-                {{i18n "live.voice_settings.subtitles_hint"}}
-              </p>
-            </div>
-
-            <div class="live-voice-settings__field">
-              <label class="live-voice-settings__label">
-                {{i18n "live.voice_settings.subtitles_model"}}
-              </label>
-              <DMenu
-                @identifier="live-stt-model"
-                @matchTriggerWidth={{true}}
-                @placement="bottom-start"
-                @triggerClass="btn-default live-voice-settings__subtitles-model-select"
-              >
-                <:trigger>
-                  <span class="live-voice-settings__subtitles-model-name">
-                    {{this.sttModelName}}
-                  </span>
-                  {{dIcon "angle-down"}}
-                </:trigger>
-                <:content as |menu|>
-                  <DDropdownMenu as |dropdown|>
-                    {{#each this.sttModelOptions as |model|}}
-                      <dropdown.item>
-                        <DButton
-                          aria-current={{if model.selected "true"}}
-                          class={{dConcatClass
-                            "live-stt-model-option --with-description"
-                            (if model.selected "--selected")
-                          }}
-                          data-model={{model.id}}
-                          @action={{fn this.chooseSttModel model.id menu.close}}
-                        >
-                          <span class="live-stt-model-option__name">
-                            {{model.name}}
-                          </span>
-                          <span class="live-stt-model-option__languages">
-                            {{model.languages}}
-                          </span>
-                        </DButton>
-                      </dropdown.item>
-                    {{/each}}
-                  </DDropdownMenu>
-                </:content>
-              </DMenu>
-              <p class="live-voice-settings__hint">
-                {{i18n "live.voice_settings.subtitles_model_hint"}}
-              </p>
-            </div>
-          {{/if}}
-
           {{#if this.showQuality}}
             <div class="live-voice-settings__field">
-              <label class="live-voice-settings__label">
+              <label
+                class="live-voice-settings__label"
+                id="live-voice-settings-quality-label"
+              >
                 {{i18n "live.voice_settings.quality"}}
               </label>
-              <ComboBox
-                class="live-voice-settings__quality-select"
-                @content={{this.qualityOptions}}
-                @onChange={{this.liveWebrtc.setVoiceQuality}}
-                @options={{hash none=false}}
-                @value={{this.liveWebrtc.voiceQuality}}
-              />
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="live-voice-settings__quality-select"
+                  @ariaLabelledBy="live-voice-settings-quality-label"
+                  @clearMode="never"
+                  @onChange={{this.liveWebrtc.setVoiceQuality}}
+                  @options={{this.qualityOptions}}
+                  @value={{this.liveWebrtc.voiceQuality}}
+                  @variant="static"
+                />
+              {{else}}
+                <ComboBox
+                  class="live-voice-settings__quality-select"
+                  @content={{this.qualityOptions}}
+                  @onChange={{this.liveWebrtc.setVoiceQuality}}
+                  @options={{hash none=false}}
+                  @value={{this.liveWebrtc.voiceQuality}}
+                />
+              {{/if}}
               <p class="live-voice-settings__hint">
                 {{i18n "live.voice_settings.quality_hint"}}
               </p>

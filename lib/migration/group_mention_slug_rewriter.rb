@@ -33,7 +33,7 @@ module Migration
 
     # Ruby equivalent of the SQL pattern for unit tests.
     def rewrite_text(text, old_slug, new_slug)
-      text.gsub(mention_pattern_ruby(old_slug), "\\1@#{new_slug}")
+      text.gsub(mention_pattern_ruby(old_slug)) { "#{Regexp.last_match(1)}@#{new_slug}" }
     end
 
     def mention_pattern_sql(old_slug)

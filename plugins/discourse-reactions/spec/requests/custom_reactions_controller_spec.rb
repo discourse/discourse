@@ -11,9 +11,7 @@ describe DiscourseReactions::CustomReactionsController do
   fab!(:post_2) { Fabricate(:post, user: user_1) }
   fab!(:private_topic) { Fabricate(:private_message_topic, user: user_2, recipient: admin) }
   fab!(:private_post) { Fabricate(:post, topic: private_topic) }
-  fab!(:whisper_post) do
-    Fabricate(:post, topic: Fabricate(:topic), post_type: Post.types[:whisper])
-  end
+  fab!(:whisper_post, :whisper)
   fab!(:laughing_reaction) { Fabricate(:reaction, post: post_2, reaction_value: "laughing") }
   fab!(:open_mouth_reaction) { Fabricate(:reaction, post: post_2, reaction_value: "open_mouth") }
   fab!(:hugs_reaction) { Fabricate(:reaction, post: post_2, reaction_value: "hugs") }
@@ -112,7 +110,7 @@ describe DiscourseReactions::CustomReactionsController do
         end
       expect(messages.count).to eq(6)
       expect(messages.map(&:data).map { |m| m[:type] }.uniq).to match_array(
-        %i[acted liked unliked stats],
+        %i[reactions_changed liked unliked stats],
       )
 
       messages =

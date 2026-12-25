@@ -22,7 +22,7 @@ export default class AdminPluginsPatreon extends DiscourseRoute {
         }
 
         groups = groups.map((g) => {
-          return { id: g.id, name: g.name };
+          return { id: g.id, name: g.name, full_name: g.full_name };
         });
 
         return {
