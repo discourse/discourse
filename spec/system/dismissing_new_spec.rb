@@ -155,7 +155,10 @@ RSpec.describe "Dismissing New" do
       visit("/new?subset=replies")
       expect(topic_list).to have_topic(second_reply_post.topic)
 
+      another_new_topic = Fabricate(:topic)
+
       visit("/new")
+      expect(topic_list).to have_topic(another_new_topic)
       expect(topic_list).to have_topic(second_reply_post.topic)
 
       topic_list_controls.dismiss_new_and_stop_tracking
