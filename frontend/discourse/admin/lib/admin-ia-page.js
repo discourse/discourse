@@ -1,4 +1,7 @@
-import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
+import {
+  featureTabForRoute,
+  routeInfos,
+} from "discourse/admin/lib/admin-ia-feature-route";
 import {
   adminIaSections,
   featurePath,
@@ -53,6 +56,7 @@ const DETAIL_TITLES = {
   adminMcpClientEdit: ({ client }) => client?.name,
   adminPermalink: (permalink) => permalink.url,
   adminReport: ({ type }) => reportTitle(type),
+  "adminSearchLogs.term": (_, { queryParams }) => queryParams.term,
   adminSiteTextEdit: (text) => text.id,
   adminWebHook: webHookTitle,
   adminWebHookEdit: webHookTitle,
@@ -61,13 +65,20 @@ const DETAIL_TITLES = {
 // The server takes titles up to 200 characters, the feature's name included.
 const MAX_DETAIL_LENGTH = 100;
 
-// A detail page's own name.
+// A detail page's own name, not the plugin's: routes without a model of their
+// own have their parent's.
 async function detailTitle(routeInfo) {
-  for (let route = routeInfo; route; route = route.parent) {
+  const routes = routeInfos(routeInfo);
+  const plugin = routes.find(
+    ({ name }) => name === "adminPlugins.show"
+  )?.attributes;
+  for (const route of routes) {
     const model = route.attributes;
     const name =
       model &&
-      ((await DETAIL_TITLES[route.name]?.(model)) ||
+      model !== plugin &&
+      ((await DETAIL_TITLES[route.name]?.(model, route)) ||
+        model.display_name ||
         model.name ||
         model.title ||
         model.username);

@@ -88,12 +88,46 @@ module("Unit | Lib | admin IA page", function (hooks) {
     ]) {
       assert.strictEqual(await titleOf(name, {}, null, model), title);
     }
+
+    const page = await pageForRoute({
+      ...route("adminSearchLogs.term", {}, route("adminSearchLogs"), {
+        title: "Search Count",
+      }),
+      queryParams: { term: "gardening" },
+    });
+    assert.strictEqual(page?.title, "Logs & screening › gardening");
   });
 
   test("a page without a name has its tab's", async function (assert) {
     assert.strictEqual(
       await titleOf("adminPermalinkNew"),
       "Tracking & SEO › Permalinks"
+    );
+  });
+
+  test("a plugin's page isn't named after the plugin", async function (assert) {
+    addAdminFeature({
+      section: "community",
+      item: { id: "gadgets", name: "Gadgets", icon: "gear" },
+      tabs: [
+        { id: "list", name: "List", route: "adminPlugins.show.gadgets" },
+        { id: "logs", name: "Logs", route: "adminPlugins.show.gadget-logs" },
+      ],
+    });
+    const model = { name: "gadgets-id" };
+    const plugin = route("adminPlugins.show", {}, null, model);
+    const list = route("adminPlugins.show.gadgets", {}, plugin, model);
+
+    assert.strictEqual(
+      await titleOf("adminPlugins.show.gadgets.new", {}, list),
+      "Gadgets › List"
+    );
+    assert.strictEqual(
+      await titleOf("adminPlugins.show.gadgets.edit", {}, list, {
+        name: "gadget-1",
+        display_name: "Gadget One",
+      }),
+      "Gadgets › Gadget One"
     );
   });
 

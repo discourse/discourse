@@ -10,7 +10,7 @@ import {
 
 const DETAIL_URL = /^\/admin\/features\/([^/?]+)\/([^/?]+)\/[^/?]/;
 
-function routeInfos(routeInfo) {
+export function routeInfos(routeInfo) {
   const infos = [];
   for (let route = routeInfo; route; route = route.parent) {
     infos.push(route);
