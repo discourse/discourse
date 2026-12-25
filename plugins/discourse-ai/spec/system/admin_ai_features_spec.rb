@@ -125,6 +125,21 @@ RSpec.describe "Admin AI features configuration" do
   end
 
   it "manages Search features for Ask AI and legacy Discover" do
+    enable_legacy_discover
+    SiteSetting.ai_discover_agent = summarization_agent.id
+
+    page.visit(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
+    )
+    expect(form.field("ai_discover_enabled")).to be_enabled
+
+    SiteSetting.ai_discover_enabled = false
+
+    page.visit(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
+    )
+    expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
+
     ask_ai_agent = Fabricate(:ai_agent)
     query_rewriter = Fabricate(:ai_agent)
     follow_up_agent =
@@ -139,7 +154,6 @@ RSpec.describe "Admin AI features configuration" do
     SiteSetting.ai_ask_ai_follow_up_agent = follow_up_agent.id
 
     enable_legacy_discover
-    SiteSetting.ai_discover_agent = summarization_agent.id
 
     ai_features_page.visit
     expect(ai_features_page).to have_module_status("search", enabled: true)
@@ -156,15 +170,9 @@ RSpec.describe "Admin AI features configuration" do
     page.visit(
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
     )
-    expect(form.field("ai_discover_enabled")).to be_enabled
     form.field("ai_discover_enabled").uncheck
     form.submit
     expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
-
-    page.visit(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
-    )
-    expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
 
     ai_features_page.visit
     expect(ai_features_page).to have_module_status("search", enabled: true)

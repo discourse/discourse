@@ -135,7 +135,7 @@ describe "Boards Board Viewer" do
       done_tag = Fabricate(:tag, name: "shipped")
       result =
         create_board(
-          { show_tags: true },
+          { show_tags: true, tag_ids: [tag2.id, done_tag.id] },
           with_columns: [
             { title: "To Do", position: 0, icon: "list", tag_id: tag1.id },
             { title: "Done", position: 1, icon: "check", tag_id: done_tag.id },
@@ -148,7 +148,8 @@ describe "Boards Board Viewer" do
       Fabricate(:post, topic: topic_1, raw: "Here is the **plan** for implementing search.")
       Fabricate(:post, topic: topic_1, raw: "Looks great, let's do it!")
 
-      topic_2 = Fabricate(:topic, title: "Review unread replies", category: category, tags: [tag1])
+      topic_2 =
+        Fabricate(:topic, title: "Review unread replies", category: category, tags: [tag1, tag2])
       4.times { Fabricate(:post, topic: topic_2) }
       TopicUser.change(user.id, topic_2.id, last_read_post_number: 2)
 
