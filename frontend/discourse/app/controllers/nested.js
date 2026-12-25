@@ -454,17 +454,36 @@ export default class NestedController extends Controller {
     }
 
     const requestId = ++this.#replyDraftRequestId;
+    const initialModel = this.composer.model;
+    const initialDraftKey = initialModel?.draftKey;
+    const isStale = ({ allowSameDraftKey = false } = {}) => {
+      if (
+        this.isDestroying ||
+        this.topic !== topic ||
+        requestId !== this.#replyDraftRequestId
+      ) {
+        return true;
+      }
+
+      const composerChanged =
+        this.composer.model !== initialModel ||
+        this.composer.model?.draftKey !== initialDraftKey;
+
+      if (!composerChanged) {
+        return false;
+      }
+
+      return !(
+        allowSameDraftKey && this.composer.model?.draftKey === opts.draftKey
+      );
+    };
 
     if (opts.draftKey && this.composer.model?.draftKey === opts.draftKey) {
       opts.draftSequence = this.composer.model.draftSequence;
     } else if (opts.draftKey) {
       try {
         const draftData = await Draft.get(opts.draftKey);
-        if (
-          this.isDestroying ||
-          this.topic !== topic ||
-          requestId !== this.#replyDraftRequestId
-        ) {
+        if (isStale({ allowSameDraftKey: true })) {
           return;
         }
 
@@ -485,11 +504,7 @@ export default class NestedController extends Controller {
           opts.draftSequence = draftData.draft_sequence;
         }
       } catch (error) {
-        if (
-          this.isDestroying ||
-          this.topic !== topic ||
-          requestId !== this.#replyDraftRequestId
-        ) {
+        if (isStale()) {
           return;
         }
         popupAjaxError(error);

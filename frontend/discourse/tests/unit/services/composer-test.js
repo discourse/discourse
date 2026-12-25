@@ -1403,6 +1403,76 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     this.composer.close();
+    const otherDraftGets = [];
+    pretender.get(
+      "/drafts/topic_107.json",
+      (request) => {
+        otherDraftGets.push(request);
+        return response({
+          draft: JSON.stringify(latestDraft),
+          draft_sequence: latestSequence,
+        });
+      },
+      true
+    );
+
+    const delayedReplyPromise = nestedController.replyToPost(firstPost);
+    await waitUntil(() => otherDraftGets.length === 1);
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "new_topic_99",
+        draftSequence: 0,
+        title: "New topic started mid-fetch",
+        reply: "",
+      })
+    );
+
+    pretender.resolve(otherDraftGets[0]);
+    await delayedReplyPromise;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "new_topic_99",
+      "ignores a delayed nested reply response after a different composer opened"
+    );
+    assert.strictEqual(
+      this.composer.model.title,
+      "New topic started mid-fetch",
+      "preserves the title of the newer composer"
+    );
+
+    this.composer.close();
+    const failingGets = [];
+    pretender.get(
+      "/drafts/topic_107.json",
+      (request) => {
+        failingGets.push(request);
+        return response(500, { errors: ["Internal Server Error"] });
+      },
+      true
+    );
+
+    const dialogAlertStub = sinon.stub(
+      this.owner.lookup("service:dialog"),
+      "alert"
+    );
+    const failedOverlapPromise = nestedController.replyToPost(firstPost);
+    await waitUntil(() => failingGets.length === 1);
+
+    nestedController.topic = null;
+    pretender.resolve(failingGets[0]);
+    await failedOverlapPromise;
+
+    assert.true(
+      dialogAlertStub.notCalled,
+      "does not show an error dialog when a stale nested Draft.get fails"
+    );
+
+    this.composer.close();
     nestedController.unsubscribe();
     nestedController.topic = null;
   });

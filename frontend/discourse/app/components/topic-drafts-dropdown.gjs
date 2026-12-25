@@ -90,21 +90,26 @@ export default class TopicDraftsDropdown extends Component {
 
   @action
   async resumeDraft(draft) {
+    const requestId = ++this.#resumeRequestId;
+    const initialModel = this.composer.model;
+    const initialDraftKey = initialModel?.draftKey;
+    const isStale = () =>
+      this.isDestroying ||
+      requestId !== this.#resumeRequestId ||
+      this.composer.model !== initialModel ||
+      this.composer.model?.draftKey !== initialDraftKey;
+
     await this.dMenu.close();
+    if (isStale()) {
+      return;
+    }
 
     if (draft.postUrl) {
       DiscourseURL.routeTo(draft.postUrl);
     } else {
-      const requestId = ++this.#resumeRequestId;
-      const initialModel = this.composer.model;
-
       try {
         const draftData = await Draft.get(draft.draft_key);
-        if (
-          this.isDestroying ||
-          requestId !== this.#resumeRequestId ||
-          this.composer.model !== initialModel
-        ) {
+        if (isStale()) {
           return;
         }
 
@@ -133,11 +138,7 @@ export default class TopicDraftsDropdown extends Component {
           ...parsedDraft,
         });
       } catch (error) {
-        if (
-          this.isDestroying ||
-          requestId !== this.#resumeRequestId ||
-          this.composer.model !== initialModel
-        ) {
+        if (isStale()) {
           return;
         }
         popupAjaxError(error);

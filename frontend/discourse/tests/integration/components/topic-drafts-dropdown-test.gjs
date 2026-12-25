@@ -1,7 +1,9 @@
 import { click, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import TopicDraftsDropdown from "discourse/components/topic-drafts-dropdown";
 import DMenus from "discourse/float-kit/components/d-menus";
+import DiscourseURL from "discourse/lib/url";
 import Composer from "discourse/models/composer";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -331,6 +333,209 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
       composer.model.title,
       "Fresh topic title",
       "preserves the title typed into the newly opened composer"
+    );
+
+    const reusedModel = composer.model;
+    const secondGetRequests = [];
+    pretender.get(
+      `/drafts/${Composer.NEW_TOPIC_KEY}.json`,
+      (request) => {
+        secondGetRequests.push(request);
+        return response({
+          draft: JSON.stringify({
+            action: Composer.CREATE_TOPIC,
+            title: "Stale draft title",
+            reply: "Stale draft reply",
+          }),
+          draft_sequence: 8,
+        });
+      },
+      true
+    );
+
+    await click("button.topic-drafts-menu-trigger");
+    await waitUntil(() =>
+      document.querySelector(".topic-drafts-menu-content .topic-drafts-item")
+    );
+
+    const reusedClickPromise = click(
+      ".topic-drafts-menu-content .topic-drafts-item:first-child button"
+    );
+    await waitUntil(() => secondGetRequests.length === 1);
+
+    reusedModel.setProperties({
+      draftKey: "new_topic_3",
+      title: "Reused model title",
+    });
+
+    pretender.resolve(secondGetRequests[0]);
+    await reusedClickPromise;
+    await settled();
+
+    assert.strictEqual(
+      composer.model.draftKey,
+      "new_topic_3",
+      "ignores a delayed response even when a reused composer model changed draftKey"
+    );
+    assert.strictEqual(
+      composer.model.title,
+      "Reused model title",
+      "keeps the reused model's title intact"
+    );
+  });
+
+  test("selecting a topic reply draft supersedes a pending new topic draft GET and suppresses stale errors", async function (assert) {
+    this.currentUser.set("draft_count", 2);
+
+    const composer = this.owner.lookup("service:composer");
+    const getRequests = [];
+    const routeStub = sinon.stub(DiscourseURL, "routeTo");
+    const dialogAlertStub = sinon.stub(
+      this.owner.lookup("service:dialog"),
+      "alert"
+    );
+
+    pretender.get("/drafts.json", () => {
+      return response({
+        drafts: [
+          {
+            draft_key: Composer.NEW_TOPIC_KEY,
+            sequence: 8,
+            data: JSON.stringify({
+              action: Composer.CREATE_TOPIC,
+              title: "Pending new topic draft",
+              reply: "Should be superseded",
+            }),
+            created_at: "2026-01-01T00:00:00.000Z",
+          },
+          {
+            draft_key: "topic_42",
+            sequence: 3,
+            topic_id: 42,
+            slug: "existing-topic",
+            title: "Existing topic reply draft",
+            data: JSON.stringify({
+              action: Composer.REPLY,
+              reply: "Existing reply draft",
+            }),
+            created_at: "2026-01-01T00:00:01.000Z",
+          },
+        ],
+      });
+    });
+
+    pretender.get(
+      `/drafts/${Composer.NEW_TOPIC_KEY}.json`,
+      (request) => {
+        getRequests.push(request);
+        if (getRequests.length === 1) {
+          return response({
+            draft: JSON.stringify({
+              action: Composer.CREATE_TOPIC,
+              title: "Pending new topic draft",
+              reply: "Should be superseded",
+            }),
+            draft_sequence: 8,
+          });
+        }
+        return response(500, { errors: ["Internal Server Error"] });
+      },
+      true
+    );
+
+    this.noop = () => {};
+
+    await render(
+      <template>
+        <DMenus />
+        <TopicDraftsDropdown
+          @action={{this.noop}}
+          @label="topic.create"
+          @showDrafts={{true}}
+        />
+      </template>
+    );
+
+    await click("button.topic-drafts-menu-trigger");
+    await waitUntil(
+      () =>
+        document.querySelectorAll(
+          ".topic-drafts-menu-content .topic-drafts-item"
+        ).length === 2
+    );
+
+    document
+      .querySelector(
+        ".topic-drafts-menu-content .topic-drafts-item:first-child button"
+      )
+      .click();
+    await waitUntil(() => getRequests.length === 1);
+
+    document.querySelector("button.topic-drafts-menu-trigger").click();
+    await waitUntil(
+      () =>
+        document.querySelectorAll(
+          ".topic-drafts-menu-content .topic-drafts-item"
+        ).length === 2
+    );
+
+    document
+      .querySelector(
+        ".topic-drafts-menu-content .topic-drafts-item:nth-child(2) button"
+      )
+      .click();
+    await waitUntil(() => routeStub.calledOnce);
+
+    assert.true(
+      routeStub.calledOnceWith("/t/existing-topic/42"),
+      "navigates to the selected topic reply draft"
+    );
+
+    pretender.resolve(getRequests[0]);
+    await settled();
+
+    assert.strictEqual(
+      composer.model,
+      undefined,
+      "does not open the superseded new topic draft when its GET succeeds"
+    );
+
+    await click("button.topic-drafts-menu-trigger");
+    await waitUntil(
+      () =>
+        document.querySelectorAll(
+          ".topic-drafts-menu-content .topic-drafts-item"
+        ).length === 2
+    );
+
+    document
+      .querySelector(
+        ".topic-drafts-menu-content .topic-drafts-item:first-child button"
+      )
+      .click();
+    await waitUntil(() => getRequests.length === 2);
+
+    document.querySelector("button.topic-drafts-menu-trigger").click();
+    await waitUntil(
+      () =>
+        document.querySelectorAll(
+          ".topic-drafts-menu-content .topic-drafts-item"
+        ).length === 2
+    );
+
+    document
+      .querySelector(
+        ".topic-drafts-menu-content .topic-drafts-item:nth-child(2) button"
+      )
+      .click();
+    await waitUntil(() => routeStub.calledTwice);
+
+    pretender.resolve(getRequests[1]);
+    await settled();
+
+    assert.true(
+      dialogAlertStub.notCalled,
+      "does not show an error dialog when a superseded draft GET fails"
     );
   });
 });
