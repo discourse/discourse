@@ -602,7 +602,7 @@ RSpec.describe WordWatcher do
         track_sql_queries do
           expect(watcher.word_matches_across_actions(%i[block flag censor])).to eq([])
         end
-      watched_word_queries = queries.select { |q| q.include?('"watched_words"') }
+      watched_word_queries = queries.select { |query| query.include?('"watched_words"') }
       expect(watched_word_queries.size).to eq(1)
     end
   end
