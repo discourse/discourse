@@ -1,7 +1,7 @@
 import EmberObject from "@ember/object";
 import Pretender from "pretender";
 import { TOO_MANY_REQUESTS } from "discourse/lib/ajax-error";
-import getURL from "discourse/lib/get-url";
+import getURL, { setPrefix } from "discourse/lib/get-url";
 import { cloneJSON } from "discourse/lib/object";
 import User from "discourse/models/user";
 
@@ -115,10 +115,43 @@ for (const module of Object.values(
 
 const pretender = new Pretender();
 
+let defaultsPending = false;
+let pendingDefaultPrefix;
+let cachedPretenderModules;
+
+function ensureDefaultHandlers() {
+  if (!defaultsPending) {
+    return;
+  }
+
+  defaultsPending = false;
+  const prefix = pendingDefaultPrefix;
+  const currentPrefix = getURL();
+
+  if (currentPrefix !== prefix) {
+    setPrefix(prefix);
+  }
+
+  try {
+    registerDefaultHandlers();
+  } finally {
+    if (currentPrefix !== prefix) {
+      setPrefix(currentPrefix);
+    }
+  }
+}
+
 const oldRegister = pretender.register;
 pretender.register = (...args) => {
+  ensureDefaultHandlers();
   args[1] = getURL(args[1]);
   return oldRegister.call(pretender, ...args);
+};
+
+const oldForURL = pretender.hosts.forURL;
+pretender.hosts.forURL = function (url) {
+  ensureDefaultHandlers();
+  return oldForURL.call(this, url);
 };
 
 export default pretender;
@@ -128,20 +161,29 @@ export function pretenderHelpers() {
 }
 
 export function applyDefaultHandlers() {
-  const pretenderModules = import.meta.glob(
-    "./**/*-pretender.{js,gjs,ts,gts}",
-    {
-      eager: true,
-    }
-  );
+  pendingDefaultPrefix = getURL();
+  defaultsPending = true;
+}
 
-  Object.keys(requirejs.entries).forEach((entry) => {
-    if (/^discourse\/plugins\/.*helpers\/[a-z-]+\-pretender$/.test(entry)) {
-      pretenderModules[entry] = requirejs(entry);
-    }
-  });
+function registerDefaultHandlers() {
+  if (!cachedPretenderModules) {
+    const pretenderModules = import.meta.glob(
+      "./**/*-pretender.{js,gjs,ts,gts}",
+      {
+        eager: true,
+      }
+    );
 
-  for (const module of Object.values(pretenderModules)) {
+    Object.keys(requirejs.entries).forEach((entry) => {
+      if (/^discourse\/plugins\/.*helpers\/[a-z-]+\-pretender$/.test(entry)) {
+        pretenderModules[entry] = requirejs(entry);
+      }
+    });
+
+    cachedPretenderModules = Object.values(pretenderModules);
+  }
+
+  for (const module of cachedPretenderModules) {
     module.default.call(pretender, helpers);
   }
 
@@ -1613,6 +1655,7 @@ export function applyDefaultHandlers() {
 }
 
 export function resetPretender() {
+  defaultsPending = false;
   // A response still pending here, e.g. to a request sent while the app was torn down,
   // would land in the next test, possibly before its app has booted
   for (const { request } of pretender.requestReferences) {
