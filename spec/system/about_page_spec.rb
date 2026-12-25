@@ -55,7 +55,7 @@ describe "About page" do
     expect(about_page).to have_short_description(SiteSetting.site_description)
     expect(about_page).to have_site_created_less_than_1_month_ago
 
-    expect(about_page).to have_members_count(User.real.count, User.real.count.to_s)
+    expect(about_page).to have_members_count(8, "8")
     expect(about_page).to have_admins_count(1, "1")
     expect(about_page).to have_moderators_count(1, "1")
 
@@ -156,11 +156,15 @@ describe "About page" do
       expect(about_page.moderators_list).to be_expandable
       expect(about_page.moderators_list.users.size).to eq(6)
 
-      about_page.admins_list.users.first[:node].click
-      expect(about_page).to have_css("#user-card")
+      user_card = PageObjects::Components::UserCard.new
+      first_admin = about_page.admins_list.users.first
+      first_admin[:node].find("[data-user-card]", match: :first).click
+      expect(user_card).to be_showing_user(first_admin[:username])
       find("body").send_keys(:escape)
-      about_page.moderators_list.users.last[:node].click
-      expect(about_page).to have_css("#user-card")
+      expect(about_page).to have_no_css(".user-card.user-card-#{first_admin[:username]}")
+      last_mod = about_page.moderators_list.users.last
+      last_mod[:node].find("[data-user-card]", match: :first).click
+      expect(user_card).to be_showing_user(last_mod[:username])
 
       SiteSetting.prioritize_username_in_ux = false
       User.where(id: admins.first(4).map(&:id) + moderators.first(4).map(&:id)).destroy_all

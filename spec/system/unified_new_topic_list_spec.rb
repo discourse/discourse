@@ -136,7 +136,11 @@ describe "Unified new topic list" do
       tabs_toggle.topics_tab.click
       expect(topic_list).to have_topics(count: 1)
       expect(topic_list).to have_topic(new_topic_in_category)
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
       expect(tabs_toggle.topics_tab).to be_active
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
       expect(page).to have_current_path("/c/#{category.slug}/#{category.id}/l/new?subset=topics")
 
       tabs_toggle.all_tab.click
@@ -146,7 +150,11 @@ describe "Unified new topic list" do
       tabs_toggle.replies_tab.click
       expect(topic_list).to have_topics(count: 1)
       expect(topic_list).to have_topic(new_reply_in_category)
+      expect(tabs_toggle.all_tab).to be_inactive
       expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
       expect(page).to have_current_path("/c/#{category.slug}/#{category.id}/l/new?subset=replies")
 
       Fabricate(:post, topic: Fabricate(:topic, category: category))
@@ -172,13 +180,19 @@ describe "Unified new topic list" do
       expect(topic_list).to have_topic(new_reply_with_tag)
       expect(topic_list).to have_topic(new_topic_with_tag)
       expect(tabs_toggle.all_tab).to be_active
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_inactive
       expect(tabs_toggle.replies_tab).to have_count(1)
       expect(tabs_toggle.topics_tab).to have_count(1)
 
       tabs_toggle.topics_tab.click
       expect(topic_list).to have_topics(count: 1)
       expect(topic_list).to have_topic(new_topic_with_tag)
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
       expect(tabs_toggle.topics_tab).to be_active
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
       expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}/l/new?subset=topics")
 
       tabs_toggle.all_tab.click
@@ -188,7 +202,11 @@ describe "Unified new topic list" do
       tabs_toggle.replies_tab.click
       expect(topic_list).to have_topics(count: 1)
       expect(topic_list).to have_topic(new_reply_with_tag)
+      expect(tabs_toggle.all_tab).to be_inactive
       expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
       expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}/l/new?subset=replies")
 
       Fabricate(:post, topic: Fabricate(:topic, tags: [tag]))

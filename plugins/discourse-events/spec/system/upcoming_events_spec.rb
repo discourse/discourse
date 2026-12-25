@@ -487,7 +487,7 @@ describe "Upcoming Events" do
   end
 
   describe "event display style and mapped colors", time: Time.utc(2025, 6, 2, 19, 00) do
-    it "respects calendar_event_display and maps tag and category colors" do
+    it "respects calendar_event_display on recurring events and maps tag and category colors" do
       SiteSetting.map_events_to_color = [
         { type: "tag", color: "rgb(231, 76, 60)", slug: "awesome-tag" },
         { type: "category", color: "rgb(52, 152, 219)", slug: "awesome-category" },
@@ -503,7 +503,8 @@ describe "Upcoming Events" do
               title: "Tag colored event",
               tags: [Fabricate(:tag, name: "awesome-tag")],
             ),
-          raw: "[event start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
+          raw:
+            "[event recurrence=\"every_week\" start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
         )
       category_post =
         create_post(
@@ -516,12 +517,14 @@ describe "Upcoming Events" do
       SiteSetting.calendar_event_display = "auto"
       visit("/upcoming-events/month/2025/6/16")
 
-      expect(page).to have_selector(".fc-daygrid-dot-event")
-      tag_dot = find(".fc-daygrid-event", text: tag_post.topic.title).find(".fc-daygrid-event-dot")
+      tag_dot = first(".fc-daygrid-event", text: tag_post.topic.title).find(".fc-daygrid-event-dot")
       category_dot =
         find(".fc-daygrid-event", text: category_post.topic.title).find(".fc-daygrid-event-dot")
       expect(get_rgb_color(tag_dot, "borderColor")).to eq("rgb(231, 76, 60)")
       expect(get_rgb_color(category_dot, "borderColor")).to eq("rgb(52, 152, 219)")
+
+      visit("/upcoming-events/month/2025/9/16")
+      expect(page).to have_selector(".fc-daygrid-dot-event")
 
       SiteSetting.calendar_event_display = "block"
       page.refresh

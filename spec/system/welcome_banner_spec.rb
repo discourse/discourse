@@ -103,6 +103,7 @@ describe "Welcome banner" do
     end
 
     it "applies background image, text color, and location settings" do
+      admin = Fabricate(:admin)
       bg_img = Fabricate(:image_upload, color: "cyan")
       red = "#ff0000"
       SiteSetting.welcome_banner_page_visibility = "all_pages"
@@ -121,6 +122,16 @@ describe "Welcome banner" do
       expect(banner).to have_bg_img(bg_img.url)
       expect(banner).to have_custom_text_color(red)
       expect(banner).to be_below_site_header
+
+      sign_in(admin)
+      SiteSetting.welcome_banner_image = ""
+      visit "/"
+      expect(banner).to be_visible
+      expect(banner).to have_no_bg_img
+
+      SiteSetting.welcome_banner_image = bg_img
+      visit "/"
+      expect(banner).to have_bg_img(bg_img.url)
     end
 
     context "with interface page visibility setting" do
@@ -176,7 +187,14 @@ describe "Welcome banner" do
       it "respects top_menu_pages, discovery, and homepage visibility modes" do
         topic = Fabricate(:topic)
         SiteSetting.remove_override!(:top_menu)
+
+        SiteSetting.welcome_banner_page_visibility = "homepage"
+        visit "/"
+        expect(banner).to be_visible
+
         sign_in(current_user)
+        visit "/new"
+        expect(banner).to be_hidden
 
         SiteSetting.welcome_banner_page_visibility = "top_menu_pages"
         visit "/"
@@ -199,12 +217,6 @@ describe "Welcome banner" do
         visit "/filter?q=tag%3Ain-progress"
         expect(banner).to be_visible
         visit "/about"
-        expect(banner).to be_hidden
-
-        SiteSetting.welcome_banner_page_visibility = "homepage"
-        visit "/"
-        expect(banner).to be_visible
-        visit "/new"
         expect(banner).to be_hidden
       end
     end

@@ -74,9 +74,7 @@ RSpec.describe "Channel - Info - Settings page" do
       expect(membership.muted_until).to be_within(1.minute).of(8.hours.from_now)
       expect(membership.notification_level).to eq("never")
 
-      toasts.close_button.click
-      expect(toasts).to have_no_message
-
+      page.refresh
       form.field("mute").select("off")
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(membership.reload).to have_attributes(muted: false, muted_until: nil)
@@ -157,8 +155,8 @@ RSpec.describe "Channel - Info - Settings page" do
         description: "A new description",
       )
 
-      toasts.close_button.click
-      expect(toasts).to have_no_message
+      page.refresh
+      expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
 
       form.field("name").fill_in("test channel")
       form.field("slug").fill_in("")

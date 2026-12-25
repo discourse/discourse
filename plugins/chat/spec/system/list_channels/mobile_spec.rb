@@ -22,10 +22,6 @@ RSpec.describe "List channels | mobile", mobile: true do
     find('[data-menu-option-id="startDm"]').click
     expect(chat.message_creator).to be_opened
 
-    current_user.update!(admin: true)
-    visit("/chat/channels")
-    expect(page).to have_css(".channels-list-container")
-
     current_user.user_option.update!(chat_enabled: false)
     visit("/chat")
     expect(page).to have_css(".chat-disabled")
@@ -36,6 +32,11 @@ RSpec.describe "List channels | mobile", mobile: true do
     visit("/chat")
     expect(header).to have_no_chat_button
     expect(page).to have_no_css(".channels-list-container")
+
+    SiteSetting.chat_enabled = true
+    current_user.update!(admin: true)
+    visit("/chat/channels")
+    expect(page).to have_css(".channels-list-container")
   end
 
   it "lists accessible public and DM channels with previews, hiding inaccessible ones" do
@@ -56,7 +57,8 @@ RSpec.describe "List channels | mobile", mobile: true do
     dm_channel_1.update!(last_message: dm_message, messages_count: 1)
     dm_channel_1.membership_for(current_user).mark_read!(dm_message.id)
 
-    visit("/chat/direct-messages")
+    visit("/chat")
+    find("#c-footer-direct-messages").click
     expect(page).to have_css("#direct-message-channels")
     expect(page.find(".direct-message-channels")).to have_content(current_user.username)
     expect(channels_index).to have_channel(dm_channel_1)
@@ -132,48 +134,69 @@ RSpec.describe "List channels | mobile", mobile: true do
     )
   end
 
-  it "opens the long-press menu on public and DM rows to change notifications and leave" do
-    category_channel_1 = Fabricate(:category_channel)
-    category_channel_1.add(current_user)
+  context "when long pressing a channel row" do
+    fab!(:category_channel_1, :category_channel)
 
-    channel_row = PageObjects::Components::Chat::ChannelRow.new(category_channel_1.id)
+    let(:channel_row) { PageObjects::Components::Chat::ChannelRow.new(category_channel_1.id) }
 
-    visit("/chat/channels")
-    channel_row.long_press
-    expect(page).to have_css(".fk-d-menu-modal .chat-channel-sidebar-link-menu")
+    before { category_channel_1.add(current_user) }
 
-    find(".chat-channel-sidebar-link-menu__open-notification-settings").click
-    find(".chat-channel-sidebar-link-menu__notification-level-never").click
-    expect(page).to have_no_css(".chat-channel-sidebar-link-menu__notification-level-never")
-    expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq("never")
+    # TODO (select-kit-replacement-cleanup): Remove this old submenu's example after rollout.
+    it "opens the long-press menu on public and DM rows to change notifications via submenu and leave" do
+      SiteSetting.enable_new_select_controls = false
 
-    channel_row.long_press
-    find(".chat-channel-sidebar-link-menu__leave-channel").click
-    expect(page).to have_current_path("/chat/browse/open")
+      visit("/chat/channels")
+      channel_row.long_press
+      expect(page).to have_css(".fk-d-menu-modal .chat-channel-sidebar-link-menu")
 
-    visit("/chat/channels")
-    expect(find("#public-channels")).to have_no_css(
-      channels_index.channel_row_selector(category_channel_1),
-    )
+      find(".chat-channel-sidebar-link-menu__open-notification-settings").click
+      find(".chat-channel-sidebar-link-menu__notification-level-never").click
+      expect(page).to have_no_css(".chat-channel-sidebar-link-menu__notification-level-never")
+      expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq(
+        "never",
+      )
 
-    dm_channel_1 = Fabricate(:direct_message_channel, users: [current_user])
-    dm_channel_row = PageObjects::Components::Chat::ChannelRow.new(dm_channel_1.id)
-    visit("/chat/direct-messages")
-    dm_channel_row.long_press
-    expect(page).to have_css(".fk-d-menu-modal .chat-channel-sidebar-link-menu")
+      channel_row.long_press
+      find(".chat-channel-sidebar-link-menu__leave-channel").click
+      expect(page).to have_current_path("/chat/browse/open")
+
+      visit("/chat/channels")
+      expect(find("#public-channels")).to have_no_css(
+        channels_index.channel_row_selector(category_channel_1),
+      )
+
+      dm_channel_1 = Fabricate(:direct_message_channel, users: [current_user])
+      dm_channel_row = PageObjects::Components::Chat::ChannelRow.new(dm_channel_1.id)
+      visit("/chat/direct-messages")
+      dm_channel_row.long_press
+      expect(page).to have_css(".fk-d-menu-modal .chat-channel-sidebar-link-menu")
+    end
+
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      let(:level) do
+        PageObjects::Components::UiKit::DSelect.by_identifier("chat-channel-notification-level")
+      end
+
+      it "changes the notification level from the channel menu" do
+        visit("/chat/channels")
+
+        channel_row.long_press
+        level.open_trigger
+        level.select("never")
+
+        expect(page).to have_no_css(".chat-channel-sidebar-link-menu__notification-level")
+        expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq(
+          "never",
+        )
+      end
+    end
   end
 
   it "redirects /chat according to chat_preferred_index and feature availability" do
     visit("/chat")
     expect(page).to have_current_path("/chat/channels")
-
-    SiteSetting.chat_preferred_index = "direct_messages"
-    visit("/chat")
-    expect(page).to have_current_path("/chat/direct-messages")
-
-    SiteSetting.direct_message_enabled_groups = Group::AUTO_GROUPS[:staff]
-    visit("/chat")
-    expect(page).to have_current_path("/chat/browse/open")
 
     SiteSetting.chat_preferred_index = "my_threads"
     SiteSetting.chat_threads_enabled = false
@@ -199,5 +222,13 @@ RSpec.describe "List channels | mobile", mobile: true do
 
     visit("/chat")
     expect(page).to have_current_path("/chat/threads")
+
+    SiteSetting.chat_preferred_index = "direct_messages"
+    visit("/chat")
+    expect(page).to have_current_path("/chat/direct-messages")
+
+    SiteSetting.direct_message_enabled_groups = Group::AUTO_GROUPS[:staff]
+    visit("/chat")
+    expect(page).to have_current_path("/chat/browse/open")
   end
 end
