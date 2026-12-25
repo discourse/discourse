@@ -124,6 +124,11 @@ after_initialize do
     end
   end
 
+  register_modifier(:push_notification_content) do |content, user, payload|
+    next content if payload[:chat_message_id].blank?
+    Chat::MessagePushNotification.new(user, payload)
+  end
+
   register_reviewable_type Chat::ReviewableMessage
 
   if respond_to?(:register_discourse_workflows_node)

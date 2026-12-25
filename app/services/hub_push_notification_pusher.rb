@@ -23,6 +23,7 @@ class HubPushNotificationPusher
       .each do |push_url, group|
         notifications = group.map { |client_id, _| notification.merge(client_id: client_id) }
 
+        break if notification["expires_at"] && notification["expires_at"] <= Time.current.to_i
         next if push_url.blank?
 
         uri = URI.parse(push_url)
