@@ -4,7 +4,7 @@ import { get } from "@ember/object";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 
-function routeInfos(routeInfo) {
+export function routeInfos(routeInfo) {
   const infos = [];
   for (let route = routeInfo; route; route = route.parent) {
     infos.push(route);
