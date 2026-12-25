@@ -17,14 +17,25 @@ module Chat
       attribute :category_id, :integer
     end
 
-    lock(:user_id, :channel_id, :category_id) do
-      try(PG::UniqueViolation) { step :create_memberships }
+    only_if(:user_eligible?) do
+      lock(:user_id, :channel_id, :category_id) do
+        try(PG::UniqueViolation) { step :create_memberships }
+      end
     end
 
     private
 
     def chat_enabled?
       SiteSetting.chat_enabled
+    end
+
+    def user_eligible?(params:)
+      return true if params.user_id.blank?
+      User.uncached { User.exists?(id: params.user_id, last_seen_at: last_seen_cutoff..) }
+    end
+
+    def last_seen_cutoff
+      30.days.ago
     end
 
     def create_memberships(params:)
@@ -36,7 +47,7 @@ module Chat
           group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
       max_users = SiteSetting.max_chat_auto_joined_users
       now = Time.zone.now
-      last_seen_at = 30.days.ago
+      last_seen_at = last_seen_cutoff
 
       # used to filter down to a specific user, chat channel, or category
       user_sql = params.user_id ? "AND u.id = #{params.user_id}" : ""
