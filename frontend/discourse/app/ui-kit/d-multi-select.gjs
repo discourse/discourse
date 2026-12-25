@@ -58,23 +58,12 @@ export default class DMultiSelect extends Component {
       return;
     }
 
-    let promise = this.#promise?.promise;
-
-    if (promise) {
-      this.#debounceSearch();
-    } else {
-      let resolve, reject;
-
-      promise = new Promise((res, rej) => {
-        this.#debounceSearch();
-        resolve = res;
-        reject = rej;
-      });
-
-      this.#promise = { promise, resolve, reject };
+    if (!this.#promise) {
+      this.#promise = Promise.withResolvers();
     }
+    this.#debounceSearch();
 
-    return new TrackedAsyncData(promise);
+    return new TrackedAsyncData(this.#promise.promise);
   }
 
   get availableOptions() {

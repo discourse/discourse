@@ -19,7 +19,6 @@ import {
   isAiMode,
   NOISE_SUPPRESSION_MODES,
 } from "../../lib/live/audio-processing.js";
-import deferred from "../../lib/live/deferred.js";
 import {
   enumerateAudioDevices,
   enumerateVideoDevices,
@@ -66,8 +65,8 @@ export default class LiveCallControls extends Component {
   @tracked videoInputWithheld = false;
 
   /** Settle at the first listing of each kind, so a select asked before it waits instead of reading an empty list. */
-  #audioListing = deferred();
-  #videoListing = deferred();
+  #audioListing = Promise.withResolvers();
+  #videoListing = Promise.withResolvers();
 
   #onDeviceChange = () => {
     this.#listAudioDevices();
