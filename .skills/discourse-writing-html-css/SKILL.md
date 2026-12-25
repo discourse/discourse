@@ -1,6 +1,6 @@
 ---
 name: discourse-writing-html-css
-description: Write, repair, and review HTML/CSS/SCSS for Discourse core, plugins, themes, and theme components. Use when reviewing the markup or styles of a PR or branch, or when authoring or modifying templates (.gjs/.hbs), stylesheets (.scss), component markup, class names, responsive layout, FormKit/select-kit styling, or CSS regressions. Covers Discourse's BEM-with-standalone-modifiers naming, the CSS custom-property color palette (theming + dark mode), template/HTML conventions, CSS repair patterns, and where stylesheets live.
+description: Write, repair, and review HTML/CSS/SCSS for Discourse core, plugins, themes, and theme components. Use when reviewing the markup or styles of a PR or branch, or when authoring or modifying templates (.gjs/.hbs), stylesheets (.scss), component markup, class names, responsive layout, FormKit/select-kit styling, or CSS regressions, and whenever a UI element such as a list, button, table, tabs, or empty state is asked for. Covers checking for an existing UI kit primitive first, Discourse's BEM-with-standalone-modifiers naming, the CSS custom-property color palette (theming + dark mode), template/HTML conventions, CSS repair patterns, and where stylesheets live.
 ---
 
 # Writing HTML & CSS for Discourse
@@ -38,6 +38,22 @@ and its `.scss`.
   and regression verification.
 - [references/accessibility.md](references/accessibility.md) — screen-reader-only text, live-region
   announcements, contrast & forced-colors detail (the short a11y rules stay inline below).
+
+## Check the UI kit first
+
+Before writing markup or CSS for any UI element, check whether a primitive already covers it.
+Read [`02-ui-kit.md`](../../docs/developer-guides/docs/03-code-internals/02-ui-kit.md), which maps
+the available components, helpers, and modifiers to what they are for, and run
+`ls frontend/discourse/app/ui-kit` for the current inventory.
+
+- **Use the primitive with its default look and behavior.** Don't rebuild it by hand, restyle its
+  parts, or work around what it doesn't support.
+- **Push back when a request needs any of those, before writing code.** Say what the primitive
+  already does and ask why this case needs to differ. If the reason applies everywhere, suggest
+  changing the primitive instead. Only do a one-off once the person has given a reason and
+  confirmed it.
+- **Lists, especially reorderable ones:** always read the "Reorderable lists" section of that
+  guide before writing or changing one. It covers which row elements to use and what not to style.
 
 ## Reviewing a PR or branch
 
