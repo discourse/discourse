@@ -201,11 +201,15 @@ describe "Admin upcoming changes" do
     expect(item).to be_enabled
     expect(item).to have_groups("admins")
 
+    item.add_group("trust_level_4")
+    item.save_groups
+    expect(upcoming_changes_page).to have_groups_updated_success_toast
+
     upcoming_changes_page.visit
     expect(item).to be_enabled
+    expect(item).to have_groups("admins", "trust_level_4")
 
     item.remove_group("admins")
-    item.add_group("trust_level_4")
     item.save_groups
     expect(upcoming_changes_page).to have_groups_updated_success_toast
 
@@ -219,6 +223,13 @@ describe "Admin upcoming changes" do
     expect(item).to have_groups("trust_level_4")
 
     item.toggle
+    expect(upcoming_changes_page).to have_enabled_for_success_toast(
+      "specific_groups_with_group_names",
+      translation_args: {
+        groupNames: "trust_level_4",
+        count: 1,
+      },
+    )
     expect(item).to be_enabled
     upcoming_changes_page.visit
     expect(item).to have_groups("trust_level_4")

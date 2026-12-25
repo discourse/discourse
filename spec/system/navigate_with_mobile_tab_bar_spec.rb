@@ -89,21 +89,11 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(forum_sidebar).to be_hidden
 
     SiteSetting.mobile_footer_navigation_tabs = "main|admin"
-    visit("/latest")
+    visit("/admin/menu")
 
     expect(page).to have_no_css(".hamburger-dropdown")
     expect(tab_bar).to have_tabs("main", "admin")
-    expect(tab_bar).to have_active_tab("main")
-
-    tab_bar.click_tab("admin")
-    expect(page).to have_current_path("/admin/menu")
     expect(tab_bar).to have_active_tab("admin")
-
-    find("#{admin_page} .sidebar-section-link", text: "Users").click
-    expect(page).to have_current_path(%r{\A/admin/users})
-
-    tab_bar.click_tab("main")
-    expect(page).to have_current_path("/latest")
 
     user_menu.open
     expect(page).to have_css("#user-menu-button-all-notifications")
@@ -120,10 +110,31 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(tab_bar).to have_active_tab("main")
 
     tab_bar.click_tab("admin")
+    expect(page).to have_current_path("/admin/menu")
+    expect(tab_bar).to have_active_tab("admin")
+
+    visit("/latest")
+    expect(tab_bar).to have_active_tab("main")
+
+    tab_bar.click_tab("admin")
+    expect(page).to have_current_path("/admin/menu")
+    find("#{admin_page} .sidebar-section-link", text: "Users").click
+    expect(page).to have_current_path(%r{\A/admin/users})
+
+    tab_bar.click_tab("main")
+    expect(page).to have_current_path("/latest")
+
+    tab_bar.click_tab("admin")
     expect(page).to have_current_path(%r{\A/admin/users})
 
     tab_bar.click_tab("admin")
     expect(page).to have_current_path("/admin/menu")
+
+    tab_bar.click_tab("main")
+    expect(page).to have_current_path("/latest")
+    user_menu.open
+    expect(page).to have_css("#user-menu-button-all-notifications")
+    expect(page).to have_css("#user-menu-button-profile")
   end
 
   it "offers category topic creation, topic replies, and drafts from the create button" do
