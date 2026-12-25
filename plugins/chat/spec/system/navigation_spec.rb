@@ -292,6 +292,8 @@ RSpec.describe "Navigation" do
       end
 
       it "opens the draft composer from the forum keyboard shortcut" do
+        SiteSetting.enable_command_center = false
+        visit("/")
         chat_page.open_new_message
 
         expect(chat_page.message_creator).to be_opened

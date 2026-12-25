@@ -5,7 +5,10 @@ describe "Admin Search Plugin Pages" do
   let(:search_modal) { PageObjects::Modals::AdminSearch.new }
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
-  before { sign_in(current_user) }
+  before do
+    SiteSetting.enable_command_center = false
+    sign_in(current_user)
+  end
 
   it "can find admin plugin pages in admin search" do
     visit "/admin"
