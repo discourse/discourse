@@ -565,8 +565,10 @@ export default class BuildWithAiModal extends Component {
     this.aiError = null;
 
     try {
+      const workflowId =
+        this.args.workflowId ?? (await this.args.onSaveNewWorkflow());
       const response = await ajax(
-        `/admin/plugins/discourse-workflows/workflows/${this.args.workflowId}/ai/author.json`,
+        `/admin/plugins/discourse-workflows/workflows/${workflowId}/ai/author.json`,
         {
           type: "POST",
           data: {
