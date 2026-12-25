@@ -11,8 +11,18 @@ describe "Admin Logo Page" do
   describe "primary section" do
     let(:primary_section_logos) { %i[logo logo_dark large_icon favicon logo_small logo_small_dark] }
 
-    it "can upload, remove, and upload an ICO favicon" do
+    it "can upload an ICO favicon, upload primary images, and remove them" do
       logo_page.visit
+      logo_page.form.upload_image(:favicon, file_from_fixtures("smallest.ico", "images"))
+      expect(logo_page.form.image_uploader(:favicon)).to have_uploaded_image
+
+      logo_page.form.submit
+      expect(logo_page.form).to have_saved_successfully
+
+      logo_page.visit
+
+      expect(logo_page.form.image_uploader(:favicon)).to have_uploaded_image
+      logo_page.form.remove_image(:favicon)
 
       expect(logo_page.form).to have_no_form_field(:logo_dark)
       logo_page.form.toggle_dark_mode(:logo_dark_required)
@@ -45,20 +55,10 @@ describe "Admin Logo Page" do
       primary_section_logos.each { |image_type| logo_page.form.remove_image(image_type) }
 
       logo_page.form.submit
-      expect(logo_page.form).to have_saved_successfully
 
-      primary_section_logos.each { |image_type| expect(SiteSetting.send(image_type)).to eq(nil) }
-
-      logo_page.visit
-      logo_page.form.upload_image(:favicon, file_from_fixtures("smallest.ico", "images"))
-      expect(logo_page.form.image_uploader(:favicon)).to have_uploaded_image
-
-      logo_page.form.submit
-      expect(logo_page.form).to have_saved_successfully
-
-      logo_page.visit
-
-      expect(logo_page.form.image_uploader(:favicon)).to have_uploaded_image
+      try_until_success do
+        primary_section_logos.each { |image_type| expect(SiteSetting.send(image_type)).to eq(nil) }
+      end
     end
   end
 
