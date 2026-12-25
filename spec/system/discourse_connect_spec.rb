@@ -9,23 +9,9 @@ describe "Discourse Connect" do
 
   before { configure_discourse_connect }
 
-  shared_examples "redirects to SSO" do
-    it "redirects to SSO" do
-      wait_for { has_css?("#current-user") }
-      expect(page).to have_css("a[data-topic-id='#{private_topic.id}']")
-    end
-  end
-
-  shared_examples "shows the homepage" do
-    it "shows the homepage" do
-      expect(page).to have_css("a[data-topic-id='#{topic.id}']")
-    end
-  end
-
-  shared_examples "shows the login splash" do
-    it "shows the login splash" do
-      expect(page).to have_css(".login-page")
-    end
+  def expect_redirected_to_sso
+    wait_for { has_css?("#current-user") }
+    expect(page).to have_css("a[data-topic-id='#{private_topic.id}']")
   end
 
   context "when using vanilla DiscourseConnect" do
@@ -41,109 +27,67 @@ describe "Discourse Connect" do
     context "when login_required is false" do
       before { SiteSetting.login_required = false }
 
-      context "when auth_immediately is false" do
-        before { SiteSetting.auth_immediately = false }
+      it "shows the homepage and redirects to SSO from the login button and /login when auth_immediately is false" do
+        SiteSetting.auth_immediately = false
 
-        context "when visiting /" do
-          before { visit "/" }
+        visit "/"
+        expect(page).to have_css("a[data-topic-id='#{topic.id}']")
 
-          it_behaves_like "shows the homepage"
-        end
+        find(".login-button").click
+        expect_redirected_to_sso
 
-        context "when visiting / and clicking the login button" do
-          before do
-            visit "/"
-            find(".login-button").click
-          end
-
-          it_behaves_like "redirects to SSO"
-        end
-
-        context "when visiting /login" do
-          before { visit "/login" }
-
-          it_behaves_like "redirects to SSO"
-        end
+        Capybara.reset_sessions!
+        visit "/login"
+        expect_redirected_to_sso
       end
 
-      context "when auth_immediately is true" do
-        before { SiteSetting.auth_immediately = true }
+      it "shows the homepage, redirects to SSO, and returns to the landing URL when auth_immediately is true" do
+        SiteSetting.auth_immediately = true
 
-        context "when visiting /" do
-          before { visit "/" }
+        visit "/"
+        expect(page).to have_css("a[data-topic-id='#{topic.id}']")
 
-          it_behaves_like "shows the homepage"
-        end
+        find(".login-button").click
+        expect_redirected_to_sso
 
-        context "when visiting / and clicking the login button" do
-          before do
-            visit "/"
-            find(".login-button").click
-          end
+        Capybara.reset_sessions!
+        visit "/login"
+        expect_redirected_to_sso
 
-          it_behaves_like "redirects to SSO"
-        end
-
-        context "when visiting /login" do
-          before { visit "/login" }
-
-          it_behaves_like "redirects to SSO"
-        end
-
-        it "redirects the user back to the landing URL" do
-          visit private_topic.url
-
-          find(".login-button").click
-
-          wait_for { has_css?("#current-user") }
-
-          expect(page).to have_current_path(private_topic.relative_url)
-        end
+        Capybara.reset_sessions!
+        visit private_topic.url
+        find(".login-button").click
+        wait_for { has_css?("#current-user") }
+        expect(page).to have_current_path(private_topic.relative_url)
       end
     end
 
     context "when login_required is true" do
       before { SiteSetting.login_required = true }
 
-      context "when auth_immediately is false" do
-        before { SiteSetting.auth_immediately = false }
+      it "shows the login splash and redirects to SSO from the login button and /login when auth_immediately is false" do
+        SiteSetting.auth_immediately = false
 
-        context "when visiting /" do
-          before { visit "/" }
+        visit "/"
+        expect(page).to have_css(".login-page")
 
-          it_behaves_like "shows the login splash"
-        end
+        find(".login-button").click
+        expect_redirected_to_sso
 
-        context "when visiting / and clicking the login button" do
-          before do
-            visit "/"
-            find(".login-button").click
-          end
-
-          it_behaves_like "redirects to SSO"
-        end
-
-        context "when visiting /login" do
-          before { visit "/login" }
-
-          it_behaves_like "redirects to SSO"
-        end
+        Capybara.reset_sessions!
+        visit "/login"
+        expect_redirected_to_sso
       end
 
-      context "when auth_immediately is true" do
-        before { SiteSetting.auth_immediately = true }
+      it "redirects to SSO immediately from / and /login when auth_immediately is true" do
+        SiteSetting.auth_immediately = true
 
-        context "when visiting /" do
-          before { visit "/" }
+        visit "/"
+        expect_redirected_to_sso
 
-          it_behaves_like "redirects to SSO"
-        end
-
-        context "when visiting /login" do
-          before { visit "/login" }
-
-          it_behaves_like "redirects to SSO"
-        end
+        Capybara.reset_sessions!
+        visit "/login"
+        expect_redirected_to_sso
       end
     end
   end
