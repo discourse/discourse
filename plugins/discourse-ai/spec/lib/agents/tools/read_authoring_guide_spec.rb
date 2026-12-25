@@ -3,6 +3,11 @@
 describe DiscourseAi::Agents::Tools::ReadAuthoringGuide do
   fab!(:admin)
   fab!(:user)
+  # fabricated before Rails.root is stubbed, which a topic title needs
+  fab!(:admin_pm) do
+    Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+  end
+  fab!(:user_pm) { Fabricate(:private_message_topic, user:, recipient: Discourse.system_user) }
 
   around do |example|
     Dir.mktmpdir do |directory|
@@ -21,13 +26,13 @@ describe DiscourseAi::Agents::Tools::ReadAuthoringGuide do
 
   before { DiscourseMcp::Tools::AuthoringGuideSupport.stubs(:root).returns(@root) }
 
+  def context_for(user)
+    topic = user == admin ? admin_pm : user_pm
+    DiscourseAi::Agents::BotContext.new(user:, topic:, messages: [])
+  end
+
   def tool(klass, user, parameters = {})
-    klass.new(
-      parameters,
-      bot_user: Discourse.system_user,
-      llm: nil,
-      context: private_conversation_context(user),
-    )
+    klass.new(parameters, bot_user: Discourse.system_user, llm: nil, context: context_for(user))
   end
 
   it "lists and reads guides under the MCP tools' names for administrators only" do
@@ -43,7 +48,7 @@ describe DiscourseAi::Agents::Tools::ReadAuthoringGuide do
       next_line: nil,
     )
 
-    member = private_conversation_context(user)
+    member = context_for(user)
     expect(described_class.available_for_context?(member)).to eq(false)
     expect(tool(described_class, user, { path: }).invoke).to eq(
       status: "error",
