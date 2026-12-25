@@ -16,7 +16,7 @@ module JsonApiKit
 
         private
 
-        def write_methods = %w[PATCH]
+        def write_methods = [HttpMethod::PATCH]
 
         def input_contract = Request::Body::Contract::Relationship::ToOne
       end

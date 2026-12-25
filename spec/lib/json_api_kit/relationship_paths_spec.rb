@@ -276,4 +276,33 @@ RSpec.describe JsonApiKit::RelationshipPaths do
       end
     end
   end
+
+  describe "#resources_along" do
+    subject(:resources_along) { paths.resources_along(path) }
+
+    let(:path) { "writer.valid_groups" }
+
+    it "returns each target resource along the path" do
+      expect(resources_along).to eq(
+        [JsonApiKitSpec::PathUsersResource, JsonApiKitSpec::PathGroupsResource],
+      )
+    end
+
+    context "when the path is empty" do
+      let(:path) { "" }
+
+      it { is_expected.to be_empty }
+    end
+
+    context "when a segment does not exist" do
+      let(:path) { "writer.missing_groups" }
+
+      it "raises UnknownPath naming the full path" do
+        expect { resources_along }.to raise_error(
+          described_class::UnknownPath,
+          "There is no relationship path named writer.missing_groups.",
+        )
+      end
+    end
+  end
 end

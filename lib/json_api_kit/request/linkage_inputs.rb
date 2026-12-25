@@ -12,7 +12,7 @@ module JsonApiKit
 
       attr_reader :relationship_name
 
-      delegate :request_method, to: :request, private: true
+      delegate :request_method, :raw_post, to: :request, private: true
       delegate :edition, :guardian, to: :resource, private: true
       delegate :glossary, to: :edition, private: true
 
@@ -20,9 +20,11 @@ module JsonApiKit
         unless relationship.writable?
           raise Forbidden.new("#{member_name} is not a writable relationship.")
         end
-        return if relationship.writable_with?(request_method)
-        raise Forbidden.new("#{member_name} cannot be updated with #{request_method}.")
+        return if relationship.writable_with?(http_method)
+        raise Forbidden.new("#{member_name} cannot be updated with #{http_method}.")
       end
+
+      def http_method = @http_method ||= HttpMethod.for(request_method)
 
       def parse_query = Input::Empty.new(query_parameters, resource: related_resource, edition:)
 

@@ -10,6 +10,8 @@ module JsonApiKit
       end
 
       class << self
+        def read(request, resource:) = parse(request.raw_post, resource:)
+
         def parse(json, **options) = new(parse_json(json), **options)
 
         def parse_json(json)
