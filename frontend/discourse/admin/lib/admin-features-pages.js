@@ -8,14 +8,13 @@ const DAY = 24 * 60 * 60 * 1000;
  * @param {Object} [options]
  * @param {number} [options.now] - the current time, in milliseconds
  * @param {number} [options.days] - how far back to look
- * @param {number} [options.limit] - the most pages to return
  * @param {string[]} [options.exclude] - URLs to leave out
  * @returns {Array<Object>} the visits' pages, each with `count` (its visits in
  *   the window) and `lastAt` (its latest visit)
  */
 export function recentPages(
   visits,
-  { now = Date.now(), days = 14, limit = 3, exclude = [] } = {}
+  { now = Date.now(), days = 14, exclude = [] } = {}
 ) {
   const pages = new Map();
 
@@ -24,17 +23,15 @@ export function recentPages(
     if (age > days || exclude.includes(visit.url)) {
       continue;
     }
-    const page = pages.get(visit.url) ?? {
-      ...visit,
-      score: 0,
-      count: 0,
-      lastAt: 0,
-    };
+    const page = pages.get(visit.url) ?? { score: 0, count: 0, lastAt: 0 };
     page.score += 0.5 ** (age / 3);
     page.count++;
-    page.lastAt = Math.max(page.lastAt, visit.at);
+    // The latest visit has the name the page goes by now.
+    if (visit.at >= page.lastAt) {
+      Object.assign(page, visit, { lastAt: visit.at });
+    }
     pages.set(visit.url, page);
   }
 
-  return [...pages.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+  return [...pages.values()].sort((a, b) => b.score - a.score);
 }

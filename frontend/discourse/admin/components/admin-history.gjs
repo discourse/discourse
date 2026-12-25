@@ -15,25 +15,20 @@ const PAGE_LIMIT = 24;
 // each page's visit count and last visit.
 export function historyPages(visits, filter = "", now = Date.now()) {
   const term = filter.trim().toLowerCase();
-  const matching = term
-    ? visits.filter((visit) => visit.title.toLowerCase().includes(term))
-    : visits;
 
-  return recentPages(matching, {
-    now,
-    days: 30,
-    limit: PAGE_LIMIT,
-    exclude: ["/admin/history"],
-  }).map((page) => ({
-    ...page,
-    meta: i18n("admin.new_navigation.history.page_meta", {
-      count: page.count,
-      last: relativeAge(new Date(page.lastAt), {
-        format: "medium-with-ago",
-        wrapInSpan: false,
+  return recentPages(visits, { now, days: 30, exclude: ["/admin/history"] })
+    .filter((page) => page.title.toLowerCase().includes(term))
+    .slice(0, PAGE_LIMIT)
+    .map((page) => ({
+      ...page,
+      meta: i18n("admin.new_navigation.history.page_meta", {
+        count: page.count,
+        last: relativeAge(new Date(page.lastAt), {
+          format: "medium-with-ago",
+          wrapInSpan: false,
+        }),
       }),
-    }),
-  }));
+    }));
 }
 
 export default class AdminHistory extends Component {
