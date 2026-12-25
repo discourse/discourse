@@ -25,8 +25,8 @@ BUILD_INFO_FILE = "#{EMBER_APP_DIR}/dist/BUILD_INFO.json"
 
 Dir.chdir("#{__dir__}/..")
 
-def capture(*args)
-  output, status = Open3.capture2(*args)
+def capture(*args, **kwargs)
+  output, status = Open3.capture2(*args, **kwargs)
   raise "Command failed: #{args.inspect}" if status != 0
   output
 end
@@ -35,9 +35,25 @@ def log(message)
   STDERR.puts "[assemble_ember_build] #{message}"
 end
 
+def js_sources_clean?
+  capture(
+    "git",
+    "status",
+    "--porcelain",
+    "--untracked-files=normal",
+    "--",
+    *JS_SOURCE_PATHS,
+  ).strip.empty?
+end
+
 # Returns a git tree-hash representing the current state of Discourse core JS source paths.
 # Only files in JS_SOURCE_PATHS are included in the tree hash.
 def core_tree_hash
+  if js_sources_clean? && Open3.capture2("git", "rev-parse", "--verify", "-q", "HEAD")[1].success?
+    tree = capture("git", "ls-tree", "HEAD", "--", *JS_SOURCE_PATHS)
+    return capture("git", "mktree", stdin_data: tree).strip
+  end
+
   Tempfile.create do |f|
     f.close
 
@@ -111,9 +127,7 @@ end
 def download_prebuild_assets!
   return false if !DOWNLOAD_PRE_BUILT_ASSETS
 
-  status_output = capture("git", "status", "--porcelain", *JS_SOURCE_PATHS).strip
-  git_is_clean = status_output.empty?
-  if !git_is_clean
+  if !js_sources_clean?
     log "JS-related files in the git working directory have been changed. Skipping download of prebuilt assets."
     return false
   end
