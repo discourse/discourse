@@ -122,12 +122,11 @@ export default class AdminFeatureShell extends Component {
             {{#each this.feature.crumbs as |crumb|}}
               <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
             {{/each}}
-            {{#if this.showTabCrumb}}
-              <DBreadcrumbsItem
-                @label={{this.tabName}}
-                @path={{this.tabPath}}
-              />
-            {{/if}}
+          {{/if}}
+          {{#if this.showTabCrumb}}
+            <DBreadcrumbsItem @label={{this.tabName}} @path={{this.tabPath}} />
+          {{/if}}
+          {{#if this.showDetailCrumbs}}
             <div class="admin-detail-page__breadcrumbs">
               <DBreadcrumbsContainer />
             </div>

@@ -222,7 +222,7 @@ acceptance("Admin - Report pages, new navigation on", function (needs) {
     );
 
     assert.strictEqual(currentURL(), `${TAB}/signups`);
-    assert.deepEqual(crumbs(), ["Admin", "Analytics", "Reports", "Reports"]);
+    assert.deepEqual(crumbs(), ["Admin", "Analytics", "Reports"]);
     assert.dom(".d-breadcrumbs").exists({ count: 1 });
     assert
       .dom(".back-button")
@@ -339,7 +339,7 @@ acceptance(
 
       assert.strictEqual(currentURL(), `${TAB}/admin_logins`);
       assert.dom(".admin-feature-item").doesNotExist();
-      assert.deepEqual(crumbs(), ["Admin", "Analytics", "Reports", "Reports"]);
+      assert.deepEqual(crumbs(), ["Admin", "Analytics", "Reports"]);
       assert.dom(".back-button").hasAttribute("href", TAB);
     });
   }

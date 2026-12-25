@@ -2,10 +2,12 @@ import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AdminSearchLogsFilters from "discourse/admin/components/admin-search-logs-filters";
 import Chart from "discourse/admin/components/chart";
+import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import HighlightSearch from "discourse/components/highlight-search";
 import TopicStatus from "discourse/components/topic-status";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
+import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -17,6 +19,12 @@ import { i18n } from "discourse-i18n";
 
 export default <template>
   {{#if @controller.siteSettings.admin_new_navigation}}
+    <DBreadcrumbsItem
+      @label={{i18n
+        "admin.config.staff_action_logs.sub_pages.search_logs.title"
+      }}
+      @path={{featurePath "logs-and-screening" "search-logs"}}
+    />
     <AdminSearchLogsFilters
       @clickThrough={{true}}
       @endDate={{@controller.endDate}}

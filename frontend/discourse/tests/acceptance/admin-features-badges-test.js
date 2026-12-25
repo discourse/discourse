@@ -118,7 +118,7 @@ acceptance(
       assert.dom(".current-badge").exists();
       assert.deepEqual(
         crumbs(),
-        ["Admin", "Members", "Badges", "Badges"],
+        ["Admin", "Members", "Badges"],
         "the feature's trail leads to the tab"
       );
 

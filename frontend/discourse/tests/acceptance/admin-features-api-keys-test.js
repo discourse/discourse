@@ -98,8 +98,8 @@ acceptance(
       assert.dom(".api-key-show").exists();
       assert.deepEqual(
         crumbs(),
-        ["Admin", "Developer", "API keys", "API keys"],
-        "the feature's trail leads to the tab"
+        ["Admin", "Developer", "API keys"],
+        "a tab named like its feature isn't repeated"
       );
 
       await click(".back-button");

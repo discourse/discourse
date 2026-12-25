@@ -86,6 +86,7 @@ acceptance("Admin - Search logs feature, new navigation on", function (needs) {
       currentURL().startsWith("/admin/logs/search_logs/term?"),
       currentURL()
     );
+    assert.dom(".d-breadcrumbs__item:last-child").hasText("Search logs");
   });
 
   test("today's search logs URL opens the tab, keeping the filters", async function (assert) {

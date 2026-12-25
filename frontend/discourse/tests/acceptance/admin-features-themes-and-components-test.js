@@ -50,6 +50,23 @@ function themesAndComponents(needs) {
         has_more: false,
       });
     });
+    server.get("/admin/themes", () => {
+      const theme = {
+        enabled: true,
+        supported: true,
+        settings: [],
+        theme_fields: [],
+        child_themes: [],
+        parent_themes: [],
+      };
+      return helper.response({
+        themes: [
+          { ...theme, id: 1, name: "Horizon", component: false },
+          { ...theme, id: 2, name: "Ground", component: true },
+        ],
+        extras: { color_schemes: [], locale: "en" },
+      });
+    });
     server.get("/admin/config/customize/theme-site-settings.json", () =>
       helper.response({
         themeable_site_settings: [
@@ -88,6 +105,13 @@ acceptance(
       assert.dom(".admin-feature-tab").doesNotExist();
     });
 
+    test("a theme's page has no breadcrumbs", async function (assert) {
+      await visit("/admin/customize/themes/1");
+
+      assert.dom(".admin-customize-themes-show").exists();
+      assert.dom(".d-breadcrumbs").doesNotExist();
+    });
+
     test("today's components and theme site settings pages stay", async function (assert) {
       await visit("/admin/config/customize/components");
 
@@ -123,6 +147,25 @@ acceptance(
         .dom(".admin-feature-tab[data-tab-id='themes'] .themes-cards-container")
         .includesText("Horizon");
       assert.dom(".admin-install-theme-modal").doesNotExist();
+    });
+
+    test("a theme's and a component's page lead with their tab's breadcrumbs", async function (assert) {
+      const crumbs = () =>
+        [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+          item.textContent.trim()
+        );
+      const feature = ["Admin", "Appearance", "Themes & components"];
+
+      await visit("/admin/customize/themes/1");
+
+      assert.deepEqual(crumbs(), [...feature, "Themes"]);
+      assert
+        .dom(".d-breadcrumbs__item:last-child a")
+        .hasAttribute("href", THEMES);
+
+      await visit("/admin/customize/components/2");
+
+      assert.deepEqual(crumbs(), [...feature, "Components"]);
     });
 
     // parity: themes.install.auto-open
