@@ -34,10 +34,6 @@ if should_setup
   run "echo wal_level = minimal >> #{DATA}/postgresql.conf"
   run "echo max_wal_senders = 0 >> #{DATA}/postgresql.conf"
   run "echo shared_buffers = 500MB >> #{DATA}/postgresql.conf"
-  run "echo jit = off >> #{DATA}/postgresql.conf"
-  run "echo autovacuum = off >> #{DATA}/postgresql.conf"
-  run "echo checkpoint_timeout = 1h >> #{DATA}/postgresql.conf"
-  run "echo max_wal_size = 4GB >> #{DATA}/postgresql.conf"
 end
 
 if should_exec
