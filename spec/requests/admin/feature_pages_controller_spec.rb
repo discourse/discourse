@@ -219,6 +219,29 @@ RSpec.describe Admin::FeaturePagesController do
     end
   end
 
+  it "leaves out a plugin's pages while it's off, but not its settings" do
+    plugin = Plugin::Instance.new(Plugin::Metadata.parse("# name: discourse-sample"))
+    plugins = Discourse.plugins_by_name.merge("discourse-sample" => plugin)
+    Discourse.stubs(:plugins_by_name).returns(plugins)
+    settings = "/admin/plugins/discourse-sample/settings"
+    pages = %w[/admin/plugins/discourse-sample/list?page=2 /admin/plugins/sample/list] << settings
+    %w[favorites history].each do |list|
+      pages.each { post "/admin/features/#{list}.json", params: { url: _1, title: "Sample" } }
+    end
+    listed = -> do
+      get "/admin/features/history.json"
+      visits = response.parsed_body["visits"]
+      get "/admin/features/favorites.json"
+      (visits + response.parsed_body["pages"]).map { _1["url"] }.grep(/sample/).tally
+    end
+
+    plugin.stubs(:enabled?).returns(false)
+    expect(listed.call).to eq(settings => 2)
+
+    plugin.stubs(:enabled?).returns(true)
+    expect(listed.call).to eq(pages.index_with(2))
+  end
+
   it "is not found for regular users" do
     sign_in(Fabricate(:user))
     get "/admin/features/history.json"
