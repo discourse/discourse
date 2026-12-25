@@ -4,6 +4,7 @@ import {
   pageForRoute,
   resetReportTitles,
 } from "discourse/admin/lib/admin-ia-page";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 const route = (name, params = {}, parent = null, attributes) => ({
@@ -94,6 +95,21 @@ module("Unit | Lib | admin IA page", function (hooks) {
       await titleOf("adminPermalinkNew"),
       "Tracking & SEO › Permalinks"
     );
+  });
+
+  test("a section's own overview says whose it is", async function (assert) {
+    addAdminFeature({
+      section: "ai",
+      item: { id: "ai-overview", name: "Overview", icon: "toggle-on" },
+      tabs: [{ id: "features", name: "Features", route: "aiFeatures" }],
+    });
+
+    for (const page of [
+      route("adminFeatures.item", { item_id: "ai-overview" }),
+      route("aiFeatures"),
+    ]) {
+      assert.strictEqual((await pageForRoute(page))?.title, "AI › Overview");
+    }
   });
 
   test("a long name still fits what the server takes", async function (assert) {

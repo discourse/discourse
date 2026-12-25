@@ -1,5 +1,8 @@
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import {
+  adminIaSections,
+  featurePath,
+} from "discourse/admin/lib/admin-ia-registry";
 import { findFeatureIn } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
@@ -93,12 +96,20 @@ function isOwnPage(found, routeInfo) {
   );
 }
 
+// A section's own overview is only named within it: "AI › Overview".
+function featureTitle(section, item) {
+  return item.id === `${section.id}-overview`
+    ? featurePath(section.name, item)
+    : item.name;
+}
+
 // "{Feature} › {tab}", or just the feature when that says it all: its only tab,
 // or one with the same name (Logo).
-function tabTitle(item, tab) {
+function tabTitle(section, item, tab) {
+  const title = featureTitle(section, item);
   return tab && item.tabs.length > 1 && tab.name !== item.name
-    ? `${item.name} › ${tab.name}`
-    : item.name;
+    ? `${title} › ${tab.name}`
+    : title;
 }
 
 // Spike: a title and icon for the current admin page, for history and
@@ -117,26 +128,29 @@ export async function pageForRoute(routeInfo) {
   // A feature, or a section's page of cards.
   const { item_id, tab_id } = params(routeInfo);
   const sections = adminIaSections();
-  const feature = findFeatureIn(sections, item_id)?.item;
-  const section = !feature && sections.find((s) => s.id === item_id);
-  if (section) {
-    return { title: section.name, icon: section.icon };
-  }
+  const feature = findFeatureIn(sections, item_id);
   if (feature) {
-    const tab = feature.tabs.find((t) => t.id === tab_id);
-    return { title: tabTitle(feature, tab), icon: feature.icon };
+    const { section, item } = feature;
+    const tab = item.tabs.find((t) => t.id === tab_id);
+    return { title: tabTitle(section, item, tab), icon: item.icon };
+  }
+  const page = sections.find((s) => s.id === item_id);
+  if (page) {
+    return { title: page.name, icon: page.icon };
   }
 
   const found = featureTabForRoute(routeInfo);
   if (found) {
-    const { item, tab } = found;
+    const { section, item, tab } = found;
     if (!isOwnPage(found, routeInfo)) {
       const detail = await detailTitle(routeInfo);
       return {
-        title: detail ? `${item.name} › ${detail}` : tabTitle(item, tab),
+        title: detail
+          ? `${featureTitle(section, item)} › ${detail}`
+          : tabTitle(section, item, tab),
         icon: item.icon,
       };
     }
-    return { title: tabTitle(item, tab), icon: item.icon };
+    return { title: tabTitle(section, item, tab), icon: item.icon };
   }
 }
