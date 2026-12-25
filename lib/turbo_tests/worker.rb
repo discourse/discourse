@@ -127,10 +127,17 @@ module TurboTests
       @world.instance_variable_set(:@descending_declaration_line_numbers_by_file, nil)
       groups = @world.example_groups.drop(offset)
       @current_groups = groups.flat_map(&:descendants).to_set
+      multisite_checked = false
       @current_groups.each do |group|
         next if @ordered
         group.filtered_examples.select! do |example|
           multisite = Array(example.metadata[:type]).any? { |type| type.to_s == "multisite" }
+          if multisite && !@multisite && !multisite_checked
+            unless TurboTests.multisite_file?(files.first)
+              raise "#{files.first} defines multisite examples without referencing multisite"
+            end
+            multisite_checked = true
+          end
           multisite == @multisite
         end
       end
