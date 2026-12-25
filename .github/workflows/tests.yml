@@ -364,6 +364,8 @@ jobs:
 
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core'
+        env:
+          RUBY_GC_OLDMALLOC_LIMIT: "134217728"
         run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
 
       - name: Prepare Chrome environment for QUnit
@@ -385,6 +387,8 @@ jobs:
 
       - name: Plugins RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'plugins'
+        env:
+          RUBY_GC_OLDMALLOC_LIMIT: "134217728"
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
 
