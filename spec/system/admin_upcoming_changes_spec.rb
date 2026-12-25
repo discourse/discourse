@@ -201,14 +201,12 @@ describe "Admin upcoming changes" do
     expect(item).to be_enabled
     expect(item).to have_groups("admins")
 
-    upcoming_changes_page.visit
-    expect(item).to be_enabled
-
     item.add_group("trust_level_4")
     item.save_groups
     expect(upcoming_changes_page).to have_groups_updated_success_toast
 
     upcoming_changes_page.visit
+    expect(item).to be_enabled
     expect(item).to have_groups("admins", "trust_level_4")
 
     item.remove_group("admins")
