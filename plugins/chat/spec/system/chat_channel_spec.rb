@@ -128,6 +128,13 @@ RSpec.describe "Chat channel" do
       channel_page.send_message("aaaaaa")
       expect(channel_page.messages).to have_message(persisted: true, text: "aaaaaa")
 
+      last_message = find(".chat-message-container:last-child")
+      last_message.hover
+
+      expect(channel_page).to have_css(
+        ".chat-message-actions-container[data-id='#{last_message["data-id"]}']",
+      )
+
       find(".chat-message-container[data-id='#{message_1.id}']").hover
 
       expect(channel_page).to have_css(".chat-message-actions-container[data-id='#{message_1.id}']")
