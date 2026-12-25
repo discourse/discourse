@@ -106,6 +106,8 @@ RSpec.describe "Dismissing New" do
       visit("/new")
 
       expect(topic_list_controls).to have_new(count: 2)
+      expect(topic_list).to have_topic(new_topic)
+      expect(topic_list).to have_topic(post1.topic)
 
       tab_2 = open_new_window(:tab)
       switch_to_window(tab_2)
@@ -117,6 +119,7 @@ RSpec.describe "Dismissing New" do
       switch_to_window(tab_1)
       topic_list_controls.dismiss_new
 
+      expect(topic_list).to have_no_topics
       expect(topic_list_controls).to have_new(count: 0)
 
       switch_to_window(tab_2)
@@ -128,20 +131,7 @@ RSpec.describe "Dismissing New" do
       expect(topic_list_controls).to have_new(count: 0)
     end
 
-    it "dismisses all topics and replies from the all subset" do
-      sign_in(user)
-
-      visit("/new")
-
-      expect(topic_list).to have_topic(new_topic)
-      expect(topic_list).to have_topic(post1.topic)
-
-      topic_list_controls.dismiss_new
-
-      expect(topic_list).to have_no_topics
-    end
-
-    it "dismisses only replies from the replies subset" do
+    it "dismisses replies and topics subsets independently and supports stop tracking from the dropdown" do
       sign_in(user)
 
       visit("/new?subset=replies")
@@ -152,15 +142,10 @@ RSpec.describe "Dismissing New" do
 
       expect(topic_list).to have_no_topics
 
-      visit("/new?subset=topics")
-      expect(topic_list).to have_topic(new_topic)
-    end
-
-    it "dismisses only topics from the topics subset" do
-      sign_in(user)
+      second_reply_post = create_post(user: user)
+      create_post(topic: second_reply_post.topic)
 
       visit("/new?subset=topics")
-
       expect(topic_list).to have_topic(new_topic)
 
       topic_list_controls.dismiss_new
@@ -168,13 +153,10 @@ RSpec.describe "Dismissing New" do
       expect(topic_list).to have_no_topics
 
       visit("/new?subset=replies")
-      expect(topic_list).to have_topic(post1.topic)
-    end
-
-    it "can dismiss and stop tracking from the dropdown action" do
-      sign_in(user)
+      expect(topic_list).to have_topic(second_reply_post.topic)
 
       visit("/new")
+      expect(topic_list).to have_topic(second_reply_post.topic)
 
       topic_list_controls.dismiss_new_and_stop_tracking
 
@@ -183,10 +165,13 @@ RSpec.describe "Dismissing New" do
 
     context "with a tagged topic" do
       fab!(:tag)
+      fab!(:tag_2, :tag)
       fab!(:tagged_topic) { Fabricate(:topic, tags: [tag]) }
       fab!(:tagged_first_post) { Fabricate(:post, topic: tagged_topic) }
+      fab!(:tagged_topic_2) { Fabricate(:topic, tags: [tag_2]) }
+      fab!(:tagged_second_post) { Fabricate(:post, topic: tagged_topic_2) }
 
-      it "works on tag routes" do
+      it "works on tag routes and on regular routes after visiting a tagged route" do
         sign_in(user)
 
         visit("/tag/#{tag.slug}/#{tag.id}/l/new")
@@ -200,20 +185,17 @@ RSpec.describe "Dismissing New" do
 
         visit("/new")
         expect(topic_list).to have_topic(post1.topic)
-      end
 
-      it "works on regular routes after visiting tagged route" do
-        sign_in(user)
-
-        visit("/tag/#{tag.slug}/#{tag.id}/l/new")
+        visit("/tag/#{tag_2.slug}/#{tag_2.id}/l/new")
 
         expect(topic_list).to have_topics(count: 1)
 
         discovery.tag_drop.select_row_by_value("all-tags")
 
-        expect(topic_list).to have_topics(count: 3)
+        expect(topic_list).to have_topics(count: 4)
 
         discovery.nav_item("new").click
+        expect(topic_list).to have_topics(count: 3)
 
         topic_list_controls.dismiss_new
 
