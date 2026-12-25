@@ -440,10 +440,14 @@ describe "MCP theme administration" do
   end
 
   context "with system themes" do
-    before_all { SystemThemesManager.sync_theme!("horizon") }
+    fab!(:horizon) do
+      SystemThemesManager.sync_theme!("horizon")
+      Theme.find(-2)
+    end
+
+    before { Theme.clear_cache! }
 
     it "updates system theme settings and translations with the required scope and permissions" do
-      horizon = Theme.find(-2)
       authorize
       call_tool(
         "discourse_update_theme_setting",
@@ -473,7 +477,6 @@ describe "MCP theme administration" do
     end
 
     it "denies system theme updates without scope or administrator access" do
-      horizon = Theme.find(-2)
       [[admin, []], [moderator, %w[mcp:themes:write]]].each do |actor, scopes|
         authorize(actor, scopes:)
         call_tool(

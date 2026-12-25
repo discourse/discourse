@@ -5,8 +5,11 @@ RSpec.describe DiscourseAi::Agents::Tools::SaveAppearanceChange do
   fab!(:admin)
   fab!(:other_admin, :admin)
   fab!(:ai_agent)
+  fab!(:horizon) do
+    SystemThemesManager.sync_theme!("horizon")
+    Theme.horizon_theme
+  end
 
-  let(:horizon) { Theme.horizon_theme }
   let(:context) { DiscourseAi::Agents::BotContext.new(user: admin, messages: []) }
   let(:authoring) { DiscourseAi::Agents::AppearanceAuthoring }
   let(:draft_attributes) do
@@ -24,8 +27,6 @@ RSpec.describe DiscourseAi::Agents::Tools::SaveAppearanceChange do
     }
   end
   let(:token) { authoring::Draft.sign(draft_attributes, user: admin) }
-
-  before_all { SystemThemesManager.sync_theme!("horizon") }
 
   before do
     enable_current_plugin

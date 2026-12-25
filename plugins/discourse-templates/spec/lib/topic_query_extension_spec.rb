@@ -10,6 +10,8 @@ describe DiscourseTemplates::TopicQueryExtension do
     TopicQuery.new(user, per_page: SiteSetting.discourse_templates_max_replies_fetched.to_i)
   end
 
+  around { |example| stub_const(TopicQuery, :DEFAULT_PER_PAGE_COUNT, 3) { example.run } }
+
   describe "list_category_templates" do
     fab!(:other_category, :category_with_definition)
     fab!(:other_topics) { Fabricate.times(5, :topic, category: other_category) }

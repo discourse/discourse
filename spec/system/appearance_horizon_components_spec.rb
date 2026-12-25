@@ -3,8 +3,11 @@
 describe "Appearance styles on Horizon" do
   fab!(:admin)
   fab!(:topic, :topic_with_op)
+  fab!(:horizon) do
+    SystemThemesManager.sync_theme!("horizon")
+    Theme.horizon_theme
+  end
 
-  let(:horizon) { Theme.horizon_theme }
   let(:change) do
     result =
       AppearanceChange::DraftComponent.call(
@@ -22,8 +25,6 @@ describe "Appearance styles on Horizon" do
     expect(result).to run_successfully
     result[:appearance_change]
   end
-
-  before_all { SystemThemesManager.sync_theme!("horizon") }
 
   before do
     horizon.set_default!

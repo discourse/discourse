@@ -2,12 +2,13 @@
 
 RSpec.describe AppearanceChange::DraftComponent do
   fab!(:admin)
+  fab!(:horizon) do
+    SystemThemesManager.sync_theme!("horizon")
+    Theme.horizon_theme
+  end
 
-  let(:horizon) { Theme.horizon_theme }
   let(:styles) { { variables: { "--d-border-radius" => "12px" } } }
   let(:params) { { name: "Rounded", parent_theme_id: horizon.id, styles: } }
-
-  before_all { SystemThemesManager.sync_theme!("horizon") }
 
   before { horizon.set_default! }
 

@@ -146,10 +146,8 @@ RSpec.shared_examples "a JSON endpoint" do |expected_response_status|
 
   def expect_schema_valid(schemer, params)
     validation_results = schemer.validate(params).to_a
-    if validation_results.any?
-      raise RSpec::Expectations::ExpectationNotMetError,
-            schema_validation_failure_message(validation_results, params)
-    end
+    expect(validation_results).to be_empty,
+    -> { schema_validation_failure_message(validation_results, params) }
   end
 
   let(:json_response) { JSON.parse(response.body) }

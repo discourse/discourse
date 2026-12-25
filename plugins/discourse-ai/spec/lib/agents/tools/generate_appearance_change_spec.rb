@@ -136,11 +136,13 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
   end
 
   context "when the site can't have new palettes" do
+    fab!(:horizon) do
+      SystemThemesManager.sync_theme!("horizon")
+      Theme.horizon_theme
+    end
+
     let(:plugin) { Plugin::Instance.new }
     let(:modifier) { access_modifier(:palette_authoring, "New palettes aren't available here.") }
-    let(:horizon) { Theme.horizon_theme }
-
-    before_all { SystemThemesManager.sync_theme!("horizon") }
 
     before do
       horizon.set_default!
@@ -948,9 +950,12 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
 
   context "with Horizon" do
     fab!(:llm_model)
+    fab!(:horizon) do
+      SystemThemesManager.sync_theme!("horizon")
+      Theme.horizon_theme
+    end
 
     let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
-    let(:horizon) { Theme.horizon_theme }
     let(:corners_answer) do
       {
         "variables" => [{ "name" => "--d-border-radius", "value" => "12px" }],
@@ -961,8 +966,6 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
     let(:shadow_only_answer) do
       { "variables" => [], "rules" => [], "unsupported" => ["A shadow on topic rows"] }
     end
-
-    before_all { SystemThemesManager.sync_theme!("horizon") }
 
     before { horizon.set_default! }
 
