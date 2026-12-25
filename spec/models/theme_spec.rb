@@ -540,6 +540,8 @@ RSpec.describe Theme do
     expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(:common_theme)
 
     # With color scheme change:
+    Stylesheet::Manager.cache.hash.clear
+    allow(Stylesheet::Manager.cache).to receive(:clear).and_call_original
     messages =
       MessageBus
         .track_publish do
@@ -547,6 +549,7 @@ RSpec.describe Theme do
           theme.save!
         end
         .filter { |m| m.channel == "/file-change" }
+    expect(Stylesheet::Manager.cache).to have_received(:clear)
     expect(messages.count).to eq(1)
     expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(:common_theme)
 
@@ -564,6 +567,17 @@ RSpec.describe Theme do
       :admin,
       :common_theme,
     )
+
+    messages =
+      MessageBus
+        .track_publish do
+          ActiveRecord::Base.transaction do
+            created = Fabricate(:theme, user: user, color_scheme_id: cs1.id)
+            created.set_default!
+          end
+        end
+        .filter { |m| m.channel == "/file-change" }
+    expect(messages.flat_map(&:data).map { |d| d[:target] }).to include(:common, :admin)
   end
 
   it "includes theme_uploads in settings" do

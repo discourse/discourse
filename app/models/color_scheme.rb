@@ -700,9 +700,12 @@ class ColorScheme < ActiveRecord::Base
       theme_ids = Theme.all.pluck(:id)
     end
     if theme_ids.present?
+      Stylesheet::Manager.cache.clear
+
       Theme.notify_theme_change(
         theme_ids,
         with_scheme: theme_ids.include?(SiteSetting.default_theme_id),
+        clear_manager_cache: false,
         all_themes: true,
       )
     end

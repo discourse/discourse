@@ -608,7 +608,12 @@ class Theme < ActiveRecord::Base
   def notify_theme_change(with_scheme: false)
     DB.after_commit do
       theme_ids = Theme.transform_ids(id)
-      self.class.notify_theme_change(theme_ids, with_scheme: with_scheme && default?)
+      Stylesheet::Manager.cache.clear if with_scheme
+      self.class.notify_theme_change(
+        theme_ids,
+        with_scheme: with_scheme && default?,
+        clear_manager_cache: false,
+      )
     end
   end
 
