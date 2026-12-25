@@ -203,7 +203,9 @@ export default class WorkflowsIndex extends Component {
 
   @action
   createWorkflow() {
-    this.router.transitionTo("adminPlugins.show.discourse-workflows.new");
+    this.router.transitionTo(
+      "adminPlugins.show.discourse-workflows.workflow-new"
+    );
   }
 
   @action

@@ -126,6 +126,7 @@ RSpec.describe "Discourse Workflows" do
   it "creates a workflow with condition node" do
     workflows_page.visit_index.click_create_first_workflow
     expect(editor_page).to have_empty_state_add_node
+    expect(page).to have_css(".admin-plugin-config-page__top-nav-item.active", text: "Workflows")
     expect(DiscourseWorkflows::Workflow.count).to eq(0)
 
     editor_page.edit_name("Close old topics")
