@@ -1111,6 +1111,21 @@ Holds several values. The field stores an array of the options' own values, and 
 </form.Field>
 ```
 
+### @maximum and @minimum
+
+For a multiple field, `@maximum` caps how many values it holds, and `@minimum` asks for at least that many. `@minimum` only shows a message and never stops the field from holding fewer, so validate the count in the form when it must. Single fields ignore both. With the setting off, select-kit's `<MultiSelect />` takes `@maximum` and ignores `@minimum`.
+
+```hbs
+<form.Field @name="reviewers" @title="Reviewers" @type="select" as |field|>
+  <field.Control
+    @maximum={{3}}
+    @minimum={{1}}
+    @multiple={{true}}
+    @options={{this.reviewers}}
+  />
+</form.Field>
+```
+
 ### @includeNone
 
 Whether a single select can be left with no value, which stores `null`. By default it can when the field is not marked `required`. Pass `@includeNone={{false}}` for a field that always holds a value.
@@ -1135,7 +1150,7 @@ With `@allowCreate`, a typed value is stored as it was typed, without the spaces
 
 ### @recipe
 
-A curried `DSelect` recipe, for values a recipe knows how to list, such as locales. The field passes its contract to the recipe: the id, label and description ids, the required, invalid and disabled states, `@multiple`, the none option, `@clearMode`, the value and `@onChange`. These always win over arguments curried on the recipe. Curry the recipe's texts instead of passing `@nonePlaceholder`, which raises an error in development.
+A curried `DSelect` recipe, for values a recipe knows how to list, such as locales. The field passes its contract to the recipe: the id, label and description ids, the required, invalid and disabled states, `@multiple`, `@maximum`, `@minimum`, the none option, `@clearMode`, the value and `@onChange`. These always win over arguments curried on the recipe. Curry the recipe's texts instead of passing `@nonePlaceholder`, which raises an error in development.
 
 With the setting off, a field that also passes `@options` renders the native fallback from them, so a field moving from a plain list keeps its look. Without `@options`, it renders the recipe either way.
 

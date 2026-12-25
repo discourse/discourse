@@ -19,8 +19,10 @@ exception to the kit's domain-free primitives. A recipe:
 - roots in its own `d-select-<recipe>` block;
 - forwards the arguments a FormKit select field passes to its recipe, listed in
   `FORM_FIELD_ARGS`: the id, the label and description ids, the required, invalid and disabled
-  states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none, such as
-  `DSelectPeriod` and `DSelectPermission`, leaves out the last two. The same test checks each one;
+  states, `@multiple`, `@maximum`, `@minimum`, `@noneOption` and `@clearMode`. A recipe that holds
+  one value leaves out `@multiple`, `@maximum` and `@minimum`, and one that can't hold none, such
+  as `DSelectPeriod` and `DSelectPermission`, leaves out the last two. The same test checks each
+  one;
 - owns its source, because its rules (exclusion, caps, held lookups) apply to every option it
   lists. A call site with its own data passes it under DSelect's name for that kind of source,
   `@options` for a local list or `@load` for a server, as the recipe's domain type (groups,

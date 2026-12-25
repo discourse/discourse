@@ -266,6 +266,8 @@ export default class FKControlSelect extends FKBaseControl {
         @disabled={{@field.disabled}}
         @id={{@field.id}}
         @invalid={{if @field.error true false}}
+        @maximum={{@maximum}}
+        @minimum={{@minimum}}
         @multiple={{if @multiple true false}}
         @noneOption={{this.noneOption}}
         @onChange={{this.handleChange}}
@@ -291,6 +293,8 @@ export default class FKControlSelect extends FKBaseControl {
         @invalid={{if @field.error true false}}
         @labelField={{this.labelField}}
         @load={{@load}}
+        @maximum={{@maximum}}
+        @minimum={{@minimum}}
         @multiple={{@multiple}}
         @noneOption={{this.noneOption}}
         @onChange={{this.handleChange}}
@@ -307,7 +311,7 @@ export default class FKControlSelect extends FKBaseControl {
         @content={{this.legacyOptions}}
         @id={{@field.id}}
         @onChange={{this.handleChange}}
-        @options={{hash disabled=@field.disabled}}
+        @options={{hash disabled=@field.disabled maximum=@maximum}}
         @value={{this.value}}
       />
     {{else}}
