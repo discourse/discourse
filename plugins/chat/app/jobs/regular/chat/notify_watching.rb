@@ -31,8 +31,19 @@ module Jobs
             )
             .merge(User.not_suspended)
 
-        screener =
-          ::UserCommScreener.new(acting_user: @creator, target_user_ids: members.map(&:user_id))
+        user_ids = members.map(&:user_id)
+        @thread_memberships = {}
+        if @chat_message.in_thread?
+          return if !@chat_message.thread
+
+          @thread_memberships =
+            @chat_message
+              .thread
+              .user_chat_thread_memberships
+              .where(user_id: user_ids)
+              .index_by(&:user_id)
+        end
+        screener = ::UserCommScreener.new(acting_user: @creator, target_user_ids: user_ids)
 
         if @is_direct_message_channel
           screener.allowing_actor_communication.each do |user_id|
@@ -47,9 +58,17 @@ module Jobs
       end
 
       def send_notifications(membership)
+        return if membership.muted?
+
         user = membership.user
         return unless user.guardian.can_join_chat_channel?(@chat_channel)
-        return if ::Chat::Notifier.user_has_seen_message?(membership, @chat_message.id)
+
+        thread_membership = @thread_memberships[user.id]
+        return if thread_membership&.muted? && !@chat_message.channel_stream?
+        return if already_read?(membership, thread_membership)
+        if @chat_message.in_thread? && !user.guardian.can_see_chat_thread?(@chat_message.thread)
+          return
+        end
 
         translation_key =
           (
@@ -88,18 +107,9 @@ module Jobs
           is_direct_message_channel: @is_direct_message_channel,
         }.merge(::Chat::Notifier.push_notification_reply_action(@chat_message, user))
 
-        if @chat_message.in_thread? && !membership.muted?
-          thread_membership =
-            ::Chat::UserChatThreadMembership.find_by(
-              user_id: user.id,
-              thread_id: @chat_message.thread_id,
-              notification_level: "watching",
-            )
+        create_watched_thread_notification(thread_membership) if thread_membership&.watching?
 
-          thread_membership && create_watched_thread_notification(thread_membership)
-        end
-
-        if membership.notifications_always? && !membership.muted?
+        if membership.notifications_always?
           send_notification =
             DiscoursePluginRegistry.push_notification_filters.all? do |filter|
               filter.call(user, payload)
@@ -114,6 +124,21 @@ module Jobs
 
           ::PostAlerter.push_notification(user, payload)
         end
+      end
+
+      private
+
+      def already_read?(membership, thread_membership)
+        if @chat_message.thread_reply? && thread_membership
+          if ::Chat::Notifier.user_has_seen_message?(thread_membership, @chat_message.id)
+            return true
+          end
+
+          # Broadcast replies can also be read in the channel.
+          return false unless @chat_message.channel_stream?
+        end
+
+        ::Chat::Notifier.user_has_seen_message?(membership, @chat_message.id)
       end
 
       def create_watched_thread_notification(thread_membership)
