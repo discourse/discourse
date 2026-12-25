@@ -15,6 +15,7 @@ export interface DraftSaveResponse {
 }
 
 const pendingSaves = new Map<string, Set<Promise<unknown>>>();
+const savedKeys = new Set<string>();
 
 export default class Draft extends EmberObject {
   static hasPendingSave(key?: string): boolean {
@@ -23,6 +24,10 @@ export default class Draft extends EmberObject {
     }
 
     return pendingSaves.size > 0;
+  }
+
+  static hasSavedKey(key: string): boolean {
+    return savedKeys.has(key);
   }
 
   static waitForPendingSaves(key?: string): Promise<void> {
@@ -48,6 +53,7 @@ export default class Draft extends EmberObject {
   }
 
   static trackPendingSave(key: string, promise: Promise<unknown>): void {
+    savedKeys.add(key);
     let pending = pendingSaves.get(key);
     if (!pending) {
       pending = new Set();

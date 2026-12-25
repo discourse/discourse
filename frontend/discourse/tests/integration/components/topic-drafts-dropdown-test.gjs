@@ -173,4 +173,73 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
       "persists the selected language on subsequent saves"
     );
   });
+
+  test("does not reopen or recreate a draft when Draft.get returns null", async function (assert) {
+    this.currentUser.set("draft_count", 1);
+
+    const composer = this.owner.lookup("service:composer");
+    const saveRequests = [];
+
+    pretender.get("/drafts.json", () => {
+      return response({
+        drafts: [
+          {
+            draft_key: Composer.NEW_TOPIC_KEY,
+            sequence: 8,
+            data: JSON.stringify({
+              action: Composer.CREATE_TOPIC,
+              title: "Published elsewhere",
+              reply: "Already published in another tab",
+            }),
+            created_at: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      });
+    });
+
+    pretender.get(`/drafts/${Composer.NEW_TOPIC_KEY}.json`, () => {
+      return response({
+        draft: null,
+        draft_sequence: 9,
+      });
+    });
+
+    pretender.post("/drafts.json", (request) => {
+      saveRequests.push(request);
+      return response({ draft_sequence: 10 });
+    });
+
+    this.noop = () => {};
+
+    await render(
+      <template>
+        <DMenus />
+        <TopicDraftsDropdown
+          @action={{this.noop}}
+          @label="topic.create"
+          @showDrafts={{true}}
+        />
+      </template>
+    );
+
+    await click("button.topic-drafts-menu-trigger");
+    await waitUntil(() =>
+      document.querySelector(".topic-drafts-menu-content .topic-drafts-item")
+    );
+
+    await click(
+      ".topic-drafts-menu-content .topic-drafts-item:first-child button"
+    );
+
+    assert.strictEqual(
+      composer.model,
+      undefined,
+      "does not reopen the composer for a deleted draft"
+    );
+    assert.strictEqual(
+      saveRequests.length,
+      0,
+      "does not recreate the deleted draft"
+    );
+  });
 });

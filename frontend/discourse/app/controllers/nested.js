@@ -17,6 +17,7 @@ import {
 import { headerOffset } from "discourse/lib/offset-calculator";
 import QuoteState from "discourse/lib/quote-state";
 import Composer from "discourse/models/composer";
+import Draft from "discourse/models/draft";
 import Post from "discourse/models/post";
 import { i18n } from "discourse-i18n";
 import processNode, {
@@ -430,7 +431,7 @@ export default class NestedController extends Controller {
   }
 
   @action
-  replyToPost(post) {
+  async replyToPost(post) {
     const topic = this.topic;
     if (!topic.details?.can_create_post) {
       return;
@@ -449,6 +450,32 @@ export default class NestedController extends Controller {
       opts.post = replyTarget;
     } else {
       opts.topic = topic;
+    }
+
+    if (opts.draftKey) {
+      try {
+        const draftData = await Draft.get(opts.draftKey);
+        if (this.isDestroying || this.topic !== topic) {
+          return;
+        }
+
+        if (draftData?.draft) {
+          const data = JSON.parse(draftData.draft);
+          opts.draftSequence = draftData.draft_sequence;
+          opts.whisper = data.whisper;
+          opts.reply = data.reply;
+
+          if (Composer.isEditDraft(data)) {
+            opts.draft = { ...data, reply: opts.reply };
+            opts.topic = topic;
+          }
+        } else if (draftData?.draft_sequence !== undefined) {
+          opts.draftSequence = draftData.draft_sequence;
+        }
+      } catch (error) {
+        popupAjaxError(error);
+        return;
+      }
     }
 
     this.composer.open(opts);

@@ -77,100 +77,16 @@ export default class TopicFromParams extends DiscourseRoute {
     const draftKey = topic.draft_key || (topic.id ? `topic_${topic.id}` : null);
 
     if (draftKey && Draft.hasPendingSave(draftKey)) {
-      return Draft.waitForPendingSaves(draftKey).then(() =>
-        this.model(params, transition)
-      );
-    }
-
-    if (
-      topic.is_nested_view ||
-      (this.siteSettings.nested_replies_enabled &&
-        PreloadStore.get(`nested_topic_${topic.id}`))
-    ) {
-      return this.#loadNestedModel(topic, params, queryParams).catch((e) => {
-        if (!isTesting()) {
-          // eslint-disable-next-line no-console
-          console.log("Could not view nested topic", e);
+      return Draft.waitForPendingSaves(draftKey).then(() => {
+        if (transition?.isAborted) {
+          return params;
         }
-        params._loading_error = true;
-        return params;
+
+        return this.#loadTopicModel(topic, params, queryParams, transition);
       });
     }
 
-    if (this.siteSettings.nested_replies_enabled) {
-      const cachedParams = this.#tryRestoreNestedParamsFromCache(
-        topic,
-        params,
-        queryParams
-      );
-      if (cachedParams) {
-        return cachedParams;
-      }
-    }
-
-    const postStream = topic.postStream;
-    params.forceLoad = true;
-
-    const refreshParams = { ...params };
-    if (refreshParams.nearPost === "last") {
-      refreshParams.nearPost = 999999999;
-    }
-
-    if (this.siteSettings.nested_replies_enabled) {
-      refreshParams.nested_view = true;
-      if (queryParams.sort) {
-        refreshParams.sort = queryParams.sort;
-      }
-      if (
-        queryParams.context !== undefined &&
-        queryParams.context !== null &&
-        queryParams.context !== ""
-      ) {
-        refreshParams.context = queryParams.context;
-      }
-    }
-
-    return postStream
-      .refresh(refreshParams)
-      .then((response) => {
-        if (refreshParams.nearPost !== undefined) {
-          params.nearPost = refreshParams.nearPost;
-        }
-        if (isNestedTopicResponse(response)) {
-          return this.#hydrateNestedParams(
-            topic,
-            params,
-            queryParams,
-            response
-          );
-        }
-        if (topic.is_nested_view) {
-          return this.#loadNestedModel(topic, params, queryParams);
-        }
-        return params;
-      })
-      .catch(async (e) => {
-        if (!isTesting()) {
-          // eslint-disable-next-line no-console
-          console.log("Could not view topic", e);
-        }
-
-        // The id-only topic JSON drops the slug, so the server can't match a
-        // permalink for the original URL; resolve it here instead.
-        if (topic.errorHtml) {
-          const result = await resolvePermalink(
-            originalTopicPath(topic, params),
-            transition,
-            this.router
-          ).catch(() => null);
-          if (result?.type === "redirect") {
-            return params;
-          }
-        }
-
-        params._loading_error = true;
-        return params;
-      });
+    return this.#loadTopicModel(topic, params, queryParams, transition);
   }
 
   afterModel(model) {
@@ -298,6 +214,98 @@ export default class TopicFromParams extends DiscourseRoute {
     return true;
   }
 
+  #loadTopicModel(topic, params, queryParams, transition) {
+    if (
+      topic.is_nested_view ||
+      (this.siteSettings.nested_replies_enabled &&
+        PreloadStore.get(`nested_topic_${topic.id}`))
+    ) {
+      return this.#loadNestedModel(topic, params, queryParams).catch((e) => {
+        if (!isTesting()) {
+          // eslint-disable-next-line no-console
+          console.log("Could not view nested topic", e);
+        }
+        params._loading_error = true;
+        return params;
+      });
+    }
+
+    if (this.siteSettings.nested_replies_enabled) {
+      const cachedParams = this.#tryRestoreNestedParamsFromCache(
+        topic,
+        params,
+        queryParams
+      );
+      if (cachedParams) {
+        return cachedParams;
+      }
+    }
+
+    const postStream = topic.postStream;
+    params.forceLoad = true;
+
+    const refreshParams = { ...params };
+    if (refreshParams.nearPost === "last") {
+      refreshParams.nearPost = 999999999;
+    }
+
+    if (this.siteSettings.nested_replies_enabled) {
+      refreshParams.nested_view = true;
+      if (queryParams.sort) {
+        refreshParams.sort = queryParams.sort;
+      }
+      if (
+        queryParams.context !== undefined &&
+        queryParams.context !== null &&
+        queryParams.context !== ""
+      ) {
+        refreshParams.context = queryParams.context;
+      }
+    }
+
+    return postStream
+      .refresh(refreshParams)
+      .then((response) => {
+        if (refreshParams.nearPost !== undefined) {
+          params.nearPost = refreshParams.nearPost;
+        }
+        if (isNestedTopicResponse(response)) {
+          return this.#hydrateNestedParams(
+            topic,
+            params,
+            queryParams,
+            response
+          );
+        }
+        if (topic.is_nested_view) {
+          return this.#loadNestedModel(topic, params, queryParams);
+        }
+        return params;
+      })
+      .catch(async (e) => {
+        if (!isTesting()) {
+          // eslint-disable-next-line no-console
+          console.log("Could not view topic", e);
+        }
+
+        // The id-only topic JSON drops the slug, so the server can't match a
+        // permalink for the original URL; resolve it here instead.
+        if (topic.errorHtml) {
+          const result = await resolvePermalink(
+            originalTopicPath(topic, params),
+            transition,
+            this.router
+          ).catch(() => null);
+          if (result?.type === "redirect") {
+            return params;
+          }
+        }
+
+        params._loading_error = true;
+        return params;
+      });
+  }
+
   #nestedRequestMeta(topic, params, queryParams) {
     const sort =
       queryParams.sort ||
@@ -330,26 +338,35 @@ export default class TopicFromParams extends DiscourseRoute {
       queryParams.collapse_replies || queryParams.collapseReplies
     );
 
-    if (!this.currentUser || EmbedMode.enabled) {
+    const draftKey =
+      cached.topic.draft_key ||
+      (cached.topic.id ? `topic_${cached.topic.id}` : null);
+    if (
+      !this.currentUser ||
+      EmbedMode.enabled ||
+      !draftKey ||
+      (isEmpty(cached.topic.draft) &&
+        !Draft.hasPendingSave(draftKey) &&
+        !Draft.hasSavedKey(draftKey))
+    ) {
       return params;
     }
 
-    return this.#refreshCachedTopicDraft(cached.topic).then(() => params);
+    return this.#refreshCachedTopicDraft(cached.topic, draftKey).then(
+      () => params
+    );
   }
 
-  async #refreshCachedTopicDraft(topic) {
-    const draftKey = topic.draft_key || (topic.id ? `topic_${topic.id}` : null);
-    if (!draftKey) {
-      return;
-    }
-
+  async #refreshCachedTopicDraft(topic, draftKey) {
     try {
       const draftData = await Draft.get(draftKey);
       topic.setProperties({
         draft: draftData.draft,
         draft_sequence: draftData.draft_sequence,
       });
-    } catch {}
+    } catch {
+      topic.set("draft", null);
+    }
   }
 
   async #hydrateNestedParams(topic, params, queryParams, data) {

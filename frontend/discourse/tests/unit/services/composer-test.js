@@ -1013,4 +1013,239 @@ module("Unit | Service | composer", function (hooks) {
       "clears pending state once all saves for the key complete"
     );
   });
+
+  test("NestedController#replyToPost waits for pending saves and restores updated sequence and reply", async function (assert) {
+    const store = this.owner.lookup("service:store");
+    const topic = store.createRecord("topic", {
+      id: 107,
+      slug: "topic-107",
+      draft_key: "topic_107",
+      draft_sequence: 0,
+      details: { can_create_post: true },
+    });
+    const replyPost = store.createRecord("post", {
+      id: 1072,
+      post_number: 2,
+      topic,
+    });
+    replyPost.topic = topic;
+
+    const nestedController = this.owner.lookup("controller:nested");
+    nestedController.topic = topic;
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_107",
+        draftSequence: 0,
+        topic,
+        reply: "Initial nested draft",
+      })
+    );
+
+    const saveRequests = [];
+    const getRequests = [];
+    let latestDraft = { reply: "Initial nested draft" };
+    let latestSequence = 0;
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        saveRequests.push(request);
+        const params = new URLSearchParams(request.requestBody);
+        latestDraft = JSON.parse(params.get("data"));
+        latestSequence = saveRequests.length === 1 ? 0 : 1;
+        return response({ draft_sequence: latestSequence });
+      },
+      true
+    );
+
+    pretender.get("/drafts/topic_107.json", (request) => {
+      getRequests.push(request);
+      return response({
+        draft: JSON.stringify(latestDraft),
+        draft_sequence: latestSequence,
+      });
+    });
+
+    this.composer.collapse();
+    await waitUntil(() => saveRequests.length === 1);
+
+    this.composer.model.set("reply", "Updated nested draft");
+    this.composer.saveAndCloseComposer();
+
+    const openSpy = sinon.stub(this.composer, "open");
+    const replyPromise = nestedController.replyToPost(replyPost);
+    await Promise.resolve();
+
+    assert.strictEqual(
+      getRequests.length,
+      0,
+      "waits for pending saves before fetching the draft"
+    );
+
+    pretender.resolve(saveRequests[0]);
+    await waitUntil(() => saveRequests.length === 2);
+    pretender.resolve(saveRequests[1]);
+    await replyPromise;
+
+    assert.true(openSpy.calledOnce, "opens the composer after pending saves");
+    assert.strictEqual(
+      openSpy.firstCall.args[0].draftSequence,
+      1,
+      "passes the updated draft sequence from Draft.get"
+    );
+    assert.strictEqual(
+      openSpy.firstCall.args[0].reply,
+      "Updated nested draft",
+      "passes the updated draft reply from Draft.get"
+    );
+    assert.strictEqual(
+      openSpy.firstCall.args[0].post,
+      replyPost,
+      "preserves the reply target post"
+    );
+
+    await nestedController.replyToPost(replyPost);
+    assert.strictEqual(
+      openSpy.secondCall.args[0].draftSequence,
+      1,
+      "continues reading the updated sequence after the save has settled"
+    );
+
+    nestedController.unsubscribe();
+    nestedController.topic = null;
+  });
+
+  test("TopicFromParams ignores aborted transitions and clears stale cached draft on refresh failure", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_108",
+        draftSequence: 3,
+        reply: "Topic A v1",
+      })
+    );
+
+    const saveRequests = [];
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        saveRequests.push(request);
+        return response({ draft_sequence: 3 + saveRequests.length });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => saveRequests.length === 1);
+    this.composer.model.set("reply", "Topic A v2");
+    this.composer.saveAndCloseComposer();
+
+    const route = this.owner.lookup("route:topic.from-params");
+    let topicARefreshes = 0;
+    let topicBRefreshes = 0;
+    const topicA = {
+      id: 108,
+      slug: "topic-a",
+      postStream: {
+        refresh() {
+          topicARefreshes += 1;
+          return Promise.resolve({});
+        },
+      },
+    };
+    const topicB = {
+      id: 109,
+      slug: "topic-b",
+      postStream: {
+        refresh() {
+          topicBRefreshes += 1;
+          return Promise.resolve({});
+        },
+      },
+    };
+
+    let activeTopic = topicA;
+    sinon
+      .stub(route, "modelFor")
+      .withArgs("topic")
+      .callsFake(() => activeTopic);
+
+    const transition = { isAborted: false };
+    const modelPromise = route.model({ nearPost: 57 }, transition);
+
+    activeTopic = topicB;
+    transition.isAborted = true;
+
+    pretender.resolve(saveRequests[0]);
+    await waitUntil(() => saveRequests.length === 2);
+    pretender.resolve(saveRequests[1]);
+    await modelPromise;
+    await settled();
+
+    assert.strictEqual(
+      topicARefreshes,
+      0,
+      "does not refresh the abandoned topic"
+    );
+    assert.strictEqual(
+      topicBRefreshes,
+      0,
+      "does not refresh the newly active topic with stale params"
+    );
+
+    const store = this.owner.lookup("service:store");
+    const nestedViewCache = this.owner.lookup("service:nested-view-cache");
+    const nestedController = this.owner.lookup("controller:nested");
+    const cachedTopic = store.createRecord("topic", {
+      id: 110,
+      slug: "topic-110",
+      draft_key: "topic_110",
+      draft: JSON.stringify({ reply: "Stale cached draft" }),
+      draft_sequence: 2,
+    });
+    const opPost = store.createRecord("post", {
+      id: 1101,
+      post_number: 1,
+      topic: cachedTopic,
+    });
+    opPost.topic = cachedTopic;
+    nestedController.topic = cachedTopic;
+    nestedController.opPost = opPost;
+    nestedController.sort = "top";
+    nestedController.rootNodes = [];
+    nestedController.saveToCache({ postNumber: 1, offsetFromTop: 0 });
+    nestedViewCache.useNextTransition();
+
+    pretender.get("/drafts/topic_110.json", () => [500, {}, {}]);
+
+    activeTopic = {
+      id: 110,
+      slug: "topic-110",
+      postStream: {
+        refresh() {
+          throw new Error("should restore from cache");
+        },
+      },
+    };
+    route.siteSettings.nested_replies_enabled = true;
+
+    const restored = await route.model({}, {});
+    await settled();
+
+    assert.strictEqual(
+      restored._nested.topic.draft,
+      null,
+      "clears stale cached draft when refreshing freshness fails"
+    );
+
+    nestedController.unsubscribe();
+    nestedController.topic = null;
+    nestedController.rootNodes = [];
+  });
 });

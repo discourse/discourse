@@ -159,6 +159,7 @@ expectTypeOf(
 ).toEqualTypeOf<void>();
 expectTypeOf(Draft.hasPendingSave()).toEqualTypeOf<boolean>();
 expectTypeOf(Draft.hasPendingSave("new_topic")).toEqualTypeOf<boolean>();
+expectTypeOf(Draft.hasSavedKey("new_topic")).toEqualTypeOf<boolean>();
 expectTypeOf(Draft.waitForPendingSaves()).resolves.toEqualTypeOf<void>();
 expectTypeOf(
   Draft.waitForPendingSaves("new_topic")

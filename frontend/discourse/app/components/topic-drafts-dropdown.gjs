@@ -96,24 +96,26 @@ export default class TopicDraftsDropdown extends Component {
     } else {
       try {
         const draftData = await Draft.get(draft.draft_key);
-        const latestDraft = draftData.draft || draft.data;
-        if (!latestDraft) {
+        if (!draftData?.draft) {
+          this.drafts = this.drafts.filter(
+            (item) => item.draft_key !== draft.draft_key
+          );
           return;
         }
 
         let parsedDraft = {};
-        if (typeof latestDraft === "string") {
+        if (typeof draftData.draft === "string") {
           try {
-            parsedDraft = JSON.parse(latestDraft);
+            parsedDraft = JSON.parse(draftData.draft);
           } catch {
             parsedDraft = {};
           }
         } else {
-          parsedDraft = latestDraft;
+          parsedDraft = draftData.draft;
         }
 
         this.composer.open({
-          draft: latestDraft,
+          draft: draftData.draft,
           draftKey: draft.draft_key,
           draftSequence: draftData.draft_sequence,
           ...parsedDraft,
