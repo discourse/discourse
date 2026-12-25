@@ -24,7 +24,7 @@ describe "Assign | Assigning topics" do
   end
 
   describe "with open topic" do
-    it "can assign and unassign" do
+    it "assigns and unassigns using suggested assignees, textarea shortcuts, and keyboard navigation" do
       visit "/t/#{topic.id}"
 
       topic_page.click_assign_topic
@@ -40,10 +40,11 @@ describe "Assign | Assigning topics" do
 
       expect(topic_page).to have_unassigned(user: admin2, at_post: 3)
       expect(page).to have_no_css("#topic .assigned-to")
-    end
 
-    it "can submit the form with a shortcut from the textarea" do
-      visit "/t/#{topic.id}"
+      shortcut_topic = Fabricate(:topic)
+      Fabricate(:post, topic: shortcut_topic)
+
+      visit "/t/#{shortcut_topic.id}"
 
       topic_page.click_assign_topic
       assign_modal.search_for_assignee(searchable_admin)
@@ -55,10 +56,11 @@ describe "Assign | Assigning topics" do
 
       expect(topic_page).to have_assigned(user: searchable_admin, at_post: 2)
       expect(find("#topic .assigned-to")).to have_content(searchable_admin.username)
-    end
 
-    it "can assign using keyboard navigation" do
-      visit "/t/#{topic.id}"
+      keyboard_topic = Fabricate(:topic)
+      Fabricate(:post, topic: keyboard_topic)
+
+      visit "/t/#{keyboard_topic.id}"
 
       topic_page.click_assign_topic
       assign_modal.select_assignee_with_keyboard(searchable_admin)
@@ -70,52 +72,49 @@ describe "Assign | Assigning topics" do
       expect(find("#topic .assigned-to")).to have_content(searchable_admin.username)
     end
 
-    context "when prioritize_full_name_in_ux setting is enabled" do
-      before { SiteSetting.prioritize_full_name_in_ux = true }
+    it "marks private assigns and shows full name or username fallback when prioritize_full_name_in_ux is enabled" do
+      SiteSetting.assigns_public = false
 
-      it "shows the user's name after assign" do
-        visit "/t/#{topic.id}"
+      visit "/t/#{topic.id}"
 
-        topic_page.click_assign_topic
-        assign_modal.select_suggested_assignee(admin2)
-        assign_modal.confirm
-        expect(find("#topic .assigned-to")).to have_content(admin2.name)
-      end
+      topic_page.click_assign_topic
+      assign_modal.select_suggested_assignee(admin2)
+      assign_modal.confirm
 
-      it "show the user's username if there is no name" do
-        visit "/t/#{topic.id}"
-        admin2.update!(name: nil)
+      expect(assign_modal).to be_closed
+      expect(topic_page).to have_assigned(
+        user: admin2,
+        at_post: 2,
+        class_attribute: ".private-assign",
+      )
 
-        topic_page.click_assign_topic
-        assign_modal.select_suggested_assignee(admin2)
-        assign_modal.confirm
-        expect(find("#topic .assigned-to")).to have_content(admin2.username)
-      end
-    end
+      SiteSetting.prioritize_full_name_in_ux = true
+      named_topic = Fabricate(:topic)
+      Fabricate(:post, topic: named_topic)
 
-    context "when assigns are not public" do
-      before { SiteSetting.assigns_public = false }
+      visit "/t/#{named_topic.id}"
 
-      it "assigned small action post has 'private-assign' in class attribute" do
-        visit "/t/#{topic.id}"
+      topic_page.click_assign_topic
+      assign_modal.select_suggested_assignee(admin2)
+      assign_modal.confirm
+      expect(find("#topic .assigned-to")).to have_content(admin2.name)
 
-        topic_page.click_assign_topic
-        assign_modal.select_suggested_assignee(admin2)
-        assign_modal.confirm
+      nameless_topic = Fabricate(:topic)
+      Fabricate(:post, topic: nameless_topic)
+      admin2.update!(name: nil)
 
-        expect(assign_modal).to be_closed
-        expect(topic_page).to have_assigned(
-          user: admin2,
-          at_post: 2,
-          class_attribute: ".private-assign",
-        )
-      end
+      visit "/t/#{nameless_topic.id}"
+
+      topic_page.click_assign_topic
+      assign_modal.select_suggested_assignee(admin2)
+      assign_modal.confirm
+      expect(find("#topic .assigned-to")).to have_content(admin2.username)
     end
 
     context "when unassign_on_close is set to true" do
       before { SiteSetting.unassign_on_close = true }
 
-      it "unassigns on close and lets staff assign the previous assignee" do
+      it "unassigns on close, lets staff assign the previous assignee, and reassigns on open" do
         visit "/t/#{topic.id}"
 
         topic_page.click_assign_topic
@@ -140,39 +139,37 @@ describe "Assign | Assigning topics" do
 
         expect(find("#topic .assigned-to")).to have_content(admin2.username)
         expect(page).to have_no_css("#post_4")
-      end
 
-      context "when reassign_on_open is set to true" do
-        before { SiteSetting.reassign_on_open = true }
+        SiteSetting.reassign_on_open = true
+        reopen_topic = Fabricate(:topic)
+        Fabricate(:post, topic: reopen_topic)
 
-        it "reassigns the topic on open" do
-          visit "/t/#{topic.id}"
+        visit "/t/#{reopen_topic.id}"
 
-          topic_page.click_assign_topic
-          assign_modal.select_suggested_assignee(admin2)
-          assign_modal.confirm
+        topic_page.click_assign_topic
+        assign_modal.select_suggested_assignee(admin2)
+        assign_modal.confirm
 
-          expect(assign_modal).to be_closed
-          expect(topic_page).to have_assigned(user: admin2)
+        expect(assign_modal).to be_closed
+        expect(topic_page).to have_assigned(user: admin2)
 
-          find(".timeline-controls .toggle-admin-menu").click
-          find(".topic-admin-close").click
+        find(".timeline-controls .toggle-admin-menu").click
+        find(".topic-admin-close").click
 
-          expect(find("#post_3")).to have_content(
-            I18n.t("js.action_codes.closed.enabled", when: "just now"),
-          )
-          expect(page).to have_no_css("#post_4")
-          expect(page).to have_no_css("#topic .assigned-to")
+        expect(find("#post_3")).to have_content(
+          I18n.t("js.action_codes.closed.enabled", when: "just now"),
+        )
+        expect(page).to have_no_css("#post_4")
+        expect(page).to have_no_css("#topic .assigned-to")
 
-          find(".timeline-controls .toggle-admin-menu").click
-          find(".topic-admin-open").click
+        find(".timeline-controls .toggle-admin-menu").click
+        find(".topic-admin-open").click
 
-          expect(find("#post_4")).to have_content(
-            I18n.t("js.action_codes.closed.disabled", when: "just now"),
-          )
-          expect(page).to have_no_css("#post_5")
-          expect(find("#topic .assigned-to")).to have_content(admin2.username)
-        end
+        expect(find("#post_4")).to have_content(
+          I18n.t("js.action_codes.closed.disabled", when: "just now"),
+        )
+        expect(page).to have_no_css("#post_5")
+        expect(find("#topic .assigned-to")).to have_content(admin2.username)
       end
     end
   end
