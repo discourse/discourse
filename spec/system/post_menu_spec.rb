@@ -150,28 +150,13 @@ describe "Post menu" do
   describe "signed-in post actions" do
     let(:cdp) { PageObjects::CDP.new }
 
-    before do
-      SiteSetting.edit_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
-      SiteSetting.post_menu_hidden_items = ""
-    end
+    before { SiteSetting.edit_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_0] }
 
     it "supports flagging, bookmarking, copying links, liking, replying, and editing" do
       unliked_post = Fabricate(:post, topic: topic, like_count: 0)
       sign_in(user)
       cdp.allow_clipboard
       topic_page.visit_topic(post.topic)
-
-      expect(topic_page).to have_post_action_button(post, :bookmark)
-      expect(topic_page).to have_no_post_bookmarked(post)
-      expect(flag_modal).to be_closed
-      topic_page.click_post_action_button(post2, :flag)
-      expect(flag_modal).to be_open
-
-      flag_modal.close
-      expect(flag_modal).to be_closed
-
-      topic_page.click_post_action_button(post, :bookmark)
-      expect(topic_page).to have_post_bookmarked(post)
 
       topic_page.click_post_action_button(post, :copy_link)
       cdp.clipboard_has_text?(post.full_url(share_url: true) + "?u=#{user.username}")
@@ -199,6 +184,21 @@ describe "Post menu" do
         expect(like_button[:class].split("\s")).to include("like")
       end
       expect(topic_page).to have_no_post_action_button(unliked_post, :like_count)
+
+      SiteSetting.post_menu_hidden_items = ""
+      topic_page.visit_topic(post.topic)
+
+      expect(topic_page).to have_post_action_button(post, :bookmark)
+      expect(topic_page).to have_no_post_bookmarked(post)
+      expect(flag_modal).to be_closed
+      topic_page.click_post_action_button(post2, :flag)
+      expect(flag_modal).to be_open
+
+      flag_modal.close
+      expect(flag_modal).to be_closed
+
+      topic_page.click_post_action_button(post, :bookmark)
+      expect(topic_page).to have_post_bookmarked(post)
 
       expect(composer).to be_closed
       topic_page.click_post_action_button(post, :reply)
@@ -454,15 +454,13 @@ describe "Post menu" do
     end
 
     it "expands replies and respects suppress_reply_directly_below" do
-      # it is displayed when there is only one reply directly below and the setting `suppress_reply_directly_below`
-      # is disabled
-      SiteSetting.suppress_reply_directly_below = false
-
+      # it is not displayed when there is only one reply directly below and the setting
+      # `suppress_reply_directly_below` is enabled
       topic_page.visit_topic(post.topic)
       expect(topic_page).to have_replies_collapsed(post)
       expect(topic_page).to have_post_number(post2.post_number)
       expect(topic_page).to have_no_post_action_button(post2, :replies)
-      expect(topic_page).to have_post_action_button(post_with_reply, :replies)
+      expect(topic_page).to have_no_post_action_button(post_with_reply, :replies)
 
       topic_page.click_post_action_button(post, :replies)
       expect(topic_page).to have_replies_expanded(post)
@@ -470,13 +468,14 @@ describe "Post menu" do
       expect(replies_button[:ariaExpanded]).to eq("true")
       expect(replies_button[:ariaPressed]).to eq("true")
 
-      # it is not displayed when there is only one reply directly below and the setting
-      # `suppress_reply_directly_below` is enabled
-      SiteSetting.suppress_reply_directly_below = true
+      # it is displayed when there is only one reply directly below and the setting `suppress_reply_directly_below`
+      # is disabled
+      SiteSetting.suppress_reply_directly_below = false
       topic_page.visit_topic(post_with_reply.topic)
-      expect(topic_page).to have_no_post_action_button(post_with_reply, :replies)
+      expect(topic_page).to have_post_action_button(post_with_reply, :replies)
 
       # it is displayed when there is more than one reply directly below
+      SiteSetting.suppress_reply_directly_below = true
       PostCreator.new(
         Fabricate(:user),
         raw: "A reply directly below the post",

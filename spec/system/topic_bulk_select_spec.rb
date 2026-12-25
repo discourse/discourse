@@ -48,6 +48,7 @@ describe "Topic bulk select" do
       topic_list_header.click_bulk_select_topics_dropdown
       topic_list_header.click_bulk_button("dismiss-new")
 
+      expect(topic_list).to have_no_topic(topic)
       expect(topic_list).to have_topic(other_topic)
       expect(topic_list).to have_no_topic_checkbox(other_topic)
 
@@ -85,6 +86,7 @@ describe "Topic bulk select" do
         topic_list_header.click_bulk_select_topics_dropdown
         topic_list_header.click_bulk_button("dismiss-new")
 
+        expect(topic_list).to have_no_topic(topic)
         expect(topic_list).to have_topic(other_topic)
         expect(topic_list).to have_no_topic_checkbox(other_topic)
 
@@ -113,6 +115,7 @@ describe "Topic bulk select" do
 
         topic_list_controls.dismiss_new
 
+        expect(topic_list).to have_no_topic(topic)
         expect(topic_list).to have_topic(other_topic)
         expect(topic_list).to have_no_topic_checkbox(other_topic)
 
@@ -429,6 +432,7 @@ describe "Topic bulk select" do
       expect(topic_list).to have_closed_status(topics.second)
 
       # Bulk close the topic with a message
+      visit("/latest")
       topic_list_header.click_bulk_select_button
       topic_list.click_topic_checkbox(topics[2])
       topic_list_header.click_bulk_select_topics_dropdown

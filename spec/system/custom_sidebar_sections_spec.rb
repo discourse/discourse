@@ -98,7 +98,7 @@ describe "Custom sidebar sections" do
     expect(sidebar).to have_section_link("Faq", target: "_self", href: "/faq#someheading")
   end
 
-  it "prioritizes exact url matches, navigates legacy tag links, and collapses unicode sections" do
+  it "prioritizes exact url matches, hides public section editing from regular users, navigates legacy tag links, and collapses unicode sections" do
     SiteSetting.tagging_enabled = true
     category = Fabricate(:category)
     tag = Fabricate(:tag)
@@ -431,8 +431,6 @@ describe "Custom sidebar sections" do
     end
   end
 
-  # The browser refuses a drop whose effect mismatches the row's `effectAllowed`,
-  # with no `drop` event. A synthetic drag cannot see that, so this must be real.
   it "reorders links in the sidebar and splits a link into a new section with drag and drop" do
     sidebar_section = Fabricate(:sidebar_section, title: "My section", user: user)
     Fabricate(:sidebar_url, name: "Sidebar Tags", value: "/tags").tap do |sidebar_url|
@@ -467,6 +465,8 @@ describe "Custom sidebar sections" do
       ["Sidebar Categories", "Sidebar Tags"],
     )
 
+    # The browser refuses a drop whose effect mismatches the row's `effectAllowed`,
+    # with no `drop` event. A synthetic drag cannot see that, so this must be real.
     drag_and_hold(
       from: "#{rows}:first-child",
       over: ".sidebar-sections",
@@ -629,6 +629,18 @@ describe "Custom sidebar sections" do
     public_en_url = Fabricate(:sidebar_url, name: "Sidebar Tags", value: "/tags", locale: "en")
     Fabricate(:sidebar_section_link, sidebar_section: public_en, linkable: public_en_url)
 
+    translated_public =
+      Fabricate(:sidebar_section, title: "Translated section", public: true, locale: "en")
+    Fabricate(
+      :sidebar_section_localization,
+      sidebar_section: translated_public,
+      locale: "ja",
+      title: "公開セクション",
+    )
+    translated_url = Fabricate(:sidebar_url, name: "Translated Tags", value: "/tags", locale: "en")
+    Fabricate(:sidebar_url_localization, sidebar_url: translated_url, locale: "ja", name: "タグ")
+    Fabricate(:sidebar_section_link, sidebar_section: translated_public, linkable: translated_url)
+
     public_ja = Fabricate(:sidebar_section, title: "Ja source", public: true, locale: "ja")
     Fabricate(
       :sidebar_section_link,
@@ -661,12 +673,14 @@ describe "Custom sidebar sections" do
     section_modal.close
 
     sidebar.edit_custom_section("Public section")
-    expect(section_modal).to have_localization_controls
     section_modal.open_translations
     section_modal.add_language("ja")
     expect(section_modal).to have_locale_option("ja")
     expect(section_modal).to have_no_locale_option(SiteSetting.default_locale)
-    section_modal.close_translations
+    section_modal.close
+
+    sidebar.edit_custom_section("Translated section")
+    expect(section_modal).to have_localization_controls
     section_modal.mark_as_public
     expect(section_modal).to have_no_localization_controls
     section_modal.close
