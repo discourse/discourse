@@ -53,7 +53,6 @@ export default class Draft extends EmberObject {
   }
 
   static trackPendingSave(key: string, promise: Promise<unknown>): void {
-    savedKeys.add(key);
     let pending = pendingSaves.get(key);
     if (!pending) {
       pending = new Set();
@@ -61,7 +60,14 @@ export default class Draft extends EmberObject {
     }
 
     const tracked = Promise.resolve(promise)
-      .catch(() => {})
+      .then(
+        (result) => {
+          if (result) {
+            savedKeys.add(key);
+          }
+        },
+        () => {}
+      )
       .finally(() => {
         pending.delete(tracked);
         if (pending.size === 0 && pendingSaves.get(key) === pending) {

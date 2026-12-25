@@ -452,7 +452,9 @@ export default class NestedController extends Controller {
       opts.topic = topic;
     }
 
-    if (opts.draftKey) {
+    if (opts.draftKey && this.composer.model?.draftKey === opts.draftKey) {
+      opts.draftSequence = this.composer.model.draftSequence;
+    } else if (opts.draftKey) {
       try {
         const draftData = await Draft.get(opts.draftKey);
         if (this.isDestroying || this.topic !== topic) {
@@ -464,6 +466,7 @@ export default class NestedController extends Controller {
           opts.draftSequence = draftData.draft_sequence;
           opts.whisper = data.whisper;
           opts.reply = data.reply;
+          opts.locale = data.locale;
 
           if (Composer.isEditDraft(data)) {
             opts.draft = { ...data, reply: opts.reply };
@@ -478,7 +481,7 @@ export default class NestedController extends Controller {
       }
     }
 
-    this.composer.open(opts);
+    return this.composer.open(opts);
   }
 
   @action

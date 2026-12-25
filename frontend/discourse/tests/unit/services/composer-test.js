@@ -989,6 +989,10 @@ module("Unit | Service | composer", function (hooks) {
       Draft.hasPendingSave("topic_106"),
       "keeps tracking the original queued save after a rejected save settles"
     );
+    assert.false(
+      Draft.hasSavedKey("topic_106"),
+      "does not mark the key saved when only a rejected save has settled"
+    );
 
     const draftPromise = Draft.get("topic_106");
     await Promise.resolve();
@@ -1012,9 +1016,13 @@ module("Unit | Service | composer", function (hooks) {
       Draft.hasPendingSave("topic_106"),
       "clears pending state once all saves for the key complete"
     );
+    assert.true(
+      Draft.hasSavedKey("topic_106"),
+      "marks the key saved once a save succeeds"
+    );
   });
 
-  test("NestedController#replyToPost waits for pending saves and restores updated sequence and reply", async function (assert) {
+  test("NestedController#replyToPost waits for pending saves, preserves locale, and does not restore discarded text", async function (assert) {
     const store = this.owner.lookup("service:store");
     const topic = store.createRecord("topic", {
       id: 107,
@@ -1023,12 +1031,18 @@ module("Unit | Service | composer", function (hooks) {
       draft_sequence: 0,
       details: { can_create_post: true },
     });
-    const replyPost = store.createRecord("post", {
+    const firstPost = store.createRecord("post", {
       id: 1072,
       post_number: 2,
       topic,
     });
-    replyPost.topic = topic;
+    firstPost.topic = topic;
+    const secondPost = store.createRecord("post", {
+      id: 1073,
+      post_number: 3,
+      topic,
+    });
+    secondPost.topic = topic;
 
     const nestedController = this.owner.lookup("controller:nested");
     nestedController.topic = topic;
@@ -1041,13 +1055,16 @@ module("Unit | Service | composer", function (hooks) {
         draftKey: "topic_107",
         draftSequence: 0,
         topic,
+        post: firstPost,
         reply: "Initial nested draft",
+        locale: "fr",
       })
     );
 
     const saveRequests = [];
     const getRequests = [];
-    let latestDraft = { reply: "Initial nested draft" };
+    const deleteRequests = [];
+    let latestDraft = { reply: "Initial nested draft", locale: "fr" };
     let latestSequence = 0;
 
     pretender.post(
@@ -1065,9 +1082,15 @@ module("Unit | Service | composer", function (hooks) {
     pretender.get("/drafts/topic_107.json", (request) => {
       getRequests.push(request);
       return response({
-        draft: JSON.stringify(latestDraft),
+        draft: latestDraft ? JSON.stringify(latestDraft) : null,
         draft_sequence: latestSequence,
       });
+    });
+
+    pretender.delete("/drafts/topic_107.json", (request) => {
+      deleteRequests.push(request);
+      latestDraft = null;
+      return response({ success: "OK" });
     });
 
     this.composer.collapse();
@@ -1076,8 +1099,7 @@ module("Unit | Service | composer", function (hooks) {
     this.composer.model.set("reply", "Updated nested draft");
     this.composer.saveAndCloseComposer();
 
-    const openSpy = sinon.stub(this.composer, "open");
-    const replyPromise = nestedController.replyToPost(replyPost);
+    const replyPromise = nestedController.replyToPost(firstPost);
     await Promise.resolve();
 
     assert.strictEqual(
@@ -1091,30 +1113,81 @@ module("Unit | Service | composer", function (hooks) {
     pretender.resolve(saveRequests[1]);
     await replyPromise;
 
-    assert.true(openSpy.calledOnce, "opens the composer after pending saves");
     assert.strictEqual(
-      openSpy.firstCall.args[0].draftSequence,
+      this.composer.model.draftSequence,
       1,
-      "passes the updated draft sequence from Draft.get"
+      "restores the updated draft sequence from Draft.get"
     );
     assert.strictEqual(
-      openSpy.firstCall.args[0].reply,
+      this.composer.model.reply,
       "Updated nested draft",
-      "passes the updated draft reply from Draft.get"
+      "restores the updated draft reply from Draft.get"
     );
     assert.strictEqual(
-      openSpy.firstCall.args[0].post,
-      replyPost,
+      this.composer.model.locale,
+      "fr",
+      "preserves the saved locale when reopening a nested reply"
+    );
+    assert.strictEqual(
+      this.composer.model.post,
+      firstPost,
       "preserves the reply target post"
     );
 
-    await nestedController.replyToPost(replyPost);
+    const followUpSaves = [];
+    pretender.post("/drafts.json", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      followUpSaves.push(params);
+      latestDraft = JSON.parse(params.get("data"));
+      latestSequence = Number(params.get("sequence")) + 1;
+      return response({ draft_sequence: latestSequence });
+    });
+
+    this.composer.model.set("reply", "Updated nested draft with locale");
+    await this.composer.model.saveDraft();
+
     assert.strictEqual(
-      openSpy.secondCall.args[0].draftSequence,
-      1,
-      "continues reading the updated sequence after the save has settled"
+      JSON.parse(followUpSaves.at(-1).get("data")).locale,
+      "fr",
+      "keeps the restored locale on subsequent saves"
     );
 
+    const modalService = this.owner.lookup("service:modal");
+    const modalStub = sinon.stub(modalService, "show").callsFake((_, opts) => {
+      return opts.model.onDestroyDraft();
+    });
+
+    const getCountBeforeDiscard = getRequests.length;
+    await nestedController.replyToPost(secondPost);
+
+    assert.true(modalStub.calledOnce, "prompts to discard the open reply");
+    assert.strictEqual(
+      getRequests.length,
+      getCountBeforeDiscard,
+      "skips preloading Draft.get when the composer already holds the same draftKey"
+    );
+    assert.strictEqual(
+      deleteRequests.length,
+      1,
+      "deletes the discarded draft on the server"
+    );
+    assert.strictEqual(
+      this.composer.model.post,
+      secondPost,
+      "opens the composer for the newly selected post"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "",
+      "does not restore discarded text after confirming discard"
+    );
+    assert.strictEqual(
+      this.composer.model.draftSequence,
+      latestSequence,
+      "keeps the latest draft sequence after discarding"
+    );
+
+    this.composer.close();
     nestedController.unsubscribe();
     nestedController.topic = null;
   });
