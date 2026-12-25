@@ -27,7 +27,8 @@ const extension = {
       group: "block",
       isolating: true,
       selectable: true,
-      parseDOM: [{ tag: "div.chat-transcript" }],
+      // Only Markdown supplies the original message source. Let the DOM parser
+      // read a copied transcript's children instead of creating an empty leaf.
       toDOM(node) {
         // NOTE: This HTML representation of the node in a lot of ways is duplicated from
         // the chat transcript markdown-it rule, this is unavoidable unless we completely

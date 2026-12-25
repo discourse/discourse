@@ -5,6 +5,8 @@ import {
   registerRichEditorExtension,
   resetRichEditorExtensions,
 } from "discourse/lib/composer/rich-editor-extensions";
+import { generateCookFunction } from "discourse/lib/text";
+import toMarkdown from "discourse/lib/to-markdown";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { setupRichEditor } from "discourse/tests/helpers/rich-editor-helper";
 import richEditorExtension from "discourse/plugins/chat/lib/rich-editor-extension";
@@ -14,7 +16,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    hooks.beforeEach(function () {
+    hooks.beforeEach(async function () {
       this.siteSettings.chat_enabled = true;
 
       // This is necessary for the chat transcripts to work in JS, because this
@@ -28,9 +30,44 @@ module(
         )
       );
 
-      resetRichEditorExtensions().then(() => {
-        registerRichEditorExtension(richEditorExtension);
-      });
+      await resetRichEditorExtensions();
+      registerRichEditorExtension(richEditorExtension);
+    });
+
+    test("converting a rendered transcript keeps the message and surrounding formatting", async function (assert) {
+      const cook = await generateCookFunction();
+      const html = cook(`**Before**
+
+[chat quote="alice;101;2023-12-01T21:10:53Z"]
+Hello **world**
+[/chat]
+
+*After*`);
+
+      assert.true(
+        html.includes('class="chat-transcript"'),
+        "Chat rendered the transcript"
+      );
+      const markdown = await toMarkdown(html);
+      assert.deepEqual(
+        markdown.split("\n\n").map((paragraph) => paragraph.trim()),
+        ["**Before**", "alice", "Hello **world**", "*After*"],
+        "the converted selection keeps the author, message and both paragraphs"
+      );
+    });
+
+    test("pasting partial transcript HTML keeps the selected content", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      editor.view.pasteHTML(
+        '<p>Before</p><div class="chat-transcript"><div class="chat-transcript-messages"><p>Hello <strong>world</strong></p></div></div><p>After</p>'
+      );
+      await settled();
+
+      assert.strictEqual(
+        editor.value,
+        "Before\n\nHello **world**\n\nAfter",
+        "a partial transcript becomes editable content"
+      );
     });
 
     test("single message from single user transcript", async function (assert) {
