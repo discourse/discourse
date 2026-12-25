@@ -17,110 +17,69 @@ describe "Homepage" do
     SiteSetting.global_notice = ""
   end
 
-  it "shows a list of topics by default" do
+  it "renders default, top_menu, and user-scoped homepages for anonymous and signed-in users" do
     visit "/"
     expect(discovery.topic_list).to have_topics(count: 5)
-  end
 
-  it "allows users to pick their homepage" do
-    sign_in user
-    visit "/"
-
-    expect(page).to have_css(".navigation-container .latest.active", text: "Latest")
-
-    user_preferences_interface_page.visit(user)
-
-    homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
-    homepage_picker.expand
-    homepage_picker.select_row_by_name("Hot")
-
-    user_preferences_interface_page.save_changes
-
-    visit "/"
-
-    expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
-  end
-
-  it "allows users to reset their homepage preference to the site default" do
-    user.user_option.update!(homepage_id: UserOption::HOMEPAGES.key("hot"))
-    SiteSetting.default_homepage = "categories"
-
-    sign_in user
-    visit "/"
-
-    expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
-
-    user_preferences_interface_page.visit(user)
-
-    homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
-    homepage_picker.expand
-    homepage_picker.select_row_by_name("Default")
-
-    user_preferences_interface_page.save_changes
-
-    visit "/"
-
-    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
-  end
-
-  it "defaults to first top_menu item as anonymous homepage when default_homepage is not set" do
     SiteSetting.top_menu = "categories|latest|new"
     visit "/"
-
-    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
-  end
-
-  it "uses default_homepage for both anonymous and logged-in users" do
-    SiteSetting.default_homepage = "categories"
-    visit "/"
-
     expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
 
-    sign_in user
-    visit "/"
-
-    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
-  end
-
-  it "diverges for a user-scoped homepage: logged-in users get it, anon falls back" do
-    SiteSetting.top_menu = "latest|new|bookmarks|categories"
-    SiteSetting.default_homepage = "bookmarks"
-
-    visit "/"
-    expect(page).to have_current_path("/")
-    expect(page).to have_css(".navigation-container .latest.active", text: "Latest")
-
-    sign_in user
-    visit "/"
-    expect(page).to have_current_path("/")
-    expect(page).to have_css(".navigation-container .bookmarks.active", text: "Bookmarks")
-  end
-
-  it "renders an empty state when a user-scoped homepage has no content" do
-    SiteSetting.top_menu = "latest|new|bookmarks|categories"
-    SiteSetting.default_homepage = "bookmarks"
-
-    sign_in user
-    visit "/"
-
-    expect(page).to have_current_path("/")
-    expect(page).to have_css(".navigation-container .bookmarks.active", text: "Bookmarks")
-    expect(discovery.topic_list).to have_no_topics
-  end
-
-  it "renders the homepage but highlights no nav tab when the homepage is not a top_menu item" do
     SiteSetting.top_menu = "latest|new|categories"
     SiteSetting.default_homepage = "top"
-
     visit "/"
-
     expect(page).to have_css(".list-container")
     expect(page).to have_no_css(".nav-item_top")
     expect(page).to have_no_css(".navigation-container .active")
+
+    SiteSetting.default_homepage = "categories"
+    visit "/"
+    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
+
+    SiteSetting.top_menu = "latest|new|bookmarks|categories"
+    SiteSetting.default_homepage = "bookmarks"
+    visit "/"
+    expect(page).to have_current_path("/")
+    expect(page).to have_css(".navigation-container .latest.active", text: "Latest")
+
+    sign_in user
+    visit "/"
+    expect(page).to have_current_path("/")
+    expect(page).to have_css(".navigation-container .bookmarks.active", text: "Bookmarks")
+    expect(discovery.topic_list).to have_no_topics
+
+    SiteSetting.default_homepage = "categories"
+    visit "/"
+    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
+  end
+
+  it "allows users to pick a homepage and reset it to the site default" do
+    sign_in user
+    visit "/"
+    expect(page).to have_css(".navigation-container .latest.active", text: "Latest")
+
+    user_preferences_interface_page.visit(user)
+    homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
+    homepage_picker.expand
+    homepage_picker.select_row_by_name("Hot")
+    user_preferences_interface_page.save_changes
+
+    visit "/"
+    expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
+
+    SiteSetting.default_homepage = "categories"
+    user_preferences_interface_page.visit(user)
+    homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
+    homepage_picker.expand
+    homepage_picker.select_row_by_name("Default")
+    user_preferences_interface_page.save_changes
+
+    visit "/"
+    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
   end
 
   shared_examples "a custom homepage" do
-    it "shows the custom homepage component" do
+    it "shows the custom homepage component and respects the user's homepage choice" do
       visit "/"
 
       expect(page).to have_css(".new-home", text: "Hi friends!")
@@ -133,13 +92,6 @@ describe "Homepage" do
 
       expect(page).to have_no_css(".list-container")
       # ensure clicking on logo brings user back to the custom homepage
-      expect(page).to have_css(".new-home", text: "Hi friends!")
-    end
-
-    it "respects the user's homepage choice" do
-      visit "/"
-
-      expect(page).not_to have_css(".list-container")
       expect(page).to have_css(".new-home", text: "Hi friends!")
 
       sign_in user
@@ -183,15 +135,13 @@ describe "Homepage" do
       theme.set_default!
     end
 
-    it "shows empty state to regular users" do
+    it "shows empty state to regular users and an alert notice to admins" do
       sign_in user
       visit "/"
 
       expect(page).to have_no_css(".list-container")
       expect(page).to have_no_css(".alert-info")
-    end
 
-    it "shows empty state and notice to admins" do
       sign_in admin
       visit "/"
 
