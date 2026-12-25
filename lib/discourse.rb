@@ -1123,8 +1123,8 @@ module Discourse
     # it may cause issues if bg threads in a v8 isolate randomly stop
     # working due to fork
     begin
-      # Skip warmup in development mode - it makes boot take ~2s longer
-      PrettyText.cook("warm up **pretty text**") if !Rails.env.development?
+      # Skip warmup in local environments - it makes boot take ~2s longer
+      PrettyText.cook("warm up **pretty text**") if !Rails.env.local?
     rescue => e
       Rails.logger.error("Failed to warm up pretty text: #{e}\n#{e.backtrace.join("\n")}")
     end
@@ -1290,8 +1290,9 @@ module Discourse
   def self.preload_rails!
     return if @preloaded_rails
 
-    if !Rails.env.development?
-      # Skipped in development because the schema cache gets reset on every code change anyway
+    if !Rails.env.local?
+      # Skipped in development because the schema cache resets on code changes,
+      # and in test to avoid scanning every table for short-lived servers.
       # Better to rely on the filesystem-based db:schema:cache:dump
 
       # load up all models and schema
@@ -1355,7 +1356,7 @@ module Discourse
         EmberAssets.script_chunks(exception: false) unless ENV["SKIP_PRELOAD_EMBER_ASSETS"] == "1"
       end,
       Thread.new do
-        if GlobalSetting.mini_racer_single_threaded
+        if !Rails.env.test? && GlobalSetting.mini_racer_single_threaded
           PrettyText.cook("warm up **pretty text**")
           AssetProcessor.v8
         end

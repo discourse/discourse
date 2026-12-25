@@ -73,7 +73,7 @@ jobs:
       DISCOURSE_SKIP_CORE_TESTS: ${{ (matrix.build_type == 'system' || (matrix.build_type == 'frontend' && matrix.target != 'core')) && '1' || '' }}
       DISCOURSE_SKIP_TEST_BUNDLE: ${{ matrix.build_type == 'system' && matrix.target != 'themes' && '1' || '' }}
       DISCOURSE_SKIP_PLUGIN_TEST_ASSETS: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_TEST_TELEMETRY: ${{ (matrix.build_type == 'system' || matrix.build_type == 'backend') && '1' || '' }}
+      DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
@@ -263,11 +263,13 @@ jobs:
             env:
               RAISE_SEED_ERRORS: "1"
               SKIP_MULTISITE: "1"
+              SKIP_SEED_FU: ${{ matrix.build_type == 'frontend' && matrix.target == 'core' && '1' || '' }}
+              SKIP_OPTIMIZE_ICONS: ${{ matrix.build_type == 'frontend' && matrix.target == 'core' && '1' || '' }}
             run: |
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
-                if [[ "${{ matrix.target }}" == plugins ]]; then
-                  DISCOURSE_ZEITWERK_EAGER_LOAD=0 bin/qunit --start-server --rails-port 4566 --target plugins
+                if [[ "${{ matrix.target }}" == plugins || "${{ matrix.target }}" == core ]]; then
+                  DISCOURSE_ZEITWERK_EAGER_LOAD=0 bin/qunit --start-server --rails-port 4566 --target "${{ matrix.target }}"
                 fi
               elif [[ "${{ matrix.build_type }}" == backend ]]; then
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone parallel:clone_multisite
@@ -431,7 +433,14 @@ jobs:
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
         env:
           DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
-        run: QUNIT_WRITE_EXECUTION_FILE=1 bin/qunit --standalone
+        run: |
+          if ! QUNIT_WRITE_EXECUTION_FILE=1 bin/qunit --rails-port 4566 --target core; then
+            if [[ -f tmp/test_server_4566.log ]]; then
+              echo "--- Pitchfork server log ---"
+              cat tmp/test_server_4566.log
+            fi
+            exit 1
+          fi
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
