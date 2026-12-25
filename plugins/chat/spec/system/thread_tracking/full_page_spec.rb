@@ -44,7 +44,7 @@ describe "Thread tracking state | full page" do
       expect(thread_page).to have_no_unread_list_indicator
     end
 
-    it "shows unread counts on the button and in the list and clears them when the user opens the thread" do
+    it "shows, clears, and updates unread and urgent thread list indicators" do
       chat_page.visit_channel(channel)
       expect(thread_list_page).to have_unread_item(thread.id, count: 1)
 
@@ -61,15 +61,19 @@ describe "Thread tracking state | full page" do
       thread_page.back
 
       expect(thread_list_page).to have_no_unread_item(thread.id)
-    end
 
-    it "shows unread indicators for the header of the list when a new unread arrives" do
-      thread.membership_for(current_user).update!(last_read_message_id: message_2.id)
-      chat_page.visit_channel(channel)
-      channel_page.open_thread_list
-      expect(thread_list_page).to have_no_unread_item(thread.id)
       Fabricate(:chat_message, thread: thread, use_service: true)
       expect(thread_list_page).to have_unread_item(thread.id)
+
+      thread_list_page.item_by_id(thread.id).click
+      expect(thread_page).to have_no_unread_list_indicator
+      thread_page.notification_level = :watching
+      expect(thread_page).to have_notification_level("watching")
+      thread_page.back
+
+      expect(thread_list_page).to have_no_unread_item(thread.id, urgent: true)
+      Fabricate(:chat_message, thread: thread, use_service: true)
+      expect(thread_list_page).to have_unread_item(thread.id, urgent: true)
     end
 
     it "does not change the unread indicator for the header icon when the user is not a member of the thread" do
@@ -82,25 +86,11 @@ describe "Thread tracking state | full page" do
       expect(thread_list_page).to have_no_unread_item(thread.id)
     end
 
-    it "shows and urgent for the header of the list when a new watched unread arrives" do
-      thread.membership_for(current_user).update!(last_read_message_id: message_2.id)
-      thread.membership_for(current_user).update!(notification_level: :watching)
-
-      chat_page.visit_channel(channel)
-      channel_page.open_thread_list
-
-      expect(thread_list_page).to have_no_unread_item(thread.id, urgent: true)
-      Fabricate(:chat_message, thread: thread, use_service: true)
-      expect(thread_list_page).to have_unread_item(thread.id, urgent: true)
-    end
-
-    it "allows the user to change their tracking level for an existing thread" do
+    it "allows changing tracking level for existing and unreplied threads" do
       chat_page.visit_thread(thread)
       thread_page.notification_level = :normal
       expect(thread_page).to have_notification_level("normal")
-    end
 
-    it "allows the user to start tracking a thread they have not replied to" do
       new_thread =
         chat_thread_with_replies(
           channel: channel,
@@ -123,34 +113,18 @@ describe "Thread tracking state | full page" do
         SiteSetting.navigation_menu = "sidebar"
       end
 
-      it "shows an unread indicator for the channel with unread threads in the sidebar" do
+      it "updates the channel sidebar unread indicator across visits and new thread messages" do
         chat_page.visit_channel(other_channel)
         expect(sidebar_page).to have_unread_channel(channel)
-      end
 
-      it "does not show an unread indicator for the channel if the user has visited the channel since the unread thread message arrived" do
-        channel.membership_for(current_user).update!(last_viewed_at: Time.zone.now)
-        chat_page.visit_channel(other_channel)
-        expect(sidebar_page).to have_no_unread_channel(channel)
-      end
-
-      it "clears the sidebar unread indicator for the channel when opening it but keeps the thread list unread indicator" do
-        chat_page.visit_channel(channel)
+        sidebar_page.open_channel(channel)
         channel_threads_page.close
+        expect(page).to have_current_path(channel.relative_url)
 
         expect(sidebar_page).to have_no_unread_channel(channel)
         expect(channel_page).to have_unread_thread_indicator(count: 1)
-      end
 
-      it "does not show an unread indicator for the channel sidebar if a new thread message arrives while the user is looking at the channel" do
-        chat_page.visit_channel(channel)
-        expect(sidebar_page).to have_no_unread_channel(channel)
         Fabricate(:chat_message, thread: thread, use_service: true)
-        expect(sidebar_page).to have_no_unread_channel(channel)
-      end
-
-      it "shows an unread indicator for the channel sidebar if a new thread message arrives while the user is not looking at the channel" do
-        chat_page.visit_channel(channel)
         expect(sidebar_page).to have_no_unread_channel(channel)
 
         sidebar_page.open_channel(other_channel)
@@ -159,6 +133,12 @@ describe "Thread tracking state | full page" do
 
         Fabricate(:chat_message, thread: thread, use_service: true)
         expect(sidebar_page).to have_unread_channel(channel)
+      end
+
+      it "does not show an unread indicator for the channel if the user has visited the channel since the unread thread message arrived" do
+        channel.membership_for(current_user).update!(last_viewed_at: Time.zone.now)
+        chat_page.visit_channel(other_channel)
+        expect(sidebar_page).to have_no_unread_channel(channel)
       end
     end
 
