@@ -21,6 +21,7 @@ import valueEntered from "discourse/helpers/value-entered";
 import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
+import { isTesting } from "discourse/lib/environment";
 import escape from "discourse/lib/escape";
 import discourseLater from "discourse/lib/later";
 import LoginCodeAttempt from "discourse/lib/login-code-attempt";
@@ -849,7 +850,7 @@ export default class CodeLoginForm extends Component {
     }
 
     this.#cooldownTimer = discourseLater(() => {
-      this.resendCooldown -= 1;
+      this.resendCooldown = isTesting() ? 0 : this.resendCooldown - 1;
       this.#tickCooldown();
     }, 1000);
   }
