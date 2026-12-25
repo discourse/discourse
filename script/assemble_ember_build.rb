@@ -199,7 +199,9 @@ def run_parallel_builds(core_env:, core_cmd:, plugin_env:)
     File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info)) if name == :core
   end
 ensure
-  pgids&.each { |pgid| terminate_process_group(pgid, wait_leader: pending&.key?(pgid)) }
+  Thread.handle_interrupt(SignalException => :never) do
+    pgids&.each { |pgid| terminate_process_group(pgid, wait_leader: pending&.key?(pgid)) }
+  end
 end
 
 build_cmd = %w[pnpm build]

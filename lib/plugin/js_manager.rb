@@ -275,13 +275,10 @@ module Plugin
           end
         end
 
-        manifest_tmp_path = "#{manifest_path}.tmp.#{Process.pid}"
-        File.write(manifest_tmp_path, JSON.pretty_generate(manifest))
-        File.rename(manifest_tmp_path, manifest_path)
-
         analysis_path = "#{js_dir}/#{filename_prefix}bundle-analysis#{filename_suffix}.json"
+        analysis_tmp_path = "#{analysis_path}.tmp.#{Process.pid}"
         File.write(
-          analysis_path,
+          analysis_tmp_path,
           JSON.generate(
             plugin: plugin.directory_name,
             entrypoints: manifest.transform_values { it[:fileName] },
@@ -289,7 +286,12 @@ module Plugin
             chunks: analysis_chunks,
           ),
         )
+        File.rename(analysis_tmp_path, analysis_path)
         compress_to_brotli(analysis_path) if production_build?
+
+        manifest_tmp_path = "#{manifest_path}.tmp.#{Process.pid}"
+        File.write(manifest_tmp_path, JSON.pretty_generate(manifest))
+        File.rename(manifest_tmp_path, manifest_path)
       end
 
       # Delete any old versions
