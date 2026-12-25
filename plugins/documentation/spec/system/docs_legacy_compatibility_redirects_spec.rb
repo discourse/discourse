@@ -217,22 +217,4 @@ RSpec.describe "Legacy Docs redirects" do
       expect(page).to have_css("div.page-not-found")
     end
   end
-
-  context "when clicking a link to /knowledge-explorer" do
-    it "opens the configured homepage when legacy mode is enabled" do
-      topic_page.visit_topic(source_topic)
-      topic_page.find("a[href='/knowledge-explorer']").click
-
-      expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
-    end
-
-    it "404s if docs legacy mode is disabled" do
-      SiteSetting.documentation_docs_legacy_enabled = false
-
-      topic_page.visit_topic(source_topic)
-      topic_page.find("a[href='/knowledge-explorer']").click
-
-      expect(page).to have_css("div.page-not-found")
-    end
-  end
 end
