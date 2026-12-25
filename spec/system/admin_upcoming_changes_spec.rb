@@ -246,6 +246,12 @@ describe "Admin upcoming changes" do
 
     upcoming_changes_page.visit
     expect(item).to be_disabled
+
+    item.toggle
+    expect(upcoming_changes_page).to have_enabled_for_success_toast("everyone")
+
+    upcoming_changes_page.visit
+    expect(item).to be_enabled
   end
 
   context "when an upcoming change uses a linked group setting" do
