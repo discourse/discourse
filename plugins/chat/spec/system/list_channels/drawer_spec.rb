@@ -13,27 +13,26 @@ RSpec.describe "List channels | Drawer" do
     chat.prefers_drawer
   end
 
-  context "when channels tab" do
-    context "when channels are available" do
-      fab!(:category_channel_1, :category_channel)
+  context "when channels are available" do
+    fab!(:category_channel_1, :category_channel)
+    fab!(:non_member_category_channel, :category_channel)
+    fab!(:dm_channel_1) { Fabricate(:direct_message_channel, users: [current_user]) }
+    fab!(:non_member_dm_channel, :direct_message_channel)
 
-      context "when member of the channel" do
-        before { category_channel_1.add(current_user) }
+    before { category_channel_1.add(current_user) }
 
-        it "shows the channel" do
-          drawer_page.visit_index
-          expect(drawer_page).to have_channel(category_channel_1)
-        end
-      end
+    it "shows member channels and hides non-member channels in both tabs" do
+      drawer_page.visit_index
+      expect(drawer_page).to have_channel(category_channel_1)
+      expect(drawer_page).to have_no_channel(non_member_category_channel)
 
-      context "when not member of the channel" do
-        it "does not show the channel" do
-          drawer_page.visit_index
-          expect(drawer_page).to have_no_channel(category_channel_1)
-        end
-      end
+      drawer_page.click_direct_messages
+      expect(drawer_page).to have_channel(dm_channel_1)
+      expect(drawer_page).to have_no_channel(non_member_dm_channel)
     end
+  end
 
+  context "when channels tab" do
     context "when multiple channels are present" do
       fab!(:channel_1) { Fabricate(:category_channel, name: "a channel") }
       fab!(:channel_2) { Fabricate(:category_channel, name: "b channel") }
@@ -91,7 +90,7 @@ RSpec.describe "List channels | Drawer" do
         expect(drawer_page).to have_channel_at_position(channel_2, 4)
       end
 
-      it "offers sort options and keeps the default alphabetical order with unreads" do
+      it "keeps alphabetical order with unreads and filters channels from the options menu and empty state" do
         drawer_page.visit_index
         expect(drawer_page.channels_index.component).to have_css(
           ".chat-channel-list-options-button",
@@ -106,6 +105,39 @@ RSpec.describe "List channels | Drawer" do
         expect(drawer_page).to have_channel_at_position(channel_2, 2)
         expect(drawer_page).to have_channel_at_position(channel_3, 3)
         expect(drawer_page).to have_channel_at_position(channel_4, 4)
+
+        drawer_page.channels_index.set_channel_filter("unread")
+        expect(drawer_page).to have_no_channel(channel_1)
+        expect(drawer_page).to have_channel(channel_2)
+        expect(drawer_page).to have_channel(channel_4)
+
+        drawer_page.channels_index.set_channel_filter("mentions")
+        expect(drawer_page).to have_no_channel(channel_1)
+        expect(drawer_page).to have_selector(
+          ".empty-state__title",
+          text: I18n.t("js.chat.channel_list.empty.filtered"),
+        )
+
+        drawer_page.channels_index.show_all_channels
+        expect(drawer_page).to have_channel(channel_1)
+        expect(drawer_page).to have_selector(".chat-channel-list-filter-toggle .d-icon-filter")
+
+        drawer_page.channels_index.toggle_channel_filter
+        expect(drawer_page).to have_no_channel(channel_1)
+        expect(drawer_page).to have_selector(
+          ".empty-state__title",
+          text: I18n.t("js.chat.channel_list.empty.filtered"),
+        )
+
+        drawer_page.channels_index.toggle_channel_filter
+        expect(drawer_page).to have_channel(channel_1)
+        page.refresh
+        chat.open_from_header
+        expect(drawer_page.channels_index.component).to have_css(
+          ".empty-state__title",
+          text: I18n.t("js.chat.channel_list.empty.filtered"),
+        )
+        expect(drawer_page).to have_no_channel(channel_1)
       end
 
       it "sorts by recent activity from the sort menu and persists the choice" do
@@ -143,55 +175,6 @@ RSpec.describe "List channels | Drawer" do
           expect(current_user.user_option.reload.chat_channel_list_sort).to eq("recent_activity")
         end
       end
-
-      it "temporarily shows all channels from the empty state and reapplies filters from the header" do
-        drawer_page.visit_index
-        drawer_page.channels_index.set_channel_filter("mentions")
-        expect(drawer_page).to have_no_channel(channel_1)
-        expect(drawer_page).to have_selector(
-          ".empty-state__title",
-          text: I18n.t("js.chat.channel_list.empty.filtered"),
-        )
-
-        drawer_page.channels_index.show_all_channels
-        expect(drawer_page).to have_channel(channel_1)
-        expect(drawer_page).to have_selector(".chat-channel-list-filter-toggle .d-icon-filter")
-
-        drawer_page.channels_index.toggle_channel_filter
-        expect(drawer_page).to have_no_channel(channel_1)
-        expect(drawer_page).to have_selector(
-          ".empty-state__title",
-          text: I18n.t("js.chat.channel_list.empty.filtered"),
-        )
-
-        drawer_page.channels_index.toggle_channel_filter
-        expect(drawer_page).to have_channel(channel_1)
-        page.refresh
-        chat.open_from_header
-        expect(drawer_page.channels_index.component).to have_css(
-          ".empty-state__title",
-          text: I18n.t("js.chat.channel_list.empty.filtered"),
-        )
-        expect(drawer_page).to have_no_channel(channel_1)
-      end
-
-      it "filters the channel list from the shared options menu" do
-        unread_channel = Fabricate(:category_channel, name: "unread channel")
-        unread_channel.add(current_user)
-        message = Fabricate(:chat_message, chat_channel: unread_channel, user: sender)
-        unread_channel.update!(last_message: message, messages_count: 1)
-        unread_channel.add(sender).mark_read!(message.id)
-
-        drawer_page.visit_index
-
-        expect(drawer_page).to have_channel(channel_1)
-        expect(drawer_page).to have_unread_channel(unread_channel)
-
-        drawer_page.channels_index.set_channel_filter("unread")
-
-        expect(drawer_page).to have_no_channel(channel_1)
-        expect(drawer_page).to have_channel(unread_channel)
-      end
     end
   end
 
@@ -212,28 +195,6 @@ RSpec.describe "List channels | Drawer" do
   end
 
   context "when direct messages tab" do
-    context "when member of the channel" do
-      fab!(:dm_channel_1) { Fabricate(:direct_message_channel, users: [current_user]) }
-
-      it "shows the channel" do
-        drawer_page.visit_index
-        drawer_page.click_direct_messages
-
-        expect(drawer_page).to have_channel(dm_channel_1)
-      end
-    end
-
-    context "when not member of the channel" do
-      fab!(:dm_channel_1, :direct_message_channel)
-
-      it "does not show the channel" do
-        drawer_page.visit_index
-        drawer_page.click_direct_messages
-
-        expect(drawer_page).to have_no_channel(dm_channel_1)
-      end
-    end
-
     context "when multiple channels are present" do
       fab!(:user_1, :user)
       fab!(:user_2, :user)
