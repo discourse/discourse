@@ -395,8 +395,6 @@ jobs:
       - parallel:
           - name: Core RSpec
             if: matrix.build_type == 'backend' && matrix.target == 'core'
-            env:
-              DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
             run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
 
           - name: Plugins RSpec
