@@ -71,6 +71,7 @@ packages:
 - "plugins/discourse-rss-polling"
 - "plugins/discourse-solved"
 - "plugins/discourse-subscriptions"
+- "plugins/discourse-suggested-edits"
 - "plugins/discourse-templates"
 - "plugins/discourse-topic-voting"
 - "plugins/discourse-user-notes"

@@ -1,0 +1,143 @@
+en:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            discourse_suggested_edits:
+              suggest_edits: "Suggest edits on posts (list, view, create, update, withdraw)."
+      site_settings:
+        categories:
+          discourse_suggested_edits: "Suggested edits"
+  js:
+    discourse_suggested_edits:
+      suggest_edit_title: "Suggest an edit to this post"
+      composer:
+        action_title: "Suggesting an edit"
+        save_label: "Submit suggestion"
+        no_changes: "No changes were made to the post."
+        add_reason: "Add reason"
+        reason_placeholder: "Why are you suggesting this edit?"
+      modal:
+        review_title: "Review suggested edit"
+      review:
+        change_label: "Change %{number}"
+        previous: "Previous suggestion"
+        next: "Next suggestion"
+        view_mode: "How to show changes"
+        view_full_post: "Full post"
+        view_inline: "Inline"
+        view_side_by_side: "Side by side"
+        view_source: "Source"
+        full_post:
+          added: "Added"
+          added_excerpt: "Added: %{excerpt}"
+          changed: "Changed"
+          changed_excerpt: "Changed: %{excerpt}"
+          removed: "Removed"
+          removed_excerpt: "Removed: %{excerpt}"
+          changes_label: "Changes in this post"
+          post_label: "Post with the suggested changes"
+          stepper_label: "Selected change"
+          position: "Change %{number} of %{total}"
+          item_name: "Change %{number} of %{total}: %{label} (%{status})"
+          status:
+            accepted: "Accepted"
+            edited: "Edited and accepted"
+            mixed: "Partly accepted"
+            rejected: "Rejected"
+            undecided: "Not decided"
+          previous: "Previous change"
+          next: "Next change"
+          show_item: "Show this change in the post"
+          return_to_item: "Return to change %{number}"
+          decided:
+            accepted: "Change %{number} accepted."
+            rejected: "Change %{number} rejected."
+            undecided: "Change %{number} is undecided again."
+            all_accepted:
+              one: "%{count} change accepted."
+              other: "%{count} changes accepted."
+          back_to_change: "Back to change %{number}."
+          now_on: "Now on change %{number} of %{total}: %{label}"
+          undo: "Undo"
+          undone: "Undone."
+          complete: "Review complete"
+          complete_counts: "%{accepted} accepted · %{rejected} rejected"
+          nothing_to_apply: "Nothing will be applied. Discard the suggestion to close it."
+          look_through: "Look through changes"
+          back_to_finished: "Back to finished post"
+          editing: "Editing change %{number}"
+          edit_part: "New text, part %{part} of %{total}"
+          save_edit: "Save and accept"
+          leave_edit_confirm: "Leave this edit? What you typed will be lost."
+          keep_editing: "Keep editing"
+          discard_edit: "Discard my edit"
+        preview:
+          source_fallback: "Rendered preview unavailable. Source shown."
+          no_visible_change: "No visible difference. Source shown."
+          retry: "Retry"
+          unavailable:
+            post_changed: "A rendered preview isn't available because the post changed after this suggestion was made. Review the source changes below."
+            unsupported_post: "Suggestions can't be applied to posts in this format, so this one can only be discarded."
+            too_complex: "This suggestion changes too much of the post to preview. Review the source changes below."
+            not_pending: "A rendered preview isn't available because this suggestion is no longer pending."
+            rate_limited: "Too many previews were loaded recently. Wait a minute before you retry, or review the source changes below."
+            error: "The preview couldn't be loaded. Review the source changes below."
+        revised: "This suggestion was revised, so its changes were reloaded and any decisions cleared."
+        resolved:
+          applied: "This suggestion has already been applied, so it can no longer be reviewed."
+          dismissed: "This suggestion was discarded, so it can no longer be reviewed."
+          withdrawn: "This suggestion was withdrawn by its author, so it can no longer be reviewed."
+        reason: "Reason"
+        accept: "Accept"
+        reject: "Reject"
+        edit: "Edit"
+        edit_label: "New text for change %{number}"
+        save_edit: "Save"
+        cancel_edit: "Cancel"
+        edited: "Edited"
+        apply: "Apply changes"
+        apply_changes:
+          one: "Apply %{count} change"
+          other: "Apply %{count} changes"
+        apply_undecided_MF: "{applied, plural, one {Apply # change} other {Apply # changes}} and leave out the {undecided, plural, one {one} other {#}} you haven't decided?"
+        remaining:
+          one: "%{count} remaining"
+          other: "%{count} remaining"
+        next_undecided: "Go to the next undecided change"
+        more_actions: "More actions"
+        accept_all: "Accept all"
+        accept_remaining: "Accept remaining"
+        discard: "Discard suggestion"
+        discard_confirm: "Discard this suggestion? None of its changes will be applied."
+        keep_reviewing: "Keep reviewing"
+        leave: "Leave review"
+        leave_confirm: "Your decisions haven't been applied yet. If you leave now, they'll be lost."
+        expand_context: "Expand"
+        collapse_context: "Collapse"
+        expand_above: "Expand above"
+        expand_below: "Expand below"
+        no_suggestions: "There are no suggested edits to review."
+        needs_other_reviewer: "You can no longer edit this post, so someone else has to approve your own suggestion."
+        read_only: "You can't edit this post right now, so you can only discard this suggestion. The post may be locked, or its topic archived."
+        stale_warning: "This post was edited since this suggestion was made. Changes may no longer apply cleanly."
+        applied_success: "Suggested edit applied successfully."
+        discarded_success: "Suggested edit discarded."
+      banner:
+        pending_review:
+          one: "%{count} suggested edit"
+          other: "%{count} suggested edits"
+        review: "Review"
+        own_pending: "You have a pending suggested edit"
+        edit: "Edit"
+        withdraw: "Withdraw"
+        withdraw_confirm: "Are you sure you want to withdraw your suggested edit?"
+      toast:
+        created: "Edit suggested!"
+        updated: "Suggestion updated!"
+        withdrawn: "Suggestion withdrawn."
+      badge:
+        title:
+          one: "%{count} suggested edit"
+          other: "%{count} suggested edits"

@@ -1,0 +1,55 @@
+discourse_suggested_edits:
+  suggested_edits_enabled:
+    default: false
+    client: true
+    hidden: true
+    upcoming_change:
+      status: "alpha"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/398691"
+      allow_enabled_for:
+        - "logged_in_users"
+      requires_plugin_enabled: false
+      permanent_warning: false
+  suggested_edits_suggest_groups:
+    type: group_list
+    list_type: compact
+    default: ""
+    allow_any: false
+    disallowed_groups: "0|4" # everyone, anonymous_users
+    depends_on:
+      - suggested_edits_enabled
+  suggested_edits_review_groups:
+    type: group_list
+    list_type: compact
+    default: ""
+    allow_any: false
+    disallowed_groups: "0|4" # everyone, anonymous_users
+    depends_on:
+      - suggested_edits_enabled
+  suggested_edits_included_categories:
+    type: category_list
+    default: ""
+    depends_on:
+      - suggested_edits_enabled
+  suggested_edits_included_tags:
+    type: tag_list
+    default: ""
+    depends_on:
+      - suggested_edits_enabled
+  suggested_edits_max_creates_per_minute:
+    type: integer
+    default: 5
+    min: 1
+    depends_on:
+      - suggested_edits_enabled
+  suggested_edits_max_revisions_per_minute:
+    type: integer
+    default: 10
+    min: 1
+    depends_on:
+      - suggested_edits_enabled
+  suggested_edits_silent_accept:
+    default: false
+    depends_on:
+      - suggested_edits_enabled

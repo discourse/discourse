@@ -467,6 +467,11 @@ export default class DModal extends Component<DModalSignature> {
       return;
     }
 
+    // A dialog opens above every modal and handles its own keys.
+    if (document.activeElement?.closest(".dialog-container")) {
+      return;
+    }
+
     if (event.key === "Escape" && !this.#escapeLayer.isTop(event)) {
       return;
     }

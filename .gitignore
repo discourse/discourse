@@ -74,6 +74,7 @@
 !/plugins/discourse-affiliate
 !/plugins/discourse-solved
 !/plugins/discourse-topic-voting
+!/plugins/discourse-suggested-edits
 !/plugins/discourse-templates
 !/plugins/discourse-ai
 !/plugins/discourse-cakeday

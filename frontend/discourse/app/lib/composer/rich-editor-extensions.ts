@@ -315,6 +315,8 @@ export interface RichEditorExtension {
   serializeMark?:
     | Record<string, MarkSerializerSpec>
     | ((params: PluginParams) => Record<string, MarkSerializerSpec>);
+  /** Adjusts the markdown the editor publishes after each edit. */
+  transformMarkdown?: (params: PluginParams) => (markdown: string) => string;
   /** Markdown token parsers keyed by token name. */
   parse?: Record<string, RichParseSpec>;
   /** ProseMirror plugins contributed by the extension. */
