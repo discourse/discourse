@@ -81,6 +81,16 @@ RSpec.describe DiscourseDataExplorer::Query do
         DiscourseDataExplorer::QueryTag.exists?(name: DiscourseDataExplorer::Query::DEFAULT_TAG),
       ).to eq(false)
     end
+
+    it "counts the run against the latest version only" do
+      query = Fabricate(:query, sql: "SELECT 1")
+      query.update!(sql: "SELECT 2")
+      query.record_version!(user: nil)
+
+      query.record_run!
+
+      expect(query.versions.order(:version_number).pluck(:run_count)).to eq([0, 1])
+    end
   end
 
   describe "#definition_previously_changed?" do
@@ -141,6 +151,35 @@ RSpec.describe DiscourseDataExplorer::Query do
       end
 
       expect(recorded_versions(query)).to eq([[2, "SELECT 2", admin.id], [3, "SELECT 3", admin.id]])
+    end
+  end
+
+  describe "#restore_version!" do
+    fab!(:admin)
+    fab!(:query) { Fabricate(:query, name: "Signups", description: "Per day", sql: "SELECT 1") }
+
+    before do
+      query.update!(name: "Signups by week", description: "Per week", sql: "SELECT 2")
+      query.record_version!(user: admin)
+    end
+
+    it "restores the definition and records it as a new version" do
+      query.restore_version!(query.versions.find_by(version_number: 1), user: admin)
+
+      expect(query.reload).to have_attributes(
+        name: "Signups",
+        description: "Per day",
+        sql: "SELECT 1",
+      )
+      expect(query.versions.order(:version_number).pluck(:version_number, :sql)).to eq(
+        [[1, "SELECT 1"], [2, "SELECT 2"], [3, "SELECT 1"]],
+      )
+    end
+
+    it "records no version when the definition is already current" do
+      expect {
+        query.restore_version!(query.versions.find_by(version_number: 2), user: admin)
+      }.not_to change { query.versions.count }
     end
   end
 

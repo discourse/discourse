@@ -9,6 +9,11 @@ module DiscourseDataExplorer
 
     belongs_to :query, class_name: "DiscourseDataExplorer::Query"
     belongs_to :user, optional: true
+
+    # Counts a run against the definition that ran, which is the latest version.
+    def self.record_run(query_id)
+      where(query_id:).order(version_number: :desc).limit(1).update_all("run_count = run_count + 1")
+    end
   end
 end
 
@@ -19,6 +24,7 @@ end
 #  id             :bigint           not null, primary key
 #  description    :text
 #  name           :string
+#  run_count      :integer          default(0), not null
 #  sql            :text             not null
 #  version_number :integer          not null
 #  created_at     :datetime         not null

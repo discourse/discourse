@@ -41,12 +41,35 @@ acceptance("Run Query", function (needs) {
   let updateParams;
   let query2Tags;
   let query2Deletes;
+  let query2Versions;
+  let restoredVersion;
 
   needs.hooks.beforeEach(() => {
     sinon.stub(window, "open");
     updateParams = null;
     query2Tags = ["custom", "existing"];
     query2Deletes = 0;
+    restoredVersion = null;
+    query2Versions = [
+      {
+        version_number: 2,
+        name: "What about 0?",
+        description: "",
+        sql: 'SELECT 0 zero, null "null", false "false"',
+        created_at: "2023-05-04T22:16:06.007Z",
+        run_count: 3,
+        user: { id: 1, username: "eviltrout", avatar_template: "" },
+      },
+      {
+        version_number: 1,
+        name: "Zero",
+        description: "The first draft",
+        sql: "SELECT 0 zero",
+        created_at: "2023-05-03T22:16:06.007Z",
+        run_count: 12,
+        user: null,
+      },
+    ];
   });
 
   needs.hooks.afterEach(() => {
@@ -285,6 +308,36 @@ acceptance("Run Query", function (needs) {
       }
     );
 
+    server.get(
+      "/admin/plugins/discourse-data-explorer/queries/2/versions",
+      () =>
+        helper.response({
+          query: { id: 2, name: "What about 0?" },
+          versions: query2Versions,
+        })
+    );
+
+    server.post(
+      "/admin/plugins/discourse-data-explorer/queries/2/versions/:version_number/restore",
+      (request) => {
+        restoredVersion = Number(request.params.version_number);
+        return helper.response({
+          query: {
+            id: 2,
+            sql: "SELECT 0 zero",
+            name: "Zero",
+            description: "The first draft",
+            param_info: [],
+            group_ids: [],
+            tags: query2Tags,
+            automatic_tags: ["custom"],
+            hidden: false,
+            user_id: 1,
+          },
+        });
+      }
+    );
+
     server.delete("/admin/plugins/discourse-data-explorer/queries/2", () => {
       query2Deletes += 1;
       return helper.response({ success: true, errors: [] });
@@ -506,6 +559,70 @@ acceptance("Run Query", function (needs) {
     assert
       .dom(".query-action-bar__right")
       .includesText(i18n("explorer.recover"), "the undelete button is offered");
+  });
+
+  test("shows the query history and restores an earlier version", async function (assert) {
+    await visit("/admin/plugins/discourse-data-explorer/queries/2");
+    await click(".query-action-bar__history");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-data-explorer/queries/2/history",
+      "the history has its own page"
+    );
+    assert
+      .dom(".query-history__version")
+      .exists({ count: 2 }, "the versions are listed");
+    assert
+      .dom(".query-history__version[data-version='1'] .query-history__runs")
+      .includesText("12", "each version shows how often it ran");
+    assert
+      .dom(".query-history__version[data-version='2'] .query-history__restore")
+      .isDisabled("the current version cannot be restored");
+
+    await click(
+      ".query-history__version[data-version='1'] .query-history__toggle"
+    );
+
+    assert
+      .dom(".query-history__detail")
+      .includesText("The first draft", "the version is shown in full");
+    assert.dom(".query-history__sql").hasText("SELECT 0 zero", "with its SQL");
+
+    await click(
+      ".query-history__version[data-version='1'] .query-history__restore"
+    );
+
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n("explorer.history.restore_confirm", { number: 1 }),
+        "restoring asks for confirmation"
+      );
+    assert.strictEqual(restoredVersion, null, "nothing is restored yet");
+
+    await click(".dialog-footer .btn-primary");
+
+    assert.strictEqual(restoredVersion, 1, "the version is restored");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-data-explorer/queries/2",
+      "goes back to the query"
+    );
+  });
+
+  test("shows an empty state for a query with no history", async function (assert) {
+    query2Versions = [];
+
+    await visit("/admin/plugins/discourse-data-explorer/queries/2/history");
+
+    assert
+      .dom(".query-history-page")
+      .includesText(
+        i18n("explorer.history.empty_title"),
+        "the empty state is shown"
+      );
+    assert.dom(".query-history").doesNotExist("there is no table");
   });
 
   test("adds a new tag while editing a query", async function (assert) {

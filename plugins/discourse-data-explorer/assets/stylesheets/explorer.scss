@@ -940,3 +940,38 @@ table.group-reports {
     color: var(--tertiary);
   }
 }
+
+.query-history {
+  &__author {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  &__detail .d-table__cell {
+    @include viewport.until(md) {
+      display: block;
+    }
+
+    // Stops a long line of SQL from widening the table.
+    @include viewport.from(md) {
+      max-width: 0;
+    }
+  }
+
+  &__name {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+  }
+
+  &__description {
+    color: var(--primary-high);
+    overflow-wrap: anywhere;
+  }
+
+  &__sql pre {
+    max-height: 50vh;
+    margin-block: var(--space-2) 0;
+    overflow: auto;
+  }
+}
