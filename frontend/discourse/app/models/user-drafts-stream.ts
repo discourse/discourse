@@ -7,6 +7,7 @@ import {
   NEW_PRIVATE_MESSAGE_KEY,
   NEW_TOPIC_KEY,
 } from "discourse/models/composer";
+import Draft from "discourse/models/draft";
 import RestModel from "discourse/models/rest";
 import Site from "discourse/models/site";
 import type User from "discourse/models/user";
@@ -61,7 +62,11 @@ export default class UserDraftsStream extends RestModel {
     this.set("loading", true);
 
     const url = `/drafts.json?offset=${this.content!.length}&limit=${this.limit}`;
-    return ajax(url)
+    const request = Draft.hasPendingSave()
+      ? Draft.waitForPendingSaves().then(() => ajax(url))
+      : ajax(url);
+
+    return request
       .then(
         (
           result:

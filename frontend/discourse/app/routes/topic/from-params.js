@@ -73,6 +73,13 @@ export default class TopicFromParams extends DiscourseRoute {
 
     const topic = this.modelFor("topic");
     const queryParams = transition?.to?.queryParams || {};
+    const draftKey = topic.draft_key || (topic.id ? `topic_${topic.id}` : null);
+
+    if (draftKey && Draft.hasPendingSave(draftKey)) {
+      return Draft.waitForPendingSaves(draftKey).then(() =>
+        this.model(params, transition)
+      );
+    }
 
     if (
       topic.is_nested_view ||

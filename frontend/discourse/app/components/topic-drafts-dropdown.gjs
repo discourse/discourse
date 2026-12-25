@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
@@ -9,6 +10,7 @@ import {
   NEW_PRIVATE_MESSAGE_KEY,
   NEW_TOPIC_KEY,
 } from "discourse/models/composer";
+import Draft from "discourse/models/draft";
 import DButton from "discourse/ui-kit/d-button";
 import DComboButton from "discourse/ui-kit/d-combo-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
@@ -92,12 +94,21 @@ export default class TopicDraftsDropdown extends Component {
     if (draft.postUrl) {
       DiscourseURL.routeTo(draft.postUrl);
     } else {
-      this.composer.open({
-        draft,
-        draftKey: draft.draft_key,
-        draftSequence: draft.sequence,
-        ...draft.data,
-      });
+      try {
+        const draftData = await Draft.get(draft.draft_key);
+        const latestDraft = draftData.draft || draft.data;
+        if (!latestDraft) {
+          return;
+        }
+
+        this.composer.open({
+          draft: latestDraft,
+          draftKey: draft.draft_key,
+          draftSequence: draftData.draft_sequence,
+        });
+      } catch (error) {
+        popupAjaxError(error);
+      }
     }
   }
 

@@ -157,3 +157,9 @@ expectTypeOf(
 expectTypeOf(
   Draft.trackPendingSave("new_topic", Promise.resolve())
 ).toEqualTypeOf<void>();
+expectTypeOf(Draft.hasPendingSave()).toEqualTypeOf<boolean>();
+expectTypeOf(Draft.hasPendingSave("new_topic")).toEqualTypeOf<boolean>();
+expectTypeOf(Draft.waitForPendingSaves()).resolves.toEqualTypeOf<void>();
+expectTypeOf(
+  Draft.waitForPendingSaves("new_topic")
+).resolves.toEqualTypeOf<void>();

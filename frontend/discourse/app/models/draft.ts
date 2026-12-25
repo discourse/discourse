@@ -17,6 +17,29 @@ export interface DraftSaveResponse {
 const pendingSaves = new Map<string, Promise<unknown>>();
 
 export default class Draft extends EmberObject {
+  static hasPendingSave(key?: string): boolean {
+    return key ? pendingSaves.has(key) : pendingSaves.size > 0;
+  }
+
+  static waitForPendingSaves(key?: string): Promise<void> {
+    if (key) {
+      const pendingSave = pendingSaves.get(key);
+      if (!pendingSave) {
+        return Promise.resolve();
+      }
+
+      return pendingSave.then(() => Draft.waitForPendingSaves(key));
+    }
+
+    if (pendingSaves.size === 0) {
+      return Promise.resolve();
+    }
+
+    return Promise.all(Array.from(pendingSaves.values())).then(() =>
+      Draft.waitForPendingSaves()
+    );
+  }
+
   static trackPendingSave(key: string, promise: Promise<unknown>): void {
     const tracked = Promise.resolve(promise)
       .catch(() => {})
@@ -52,9 +75,8 @@ export default class Draft extends EmberObject {
   }
 
   static get(key: string): Promise<DraftGetResponse> {
-    const pendingSave = pendingSaves.get(key);
-    if (pendingSave) {
-      return pendingSave.then(() => Draft.get(key));
+    if (Draft.hasPendingSave(key)) {
+      return Draft.waitForPendingSaves(key).then(() => Draft.get(key));
     }
 
     return ajax(`/drafts/${key}.json`);

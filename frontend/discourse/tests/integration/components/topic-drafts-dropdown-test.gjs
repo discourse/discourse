@@ -1,0 +1,164 @@
+import { click, render, settled, waitUntil } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import TopicDraftsDropdown from "discourse/components/topic-drafts-dropdown";
+import DMenus from "discourse/float-kit/components/d-menus";
+import Composer from "discourse/models/composer";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+
+module("Integration | Component | topic-drafts-dropdown", function (hooks) {
+  setupRenderingTest(hooks);
+
+  test("waits for a queued draft save when opening and resuming a draft from the menu", async function (assert) {
+    this.currentUser.set("draft_count", 1);
+
+    const composer = this.owner.lookup("service:composer");
+    const saveRequests = [];
+    const listRequests = [];
+    const getRequests = [];
+    let latestDraft = {
+      action: Composer.CREATE_TOPIC,
+      title: "Version A topic title",
+      reply: "Version A reply with enough text to save",
+    };
+    let latestSequence = 7;
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        saveRequests.push(request);
+        const params = new URLSearchParams(request.requestBody);
+        latestDraft = JSON.parse(params.get("data"));
+        latestSequence = Number(params.get("sequence")) + 1;
+        return response({ draft_sequence: latestSequence });
+      },
+      true
+    );
+
+    pretender.get("/drafts.json", (request) => {
+      listRequests.push(request);
+      return response({
+        drafts: [
+          {
+            draft_key: Composer.NEW_TOPIC_KEY,
+            sequence: latestSequence,
+            data: JSON.stringify(latestDraft),
+            created_at: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      });
+    });
+
+    pretender.get(`/drafts/${Composer.NEW_TOPIC_KEY}.json`, (request) => {
+      getRequests.push(request);
+      return response({
+        draft: JSON.stringify(latestDraft),
+        draft_sequence: latestSequence,
+      });
+    });
+
+    this.noop = () => {};
+
+    await render(
+      <template>
+        <DMenus />
+        <TopicDraftsDropdown
+          @action={{this.noop}}
+          @label="topic.create"
+          @showDrafts={{true}}
+        />
+      </template>
+    );
+
+    composer.skipAutoSave = true;
+    composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: Composer.NEW_TOPIC_KEY,
+        draftSequence: 7,
+        title: "Version A topic title",
+        reply: "Version A reply with enough text to save",
+      })
+    );
+
+    composer.collapse();
+    await waitUntil(() => saveRequests.length === 1);
+
+    composer.model.setProperties({
+      title: "Version B topic title",
+      reply: "Version B reply with enough text to save",
+    });
+    composer.saveAndCloseComposer();
+
+    const menuClickPromise = click("button.topic-drafts-menu-trigger");
+    await Promise.resolve();
+
+    assert.strictEqual(
+      listRequests.length,
+      0,
+      "waits to fetch drafts list while queued save is pending"
+    );
+
+    pretender.resolve(saveRequests[0]);
+    await waitUntil(() => saveRequests.length === 2);
+
+    assert.strictEqual(
+      listRequests.length,
+      0,
+      "still waits while the queued save request is in flight"
+    );
+
+    pretender.resolve(saveRequests[1]);
+    await menuClickPromise;
+    await waitUntil(() =>
+      document.querySelector(".topic-drafts-menu-content .topic-drafts-item")
+    );
+
+    const reopenedSaveRequests = [];
+    pretender.post("/drafts.json", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      reopenedSaveRequests.push(params);
+      latestDraft = JSON.parse(params.get("data"));
+      latestSequence = Number(params.get("sequence")) + 1;
+      return response({ draft_sequence: latestSequence });
+    });
+
+    await click(
+      ".topic-drafts-menu-content .topic-drafts-item:first-child button"
+    );
+
+    assert.strictEqual(
+      getRequests.length,
+      1,
+      "fetches the latest draft via Draft.get when resuming from the menu"
+    );
+    assert.strictEqual(
+      composer.model.reply,
+      "Version B reply with enough text to save",
+      "reopens the composer with the final queued edits"
+    );
+    assert.strictEqual(
+      reopenedSaveRequests[0].get("sequence"),
+      "9",
+      "reopened composer starts from the sequence written by the queued save"
+    );
+
+    composer.model.set("reply", "Version C reply with enough text to save");
+    composer.saveAndCloseComposer();
+    await settled();
+
+    const finalParams = reopenedSaveRequests.at(-1);
+    assert.strictEqual(
+      finalParams.get("sequence"),
+      "10",
+      "submits the next save with the updated draft sequence"
+    );
+    assert.strictEqual(
+      JSON.parse(finalParams.get("data")).reply,
+      "Version C reply with enough text to save",
+      "persists subsequent edits after reopening from the menu"
+    );
+  });
+});

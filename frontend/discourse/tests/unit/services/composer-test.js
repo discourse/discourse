@@ -584,6 +584,7 @@ module("Unit | Service | composer", function (hooks) {
   });
 
   test("_saveDraft(true) without queueIfSaving retries via debounce with latest edits instead of queueing a snapshot", async function (assert) {
+    this.composer.skipAutoSave = true;
     this.composer.set(
       "model",
       this.owner.lookup("service:store").createRecord("composer", {
@@ -611,6 +612,7 @@ module("Unit | Service | composer", function (hooks) {
     this.composer.collapse();
     await waitUntil(() => requests.length === 1);
 
+    this.composer._saveDraftDebounce = null;
     this.composer.model.set("reply", "Version 2");
     this.composer._saveDraft(true);
     assert.true(
@@ -731,6 +733,126 @@ module("Unit | Service | composer", function (hooks) {
       JSON.parse(reopenedDraft.draft).reply,
       "Version B",
       "reads the edits written by the queued save"
+    );
+  });
+
+  test("UserDraftsStream#findItems and TopicFromParams wait for pending queued saves", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_105",
+        draftSequence: 4,
+        reply: "Version A",
+      })
+    );
+
+    const saveRequests = [];
+    const listRequests = [];
+    let latestDraft = { reply: "Version A" };
+    let latestSequence = 4;
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        saveRequests.push(request);
+        const params = new URLSearchParams(request.requestBody);
+        latestDraft = JSON.parse(params.get("data"));
+        latestSequence = Number(params.get("sequence")) + 1;
+        return response({ draft_sequence: latestSequence });
+      },
+      true
+    );
+
+    pretender.get("/drafts.json", (request) => {
+      listRequests.push(request);
+      return response({
+        drafts: [
+          {
+            draft_key: "topic_105",
+            sequence: latestSequence,
+            data: JSON.stringify(latestDraft),
+            created_at: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      });
+    });
+
+    this.composer.collapse();
+    await waitUntil(() => saveRequests.length === 1);
+
+    this.composer.model.set("reply", "Version B");
+    this.composer.saveAndCloseComposer();
+
+    const draftsStream = this.currentUser.userDraftsStream;
+    draftsStream.reset();
+    const listPromise = draftsStream.findItems(
+      this.owner.lookup("service:site")
+    );
+
+    const route = this.owner.lookup("route:topic.from-params");
+    let topicRefreshCount = 0;
+    const fakeTopic = {
+      id: 105,
+      postStream: {
+        refresh() {
+          topicRefreshCount += 1;
+          return Promise.resolve({});
+        },
+      },
+    };
+    sinon.stub(route, "modelFor").withArgs("topic").returns(fakeTopic);
+    const routePromise = route.model({}, {});
+
+    assert.strictEqual(
+      listRequests.length,
+      0,
+      "drafts list waits while the autosave is in flight"
+    );
+    assert.strictEqual(
+      topicRefreshCount,
+      0,
+      "topic route model waits while the autosave is in flight"
+    );
+
+    pretender.resolve(saveRequests[0]);
+    await waitUntil(() => saveRequests.length === 2);
+
+    assert.strictEqual(
+      listRequests.length,
+      0,
+      "drafts list still waits while the queued save is in flight"
+    );
+    assert.strictEqual(
+      topicRefreshCount,
+      0,
+      "topic route model still waits while the queued save is in flight"
+    );
+
+    pretender.resolve(saveRequests[1]);
+    await Promise.all([listPromise, routePromise]);
+    await settled();
+
+    assert.strictEqual(
+      listRequests.length,
+      1,
+      "fetches drafts list once the queued save finishes"
+    );
+    assert.strictEqual(
+      draftsStream.content[0].sequence,
+      6,
+      "loads the updated draft sequence in the drafts stream"
+    );
+    assert.strictEqual(
+      draftsStream.content[0].data.reply,
+      "Version B",
+      "loads the queued edits in the drafts stream"
+    );
+    assert.strictEqual(
+      topicRefreshCount,
+      1,
+      "refreshes the topic once the queued save finishes"
     );
   });
 });
