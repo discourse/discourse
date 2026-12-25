@@ -857,7 +857,12 @@ class Group < ActiveRecord::Base
 
   def self.refresh_automatic_groups_for_user!(user)
     automatic_group_ids = auto_groups_between(:admins, :trust_level_4)
-    groups_by_id = automatic_group_ids.index_with { |group_id| self[AUTO_GROUP_IDS[group_id]] }
+    groups_by_id = where(id: automatic_group_ids).index_by(&:id)
+    if groups_by_id.size < automatic_group_ids.size
+      automatic_group_ids.each do |group_id|
+        groups_by_id[group_id] ||= self[AUTO_GROUP_IDS[group_id]]
+      end
+    end
 
     desired_group_ids = desired_trust_level_groups(user.trust_level)
     desired_group_ids << AUTO_GROUPS[:admins] if user.admin?
@@ -867,14 +872,19 @@ class Group < ActiveRecord::Base
     current_group_ids =
       GroupUser.where(user_id: user.id, group_id: automatic_group_ids).pluck(:group_id)
 
-    Group.transaction do
-      (current_group_ids - desired_group_ids).each do |group_id|
-        GroupUser.find_by!(user_id: user.id, group_id:).destroy!
-        groups_by_id[group_id].trigger_user_removed_event(user)
-      end
-      (desired_group_ids - current_group_ids).each do |group_id|
-        groups_by_id[group_id].group_users.create!(user:)
-        groups_by_id[group_id].trigger_user_added_event(user, true)
+    remove_ids = current_group_ids - desired_group_ids
+    add_ids = desired_group_ids - current_group_ids
+
+    if remove_ids.present? || add_ids.present?
+      Group.transaction do
+        remove_ids.each do |group_id|
+          GroupUser.find_by!(user_id: user.id, group_id:).destroy!
+          groups_by_id[group_id].trigger_user_removed_event(user)
+        end
+        add_ids.each do |group_id|
+          groups_by_id[group_id].group_users.create!(user:)
+          groups_by_id[group_id].trigger_user_added_event(user, true)
+        end
       end
     end
 
@@ -887,9 +897,12 @@ class Group < ActiveRecord::Base
 
     GroupUser.where(group_id: undesired, user_id: user_id).delete_all
 
+    groups_by_id = where(id: desired).index_by(&:id)
+    existing_ids = GroupUser.where(group_id: desired, user_id: user_id).pluck(:group_id).to_set
+
     desired.each do |id|
-      if group = find_by(id: id)
-        unless GroupUser.where(group_id: id, user_id: user_id).exists?
+      if group = groups_by_id[id]
+        if existing_ids.exclude?(id)
           group_user = group.group_users.create!(user_id: user_id)
           group.trigger_user_added_event(group_user.user, true)
         end
