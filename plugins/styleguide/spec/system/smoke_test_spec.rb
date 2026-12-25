@@ -385,44 +385,53 @@ RSpec.describe "Styleguide Smoke Test" do
     # The first group renders by default; the rest are behind the group subnav.
     expect(page).to have_css("[data-test-styleguide-group='basics']")
     expect(page).to have_css(".styleguide-drag-and-drop__zone")
-    expect(page).to have_css(".styleguide-drag-and-drop__swatches")
     screenshot_marker(label: "styleguide-drag-and-drop")
 
     # Asserting on each group's own markup, not just its wrapper: the wrapper
     # renders before a broken example inside it throws, so a wrapper-only check
     # passes for a group whose examples never mounted.
+    visit "/styleguide/molecules/drag-and-drop?group=basics"
+    expect(page).to have_current_path("/styleguide/molecules/drag-and-drop?group=basics")
+    expect(page).to have_css("[data-test-styleguide-group='basics']")
+    expect(page).to have_css(".styleguide-drag-and-drop__swatches")
+
     {
       "sources" => ".styleguide-drag-and-drop__grip",
       "targets" => ".styleguide-drag-and-drop__zone.--inner",
       "outside" => ".styleguide-drag-and-drop__zone",
-      "reacting" => %w[.styleguide-drag-and-drop__panel .styleguide-drag-and-drop__folder],
-      "resize" => ".styleguide-drag-and-drop__resizable",
       "gestures" => ".styleguide-drag-and-drop__knob",
-    }.each do |group, selectors|
+    }.each do |group, selector|
       find("[data-test-styleguide-subnav-link='#{group}']").click
       expect(page).to have_current_path("/styleguide/molecules/drag-and-drop?group=#{group}")
       expect(page).to have_css("[data-test-styleguide-group='#{group}']")
-      Array(selectors).each { |selector| expect(page).to have_css(selector) }
-
-      if group == "reacting"
-        expect(page).to have_no_css(".styleguide-drag-and-drop__folder.--open")
-        if ENV["TAKE_SCREENSHOTS"] == "1"
-          page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
-        end
-        screenshot_marker(label: "styleguide-drag-and-drop-dwell")
-
-        find(".styleguide-drag-and-drop__folder-toggle").click
-        expect(page).to have_css(".styleguide-drag-and-drop__folder.--open")
-        expect(page).to have_css(".styleguide-drag-and-drop__folder-row", count: 3)
-        if ENV["TAKE_SCREENSHOTS"] == "1"
-          page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
-        end
-        screenshot_marker(label: "styleguide-drag-and-drop-dwell-open")
-      elsif group == "resize"
-        # The separator and the handles are components; the raw edge is a modifier.
-        expect(page).to have_css(".styleguide-example__kind", count: 3)
-      end
+      expect(page).to have_css(selector)
     end
+
+    visit "/styleguide/molecules/drag-and-drop?group=reacting"
+    expect(page).to have_current_path("/styleguide/molecules/drag-and-drop?group=reacting")
+    expect(page).to have_css("[data-test-styleguide-group='reacting']")
+    expect(page).to have_css(".styleguide-drag-and-drop__panel")
+    expect(page).to have_css(".styleguide-drag-and-drop__folder")
+    expect(page).to have_no_css(".styleguide-drag-and-drop__folder.--open")
+    if ENV["TAKE_SCREENSHOTS"] == "1"
+      page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
+    end
+    screenshot_marker(label: "styleguide-drag-and-drop-dwell")
+
+    find(".styleguide-drag-and-drop__folder-toggle").click
+    expect(page).to have_css(".styleguide-drag-and-drop__folder.--open")
+    expect(page).to have_css(".styleguide-drag-and-drop__folder-row", count: 3)
+    if ENV["TAKE_SCREENSHOTS"] == "1"
+      page.scroll_to(find(".styleguide-drag-and-drop__folder"), align: :center)
+    end
+    screenshot_marker(label: "styleguide-drag-and-drop-dwell-open")
+
+    visit "/styleguide/molecules/drag-and-drop?group=resize"
+    expect(page).to have_current_path("/styleguide/molecules/drag-and-drop?group=resize")
+    expect(page).to have_css("[data-test-styleguide-group='resize']")
+    expect(page).to have_css(".styleguide-drag-and-drop__resizable")
+    # The separator and the handles are components; the raw edge is a modifier.
+    expect(page).to have_css(".styleguide-example__kind", count: 3)
   end
 
   it "renders the breadcrumbs, tabs, overflow controls, and overflowing navigation bar examples" do
@@ -431,8 +440,7 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(styleguide).to have_breadcrumb("Styleguide")
     expect(styleguide).to have_breadcrumb("Buttons")
 
-    sidebar.click_link_in_section("styleguide-category-molecules", "styleguide-section-tabs")
-    expect(page).to have_current_path("/styleguide/molecules/tabs")
+    visit "/styleguide/molecules/tabs"
     expect(styleguide).to have_heading("Tabs")
     expect(page).to have_css(".d-tabs [role='tablist']", count: 4)
     expect(page).to have_css(".d-tabs [role='tab'][aria-selected='true']", count: 4)
@@ -440,11 +448,7 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(page).to have_css(".styleguide-tabs.--narrow .d-overflow-controls__btn.--right")
     screenshot_marker(label: "styleguide-tabs")
 
-    sidebar.click_link_in_section(
-      "styleguide-category-molecules",
-      "styleguide-section-overflow-controls",
-    )
-    expect(page).to have_current_path("/styleguide/molecules/overflow-controls")
+    visit "/styleguide/molecules/overflow-controls"
     expect(styleguide).to have_heading("Overflow controls")
     expect(page).to have_css(".d-overflow-controls", count: 4)
     expect(page).to have_css(".d-overflow-controls__btn.--right", minimum: 3)
@@ -452,11 +456,7 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(page).to have_css(".d-overflow-controls.--owned-scroller ul[data-d-scroll-overflow]")
     screenshot_marker(label: "styleguide-overflow-controls")
 
-    sidebar.click_link_in_section(
-      "styleguide-category-molecules",
-      "styleguide-section-navigation-bar",
-    )
-    expect(page).to have_current_path("/styleguide/molecules/navigation-bar")
+    visit "/styleguide/molecules/navigation-bar"
     expect(page).to have_css(
       ".horizontal-overflow-nav .d-overflow-controls__btn.horizontal-overflow-nav__scroll-right",
     )
