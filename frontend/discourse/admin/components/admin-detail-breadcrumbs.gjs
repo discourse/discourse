@@ -38,7 +38,7 @@ export default class AdminDetailBreadcrumbs extends Component {
     {{#each (array this.trail) key="key" as |trail|}}
       {{#if trail}}
         <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        {{#each trail.crumbs as |crumb|}}
+        {{#each trail.crumbs key="path" as |crumb|}}
           <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
         {{/each}}
         <div class="admin-detail-page__breadcrumbs">

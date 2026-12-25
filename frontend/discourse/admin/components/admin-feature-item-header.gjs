@@ -76,7 +76,8 @@ function tabUrl(section, item, tab) {
 // page's query params; `@activeTabId` marks the tab owning the framed page.
 // `@takesTabActions` (the framed page is a tab's own) shows the tab's actions
 // here, after the ones every tab has, and ends the breadcrumbs with the
-// feature, as on core tabs.
+// feature, as on core tabs. AdminFeatureShell registers them itself, without
+// `@breadcrumbs`.
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
@@ -86,14 +87,16 @@ const AdminFeatureItemHeader = <template>
     @titleLabel={{@item.name}}
   >
     <:breadcrumbs>
-      <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      {{#each @breadcrumbs as |crumb|}}
-        <DBreadcrumbsItem
-          @endsTrail={{@takesTabActions}}
-          @label={{crumb.label}}
-          @path={{crumb.path}}
-        />
-      {{/each}}
+      {{#if @breadcrumbs}}
+        <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
+        {{#each @breadcrumbs as |crumb|}}
+          <DBreadcrumbsItem
+            @endsTrail={{@takesTabActions}}
+            @label={{crumb.label}}
+            @path={{crumb.path}}
+          />
+        {{/each}}
+      {{/if}}
     </:breadcrumbs>
     <:actions as |actions|>
       <AdminFeatureModeratorBadge @item={{@item}} />

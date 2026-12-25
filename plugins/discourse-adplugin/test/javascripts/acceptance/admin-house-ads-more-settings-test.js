@@ -93,7 +93,12 @@ acceptance("Admin | House ads | New navigation on", function (needs) {
       );
 
     await visit("/admin/plugins/discourse-adplugin/house-ads/1");
-    assert.deepEqual(crumbs().slice(-2), ["Ads", "House ads"]);
+    const trail = crumbs();
+    assert.deepEqual(trail.slice(-2), ["Ads", "House ads"]);
+
+    await visit("/admin/plugins/discourse-adplugin/house-ads/new");
+    await visit("/admin/plugins/discourse-adplugin/house-ads/1");
+    assert.deepEqual(crumbs(), trail, "the same trail from another ad's page");
 
     await visit("/admin/plugins/discourse-adplugin/house-ads");
     assert.strictEqual(crumbs().at(-1), "Ads", "the tab's own page");

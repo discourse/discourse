@@ -18,7 +18,6 @@ import { i18n } from "discourse-i18n";
  * show the feature's breadcrumbs instead of the header.
  */
 export default class AdminFeatureShell extends Component {
-  @service breadcrumbs;
   @service currentUser;
   @service router;
   @service siteSettings;
@@ -43,26 +42,19 @@ export default class AdminFeatureShell extends Component {
     return HEADLESS_ACTIONS.some((action) => segments.includes(action));
   }
 
-  // The tab's crumb reads these once more when the page closes and no feature
-  // is left.
-  get tabName() {
+  // The feature's crumbs lead the page's own. A page under a tab gets the
+  // tab's too.
+  get trail() {
     const { feature } = this;
-    return feature && tabNameInFeature(feature.item, feature.tab);
-  }
-
-  get tabPath() {
-    return this.feature && featureTabUrl(this.feature);
-  }
-
-  // A detail page's trail names its tab, unless the page's own crumbs do.
-  get showTabCrumb() {
-    const { tabName, tabPath } = this;
-    return (
-      tabName &&
-      ![...this.breadcrumbs.items].some(
-        ({ args }) => args.path !== tabPath && args.label === tabName
-      )
-    );
+    const label =
+      !feature.ownPage && tabNameInFeature(feature.item, feature.tab);
+    return {
+      key: feature.key,
+      endsHere: feature.ownPage,
+      crumbs: label
+        ? [...feature.crumbs, { label, path: featureTabUrl(feature) }]
+        : feature.crumbs,
+    };
   }
 
   // A plugin's settings page that stands for its feature's Settings tab (a
@@ -87,10 +79,25 @@ export default class AdminFeatureShell extends Component {
 
   <template>
     {{#if this.feature}}
+      {{! Keyed, as crumbs register in render order }}
+      {{#each (array this.trail) key="key" as |trail|}}
+        <DBreadcrumbsItem
+          @label={{i18n "admin_title"}}
+          @leadsTrail={{true}}
+          @path="/admin"
+        />
+        {{#each trail.crumbs key="path" as |crumb|}}
+          <DBreadcrumbsItem
+            @endsTrail={{trail.endsHere}}
+            @label={{crumb.label}}
+            @leadsTrail={{true}}
+            @path={{crumb.path}}
+          />
+        {{/each}}
+      {{/each}}
       <div class="admin-feature-item" data-feature-id={{this.feature.item.id}}>
         <AdminFeatureItemHeader
           @activeTabId={{this.feature.tab.id}}
-          @breadcrumbs={{this.feature.crumbs}}
           @headerActionComponent={{@headerActionComponent}}
           @item={{this.feature.item}}
           @section={{this.feature.section}}
@@ -117,15 +124,6 @@ export default class AdminFeatureShell extends Component {
             </div>
           </div>
         {{else}}
-          {{#if this.showDetailCrumbs}}
-            <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-            {{#each this.feature.crumbs as |crumb|}}
-              <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
-            {{/each}}
-          {{/if}}
-          {{#if this.showTabCrumb}}
-            <DBreadcrumbsItem @label={{this.tabName}} @path={{this.tabPath}} />
-          {{/if}}
           {{#if this.showDetailCrumbs}}
             <div class="admin-detail-page__breadcrumbs">
               <DBreadcrumbsContainer />

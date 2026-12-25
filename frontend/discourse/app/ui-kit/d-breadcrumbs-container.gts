@@ -26,9 +26,21 @@ export default class DBreadcrumbsContainer extends Component<DBreadcrumbsContain
     return () => this.breadcrumbs.containers.delete(container);
   });
 
-  /** The registered items, up to the last one that ends the trail, if any. */
+  /**
+   * The registered items: those leading the trail first, then the others but
+   * one naming the last of them again, up to the last item that ends the
+   * trail, if any.
+   */
   get items() {
-    const items = [...this.breadcrumbs.items];
+    const all = [...this.breadcrumbs.items];
+    const leading = all.filter((item) => item.args.leadsTrail);
+    const last = leading.at(-1)?.args.label;
+    const items = [
+      ...leading,
+      ...all.filter(
+        (item) => !item.args.leadsTrail && (!last || item.args.label !== last)
+      ),
+    ];
     const end = items.findLastIndex((item) => item.args.endsTrail);
     return end === -1 ? items : items.slice(0, end + 1);
   }

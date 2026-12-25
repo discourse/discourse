@@ -44,6 +44,27 @@ module("Integration | ui-kit | DBreadcrumbs", function (hooks) {
       .exists();
   });
 
+  test("items leading the trail come first, the last one named once", async function (assert) {
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @label="Tools" @path="/admin/tools" />
+        <DBreadcrumbsItem @label="New" @path="/admin/tools/new" />
+        <DBreadcrumbsItem @label="Admin" @leadsTrail={{true}} @path="/admin" />
+        <DBreadcrumbsItem
+          @label="Tools"
+          @leadsTrail={{true}}
+          @path="/admin/features/tools"
+        />
+      </template>
+    );
+
+    assert.dom(".d-breadcrumbs").hasText("Admin Tools New");
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(2) a")
+      .hasAttribute("href", "/admin/features/tools");
+  });
+
   test("items after the last one that ends the trail are skipped", async function (assert) {
     await render(
       <template>
