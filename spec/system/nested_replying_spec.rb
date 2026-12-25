@@ -14,28 +14,20 @@ RSpec.describe "Nested view replying" do
     sign_in(user)
   end
 
-  describe "replying on desktop" do
-    fab!(:root_reply) do
-      Fabricate(:post, topic: topic, user: Fabricate(:user), raw: "Post with no children yet")
-    end
-
-    fab!(:second_root_reply) do
-      Fabricate(:post, topic: topic, user: Fabricate(:user), raw: "Root reply with children")
-    end
-
-    fab!(:child_reply) do
-      Fabricate(
-        :post,
-        topic: topic,
-        user: Fabricate(:user),
-        raw: "Child reply (leaf)",
-        reply_to_post_number: second_root_reply.post_number,
-      )
-    end
-
-    it "handles floating button, OP, nested, collapsed, and leaf replies while staying on nested view" do
+  describe "floating reply button" do
+    it "is visible for anonymous users and opens the login flow" do
+      Capybara.reset_sessions!
       nested_view.visit_nested(topic)
-      expect(nested_view).to have_nested_view
+
+      expect(nested_view).to have_floating_reply_button
+
+      nested_view.click_floating_reply_button
+
+      expect(page).to have_css("#login-account-name")
+    end
+
+    it "hides when the composer opens, reappears on close, and publishes a top-level reply" do
+      nested_view.visit_nested(topic)
       expect(nested_view).to have_floating_reply_button
 
       nested_view.click_floating_reply_button
@@ -57,6 +49,31 @@ RSpec.describe "Nested view replying" do
       expect(nested_view).to have_post_text("A top-level reply via floating button")
       expect(nested_view).to have_nested_view
       expect(page).to have_current_path(%r{/t/})
+    end
+  end
+
+  describe "replying on desktop" do
+    fab!(:root_reply) do
+      Fabricate(:post, topic: topic, user: Fabricate(:user), raw: "Post with no children yet")
+    end
+
+    fab!(:second_root_reply) do
+      Fabricate(:post, topic: topic, user: Fabricate(:user), raw: "Root reply with children")
+    end
+
+    fab!(:child_reply) do
+      Fabricate(
+        :post,
+        topic: topic,
+        user: Fabricate(:user),
+        raw: "Child reply (leaf)",
+        reply_to_post_number: second_root_reply.post_number,
+      )
+    end
+
+    it "handles OP, nested, collapsed, and leaf replies while staying on nested view" do
+      nested_view.visit_nested(topic)
+      expect(nested_view).to have_nested_view
 
       nested_view.click_reply_on_op
       expect(composer).to be_opened
@@ -104,19 +121,6 @@ RSpec.describe "Nested view replying" do
       composer.submit
       expect(composer).to be_closed
       expect(nested_view).to have_children_visible_for(child_reply)
-    end
-  end
-
-  describe "floating reply button for anonymous users" do
-    it "is visible for anonymous users and opens the login flow" do
-      Capybara.reset_sessions!
-      nested_view.visit_nested(topic)
-
-      expect(nested_view).to have_floating_reply_button
-
-      nested_view.click_floating_reply_button
-
-      expect(page).to have_css("#login-account-name")
     end
   end
 

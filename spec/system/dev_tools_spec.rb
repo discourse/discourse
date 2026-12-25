@@ -81,8 +81,8 @@ describe "Discourse dev tools" do
 
         # Enable visual overlay and ghost blocks - should appear without page refresh
         toolbar.toggle_block_visual_overlay
-        toolbar.toggle_ghost_blocks
 
+        expect(block_debug).to have_no_ghost_block
         expect(block_debug).to have_block_info("theme:dev-tools-test:dev-tools-test-block")
         block_debug.hover_block_badge("theme:dev-tools-test:dev-tools-test-block")
         expect(block_debug).to have_block_tooltip
@@ -93,9 +93,17 @@ describe "Discourse dev tools" do
         expect(block_debug).to have_block_info("theme:dev-tools-test:debug-args-block")
         block_debug.hover_block_badge("theme:dev-tools-test:debug-args-block")
         expect(block_debug).to have_block_tooltip
+        expect(block_debug).to have_block_title("debug-args-block")
         expect(block_debug).to have_block_arg(key: "title")
         expect(block_debug).to have_block_arg(key: "count")
         expect(block_debug).to have_block_arg(key: "enabled")
+
+        toolbar.toggle_ghost_blocks
+        expect(block_debug).to have_block_info("theme:dev-tools-test:dev-tools-test-block")
+        expect(block_debug).to have_ghost_block("theme:dev-tools-test:dev-tools-conditional-block")
+
+        toolbar.toggle_block_visual_overlay
+        expect(block_debug).to have_no_block_info
 
         expect(block_debug).to have_ghost_block("theme:dev-tools-test:dev-tools-conditional-block")
         block_debug.hover_ghost_badge("theme:dev-tools-test:dev-tools-conditional-block")
@@ -122,7 +130,6 @@ describe "Discourse dev tools" do
         expect(block_debug).to have_ghost_block("theme:dev-tools-test:nested-ghost-leaf-block")
 
         # Disable both - should disappear without page refresh
-        toolbar.toggle_block_visual_overlay
         toolbar.toggle_ghost_blocks
         expect(block_debug).to have_no_block_info
         expect(block_debug).to have_no_ghost_block

@@ -83,6 +83,14 @@ describe "Admin Badges Page" do
     expect(badges_page).to have_saved_form
     expect(badges_page).to have_badge("a name")
 
+    badges_page.new_page
+    badges_page.form.field("enabled").accept
+    badges_page.form.field("name").fill_in("a minimal badge")
+    badges_page.form.field("badge_type_id").select(BadgeType::Bronze)
+    badges_page.form.field("icon").select("truck-medical")
+    badges_page.submit_form
+
+    expect(badges_page).to have_saved_form
     badges_page.form.field("name").fill_in("another name")
     badges_page.delete_badge
     dialog.click_danger
