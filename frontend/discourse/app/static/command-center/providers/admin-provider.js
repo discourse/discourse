@@ -255,9 +255,11 @@ function otherPages(context) {
 }
 
 // An old URL whose page a feature tab shows in place opens the tab, which is
-// listed already.
+// listed already. So is the review queue's, though /review itself stays: it
+// isn't an admin URL.
 function opensFeatureTab(page, context) {
   return Boolean(
+    page.id === "admin:page:admin_review" ||
     adminPageRedirects?.adminPageRedirectTarget(
       withoutPrefix(page.url),
       context.currentUser,

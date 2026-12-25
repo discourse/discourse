@@ -246,6 +246,24 @@ module(
       assert.false(urls.includes("/admin/logs/screened_urls"));
     });
 
+    for (const [who, user] of [
+      ["admins", { id: 1, admin: true, moderator: false }],
+      ["moderators", { id: 2, admin: false, moderator: true }],
+    ]) {
+      test(`on: ${who} find Review once`, async function (assert) {
+        this.siteSettings.admin_new_navigation = true;
+        updateCurrentUser(user);
+
+        const review = await search(this.owner, "review");
+
+        assert.notStrictEqual(
+          find(review, "admin:feature:moderation/review"),
+          undefined
+        );
+        assert.strictEqual(find(review, "admin:page:admin_review"), undefined);
+      });
+    }
+
     function addOtherPages() {
       addAdminFeature({
         section: "nowhere",
