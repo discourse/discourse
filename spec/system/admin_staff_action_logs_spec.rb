@@ -263,6 +263,7 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page).to have_no_log_row(history_2)
 
     staff_action_logs_page.clear_filter
+    expect(staff_action_logs_page).to have_log_row(history_2)
 
     staff_action_logs_page.filter_by_action(:update_flag)
 
@@ -271,6 +272,7 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page).to have_log_row(history_3)
 
     staff_action_logs_page.clear_filter
+    expect(staff_action_logs_page).to have_log_row(history_1)
     staff_action_logs_page.filter_by_action(:toggle_flag)
     expect(page).to have_text(I18n.t("js.search.no_results"))
 

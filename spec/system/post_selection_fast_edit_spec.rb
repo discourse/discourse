@@ -34,35 +34,35 @@ describe "Post selection | Fast edit" do
     expect(topic_page.fast_edit_input).to be_visible
     fast_editor.fill_content("Howdy")
     fast_editor.save
-    expect(page).to have_no_css("#fast-edit-input")
+    expect(fast_editor).to be_closed
     expect(page).to have_selector(css(post), text: "Howdy world")
 
     select_text_range(css(post_2), 19, 4)
     topic_page.click_fast_edit_button
     fast_editor.fill_content("day")
     fast_editor.save
-    expect(page).to have_no_css("#fast-edit-input")
+    expect(fast_editor).to be_closed
     expect(page).to have_selector(css(post_2), text: "It ‘twas a great’ “day”!")
 
     select_text_range(css(spanish_post), 11, 12)
     topic_page.click_fast_edit_button
     fast_editor.fill_content("¿está todo bien?")
     fast_editor.save
-    expect(page).to have_no_css("#fast-edit-input")
+    expect(fast_editor).to be_closed
     expect(page).to have_selector(css(spanish_post), text: "Hola Juan, ¿está todo bien?")
 
     select_text_range(css(chinese_post), 0, 2)
     topic_page.click_fast_edit_button
     fast_editor.fill_content("今天")
     fast_editor.save
-    expect(page).to have_no_css("#fast-edit-input")
+    expect(fast_editor).to be_closed
     expect(page).to have_selector(css(chinese_post), text: "今天一个测试")
 
     select_text_range(css(post_with_emoji), 5, 7)
     topic_page.click_fast_edit_button
     fast_editor.fill_content("day")
     fast_editor.save
-    expect(page).to have_no_css("#fast-edit-input")
+    expect(fast_editor).to be_closed
     # NOTE: the emoji isn't picked up by the "text:" selector
     expect(page).to have_selector(css(post_with_emoji), text: "Good day !")
     # So we also check the raw content to ensure it's been saved correctly

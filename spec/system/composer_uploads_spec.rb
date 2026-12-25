@@ -98,7 +98,6 @@ describe "Uploading files in the composer" do
       expect(composer).to have_no_in_progress_uploads
       expect(composer.preview).to have_css(".onebox-placeholder-container")
 
-      Draft.destroy_all
       visit "/new-topic"
       expect(composer).to be_opened
       expect(composer.preview).to have_no_css(".onebox-placeholder-container")
@@ -196,7 +195,6 @@ describe "Uploading files in the composer" do
       expect(composer.composer_input.value).to match(three_image_grid)
 
       SiteSetting.enable_auto_grid_images = false
-      Draft.destroy_all
       visit "/new-topic"
       expect(composer).to be_opened
       expect(composer).to have_value("")
@@ -217,7 +215,6 @@ describe "Uploading files in the composer" do
 
       %w[en fr de es].each do |locale|
         SiteSetting.default_locale = locale
-        Draft.destroy_all
 
         visit "/new-topic"
         expect(composer).to be_opened
