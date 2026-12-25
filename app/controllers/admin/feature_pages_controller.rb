@@ -86,8 +86,17 @@ class Admin::FeaturePagesController < Admin::StaffController
   # Pages saved while the user was an admin can be admin-only; the routes'
   # own constraints say whether the user can open them now.
   def reachable(pages)
+    pages = pages.reject { |page| plugin_off?(page.url) }
     return pages if current_user.admin?
     pages.select { |page| routable?(page.url) }
+  end
+
+  # A plugin that's off has no pages but its settings; the others are back once
+  # it's on.
+  def plugin_off?(url)
+    id = url[%r{\A/admin/plugins/([^/?#]+)/(?!settings\b)}, 1]
+    plugin = id && (Discourse.plugins_by_name[id] || Discourse.plugins_by_name["discourse-#{id}"])
+    plugin.present? && !plugin.enabled?
   end
 
   def routable?(url)
