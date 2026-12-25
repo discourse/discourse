@@ -37,21 +37,39 @@ export function resetReportTitles() {
   reportTitles = null;
 }
 
+// Only the host, as the rest of a webhook's address can hold a secret.
+const webHookTitle = ({ payload_url }) =>
+  payload_url?.match(/^https?:\/\/(?:[^/?#]*@)?([^/?#]+)/i)?.[1];
+
+// What names the pages of things that have no name themselves.
 const DETAIL_TITLES = {
-  adminReport: (route) => reportTitle(route.params.type),
+  adminApiKey: (key) => key.description,
+  adminEmbeddingHost: (host) => host.host,
+  adminMcpAccessEdit: ({ access_rule }) => access_rule?.group_name,
+  adminMcpClient: ({ client }) => client?.name,
+  adminMcpClientEdit: ({ client }) => client?.name,
+  adminPermalink: (permalink) => permalink.url,
+  adminReport: ({ type }) => reportTitle(type),
+  adminSiteTextEdit: (text) => text.id,
+  adminWebHook: webHookTitle,
+  adminWebHookEdit: webHookTitle,
 };
 
-// A detail page's own name: its report's title, or its model's name.
+// The server takes titles up to 200 characters, the feature's name included.
+const MAX_DETAIL_LENGTH = 100;
+
+// A detail page's own name.
 async function detailTitle(routeInfo) {
   for (let route = routeInfo; route; route = route.parent) {
-    const title = await DETAIL_TITLES[route.name]?.(route);
-    if (title) {
-      return title;
-    }
     const model = route.attributes;
-    const name = model?.name || model?.title || model?.username;
+    const name =
+      model &&
+      ((await DETAIL_TITLES[route.name]?.(model)) ||
+        model.name ||
+        model.title ||
+        model.username);
     if (typeof name === "string" && name) {
-      return name;
+      return name.slice(0, MAX_DETAIL_LENGTH);
     }
   }
 }
@@ -115,7 +133,7 @@ export async function pageForRoute(routeInfo) {
     if (!isOwnPage(found, routeInfo)) {
       const detail = await detailTitle(routeInfo);
       return {
-        title: detail ? `${item.name} › ${detail}` : item.name,
+        title: detail ? `${item.name} › ${detail}` : tabTitle(item, tab),
         icon: item.icon,
       };
     }

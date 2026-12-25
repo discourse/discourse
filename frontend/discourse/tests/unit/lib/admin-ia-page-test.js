@@ -18,6 +18,9 @@ module("Unit | Lib | admin IA page", function (hooks) {
   setupTest(hooks);
   hooks.beforeEach(() => resetReportTitles());
 
+  const titleOf = async (...args) =>
+    (await pageForRoute(route(...args)))?.title;
+
   test("names pages for history and favorites", async function (assert) {
     assert.deepEqual(
       await pageForRoute(
@@ -60,26 +63,44 @@ module("Unit | Lib | admin IA page", function (hooks) {
     pretender.get("/admin/reports", () =>
       response({ reports: [{ type: "signups", title: "Signups" }] })
     );
+    const url = "https://me:pass@hooks.example.com/services/T0K3N?key=s3cret";
+
+    for (const [name, model, title] of [
+      ["adminBadge", { name: "Welcome" }, "Badges › Welcome"],
+      ["adminReport", { type: "signups" }, "Reports › Signups"],
+      ["adminReport", { type: "gone" }, "Reports"],
+      ["adminApiKey", { description: "Deploys" }, "API keys › Deploys"],
+      ["adminSiteTextEdit", { id: "js.reply" }, "Localization › js.reply"],
+      ["adminWebHook", { payload_url: url }, "Webhooks › hooks.example.com"],
+      ["adminPermalink", { url: "old/path" }, "Tracking & SEO › old/path"],
+      [
+        "adminEmbeddingHost",
+        { host: "blog.example.com" },
+        "Embed on your site › blog.example.com",
+      ],
+      [
+        "adminMcpAccessEdit",
+        { access_rule: { group_name: "staff" } },
+        "MCP server › staff",
+      ],
+      ["adminMcpClient", { client: { name: "Editor" } }, "MCP server › Editor"],
+    ]) {
+      assert.strictEqual(await titleOf(name, {}, null, model), title);
+    }
+  });
+
+  test("a page without a name has its tab's", async function (assert) {
     assert.strictEqual(
-      (await pageForRoute(route("adminReport", { type: "signups" })))?.title,
-      "Reports › Signups",
-      "a report"
+      await titleOf("adminPermalinkNew"),
+      "Tracking & SEO › Permalinks"
     );
-    assert.strictEqual(
-      (await pageForRoute(route("adminReport", { type: "gone" })))?.title,
-      "Reports",
-      "a report the list doesn't know"
-    );
-    assert.strictEqual(
-      (
-        await pageForRoute(
-          route("adminBadge", { badge_id: 1 }, null, {
-            name: "Welcome",
-          })
-        )
-      )?.title,
-      "Badges › Welcome",
-      "a page named by its model"
-    );
+  });
+
+  test("a long name still fits what the server takes", async function (assert) {
+    const title = await titleOf("adminPermalink", {}, null, {
+      url: "a".repeat(1000),
+    });
+
+    assert.true(title.length <= 200);
   });
 });
