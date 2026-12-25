@@ -291,6 +291,10 @@ export default async function setupTests(config) {
   pretender.checkPassthrough = (request) =>
     request.requestHeaders["Discourse-Script"];
 
+  const pristineTestContainer = document
+    .getElementById("ember-testing-container")
+    ?.cloneNode(true);
+
   let app;
   QUnit.testStart(async function (ctx) {
     resetSettings();
@@ -387,13 +391,11 @@ export default async function setupTests(config) {
     let html = document.documentElement;
     html.removeAttribute("class");
     html.removeAttribute("style");
-    let testing = document.getElementById("ember-testing");
-    testing.removeAttribute("class");
-    testing.removeAttribute("style");
 
     const testContainer = document.getElementById("ember-testing-container");
-    testContainer.scrollTop = 0;
-    testContainer.scrollLeft = 0;
+    if (testContainer && pristineTestContainer) {
+      testContainer.replaceWith(pristineTestContainer.cloneNode(true));
+    }
 
     flushMap();
     clearExtraAttributes();
