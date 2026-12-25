@@ -297,7 +297,12 @@ module TurboTests
     end
 
     def prepare_queues(files:, ids:)
-      @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
+      @regular_queue = files.dup
+      unless @ordered
+        @regular_queue.shuffle!(random: Random.new(@seed.to_i))
+        tail = @regular_queue.pop(files.size / 2)
+        @regular_queue.concat(tail.sort_by { |file| -File.size?(file).to_i })
+      end
 
       # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
       @multisite_queue = ids.include?("multisite") ? files.dup : []
