@@ -246,6 +246,9 @@ jobs:
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
               fi
+              if [[ "${{ matrix.build_type }}" == backend ]]; then
+                createdb --maintenance-db=postgres --template=discourse_test discourse_zeitwerk
+              fi
 
           - name: Ember Build
             if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
@@ -315,23 +318,6 @@ jobs:
               redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
               bin/rake db:check_structure_dump
 
-          - name: Check Zeitwerk reloading
-            if: matrix.build_type == 'backend'
-            env:
-              RAILS_DB: discourse_checks
-              DISCOURSE_REDIS_PORT: "6383"
-            run: |
-              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-              if ! bin/rails runner 'Rails.application.reloader.reload!'; then
-                echo
-                echo "---------------------------------------------"
-                echo
-                echo "::error::Zeitwerk reload failed - the app will not be able to reload properly in development."
-                echo "To reproduce locally, run \`bin/rails runner 'Rails.application.reloader.reload!'\`."
-                echo
-                exit 1
-              fi
-
           - name: Asset Processor Tests
             if: matrix.build_type == 'frontend' && matrix.target == 'core'
             working-directory: frontend/asset-processor
@@ -371,9 +357,32 @@ jobs:
         if: ${{ (success() && (matrix.build_type == 'backend' || matrix.build_type == 'system')) || (!cancelled() && matrix.target == 'themes' && steps.theme-qunit.outcome == 'failure') }}
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
-      - name: Core RSpec
-        if: matrix.build_type == 'backend' && matrix.target == 'core'
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
+      - parallel:
+          - name: Core RSpec
+            if: matrix.build_type == 'backend' && matrix.target == 'core'
+            run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
+
+          - name: Plugins RSpec
+            if: matrix.build_type == 'backend' && matrix.target == 'plugins'
+            run: |
+              LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress --exclude-pattern='plugins/*/spec/system/*' plugins/*/spec
+
+          - name: Check Zeitwerk reloading
+            if: matrix.build_type == 'backend'
+            env:
+              RAILS_DB: discourse_zeitwerk
+              DISCOURSE_REDIS_PORT: "6383"
+            run: |
+              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+              if ! bin/rails runner 'Rails.application.reloader.reload!'; then
+                echo
+                echo "---------------------------------------------"
+                echo
+                echo "::error::Zeitwerk reload failed - the app will not be able to reload properly in development."
+                echo "To reproduce locally, run \`bin/rails runner 'Rails.application.reloader.reload!'\`."
+                echo
+                exit 1
+              fi
 
       - name: Prepare Chrome environment for QUnit
         if: matrix.build_type == 'frontend'
@@ -386,11 +395,6 @@ jobs:
       - name: Core QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
         run: QUNIT_WRITE_EXECUTION_FILE=1 bin/qunit --standalone
-
-      - name: Plugins RSpec
-        if: matrix.build_type == 'backend' && matrix.target == 'plugins'
-        run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress --exclude-pattern='plugins/*/spec/system/*' plugins/*/spec
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
