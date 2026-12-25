@@ -73,10 +73,11 @@ class ThemeJavascriptCompiler
     Digest::SHA1.hexdigest(
       [
         Theme.compiler_version,
+        AssetProcessor.digest,
         @theme_id,
         @theme_name,
         @minify && !@@terser_disabled,
-        @input_tree.sort,
+        @input_tree.to_a,
       ].to_json,
     )
   end
