@@ -41,7 +41,10 @@ RSpec.describe "Concord sidebar" do
       expect(page).to have_no_css(".user-menu-dropdown-wrapper")
     end
 
-    it "keeps the header's buttons on screen with a long title", mobile: true do
+    it "handles mobile header status, long titles, search, channel actions, member list, navigation, and long press",
+       mobile: true do
+      SiteSetting.enable_user_status = true
+      admin.set_status!("Out camping", "tent")
       topic =
         Fabricate(
           :post,
@@ -52,22 +55,10 @@ RSpec.describe "Concord sidebar" do
               title: "What are the very best campfire songs everyone should know",
             ),
         ).topic
-      visit(topic.relative_url)
 
-      header = find(".concord-channel-header")
-      expect(header).to have_css(".concord-channel-header__user")
-      right = page.evaluate_script(<<~JS)
-        document.querySelector(".concord-channel-header__user").getBoundingClientRect().right
-      JS
-      expect(right).to be <= page.evaluate_script("window.innerWidth")
-      screenshot("mobile-long-title")
-    end
+      opens_channel_list_from_header { "mobile" }
 
-    it "puts the user's status emoji on the header's avatar on phones", mobile: true do
-      SiteSetting.enable_user_status = true
-      admin.set_status!("Out camping", "tent")
       visit("/latest")
-
       expect(page).to have_css(".concord-channel-header__user .user-status-background")
       avatar, status = page.evaluate_script(<<~JS)
         [".concord-channel-header__user .avatar", ".concord-channel-header__user .user-status-background"]
@@ -76,11 +67,55 @@ RSpec.describe "Concord sidebar" do
       expect(status["right"]).to be_within(4).of(avatar["right"])
       expect(status["bottom"]).to be_within(2).of(avatar["bottom"])
       screenshot("mobile-header-status")
-    end
 
-    it "slides the member list in from the right on phones", mobile: true do
+      find(".concord-channel-header__menu").click
+      row = find(".hamburger-panel .sidebar-section-link[data-link-name='text-hangout']")
+      page.execute_script(<<~JS, row)
+        const row = arguments[0];
+        const rect = row.getBoundingClientRect();
+        const at = { bubbles: true, pointerType: "touch", clientX: rect.left + 20, clientY: rect.top + 10 };
+        row.dispatchEvent(new PointerEvent("pointerdown", at));
+        window.__dcckRelease = () => {
+          row.dispatchEvent(new PointerEvent("pointerup", at));
+          row.click();
+        };
+      JS
+      expect(page).to have_css(".concord-action-menu .btn", text: "Mark as read")
+      page.execute_script("window.__dcckRelease()")
+      expect(page).to have_current_path("/latest")
+      expect(page).to have_css(".concord-action-menu .btn", text: "Mark as read")
+      screenshot("mobile-long-press")
+      labels_left = page.evaluate_script(<<~JS)
+        [...document.querySelectorAll(".concord-action-menu .btn .d-button-label")].map((l) => Math.round(l.getBoundingClientRect().left))
+      JS
+      expect(labels_left.uniq.size).to eq(1)
+
+      send_keys(:escape)
+      expect(page).to have_no_css(".concord-action-menu")
+
+      find(".hamburger-panel .concord-server-header__name").click
+      find(".concord-action-menu .btn", text: "About").click
+      expect(page).to have_current_path("/about")
+      expect(page).to have_no_css(".hamburger-panel")
+      expect(
+        page.evaluate_script("document.documentElement.classList.contains('scroll-lock')"),
+      ).to eq(false)
+
+      visit(topic.relative_url)
+      header = find(".concord-channel-header")
+      expect(header).to have_css(".concord-channel-header__user")
+      right = page.evaluate_script(<<~JS)
+        document.querySelector(".concord-channel-header__user").getBoundingClientRect().right
+      JS
+      expect(right).to be <= page.evaluate_script("window.innerWidth")
+      screenshot("mobile-long-title")
+
+      visit("/c/#{category.slug}/#{category.id}")
+      header = find(".concord-channel-header")
+      expect(header).to have_css("[data-action-id='settings']", visible: :visible)
+      expect(header).to have_no_css(".concord-channel-header__more")
+
       visit("/chat/c/hangout/#{chat_channel.id}")
-
       expect(page).to have_no_css(".concord-member-list")
       find(".concord-channel-header [data-action-id='member-list']").click
       list = find(".concord-member-list.--slide-in")
@@ -97,19 +132,8 @@ RSpec.describe "Concord sidebar" do
       list.find("[data-username='#{admin.username}'] .concord-member-list__name").click
       expect(page).to have_css(".user-card")
       expect(page).to have_no_css(".concord-member-list")
-    end
-
-    it "searches from the full search page on phones", mobile: true do
-      visit("/latest")
-
-      find(".concord-channel-header__search").click
-      expect(page).to have_current_path(%r{^/search})
-      expect(page).to have_css(".full-page-search")
-      expect(page).to have_no_css(".concord-search-panel")
-    end
-
-    it "folds a channel's extra actions into a more menu on phones", mobile: true do
-      visit("/chat/c/hangout/#{chat_channel.id}")
+      send_keys(:escape)
+      expect(page).to have_no_css(".user-card")
 
       header = find(".concord-channel-header")
       expect(header).to have_css(".concord-channel-header__name", text: "hangout")
@@ -129,18 +153,18 @@ RSpec.describe "Concord sidebar" do
 
       menu.find("[data-item-id='pins']").click
       expect(page).to have_current_path(%r{/chat/c/hangout/#{chat_channel.id}/pins})
+
+      visit("/latest")
+      find(".concord-channel-header__search").click
+      expect(page).to have_current_path(%r{^/search})
+      expect(page).to have_css(".full-page-search")
+      expect(page).to have_no_css(".concord-search-panel")
     end
 
-    it "keeps a lone action in the header row on phones", mobile: true do
-      visit("/c/#{category.slug}/#{category.id}")
-
-      header = find(".concord-channel-header")
-      expect(header).to have_css("[data-action-id='settings']", visible: :visible)
-      expect(header).to have_no_css(".concord-channel-header__more")
-    end
-
-    it "keeps the server name at the top of the channel list on phones", mobile: true do
-      30.times { |i| Fabricate(:category, name: "Campsite #{i.to_s.rjust(2, "0")}") }
+    it "keeps the server name at the top and scrolls the current channel into view on phones",
+       mobile: true do
+      campsites =
+        40.times.map { |i| Fabricate(:category, name: "Campsite #{i.to_s.rjust(2, "0")}") }
       visit("/latest")
       find(".concord-channel-header__menu").click
       expect(page).to have_css(".hamburger-panel .concord-server-header__name", visible: :visible)
@@ -161,6 +185,14 @@ RSpec.describe "Concord sidebar" do
       expect(offsets[1]).to be_within(1).of(offsets.first)
       sleep 0.5 if ENV["DCCK_SCREENSHOTS"]
       screenshot("mobile-sticky-name")
+
+      visit(campsites.last.url)
+      find(".concord-channel-header__menu").click
+
+      expect(page).to have_css(".hamburger-panel .sidebar-section-link.active")
+      sleep 0.5
+      expect(row_in_view?(".hamburger-panel")).to eq(true)
+      screenshot("mobile-active-in-view")
     end
 
     it "slides the channel list in on a slow phone", mobile: true do
@@ -192,62 +224,6 @@ RSpec.describe "Concord sidebar" do
       try_until_success { expect(page.evaluate_script("window.__dcckFrames.at(-1)")).to eq(0) }
       frames = page.evaluate_script("window.__dcckFrames")
       expect(frames.count { |left| left < 0 }).to be > 3
-    end
-
-    it "closes the channel list when the server menu navigates on phones", mobile: true do
-      visit("/latest")
-      find(".concord-channel-header__menu").click
-      find(".hamburger-panel .concord-server-header__name").click
-      find(".concord-action-menu .btn", text: "About").click
-
-      expect(page).to have_current_path("/about")
-      expect(page).to have_no_css(".hamburger-panel")
-      expect(
-        page.evaluate_script("document.documentElement.classList.contains('scroll-lock')"),
-      ).to eq(false)
-    end
-
-    it "scrolls the current channel into view in the channel list on phones", mobile: true do
-      campsites =
-        40.times.map { |i| Fabricate(:category, name: "Campsite #{i.to_s.rjust(2, "0")}") }
-      visit(campsites.last.url)
-      find(".concord-channel-header__menu").click
-
-      expect(page).to have_css(".hamburger-panel .sidebar-section-link.active")
-      sleep 0.5
-      expect(row_in_view?(".hamburger-panel")).to eq(true)
-      screenshot("mobile-active-in-view")
-    end
-
-    it "opens a channel's menu with a long press on phones", mobile: true do
-      visit("/latest")
-      find(".concord-channel-header__menu").click
-      row = find(".hamburger-panel .sidebar-section-link[data-link-name='text-hangout']")
-
-      page.execute_script(<<~JS, row)
-        const row = arguments[0];
-        const rect = row.getBoundingClientRect();
-        const at = { bubbles: true, pointerType: "touch", clientX: rect.left + 20, clientY: rect.top + 10 };
-        row.dispatchEvent(new PointerEvent("pointerdown", at));
-        window.__dcckRelease = () => {
-          row.dispatchEvent(new PointerEvent("pointerup", at));
-          row.click();
-        };
-      JS
-      expect(page).to have_css(".concord-action-menu .btn", text: "Mark as read")
-      page.execute_script("window.__dcckRelease()")
-
-      expect(page).to have_current_path("/latest")
-      expect(page).to have_css(".concord-action-menu .btn", text: "Mark as read")
-      screenshot("mobile-long-press")
-      labels_left = page.evaluate_script(<<~JS)
-        [...document.querySelectorAll(".concord-action-menu .btn .d-button-label")].map((l) => Math.round(l.getBoundingClientRect().left))
-      JS
-      expect(labels_left.uniq.size).to eq(1)
-    end
-
-    it "opens the channel list from the header on phones", mobile: true do
-      opens_channel_list_from_header { "mobile" }
     end
 
     it "opens the channel list from the header in a narrow window" do
