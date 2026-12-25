@@ -61,7 +61,7 @@ describe "Login via email code" do
     expect(User.find_by_email(user.email)).to eq(user)
   end
 
-  it "keeps the original code across Back/Forward and waits for a pending password login" do
+  it "lets the user enter the original code after going back and forward" do
     start_code_login(user.email)
     code = latest_emailed_code(user.email)
 
@@ -75,6 +75,14 @@ describe "Login via email code" do
     expect(page).to have_text(user.email)
     expect(login_page).to have_resend_disabled
 
+    fill_code(code)
+
+    expect(login_page).to have_logged_in_user
+  end
+
+  it "waits for a pending password login before accepting the original code on Forward" do
+    start_code_login(user.email)
+    code = latest_emailed_code(user.email)
     page.go_back
     login_page.fill(username: "other@example.com", password: "wrong-password")
 
@@ -159,6 +167,7 @@ describe "Login via email code" do
     expect(page).to have_field("email", with: "", readonly: false)
     expect(page).to have_no_text(I18n.t("email_login_code.invalid_code"))
 
+    ActionMailer::Base.deliveries.clear
     start_code_login(user.email)
     wrong_code = latest_emailed_code(user.email) == "000000" ? "000001" : "000000"
 

@@ -131,6 +131,12 @@ describe "Viewing sidebar" do
         expect(sidebar).to have_no_tags_section
 
         SiteSetting.tagging_enabled = true
+
+        visit("/latest")
+
+        expect(sidebar).to be_visible
+        expect(sidebar).to have_tags_section
+
         SidebarSectionLink.where(linkable_type: "Tag").delete_all
         Tag.delete_all
 
@@ -170,6 +176,7 @@ describe "Viewing sidebar" do
 
         user_private_messages_page.click_unseen_private_message(private_message.id)
         expect(sidebar).to have_my_messages_link_without_unread_icon
+        expect(sidebar).to have_my_messages_link("Overrided")
       end
 
       it "hides from a user who cannot send private messages" do
