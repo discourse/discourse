@@ -131,6 +131,9 @@ module TurboTests
         next if @ordered
         group.filtered_examples.select! do |example|
           multisite = Array(example.metadata[:type]).any? { |type| type.to_s == "multisite" }
+          if multisite && !@multisite && !TurboTests.multisite_file?(files.first)
+            raise "#{files.first} defines multisite examples without referencing multisite"
+          end
           multisite == @multisite
         end
       end
