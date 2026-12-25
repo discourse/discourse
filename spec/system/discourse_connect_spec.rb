@@ -14,6 +14,11 @@ describe "Discourse Connect" do
     expect(page).to have_css("a[data-topic-id='#{private_topic.id}']")
   end
 
+  def reset_sso_session
+    Capybara.reset_sessions!
+    SingleSignOnRecord.where(user_id: user.id).delete_all
+  end
+
   context "when using vanilla DiscourseConnect" do
     fab!(:user)
     fab!(:private_group) { Fabricate(:group, users: [user]) }
@@ -36,7 +41,7 @@ describe "Discourse Connect" do
         find(".login-button").click
         expect_redirected_to_sso
 
-        Capybara.reset_sessions!
+        reset_sso_session
         visit "/login"
         expect_redirected_to_sso
       end
@@ -50,11 +55,11 @@ describe "Discourse Connect" do
         find(".login-button").click
         expect_redirected_to_sso
 
-        Capybara.reset_sessions!
+        reset_sso_session
         visit "/login"
         expect_redirected_to_sso
 
-        Capybara.reset_sessions!
+        reset_sso_session
         visit private_topic.url
         find(".login-button").click
         wait_for { has_css?("#current-user") }
@@ -74,7 +79,7 @@ describe "Discourse Connect" do
         find(".login-button").click
         expect_redirected_to_sso
 
-        Capybara.reset_sessions!
+        reset_sso_session
         visit "/login"
         expect_redirected_to_sso
       end
@@ -85,7 +90,7 @@ describe "Discourse Connect" do
         visit "/"
         expect_redirected_to_sso
 
-        Capybara.reset_sessions!
+        reset_sso_session
         visit "/login"
         expect_redirected_to_sso
       end

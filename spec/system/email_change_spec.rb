@@ -59,6 +59,7 @@ describe "Changing email" do
     find("button[type=submit]").click
     expect(user.reload.primary_email.email).to eq(totp_email)
 
+    SiteSetting.hide_email_address_taken = true
     second_factor.destroy!
     logged_out_totp_email = "totp_logged_out@example.com"
     logged_out_second_factor = Fabricate(:user_second_factor_totp, user: user)
