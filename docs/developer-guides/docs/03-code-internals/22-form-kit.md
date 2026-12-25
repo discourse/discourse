@@ -648,7 +648,10 @@ Displays date picker expanded on desktop. Defaults to true.
 
 ## Code
 
-Renders a `<CodeEditor />` component.
+Renders a [CodeEditor](35-code-editor.md) with a resize handle. FormKit uses the field's
+visible label to name the editable area. Clicking the label focuses the editor.
+If you set `@showTitle={{false}}` on `form.Field`, keep providing a translated `@title`.
+FormKit uses it as the editor's accessible name.
 
 Tab indents and Shift-Tab outdents. To move keyboard focus out of the editor,
 press Escape and then Tab (or Shift-Tab). If a completion or search panel is
@@ -660,8 +663,8 @@ Sets the height of the editor in pixels.
 
 ### @lang
 
-Sets the language shortcut: one of `css`, `html`, `javascript`, `json`, `scss`,
-`sql`, `text`, `yaml`, or a name registered with `api.registerCodeEditorLanguage`.
+Sets the [editor language](35-code-editor.md#languages). Pass a built-in name or one registered
+with `api.registerCodeEditorLanguage`.
 
 **Example**
 
