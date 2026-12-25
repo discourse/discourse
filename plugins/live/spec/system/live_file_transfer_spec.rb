@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "tmpdir"
-
 require_relative "../support/live_fake_media"
 require_relative "../support/live_file_transfer_helpers"
 

@@ -4,7 +4,6 @@ RSpec.describe "Starred channels" do
   fab!(:current_user, :user)
 
   let(:chat_page) { PageObjects::Pages::Chat.new }
-  let(:sidebar) { PageObjects::Pages::Sidebar.new }
 
   before do
     chat_system_bootstrap

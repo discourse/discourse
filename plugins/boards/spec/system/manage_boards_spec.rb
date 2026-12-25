@@ -11,7 +11,6 @@ describe "Manage Boards Boards" do
   fab!(:manager_membership, :group_user) do
     Fabricate(:group_user, group: manage_group, user: manager)
   end
-  fab!(:admin_membership, :group_user) { Fabricate(:group_user, group: manage_group, user: admin) }
   fab!(:todo_tag, :tag) { Fabricate(:tag, name: "todo") }
 
   let(:boards_page) { PageObjects::Pages::BoardsManageBoards.new }
