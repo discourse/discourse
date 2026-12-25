@@ -39,7 +39,7 @@ Fabricator(:user, class_name: :user) do
     user.build_user_option(
       composition_mode: transients[:composition_mode],
       timezone: transients[:timezone],
-    )
+    ).validate!
   end
 end
 
