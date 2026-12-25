@@ -240,12 +240,10 @@ jobs:
             run: |
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
+              elif [[ "${{ matrix.build_type }}" == backend ]]; then
+                bin/rake db:migrate db:abort_if_pending_migrations parallel:clone parallel:clone_multisite
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
-              fi
-              if [[ "${{ matrix.build_type }}" == backend ]]; then
-                createdb --maintenance-db=postgres --template=discourse_test discourse_test_multisite
-                psql -d discourse_test_multisite -c "DELETE FROM site_settings WHERE name IN ('global_notice', 'has_login_hint');"
               fi
 
           - name: Ember Build

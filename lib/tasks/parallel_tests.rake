@@ -22,5 +22,55 @@ if Rails.env.local?
         )
       end
     end
+
+    desc "Clone the multisite test database from the primary test database"
+    task clone_multisite: :environment do
+      database =
+        ActiveRecord::Base.configurations.configs_for(env_name: Rails.env, name: "primary").database
+      site = MultisiteTestHelpers::MULTISITE_TEST_SITE
+      multisite_database =
+        YAML.load_file(MultisiteTestHelpers::MULTISITE_CONFIG_PATH).dig(site, "database")
+
+      ActiveRecord::Base.remove_connection
+
+      system(
+        "createdb",
+        "--maintenance-db=postgres",
+        "--template=#{database}",
+        multisite_database,
+        exception: true,
+      )
+
+      ActiveRecord::Base.establish_connection
+
+      MultisiteTestHelpers.with_multisite_test_connection do
+        SiteSetting.where(
+          name: %w[
+            global_notice
+            has_login_hint
+            notification_email
+            vapid_base_url
+            vapid_public_key
+            vapid_private_key
+            vapid_public_key_bytes
+            push_api_secret_key
+          ],
+        ).delete_all
+
+        DB.exec(<<~SQL, prefix: "/uploads/#{site}/")
+          UPDATE uploads
+          SET url = regexp_replace(url, '^/uploads/default/', :prefix)
+          WHERE url LIKE '/uploads/default/%';
+
+          UPDATE optimized_images
+          SET url = regexp_replace(url, '^/uploads/default/', :prefix)
+          WHERE url LIKE '/uploads/default/%';
+        SQL
+
+        SiteSetting.refresh!
+        SeedFu.quiet = true
+        SeedFu.seed(Rails.root.join("db/fixtures"), /99[012]_/)
+      end
+    end
   end
 end
