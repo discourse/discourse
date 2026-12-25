@@ -11,8 +11,8 @@ import {
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
 import {
+  allowSubscriptionReuse,
   isPushNotificationsEnabled,
-  register as registerPushNotifications,
   unsubscribe as unsubscribePushNotifications,
 } from "discourse/lib/push-notifications";
 import { currentThemeId } from "discourse/lib/theme-selector";
@@ -21,6 +21,7 @@ class SubscribeUserNotificationsInit {
   @service appEvents;
   @service capabilities;
   @service currentUser;
+  @service desktopNotifications;
   @service messageBus;
   @service pmTopicTrackingState;
   @service router;
@@ -31,6 +32,8 @@ class SubscribeUserNotificationsInit {
     setOwner(this, owner);
 
     if (!this.currentUser) {
+      // a login can also end without logging out
+      allowSubscriptionReuse();
       return;
     }
 
@@ -75,16 +78,18 @@ class SubscribeUserNotificationsInit {
     if (!isTesting()) {
       this.messageBus.subscribe(alertChannel(this.currentUser), this.onAlert);
 
-      initDesktopNotifications(this.messageBus);
+      initDesktopNotifications(this.messageBus, this.desktopNotifications);
+
+      navigator.serviceWorker?.addEventListener(
+        "message",
+        this.onServiceWorkerMessage
+      );
+      document.addEventListener("visibilitychange", this.onVisibilityChange);
 
       if (isPushNotificationsEnabled(this.currentUser)) {
         disableDesktopNotifications();
-        registerPushNotifications(
-          this.currentUser,
-          this.router,
-          this.appEvents
-        );
-      } else if (!this.currentUser.isInDoNotDisturb()) {
+        this.desktopNotifications.restorePush();
+      } else {
         unsubscribePushNotifications(this.currentUser);
       }
     }
@@ -122,6 +127,29 @@ class SubscribeUserNotificationsInit {
     this.messageBus.unsubscribe("/client_settings", this.onClientSettings);
 
     this.messageBus.unsubscribe(alertChannel(this.currentUser), this.onAlert);
+
+    navigator.serviceWorker?.removeEventListener(
+      "message",
+      this.onServiceWorkerMessage
+    );
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
+  }
+
+  @bind
+  onVisibilityChange() {
+    if (document.visibilityState === "visible") {
+      this.desktopNotifications.recheckPush();
+    }
+  }
+
+  @bind
+  onServiceWorkerMessage(event) {
+    if (event.data?.url) {
+      this.router.transitionTo(event.data.url);
+      this.appEvents.trigger("push-notification-opened", {
+        url: event.data.url,
+      });
+    }
   }
 
   @bind
