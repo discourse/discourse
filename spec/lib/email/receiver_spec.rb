@@ -4034,6 +4034,78 @@ RSpec.describe Email::Receiver do
         expect { process(:reply_user_not_matching_but_known) }.to change { topic.posts.count }
       end
 
+      context "with a sender copied on an earlier email to another user's reply key" do
+        fab!(:copied_user) { Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true) }
+
+        before do
+          Fabricate(
+            :incoming_email,
+            to_addresses: "reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com",
+            cc_addresses: copied_user.email,
+            topic: topic,
+            post: post,
+            user: user,
+          )
+        end
+
+        it "accepts a reply that contains a forwarded email" do
+          SiteSetting.forwarded_emails_behaviour = "create_replies"
+          mail = Mail.new(email(:reply_and_forwarded))
+          mail.from = copied_user.email
+
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(topic.posts.last.user).to eq(copied_user)
+        end
+
+        it "rejects a sender address that is not from the From header" do
+          mail = Mail.new(email(:reply_user_not_matching_but_known))
+          mail.from = user.email
+          mail[:x_original_from] = copied_user.email
+          mail.reply_to = copied_user.email
+
+          expect { Email::Receiver.new(mail.to_s).process! }.to raise_error(
+            Email::Receiver::ReplyUserNotMatchingError,
+          )
+        end
+
+        it "does not post as the system user for an unknown sender" do
+          SiteSetting.enable_staged_users = false
+          SiteSetting.email_in = true
+          SiteSetting.email_in_allow_system_user_fallback = true
+          Fabricate(:category, email_in: "category@bar.com", email_in_allow_strangers: true)
+          IncomingEmail.last.update!(cc_addresses: Discourse.system_user.email)
+          mail = Mail.new(email(:reply_user_not_matching_but_known))
+          mail.from = "stranger@bar.com"
+          mail.to = "category@bar.com"
+
+          expect {
+            Email::Receiver.new(mail.to_s, destinations: [post_reply_key]).process!
+          }.to raise_error(Email::Receiver::ReplyUserNotMatchingError)
+        end
+
+        it "rejects a From header that cannot be parsed" do
+          raw =
+            email(:reply_user_not_matching_but_known).sub(
+              "<bob@bar.com>\nTo:",
+              "[mailto:bob@bar.com]\nTo:",
+            )
+
+          expect { Email::Receiver.new(raw).process! }.to raise_error(
+            Email::Receiver::ReplyUserNotMatchingError,
+          )
+        end
+
+        it "rejects a From header with several addresses" do
+          mail = Mail.new(email(:reply_user_not_matching_but_known))
+          mail.from = [copied_user.email, user.email]
+
+          expect { Email::Receiver.new(mail.to_s).process! }.to raise_error(
+            Email::Receiver::ReplyUserNotMatchingError,
+          )
+        end
+      end
+
       it "re-enables user's PM email notifications when user replies to a private topic" do
         topic.update_columns(category_id: nil, archetype: Archetype.private_message)
         topic.allowed_users << user

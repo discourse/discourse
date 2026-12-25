@@ -1192,6 +1192,10 @@ module Email
     end
 
     def forwarded_reply_key?(post_reply_key, user)
+      return false if user != @from_user
+      return false unless @mail.from in [from_address]
+      return false if from_address.downcase != @from_email
+
       incoming_emails =
         IncomingEmail
           .joins(:post)
