@@ -126,7 +126,9 @@ jobs:
 
       - name: Set RSpec worker counts
         if: matrix.build_type != 'frontend'
-        run: echo "PARALLEL_TEST_PROCESSORS=$(nproc)" >> "$GITHUB_ENV"
+        run: |
+          cores=$(nproc)
+          echo "PARALLEL_TEST_PROCESSORS=$cores" >> "$GITHUB_ENV"
 
       - name: Set QUNIT_PARALLEL for QUnit tests
         if: matrix.build_type == 'frontend'
@@ -399,7 +401,7 @@ jobs:
           CHECKOUT_TIMEOUT: 10
         run: |
           mapfile -d '' -t files < <(
-            git ls-files -z 'spec/system/*_spec.rb' | ruby --disable=gems -e '
+            git ls-files -z 'spec/system/*_spec.rb' ':!spec/system/theme_qunit_spec.rb' | ruby --disable=gems -e '
               shards, idx = ARGV[0].to_i, ARGV[1].to_i - 1
               buckets = Array.new(shards) { [] }
               loads = Array.new(shards, 0)
@@ -448,7 +450,7 @@ jobs:
         if: ${{ !cancelled() && matrix.build_type == 'system' && matrix.target == 'themes' && (steps.theme-qunit.outcome == 'success' || steps.theme-qunit.outcome == 'failure') }}
         env:
           CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose tmp/themes/*/spec/system themes/*/spec/system
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose spec/system/theme_qunit_spec.rb tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Prepare JS deprecation reports
         if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
