@@ -1030,7 +1030,7 @@ export default class Composer extends RestModel {
   }
 
   @computed(
-    "draftSaving",
+    "action",
     "disableDrafts",
     "canEditTitle",
     "title",
@@ -1039,12 +1039,8 @@ export default class Composer extends RestModel {
     "replyLength",
     "minimumPostLength"
   )
-  get canSaveDraft() {
+  get canSaveDraftContent() {
     if (this.action === Composer.ADD_TRANSLATION) {
-      return false;
-    }
-
-    if (this.draftSaving) {
       return false;
     }
 
@@ -1064,6 +1060,15 @@ export default class Composer extends RestModel {
     }
 
     return true;
+  }
+
+  @computed("draftSaving", "canSaveDraftContent")
+  get canSaveDraft() {
+    if (this.draftSaving) {
+      return false;
+    }
+
+    return this.canSaveDraftContent;
   }
 
   composeStateChanged() {
@@ -1551,8 +1556,8 @@ export default class Composer extends RestModel {
     return this.serialize(_draft_serializer);
   }
 
-  saveDraft() {
-    if (!this.canSaveDraft) {
+  saveDraft(data?: RestPayload) {
+    if (data ? this.draftSaving : !this.canSaveDraft) {
       return Promise.reject();
     }
 
@@ -1564,7 +1569,7 @@ export default class Composer extends RestModel {
     return Draft.save(
       this.draftKey!,
       draftSequence!,
-      this.serializeDraftData(),
+      data ?? this.serializeDraftData(),
       this.messageBus.clientId,
       { forceSave: this.draftForceSave }
     )

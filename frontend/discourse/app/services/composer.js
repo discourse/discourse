@@ -2237,52 +2237,38 @@ export default class ComposerService extends Service {
       }
     }
 
+    const model = this.model;
     let savePromise;
-    if (this.model.draftSaving) {
-      const model = this.model;
-      const draftKey = model.draftKey;
-      if (
-        !draftKey ||
-        model.disableDrafts ||
-        model.action === Composer.ADD_TRANSLATION
-      ) {
+
+    if (model.draftSaving) {
+      if (!model.canSaveDraftContent) {
         return;
       }
 
       const data = model.serializeDraftData();
-      const forceSave = model.draftForceSave;
       const pendingSave = this._saveDraftPromise ?? Promise.resolve();
 
       savePromise = pendingSave
         .catch(() => {})
         .then(() => {
-          model.set("draftSaving", true);
-          const draftSequence = model.draftSequence;
-          model.set("draftSequence", draftSequence + 1);
+          if (model.draftStatus || model.draftConflictUser) {
+            return Promise.reject();
+          }
 
-          return Draft.save(
-            draftKey,
-            draftSequence,
-            data,
-            this.messageBus.clientId,
-            { forceSave }
-          ).then((result) => {
-            if ("draft_sequence" in result) {
-              model.set("draftSequence", result.draft_sequence);
-            }
-            return result;
-          });
-        })
-        .finally(() => {
-          model.set("draftSaving", false);
+          return model.saveDraft(data);
         });
     } else {
-      savePromise = this.model.saveDraft();
+      savePromise = model.saveDraft();
     }
 
     const trackedPromise = savePromise
       .then(() => {
-        if (showToast && !this.isDestroying) {
+        if (
+          showToast &&
+          !model.draftStatus &&
+          !model.draftConflictUser &&
+          !this.isDestroying
+        ) {
           this.toasts.success({
             duration: "short",
             data: {

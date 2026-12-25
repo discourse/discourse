@@ -154,6 +154,7 @@ module("Unit | Service | composer", function (hooks) {
         composeState: Composer.OPEN,
         draftKey: Composer.NEW_TOPIC_KEY,
         draftSequence: 0,
+        draftForceSave: true,
         title: "Draft topic title",
         reply: "Draft topic body",
         tags: ["first-tag"],
@@ -193,10 +194,21 @@ module("Unit | Service | composer", function (hooks) {
     pretender.resolve(requests[1]);
     await settled();
 
+    const firstParams = new URLSearchParams(requests[0].requestBody);
     const secondParams = new URLSearchParams(requests[1].requestBody);
     const secondData = JSON.parse(secondParams.get("data"));
 
     assert.strictEqual(requests.length, 2, "sends one final draft save");
+    assert.strictEqual(
+      firstParams.get("force_save"),
+      "true",
+      "uses force_save on the preceding save"
+    );
+    assert.strictEqual(
+      secondParams.get("force_save"),
+      "false",
+      "reads draftForceSave after the preceding save resets it"
+    );
     assert.strictEqual(
       secondParams.get("sequence"),
       "7",
@@ -304,7 +316,53 @@ module("Unit | Service | composer", function (hooks) {
     );
   });
 
-  test("saveAndCloseComposer omits the success toast when the queued save fails", async function (assert) {
+  test("saveAndCloseComposer skips the queued save when the preceding autosave hits a sequence conflict", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: Composer.NEW_TOPIC_KEY,
+        draftSequence: 7,
+        title: "Draft title",
+        reply: "Draft body",
+      })
+    );
+
+    const toasts = this.owner.lookup("service:toasts");
+    const requests = [];
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        return response(409, { errors: ["conflict"] });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 1);
+
+    this.composer.model.set("reply", "Updated draft body");
+    this.composer.saveAndCloseComposer();
+
+    pretender.resolve(requests[0]);
+    await settled();
+
+    assert.strictEqual(
+      requests.length,
+      1,
+      "does not send a second request that could overwrite another tab's draft"
+    );
+    assert.strictEqual(
+      toasts.activeToasts.length,
+      0,
+      "does not show a draft saved toast after a sequence conflict"
+    );
+  });
+
+  test("saveAndCloseComposer surfaces a conflict dialog and omits the success toast when the queued save returns 409", async function (assert) {
     this.composer.set(
       "model",
       this.owner.lookup("service:store").createRecord("composer", {
@@ -318,6 +376,8 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     const toasts = this.owner.lookup("service:toasts");
+    const dialog = this.owner.lookup("service:dialog");
+    const alertSpy = sinon.spy(dialog, "alert");
     const requests = [];
 
     pretender.post(
@@ -327,7 +387,10 @@ module("Unit | Service | composer", function (hooks) {
         if (requests.length === 1) {
           return response({ draft_sequence: 1 });
         }
-        return response(409, { errors: ["conflict"] });
+        return response(409, {
+          errors: ["conflict"],
+          extras: { description: "Draft edited in another tab" },
+        });
       },
       true
     );
@@ -343,10 +406,62 @@ module("Unit | Service | composer", function (hooks) {
     pretender.resolve(requests[1]);
     await settled();
 
+    assert.true(
+      alertSpy.calledOnceWith(
+        sinon.match({ message: "Draft edited in another tab" })
+      ),
+      "opens the conflict dialog through Composer#saveDraft"
+    );
     assert.strictEqual(
       toasts.activeToasts.length,
       0,
-      "does not show a draft saved toast when the final save rejects"
+      "does not show a draft saved toast when the queued save conflicts"
+    );
+  });
+
+  test("saveAndCloseComposer does not overwrite an autosaved draft when an edit is cleared during save", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.EDIT,
+        composeState: Composer.OPEN,
+        draftKey: "topic_1",
+        draftSequence: 0,
+        originalText: "Original post text",
+        reply: "Edited post text",
+      })
+    );
+
+    const toasts = this.owner.lookup("service:toasts");
+    const requests = [];
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        return response({ draft_sequence: 1 });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 1);
+
+    this.composer.model.set("reply", "");
+    this.composer.saveAndCloseComposer();
+
+    pretender.resolve(requests[0]);
+    await settled();
+
+    assert.strictEqual(
+      requests.length,
+      1,
+      "does not save an empty edit over the in-flight autosave"
+    );
+    assert.strictEqual(
+      toasts.activeToasts.length,
+      0,
+      "does not show a draft saved toast when nothing was saved"
     );
   });
 });
