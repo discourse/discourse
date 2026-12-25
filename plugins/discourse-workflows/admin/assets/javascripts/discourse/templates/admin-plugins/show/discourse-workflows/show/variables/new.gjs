@@ -5,7 +5,7 @@ import WorkflowVariableForm from "discourse/plugins/discourse-workflows/admin/co
 export default <template>
   <BackButton
     @label="discourse_workflows.workflow_variables.back_to_manage"
-    @route="adminPlugins.show.discourse-workflows.edit.variables.manage"
+    @route="adminPlugins.show.discourse-workflows.show.variables.manage"
   />
 
   <AdminConfigAreaCard

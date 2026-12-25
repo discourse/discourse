@@ -223,11 +223,6 @@ module PageObjects
           page.has_current_path?(node_path(workflow, node_id))
         end
 
-        def click_back
-          find(".back-button").click
-          self
-        end
-
         def edit_name(name)
           find(".workflows-editable-title__text").click
           find(".workflows-editable-title__input").fill_in(with: name)

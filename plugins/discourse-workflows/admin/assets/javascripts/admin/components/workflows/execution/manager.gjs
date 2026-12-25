@@ -337,7 +337,7 @@ export default class ExecutionsManager extends Component {
             <LinkTo
               class="d-table__overview-link workflows-executions-manager__execution-link"
               @models={{array execution.workflow_id execution.id}}
-              @route="adminPlugins.show.discourse-workflows.edit.executions.show"
+              @route="adminPlugins.show.discourse-workflows.show.executions.show"
             >
               <strong class="d-table__overview-name">#{{execution.id}}</strong>
             </LinkTo>
@@ -345,7 +345,7 @@ export default class ExecutionsManager extends Component {
             <LinkTo
               class="d-table__overview-link workflows-executions-manager__workflow-link"
               @model={{execution.workflow_id}}
-              @route="adminPlugins.show.discourse-workflows.edit"
+              @route="adminPlugins.show.discourse-workflows.show"
             >
               <strong
                 class="d-table__overview-name"
@@ -357,7 +357,7 @@ export default class ExecutionsManager extends Component {
               <LinkTo
                 class="workflows-executions-manager__id workflows-executions-manager__execution-link"
                 @models={{array execution.workflow_id execution.id}}
-                @route="adminPlugins.show.discourse-workflows.edit.executions.show"
+                @route="adminPlugins.show.discourse-workflows.show.executions.show"
               >#{{execution.id}}</LinkTo>
             {{/unless}}
             {{#if execution.trigger}}

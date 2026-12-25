@@ -203,7 +203,9 @@ export default class WorkflowsIndex extends Component {
 
   @action
   createWorkflow() {
-    this.router.transitionTo("adminPlugins.show.discourse-workflows.new");
+    this.router.transitionTo(
+      "adminPlugins.show.discourse-workflows.workflow-new"
+    );
   }
 
   @action
@@ -336,7 +338,7 @@ export default class WorkflowsIndex extends Component {
               <LinkTo
                 class="d-table__overview-link"
                 @model={{workflow.id}}
-                @route="adminPlugins.show.discourse-workflows.edit"
+                @route="adminPlugins.show.discourse-workflows.show"
               >
                 <strong
                   class="d-table__overview-name"
@@ -417,7 +419,7 @@ export default class WorkflowsIndex extends Component {
                 <LinkTo
                   class="btn btn-default btn-text btn-small workflows-index__edit"
                   @model={{workflow.id}}
-                  @route="adminPlugins.show.discourse-workflows.edit"
+                  @route="adminPlugins.show.discourse-workflows.show"
                 >
                   {{i18n "discourse_workflows.edit"}}
                 </LinkTo>

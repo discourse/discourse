@@ -596,7 +596,7 @@ export default class ExecutionDetail extends Component {
               class="btn-default btn-small workflows-execution-detail__workflow-call-link workflows-execution-detail__workflow-call-parent-link"
               @icon="up-right-from-square"
               @label="discourse_workflows.executions.workflow_call_open_parent"
-              @route="adminPlugins.show.discourse-workflows.edit.executions.show"
+              @route="adminPlugins.show.discourse-workflows.show.executions.show"
               @routeModels={{array
                 this.execution.workflow_call_caller.workflow_id
                 this.execution.workflow_call_caller.execution_id
@@ -810,7 +810,7 @@ export default class ExecutionDetail extends Component {
                       class="btn-default btn-small workflows-execution-detail__workflow-call-link"
                       @icon="up-right-from-square"
                       @label="discourse_workflows.executions.workflow_call_open"
-                      @route="adminPlugins.show.discourse-workflows.edit.executions.show"
+                      @route="adminPlugins.show.discourse-workflows.show.executions.show"
                       @routeModels={{array
                         step.workflow_call_run.workflow_id
                         step.workflow_call_run.execution_id

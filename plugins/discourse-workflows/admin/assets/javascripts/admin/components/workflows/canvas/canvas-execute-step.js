@@ -22,7 +22,7 @@ export async function runExecuteStep({ clientId, workflowId, toasts, router }) {
           action: ({ close }) => {
             close();
             router.transitionTo(
-              "adminPlugins.show.discourse-workflows.edit.executions.show",
+              "adminPlugins.show.discourse-workflows.show.executions.show",
               workflow_id,
               id
             );

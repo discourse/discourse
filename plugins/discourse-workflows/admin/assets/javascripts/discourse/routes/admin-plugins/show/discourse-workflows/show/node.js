@@ -1,8 +1,8 @@
 import DiscourseRoute from "discourse/routes/discourse";
 
-const WORKFLOW_ROUTE = "adminPlugins.show.discourse-workflows.edit";
+const WORKFLOW_ROUTE = "adminPlugins.show.discourse-workflows.show";
 
-export default class DiscourseWorkflowsEditNodeRoute extends DiscourseRoute {
+export default class DiscourseWorkflowsShowNodeRoute extends DiscourseRoute {
   model(params) {
     return {
       ...this.modelFor(WORKFLOW_ROUTE),

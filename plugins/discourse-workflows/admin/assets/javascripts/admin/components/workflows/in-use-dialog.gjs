@@ -8,7 +8,7 @@ export default <template>
       <li>
         <LinkTo
           @model={{workflow.id}}
-          @route="adminPlugins.show.discourse-workflows.edit"
+          @route="adminPlugins.show.discourse-workflows.show"
           {{on "click" @model.close}}
         >{{workflow.name}}</LinkTo>
       </li>

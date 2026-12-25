@@ -256,7 +256,7 @@ export default class WorkflowsEditor extends Component {
 
     if (!this.editNode(this.args.initialNodeId, { updateUrl: false })) {
       this.router.replaceWith(
-        "adminPlugins.show.discourse-workflows.edit.index",
+        "adminPlugins.show.discourse-workflows.show.index",
         this.args.workflow.id
       );
     }
@@ -1181,7 +1181,7 @@ export default class WorkflowsEditor extends Component {
                   action: ({ close }) => {
                     close();
                     this.router.transitionTo(
-                      "adminPlugins.show.discourse-workflows.edit.executions.show",
+                      "adminPlugins.show.discourse-workflows.show.executions.show",
                       message.execution.workflow_id,
                       message.execution.id
                     );
@@ -1483,7 +1483,7 @@ export default class WorkflowsEditor extends Component {
   #openNewWorkflow() {
     if (this.args.isNew) {
       this.router.replaceWith(
-        "adminPlugins.show.discourse-workflows.edit",
+        "adminPlugins.show.discourse-workflows.show",
         this.args.workflow.id
       );
     }

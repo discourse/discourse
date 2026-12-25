@@ -1764,7 +1764,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
         control_options: {
           action_icon: "up-right-from-square",
           action_label: "discourse_workflows.workflow_call.open_workflow",
-          action_route: "adminPlugins.show.discourse-workflows.edit",
+          action_route: "adminPlugins.show.discourse-workflows.show",
           action_route_models: [{ source: "field_value" }],
           name_property: "name",
           value_property: "id",
@@ -1797,7 +1797,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
     assert.true(
       transitionTo.calledWith(
-        "adminPlugins.show.discourse-workflows.edit",
+        "adminPlugins.show.discourse-workflows.show",
         sinon.match((value) => String(value) === "8", "selected workflow id")
       )
     );
@@ -2487,7 +2487,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
           ui: { control: "combo_box" },
           control_options: {
             action_label: "discourse_workflows.workflow_call.open_workflow",
-            action_route: "adminPlugins.show.discourse-workflows.edit",
+            action_route: "adminPlugins.show.discourse-workflows.show",
             action_route_models: [{ source: "field_value" }],
           },
         },
@@ -2507,7 +2507,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
       await click(button);
 
       assert.true(
-        transitionTo.calledWith("adminPlugins.show.discourse-workflows.edit", 8)
+        transitionTo.calledWith("adminPlugins.show.discourse-workflows.show", 8)
       );
     });
 
