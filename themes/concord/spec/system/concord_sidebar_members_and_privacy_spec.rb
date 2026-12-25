@@ -160,12 +160,6 @@ RSpec.describe "Concord sidebar" do
       expect(page).to have_current_path(%r{/u/#{admin.username}/preferences})
       expect(page).to have_no_css(".concord-profile-menu")
 
-      admin.update!(name: "")
-      visit("/latest")
-      panel = find(".concord-user-panel")
-      expect(panel).to have_css(".concord-user-panel__name", exact_text: admin.username)
-      expect(panel).to have_no_css(".concord-user-panel__subtitle")
-
       admin.set_status!("Out camping", "tent")
       visit("/latest")
 
@@ -177,6 +171,13 @@ RSpec.describe "Concord sidebar" do
       expect(status["right"]).to be_within(4).of(avatar["right"])
       expect(status["bottom"]).to be_within(2).of(avatar["bottom"])
       screenshot("user-panel-status")
+
+      admin.clear_status!
+      admin.update!(name: "")
+      visit("/latest")
+      panel = find(".concord-user-panel")
+      expect(panel).to have_css(".concord-user-panel__name", exact_text: admin.username)
+      expect(panel).to have_no_css(".concord-user-panel__subtitle")
     end
 
     it "shows auth buttons, hides member list, and leaves login and signup pages to core when signed out" do

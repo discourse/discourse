@@ -229,8 +229,8 @@ RSpec.describe "Concord sidebar" do
     theme.update_setting(
       :sidebar_sections,
       [
-        { "name" => "Hangouts", "channels" => [{ "type" => "forum", "id" => category.id }] },
         { "name" => "Old", "channels" => [] },
+        { "name" => "Hangouts", "channels" => [{ "type" => "forum", "id" => category.id }] },
       ].to_json,
     )
     theme.save!
@@ -273,7 +273,7 @@ RSpec.describe "Concord sidebar" do
     rename_form.submit
 
     expect(sidebar).to have_css(".sidebar-section[data-section-name='concord-section-new']")
-    expect(theme.reload.settings[:sidebar_sections].value.last["name"]).to eq("New")
+    expect(theme.reload.settings[:sidebar_sections].value.first["name"]).to eq("New")
   end
 
   describe "direct messages" do

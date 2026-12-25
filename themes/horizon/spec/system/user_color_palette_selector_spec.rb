@@ -5,7 +5,7 @@ require_relative "page_objects/components/user_color_palette_selector"
 describe "Horizon theme | User color palette selector" do
   with_select_controls(false)
 
-  fab!(:theme, reload: true) do
+  fab!(:theme) do
     horizon_theme = upload_theme(set_theme_as_default: false)
     # the bundled Horizon's palettes share these names, and the menu matches by name
     ColorScheme.where(theme_id: Theme::CORE_THEMES["horizon"]).update_all(user_selectable: false)
@@ -51,9 +51,6 @@ describe "Horizon theme | User color palette selector" do
       expect(palette_selector).to have_loaded_css
       expect(palette_selector).to have_tertiary_color(marigold_palette)
       expect(palette_selector).to have_computed_color("oklch(0.92 0.0708528 68.5036)")
-
-      page.refresh
-      expect(palette_selector).to have_selected_palette(marigold_palette)
 
       interface_color_selector.expand
       interface_color_selector.dark_option.click

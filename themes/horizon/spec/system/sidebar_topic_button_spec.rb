@@ -37,16 +37,16 @@ RSpec.describe "Sidebar New Topic Button" do
       find(".sidebar-new-topic-button").click
       expect(page).to have_css("#reply-title")
 
-      Draft.create!(user: user, draft_key: "topic_1", data: {})
-      visit("/")
-      expect(page).to have_css(".sidebar-new-topic-button__wrapper .topic-drafts-menu-trigger")
-
       visit("/tag/#{tag.slug}/#{tag.id}")
       find(".sidebar-new-topic-button").click
       expect(page).to have_css("#reply-title")
 
       tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
       expect(tag_chooser).to have_selected_name(tag.name)
+
+      Draft.create!(user: user, draft_key: "topic_1", data: {})
+      visit("/")
+      expect(page).to have_css(".sidebar-new-topic-button__wrapper .topic-drafts-menu-trigger")
     end
   end
 

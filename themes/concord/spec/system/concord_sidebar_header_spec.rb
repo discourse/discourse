@@ -107,7 +107,7 @@ RSpec.describe "Concord sidebar" do
     it "replaces chat's channel bar, searches channel messages, and opens pins" do
       chat_channel.add(admin)
       Fabricate(:chat_message, chat_channel: chat_channel, user: admin, message: "hello there")
-      visit("/chat/c/hangout/#{chat_channel.id}")
+      visit("/chat/c/-/#{chat_channel.id}")
 
       expect(page).to have_no_css(".d-header > .wrap", visible: :visible)
       expect(header).to have_css(".concord-channel-header__name", text: "hangout")

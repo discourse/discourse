@@ -3,7 +3,7 @@
 require_relative "page_objects/components/user_color_palette_selector"
 
 describe "Horizon theme | High level" do
-  fab!(:horizon_theme, reload: true) do
+  fab!(:horizon_theme) do
     horizon_theme = upload_theme(set_theme_as_default: false)
     # the bundled Horizon's palettes share these names, and the menu matches by name
     ColorScheme.where(theme_id: Theme::CORE_THEMES["horizon"]).update_all(user_selectable: false)
