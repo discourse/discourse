@@ -68,6 +68,90 @@ RSpec.describe Email::Receiver do
     end
   end
 
+  describe "recipient limit" do
+    it "counts duplicated spellings of one address towards the limit" do
+      addresses =
+        Array.new(Email::Receiver::MAX_RECIPIENTS + 1) do |index|
+          index.even? ? "team@bar.com" : "Team@bar.com"
+        end
+
+      mail = <<~EMAIL
+        From: sender@foo.com
+        To: #{addresses.join(", ")}
+        Subject: Many recipients
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Content-Type: text/plain
+
+        hello
+      EMAIL
+
+      expect { Email::Receiver.new(mail).process! }.to raise_error(
+        Email::Receiver::MaxRecipientsExceededError,
+      )
+    end
+
+    it "applies to addresses recovered from a malformed list before other checks can fail" do
+      addresses =
+        Array.new(Email::Receiver::MAX_RECIPIENTS + 1) { |index| "recipient#{index}@bar.com" }
+
+      mail = <<~EMAIL
+        From: sender@foo.com
+        To: <#{addresses.join(", ")}
+        Message-ID: <many\u0000recipients@foo.com>
+        Subject: Many recipients
+        Content-Type: text/plain
+
+        hello
+      EMAIL
+
+      expect { Email::Receiver.new(mail).process! }.to raise_error(
+        Email::Receiver::MaxRecipientsExceededError,
+      )
+    end
+
+    it "ignores a forwarded email's recipients when they push the total over the limit" do
+      SiteSetting.email_in = true
+      group = Fabricate(:group, incoming_email: "team@bar.com")
+      addresses =
+        Array.new(Email::Receiver::MAX_RECIPIENTS) { |index| "recipient#{index}@example.com" }
+
+      mail = <<~EMAIL
+        From: sender@foo.com
+        To: #{group.incoming_email}
+        Subject: Fwd: Announcement
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Content-Type: text/plain
+
+        Please have a look at this.
+
+        ---------- Forwarded message ---------
+        From: author@foo.com
+        Date: Thu, 14 Jan 2016 00:12:43 +0100
+        Subject: Announcement
+        Cc: #{addresses.join(", ")}
+
+        This is the announcement.
+      EMAIL
+
+      topic = Email::Receiver.new(mail).process!.topic
+
+      expect(topic.allowed_users.map(&:email)).to contain_exactly("sender@foo.com")
+      expect(topic.incoming_email.first.cc_addresses).to be_blank
+    end
+  end
+
+  describe "#bounce_key" do
+    it "memoizes a nil bounce key" do
+      receiver = Email::Receiver.new(email(:cc))
+      allow(receiver).to receive(:all_destinations).and_call_original
+
+      expect(receiver.bounce_key).to be_nil
+      expect(receiver.bounce_key).to be_nil
+
+      expect(receiver).to have_received(:all_destinations).once
+    end
+  end
+
   context "when email is addressed to an automatic group" do
     let(:group) { Group.find(Group::AUTO_GROUPS[:moderators]) }
 
