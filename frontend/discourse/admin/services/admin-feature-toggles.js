@@ -22,6 +22,7 @@ import { i18n } from "discourse-i18n";
 // e.g. a login provider without credentials) "needs setup".
 export default class AdminFeatureToggles extends Service {
   @service adminSiteSettingStore;
+  @service appEvents;
   @service dialog;
   @service session;
   @service site;
@@ -204,6 +205,9 @@ export default class AdminFeatureToggles extends Service {
       }
       this.adminSiteSettingStore.switched(setting, value);
       this.session.requiresRefresh = true;
+      this.appEvents.trigger("site-settings:saved", {
+        [setting]: String(value),
+      });
       // It may be what another feature needs, or be unable to come back on
       // (e.g. a dependency that was removed while it ran).
       await this.#loadNeedsSetup();

@@ -6,6 +6,7 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import { clipboardCopy } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
@@ -32,6 +33,7 @@ const PILL_TYPES = {
  * the feature doesn't have (a plugin that is off has no pages) is plain text.
  */
 export default class AdminFeatureOverview extends Component {
+  @service appEvents;
   @service toasts;
 
   @tracked summary = null;
@@ -43,6 +45,16 @@ export default class AdminFeatureOverview extends Component {
     const missing = tabs && tabs.every((tab) => tab.id !== tabId);
     return url && !missing ? getURL(url) : null;
   };
+
+  constructor() {
+    super(...arguments);
+    this.appEvents.on("site-settings:saved", this, this.refresh);
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.appEvents.off("site-settings:saved", this, this.refresh);
+  }
 
   get pillType() {
     return PILL_TYPES[this.summary.status?.state] ?? "neutral";
@@ -57,6 +69,15 @@ export default class AdminFeatureOverview extends Component {
     this.summary = await ajax(
       `/admin/feature-summaries/${this.args.feature}.json`
     );
+  }
+
+  // The switch in the page's header changes what the summary says.
+  async refresh() {
+    try {
+      await this.load();
+    } catch (error) {
+      popupAjaxError(error);
+    }
   }
 
   @action
