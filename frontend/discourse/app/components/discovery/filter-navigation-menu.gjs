@@ -9,6 +9,10 @@ import { service } from "@ember/service";
 import { VISIBILITY_OPTIMIZERS } from "discourse/float-kit/lib/constants";
 import withEventValue from "discourse/helpers/with-event-value";
 import discourseDebounce from "discourse/lib/debounce";
+import {
+  normalizeTagFilterSpacing,
+  splitFilterQuery,
+} from "discourse/lib/filter-query-tokens";
 import FilterSuggestions from "discourse/lib/filter-suggestions";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
@@ -63,6 +67,7 @@ const FilterNavigationMenuList = <template>
 export default class FilterNavigationMenu extends Component {
   @service menu;
   @service site;
+  @service siteSettings;
 
   @tracked currentInputValue = this.args.initialInputValue || "";
 
@@ -134,6 +139,7 @@ export default class FilterNavigationMenu extends Component {
         this.args.tips,
         {
           site: this.site,
+          siteSettings: this.siteSettings,
         }
       );
 
@@ -177,31 +183,20 @@ export default class FilterNavigationMenu extends Component {
 
   @action
   async selectItem(item) {
-    const words = this.currentInputValue.split(/\s+/);
-    let newValue;
-
-    if (item.isSuggestion) {
-      // Replace the last word with the selected suggestion
-      words[words.length - 1] = item.name;
-      newValue = words.join(" ");
-
-      // Add space unless it's a filter that takes delimiters
-      if (
-        !newValue.endsWith(":") &&
-        (!item.delimiters || item.delimiters.length < 2)
-      ) {
-        newValue += " ";
-      }
-    } else {
-      // Selecting a filter tip - add it to the input
-      words[words.length - 1] = item.name;
-
-      // Don't add space if this filter uses delimiters
-      if (!item.name.endsWith(":") && !item.delimiters?.length) {
-        words[words.length - 1] += " ";
-      }
-
-      newValue = words.join(" ");
+    const input = normalizeTagFilterSpacing(this.currentInputValue);
+    const last = /\s$/.test(input) ? "" : splitFilterQuery(input).at(-1) || "";
+    let newValue = input.slice(0, input.length - last.length) + item.name;
+    const continuesList = item.delimiters?.some(({ name }) =>
+      item.name.endsWith(name)
+    );
+    if (
+      !item.name.endsWith(":") &&
+      !continuesList &&
+      (item.isSuggestion
+        ? (item.delimiters?.length || 0) < 2
+        : !item.delimiters?.length)
+    ) {
+      newValue += " ";
     }
 
     await this.updateInput(newValue);

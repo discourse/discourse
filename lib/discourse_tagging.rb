@@ -629,12 +629,17 @@ module DiscourseTagging
   end
   private_class_method :where_row_and_target_in
 
-  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
-    filter_visible(Tag, guardian)
-      .where_name(tag_names)
-      .pluck(:id, :target_tag_id)
-      .map { |id, target_tag_id| target_tag_id || id }
-      .uniq
+  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil, match_all: false)
+    resolved_ids =
+      filter_visible(Tag, guardian)
+        .where_name(tag_names)
+        .pluck(:id, :target_tag_id)
+        .map { |id, target_tag_id| target_tag_id || id }
+
+    # A tag and its synonym satisfy two names with one target.
+    return [] if match_all && resolved_ids.size < tag_names.map(&:downcase).uniq.size
+
+    resolved_ids.uniq
   end
 
   def self.filter_visible(query, guardian = nil)

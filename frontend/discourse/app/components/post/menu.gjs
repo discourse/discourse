@@ -5,7 +5,6 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import { isEmpty, isPresent } from "@ember/utils";
-import AdminPostMenu from "discourse/components/admin-post-menu";
 import DeleteTopicDisallowedModal from "discourse/components/modal/delete-topic-disallowed";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserTip from "discourse/components/user-tip";
@@ -81,7 +80,6 @@ export default class PostMenu extends Component {
   @service capabilities;
   @service currentUser;
   @service modal;
-  @service menu;
   @service siteSettings;
   @service store;
 
@@ -102,7 +100,6 @@ export default class PostMenu extends Component {
       deletePost: this.args.deletePost,
       editPost: this.args.editPost,
       toggleLike: this.toggleLike,
-      openAdminMenu: this.openAdminMenu,
       recoverPost: this.args.recoverPost,
       replyToPost: this.args.replyToPost,
       setCollapsed: (value) => (this.collapsed = value),
@@ -113,6 +110,18 @@ export default class PostMenu extends Component {
       showLogin: this.args.showLogin,
       toggleReplies: this.args.toggleReplies,
       toggleWhoRead: this.toggleWhoRead,
+      // admin menu
+      changeNotice: this.args.changeNotice,
+      changePostOwner: this.args.changePostOwner,
+      grantBadge: this.args.grantBadge,
+      lockPost: this.args.lockPost,
+      permanentlyDeletePost: this.args.permanentlyDeletePost,
+      rebakePost: this.args.rebakePost,
+      showPagePublish: this.args.showPagePublish,
+      togglePostType: this.args.togglePostType,
+      toggleWiki: this.args.toggleWiki,
+      unhidePost: this.args.unhidePost,
+      unlockPost: this.args.unlockPost,
     };
   }
 
@@ -482,30 +491,6 @@ export default class PostMenu extends Component {
       },
       this.staticMethodsArgs
     );
-  }
-
-  @action
-  openAdminMenu(_, event) {
-    this.menu.show(event.target, {
-      identifier: "admin-post-menu",
-      component: AdminPostMenu,
-      modalForMobile: true,
-      autofocus: true,
-      data: {
-        post: this.args.post,
-        changeNotice: this.args.changeNotice,
-        changePostOwner: this.args.changePostOwner,
-        grantBadge: this.args.grantBadge,
-        lockPost: this.args.lockPost,
-        permanentlyDeletePost: this.args.permanentlyDeletePost,
-        rebakePost: this.args.rebakePost,
-        showPagePublish: this.args.showPagePublish,
-        togglePostType: this.args.togglePostType,
-        toggleWiki: this.args.toggleWiki,
-        unhidePost: this.args.unhidePost,
-        unlockPost: this.args.unlockPost,
-      },
-    });
   }
 
   @action

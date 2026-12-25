@@ -116,6 +116,24 @@ RSpec.describe DiscourseAi::Agents::Tools::Researcher do
       expect(results[:results]).to eq(["Public findings"])
     end
 
+    it "processes results when invoked from chat, where there is no post" do
+      researcher =
+        described_class.new(
+          { filter: "topic:#{topic_with_tags.id}", goals: "analyze topic content", dry_run: false },
+          bot_user: bot_user,
+          llm: llm,
+          context: DiscourseAi::Agents::BotContext.new(user: user, message_id: 1, channel_id: 1),
+        )
+
+      results = nil
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Chat findings"]) do
+        researcher.llm = llm_model.to_llm
+        results = researcher.invoke(&progress_blk)
+      end
+
+      expect(results).to include(dry_run: false, results: ["Chat findings"])
+    end
+
     it "can correctly filter to a topic id" do
       researcher =
         described_class.new(
