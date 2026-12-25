@@ -68,16 +68,22 @@ describe "Admin Customize Themes" do
   end
 
   describe "when editing a local theme" do
-    it "The saved value is present in the editor" do
+    it "loads saved values, shows field descriptions, and saves edits to the js field" do
       theme.set_field(target: "common", name: "head_tag", value: "console.log('test')", type_id: 0)
       theme.save!
 
       visit("/admin/customize/themes/#{theme.id}/common/head_tag/edit")
 
       expect(code_editor).to have_value_including("console.log('test')")
-    end
 
-    it "can edit the js field" do
+      theme_page.visit_editor(theme)
+
+      expect(theme_page).to have_editor_field_description("scss")
+
+      theme_page.click_editor_field("head_tag")
+
+      expect(theme_page).to have_editor_field_description("head_tag")
+
       visit("/admin/customize/themes/#{theme.id}/common/js/edit")
 
       expect(code_editor).to have_value_including("// Your code here")
@@ -97,16 +103,6 @@ describe "Admin Customize Themes" do
 
       expect(code_editor).to have_value_including("console.log('second test')")
     end
-
-    it "shows the description of the field the admin switches to" do
-      theme_page.visit_editor(theme)
-
-      expect(theme_page).to have_editor_field_description("scss")
-
-      theme_page.click_editor_field("head_tag")
-
-      expect(theme_page).to have_editor_field_description("head_tag")
-    end
   end
 
   it "cannot edit js, upload files or delete system themes" do
@@ -120,12 +116,13 @@ describe "Admin Customize Themes" do
     expect(page).to have_no_css(".delete")
   end
 
-  it "hides unnecessary sections and buttons for system themes" do
+  it "shows extra files with canonical paths and hides unnecessary sections for system themes" do
     theme.set_field(
       target: :extra_js,
-      name: "discourse/api-initializers/test.js",
-      value: "console.log('second test')",
+      name: "discourse/api-initializers/canvas.js",
+      value: "console.log('extra js')",
     )
+    theme.set_field(target: :extra_scss, name: "properties", value: ".custom { color: red; }")
     yaml = <<~YAML
       enable_welcome_banner:
         default: true
@@ -141,6 +138,12 @@ describe "Admin Customize Themes" do
     expect(page).to have_css(".theme-settings")
     expect(page).to have_no_css(".system-theme-info")
 
+    extra_files = find(".extra-files")
+    extra_files.find("summary").click
+
+    expect(extra_files).to have_content("javascripts/discourse/api-initializers/canvas.js")
+    expect(extra_files).to have_content("stylesheets/properties.scss")
+
     # Since we're only testing the one theme, we can stub the system? method
     # for every theme to return true.
     # This avoids needing to update the theme field data to point to a different theme id.
@@ -154,48 +157,8 @@ describe "Admin Customize Themes" do
     expect(page).to have_css(".theme-settings")
   end
 
-  it "shows both JS and SCSS extra files with canonical paths" do
-    theme.set_field(
-      target: :extra_js,
-      name: "discourse/api-initializers/canvas.js",
-      value: "console.log('extra js')",
-    )
-    theme.set_field(target: :extra_scss, name: "properties", value: ".custom { color: red; }")
-    theme.save!
-
-    theme_page.visit(theme)
-
-    extra_files = find(".extra-files")
-    extra_files.find("summary").click
-
-    expect(extra_files).to have_content("javascripts/discourse/api-initializers/canvas.js")
-    expect(extra_files).to have_content("stylesheets/properties.scss")
-  end
-
   describe "when editing theme translations" do
-    it "allows admins to edit and save theme translations" do
-      theme.set_field(
-        target: :translations,
-        name: "en",
-        value: { en: { group: { hello: "Hello there!" } } }.deep_stringify_keys.to_yaml,
-      )
-
-      theme.save!
-
-      theme_page.visit(theme)
-
-      theme_translations_settings_editor =
-        PageObjects::Components::AdminThemeTranslationsSettingsEditor.new
-
-      theme_translations_settings_editor.fill_in("Hello World")
-      theme_translations_settings_editor.save
-
-      theme_page.visit(theme)
-
-      expect(theme_translations_settings_editor.get_input_value).to have_content("Hello World")
-    end
-
-    it "allows admins to edit and save theme translations in other languages" do
+    it "allows admins to edit and save theme translations in default and other languages" do
       theme.set_field(
         target: :translations,
         name: "en",
@@ -213,6 +176,13 @@ describe "Admin Customize Themes" do
       theme_translations_settings_editor =
         PageObjects::Components::AdminThemeTranslationsSettingsEditor.new
       expect(theme_translations_settings_editor.get_input_value).to have_content("Hello there!")
+
+      theme_translations_settings_editor.fill_in("Hello World")
+      theme_translations_settings_editor.save
+
+      theme_page.visit(theme)
+
+      expect(theme_translations_settings_editor.get_input_value).to have_content("Hello World")
 
       theme_translations_picker = PageObjects::Components::SelectKit.new(".translation-selector")
       theme_translations_picker.select_row_by_value("fr")
@@ -341,13 +311,32 @@ describe "Admin Customize Themes" do
         expect(dialog).to be_closed
       end
 
-      it "doesn't warn when the component is disabled" do
+      it "skips the unused warning when disabled or deleted, and warns for unsaved theme selections" do
         component.update!(enabled: false)
 
         theme_page.visit(component)
         theme_page.click_back_to_components
 
         expect(page).to have_current_path("/admin/config/customize/components")
+        expect(dialog).to be_closed
+
+        component.update!(enabled: true)
+
+        theme_page.visit(component)
+        theme_page.parent_themes_selector.expand
+        theme_page.parent_themes_selector.select_row_by_index(0)
+        theme_page.parent_themes_selector.collapse
+        theme_page.click_back_to_components
+
+        expect(dialog).to have_content(
+          I18n.t("admin_js.admin.customize.theme.unsaved_changes_alert"),
+        )
+
+        dialog.click_no
+        theme_page.visit(component)
+        theme_page.click_delete_button_and_confirm
+
+        expect(page).to have_current_path("/admin/config/customize/themes")
         expect(dialog).to be_closed
       end
 
@@ -378,26 +367,6 @@ describe "Admin Customize Themes" do
           page.go_back
           expect(theme_page).to have_setting_value("greeting", "hello")
         end
-      end
-
-      it "warns about an unsaved theme selection instead of the component being unused" do
-        theme_page.visit(component)
-        theme_page.parent_themes_selector.expand
-        theme_page.parent_themes_selector.select_row_by_index(0)
-        theme_page.parent_themes_selector.collapse
-        theme_page.click_back_to_components
-
-        expect(dialog).to have_content(
-          I18n.t("admin_js.admin.customize.theme.unsaved_changes_alert"),
-        )
-      end
-
-      it "doesn't warn after deleting the component" do
-        theme_page.visit(component)
-        theme_page.click_delete_button_and_confirm
-
-        expect(page).to have_current_path("/admin/config/customize/themes")
-        expect(dialog).to be_closed
       end
     end
   end
@@ -477,7 +446,7 @@ describe "Admin Customize Themes" do
   end
 
   describe "editing theme site settings" do
-    it "shows all themeable site settings and allows editing values" do
+    it "shows all themeable site settings and allows editing and resetting values" do
       theme_page.visit(theme.id)
       SiteSetting.themeable_site_settings.each do |setting_name|
         expect(theme_page).to have_theme_site_setting(setting_name)
@@ -490,17 +459,7 @@ describe "Admin Customize Themes" do
       expect(
         ThemeSiteSetting.exists?(theme: theme, name: "enable_welcome_banner", value: "f"),
       ).to be_truthy
-    end
 
-    it "allows resetting themeable site setting values back to site setting default" do
-      Fabricate(
-        :theme_site_setting_with_service,
-        theme: theme,
-        name: "enable_welcome_banner",
-        value: false,
-      )
-      theme_page.visit(theme.id)
-      expect(theme_page).to have_overridden_theme_site_setting("enable_welcome_banner")
       theme_page.reset_overridden_theme_site_setting("enable_welcome_banner")
       expect(page).to have_content(
         I18n.t("admin_js.admin.customize.theme.theme_site_setting_saved"),
