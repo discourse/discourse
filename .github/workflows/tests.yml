@@ -389,8 +389,6 @@ jobs:
 
       - name: Plugins RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'plugins'
-        env:
-          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
 
