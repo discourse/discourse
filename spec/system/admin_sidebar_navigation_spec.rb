@@ -16,7 +16,10 @@ describe "Admin | Sidebar Navigation" do
     sign_in(admin)
   end
 
-  it "shows the sidebar when navigating to an admin route and hides it when leaving" do
+  it "switches between forum and admin sidebars, toggles sections, and highlights active links" do
+    visit("/")
+    expect(sidebar).to have_add_section_button
+
     visit("/latest")
     expect(sidebar).to have_section("categories")
     sidebar.click_link_in_section("community", "admin")
@@ -24,56 +27,9 @@ describe "Admin | Sidebar Navigation" do
     expect(sidebar).to be_visible
     expect(sidebar).to have_no_section("categories")
     expect(page).to have_no_css(".admin-main-nav")
-
-    sidebar.click_back_to_forum
-    expect(page).to have_current_path("/latest")
-    expect(sidebar).to have_no_section("admin-root")
-  end
-
-  it "goes back to exactly the same page when clicking back to forum" do
-    visit("/hot")
-
-    sidebar.click_link_in_section("community", "admin")
-
-    sidebar.click_back_to_forum
-    expect(page).to have_current_path("/hot")
-  end
-
-  context "with subfolder" do
-    before { set_subfolder "/discuss" }
-
-    it "navigates back to homepage correctly" do
-      visit("/discuss/admin")
-
-      sidebar.click_back_to_forum
-      expect(page).to have_current_path("/discuss/")
-    end
-  end
-
-  it "shows a panel header and lets the admin toggle sections that start collapsed" do
-    visit("/admin")
+    expect(sidebar).to have_no_add_section_button
     expect(sidebar).to have_panel_header
 
-    links = page.all(".sidebar-section-link-content-text")
-    expect(links.map(&:text)).to eq(
-      [
-        I18n.t("admin_js.admin.dashboard.title"),
-        I18n.t("admin_js.admin.config.users.title"),
-        I18n.t("admin_js.admin.config.groups.title"),
-        I18n.t("admin_js.admin.config.site_settings.title"),
-        I18n.t("js.sidebar.sections.community.links.review.content"),
-        I18n.t("admin_js.admin.config.whats_new.title"),
-        I18n.t("admin_js.admin.config.upcoming_changes.title"),
-      ],
-    )
-
-    sidebar.toggle_all_sections
-    expect(page).to have_selector(
-      ".sidebar-section-link-content-text",
-      minimum: UNFILTERED_LINK_COUNT,
-    )
-
-    sidebar.toggle_all_sections
     expected_links = [
       I18n.t("admin_js.admin.dashboard.title"),
       I18n.t("admin_js.admin.config.users.title"),
@@ -83,6 +39,16 @@ describe "Admin | Sidebar Navigation" do
       I18n.t("admin_js.admin.config.whats_new.title"),
       I18n.t("admin_js.admin.config.upcoming_changes.title"),
     ]
+    links = page.all(".sidebar-section-link-content-text")
+    expect(links.map(&:text)).to eq(expected_links)
+
+    sidebar.toggle_all_sections
+    expect(page).to have_selector(
+      ".sidebar-section-link-content-text",
+      minimum: UNFILTERED_LINK_COUNT,
+    )
+
+    sidebar.toggle_all_sections
     expect(page).to have_selector(
       ".sidebar-section-link-content-text",
       count: expected_links.length,
@@ -94,6 +60,49 @@ describe "Admin | Sidebar Navigation" do
       ".sidebar-section-link-content-text",
       minimum: UNFILTERED_LINK_COUNT,
     )
+
+    sidebar.click_back_to_forum
+    expect(page).to have_current_path("/latest")
+    expect(sidebar).to have_no_section("admin-root")
+
+    visit("/hot")
+    sidebar.click_link_in_section("community", "admin")
+    expect(page).to have_current_path("/admin")
+    sidebar.click_back_to_forum
+    expect(page).to have_current_path("/hot")
+
+    visit("/admin/config/customize/themes")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
+    )
+
+    click_link("Components")
+    expect(page).to have_current_path("/admin/config/customize/components")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
+    )
+
+    click_link("Theme site settings")
+    expect(page).to have_current_path("/admin/config/customize/theme-site-settings")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
+    )
+
+    visit("/admin/site_settings/category/all_results")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_all_site_settings"] a.active',
+    )
+  end
+
+  context "with subfolder" do
+    before { set_subfolder "/discuss" }
+
+    it "navigates back to homepage correctly" do
+      visit("/discuss/admin")
+
+      sidebar.click_back_to_forum
+      expect(page).to have_current_path("/discuss/")
+    end
   end
 
   context "when on mobile" do
@@ -114,45 +123,6 @@ describe "Admin | Sidebar Navigation" do
       sidebar_dropdown.click
       expect(sidebar).to have_no_section("admin-root")
     end
-  end
-
-  it "highlights the 'Themes and components' link when either the themes, themes components or theme site settings admin page is visited" do
-    visit("/admin/config/customize/themes")
-
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-
-    click_link("Components")
-
-    expect(page).to have_current_path("/admin/config/customize/components")
-
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-
-    click_link("Theme site settings")
-
-    expect(page).to have_current_path("/admin/config/customize/theme-site-settings")
-
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-  end
-
-  it "highlights the 'All site settings' link on the all settings page" do
-    visit("/admin/site_settings/category/all_results")
-
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_all_site_settings"] a.active',
-    )
-  end
-
-  it "does not show the button to customize sidebar sections, that is only supported in the main panel" do
-    visit("/")
-    expect(sidebar).to have_add_section_button
-    visit("/admin")
-    expect(sidebar).to have_no_add_section_button
   end
 
   it "displays limited links for moderator" do
