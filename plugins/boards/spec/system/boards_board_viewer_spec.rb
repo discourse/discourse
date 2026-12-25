@@ -135,7 +135,7 @@ describe "Boards Board Viewer" do
       done_tag = Fabricate(:tag, name: "shipped")
       result =
         create_board(
-          { tag_ids: [tag1.id, done_tag.id], show_tags: true },
+          { show_tags: true },
           with_columns: [
             { title: "To Do", position: 0, icon: "list", tag_id: tag1.id },
             { title: "Done", position: 1, icon: "check", tag_id: done_tag.id },
@@ -375,13 +375,18 @@ describe "Boards Board Viewer" do
       board_viewer.click_floater_card("Old task name")
       expect(board_viewer).to have_card_detail_modal
       board_viewer.fill_card_detail_title("Updated task name")
+      board_viewer.save_card_detail
+
+      expect(board_viewer).to have_floater_card_in_column("To Do", "Updated task name")
+      expect(Boards::Card.find_by(title: "Updated task name")).to be_present
+
+      board_viewer.click_floater_card("Updated task name")
+      expect(board_viewer).to have_card_detail_modal
       board_viewer.select_card_detail_tag("urgent")
       expect(board_viewer).to have_card_detail_tag("urgent")
       board_viewer.save_card_detail
 
-      expect(board_viewer).to have_floater_card_in_column("To Do", "Updated task name")
       expect(board_viewer).to have_card_tag("Updated task name", "urgent")
-      expect(Boards::Card.find_by(title: "Updated task name")).to be_present
 
       board_viewer.click_floater_card("Needs new tag")
       expect(board_viewer).to have_card_detail_modal

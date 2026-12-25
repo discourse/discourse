@@ -121,7 +121,7 @@ describe "Doc Category Sidebar" do
 
     before { SiteSetting.mobile_footer_navigation = true }
 
-    it "opens the inherited index, switches on resize, manages keyboard focus, and hides for articles and empty overrides" do
+    it "opens the inherited index, switches on resize, manages keyboard focus, and hides for articles" do
       visit(documentation_subcategory.url)
       expect(sidebar).to have_index_before_filters
       screenshot_marker(label: "doc-mobile-index-list", only: :mobile)

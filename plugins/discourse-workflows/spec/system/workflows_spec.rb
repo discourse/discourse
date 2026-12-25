@@ -51,7 +51,7 @@ RSpec.describe "Discourse Workflows" do
     editor_page.select_node_type("condition:if")
 
     workflows_page.visit_index
-    expect(workflows_page).to have_workflow("My workflow")
+    expect(page).to have_css(".workflows-index__name", text: "My workflow", count: 2)
   end
 
   context "with the new select controls" do

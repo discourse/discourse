@@ -313,8 +313,23 @@ RSpec.describe "Admin AI agent configuration" do
   it "renders the new agent form with MCP servers and lets admins select a subset of MCP tools" do
     agent = Fabricate(:ai_agent, name: "Test Agent")
     mcp_server = Fabricate(:ai_mcp_server, name: "GitHub", last_health_status: "healthy")
+    minimal_server = Fabricate(:ai_mcp_server, name: "Minimal MCP", last_health_status: "healthy")
 
     DiscourseAi::Mcp::ToolRegistry.stubs(:tool_definitions_for).returns([])
+    DiscourseAi::Mcp::ToolRegistry
+      .stubs(:tool_definitions_for)
+      .with(minimal_server)
+      .returns(
+        [
+          {
+            "name" => "ping",
+            "description" => "Health check",
+            "inputSchema" => {
+              "type" => "object",
+            },
+          },
+        ],
+      )
     DiscourseAi::Mcp::ToolRegistry
       .stubs(:tool_definitions_for)
       .with(mcp_server)

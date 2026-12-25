@@ -41,6 +41,8 @@ RSpec.describe "Admin AI features configuration" do
     screenshot_marker(label: "ai-admin-features")
 
     ai_features_page.show_all_modules
+    expect(ai_features_page).to have_listed_modules(all_modules.size)
+    expect(ai_features_page).to have_module_enabled("summarization")
     ai_features_page.click_set_up_module("spam")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-spam")
 
@@ -136,23 +138,11 @@ RSpec.describe "Admin AI features configuration" do
     SiteSetting.ai_ask_ai_query_rewriter_agent = query_rewriter.id
     SiteSetting.ai_ask_ai_follow_up_agent = follow_up_agent.id
 
-    ai_features_page.visit
-    expect(ai_features_page).to have_module_status("search", enabled: true)
-
-    ai_features_page.toggle_enabled
-    ai_features_page.expand_module("search")
-    expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
-    expect(ai_features_page).to have_no_feature("discoveries")
-
-    page.visit(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
-    )
-    expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
-
     enable_legacy_discover
     SiteSetting.ai_discover_agent = summarization_agent.id
 
     ai_features_page.visit
+    expect(ai_features_page).to have_module_status("search", enabled: true)
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("search")
 
@@ -167,6 +157,20 @@ RSpec.describe "Admin AI features configuration" do
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
     )
     expect(form.field("ai_discover_enabled")).to be_enabled
+    form.field("ai_discover_enabled").uncheck
+    form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
+
+    page.visit(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
+    )
+    expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
+
+    ai_features_page.visit
+    ai_features_page.toggle_enabled
+    ai_features_page.expand_module("search")
+    expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
+    expect(ai_features_page).to have_no_feature("discoveries")
   end
 
   it "renders bot group_list and compact_list settings and offers to add an embedding model when missing" do
@@ -203,16 +207,18 @@ RSpec.describe "Admin AI features configuration" do
 
   it "configures review queue suggestions, shows rescan description, returns to filtered queue, and surfaces sentiment and inferred concepts" do
     embedding = Fabricate(:embedding_definition)
-    decision_model = Fabricate(:decision_model)
+    sentiment_model = Fabricate(:decision_model, display_name: "Sentiment Decision Model")
+    concepts_model = Fabricate(:decision_model, display_name: "Concepts Decision Model")
+    review_model = Fabricate(:decision_model, display_name: "Review Decision Model")
     SiteSetting.enable_discourse_workflows = false
     SiteSetting.ai_embeddings_selected_model = embedding.id
     SiteSetting.ai_embeddings_enabled = true
     SiteSetting.inferred_concepts_enabled = true
-    SiteSetting.inferred_concepts_match_decision_model = decision_model.id
+    SiteSetting.inferred_concepts_match_decision_model = concepts_model.id
     SiteSetting.ai_sentiment_enabled = true
     SiteSetting.ai_sentiment_emotion_enabled = true
     SiteSetting.ai_sentiment_sentiment_classification_strategy = "decision_model"
-    SiteSetting.ai_sentiment_sentiment_decision_model = decision_model.id
+    SiteSetting.ai_sentiment_sentiment_decision_model = sentiment_model.id
     SiteSetting.ai_sentiment_emotion_classification_strategy = "agent"
     SiteSetting.ai_sentiment_emotion_agent = summarization_agent.id
 
@@ -220,7 +226,7 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.toggle_enabled
 
     ai_features_page.expand_module("sentiment")
-    expect(ai_features_page).to have_feature_decision_model("sentiment", decision_model)
+    expect(ai_features_page).to have_feature_decision_model("sentiment", sentiment_model)
     expect(ai_features_page).to have_feature_agent("emotion", summarization_agent.name)
     expect(ai_features_page).to have_no_feature_groups("sentiment")
     expect(ai_features_page).to have_no_feature_groups("emotion")
@@ -238,7 +244,7 @@ RSpec.describe "Admin AI features configuration" do
       "deduplicate_concepts",
       I18n.t("js.discourse_ai.features.concepts.deduplicate_concepts"),
     )
-    expect(ai_features_page).to have_feature_decision_model("match_concepts", decision_model)
+    expect(ai_features_page).to have_feature_decision_model("match_concepts", concepts_model)
     expect(ai_features_page).to have_no_feature_groups("generate_concepts")
     expect(ai_features_page).to have_no_feature_groups("match_concepts")
     expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
@@ -253,7 +259,7 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.toggle_not_enabled
     ai_features_page.click_set_up_module("review_queue")
     form.field("ai_reviewable_action_suggestions_enabled").check
-    form.field("ai_reviewable_action_decision_model").select(decision_model.id.to_s)
+    form.field("ai_reviewable_action_decision_model").select(review_model.id.to_s)
     form.field("ai_reviewable_detection_min_confidence").fill_in("0.9")
     form.field("ai_reviewable_action_min_confidence").fill_in("0.75")
     form.submit
@@ -262,13 +268,13 @@ RSpec.describe "Admin AI features configuration" do
     click_link I18n.t("js.discourse_ai.features.back")
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("review_queue")
-    expect(ai_features_page).to have_feature_decision_model("reviewable_action", decision_model)
+    expect(ai_features_page).to have_feature_decision_model("reviewable_action", review_model)
     expect(SiteSetting.ai_reviewable_detection_min_confidence).to eq(0.9)
     expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
 
     AiReviewableSuggestion.create!(
       reviewable: Fabricate(:reviewable_queued_post_topic),
-      decision_model: decision_model,
+      decision_model: review_model,
       action_name: "approve_post",
       confidence: 0.5,
     )
