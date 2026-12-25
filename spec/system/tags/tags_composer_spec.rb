@@ -11,6 +11,8 @@ describe "Tags" do
 
   fab!(:tag_one) { Fabricate(:tag, name: "tag-one") }
   fab!(:tag_two) { Fabricate(:tag, name: "tag-two") }
+  fab!(:tag_three) { Fabricate(:tag, name: "tag-three") }
+
   before do
     SiteSetting.tagging_enabled = true
     SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
