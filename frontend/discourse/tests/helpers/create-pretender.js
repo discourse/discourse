@@ -132,9 +132,12 @@ export function pretenderHelpers() {
 }
 
 export function applyDefaultHandlers() {
-  const prefix = getURL("/");
+  const prefix = getURL("/latest.json");
+  const startedEmpty =
+    pretender.handlers.length === 0 &&
+    Object.keys(pretender.hosts.registries).length === 0;
 
-  if (defaultHandlers && defaultHandlers.prefix === prefix) {
+  if (startedEmpty && defaultHandlers && defaultHandlers.prefix === prefix) {
     for (const handler of defaultHandlers.handlers) {
       handler.numberOfCalls = 0;
     }
@@ -150,9 +153,11 @@ export function applyDefaultHandlers() {
     }
   );
 
+  let hasPluginPretenderModules = false;
   Object.keys(requirejs.entries).forEach((entry) => {
     if (/^discourse\/plugins\/.*helpers\/[a-z-]+\-pretender$/.test(entry)) {
       pretenderModules[entry] = requirejs(entry);
+      hasPluginPretenderModules = true;
     }
   });
 
@@ -1626,11 +1631,13 @@ export function applyDefaultHandlers() {
     response(null)
   );
 
-  defaultHandlers = {
-    prefix,
-    handlers: pretender.handlers,
-    registries: pretender.hosts.registries,
-  };
+  if (startedEmpty && !hasPluginPretenderModules) {
+    defaultHandlers = {
+      prefix,
+      handlers: pretender.handlers,
+      registries: pretender.hosts.registries,
+    };
+  }
 }
 
 export function resetPretender() {

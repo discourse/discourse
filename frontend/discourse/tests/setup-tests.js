@@ -293,7 +293,7 @@ export default async function setupTests(config) {
 
   const pristineTestContainer = document
     .getElementById("ember-testing-container")
-    ?.cloneNode(true);
+    .cloneNode(true);
 
   let app;
   QUnit.testStart(async function (ctx) {
@@ -393,9 +393,7 @@ export default async function setupTests(config) {
     html.removeAttribute("style");
 
     const testContainer = document.getElementById("ember-testing-container");
-    if (testContainer && pristineTestContainer) {
-      testContainer.replaceWith(pristineTestContainer.cloneNode(true));
-    }
+    testContainer.replaceWith(pristineTestContainer.cloneNode(true));
 
     flushMap();
     clearExtraAttributes();
