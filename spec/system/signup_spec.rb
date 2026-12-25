@@ -168,11 +168,7 @@ describe "Signup" do
         user_field_dropdown = Fabricate(:user_field_dropdown)
         Fabricate(:user_field, name: "test", show_on_signup: false)
 
-        signup_page
-          .open
-          .fill_email(email)
-          .fill_username("john")
-          .fill_password("supersecurepassword")
+        signup_page.open
         expect(signup_page).to be_open
         expect(signup_page).to have_no_css(".user-field-test")
         expect(signup_page).to have_content(occupation.description)
@@ -185,15 +181,22 @@ describe "Signup" do
           I18n.t("js.user_fields.required_select", name: user_field_dropdown.name),
         )
         expect(signup_page).to have_no_css(".account-created")
+
+        user_field_dropdown.destroy!
+
+        signup_page
+          .open
+          .fill_email(email)
+          .fill_username("john")
+          .fill_password("supersecurepassword")
+        signup_page.click_create_account
+        expect(signup_page).to have_content(
+          I18n.t("js.user_fields.required", name: occupation.name),
+        )
+        expect(signup_page).to have_no_css(".account-created")
         expect(signup_page).to have_css(".tip.bad", text: 'Please enter a value for "Occupation"')
 
         signup_page.fill_custom_field(occupation.name, "Jedi")
-        dropdown =
-          PageObjects::Components::SelectKit.new(
-            ".user-field-#{user_field_dropdown.name.parameterize} .select-kit",
-          )
-        dropdown.expand
-        dropdown.select_row_by_index(0)
         expect(signup_page).to have_valid_fields
         signup_page.click_create_account
         expect(page).to have_current_path("/u/account-created")
@@ -286,39 +289,39 @@ describe "Signup" do
     end
   end
 
-  context "when site is invite only" do
-    before { SiteSetting.invite_only = true }
+  it "renders the invites page, blocks direct signup when invite only, and allows signup via invite link" do
+    inviter = Fabricate(:user)
+    invite = Fabricate(:invite, invited_by: inviter)
+    Fabricate(:user_field, name: "test", show_on_signup: false)
 
-    it "blocks direct signup, renders the invites page, and allows signup via invite link" do
-      inviter = Fabricate(:user)
-      invite = Fabricate(:invite, invited_by: inviter)
-      Fabricate(:user_field, name: "test", show_on_signup: false)
+    visit "/invites/#{invite.invite_key}?t=#{invite.email_token}"
 
-      signup_page.open
-      expect(signup_page).to be_closed
-      expect(page).to have_no_css(".sign-up-button")
+    expect(page).to have_css(".invited-by .user-info[data-username='#{inviter.username}']")
+    expect(page).to have_no_css(".user-field-test")
+    find(".invitation-cta__sign-in").click
+    expect(page).to have_css("#login-form")
+    page.go_back
+    expect(page).to have_css(".invited-by .user-info[data-username='#{inviter.username}']")
 
-      login_page.open_from_header
-      expect(login_page).to have_no_css("#new-account-link")
+    SiteSetting.invite_only = true
 
-      visit "/invites/#{invite.invite_key}?t=#{invite.email_token}"
+    signup_page.open
+    expect(signup_page).to be_closed
+    expect(page).to have_no_css(".sign-up-button")
 
-      expect(page).to have_css(".invited-by .user-info[data-username='#{inviter.username}']")
-      expect(page).to have_no_css(".user-field-test")
-      find(".invitation-cta__sign-in").click
-      expect(page).to have_css("#login-form")
-      page.go_back
-      expect(page).to have_css(".invited-by .user-info[data-username='#{inviter.username}']")
+    login_page.open_from_header
+    expect(login_page).to have_no_css("#new-account-link")
 
-      invite_form.fill_password("supersecurepassword")
-      invite_form.fill_username("johndoe")
-      expect(invite_form).to have_valid_username
-      expect(invite_form).to have_valid_password
-      invite_form.click_create_account
+    visit "/invites/#{invite.invite_key}?t=#{invite.email_token}"
 
-      expect(page).to have_current_path("/")
-      expect(page).to have_css(".header-dropdown-toggle.current-user")
-    end
+    invite_form.fill_password("supersecurepassword")
+    invite_form.fill_username("johndoe")
+    expect(invite_form).to have_valid_username
+    expect(invite_form).to have_valid_password
+    invite_form.click_create_account
+
+    expect(page).to have_current_path("/")
+    expect(page).to have_css(".header-dropdown-toggle.current-user")
   end
 
   describe "full name field" do

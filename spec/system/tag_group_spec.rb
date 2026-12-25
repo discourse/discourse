@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Tag Groups" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:tag1) { Fabricate(:tag, name: "cats") }
   fab!(:tag2) { Fabricate(:tag, name: "bats") }
@@ -45,6 +47,9 @@ describe "Tag Groups" do
     expect(tag_groups_page).to have_tag_in_group("bats")
     expect(tag_groups_page).to have_tag_in_group("rats")
     expect(tag_groups_page).to have_no_tag_in_group("cats")
+
+    tag_groups_page.visit
+    expect(tag_groups_page).to have_tag_group_in_sidebar("Ats")
 
     tag_groups_page.click_new_tag_group
     tag_groups_page.fill_name("New Test Group")
@@ -107,6 +112,7 @@ describe "Tag Groups" do
 
     expect(tag_groups_page).to have_tag_group_in_sidebar("To Delete")
     tag_groups_page.click_tag_group("To Delete")
+    expect(tag_groups_page).to have_name("To Delete")
     tag_groups_page.click_delete.click_yes
 
     expect(tag_groups_page).to have_no_tag_group_in_sidebar("To Delete")
