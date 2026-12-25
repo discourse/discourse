@@ -7,6 +7,7 @@ describe "Assign | Assigning topics" do
   fab!(:admin1, :admin)
   fab!(:admin2, :admin)
   fab!(:searchable_admin, :admin)
+  fab!(:keyboard_admin, :admin)
   fab!(:topic)
   fab!(:post) { Fabricate(:post, topic: topic) }
 
@@ -63,13 +64,13 @@ describe "Assign | Assigning topics" do
       visit "/t/#{keyboard_topic.id}"
 
       topic_page.click_assign_topic
-      assign_modal.select_assignee_with_keyboard(searchable_admin)
+      assign_modal.select_assignee_with_keyboard(keyboard_admin)
       assign_modal.confirm
 
       expect(assign_modal).to be_closed
 
-      expect(topic_page).to have_assigned(user: searchable_admin, at_post: 2)
-      expect(find("#topic .assigned-to")).to have_content(searchable_admin.username)
+      expect(topic_page).to have_assigned(user: keyboard_admin, at_post: 2)
+      expect(find("#topic .assigned-to")).to have_content(keyboard_admin.username)
     end
 
     it "marks private assigns and shows full name or username fallback when prioritize_full_name_in_ux is enabled" do

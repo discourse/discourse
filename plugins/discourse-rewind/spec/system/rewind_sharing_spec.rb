@@ -106,10 +106,10 @@ describe "DiscourseRewind | rewind sharing" do
 
         page.refresh
 
-        expect(rewind_page).to have_no_cannot_view_rewind_error
         expect(rewind_page).to have_viewing_other_user_message(current_user.username)
         expect(rewind_page).to have_no_share_toggle
         expect(rewind_page).to have_no_copy_link_button
+        expect(rewind_page).to have_no_cannot_view_rewind_error
         expect(rewind_page).to have_rewind_loaded
 
         current_user.user_option.update!(discourse_rewind_share_publicly: false)

@@ -86,7 +86,7 @@ RSpec.describe "Sidebar navigation menu" do
         ".sidebar-section-link[data-link-name='#{muted_channel.slug}'].sidebar-section-link--muted",
       )
 
-      dm_link = sidebar_page.dms_section.find(".channel-#{dm_channel_1.id}")
+      dm_link = sidebar_page.dms_section.find("a.sidebar-section-link.channel-#{dm_channel_1.id}")
       expect(dm_link).to have_content(other_user.username)
       expect(dm_link.find(".sidebar-section-link-prefix img")["src"]).to include(
         other_user.username,
@@ -95,16 +95,17 @@ RSpec.describe "Sidebar navigation menu" do
 
       expect(
         sidebar_page.dms_section.find(
-          ".channel-#{group_dm_channel.id} .sidebar-section-link-content-text",
+          "a.sidebar-section-link.channel-#{group_dm_channel.id} .sidebar-section-link-content-text",
         ),
       ).to have_content("alansmith, zoesmith")
       expect(
         sidebar_page.dms_section.find(
-          ".channel-#{named_group_dm_channel.id} .sidebar-section-link-content-text",
+          "a.sidebar-section-link.channel-#{named_group_dm_channel.id} .sidebar-section-link-content-text",
         ),
       ).to have_content("test ❤")
 
-      malicious_link = sidebar_page.dms_section.find(".channel-#{malicious_dm_channel.id}")
+      malicious_link =
+        sidebar_page.dms_section.find("a.sidebar-section-link.channel-#{malicious_dm_channel.id}")
       expect(malicious_link["title"]).to eq("Chat with <script>alert('hello')</script>")
       expect(malicious_link).to have_text("<script>alert('hello')</script>")
       expect(malicious_link).to have_no_css("script")
