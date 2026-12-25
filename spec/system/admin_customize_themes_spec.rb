@@ -460,6 +460,8 @@ describe "Admin Customize Themes" do
         ThemeSiteSetting.exists?(theme: theme, name: "enable_welcome_banner", value: "f"),
       ).to be_truthy
 
+      theme_page.visit(theme.id)
+      expect(theme_page).to have_overridden_theme_site_setting("enable_welcome_banner")
       theme_page.reset_overridden_theme_site_setting("enable_welcome_banner")
       expect(page).to have_content(
         I18n.t("admin_js.admin.customize.theme.theme_site_setting_saved"),

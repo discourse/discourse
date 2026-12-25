@@ -210,6 +210,10 @@ describe "Content Localization" do
 
       modal = topic_page.open_content_language_preferences
       expect(modal).to have_understood_language_option("en")
+      expect(modal).to have_understood_language_option("ja")
+      try_until_success do
+        expect(site_local_user.user_option.reload.understood_languages).to eq([])
+      end
     end
 
     context "with the new select controls" do
@@ -316,6 +320,7 @@ describe "Content Localization" do
         visit("/t/#{topic2.id}")
         expect(topic_page.topic_title).to have_content("織田信長の生涯")
 
+        Capybara.reset_sessions!
         visit("/?tl=ja")
         expect(page).to have_css(".topic-list-body .raw-topic-link", text: "日本語で書かれたトピック")
         expect(page).to have_no_css(
@@ -697,13 +702,6 @@ describe "Content Localization" do
         expect(post_1_obj).to have_cooked_content(jap_post.cooked)
 
         SiteSetting.content_localization_use_default_locale_when_unsupported = true
-        en_loc_jap_topic.destroy
-        en_loc_jap_post.destroy
-
-        page.refresh
-        expect(topic_page).to have_topic_title(jap_topic.fancy_title)
-        expect(post_1_obj).to have_cooked_content(jap_post.cooked)
-
         jap_post.update(locale: nil)
         jap_topic.update(locale: nil)
 
@@ -712,6 +710,16 @@ describe "Content Localization" do
         expect(post_1_obj).to have_cooked_content(jap_post.cooked)
 
         SiteSetting.content_localization_enabled = false
+
+        page.refresh
+        expect(topic_page).to have_topic_title(jap_topic.fancy_title)
+        expect(post_1_obj).to have_cooked_content(jap_post.cooked)
+
+        SiteSetting.content_localization_enabled = true
+        jap_post.update(locale: "ja")
+        jap_topic.update(locale: "ja")
+        en_loc_jap_topic.destroy
+        en_loc_jap_post.destroy
 
         page.refresh
         expect(topic_page).to have_topic_title(jap_topic.fancy_title)
@@ -783,6 +791,13 @@ describe "Content Localization" do
         SiteSetting.create_topic_allowed_groups = Group::AUTO_GROUPS[:everyone]
         mini_tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
 
+        sign_in(japanese_user)
+        visit("/new-topic")
+        expect(composer).to be_opened
+        mini_tag_chooser.expand
+        mini_tag_chooser.search("戦")
+        expect(mini_tag_chooser).to have_option_name("戦略")
+
         sign_in(admin)
         admin.update!(locale: "ja")
         visit("/new-topic")
@@ -793,7 +808,6 @@ describe "Content Localization" do
 
         mini_tag_chooser.expand
         mini_tag_chooser.search("戦")
-        expect(mini_tag_chooser).to have_option_name("戦略")
         mini_tag_chooser.select_row_by_name("戦略")
 
         composer.create

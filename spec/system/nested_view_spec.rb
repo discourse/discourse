@@ -41,6 +41,7 @@ RSpec.describe "Nested view" do
 
       expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}})
       expect(nested_view).to have_nested_view
+      expect(nested_view).to have_topic_map
       expect(nested_view).to have_root_post(root_reply)
       expect(nested_view).to have_op_post
       expect(page).to have_css(".nested-view__op", text: "This is the original post content")
@@ -416,6 +417,14 @@ RSpec.describe "Nested view" do
       expect(nested_view).to have_post(great_grandchild_reply)
       expect(nested_view).to have_no_mobile_ancestor_user_card_trigger(child_reply)
 
+      nested_view.click_mobile_focus_back
+
+      expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}(?:\?.*)?$})
+      expect(nested_view).to have_no_mobile_focus
+      expect(nested_view).to have_root_post(root_reply)
+      expect(nested_view).to have_root_post(sibling_root_reply)
+
+      nested_view.visit_nested_context(topic, post_number: grandchild_reply.post_number)
       nested_view.click_mobile_ancestor_avatar(child_reply)
 
       expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}/#{child_reply.post_number}})
@@ -428,13 +437,6 @@ RSpec.describe "Nested view" do
       expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}/#{child_reply.post_number}})
       expect(nested_view).to have_mobile_ancestor(root_reply)
       expect(nested_view).to have_no_mobile_ancestor(child_reply)
-
-      nested_view.click_mobile_focus_back
-
-      expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}(?:\?.*)?$})
-      expect(nested_view).to have_no_mobile_focus
-      expect(nested_view).to have_root_post(root_reply)
-      expect(nested_view).to have_root_post(sibling_root_reply)
     end
 
     it "collapses root and child branches from their header or depth line", mobile: true do
