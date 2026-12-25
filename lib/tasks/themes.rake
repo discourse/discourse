@@ -393,30 +393,6 @@ task "themes:qunit", :type, :value do |t, args|
 
   ENV["THEME_#{type.upcase}"] = value.to_s
   ENV["QUNIT_RAILS_ENV"] ||= "development" # qunit:test will switch to `test` by default
-
-  if ENV["QUNIT_RAILS_ENV"] == "test" && %w[name id ids].include?(type)
-    if Rails.env.test?
-      Rake::Task["environment"].invoke
-      requested_ids = value.to_s.split("|").map(&:to_i)
-      Theme::CORE_THEMES.each do |theme_name, theme_id|
-        matches =
-          type == "name" ? theme_name.casecmp?(value.to_s) : requested_ids.include?(theme_id)
-        SystemThemesManager.sync_theme!(theme_name) if matches
-      end
-    else
-      sync_script = <<~RUBY
-        type, value = ARGV
-        requested_ids = value.split("|").map(&:to_i)
-        Theme::CORE_THEMES.each do |theme_name, theme_id|
-          matches = type == "name" ? theme_name.casecmp?(value) : requested_ids.include?(theme_id)
-          SystemThemesManager.sync_theme!(theme_name) if matches
-        end
-      RUBY
-      cmd = [Rails.root.join("bin/rails").to_s, "runner", sync_script, type, value.to_s]
-      exit $?.exitstatus unless system(ENV.merge("RAILS_ENV" => "test"), *cmd, chdir: Rails.root)
-    end
-  end
-
   Rake::Task["qunit:test"].reenable
   Rake::Task["qunit:test"].invoke("/theme-qunit")
 end
