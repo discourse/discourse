@@ -5,6 +5,8 @@ RSpec.describe Jobs::InferredConceptsBackfill do
 
   fab!(:vector_def, :cloudflare_embedding_def)
   fab!(:decision_model)
+  fab!(:author, :user)
+  fab!(:category)
   fab!(:kubernetes) do
     Fabricate(:inferred_concept, name: "Kubernetes", description: "Containers", status: :active)
   end
@@ -47,12 +49,14 @@ RSpec.describe Jobs::InferredConceptsBackfill do
     topic =
       Fabricate(
         :topic,
+        user: author,
+        category: category,
         title: title,
         word_count: word_count,
         created_at: created_at,
         last_posted_at: last_posted_at,
       )
-    Fabricate(:post, topic: topic, post_number: 1, raw: "Body for #{title}")
+    Fabricate(:post, topic: topic, user: author, post_number: 1, raw: "Body for #{title}")
     vector = [0.5] * vector_def.dimensions
     DiscourseAi::Embeddings::Schema.for(Topic).store(topic, vector, "vec-#{topic.id}")
     topic
