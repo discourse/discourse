@@ -25,6 +25,8 @@ if Rails.env.local?
 
     desc "Clone the multisite test database from the primary test database"
     task clone_multisite: :environment do
+      abort "parallel:clone_multisite can only run in test environment" unless Rails.env.test?
+
       database =
         ActiveRecord::Base.configurations.configs_for(env_name: Rails.env, name: "primary").database
       site = MultisiteTestHelpers::MULTISITE_TEST_SITE
@@ -67,9 +69,19 @@ if Rails.env.local?
           WHERE url LIKE '/uploads/default/%';
         SQL
 
+        source_uploads_dir = Rails.public_path.join("uploads/default")
+        if source_uploads_dir.exist?
+          target_uploads_dir = Rails.public_path.join("uploads", site)
+          FileUtils.mkdir_p(target_uploads_dir)
+          FileUtils.cp_r("#{source_uploads_dir}/.", target_uploads_dir)
+        end
+
         SiteSetting.refresh!
         SeedFu.quiet = true
-        SeedFu.seed(Rails.root.join("db/fixtures"), /99[012]_/)
+        SeedFu.seed(
+          Rails.root.join("db/fixtures"),
+          %r{/99(?:0_settings|1_vapid_keys|2_push_api_secret_key)\.rb\z},
+        )
       end
     end
   end
