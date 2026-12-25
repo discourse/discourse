@@ -1213,6 +1213,8 @@ class ProsemirrorAutocompleteHandler implements AutocompleteHandler {
     tr.insertText(" ", tr.selection.from);
 
     this.view.dispatch(tr);
+    // picking a result by tap moves focus out, closing the mobile keyboard
+    this.view.focus();
   }
 
   /**
