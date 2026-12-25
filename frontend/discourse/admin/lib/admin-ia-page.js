@@ -1,6 +1,7 @@
 import { tabNameInFeature } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 
 const PAGES = {
@@ -18,13 +19,56 @@ function params(routeInfo) {
   return all;
 }
 
-// A detail page's own name: its model's name.
-function detailTitle(routeInfo) {
+let reportTitles;
+
+// From the reports list (one request per session), not the report itself,
+// which can be slow to compute.
+async function reportTitle({ type }) {
+  reportTitles ??= ajax("/admin/reports").then(
+    ({ reports }) => new Map(reports.map((r) => [r.type, r.title])),
+    () => (reportTitles = null)
+  );
+  return (await reportTitles)?.get(type);
+}
+
+// For testing.
+export function resetReportTitles() {
+  reportTitles = null;
+}
+
+// Only the host, as the rest of a webhook's address can hold a secret.
+const webHookTitle = ({ payload_url }) =>
+  payload_url?.match(/^https?:\/\/(?:[^/?#]*@)?([^/?#]+)/i)?.[1];
+
+// What names the pages of things that have no name themselves.
+const DETAIL_TITLES = {
+  adminApiKey: (key) => key.description,
+  adminEmbeddingHost: (host) => host.host,
+  adminMcpAccessEdit: ({ access_rule }) => access_rule?.group_name,
+  adminMcpClient: ({ client }) => client?.name,
+  adminMcpClientEdit: ({ client }) => client?.name,
+  adminPermalink: (permalink) => permalink.url,
+  adminReport: reportTitle,
+  adminSiteTextEdit: (text) => text.id,
+  adminWebHook: webHookTitle,
+  adminWebHookEdit: webHookTitle,
+};
+
+// The server takes titles up to 200 characters, the feature's name included.
+const MAX_DETAIL_LENGTH = 100;
+
+// A detail page's own name.
+async function detailTitle(routeInfo) {
   for (let route = routeInfo; route; route = route.parent) {
     const model = route.attributes;
-    const name = model?.name || model?.title || model?.username;
+    const name =
+      model &&
+      ((await DETAIL_TITLES[route.name]?.(model)) ||
+        model.name ||
+        model.title ||
+        model.username);
     if (typeof name === "string" && name) {
-      return name;
+      return name.slice(0, MAX_DETAIL_LENGTH);
     }
   }
 }
@@ -34,14 +78,15 @@ function detailTitle(routeInfo) {
  * about are named from the document title.
  *
  * @param {Object} router - the router service
- * @returns {{url: string, title: string, icon: string}}
+ * @returns {Promise<{url: string, title: string, icon: string}>}
  */
-export function currentAdminPage(router) {
-  const page = pageForRoute(router.currentRoute) ?? {
+export async function currentAdminPage(router) {
+  const url = router.currentURL;
+  const page = (await pageForRoute(router.currentRoute)) ?? {
     title: document.title.split(" - ")[0],
     icon: "link",
   };
-  return { ...page, url: router.currentURL };
+  return { ...page, url };
 }
 
 function isOwnPage(found, routeInfo) {
@@ -64,10 +109,10 @@ function tabTitle(item, tab) {
  * for a tab, "{Feature} › {name}" for a page under it (a badge, a user).
  *
  * @param {Object} routeInfo - the page's route
- * @returns {{title: string, icon: string}|undefined} undefined for pages the
- *   new navigation doesn't know about
+ * @returns {Promise<{title: string, icon: string}|undefined>} undefined for
+ *   pages the new navigation doesn't know about
  */
-export function pageForRoute(routeInfo) {
+export async function pageForRoute(routeInfo) {
   if (!routeInfo) {
     return;
   }
@@ -91,9 +136,9 @@ export function pageForRoute(routeInfo) {
   if (found) {
     const { item, tab } = found;
     if (!isOwnPage(found, routeInfo)) {
-      const detail = detailTitle(routeInfo);
+      const detail = await detailTitle(routeInfo);
       return {
-        title: detail ? `${item.name} › ${detail}` : item.name,
+        title: detail ? `${item.name} › ${detail}` : tabTitle(item, tab),
         icon: item.icon,
       };
     }

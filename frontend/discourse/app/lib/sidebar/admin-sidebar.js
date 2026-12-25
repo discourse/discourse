@@ -54,7 +54,7 @@ const SECTION_HEADER_ACTIONS = {
     // the admin bundle is loaded on demand
     action: async ({ adminFeaturesFavorites, router }) => {
       const { currentAdminPage } = await loadAdminModule("lib/admin-ia-page");
-      return adminFeaturesFavorites.add(currentAdminPage(router));
+      return adminFeaturesFavorites.add(await currentAdminPage(router));
     },
   },
   design_wizard: {

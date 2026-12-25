@@ -83,16 +83,14 @@ export default class AdminRoute extends DiscourseRoute {
   };
 
   // The History page lists the others, so it isn't one of them.
-  #recordVisit = () => {
+  #recordVisit = async () => {
     if (this.router.currentRouteName === "adminHistory") {
       return;
     }
-    const page = pageForRoute(this.router.currentRoute);
+    const url = this.router.currentURL;
+    const page = await pageForRoute(this.router.currentRoute);
     if (page && !this.isDestroying) {
-      this.adminFeaturesHistory.record({
-        ...page,
-        url: this.router.currentURL,
-      });
+      this.adminFeaturesHistory.record({ ...page, url });
     }
   };
 
