@@ -8,7 +8,10 @@ RSpec.describe "Gamification admin plugin extras" do
     Fabricate(:gamification_leaderboard, visible_to_groups_ids: [Group::AUTO_GROUPS[:admins]])
   end
 
-  before { SiteSetting.discourse_gamification_enabled = true }
+  before do
+    SiteSetting.discourse_gamification_enabled = true
+    GitRepo.any_instance.stubs(:latest_local_commit).returns(nil)
+  end
 
   def gamification_plugin(plugins)
     plugins.find { |plugin| plugin["id"] == "discourse-gamification" }
