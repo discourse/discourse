@@ -1,5 +1,11 @@
 import Service from "@ember/service";
-import { clearRender, click, render, settled } from "@ember/test-helpers";
+import {
+  clearRender,
+  click,
+  render,
+  settled,
+  triggerEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DiscourseURL from "discourse/lib/url";
@@ -114,8 +120,7 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
     assert.dom(".ai-logs .show-more").doesNotExist("no banner before polling");
 
     pendingNewLogs = 2;
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
 
     assert
       .dom(".ai-logs .show-more a.alert-info.clickable")
@@ -143,15 +148,13 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
     );
 
     pendingNewLogs = 1;
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
     assert
       .dom(".ai-logs .show-more a")
       .hasText("See 1 new log", "the count is singularised");
 
     pendingNewLogs = 0;
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
     assert
       .dom(".ai-logs .show-more")
       .doesNotExist("banner hides once the poll reports nothing new");
@@ -178,8 +181,7 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
     timerDelays.length = 0;
 
     pendingNewLogs = 0;
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
     // quiet poll backs off one step
     assert.strictEqual(
       timerDelays.at(-1),
@@ -188,8 +190,7 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
     );
 
     pendingNewLogs = 0;
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
     assert.strictEqual(
       timerDelays.at(-1),
       NEW_LOGS_POLL_INTERVAL_MS + 2 * NEW_LOGS_POLL_BACKOFF_STEP_MS,
@@ -197,8 +198,7 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
     );
 
     pendingNewLogs = 2;
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
     assert.strictEqual(
       timerDelays.at(-1),
       NEW_LOGS_POLL_INTERVAL_MS,
@@ -227,8 +227,7 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
       </template>
     );
 
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
 
     assert.strictEqual(
       pollQuery.search,
@@ -270,8 +269,7 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
       </template>
     );
 
-    document.dispatchEvent(new Event("visibilitychange"));
-    await settled();
+    await triggerEvent(document, "visibilitychange");
 
     assert.strictEqual(
       pollQuery.since_id,
@@ -489,8 +487,7 @@ module("Integration | Component | ai-logs filter URL", function (hooks) {
     document.querySelectorAll(".ai-logs__periods .btn")[1].click();
     const input = document.querySelector(".d-filter-controls__input");
     input.value = "abc";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    await settled();
+    await triggerEvent(input, "input");
 
     const queryParams = this.owner.lookup("service:router").transitions.at(-1);
     assert.strictEqual(

@@ -1,4 +1,10 @@
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  findAll,
+  render,
+  triggerEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -9,15 +15,7 @@ import ContextMenuSection from "discourse/plugins/styleguide/discourse/component
  * so one helper covers the pointer and keyboard routes.
  */
 async function contextMenu(element, { clientX = 20, clientY = 30 } = {}) {
-  element.dispatchEvent(
-    new MouseEvent("contextmenu", {
-      bubbles: true,
-      cancelable: true,
-      clientX,
-      clientY,
-    })
-  );
-  await settled();
+  await triggerEvent(element, "contextmenu", { clientX, clientY });
 }
 
 module(

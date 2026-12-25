@@ -125,8 +125,7 @@ module("Integration | ui-kit | DDecoratedHtml", function (hooks) {
     );
     assert.dom(target).hasText("Initial", "replacement remains deferred");
 
-    window.dispatchEvent(new FocusEvent("blur"));
-    await settled();
+    await triggerEvent(window, "blur");
     assert
       .dom("#target")
       .hasText("Updated", "leaving the window releases the update");

@@ -1333,21 +1333,14 @@ module("Integration | ui-kit | DModal", function (hooks) {
       await focus(".ime-input");
       const inputElement = find(".ime-input");
 
-      inputElement.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Escape",
-          isComposing: true,
-          bubbles: true,
-        })
-      );
-      inputElement.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Escape",
-          keyCode: 229,
-          bubbles: true,
-        })
-      );
-      await settled();
+      await triggerEvent(inputElement, "keydown", {
+        key: "Escape",
+        isComposing: true,
+      });
+      await triggerEvent(inputElement, "keydown", {
+        key: "Escape",
+        keyCode: 229,
+      });
 
       assert.strictEqual(
         this.closed,

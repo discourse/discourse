@@ -422,8 +422,7 @@ acceptance(`Composer`, function (needs) {
     const headerHeight = headerOffset();
 
     innerHeightStub.value(expandedWindowHeight);
-    window.dispatchEvent(new Event("resize"));
-    await settled();
+    await triggerEvent(window, "resize");
 
     assert.strictEqual(
       replyControl.offsetHeight,

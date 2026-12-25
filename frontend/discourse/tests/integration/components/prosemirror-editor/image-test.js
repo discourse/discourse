@@ -2,6 +2,7 @@ import {
   click,
   find,
   settled,
+  triggerEvent,
   triggerKeyEvent,
   waitFor,
   waitUntil,
@@ -289,8 +290,7 @@ module(
       const img = find(".composer-image-node img");
       Object.defineProperty(img, "naturalWidth", { value: 1380 });
       Object.defineProperty(img, "naturalHeight", { value: 500 });
-      img.dispatchEvent(new Event("load"));
-      await settled();
+      await triggerEvent(img, "load");
 
       assert.strictEqual(imageAttrs().width, 690);
       assert.strictEqual(imageAttrs().height, 250);
@@ -398,8 +398,7 @@ module(
         .dom(".composer-video-node__play")
         .exists("the prominent play control remains until playback begins");
 
-      video.dispatchEvent(new Event("playing"));
-      await settled();
+      await triggerEvent(video, "playing");
 
       assert
         .dom(".composer-video-node__play")
@@ -410,8 +409,7 @@ module(
         "native controls are interactive during playback"
       );
 
-      video.dispatchEvent(new Event("pause"));
-      await settled();
+      await triggerEvent(video, "pause");
 
       assert
         .dom(".composer-video-node__play")
@@ -463,8 +461,7 @@ module(
         "the video fills the player"
       );
 
-      video.dispatchEvent(new Event("playing"));
-      await settled();
+      await triggerEvent(video, "playing");
 
       const playingPlayerRect = player.getBoundingClientRect();
       assert.strictEqual(
@@ -554,8 +551,7 @@ module(
         "the user-triggered playback failure is announced assertively"
       );
 
-      video.dispatchEvent(new Event("error"));
-      await settled();
+      await triggerEvent(video, "error", { bubbles: false });
 
       assert.strictEqual(
         announce.callCount,
@@ -619,14 +615,7 @@ module(
       clipboardData.setData("text/html", dom.innerHTML);
       clipboardData.setData("text/plain", text);
       view.dispatch(view.state.tr.deleteSelection());
-      view.dom.dispatchEvent(
-        new ClipboardEvent("paste", {
-          bubbles: true,
-          cancelable: true,
-          clipboardData,
-        })
-      );
-      await settled();
+      await triggerEvent(view.dom, "paste", { clipboardData });
 
       assert
         .dom(".composer-video-node video")

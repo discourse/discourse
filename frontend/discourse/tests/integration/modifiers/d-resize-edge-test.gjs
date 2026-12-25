@@ -667,8 +667,7 @@ module("Integration | Modifier | d-resize-edge", function (hooks) {
 
     // The keyup lands on whatever has focus now, which is no longer this page,
     // so the gesture has to be closed here or it stays open indefinitely.
-    window.dispatchEvent(new Event("blur"));
-    await settled();
+    await triggerEvent(window, "blur");
 
     assert.deepEqual(
       state.resizeEnds,

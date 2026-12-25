@@ -1,4 +1,10 @@
-import { click, findAll, render, settled } from "@ember/test-helpers";
+import {
+  click,
+  findAll,
+  render,
+  settled,
+  triggerEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -76,10 +82,7 @@ module("Integration | Component | AiArtifact", function (hooks) {
     assert
       .dom(".ai-artifact__expanded")
       .exists({ count: 1 }, "one embed expands");
-    window.dispatchEvent(
-      new PopStateEvent("popstate", { state: history.state })
-    );
-    await settled();
+    await triggerEvent(window, "popstate", { state: history.state });
     assert
       .dom(".ai-artifact__expanded")
       .exists({ count: 1 }, "history targets only the first key");
@@ -117,10 +120,7 @@ module("Integration | Component | AiArtifact", function (hooks) {
         "a source version keeps its original endpoint"
       );
 
-    window.dispatchEvent(
-      new PopStateEvent("popstate", { state: { artifactId: "12" } })
-    );
-    await settled();
+    await triggerEvent(window, "popstate", { state: { artifactId: "12" } });
     assert
       .dom(".ai-artifact__expanded")
       .exists({ count: 1 }, "legacy history expands only the source embed");

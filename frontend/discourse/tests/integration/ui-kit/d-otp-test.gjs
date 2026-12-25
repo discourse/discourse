@@ -1,5 +1,11 @@
 import { next } from "@ember/runloop";
-import { fillIn, focus, render, settled, waitUntil } from "@ember/test-helpers";
+import {
+  fillIn,
+  focus,
+  render,
+  triggerEvent,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DOtp from "discourse/ui-kit/d-otp";
@@ -24,9 +30,7 @@ module("Integration | ui-kit | DOtp", function (hooks) {
 
     const input = this.element.querySelector(".d-otp-input");
     input.value = "123456";
-    input.dispatchEvent(new Event("input"));
-
-    await settled();
+    await triggerEvent(input, "input");
 
     assert.dom(".d-otp-slot:nth-child(1)").hasText("​ 1");
     assert.dom(".d-otp-slot:nth-child(2)").hasText("​ 2");
@@ -112,14 +116,9 @@ module("Integration | ui-kit | DOtp", function (hooks) {
 
     const input = this.element.querySelector(".d-otp-input");
 
-    const pasteEvent = new Event("paste");
-    pasteEvent.clipboardData = {
-      getData: () => "1 2 3 4 5 6",
-    };
-
-    input.dispatchEvent(pasteEvent);
-
-    await settled();
+    await triggerEvent(input, "paste", {
+      clipboardData: { getData: () => "1 2 3 4 5 6" },
+    });
 
     assert.dom(".d-otp-slot:nth-child(1)").hasText("​ 1");
     assert.dom(".d-otp-slot:nth-child(2)").hasText("​ 2");
@@ -134,13 +133,9 @@ module("Integration | ui-kit | DOtp", function (hooks) {
 
     const input = this.element.querySelector(".d-otp-input");
 
-    const pasteEvent = new Event("paste", { bubbles: true });
-    pasteEvent.clipboardData = {
-      getData: () => "a1-2-3-4-5-6",
-    };
-    input.dispatchEvent(pasteEvent);
-
-    await settled();
+    await triggerEvent(input, "paste", {
+      clipboardData: { getData: () => "a1-2-3-4-5-6" },
+    });
 
     assert.dom(".d-otp-slot:nth-child(1)").hasText("​ 1");
     assert.dom(".d-otp-slot:nth-child(2)").hasText("​ 2");
@@ -167,13 +162,9 @@ module("Integration | ui-kit | DOtp", function (hooks) {
     );
 
     const input = this.element.querySelector(".d-otp-input");
-    const pasteEvent = new Event("paste", { bubbles: true });
-    pasteEvent.clipboardData = {
-      getData: () => "ab12-cd34",
-    };
-    input.dispatchEvent(pasteEvent);
-
-    await settled();
+    await triggerEvent(input, "paste", {
+      clipboardData: { getData: () => "ab12-cd34" },
+    });
 
     assert.dom(".d-otp-slot").exists({ count: 8 });
     assert.dom(".d-otp-separator").exists({ count: 1 });
@@ -207,9 +198,7 @@ module("Integration | ui-kit | DOtp", function (hooks) {
     const input = this.element.querySelector(".d-otp-input");
     await focus(input);
     input.value = "123456";
-    input.dispatchEvent(new Event("input"));
-
-    await settled();
+    await triggerEvent(input, "input");
 
     assert.dom(".d-otp-slot:nth-child(1)").hasText("​ 1");
     assert.dom(".d-otp-slot:nth-child(2)").hasText("​ 2");
@@ -220,9 +209,7 @@ module("Integration | ui-kit | DOtp", function (hooks) {
 
     input.select();
     input.value = ""; // Simulate backspace key
-    input.dispatchEvent(new Event("input"));
-
-    await settled();
+    await triggerEvent(input, "input");
 
     assert.dom(".d-otp-slot:nth-child(1)").hasText("​ "); // first slot shows cursor
     assert.dom(".d-otp-slot:nth-child(2)").hasText("​ -");
