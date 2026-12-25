@@ -102,26 +102,27 @@ RSpec.describe "Visit channel" do
 
           chat.visit_channel(dm_channel_1)
 
+          expect(channel_page.messages).to have_message(id: dm_message_1.id)
           expect(channel_page.composer).to be_enabled
         end
       end
 
       context "when current user is member of the channel" do
         fab!(:message_1) { Fabricate(:chat_message, chat_channel: category_channel_1) }
-        fab!(:dm_message_1) do
-          Fabricate(:chat_message, chat_channel: dm_channel_1, user: current_user)
-        end
-        fab!(:other_user, :user)
-        fab!(:group_dm_channel) do
-          Fabricate(:direct_message_channel, users: [current_user, other_user])
-        end
 
-        before do
-          category_channel_1.add(current_user)
-          group_dm_channel.update!(name: "test :heart:")
-        end
+        before { category_channel_1.add(current_user) }
 
         it "opens canonical category and DM URLs without join prompts and renders header emojis" do
+          dm_message_1 = Fabricate(:chat_message, chat_channel: dm_channel_1, user: current_user)
+          other_user = Fabricate(:user)
+          group_dm_channel =
+            Fabricate(
+              :direct_message_channel,
+              users: [current_user, other_user, Fabricate(:user)],
+              group: true,
+              name: "test :heart:",
+            )
+
           visit("/chat/c/-/#{category_channel_1.id}")
 
           expect(page).to have_current_path(
@@ -143,6 +144,7 @@ RSpec.describe "Visit channel" do
 
           expect(page.find(".c-navbar__channel-title")).to have_content("test")
           expect(page.find(".c-navbar__channel-title")).to have_no_content(":heart:")
+          expect(page.find(".c-navbar__channel-title")).to have_css("img.emoji[title='heart']")
         end
 
         context "when visiting a specific channel message ID then navigating to another channel" do

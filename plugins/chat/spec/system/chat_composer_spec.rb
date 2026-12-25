@@ -60,8 +60,15 @@ RSpec.describe "Chat composer" do
     chat_page.visit_channel(channel_1)
     channel_page.composer.open_emoji_picker
 
-    expect(page).to have_no_selector("[data-emoji='monkey']")
-    expect(page).to have_no_selector("[data-emoji='peach']")
+    expect(page).to have_selector(".emoji-picker [data-emoji='grimacing']")
+    find(".emoji-picker .filter-input").fill_in(with: "monkey")
+    expect(page).to have_no_selector(".emoji-picker [data-emoji='monkey']")
+    find(".emoji-picker .filter-input").fill_in(with: "peach")
+    expect(page).to have_no_selector(".emoji-picker [data-emoji='peach']")
+    find(".emoji-picker .filter-input").send_keys(:escape)
+
+    find(".chat-composer__input").fill_in(with: ":gri")
+    expect(page).to have_selector(".emoji-shortname", text: "grimacing")
 
     find(".chat-composer__input").fill_in(with: ":peac")
     expect(page).to have_no_selector(".emoji-shortname", text: "peach")
@@ -142,10 +149,17 @@ RSpec.describe "Chat composer" do
 
       chat_page.visit_channel(channel_1)
       channel_page.composer.edit_last_message_shortcut
-      channel_page.composer.send_keys("")
+      channel_page.composer.fill_in(with: "")
       channel_page.click_send_message
 
+      expect(page).to have_no_css(".chat-composer-message-details")
       expect(channel_page.messages).to have_message(id: message_with_upload.id)
+      expect(page).to have_no_css(
+        ".chat-message-container[data-id='#{message_with_upload.id}'].-deleted",
+      )
+      expect(page).to have_css(
+        ".chat-message-container[data-id='#{message_with_upload.id}'] .chat-uploads",
+      )
     end
   end
 
@@ -155,6 +169,7 @@ RSpec.describe "Chat composer" do
       chat_page.visit_channel(channel_1)
       find("body").send_keys("1")
 
+      expect(channel_page.composer).to have_value("1")
       expect(page).to have_css(".chat-composer.is-send-disabled")
 
       SiteSetting.chat_minimum_message_length = 1
@@ -219,6 +234,7 @@ RSpec.describe "Chat composer" do
 
       channel_page.send_message("+👍")
       expect(channel_page).to have_reaction(react_message, "+1")
+      expect(channel_page.composer).to be_blank
 
       find(".chat-composer__input").send_keys("@#{autocomplete_user.username}")
       find(".autocomplete.ac-user", text: "ac_test_user").click

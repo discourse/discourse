@@ -18,6 +18,7 @@ RSpec.describe "Channel - Info - Members page" do
       chat_page.visit_channel_members(channel_1)
 
       expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/members")
+      expect(page).to have_css(".c-channel-members")
       expect(chat_page).to have_no_css(".c-channel-members__add-member")
 
       SiteSetting.chat_allowed_groups = Fabricate(:group).id
@@ -114,6 +115,7 @@ RSpec.describe "Channel - Info - Members page" do
 
       SiteSetting.chat_max_direct_message_users = 1
       chat_page.visit_channel_members(channel_1)
+      expect(page).to have_css(".c-channel-members__list-item", text: current_user.username)
       expect(chat_page).to have_no_add_member_button
 
       current_user.update!(admin: true)
@@ -142,6 +144,7 @@ RSpec.describe "Channel - Info - Members page" do
       )
 
       chat_page.visit_channel_members(channel_1)
+      expect(page).to have_css(".c-channel-members__list-item", text: new_user.username)
       expect(chat_page).to have_no_add_member_button
     end
   end

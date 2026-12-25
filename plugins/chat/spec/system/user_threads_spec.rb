@@ -85,11 +85,15 @@ RSpec.describe "User threads" do
     it "shows section visibility, unread indicator, and thread navigation" do
       channel_1.add(current_user)
       visit("/")
-      expect(sidebar_page).to have_no_unread_user_threads
       chat_page.open_from_header
       expect(drawer_page).to have_no_user_threads_section
 
       thread = create_tracked_thread(channel_1)
+      visit("/")
+      chat_page.open_from_header
+      expect(drawer_page).to have_user_threads_section
+      expect(drawer_page).to have_no_unread_user_threads
+
       thread.membership_for(current_user).mark_read!(thread.original_message_id)
       visit("/")
       chat_page.open_from_header
