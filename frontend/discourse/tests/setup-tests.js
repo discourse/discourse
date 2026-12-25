@@ -318,11 +318,6 @@ export default async function setupTests(config) {
 
     resetCategoryCache();
 
-    // Access the container that's set up in createApplication
-    const scrollManager = app.__container__.lookup("service:scroll-manager");
-    sinon.stub(scrollManager, "bindScrolling");
-    sinon.stub(scrollManager, "unbindScrolling");
-
     disableLoadMoreObserver();
 
     // Rendering tests mount in a zero-height container, so a virtualizer would compute an
