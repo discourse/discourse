@@ -33,22 +33,7 @@ describe "Topic bulk select" do
 
     before { SiteSetting.enable_unified_new = true }
 
-    it "removes the topics from the list" do
-      sign_in(admin)
-      visit("/new?subset=replies")
-
-      topic_list_header.click_bulk_select_button
-      expect(topic_list).to have_topic_checkbox(topic)
-
-      topic_list.click_topic_checkbox(topic)
-
-      topic_list_header.click_bulk_select_topics_dropdown
-      topic_list_header.click_bulk_button("dismiss-new")
-
-      expect(topic_list).to have_no_topics
-    end
-
-    it "turns off bulk select after dismissing" do
+    it "turns off bulk select after partial dismiss and removes remaining topics when dismissed" do
       other_topic = Fabricate(:topic, user: admin)
       create_post(user: admin, topic: other_topic)
       create_post(topic: other_topic)
@@ -57,6 +42,7 @@ describe "Topic bulk select" do
       visit("/new?subset=replies")
 
       topic_list_header.click_bulk_select_button
+      expect(topic_list).to have_topic_checkbox(topic)
       topic_list.click_topic_checkbox(topic)
 
       topic_list_header.click_bulk_select_topics_dropdown
@@ -64,6 +50,15 @@ describe "Topic bulk select" do
 
       expect(topic_list).to have_topic(other_topic)
       expect(topic_list).to have_no_topic_checkbox(other_topic)
+
+      topic_list_header.click_bulk_select_button
+      expect(topic_list).to have_topic_checkbox(other_topic)
+      topic_list.click_topic_checkbox(other_topic)
+
+      topic_list_header.click_bulk_select_topics_dropdown
+      topic_list_header.click_bulk_button("dismiss-new")
+
+      expect(topic_list).to have_no_topics
     end
   end
 
@@ -76,22 +71,7 @@ describe "Topic bulk select" do
     before { SiteSetting.enable_unified_new = true }
 
     context "with the bulk actions dropdown" do
-      it "removes the topics from the list" do
-        sign_in(admin)
-        visit("/new")
-
-        topic_list_header.click_bulk_select_button
-        expect(topic_list).to have_topic_checkbox(topic)
-
-        topic_list.click_topic_checkbox(topic)
-
-        topic_list_header.click_bulk_select_topics_dropdown
-        topic_list_header.click_bulk_button("dismiss-new")
-
-        expect(page).to have_text(I18n.t("js.topics.none.education.new"))
-      end
-
-      it "turns off bulk select after dismissing" do
+      it "turns off bulk select after partial dismiss and removes remaining topics when dismissed" do
         other_topic = Fabricate(:topic, user:)
         create_post(user:, topic: other_topic)
 
@@ -99,6 +79,7 @@ describe "Topic bulk select" do
         visit("/new")
 
         topic_list_header.click_bulk_select_button
+        expect(topic_list).to have_topic_checkbox(topic)
         topic_list.click_topic_checkbox(topic)
 
         topic_list_header.click_bulk_select_topics_dropdown
@@ -106,25 +87,20 @@ describe "Topic bulk select" do
 
         expect(topic_list).to have_topic(other_topic)
         expect(topic_list).to have_no_topic_checkbox(other_topic)
+
+        topic_list_header.click_bulk_select_button
+        expect(topic_list).to have_topic_checkbox(other_topic)
+        topic_list.click_topic_checkbox(other_topic)
+
+        topic_list_header.click_bulk_select_topics_dropdown
+        topic_list_header.click_bulk_button("dismiss-new")
+
+        expect(page).to have_text(I18n.t("js.topics.none.education.new"))
       end
     end
 
     context "with the dismiss new button" do
-      it "removes the topics from the list" do
-        sign_in(admin)
-        visit("/new")
-
-        topic_list_header.click_bulk_select_button
-        expect(topic_list).to have_topic_checkbox(topic)
-
-        topic_list.click_topic_checkbox(topic)
-
-        topic_list_controls.dismiss_new
-
-        expect(page).to have_text(I18n.t("js.topics.none.education.new"))
-      end
-
-      it "turns off bulk select after dismissing" do
+      it "turns off bulk select after partial dismiss and removes remaining topics when dismissed" do
         other_topic = Fabricate(:topic, user:)
         create_post(user:, topic: other_topic)
 
@@ -132,12 +108,21 @@ describe "Topic bulk select" do
         visit("/new")
 
         topic_list_header.click_bulk_select_button
+        expect(topic_list).to have_topic_checkbox(topic)
         topic_list.click_topic_checkbox(topic)
 
         topic_list_controls.dismiss_new
 
         expect(topic_list).to have_topic(other_topic)
         expect(topic_list).to have_no_topic_checkbox(other_topic)
+
+        topic_list_header.click_bulk_select_button
+        expect(topic_list).to have_topic_checkbox(other_topic)
+        topic_list.click_topic_checkbox(other_topic)
+
+        topic_list_controls.dismiss_new
+
+        expect(page).to have_text(I18n.t("js.topics.none.education.new"))
       end
     end
   end
@@ -151,8 +136,8 @@ describe "Topic bulk select" do
 
     before { SiteSetting.tagging_enabled = true }
 
-    def open_manage_tags_modal(topics_to_select)
-      sign_in(admin)
+    def open_manage_tags_modal(topics_to_select, sign_in_admin: true)
+      sign_in(admin) if sign_in_admin
       visit("/latest")
 
       open_bulk_actions_modal(topics_to_select, "manage-tags")
@@ -167,23 +152,7 @@ describe "Topic bulk select" do
       end
     end
 
-    it "removes all tags when the toggle is enabled" do
-      topic.update!(tags: [tag1, tag2, tag3])
-      topic_2.update!(tags: [tag1, tag2])
-
-      modal = open_manage_tags_modal([topic, topic_2])
-      modal.toggle_remove_all
-
-      expect(modal).to have_remove_all_notice
-      expect(modal).to have_no_remove_tag_selector
-
-      modal.click_confirm
-
-      expect(topic_list).to have_no_topic_tags(topic)
-      expect(topic_list).to have_no_topic_tags(topic_2)
-    end
-
-    it "adds, removes, and replaces tags in a single submission" do
+    it "adds, removes, replaces, and clears all tags" do
       tag4 = Fabricate(:tag)
       tag5 = Fabricate(:tag)
       topic.update!(tags: [tag1, tag2])
@@ -202,6 +171,18 @@ describe "Topic bulk select" do
 
       expect(topic_list).to have_topic_tags(topic, tags: [tag4, tag5])
       expect(topic_list).to have_topic_tags(topic_2, tags: [tag3, tag4, tag5])
+
+      open_bulk_actions_modal([topic, topic_2], "manage-tags")
+      modal = PageObjects::Modals::ManageTags.new
+      modal.toggle_remove_all
+
+      expect(modal).to have_remove_all_notice
+      expect(modal).to have_no_remove_tag_selector
+
+      modal.click_confirm
+
+      expect(topic_list).to have_no_topic_tags(topic)
+      expect(topic_list).to have_no_topic_tags(topic_2)
     end
 
     context "when selecting topics that are all in the same category" do
@@ -212,53 +193,38 @@ describe "Topic bulk select" do
         topic_2.update!(category_id: category.id)
       end
 
-      it "limits tag search to restricted tags when category does not allow global tags" do
+      it "limits tag search to restricted tags, then adds, removes, and replaces them once global tags are allowed" do
         restricted_tag_group = Fabricate(:tag_group)
         restricted_tag = Fabricate(:tag)
-        TagGroupMembership.create!(tag: restricted_tag, tag_group: restricted_tag_group)
+        restricted_to_replace = Fabricate(:tag)
+        [restricted_tag, restricted_to_replace].each do |t|
+          TagGroupMembership.create!(tag: t, tag_group: restricted_tag_group)
+        end
         CategoryTagGroup.create!(category: category, tag_group: restricted_tag_group)
 
         modal = open_manage_tags_modal([topic, topic_2])
-
         modal.add_tag_selector.expand
+        expect(modal.add_tag_selector.option_names).to contain_exactly(
+          restricted_tag.name,
+          restricted_to_replace.name,
+        )
 
-        expect(modal.add_tag_selector.option_names).to contain_exactly(restricted_tag.name)
-      end
-
-      it "allows for searching restricted tags for that category and other tags too if the category allows it" do
-        restricted_tag_group = Fabricate(:tag_group)
-        restricted_tag = Fabricate(:tag)
-        TagGroupMembership.create!(tag: restricted_tag, tag_group: restricted_tag_group)
-        CategoryTagGroup.create!(category: category, tag_group: restricted_tag_group)
         category.update!(allow_global_tags: true)
 
-        modal = open_manage_tags_modal([topic, topic_2])
-
+        modal = open_manage_tags_modal([topic, topic_2], sign_in_admin: false)
         modal.add_tags(restricted_tag.name, tag1.name)
-
         modal.click_confirm
 
         expect(topic_list).to have_topic_tags(topic, tags: [restricted_tag, tag1])
         expect(topic_list).to have_topic_tags(topic_2, tags: [restricted_tag, tag1])
-      end
 
-      it "can remove and replace-away a restricted tag" do
-        restricted_tag_group = Fabricate(:tag_group)
-        restricted_to_remove = Fabricate(:tag)
-        restricted_to_replace = Fabricate(:tag)
-        [restricted_to_remove, restricted_to_replace].each do |t|
-          TagGroupMembership.create!(tag: t, tag_group: restricted_tag_group)
-        end
-        CategoryTagGroup.create!(category: category, tag_group: restricted_tag_group)
-        category.update!(allow_global_tags: true)
-        topic.update!(tags: [restricted_to_remove, restricted_to_replace])
+        topic.reload.update!(tags: [restricted_tag, restricted_to_replace])
+        topic_2.reload.update!(tags: [])
 
-        modal = open_manage_tags_modal([topic, topic_2])
-
-        modal.remove_tags(restricted_to_remove.name)
+        modal = open_manage_tags_modal([topic, topic_2], sign_in_admin: false)
+        modal.remove_tags(restricted_tag.name)
         modal.select_replace_from(restricted_to_replace.name)
         modal.select_replace_to(tag1.name)
-
         modal.click_confirm
 
         expect(topic_list).to have_topic_tags(topic, tags: [tag1])
@@ -277,19 +243,7 @@ describe "Topic bulk select" do
         TagGroupMembership.create!(tag: restricted_tag, tag_group: restricted_tag_group)
       end
 
-      it "lets a restricted tag be added when every selected category allows it" do
-        CategoryTagGroup.create!(category: category_a, tag_group: restricted_tag_group)
-        CategoryTagGroup.create!(category: category_b, tag_group: restricted_tag_group)
-
-        modal = open_manage_tags_modal([topic, topic_2])
-        modal.add_tags(restricted_tag.name)
-        modal.click_confirm
-
-        expect(topic_list).to have_topic_tags(topic, tags: [restricted_tag])
-        expect(topic_list).to have_topic_tags(topic_2, tags: [restricted_tag])
-      end
-
-      it "reports an error for topics whose category forbids the tag" do
+      it "reports topics whose category forbids a restricted tag, then adds it once every category allows it" do
         CategoryTagGroup.create!(category: category_a, tag_group: restricted_tag_group)
 
         modal = open_manage_tags_modal([topic, topic_2])
@@ -309,6 +263,16 @@ describe "Topic bulk select" do
         expect(page).to have_no_css("#bulk-topics-confirm")
         expect(topic.reload.tags).to include(restricted_tag)
         expect(topic_2.reload.tags).not_to include(restricted_tag)
+
+        topic.update!(tags: [])
+        CategoryTagGroup.create!(category: category_b, tag_group: restricted_tag_group)
+
+        modal = open_manage_tags_modal([topic, topic_2], sign_in_admin: false)
+        modal.add_tags(restricted_tag.name)
+        modal.click_confirm
+
+        expect(topic_list).to have_topic_tags(topic, tags: [restricted_tag])
+        expect(topic_list).to have_topic_tags(topic_2, tags: [restricted_tag])
       end
     end
 
@@ -363,7 +327,7 @@ describe "Topic bulk select" do
 
           category.update!(allow_global_tags: true)
 
-          modal = open_manage_tags_modal([topic, topic_2])
+          modal = open_manage_tags_modal([topic, topic_2], sign_in_admin: false)
           modal.add_tags(restricted_tag.name, tag1.name)
           modal.click_confirm
 
@@ -371,8 +335,9 @@ describe "Topic bulk select" do
           expect(topic_list).to have_topic_tags(topic_2, tags: [restricted_tag, tag1])
 
           topic.reload.update!(tags: [restricted_tag, restricted_to_replace])
+          topic_2.reload.update!(tags: [])
 
-          modal = open_manage_tags_modal([topic, topic_2])
+          modal = open_manage_tags_modal([topic, topic_2], sign_in_admin: false)
           modal.remove_tags(restricted_tag.name)
           modal.select_replace_from(restricted_to_replace.name)
           modal.select_replace_to(tag1.name)
@@ -409,9 +374,10 @@ describe "Topic bulk select" do
           expect(topic.reload.tags).to include(restricted_tag)
           expect(topic_2.reload.tags).not_to include(restricted_tag)
 
+          topic.update!(tags: [])
           CategoryTagGroup.create!(category: category_b, tag_group: restricted_tag_group)
 
-          modal = open_manage_tags_modal([topic, topic_2])
+          modal = open_manage_tags_modal([topic, topic_2], sign_in_admin: false)
           modal.add_tags(restricted_tag.name)
           modal.click_confirm
 
@@ -422,14 +388,28 @@ describe "Topic bulk select" do
     end
   end
 
-  context "when closing" do
-    it "closes multiple topics" do
+  context "when closing, deleting, updating notifications, and selecting rows" do
+    it "selects rows, opens via meta+Enter, closes with and without notes, mutes notifications, and deletes topics" do
       sign_in(admin)
       visit("/latest")
 
-      # Click bulk select button
       topic_list_header.click_bulk_select_button
       expect(topic_list).to have_topic_checkbox(topics.first)
+
+      topic_list.click_topic_title(topics.last)
+      expect(topic_list).to have_checkbox_selected_on_row(1)
+
+      topic_list.click_topic_checkbox(topics.last)
+      expect(topic_list).to have_no_checkbox_selected_on_row(1)
+
+      new_window =
+        window_opened_by do
+          find(".topic-list-item[data-topic-id='#{topics.last.id}'] a.raw-topic-link").send_keys(
+            %i[meta return],
+          )
+        end
+      within_window(new_window) { expect(topic_page).to have_topic_title(topics.last.title) }
+      new_window.close
 
       # Select Topics
       topic_list.click_topic_checkbox(topics.first)
@@ -447,9 +427,36 @@ describe "Topic bulk select" do
       topic_bulk_actions_modal.click_bulk_topics_confirm
       expect(topic_list).to have_closed_status(topics.first)
       expect(topic_list).to have_closed_status(topics.second)
+
+      # Bulk close the topic with a message
+      topic_list_header.click_bulk_select_button
+      topic_list.click_topic_checkbox(topics[2])
+      topic_list_header.click_bulk_select_topics_dropdown
+      topic_list_header.click_bulk_button("close-topics")
+      topic_bulk_actions_modal.fill_in_close_note("None of these are useful")
+      topic_bulk_actions_modal.click_bulk_topics_confirm
+      expect(topic_list).to have_closed_status(topics[2])
+
+      # Check that the topic now has the message
+      visit("/t/#{topics[2].slug}/#{topics[2].id}")
+      expect(topic_page).to have_content("None of these are useful")
+
+      visit("/latest")
+      open_bulk_actions_modal([topics[3], topics[4]], "update-notifications")
+      # By default, the confirm button is disabled
+      expect(page).to have_css("#bulk-topics-confirm:disabled")
+      topic_bulk_actions_modal.select_notification_level(NotificationLevels.all[:muted])
+      topic_bulk_actions_modal.click_bulk_topics_confirm
+      expect(topic_list).to have_no_topic(topics[3])
+      expect(topic_list).to have_no_topic(topics[4])
+
+      open_bulk_actions_modal([topics[5], topics[6]], "delete-topics")
+      topic_bulk_actions_modal.click_bulk_topics_confirm
+      expect(topic_list).to have_no_topic(topics[5])
+      expect(topic_list).to have_no_topic(topics[6])
     end
 
-    it "closes single topic" do
+    it "closes single topic without marking it unread for a watching user" do
       # Watch the topic as a user
       sign_in(user)
       topic = topics.third
@@ -473,26 +480,6 @@ describe "Topic bulk select" do
       # unread, so the watching user does not get a new post notification badge.
       visit("/latest")
       expect(topic_list).to have_no_unread_badge(topics.third)
-    end
-
-    it "closes topics with message" do
-      # Bulk close the topic with a message
-      sign_in(admin)
-      visit("/latest")
-      topic = topics.first
-      topic_list_header.click_bulk_select_button
-      topic_list.click_topic_checkbox(topics.first)
-      topic_list_header.click_bulk_select_topics_dropdown
-      topic_list_header.click_bulk_button("close-topics")
-
-      # Fill in message
-      topic_bulk_actions_modal.fill_in_close_note("None of these are useful")
-      topic_bulk_actions_modal.click_bulk_topics_confirm
-      expect(topic_list).to have_closed_status(topics.first)
-
-      # Check that the topic now has the message
-      visit("/t/#{topic.slug}/#{topic.id}")
-      expect(topic_page).to have_content("None of these are useful")
     end
 
     it "works with keyboard shortcuts" do
@@ -532,19 +519,6 @@ describe "Topic bulk select" do
     end
   end
 
-  context "when deleting" do
-    it "removes the deleted topics from the list" do
-      sign_in(admin)
-      visit("/latest")
-
-      open_bulk_actions_modal([topics.first, topics.second], "delete-topics")
-      topic_bulk_actions_modal.click_bulk_topics_confirm
-
-      expect(topic_list).to have_no_topic(topics.first)
-      expect(topic_list).to have_no_topic(topics.second)
-    end
-  end
-
   context "when working with private messages" do
     fab!(:private_message_1) do
       Fabricate(:private_message_topic, user: admin, recipient: user, participant_count: 2)
@@ -566,40 +540,46 @@ describe "Topic bulk select" do
       GroupUser.create!(user: admin, group: group)
     end
 
-    it "allows moving private messages to the Archive" do
+    it "moves personal and group private messages between inbox and archive" do
       sign_in(admin)
       visit("/u/#{admin.username}/messages")
       expect(page).to have_content(private_message_1.title)
       open_bulk_actions_modal([private_message_1], "archive-messages")
       topic_bulk_actions_modal.click_bulk_topics_confirm
       expect(page).to have_content(I18n.t("js.topics.bulk.completed"))
+
       visit("/u/#{admin.username}/messages/archive")
       expect(page).to have_content(private_message_1.title)
       expect(UserArchivedMessage.exists?(user_id: admin.id, topic_id: private_message_1.id)).to eq(
         true,
       )
-    end
 
-    it "allows moving private messages to the Inbox" do
-      UserArchivedMessage.create!(user: admin, topic: private_message_1)
-      sign_in(admin)
-      visit("/u/#{admin.username}/messages/archive")
-      expect(page).to have_content(private_message_1.title)
       open_bulk_actions_modal([private_message_1], "move-messages-to-inbox")
       topic_bulk_actions_modal.click_bulk_topics_confirm
       expect(page).to have_content(I18n.t("js.topics.bulk.completed"))
       visit("/u/#{admin.username}/messages")
       expect(page).to have_content(private_message_1.title)
-    end
 
-    it "allows moving group private messages to the scoped group Archive" do
-      sign_in(admin)
       visit("/u/#{admin.username}/messages/group/#{group.name}")
       expect(page).to have_content(group_private_message.title)
       open_bulk_actions_modal([group_private_message], "archive-messages")
       topic_bulk_actions_modal.click_bulk_topics_confirm
       expect(page).to have_content(I18n.t("js.topics.bulk.completed"))
+
       visit("/u/#{admin.username}/messages/group/#{group.name}/archive")
+      expect(page).to have_content(group_private_message.title)
+      open_bulk_actions_modal([group_private_message], "move-messages-to-inbox")
+      topic_bulk_actions_modal.click_bulk_topics_confirm
+      expect(page).to have_content(I18n.t("js.topics.bulk.completed"))
+      visit("/u/#{admin.username}/messages/group/#{group.name}")
+      expect(page).to have_content(group_private_message.title)
+
+      visit("/g/#{group.name}/messages/inbox")
+      expect(page).to have_content(group_private_message.title)
+      open_bulk_actions_modal([group_private_message], "archive-messages")
+      topic_bulk_actions_modal.click_bulk_topics_confirm
+      expect(page).to have_content(I18n.t("js.topics.bulk.completed"))
+      visit("/g/#{group.name}/messages/archive")
       expect(page).to have_content(group_private_message.title)
     end
 
@@ -640,29 +620,6 @@ describe "Topic bulk select" do
       end
     end
 
-    it "allows archiving group private messages from the group inbox page" do
-      sign_in(admin)
-      visit("/g/#{group.name}/messages/inbox")
-      expect(page).to have_content(group_private_message.title)
-      open_bulk_actions_modal([group_private_message], "archive-messages")
-      topic_bulk_actions_modal.click_bulk_topics_confirm
-      expect(page).to have_content(I18n.t("js.topics.bulk.completed"))
-      visit("/g/#{group.name}/messages/archive")
-      expect(page).to have_content(group_private_message.title)
-    end
-
-    it "allows moving group private messages to the scoped group Inbox" do
-      GroupArchivedMessage.create!(group: group, topic: group_private_message)
-      sign_in(admin)
-      visit("/u/#{admin.username}/messages/group/#{group.name}/archive")
-      expect(page).to have_content(group_private_message.title)
-      open_bulk_actions_modal([group_private_message], "move-messages-to-inbox")
-      topic_bulk_actions_modal.click_bulk_topics_confirm
-      expect(page).to have_content(I18n.t("js.topics.bulk.completed"))
-      visit("/u/#{admin.username}/messages/group/#{group.name}")
-      expect(page).to have_content(group_private_message.title)
-    end
-
     context "when in mobile" do
       it "is working", mobile: true do
         # behavior is already tested on desktop, we simply ensure
@@ -671,61 +628,6 @@ describe "Topic bulk select" do
         visit("/u/#{admin.username}/messages")
         open_bulk_actions_modal([private_message_1], "archive-messages")
       end
-    end
-  end
-
-  context "when clicking on the row" do
-    it "lets the user select a row by clicking and open its topic in a new window with meta+Enter" do
-      sign_in(admin)
-      visit("/latest")
-
-      topic_list_header.click_bulk_select_button
-
-      topic_list.click_topic_title(topics.last)
-      expect(topic_list).to have_checkbox_selected_on_row(1)
-
-      topic_list.click_topic_checkbox(topics.last)
-      expect(topic_list).to have_no_checkbox_selected_on_row(1)
-
-      new_window =
-        window_opened_by do
-          find(".topic-list-item[data-topic-id='#{topics.last.id}'] a.raw-topic-link").send_keys(
-            %i[meta return],
-          )
-        end
-
-      within_window(new_window) { expect(topic_page).to have_topic_title(topics.last.title) }
-    end
-  end
-
-  context "when changing topic notification levels" do
-    it "allows changing notification levels for selected topics" do
-      sign_in(admin)
-      visit("/latest")
-
-      # Click bulk select button
-      topic_list_header.click_bulk_select_button
-      expect(topic_list).to have_topic_checkbox(topics.first)
-
-      # Select Topics
-      topic_list.click_topic_checkbox(topics.first)
-      topic_list.click_topic_checkbox(topics.second)
-
-      # Has Dropdown
-      expect(topic_list_header).to have_bulk_select_topics_dropdown
-      topic_list_header.click_bulk_select_topics_dropdown
-
-      topic_list_header.click_bulk_button("update-notifications")
-      expect(topic_bulk_actions_modal).to be_open
-
-      # By default, the confirm button is disabled
-      expect(page).to have_css("#bulk-topics-confirm:disabled")
-
-      topic_bulk_actions_modal.select_notification_level(NotificationLevels.all[:muted])
-      topic_bulk_actions_modal.click_bulk_topics_confirm
-
-      expect(topic_list).to have_no_topic(topics.first)
-      expect(topic_list).to have_no_topic(topics.second)
     end
   end
 
