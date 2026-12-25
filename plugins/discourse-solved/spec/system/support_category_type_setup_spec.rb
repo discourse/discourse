@@ -63,6 +63,7 @@ RSpec.describe "Support Category Type Setup" do
     expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
 
     form.field("name").fill_in("No longer support")
+    expect(page).to have_css(".category-type-selector")
 
     category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
     category_type_selector.remove_selected_option("Support")
@@ -162,6 +163,7 @@ RSpec.describe "Support Category Type Setup" do
 
       form.field(shared_issue_field).fill_in("We have this too")
       banner.click_save
+      expect(banner).to be_hidden
       expect(form.field(shared_issue_field)).to have_value("We have this too")
 
       override =
@@ -171,6 +173,7 @@ RSpec.describe "Support Category Type Setup" do
         )
       expect(override.value).to eq("We have this too")
 
+      previous_default_theme_id = SiteSetting.default_theme_id
       Theme.horizon_theme.update_columns(enabled: true, user_selectable: true)
       SiteSetting.default_theme_id = Theme.horizon_theme.id
 
@@ -179,6 +182,7 @@ RSpec.describe "Support Category Type Setup" do
       expect(form).to have_field_with_name("category_type_settings.notify_on_staff_accept_solved")
       expect(form).to have_no_field_with_name("category_type_settings.empty_box_on_unsolved")
 
+      SiteSetting.default_theme_id = previous_default_theme_id
       visit("/c/#{category.slug}/edit")
       category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
       category_type_selector.remove_selected_option("Support")

@@ -124,7 +124,7 @@ RSpec.describe "Message notifications - mobile", mobile: true do
               )
 
               expect(channels_index_page).to have_unread_channel(channel_1, count: 1)
-              expect(chat_page.footer).to have_unread_channels
+              expect(page).to have_css("#c-footer-channels .c-unread-indicator.-urgent", text: "1")
 
               create_message(
                 channel_2,
@@ -134,8 +134,9 @@ RSpec.describe "Message notifications - mobile", mobile: true do
 
               3.times { create_message(channel_2, user: user_1) }
 
+              wait_for_message_bus_catch_up
               expect(channels_index_page).to have_unread_channel(channel_2, count: 1)
-              expect(chat_page.footer).to have_unread_channels
+              expect(page).to have_css("#c-footer-channels .c-unread-indicator.-urgent", text: "2")
             end
           end
         end

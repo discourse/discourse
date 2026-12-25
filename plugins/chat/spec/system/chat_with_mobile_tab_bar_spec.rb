@@ -55,6 +55,7 @@ RSpec.describe "Chat with mobile tab bar", mobile: true do
     find(".d-header .c-header__search .search-dropdown button").click
     expect(page).to have_current_path("/chat/search")
 
+    tab_bar.click_tab("chat")
     tab_bar.open_menu
     expect(page).to have_css(
       ".sidebar-hamburger-dropdown .sidebar-section-wrapper[data-section-name='community']",
