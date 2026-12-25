@@ -170,7 +170,6 @@ jobs:
               sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
               createdb discourse_test
               if [[ "${{ matrix.build_type }}" == backend ]]; then
-                createdb discourse_test_multisite
                 createdb discourse_checks
               fi
 
@@ -237,14 +236,16 @@ jobs:
           - name: Prepare test databases
             env:
               RAISE_SEED_ERRORS: "1"
+              SKIP_MULTISITE: "1"
             run: |
-              if [[ "${{ matrix.build_type }}" != backend ]]; then
-                export SKIP_MULTISITE=1
-              fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
+              fi
+              if [[ "${{ matrix.build_type }}" == backend ]]; then
+                createdb --maintenance-db=postgres --template=discourse_test discourse_test_multisite
+                psql -d discourse_test_multisite -c "DELETE FROM site_settings WHERE name IN ('global_notice', 'has_login_hint');"
               fi
 
           - name: Ember Build
