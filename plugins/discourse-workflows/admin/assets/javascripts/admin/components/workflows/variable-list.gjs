@@ -18,7 +18,7 @@ export default class WorkflowVariableList extends Component {
     {{else}}
       <AdminConfigAreaEmptyList
         @ctaLabel="discourse_workflows.workflow_variables.add_variable"
-        @ctaRoute="adminPlugins.show.discourse-workflows.show.variables.variable-new"
+        @ctaRoute="adminPlugins.show.discourse-workflows.show.variables.new"
         @emptyLabel="discourse_workflows.workflow_variables.no_variables"
       />
     {{/if}}

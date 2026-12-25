@@ -69,7 +69,7 @@ export default class WorkflowVariableDefinitions extends Component {
                 <LinkTo
                   class="d-table__overview-link"
                   @model={{variable.id}}
-                  @route="adminPlugins.show.discourse-workflows.show.variables.variable-edit"
+                  @route="adminPlugins.show.discourse-workflows.show.variables.edit"
                 >
                   <span class="d-table__overview-name">{{variable.label}}</span>
                 </LinkTo>
@@ -88,7 +88,7 @@ export default class WorkflowVariableDefinitions extends Component {
                   <DButton
                     class="btn-default btn-small workflows-variables-table__edit"
                     @icon="pencil"
-                    @route="adminPlugins.show.discourse-workflows.show.variables.variable-edit"
+                    @route="adminPlugins.show.discourse-workflows.show.variables.edit"
                     @routeModels={{variable.id}}
                     @title="discourse_workflows.edit"
                   />
@@ -108,12 +108,12 @@ export default class WorkflowVariableDefinitions extends Component {
         class="btn-default workflows-variables__add"
         @icon="plus"
         @label="discourse_workflows.workflow_variables.add_variable"
-        @route="adminPlugins.show.discourse-workflows.show.variables.variable-new"
+        @route="adminPlugins.show.discourse-workflows.show.variables.new"
       />
     {{else}}
       <AdminConfigAreaEmptyList
         @ctaLabel="discourse_workflows.workflow_variables.add_variable"
-        @ctaRoute="adminPlugins.show.discourse-workflows.show.variables.variable-new"
+        @ctaRoute="adminPlugins.show.discourse-workflows.show.variables.new"
         @emptyLabel="discourse_workflows.workflow_variables.no_variables"
       />
     {{/if}}

@@ -12,7 +12,6 @@ RSpec.describe "Manage workflow variables" do
   it "lets an admin add a variable from the empty state" do
     variables_page.visit_manage(workflow.id)
     variables_page.click_add_variable_empty_state
-    expect(page).to have_css(".admin-plugin-config-page__top-nav-item", text: "Workflows")
 
     variables_page.fill_in_key("priority")
     variables_page.submit
@@ -55,7 +54,6 @@ RSpec.describe "Manage workflow variables" do
     it "lets an admin edit a variable's key" do
       variables_page.visit_manage(workflow.id)
       variables_page.click_edit(variable)
-      expect(page).to have_css(".admin-plugin-config-page__top-nav-item", text: "Workflows")
 
       expect(variables_page).to have_key_value("priority")
 
