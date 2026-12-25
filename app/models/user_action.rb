@@ -334,7 +334,7 @@ class UserAction < ActiveRecord::Base
         group_ids = [Group::AUTO_GROUPS[:admins]] | topic.category.groups.pluck("groups.id")
       end
 
-      if action.user && (user_ids.present? || group_ids.present?)
+      if (user_ids.present? || group_ids.present?) && action.user
         MessageBus.publish(
           "/u/#{action.user.username_lower}",
           action.id,
@@ -367,6 +367,8 @@ class UserAction < ActiveRecord::Base
         user_ids: [action.user_id],
       )
     end
+
+    return if [LIKE, WAS_LIKED].exclude?(hash[:action_type])
 
     if !Topic
          .with_deleted
