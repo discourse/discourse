@@ -5,7 +5,8 @@ RSpec.describe "Viewing User Menu" do
 
   let(:user_menu) { PageObjects::Components::UserMenu.new }
 
-  it "shows filters for read notifications and hides them after their last notification is deleted" do
+  it "manages notification tabs, plugin api limits, and bookmark reminder clicks" do
+    SiteSetting.enable_user_menu_mentions_tab = false
     sign_in(user)
     visit("/latest")
     user_menu.open
@@ -16,6 +17,7 @@ RSpec.describe "Viewing User Menu" do
     expect(user_menu).to have_no_notification_tab("likes")
     expect(user_menu).to have_no_notification_tab("replies")
     expect(user_menu).to have_no_notification_tab("other-notifications")
+    expect(user_menu).to have_no_mentions_notifications_tab
 
     notification =
       Fabricate(
@@ -38,16 +40,46 @@ RSpec.describe "Viewing User Menu" do
     visit("/latest")
     user_menu.open
     expect(user_menu).to have_no_notification_tab("likes")
-  end
 
-  it "keeps the mentions tab hidden when the upcoming change is disabled" do
-    SiteSetting.enable_user_menu_mentions_tab = false
-
-    sign_in(user)
+    3.times { Fabricate(:notification, user: user) }
     visit("/latest")
+    page.execute_script <<~JS
+      require("discourse/lib/plugin-api").withPluginApi("1.22.0", (api) => {
+        api.setUserMenuNotificationsLimit(2);
+      })
+    JS
     user_menu.open
+    expect(user_menu).to have_notification_count_of(2)
 
-    expect(user_menu).to have_no_mentions_notifications_tab
+    post = Fabricate(:post)
+    bookmark = Fabricate(:bookmark, user: user, bookmarkable: post)
+    Fabricate(
+      :notification,
+      user: user,
+      topic: post.topic,
+      post_number: post.post_number,
+      notification_type: Notification.types[:bookmark_reminder],
+      data: {
+        bookmark_id: bookmark.id,
+        bookmarkable_type: bookmark.bookmarkable_type,
+        bookmarkable_id: bookmark.bookmarkable_id,
+        title: post.topic.title,
+        bookmark_name: "reminder",
+      }.to_json,
+    )
+
+    visit("/latest")
+    page_errors = []
+    page.driver.with_browser_page do |browser_page|
+      browser_page.on("pageerror", ->(error) { page_errors << error.message })
+    end
+
+    user_menu.open
+    user_menu.click_bookmarks_tab
+    find("#quick-access-bookmarks li.bookmark-reminder a").click
+
+    expect(page).to have_current_path(%r{/t/})
+    expect(page_errors).to be_empty
   end
 
   it "lets the user filter direct mentions and visit the mentioned post" do
@@ -89,63 +121,6 @@ RSpec.describe "Viewing User Menu" do
     expect(page).to have_current_path(mentioned_post.url)
   end
 
-  describe "with notification limit set via plugin api" do
-    it "only displays as many notifications as the limit" do
-      sign_in(user)
-
-      visit("/latest")
-
-      3.times { Fabricate(:notification, user: user) }
-      page.execute_script <<~JS
-        require("discourse/lib/plugin-api").withPluginApi("1.22.0", (api) => {
-          api.setUserMenuNotificationsLimit(2);
-        })
-      JS
-
-      user_menu.open
-
-      expect(user_menu).to have_notification_count_of(2)
-    end
-  end
-
-  describe "when clicking a notification in the bookmarks tab" do
-    fab!(:post)
-    fab!(:bookmark) { Fabricate(:bookmark, user: user, bookmarkable: post) }
-    fab!(:bookmark_reminder) do
-      Fabricate(
-        :notification,
-        user: user,
-        topic: post.topic,
-        post_number: post.post_number,
-        notification_type: Notification.types[:bookmark_reminder],
-        data: {
-          bookmark_id: bookmark.id,
-          bookmarkable_type: bookmark.bookmarkable_type,
-          bookmarkable_id: bookmark.bookmarkable_id,
-          title: post.topic.title,
-          bookmark_name: "reminder",
-        }.to_json,
-      )
-    end
-
-    it "does not raise a JS error on click" do
-      sign_in(user)
-      visit("/latest")
-
-      page_errors = []
-      page.driver.with_browser_page do |browser_page|
-        browser_page.on("pageerror", ->(error) { page_errors << error.message })
-      end
-
-      user_menu.open
-      user_menu.click_bookmarks_tab
-      find("#quick-access-bookmarks li.bookmark-reminder a").click
-
-      expect(page).to have_current_path(%r{/t/})
-      expect(page_errors).to be_empty
-    end
-  end
-
   describe "when viewing replies notifications tab" do
     fab!(:topic)
 
@@ -176,68 +151,36 @@ RSpec.describe "Viewing User Menu" do
     context "with SiteSetting.prioritize_full_name_in_ux=true" do
       before { SiteSetting.prioritize_full_name_in_ux = true }
 
-      it "shows the user's full name in mention notifications" do
+      it "shows the user's full name in mention, message, and bookmark notifications" do
         Jobs.run_immediately!
 
-        user = Fabricate(:user)
+        mentioner = Fabricate(:user)
+        sender = Fabricate(:moderator)
         user2 = Fabricate(:user, name: "John Doe")
-        PostCreator.create!(user, topic_id: topic.id, raw: "Hello @#{user2.username}")
-
-        sign_in(user2)
-
-        visit("/latest")
-
-        user_menu.open
-
-        expect(user_menu).to have_right_replies_button_count(1)
-
-        user_menu.click_replies_notifications_tab
-
-        expect(user_menu).to have_user_full_name_mentioned_notification(topic, user)
-      end
-
-      it "shows the user's full name in message notifications" do
-        Jobs.run_immediately!
-
-        user = Fabricate(:moderator)
-        user2 = Fabricate(:user, name: "John Doe")
+        PostCreator.create!(mentioner, topic_id: topic.id, raw: "Hello @#{user2.username}")
         post =
           PostCreator.create!(
-            user,
-            title: "message",
-            raw: "private message",
-            archetype: Archetype.private_message,
-            target_usernames: [user2.username],
-          )
-
-        sign_in(user2)
-
-        visit("/latest")
-        user_menu.open
-
-        expect(user_menu).to have_user_full_name_messaged_notification(post, user)
-      end
-
-      it "shows the user's full name in bookmark notifications" do
-        Jobs.run_immediately!
-
-        user = Fabricate(:moderator)
-        user2 = Fabricate(:user, name: "John Doe")
-        post =
-          PostCreator.create!(
-            user,
+            sender,
             title: "message in a bottle",
             raw: "private message",
             archetype: Archetype.private_message,
             target_usernames: [user2.username],
           )
         Bookmark.create!(bookmarkable: post, user: user2)
+
         sign_in(user2)
 
         visit("/latest")
         user_menu.open
+
+        expect(user_menu).to have_user_full_name_messaged_notification(post, sender)
+        expect(user_menu).to have_right_replies_button_count(1)
+
+        user_menu.click_replies_notifications_tab
+        expect(user_menu).to have_user_full_name_mentioned_notification(topic, mentioner)
+
         user_menu.click_bookmarks_tab
-        expect(user_menu).to have_user_full_name_bookmarked_notification(post, user)
+        expect(user_menu).to have_user_full_name_bookmarked_notification(post, sender)
       end
     end
 
