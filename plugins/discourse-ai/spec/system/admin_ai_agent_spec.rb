@@ -11,7 +11,9 @@ RSpec.describe "Admin AI agent configuration" do
 
   before { sign_in(admin) }
 
-  it "shows the post illustrator's automatic tools instead of a stored selection" do
+  it "protects system agents, shows Post Illustrator automatic tools, handles unavailable tools, navigates breadcrumbs, and redirects legacy routes" do
+    agent = Fabricate(:ai_agent)
+    disabled_tool = Fabricate(:ai_tool, enabled: false)
     image_tool =
       Fabricate(
         :ai_tool,
@@ -29,9 +31,12 @@ RSpec.describe "Admin AI agent configuration" do
       href: "/admin/plugins/discourse-ai/ai-tools/#{image_tool.id}/edit",
     )
     expect(form).to have_no_field_with_name("tools")
-  end
 
-  it "hides tools that are turned off on the site, but keeps them on agents that use them" do
+    visit "/admin/plugins/discourse-ai/ai-agents/#{DiscourseAi::Agents::Agent.system_agents.values.first}/edit"
+    expect(page).not_to have_selector(".ai-agent-editor__delete")
+    expect(form.field("system_prompt")).to be_disabled
+    expect(agent_editor_page).to have_subagent_selector_disabled
+
     allow(DiscourseMcp::Tools::SourceSupport).to receive(:available?).and_return(false)
 
     agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: []))
@@ -46,35 +51,22 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_unavailable_tool_reason
     agent_editor_page.show_selected_tools
     expect(agent_editor_page).to have_no_force_option("GetSourceVersion")
-  end
-
-  it "shows a saved tool that is missing from the catalog as unavailable" do
-    disabled_tool = Fabricate(:ai_tool, enabled: false)
 
     agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["custom-#{disabled_tool.id}"]))
-
     expect(agent_editor_page).to have_unavailable_tool_count(1)
-  end
 
-  it "lets admins require uploaded document search on every reply" do
-    agent = Fabricate(:ai_agent)
-    agent_editor_page.visit_edit(agent)
-    agent_editor_page.select_tool("SearchUploadedDocuments")
-    agent_editor_page.select_forced_tools("SearchUploadedDocuments", strategy: -1)
-    form.submit
+    visit "/admin/plugins/discourse-ai/ai-personas"
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents")
+    expect(page).to have_css(".d-breadcrumbs")
+    expect(page).to have_css(".d-breadcrumbs__item", count: 4)
+    find(".d-breadcrumbs__item", text: I18n.t("admin_js.admin.plugins.title")).click
+    expect(page).to have_current_path("/admin/plugins")
 
-    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
-    agent_editor_page.visit_edit(agent)
+    visit "/admin/plugins/discourse-ai/ai-personas/new"
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new")
 
-    expect(agent_editor_page).to have_forced_tool("Search Uploaded Documents")
-    expect(agent_editor_page).to have_forced_tool_strategy("Apply to all replies")
-
-    agent_editor_page.deselect_tool("SearchUploadedDocuments")
-    expect(agent_editor_page).to have_no_forced_tools
-    form.submit
-    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
-    agent_editor_page.visit_edit(agent)
-    expect(agent_editor_page).to have_no_forced_tools
+    visit "/admin/plugins/discourse-ai/ai-personas/#{agent.id}/edit"
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit")
   end
 
   context "with the new select controls" do
@@ -97,7 +89,7 @@ RSpec.describe "Admin AI agent configuration" do
     end
   end
 
-  it "allows creation of a agent" do
+  it "creates an agent with forced tools, edits upgraded tool options, and toggles required document search" do
     visit "/admin/plugins/discourse-ai/ai-agents"
 
     expect(page_header).to be_visible
@@ -149,6 +141,25 @@ RSpec.describe "Admin AI agent configuration" do
     visit "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/edit"
     agent_editor_page.open_tools.configure_tool("Read")
     expect(agent_editor_page.tool_options_form.field("toolOptions.Read.read_private")).to be_checked
+
+    rag_agent = Fabricate(:ai_agent)
+    agent_editor_page.visit_edit(rag_agent)
+    agent_editor_page.select_tool("SearchUploadedDocuments")
+    agent_editor_page.select_forced_tools("SearchUploadedDocuments", strategy: -1)
+    form.submit
+
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+    agent_editor_page.visit_edit(rag_agent)
+
+    expect(agent_editor_page).to have_forced_tool("Search Uploaded Documents")
+    expect(agent_editor_page).to have_forced_tool_strategy("Apply to all replies")
+
+    agent_editor_page.deselect_tool("SearchUploadedDocuments")
+    expect(agent_editor_page).to have_no_forced_tools
+    form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+    agent_editor_page.visit_edit(rag_agent)
+    expect(agent_editor_page).to have_no_forced_tools
   end
 
   it "saves and reloads selected subagents" do
@@ -182,63 +193,59 @@ RSpec.describe "Admin AI agent configuration" do
     expect(parent.reload.subagent_ids).to eq([])
   end
 
-  it "prevents deletion or editing of system agents" do
-    visit "/admin/plugins/discourse-ai/ai-agents/#{DiscourseAi::Agents::Agent.system_agents.values.first}/edit"
-    expect(page).not_to have_selector(".ai-agent-editor__delete")
-    expect(form.field("system_prompt")).to be_disabled
-    expect(agent_editor_page).to have_subagent_selector_disabled
-  end
-
-  it "starts an unsaved custom agent by duplicating a system agent" do
-    source_agent =
+  it "duplicates system and custom agents from edit pages and searchable list, preserving RAG uploads and creating distinct users" do
+    embedding_definition = Fabricate(:embedding_definition)
+    SiteSetting.ai_embeddings_selected_model = embedding_definition.id
+    SiteSetting.ai_embeddings_enabled = true
+    system_source =
       AiAgent.find(DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::PostRawTranslator])
+    custom_source = Fabricate(:ai_agent, name: "猫 Translator", enabled: true)
+    other_agent = Fabricate(:ai_agent, name: "Unrelated custom agent")
+    rag_source = Fabricate(:ai_agent, description: "a" * 2000)
+    upload = Fabricate(:upload, user: admin)
+    UploadReference.ensure_exist!(upload_ids: [upload.id], target: rag_source)
+    llm_model = Fabricate(:llm_model)
+    mention_source =
+      Fabricate(
+        :ai_agent,
+        name: "Mention helper",
+        allow_topic_mentions: true,
+        default_llm_id: llm_model.id,
+      )
+    source_user = mention_source.create_user!
 
-    agent_editor_page.visit_edit(source_agent).duplicate
+    agent_editor_page.visit_edit(system_source).duplicate
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new?copyFrom=-28")
-    expect(agent_editor_page).to have_form_field_value("name", "Copy of #{source_agent.name}")
-    expect(agent_editor_page).to have_form_field_value("description", source_agent.description)
-    expect(agent_editor_page).to have_form_field_value("system_prompt", source_agent.system_prompt)
+    expect(agent_editor_page).to have_form_field_value("name", "Copy of #{system_source.name}")
+    expect(agent_editor_page).to have_form_field_value("description", system_source.description)
+    expect(agent_editor_page).to have_form_field_value("system_prompt", system_source.system_prompt)
     expect(agent_editor_page).to have_agent_enabled_state(false)
     expect(form.field("system_prompt")).not_to be_disabled
 
     find(".back-button").click
 
-    expect(page).not_to have_selector(".ai-agent-list__name", text: "Copy of #{source_agent.name}")
+    expect(page).not_to have_selector(".ai-agent-list__name", text: "Copy of #{system_source.name}")
 
     find(".ai-agent-list-editor__new-button").click
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new")
     expect(agent_editor_page).to have_form_field_value("name", "")
-  end
-
-  it "starts a duplicate from the searchable agent list" do
-    source_agent = Fabricate(:ai_agent, name: "猫 Translator", enabled: true)
-    other_agent = Fabricate(:ai_agent, name: "Unrelated custom agent")
 
     agent_editor_page.visit_list.open_duplicate_menu.filter_duplicates("猫")
 
-    expect(agent_editor_page).to have_duplicate_option(source_agent.name)
+    expect(agent_editor_page).to have_duplicate_option(custom_source.name)
     expect(agent_editor_page).to have_no_duplicate_option(other_agent.name)
 
-    agent_editor_page.duplicate_from_list(source_agent.name)
+    agent_editor_page.duplicate_from_list(custom_source.name)
 
     expect(page).to have_current_path(
-      "/admin/plugins/discourse-ai/ai-agents/new?copyFrom=#{source_agent.id}",
+      "/admin/plugins/discourse-ai/ai-agents/new?copyFrom=#{custom_source.id}",
     )
-    expect(agent_editor_page).to have_form_field_value("name", "Copy of #{source_agent.name}")
+    expect(agent_editor_page).to have_form_field_value("name", "Copy of #{custom_source.name}")
     expect(agent_editor_page).to have_agent_enabled_state(false)
-  end
 
-  it "opens a saved duplicate containing RAG uploads on its edit route" do
-    embedding_definition = Fabricate(:embedding_definition)
-    SiteSetting.ai_embeddings_selected_model = embedding_definition.id
-    SiteSetting.ai_embeddings_enabled = true
-    source_agent = Fabricate(:ai_agent, description: "a" * 2000)
-    upload = Fabricate(:upload, user: admin)
-    UploadReference.ensure_exist!(upload_ids: [upload.id], target: source_agent)
-
-    agent_editor_page.visit_edit(source_agent).duplicate
+    agent_editor_page.visit_edit(rag_source).duplicate
 
     expect(page).to have_content(upload.original_filename)
 
@@ -246,20 +253,8 @@ RSpec.describe "Admin AI agent configuration" do
 
     expect(page).to have_current_path(%r{/admin/plugins/discourse-ai/ai-agents/\d+/edit})
     expect(page).to have_content(upload.original_filename)
-  end
 
-  it "creates a distinct user when a saved duplicate needs one" do
-    llm_model = Fabricate(:llm_model)
-    source_agent =
-      Fabricate(
-        :ai_agent,
-        name: "Mention helper",
-        allow_topic_mentions: true,
-        default_llm_id: llm_model.id,
-      )
-    source_user = source_agent.create_user!
-
-    agent_editor_page.visit_edit(source_agent).duplicate
+    agent_editor_page.visit_edit(mention_source).duplicate
 
     expect(agent_editor_page).to have_no_agent_user
     form.field("enabled").toggle
@@ -271,9 +266,13 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_no_agent_user(source_user.username)
   end
 
-  it "floats the actions when admins edit a newly enabled agent" do
-    agent = Fabricate(:ai_agent, enabled: false)
-    agent_editor_page.visit_edit(agent)
+  it "preserves draft edits across enabled and priority toggles and keeps actions floating on edit and save failure" do
+    first_agent = Fabricate(:ai_agent, enabled: false)
+    agent = Fabricate(:ai_agent, enabled: false, priority: false)
+    existing_agent = Fabricate(:ai_agent, name: "Existing agent")
+    original_name = agent.name
+
+    agent_editor_page.visit_edit(first_agent)
     expect(agent_editor_page).to have_agent_enabled_state(false)
     expect(agent_editor_page).to have_no_floating_actions
 
@@ -283,29 +282,24 @@ RSpec.describe "Admin AI agent configuration" do
 
     form.field("name").fill_in("Updated agent")
     expect(agent_editor_page).to have_floating_actions
-  end
 
-  it "lets admins enable an agent without losing or saving its draft name" do
-    agent = Fabricate(:ai_agent, enabled: false)
-    original_name = agent.name
-    updated_name = "Updated agent"
     agent_editor_page.visit_edit(agent)
     expect(agent_editor_page).to have_agent_enabled_state(false)
 
-    form.field("name").fill_in(updated_name)
+    form.field("name").fill_in("Updated agent")
     form.field("enabled").toggle
 
     expect(agent_editor_page).to have_agent_enabled_state(true)
     expect(agent.reload.enabled).to eq(true)
     expect(agent.name).to eq(original_name)
-    expect(agent_editor_page).to have_form_field_value("name", updated_name)
-  end
+    expect(agent_editor_page).to have_form_field_value("name", "Updated agent")
 
-  it "keeps the actions floating when saving fails" do
-    agent = Fabricate(:ai_agent)
-    existing_agent = Fabricate(:ai_agent, name: "Existing agent")
+    form.field("name").fill_in("Update agent 1")
+    form.field("priority").toggle
 
-    agent_editor_page.visit_edit(agent)
+    expect(agent.reload.priority).to eq(true)
+    expect(agent_editor_page).to have_form_field_value("name", "Update agent 1")
+
     form.field("name").fill_in(existing_agent.name)
     form.submit
 
@@ -316,40 +310,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_floating_actions
   end
 
-  it "lets admins change priority without losing a draft name" do
-    agent = Fabricate(:ai_agent, priority: false)
-    updated_name = "Update agent 1"
-
-    agent_editor_page.visit_edit(agent)
-    form.field("name").fill_in(updated_name)
-    form.field("priority").toggle
-
-    expect(agent.reload.priority).to eq(true)
-    expect(agent_editor_page).to have_form_field_value("name", updated_name)
-  end
-
-  it "can navigate the AI plugin with breadcrumbs" do
-    visit "/admin/plugins/discourse-ai/ai-agents"
-    expect(page).to have_css(".d-breadcrumbs")
-    expect(page).to have_css(".d-breadcrumbs__item", count: 4)
-    find(".d-breadcrumbs__item", text: I18n.t("admin_js.admin.plugins.title")).click
-    expect(page).to have_current_path("/admin/plugins")
-  end
-
-  it "redirects legacy ai-personas routes to ai-agents" do
-    agent = Fabricate(:ai_agent)
-
-    visit "/admin/plugins/discourse-ai/ai-personas"
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents")
-
-    visit "/admin/plugins/discourse-ai/ai-personas/new"
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new")
-
-    visit "/admin/plugins/discourse-ai/ai-personas/#{agent.id}/edit"
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit")
-  end
-
-  it "allows selecting a subset of MCP tools for an agent" do
+  it "renders the new agent form with MCP servers and lets admins select a subset of MCP tools" do
     agent = Fabricate(:ai_agent, name: "Test Agent")
     mcp_server = Fabricate(:ai_mcp_server, name: "GitHub", last_health_status: "healthy")
 
@@ -392,6 +353,11 @@ RSpec.describe "Admin AI agent configuration" do
         ],
       )
 
+    visit "/admin/plugins/discourse-ai/ai-agents/new"
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new")
+    expect(page).to have_field("name")
+
     agent_editor_page.visit_edit(agent)
     agent_editor_page.open_tools
     agent_editor_page.open_mcp_group(mcp_server)
@@ -421,25 +387,5 @@ RSpec.describe "Admin AI agent configuration" do
     agent_editor_page.open_mcp_group(mcp_server)
 
     expect(agent_editor_page).to have_mcp_tool(mcp_server, "search_issues", checked: false)
-  end
-
-  it "renders the new agent form when MCP servers exist" do
-    Fabricate(:ai_mcp_server, name: "GitHub", enabled: true)
-    DiscourseAi::Mcp::ToolRegistry.stubs(:tool_definitions_for).returns(
-      [
-        {
-          "name" => "search_issues",
-          "description" => "Search",
-          "inputSchema" => {
-            "type" => "object",
-          },
-        },
-      ],
-    )
-
-    visit "/admin/plugins/discourse-ai/ai-agents/new"
-
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new")
-    expect(page).to have_field("name")
   end
 end
