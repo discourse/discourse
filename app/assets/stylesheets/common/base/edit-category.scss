@@ -420,6 +420,22 @@ $number-input-width: var(--form-kit-small-input);
     .d-multi-select__search-results {
       min-height: 160px;
     }
+
+    .d-select__option .category-type-selector__result {
+      font-weight: bold;
+
+      &.--unavailable {
+        color: var(--primary-medium);
+      }
+    }
+
+    // The select draws the glyph and the description outside the option's result.
+    .d-select__option:has(.category-type-selector__result.--unavailable) {
+      .d-select__glyph,
+      .d-select__option-description {
+        opacity: 0.5;
+      }
+    }
   }
 
   &__name {

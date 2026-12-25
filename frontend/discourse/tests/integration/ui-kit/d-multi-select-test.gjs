@@ -9,7 +9,17 @@ import {
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import {
+  registerUniversalDeprecationHandler,
+  unregisterUniversalDeprecationHandler,
+} from "discourse/lib/deprecated";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
+import {
+  disableRaiseOnDeprecation,
+  enableRaiseOnDeprecation,
+} from "discourse/tests/helpers/raise-on-deprecation";
 import DButton from "discourse/ui-kit/d-button";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
 import { i18n } from "discourse-i18n";
@@ -459,5 +469,79 @@ module("Integration | ui-kit | DMultiSelect", function (hooks) {
     assert.dom(".d-multi-select__result").exists({ count: 2 });
     assert.dom(".d-multi-select__result:nth-child(1)").hasText("foo");
     assert.dom(".d-multi-select__result:nth-child(2)").hasText("bar");
+  });
+});
+
+module("Integration | ui-kit | DMultiSelect | deprecation", function (hooks) {
+  setupRenderingTest(hooks);
+
+  const ID = "discourse.legacy-select.multi-select";
+
+  hooks.beforeEach(function () {
+    disableRaiseOnDeprecation();
+    sinon.stub(console, "warn");
+    this.counterStub = sinon.stub(
+      DeprecationCounter.prototype,
+      "incrementCount"
+    );
+  });
+
+  hooks.afterEach(function () {
+    enableRaiseOnDeprecation();
+  });
+
+  const reports = (stub) =>
+    stub.getCalls().filter((call) => call.args[0] === ID).length;
+
+  test("a render with the new select controls is reported once", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const noop = () => {};
+    const urls = [];
+    const record = (message, options) => {
+      if (options?.id === ID) {
+        urls.push(options.url);
+      }
+    };
+    registerUniversalDeprecationHandler(record);
+
+    await render(
+      <template>
+        <DMultiSelect
+          @loadFn={{noop}}
+          @onChange={{noop}}
+          @selection={{array}}
+        />
+        <DMultiSelect
+          @loadFn={{noop}}
+          @onChange={{noop}}
+          @selection={{array}}
+        />
+      </template>
+    );
+
+    unregisterUniversalDeprecationHandler(record);
+    assert.strictEqual(reports(this.counterStub), 1);
+    assert.deepEqual(
+      urls,
+      ["https://meta.discourse.org/t/-/420984"],
+      "links to the upgrade topic"
+    );
+  });
+
+  test("nothing is reported with the flag off", async function (assert) {
+    this.siteSettings.enable_new_select_controls = false;
+    const noop = () => {};
+
+    await render(
+      <template>
+        <DMultiSelect
+          @loadFn={{noop}}
+          @onChange={{noop}}
+          @selection={{array}}
+        />
+      </template>
+    );
+
+    assert.strictEqual(reports(this.counterStub), 0);
   });
 });
