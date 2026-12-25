@@ -237,6 +237,8 @@ jobs:
           - name: Prepare test databases
             env:
               RAISE_SEED_ERRORS: "1"
+              SKIP_SEED_FU: ${{ matrix.build_type == 'frontend' && matrix.target == 'core' && '1' || '' }}
+              SKIP_OPTIMIZE_ICONS: ${{ matrix.build_type == 'frontend' && matrix.target == 'core' && '1' || '' }}
             run: |
               if [[ "${{ matrix.build_type }}" != backend ]]; then
                 export SKIP_MULTISITE=1

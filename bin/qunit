@@ -385,7 +385,7 @@ class QunitRunner
     http.read_timeout = 5
 
     begin
-      response = http.get("/")
+      response = http.get("/srv/status")
       if response.is_a?(Net::HTTPSuccess) || response.is_a?(Net::HTTPRedirection)
         puts "? #{name} server responding on :#{port}" if @verbose
         true
