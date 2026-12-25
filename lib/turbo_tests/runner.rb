@@ -195,7 +195,7 @@ module TurboTests
       process =
         ProcessSession.new(
           env:,
-          command: [RbConfig.ruby, File.join(__dir__, "preloader.rb")],
+          command: [RbConfig.ruby, File.join(__dir__, "preloader_entry.rb")],
           redirects: {
             3 => child_control,
             4 => child_fd_channel,
@@ -321,7 +321,7 @@ module TurboTests
         else
           ProcessSession.new(
             env: env,
-            command: [RbConfig.ruby, File.join(__dir__, "worker.rb")],
+            command: [RbConfig.ruby, File.join(__dir__, "worker_entry.rb")],
             redirects: {
               3 => child_channel,
             },

@@ -217,8 +217,3 @@ module TurboTests
     end
   end
 end
-
-if $PROGRAM_NAME == __FILE__
-  worker = TurboTests::Worker.new(UNIXSocket.for_fd(3))
-  exit(worker.run)
-end
