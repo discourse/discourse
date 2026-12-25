@@ -61,6 +61,7 @@ RSpec.describe "Admin AI features configuration" do
     screenshot_marker(label: "ai-admin-features")
 
     ai_features_page.show_all_modules
+    expect(ai_features_page).to have_listed_modules(all_modules.size)
     ai_features_page.click_set_up_module("spam")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-spam")
 
@@ -265,24 +266,25 @@ RSpec.describe "Admin AI features configuration" do
 
   it "surfaces mixed sentiment backends and inferred concepts without groups and opens concepts settings" do
     embedding = Fabricate(:embedding_definition)
-    decision_model = Fabricate(:decision_model)
+    sentiment_decision_model = Fabricate(:decision_model)
+    concepts_decision_model = Fabricate(:decision_model)
     SiteSetting.enable_discourse_workflows = false
     SiteSetting.ai_sentiment_enabled = true
     SiteSetting.ai_sentiment_emotion_enabled = true
     SiteSetting.ai_sentiment_sentiment_classification_strategy = "decision_model"
-    SiteSetting.ai_sentiment_sentiment_decision_model = decision_model.id
+    SiteSetting.ai_sentiment_sentiment_decision_model = sentiment_decision_model.id
     SiteSetting.ai_sentiment_emotion_classification_strategy = "agent"
     SiteSetting.ai_sentiment_emotion_agent = summarization_agent.id
     SiteSetting.ai_embeddings_selected_model = embedding.id
     SiteSetting.ai_embeddings_enabled = true
     SiteSetting.inferred_concepts_enabled = true
-    SiteSetting.inferred_concepts_match_decision_model = decision_model.id
+    SiteSetting.inferred_concepts_match_decision_model = concepts_decision_model.id
 
     ai_features_page.visit
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("sentiment")
 
-    expect(ai_features_page).to have_feature_decision_model("sentiment", decision_model)
+    expect(ai_features_page).to have_feature_decision_model("sentiment", sentiment_decision_model)
     expect(ai_features_page).to have_feature_agent("emotion", summarization_agent.name)
     expect(ai_features_page).to have_no_feature_groups("sentiment")
     expect(ai_features_page).to have_no_feature_groups("emotion")
@@ -301,7 +303,10 @@ RSpec.describe "Admin AI features configuration" do
       "deduplicate_concepts",
       I18n.t("js.discourse_ai.features.concepts.deduplicate_concepts"),
     )
-    expect(ai_features_page).to have_feature_decision_model("match_concepts", decision_model)
+    expect(ai_features_page).to have_feature_decision_model(
+      "match_concepts",
+      concepts_decision_model,
+    )
     expect(ai_features_page).to have_no_feature_groups("generate_concepts")
     expect(ai_features_page).to have_no_feature_groups("match_concepts")
     expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")

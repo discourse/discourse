@@ -246,7 +246,10 @@ RSpec.describe "Topic voting" do
       topic_page.vote
       expect(topic_page.vote_count).to have_text("1")
 
-      find("button.remove-vote").click
+      page.refresh
+      expect(topic_page.vote_count).to have_text("1")
+
+      topic_page.remove_vote
       expect(topic_page.vote_count).to have_text("0")
     end
   end

@@ -143,19 +143,6 @@ RSpec.describe "AI Bot - Homepage" do
 
     shared_examples "choosing the agent and model" do
       it "navigates via query params, syncs URL, and remembers LLM selection" do
-        # url encode name
-        agent_name = CGI.escape(agent.name)
-        llm_name = CGI.escape(claude_2_dup.display_name)
-        visit "/discourse-ai/ai-bot/conversations?agent=#{agent_name}&llm=#{llm_name}"
-
-        expect(ai_pm_homepage).to have_selected_agent(agent.name)
-        expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
-
-        visit "/discourse-ai/ai-bot/conversations?agent=test-agent&llm=duplicate"
-
-        expect(ai_pm_homepage).to have_selected_agent(agent.name)
-        expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
-
         ai_pm_homepage.visit
         expect(ai_pm_homepage).to have_new_question_button
 
@@ -168,6 +155,19 @@ RSpec.describe "AI Bot - Homepage" do
 
         # confirm memory works for llm selection
         ai_pm_homepage.visit
+        expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
+
+        # url encode name
+        agent_name = CGI.escape(agent.name)
+        llm_name = CGI.escape(claude_2.display_name)
+        visit "/discourse-ai/ai-bot/conversations?agent=#{agent_name}&llm=#{llm_name}"
+
+        expect(ai_pm_homepage).to have_selected_agent(agent.name)
+        expect(ai_pm_homepage).to have_selected_llm(claude_2.display_name)
+
+        visit "/discourse-ai/ai-bot/conversations?agent=test-agent&llm=duplicate"
+
+        expect(ai_pm_homepage).to have_selected_agent(agent.name)
         expect(ai_pm_homepage).to have_selected_llm(claude_2_dup.display_name)
       end
 
@@ -289,9 +289,10 @@ RSpec.describe "AI Bot - Homepage" do
       dialog.click_yes
       expect(composer).to be_closed
 
-      # Go to a PM and assert that the icon is still shuffle
-      sidebar.click_section_link(pm.title)
+      topic_page.visit_topic(pm)
       expect(topic_page).to have_topic_title(pm.title)
+      expect(sidebar).to be_visible
+      expect(sidebar).to have_section_link(pm.title)
       expect(header).to have_icon_in_bot_button(icon: "shuffle")
       expect(page).to have_css(".ai-bot-docked-composer")
 
@@ -304,6 +305,11 @@ RSpec.describe "AI Bot - Homepage" do
       expect(ai_pm_homepage).to have_new_question_button
       ai_pm_homepage.click_new_question_button
       expect(ai_pm_homepage).to have_homepage
+
+      # Go to a PM and assert that the icon is still shuffle
+      sidebar.click_section_link(pm.title)
+      expect(topic_page).to have_topic_title(pm.title)
+      expect(header).to have_icon_in_bot_button(icon: "shuffle")
 
       # Go back home and assert that the icon is now discobot again
       header.click_bot_button

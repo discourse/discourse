@@ -180,21 +180,25 @@ RSpec.describe "Chat composer rich editor" do
     channel_page.composer.enter_shortcut
     expect(channel_page.messages).to have_message(text: "first")
     expect(page).to have_css(".chat-message-text ul li", count: 2)
+    expect(page).to have_no_css(".chat-composer.is-sending")
 
     channel_page.composer.input.send_keys("selected text")
     channel_page.composer.input.send_keys(%i[shift left], %i[shift left])
     channel_page.composer.enter_shortcut
     expect(channel_page.messages).to have_message(text: "selected text")
+    expect(page).to have_no_css(".chat-composer.is-sending")
 
     channel_page.composer.fill_in(with: "**bold** text")
     channel_page.composer.enter_shortcut
     expect(channel_page.messages).to have_message(text: "bold text")
     expect(page).to have_css(".chat-message-text strong", text: "bold")
+    expect(page).to have_no_css(".chat-composer.is-sending")
 
     channel_page.composer.input.send_keys("# not a heading")
     expect(channel_page.composer.component).to have_no_css("h1")
     channel_page.composer.enter_shortcut
     expect(channel_page.messages).to have_message(text: "# not a heading")
+    expect(page).to have_no_css(".chat-composer.is-sending")
 
     channel_page.composer.input.click
     page.execute_script(<<~JS)
@@ -207,6 +211,7 @@ RSpec.describe "Chat composer rich editor" do
     expect(page).to have_css(".chat-composer__input :is(td,th)", exact_text: "Colors Red Blue Done")
     channel_page.click_send_message
     expect(page).to have_css(".chat-message-text :is(td,th)", exact_text: "Colors Red Blue Done")
+    expect(page).to have_no_css(".chat-composer.is-sending")
 
     channel_page.composer.input.send_keys(":grimac")
     find(".emoji-shortname", text: "grimacing").click
@@ -297,6 +302,7 @@ RSpec.describe "Chat composer rich editor" do
 
     paste_embedded_image
     expect(page).to have_css(".chat-composer-upload--image")
+    expect(page).to have_no_css(".chat-composer-upload--in-progress")
     expect(channel_page.composer).to have_value("look  here")
     find(".chat-composer-upload").hover
     find(".chat-composer-upload__remove-btn").click
@@ -305,6 +311,7 @@ RSpec.describe "Chat composer rich editor" do
     channel_page.composer.fill_in(with: "")
     paste_embedded_image(unreadable: 1)
     expect(page).to have_css(".chat-composer-upload--image")
+    expect(page).to have_no_css(".chat-composer-upload--in-progress")
     expect(channel_page.composer).to have_value("look image here")
     find(".chat-composer-upload").hover
     find(".chat-composer-upload__remove-btn").click
@@ -316,6 +323,7 @@ RSpec.describe "Chat composer rich editor" do
     channel_page.composer.fill_in(with: "")
     paste_embedded_image
     expect(page).to have_css(".chat-composer-upload--image")
+    expect(page).to have_no_css(".chat-composer-upload--in-progress")
     expect(channel_page.composer).to have_value("look  here")
     find(".chat-composer-upload").hover
     find(".chat-composer-upload__remove-btn").click
@@ -333,6 +341,8 @@ RSpec.describe "Chat composer rich editor" do
 
   it "keeps a pasted embedded image as text when chat uploads are off" do
     SiteSetting.chat_allow_uploads = false
+    channel_2 = Fabricate(:chat_channel)
+    channel_2.add(current_user)
     topic = Fabricate(:post).topic
     PageObjects::Pages::Topic.new.visit_topic_and_open_composer(topic)
     chat_page.open_from_header
@@ -342,7 +352,7 @@ RSpec.describe "Chat composer rich editor" do
     paste_embedded_image
     expect(channel_page.composer).to have_value("look image here")
 
-    chat_page.visit_channel(channel_1)
+    chat_page.visit_channel(channel_2)
     expect(channel_page.composer).to have_rich_editor
     paste_embedded_image
     expect(channel_page.composer).to have_value("look image here")

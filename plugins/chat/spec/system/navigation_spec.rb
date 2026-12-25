@@ -77,6 +77,7 @@ RSpec.describe "Navigation" do
 
     chat_drawer_page.maximize
     expect(page).to have_current_path(chat.channel_path(category_channel.slug, category_channel.id))
+    expect(page).to have_css(".chat-message-container[data-id='#{message.id}']")
 
     visit("/")
     chat_page.open_from_header
@@ -234,6 +235,9 @@ RSpec.describe "Navigation" do
       fab!(:dm_channel) { Fabricate(:direct_message_channel, users: [current_user, other_user]) }
 
       it "tracks active sidebar link, channel settings back button, logo deactivation, and re-open target" do
+        chat_page.visit_channel(category_channel)
+        expect(sidebar_component).to have_section_link(category_channel.name, active: true)
+
         chat_page.visit_channel(dm_channel)
         expect(sidebar_component).to have_section_link(other_user.username, active: true)
 
