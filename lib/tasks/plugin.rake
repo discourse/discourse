@@ -36,7 +36,7 @@ task "plugin:install_all_official" do
     promises << Concurrent::Promise.execute do
       attempts ||= 1
       STDOUT.puts("Cloning '#{repo}' to '#{path}'...")
-      system("git clone --depth 1 --quiet #{repo} #{path}", exception: true)
+      system("git clone --quiet #{repo} #{path}", exception: true)
     rescue StandardError
       if attempts == 3
         failures << repo

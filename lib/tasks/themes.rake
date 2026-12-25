@@ -468,7 +468,7 @@ task "themes:clone_all_official" do |task, args|
 
         begin
           attempts += 1
-          system("git clone --depth 1 --quiet #{repo} #{path}", exception: true)
+          system("git clone --depth 1 --no-single-branch --quiet #{repo} #{path}", exception: true)
         rescue StandardError
           abort("Failed to clone #{repo}") if attempts >= 3
           STDERR.puts "Failed to clone #{repo}... trying again..."
