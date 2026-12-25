@@ -27,18 +27,21 @@ export default class DBreadcrumbsContainer extends Component<DBreadcrumbsContain
   });
 
   /**
-   * The registered items, skipping any that repeats the label of an item
-   * leading the trail (the same place, named by the page's own items too),
-   * and any after the last item that ends the trail.
+   * The registered items, those leading the trail first (one can register
+   * after the page's own when the trail changes), skipping any other that
+   * repeats the label of one leading it (the same place, named by the page's
+   * own items too), and any after the last item that ends the trail.
    */
   get items() {
     const all = [...this.breadcrumbs.items];
-    const leading = new Set(
-      all.filter((item) => item.args.leadsTrail).map((item) => item.args.label)
-    );
-    const items = all.filter(
-      (item) => item.args.leadsTrail || !leading.has(item.args.label)
-    );
+    const leading = all.filter((item) => item.args.leadsTrail);
+    const labels = new Set(leading.map((item) => item.args.label));
+    const items = [
+      ...leading,
+      ...all.filter(
+        (item) => !item.args.leadsTrail && !labels.has(item.args.label)
+      ),
+    ];
     const end = items.map((item) => !!item.args.endsTrail).lastIndexOf(true);
     return end === -1 ? items : items.slice(0, end + 1);
   }

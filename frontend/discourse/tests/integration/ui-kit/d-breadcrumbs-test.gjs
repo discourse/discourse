@@ -73,6 +73,18 @@ module("Integration | ui-kit | DBreadcrumbs", function (hooks) {
       .hasAttribute("aria-current", "page");
   });
 
+  test("a leading trail registered after the page's items still comes first", async function (assert) {
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @label="Welcome" @path="/admin/badges/5" />
+        <DBreadcrumbsItem @label="Admin" @leadsTrail={{true}} @path="/admin" />
+      </template>
+    );
+
+    assert.dom(".d-breadcrumbs").hasText("Admin Welcome");
+  });
+
   test("items repeating a label without a leading trail are kept", async function (assert) {
     await render(
       <template>
