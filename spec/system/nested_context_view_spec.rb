@@ -150,16 +150,9 @@ RSpec.describe "Nested context view" do
     # detects is_nested_view and keeps the topic route mounted while loading
     # the nested context payload. When N is the post we're already viewing,
     # the target should re-highlight without leaving /t/.
-    it "re-highlights the same post on /t/, moves the highlight across chains, and clears it when leaving" do
+    it "moves the highlight across chains, re-highlights the same post on /t/, and clears it when leaving" do
       nested_view.visit_nested_context(topic, post_number: chain_posts[2].post_number)
       expect(nested_view).to have_post(chain_posts[2])
-      expect(nested_view).to have_highlighted_post(chain_posts[2])
-
-      nested_view.route_to_topic_post(topic, post_number: chain_posts[2].post_number)
-
-      expect(page).to have_current_path(
-        %r{/t/#{Regexp.escape(topic.slug)}/#{topic.id}/#{chain_posts[2].post_number}\b},
-      )
       expect(nested_view).to have_highlighted_post(chain_posts[2])
       nested_view.remember_highlighted_post(chain_posts[2])
 
@@ -173,6 +166,15 @@ RSpec.describe "Nested context view" do
       expect(nested_view).to have_post(chain_posts[4])
       expect(nested_view).to have_post(chain_posts[3])
       expect(nested_view).to have_post(chain_posts[0])
+
+      nested_view.remember_highlighted_post(chain_posts[4])
+      nested_view.route_to_topic_post(topic, post_number: chain_posts[4].post_number)
+
+      try_until_success { expect(nested_view.previous_post_highlighted?).to eq(false) }
+      expect(page).to have_current_path(
+        %r{/t/#{Regexp.escape(topic.slug)}/#{topic.id}/#{chain_posts[4].post_number}\b},
+      )
+      expect(nested_view).to have_highlighted_post(chain_posts[4])
 
       nested_view.remember_highlighted_post(chain_posts[4])
       nested_view.route_to("/latest")

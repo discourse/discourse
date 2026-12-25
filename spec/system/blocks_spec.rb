@@ -26,6 +26,7 @@ describe "Block conditions" do
     it "hides logged-in and combined blocks for anonymous users" do
       visit("/latest")
 
+      expect(blocks).to have_block("order-first")
       expect(blocks).to have_no_block("user-logged-in")
       expect(blocks).to have_no_block("user-admin")
       expect(blocks).to have_no_block("user-moderator")
@@ -98,6 +99,7 @@ describe "Block conditions" do
       SiteSetting.enable_badges = false
       visit("/latest")
 
+      expect(blocks).to have_block("order-first")
       expect(blocks).to have_no_block("setting-badges-enabled")
     end
 
