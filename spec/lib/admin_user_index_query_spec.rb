@@ -117,6 +117,27 @@ RSpec.describe AdminUserIndexQuery do
     end
   end
 
+  describe "excluding suspended users" do
+    fab!(:user)
+    fab!(:suspended_user) do
+      Fabricate(:user, suspended_at: 1.hour.ago, suspended_till: 1.day.from_now)
+    end
+    fab!(:formerly_suspended_user) do
+      Fabricate(:user, suspended_at: 2.days.ago, suspended_till: 1.day.ago)
+    end
+
+    it "includes suspended users by default" do
+      expect(described_class.new(query: "active").find_users).to include(suspended_user)
+    end
+
+    it "excludes currently suspended users when requested" do
+      users = described_class.new(query: "active", exclude_suspended: "true").find_users
+
+      expect(users).to include(user, formerly_suspended_user)
+      expect(users).not_to include(suspended_user)
+    end
+  end
+
   describe "correct order with nil values" do
     before(:each) { Fabricate(:user, email: "test2@example.com", last_emailed_at: 1.hour.ago) }
 
