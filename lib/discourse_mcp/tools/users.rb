@@ -691,7 +691,7 @@ module DiscourseMcp
         if attributes.empty? && upload.blank?
           raise ToolError, I18n.t("mcp.errors.user_update_required")
         end
-        validate_background_uploads!(attributes, user)
+        validate_background_uploads!(attributes, user, request_context.guardian)
 
         User.transaction do
           updated = UserUpdater.new(request_context.user, user).update(attributes)
@@ -729,12 +729,13 @@ module DiscourseMcp
       end
       private_class_method :avatar_upload
 
-      def self.validate_background_uploads!(attributes, user)
+      def self.validate_background_uploads!(attributes, user, guardian)
         %i[profile_background_upload_url card_background_upload_url].each do |field|
           next if !attributes.key?(field) || attributes[field].blank?
 
           upload = Upload.get_from_url(attributes[field])
-          if upload.blank? || upload.user_id != user.id
+          if upload.blank? || upload.user_id != user.id ||
+               (upload.secure? && !guardian.can_see_upload?(upload))
             raise ToolError, I18n.t("mcp.errors.upload_not_found")
           end
         end

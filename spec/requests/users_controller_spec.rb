@@ -4423,6 +4423,38 @@ RSpec.describe UsersController do
           expect(user.title).to eq("foobar")
         end
       end
+
+      it "only sets backgrounds to uploads the staff user can see" do
+        current_background = Fabricate(:upload)
+        user.user_profile.update!(
+          profile_background_upload: current_background,
+          card_background_upload: current_background,
+        )
+        upload =
+          Fabricate(
+            :secure_upload,
+            user: user,
+            access_control_post: Fabricate(:private_message_post),
+          )
+        params = {
+          profile_background_upload_url: upload.url,
+          card_background_upload_url: upload.url,
+        }
+
+        sign_in(moderator)
+        put "/u/#{user.username}.json", params: params
+
+        expect(response.status).to eq(200)
+        expect(user.reload.profile_background_upload).to eq(current_background)
+        expect(user.card_background_upload).to eq(current_background)
+
+        sign_in(admin)
+        put "/u/#{user.username}.json", params: params
+
+        expect(response.status).to eq(200)
+        expect(user.reload.profile_background_upload).to eq(upload)
+        expect(user.card_background_upload).to eq(upload)
+      end
     end
 
     context "with authenticated user" do

@@ -132,7 +132,7 @@ class UserUpdater
       if attributes[:profile_background_upload_url] == "" ||
            !guardian.can_upload_profile_header?(user)
         user_profile.profile_background_upload_id = nil
-      elsif upload = Upload.get_from_url(attributes[:profile_background_upload_url])
+      elsif (upload = find_visible_upload(attributes[:profile_background_upload_url]))
         user_profile.profile_background_upload_id = upload.id
       end
     end
@@ -141,7 +141,7 @@ class UserUpdater
       if attributes[:card_background_upload_url] == "" ||
            !guardian.can_upload_user_card_background?(user)
         user_profile.card_background_upload_id = nil
-      elsif upload = Upload.get_from_url(attributes[:card_background_upload_url])
+      elsif (upload = find_visible_upload(attributes[:card_background_upload_url]))
         user_profile.card_background_upload_id = upload.id
       end
     end
@@ -456,6 +456,11 @@ class UserUpdater
   end
 
   attr_reader :user, :guardian
+
+  def find_visible_upload(url)
+    upload = Upload.get_from_url(url)
+    upload if upload && (!upload.secure? || guardian.can_see_upload?(upload))
+  end
 
   def format_url(website)
     return nil if website.blank?
