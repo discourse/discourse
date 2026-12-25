@@ -894,6 +894,29 @@ RSpec.describe NewPostManager do
     end
   end
 
+  context "when the category has no category_setting record" do
+    fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+    fab!(:category)
+    fab!(:topic) { Fabricate(:topic, category:) }
+
+    before { category.category_setting.destroy! }
+
+    it "creates topics and replies without requiring approval" do
+      topic_result =
+        NewPostManager.new(
+          user,
+          raw: "this is a new topic",
+          title: "Let's start a new topic!",
+          category: category.id,
+        ).perform
+      expect(topic_result.action).to eq(:create_post)
+
+      reply_result =
+        NewPostManager.new(user, raw: "this is a new reply", topic_id: topic.id).perform
+      expect(reply_result.action).to eq(:create_post)
+    end
+  end
+
   describe "via email" do
     let(:manager) do
       NewPostManager.new(
