@@ -9,10 +9,19 @@ const BROWSER_EXTENSION_PROTOCOLS = [
 
 export default function identifySource(error) {
   if (!error || !error.stack) {
+    const previousLimit = Error.stackTraceLimit;
     try {
+      if (Error.stackTraceLimit) {
+        Error.stackTraceLimit = Infinity;
+      }
       throw new Error("Source identification error");
     } catch (e) {
       error = e;
+      void error.stack;
+    } finally {
+      if (previousLimit !== undefined) {
+        Error.stackTraceLimit = previousLimit;
+      }
     }
   }
 
