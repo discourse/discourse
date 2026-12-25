@@ -32,7 +32,19 @@ module Categories
       end
 
       def list(only_visible: false, guardian: nil)
-        select_types(only_visible:).map { |type| type.metadata(guardian:) }
+        type_list = select_types(only_visible:)
+
+        overridden_site_settings =
+          if type_list.any? { |type| type.configuration_schema[:site_settings].present? }
+            SiteSetting
+              .provider
+              .all
+              .each_with_object({}) { |setting, result| result[setting.name.to_sym] = true }
+          else
+            {}
+          end
+
+        type_list.map { |type| type.metadata(guardian:, overridden_site_settings:) }
       end
 
       def summaries(only_visible: false, guardian: nil)
