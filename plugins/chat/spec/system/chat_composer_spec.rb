@@ -62,18 +62,19 @@ RSpec.describe "Chat composer" do
 
     expect(page).to have_selector(".emoji-picker [data-emoji='grimacing']")
     find(".emoji-picker .filter-input").fill_in(with: "monkey")
+    expect(page).to have_selector(".emoji-picker .filtered [data-emoji='monkey_face']")
     expect(page).to have_no_selector(".emoji-picker [data-emoji='monkey']")
-    find(".emoji-picker .filter-input").fill_in(with: "peach")
+    find(".emoji-picker .filter-input").fill_in(with: "peac")
+    expect(page).to have_selector(".emoji-picker .filtered [data-emoji='peacock']")
     expect(page).to have_no_selector(".emoji-picker [data-emoji='peach']")
     find(".emoji-picker .filter-input").send_keys(:escape)
 
-    find(".chat-composer__input").fill_in(with: ":gri")
-    expect(page).to have_selector(".emoji-shortname", text: "grimacing")
-
     find(".chat-composer__input").fill_in(with: ":peac")
+    expect(page).to have_selector(".emoji-shortname", text: "peacock")
     expect(page).to have_no_selector(".emoji-shortname", text: "peach")
 
     find(".chat-composer__input").fill_in(with: ":hank") # alias
+    expect(page).to have_no_selector(".emoji-shortname", text: "peacock")
     expect(page).to have_no_selector(".emoji-shortname", text: "poop")
   end
 
@@ -152,7 +153,9 @@ RSpec.describe "Chat composer" do
       channel_page.composer.fill_in(with: "")
       channel_page.click_send_message
 
-      expect(page).to have_no_css(".chat-composer-message-details")
+      expect(page).to have_css(
+        ".chat-message-container[data-id='#{message_with_upload.id}'] .chat-message-edited",
+      )
       expect(channel_page.messages).to have_message(id: message_with_upload.id)
       expect(page).to have_no_css(
         ".chat-message-container[data-id='#{message_with_upload.id}'].-deleted",
