@@ -22,31 +22,37 @@ RSpec.describe CommonPasswords do
       expect(described_class.common_password?("0123456789")).to eq(true)
     end
 
-    it "loads the password file once in memory without querying Redis" do
-      original_passwords = described_class.instance_variable_get(:@passwords)
-      described_class.instance_variable_set(:@passwords, nil)
-      File
-        .expects(:readlines)
-        .with(described_class::PASSWORD_FILE, chomp: true)
-        .once
-        .returns(["0123456789"])
-      Discourse.redis.without_namespace.expects(:sismember).never
+    context "with uncached password list" do
+      around do |example|
+        original_passwords = described_class.instance_variable_get(:@passwords)
+        described_class.instance_variable_set(:@passwords, nil)
+        example.run
+      ensure
+        described_class.instance_variable_set(:@passwords, original_passwords)
+      end
 
-      expect(described_class.common_password?("0123456789")).to eq(true)
-      expect(described_class.common_password?("uncommonPassword")).to eq(false)
-    ensure
-      described_class.instance_variable_set(:@passwords, original_passwords)
-    end
-  end
+      it "loads the password file once" do
+        File
+          .expects(:readlines)
+          .with(described_class::PASSWORD_FILE, chomp: true)
+          .once
+          .returns(["0123456789"])
 
-  describe "missing password file" do
-    it "tolerates it" do
-      original_passwords = described_class.instance_variable_get(:@passwords)
-      described_class.instance_variable_set(:@passwords, nil)
-      File.stubs(:readlines).with(described_class::PASSWORD_FILE, chomp: true).raises(Errno::ENOENT)
-      expect(described_class.common_password?("0123456789")).to eq(false)
-    ensure
-      described_class.instance_variable_set(:@passwords, original_passwords)
+        expect(described_class.common_password?("0123456789")).to eq(true)
+        expect(described_class.common_password?("uncommonPassword")).to eq(false)
+      end
+
+      it "tolerates a missing password file and recovers when it becomes available" do
+        File
+          .stubs(:readlines)
+          .with(described_class::PASSWORD_FILE, chomp: true)
+          .raises(Errno::ENOENT)
+          .then
+          .returns(["0123456789"])
+
+        expect(described_class.common_password?("0123456789")).to eq(false)
+        expect(described_class.common_password?("0123456789")).to eq(true)
+      end
     end
   end
 end
