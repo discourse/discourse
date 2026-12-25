@@ -36,15 +36,6 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_css(".d-header .title:not(.title--minimized)")
     expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
 
-    tab_bar.open_menu
-
-    expect(page).to have_css(forum_menu)
-    expect(page).to have_no_css(admin_menu)
-    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
-
-    forum_sidebar.click_outside
-    expect(forum_sidebar).to be_hidden
-
     visit("/latest")
 
     expect(page).to have_css("#toggle-current-user img.avatar")
@@ -94,6 +85,15 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_no_css(".hamburger-dropdown")
     expect(tab_bar).to have_tabs("main", "admin")
     expect(tab_bar).to have_active_tab("admin")
+
+    tab_bar.open_menu
+
+    expect(page).to have_css(forum_menu)
+    expect(page).to have_no_css(admin_menu)
+    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
+
+    forum_sidebar.click_outside
+    expect(forum_sidebar).to be_hidden
 
     user_menu.open
     expect(page).to have_css("#user-menu-button-all-notifications")
