@@ -494,6 +494,7 @@ table.group-reports {
 .query-new__top-bar,
 .query-edit__top-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1em;
