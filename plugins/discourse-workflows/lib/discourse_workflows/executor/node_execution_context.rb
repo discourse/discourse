@@ -415,11 +415,12 @@ module DiscourseWorkflows
         post
       end
 
-      def edit_post(user:, post_id:, raw:)
+      def edit_post(user:, post_id:, raw:, expected_raw: nil)
         post = ::Post.find(post_id)
         raise Discourse::InvalidAccess if !user.guardian.can_edit_post?(post)
 
         opts = { skip_workflows: true, force_new_version: true }
+        opts[:expected_raw] = expected_raw if expected_raw
 
         if !PostRevisor.new(post).revise!(user, { raw: raw }, opts)
           errors = post.errors.full_messages.presence
