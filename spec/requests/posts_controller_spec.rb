@@ -4518,6 +4518,35 @@ RSpec.describe PostsController do
       expect(response.status).to eq(200)
       expect(post_revision.reload).to have_attributes(hidden: true, unlisted: false)
     end
+
+    it "updates public_version when the post no longer passes validation" do
+      SiteSetting.min_first_post_length = revised_post.raw.length + 1
+      sign_in(moderator)
+
+      expect { put "/posts/#{revised_post.id}/revisions/#{post_revision.number}/hide" }.to change {
+        revised_post.reload.public_version
+      }.by(-1)
+
+      expect(response.status).to eq(200)
+    end
+  end
+
+  describe "#show_revision" do
+    fab!(:revised_post) { Fabricate(:post, version: 2, public_version: 1) }
+    fab!(:post_revision) do
+      Fabricate(:post_revision, post: revised_post, hidden: true, unlisted: false)
+    end
+
+    it "updates public_version when the post no longer passes validation" do
+      SiteSetting.min_first_post_length = revised_post.raw.length + 1
+      sign_in(moderator)
+
+      expect { put "/posts/#{revised_post.id}/revisions/#{post_revision.number}/show" }.to change {
+        revised_post.reload.public_version
+      }.by(1)
+
+      expect(response.status).to eq(200)
+    end
   end
 
   describe "#unlist_revision" do
