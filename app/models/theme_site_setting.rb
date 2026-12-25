@@ -69,7 +69,7 @@ class ThemeSiteSetting < ActiveRecord::Base
 
   def self.can_access_db?
     !GlobalSetting.skip_redis? && !GlobalSetting.skip_db? &&
-      ActiveRecord::Base.connection.table_exists?(table_name)
+      (table_exists? || ActiveRecord::Base.connection.table_exists?(table_name))
   end
 
   # Generates a map of theme IDs to their site setting values. When
@@ -91,36 +91,37 @@ class ThemeSiteSetting < ActiveRecord::Base
     # since this method is called within SiteSetting.refresh! which is called on boot.
     return {} if !can_access_db?
 
-    theme_site_setting_values_map = {}
+    defaults = generate_defaults_map
+    return {} if defaults.empty?
+
     Theme
-      .includes(:theme_site_settings)
       .not_components
-      .each do |theme|
-        SiteSetting.themeable_site_settings.each do |setting_name|
-          setting = theme.theme_site_settings.find { |s| s.name == setting_name.to_s }
+      .left_joins(:theme_site_settings)
+      .pluck(
+        "themes.id",
+        "theme_site_settings.name",
+        "theme_site_settings.value",
+        "theme_site_settings.data_type",
+      )
+      .each_with_object({}) do |(theme_id, name, value, data_type), map|
+        settings = (map[theme_id] ||= defaults.dup)
+        next if name.nil?
 
-          value =
-            if setting.nil?
-              SiteSetting.defaults[setting_name]
-            else
-              SiteSetting.type_supervisor.to_rb_value(
-                setting.name.to_sym,
-                setting.value,
-                setting.data_type,
-              )
-            end
+        setting_name = name.to_sym
+        next if !defaults.key?(setting_name)
 
-          theme_site_setting_values_map[theme.id] ||= {}
-          theme_site_setting_values_map[theme.id][setting_name] = value
-        end
+        settings[setting_name] = SiteSetting.type_supervisor.to_rb_value(
+          setting_name,
+          value,
+          data_type,
+        )
       end
-
-    theme_site_setting_values_map
   end
 
   def self.generate_defaults_map
+    defaults = SiteSetting.defaults.all
     SiteSetting.themeable_site_settings.to_h do |setting_name|
-      [setting_name, SiteSetting.defaults[setting_name]]
+      [setting_name, defaults[setting_name]]
     end
   end
 

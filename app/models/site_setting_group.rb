@@ -20,14 +20,12 @@ class SiteSettingGroup < ActiveRecord::Base
   end
 
   def self.generate_setting_group_map
-    return {} unless can_access_db?
-
-    Hash[*SiteSettingGroup.setting_group_ids.flatten]
+    setting_group_ids
   end
 
   def self.can_access_db?
     !GlobalSetting.skip_redis? && !GlobalSetting.skip_db? &&
-      ActiveRecord::Base.connection.table_exists?(table_name)
+      (table_exists? || ActiveRecord::Base.connection.table_exists?(table_name))
   end
 end
 
