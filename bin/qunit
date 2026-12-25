@@ -567,7 +567,7 @@ class QunitRunner
     uri = URI("http://localhost:#{port}/srv/status")
     puts "Warming up Rails server"
 
-    deadline = Time.now + timeout
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
       if server_pid && Process.waitpid(server_pid, Process::WNOHANG)
         puts "Rails server exited prematurely (status: #{$?.exitstatus})!"
@@ -575,17 +575,41 @@ class QunitRunner
         exit 1
       end
 
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      if remaining <= 0
+        puts "Timed out. Cannot connect to forked server!"
+        puts File.read(log_path) if File.exist?(log_path)
+        puts "\n--- Sockets on port #{port} ---"
+        system("ss -tlnp 'sport = :#{port}' 2>/dev/null || ss -tlnp | grep ':#{port} '")
+        exit 1
+      end
+
       begin
-        response = Net::HTTP.get_response(uri)
-        break if !require_success || response.is_a?(Net::HTTPSuccess)
+        request_timeout = [remaining, 5].min
+        response =
+          Net::HTTP.start(
+            uri.host,
+            uri.port,
+            open_timeout: request_timeout,
+            read_timeout: request_timeout,
+            max_retries: 0,
+          ) { |http| http.get(uri.request_uri) }
+
+        if (!require_success || response.is_a?(Net::HTTPOK)) &&
+             Process.clock_gettime(Process::CLOCK_MONOTONIC) <= deadline
+          break
+        end
         raise Net::HTTPBadResponse, "unexpected status #{response.code}"
       rescue Errno::ECONNREFUSED,
+             Errno::ECONNRESET,
              Errno::EADDRNOTAVAIL,
+             Net::OpenTimeout,
              Net::ReadTimeout,
              Net::HTTPBadResponse,
              EOFError => e
-        if Time.now <= deadline
-          sleep 1
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        if remaining > 0
+          sleep([remaining, 1].min)
           next
         end
 
