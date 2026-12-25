@@ -17,6 +17,7 @@ nb_NO:
       move_selection:
         position: "Posisjon"
       simple_mode:
+        more_editors: "+%{count} mer"
         updated: "Oppdatert"
       category_settings:
         sidebar_structure_editor:

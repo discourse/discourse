@@ -10,6 +10,8 @@ lv:
       group_everyone: "Ikviens"
       reassign:
         title: "Labot"
+      command_center:
+        group_subtitle: "Grupa"
       assign_modal:
         optional_label: "(pēc izvēles)"
         status_label: Statuss

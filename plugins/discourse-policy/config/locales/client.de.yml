@@ -49,6 +49,8 @@ de:
           label: Erinnerung
           description: Wie oft eine Erinnerungsbenachrichtigung zur Annahme der Richtlinie gesendet werden soll
           no_reminder: (Keine Erinnerung)
+          daily: Täglich
+          weekly: Wöchentlich
         accept:
           label: Akzeptieren
           description: Text für die Schaltfläche „Akzeptieren“

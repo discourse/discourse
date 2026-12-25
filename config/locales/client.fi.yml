@@ -445,6 +445,13 @@ fi:
       other: "korkeintaan %{count}"
     period_chooser:
       aria_label: "Suodata ajanjakson mukaan"
+    select_period:
+      aria_label: "Suodata ajanjakson mukaan"
+      custom_range: "Mukautettu…"
+      custom_range_title: "Mukautettu päivämääräalue"
+      custom_range_apply: "Käytä"
+      custom_range_start: "Ajalta"
+      custom_range_end: "Päättyen"
     related_messages:
       title: "Aiheeseen liittyviä viestejä"
       pill: "Aiheeseen liittyvät viestit"
@@ -1293,6 +1300,7 @@ fi:
         other: "+%{count} muuta"
       view_all: "katso kaikki"
       category: "Alue"
+      categories: "alueet"
       category_list: "Näytä alueluettelo"
       reorder:
         title: "Järjestä alueet uudelleen"
@@ -2696,8 +2704,18 @@ fi:
         one: "%{count} ketju tällä alueella"
         other: "%{count} ketjua tällä alueella"
       read_only: "vain luku"
+    color_palette_picker:
+      active: "Aktiivinen"
+      label: "Väripaletti"
+      light: "Vaalea"
+      dark: "Tumma"
+    font_picker:
+      label: "Fontti"
     timezone_input:
       ambiguous_ist: "IST on moniselitteinen, valitse tietty aikavyöhyke (esim. Aasia/Kolkata)."
+      regions:
+        antarctica: "Antarktis"
+        australia: "Australia"
     select_kit:
       delete_item: "Poista %{name}"
       filter_by: "Suodata: %{name}"
@@ -2758,6 +2776,48 @@ fi:
     filter_controls:
       reset: "Palauta"
       sort_label: "Järjestys"
+    select_user:
+      user: "Käyttäjä"
+      users: "Käyttäjiä"
+      group_type: "Ryhmä"
+      email_type: "Sähköpostiosoite"
+    select_group:
+      group: "Ryhmä"
+      groups: "Ryhmät"
+    select_locale:
+      language: "Kieli"
+    select_notification_level:
+      level: "Ilmoitustaso"
+    select_topic:
+      topic: "Ketju"
+      topics: "Aiheet"
+      message: "Viesti"
+      messages: "Viestit"
+      unresolved: "Ketju #%{id}"
+    d_select:
+      placeholder: "Valitse…"
+      add_placeholder: "Lisää…"
+      search_placeholder: "Hae…"
+      no_results: "Ei tuloksia"
+      aria_label: "Asetukset"
+      footer_label: "Toiminnot"
+      clear_all: "Tyhjennä kaikki"
+      minimum:
+        one: "Valitse ainakin %{count} kohde."
+        other: "Valitse ainakin %{count} kohdetta."
+      selected_count:
+        one: "%{count} valittu"
+        other: "%{count} valittu"
+      option_added: "Lisättiin %{item}"
+      option_removed: "Poistettiin %{item}"
+      retry: "Yritä uudelleen"
+      results_count:
+        one: "%{count} tulos"
+        other: "%{count} tulosta"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ei valittu"
+      loading_label: "Ladataan…"
     shared_drafts:
       title: "Jaetut luonnokset"
       notice: "Tämä ketju näkyy vain niille, jotka voivat julkaista jaettuja luonnoksia."
@@ -2981,6 +3041,7 @@ fi:
         regular:
           one: "%{count} uusi ilmoitus"
           other: "%{count} uutta ilmoitusta"
+        regular_capped: "%{count} uutta ilmoitusta"
         message:
           one: "%{count} lukematon viesti"
           other: "%{count} lukematonta viestiä"
@@ -3001,19 +3062,6 @@ fi:
       reviewable_items: "käsittelyä odottavaa kohdetta"
       watching_first_post_label: "Uusi ketju"
       user_moved_post: "%{username} siirretty"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} ja %{count} muu</span> %{description}"
-        other: "<span class='multi-user'>%{username} ja %{count} muuta</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} ja %{count} muu"
@@ -3021,27 +3069,15 @@ fi:
       liked_consolidated_description:
         one: "tykkäsi %{count} viestistäsi"
         other: "tykkäsi %{count} viestistäsi"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "linkitti %{count} viesteistäsi"
         other: "linkitti %{count} viesteistäsi"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> hyväksyi kutsusi"
       invitee_accepted_your_invitation: "hyväksyi kutsusi"
-      moved_post: "<span>%{username}</span> siirsi kohteen %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ansaitsit kunniamerkin '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Uusi ketju</span> %{description}"
       membership_request_accepted: "Hyväksyttiin ryhmään '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} avoin jäsenhakemus ryhmään '%{group_name}'"
         other: "%{count} avointa jäsenhakemusta ryhmään '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Uusia ominaisuuksia saatavilla!"
       admin_problems: "Uusia suosituksia sivustosi hallintapaneelissa"
       dismiss_confirmation:
@@ -3049,12 +3085,15 @@ fi:
           default:
             one: "Oletko varma? Sinulla on %{count} tärkeä ilmoitus."
             other: "Oletko varma? Sinulla on %{count} tärkeää ilmoitusta."
+          default_capped: "Oletko varma? Sinulla on %{count} tärkeää ilmoitusta."
           bookmarks:
             one: "Oletko varma? Sinulla on %{count} lukematon kirjanmerkkimuistutus."
             other: "Oletko varma? Sinulla on %{count} lukematonta kirjanmerkkimuistutusta."
+          bookmarks_capped: "Oletko varma? Sinulla on %{count} lukematonta kirjanmerkkimuistutusta."
           messages:
             one: "Oletko varma? Sinulla on %{count} lukematon henkilökohtainen viesti."
             other: "Oletko varma? Sinulla on %{count} lukematonta henkilökohtaista viestiä."
+          messages_capped: "Oletko varma? Sinulla on %{count} lukematonta henkilökohtaista viestiä."
         dismiss: "Kuittaa"
         cancel: "Peruuta"
       group_message_summary:
@@ -3249,6 +3288,7 @@ fi:
       view_all_bookmarks: "näytä kaikki kirjanmerkit"
       view_all_messages: "näytä kaikki henkilökohtaiset viestit"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Kaikki ilmoitukset"
         replies: "Vastaukset"
         replies_with_unread:
@@ -4073,6 +4113,7 @@ fi:
           one: "Oletko varma, että haluat yhdistää nämä viestit?"
           other: "Oletko varma, että haluat yhdistää nämä %{count} viestiä?"
       revisions:
+        visibility_label: "Näkyvyys"
         visibility:
           hidden:
             title: "Piilotettu"
@@ -4685,6 +4726,11 @@ fi:
       selector_no_tags: "ei tunnisteita"
       selector_remove_filter: "poista suodatin"
       tags: "Tunnisteet"
+      tag: "Tunniste"
+      tag_group_label: "Tunnisteryhmä"
+      tag_count_hidden:
+        one: "%{count} ketju"
+        other: "%{count} ketjua"
       choose_for_topic_required:
         one: "valitse ainakin %{count} tunniste…"
         other: "valitse ainakin %{count} tunnistetta…"
@@ -4819,7 +4865,6 @@ fi:
     mobile_tab_bar:
       new_topic: "Uusi ketju"
       create: "Luo"
-      more: "Lisää"
       back: "Takaisin"
       topics: "Aiheet"
       drafts:
@@ -4844,6 +4889,10 @@ fi:
         member: "konkari"
         regular: "mestari"
         leader: "johtaja"
+      titles:
+        member: "Konkari"
+        regular: "Normaali"
+        leader: "Johtaja"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Olet valinnut tiedoston, jota ei tueta. Tuetut tiedostotyypit – %{types}."
@@ -4900,6 +4949,7 @@ fi:
         deselect_button_text: "Poista kaikkien valinta"
         reset_to_defaults: "Palauta oletukset"
         filter_dropdown:
+          label: "Näytä"
           all: "Kaikki"
           selected: "Valittu"
           unselected: "Ei valittu"
@@ -5058,6 +5108,8 @@ fi:
       exceeded: "Merkkien enimmäismäärä on ylitetty."
     form_template_chooser:
       select_template: "Valitse lomakemallit"
+    select_form_template:
+      placeholder: "Valitse lomakemallit"
     form_templates:
       upload_field:
         upload: "Lataa"
@@ -5096,6 +5148,11 @@ fi:
     safari_15_warning: "Selaimesi on pian yhteensopimaton tämän yhteisön kanssa. Jos haluat jatkaa osallistumista täällä, päivitä selaimesi tai <a href='%{url}'>lue lisää</a>."
     filter:
       placeholder: "Suodata ketjuja luokan, tunnisteen tai muiden kriteerien mukaan"
+      category_token:
+        exclude_subcategories: "Jätä pois alakategoriat"
+      date_editor:
+        relative: "Suhteellinen"
+        apply: "Käytä"
       description:
         yesterday: "Eilen"
         last_week: "Viime viikko"
@@ -5167,6 +5224,8 @@ fi:
             bookmarks: "Aiheet kategoriassa %{category} ilman tunnisteita, jotka olet lisännyt kirjanmerkkeihin"
             default: "%{filter} aiheet kategoriassa %{category} ilman tunnisteita"
         categories: "Kaikki alueet"
+    language_switcher:
+      label: "Kieli"
     command_center:
       clear_input: "Tyhjennä haku"
       back_to_parent: "Takaisin"
@@ -5185,16 +5244,24 @@ fi:
         search: "Haku"
       scopes:
         admin: "Ylläpitäjä"
+        entities: "Kategoriat ja tunnisteet"
       actions:
         insert_link: "Lisää linkki"
+        discard_edit: "Hylkää muutokset"
         upload_file: "Lataa tiedosto"
         create_topic: "Uusi ketju"
+        set_status: "Aseta mukautettu tila"
+        pause_notifications: "Keskeytä ilmoitukset"
         log_out: "Kirjaudu ulos"
         reply_to_topic: "Vastaa ketjuun"
+        move_to_category_placeholder: "Suodata alueita..."
+        jump_to_post: "Siirry viestiin"
         tracking_watching: "Tarkkailu"
         tracking_tracking: "Seuranta"
         tracking_regular: "Normaali"
         tracking_muted: "Vaimennetut"
+        post_number_by_user: "Viesti %{number} käyttäjältä @%{username}"
+        defer_topic: "Merkitse ketju lukemattomaksi"
       subtitles:
         category: "Luokka"
         tag: "Tunniste"
@@ -5761,6 +5828,7 @@ fi:
         too_many_requests: Olet tehnyt tämän toiminnon liian monta kertaa. Odota, ennen kuin yrität uudelleen.
         not_found_error: Raporttia ei ole olemassa
         custom_date_range: Mukautettu päivämääräalue
+        retry_section: "Yritä uudelleen"
         sections:
           reports:
             title: "Raportit"
@@ -6829,6 +6897,7 @@ fi:
           select_base:
             title: "Valitse perusväripaletti"
             description: "Peruspaletti:"
+            new_title: "Uusi väripaletti"
           light: "vaalea"
           dark: "tumma"
           title: "Värit"

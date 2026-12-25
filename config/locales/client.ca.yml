@@ -327,6 +327,11 @@ ca:
       other: "màxim de %{count}"
     period_chooser:
       aria_label: "Filtra per període"
+    select_period:
+      aria_label: "Filtra per període"
+      custom_range_apply: "Aplica"
+      custom_range_start: "De"
+      custom_range_end: "A"
     related_messages:
       title: "Missatges relacionats"
       pill: "Missatges relacionats"
@@ -903,6 +908,7 @@ ca:
         other: "+%{count} més"
       view_all: "mostra-ho tot"
       category: "Categoria"
+      categories: "categories"
       category_list: "Mostra la llista de categories"
       reorder:
         title: "Reordena les categories"
@@ -1701,6 +1707,10 @@ ca:
       home: "Pàgina principal"
     category_row:
       subcategories: "+ Subcategories"
+    color_palette_picker:
+      active: "Actiu"
+      light: "Clar"
+      dark: "Fosc"
     select_kit:
       delete_item: "Suprimeix %{name}"
       no_content: No s'han trobat coincidències
@@ -1741,6 +1751,34 @@ ca:
     filter_controls:
       reset: "Restableix"
       sort_label: "Ordena per"
+    select_user:
+      user: "Usuari"
+      users: "Usuaris"
+      group_type: "Grup"
+      email_type: "Correu electrònic"
+    select_group:
+      group: "Grup"
+      groups: "Grups"
+    select_topic:
+      topic: "Tema"
+      topics: "Temes"
+      message: "Missatge"
+      messages: "Missatges"
+      unresolved: "Tema #%{id}"
+    d_select:
+      no_results: "No hi ha resultats"
+      aria_label: "Opcions"
+      footer_label: "Accions"
+      minimum:
+        one: "Selecciona almenys %{count} element."
+        other: "Seleccioneu almenys %{count}elements."
+      option_removed: "Ha suprimit %{item}"
+      results_count:
+        one: "%{count} resultat"
+        other: "%{count} resultats"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Cap"
     shared_drafts:
       title: "Esborranys compartits"
       destination_category: "Categoria de destinació"
@@ -1853,6 +1891,7 @@ ca:
         regular:
           one: "%{count} notificació no vista"
           other: "%{count} notificacions no vistes"
+        regular_capped: "%{count} notificacions no vistes"
         message:
           one: "%{count} missatge no llegit"
           other: "%{count}missatges no llegits"
@@ -1862,34 +1901,12 @@ ca:
       post_approved: "La vostra publicació ha estat aprovada"
       reviewable_items: "elements que requereixen revisió"
       watching_first_post_label: "Tema nou"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         one: "li agrada %{count} de les vostres publicacions"
         other: " %{count} de les vostres publicacions té 'M'agrada'"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> ha acceptat la vostra invitació"
-      moved_post: "<span>%{username}</span> ha mogut %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Heu guanyat '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Tema nou</span> %{description}"
       membership_request_accepted: "Membre acceptat en '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       admin_problems: "Nou consell al tauler de control del vostre lloc web"
       dismiss_confirmation:
         dismiss: "Descarta-ho"
@@ -2021,6 +2038,7 @@ ca:
     current_user: "vés a la meva pàgina d'usuari"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Respostes"
         mentions: "Mencions"
         likes: "'M'agrada'"
@@ -2539,6 +2557,7 @@ ca:
           one: "Esteu segur que voleu suprimir aquesta publicació?"
           other: "Esteu segur que voleu suprimir aquestes %{count} publicacions?"
       revisions:
+        visibility_label: "Visibilitat"
         visibility:
           hidden:
             title: "Amagat"
@@ -2950,6 +2969,10 @@ ca:
       selector_no_tags: "sense etiquetes"
       selector_remove_filter: "elimina filtre"
       tags: "Etiquetes"
+      tag_group_label: "Grup d'etiquetes"
+      tag_count_hidden:
+        one: "%{count} tema"
+        other: "%{count} temes"
       add_synonyms: "Afegeix"
       delete_tag: "Suprimeix l'etiqueta"
       delete_confirm:
@@ -3036,7 +3059,6 @@ ca:
     mobile_tab_bar:
       new_topic: "Tema nou"
       create: "Crea"
-      more: "Més"
       back: "Enrere"
       topics: "Temes"
       drafts:
@@ -3051,6 +3073,10 @@ ca:
         member: "membre"
         regular: "habitual"
         leader: "líder"
+      titles:
+        member: "Membre"
+        regular: "Habitual"
+        leader: "Líder"
     sidebar:
       unread_count:
         one: "%{count} no llegit"
@@ -3062,6 +3088,7 @@ ca:
       all_categories: "Totes les categories"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Mostra"
           all: "Tot"
       sections:
         custom:
@@ -3132,6 +3159,9 @@ ca:
           default: "Introduïu un valor vàlid."
           email: "Introduïu una adreça vàlida de correu electrònic."
     filter:
+      date_editor:
+        relative: "Relatiu"
+        apply: "Aplica"
       description:
         yesterday: "Ahir"
     discovery:
@@ -3163,6 +3193,7 @@ ca:
         tracking_tracking: "Seguint"
         tracking_regular: "Habitual"
         tracking_muted: "Silenciat"
+        post_number_by_user: "Publicació #%{number} de @%{username}"
       subtitles:
         category: "Categoria"
         user: "Usuari"

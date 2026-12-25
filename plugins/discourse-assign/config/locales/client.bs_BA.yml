@@ -10,6 +10,8 @@ bs_BA:
       group_everyone: "Svatko"
       reassign:
         title: "Izmijeni"
+      command_center:
+        group_subtitle: "Grupa"
       assign_modal:
         optional_label: "(opciono)"
         status_label: Status

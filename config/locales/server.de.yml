@@ -423,7 +423,7 @@ de:
         out_of_sequence: "Die Migration „%{name}“ ist nicht in der richtigen Reihenfolge. Die letzte Migration für dieses Theme hatte die Versionsnummer %{current}, welche höher ist als die neue Migration"
         syntax_error: "Die Migration „%{name}“ konnte nicht ausgeführt werden, da sie einen Syntaxfehler aufweist: %{error}"
         exceeded_memory_limit: "Die Migration „%{name}“ ist fehlgeschlagen, da das Speicherlimit überschritten wurde"
-        timed_out: "Zeitüberschreitung bei Migration „%{name}“"
+        out_of_fuel: "Migration „%{name}“ hat ihr gesamtes Ausführungskontingent verbraucht"
         no_exported_function: "Migration „%{name}“ exportiert keine Funktion, um die Migration durchzuführen"
         default_export_not_a_function: "Die Migration „%{name}“ hat einen Standardexport, der keine Funktion ist. Der Standardexport muss die Funktion sein, die die Migration durchführt"
         no_returned_value: "Die Migration „%{name}“ hat keinen Wert zurückgegeben (oder null oder undefiniert). Sie muss ein Map-Objekt zurückgeben"
@@ -1067,6 +1067,7 @@ de:
               unable_to_update: "Beim Aktualisieren dieses Themas ist ein Fehler aufgetreten."
               unable_to_tag: "Beim Versehen des Themas mit einem Schlagwort ist ein Fehler aufgetreten."
               unable_to_unlist: "Du kannst kein unsichtbares Thema erstellen."
+              featured_links_disabled: "Hervorgehobene Links sind auf dieser Website deaktiviert."
             featured_link:
               invalid: "ist ungültig. URL sollte http:// oder https:// enthalten."
               not_allowed: "ist in dieser Kategorie nicht zulässig."
@@ -2191,10 +2192,10 @@ de:
     set_locale_from_cookie: "Ermöglicht die Einstellung des Gebietsschemas eines anonymen Benutzers über das Browser-Cookie „locale“"
     set_locale_from_param: "Ermöglicht das Festlegen des Gebietsschemas eines anonymen Benutzers über den URL-Parameter „tl“, z. B. ?tl=es"
     support_mixed_text_direction: "Unterstütze die Vermischung von rechtsläufigem und linksläufigem Text"
-    min_post_length: "Minimal zulässige Beitragslänge in Zeichen (ohne persönliche Nachrichten)"
-    min_first_post_length: "Zulässige Mindestlänge des ersten Beitrags (Thementext) (ohne persönliche Nachrichten)"
+    min_post_length: "Minimal zulässige Beitragslänge in Zeichen (ohne persönliche Nachrichten). Für geflüsterte Beiträge und Administratoren gilt keine Beschränkung."
+    min_first_post_length: "Zulässige Mindestlänge des ersten Beitrags (Thementext) (ohne persönliche Nachrichten). Administratoren sind ausgenommen."
     prevent_uploads_only_posts: "Markdown-Code von Uploads bei der Prüfung der Mindestlänge des Beitrags (festgelegt mit der Einstellung „min post length“) nicht berücksichtigen"
-    min_personal_message_post_length: "Minimal zulässige Beitragslänge in Zeichen für Nachrichten (sowohl erster Beitrag als auch Antworten)"
+    min_personal_message_post_length: "Minimal zulässige Beitragslänge in Zeichen für Nachrichten (sowohl erster Beitrag als auch Antworten). Für Flüsterbeiträge und Administratoren gilt dies nicht."
     max_post_length: "Maximal zulässige Beitragslänge in Zeichen."
     topic_featured_link_enabled: "Ermöglicht es Benutzern, ihren Themen einen Feature-Link zuzuweisen. Wenn diese Funktion aktiviert ist, können Themen mit einem hervorgehobenen Link versehen werden, der öffentlich sichtbar ist und bearbeitet werden kann, wenn der Benutzer über ausreichende Berechtigungen verfügt. Der Feature-Link kann die Verständlichkeit eines Themas verbessern, indem er zusätzliche Inhalte bereitstellt."
     show_topic_featured_link_in_digest: "Zeige den hervorgehobene Themen-Link in der E-Mail-Zusammenfassung."
@@ -3074,10 +3075,12 @@ de:
     enable_auto_grid_images: "Schließt Bilder automatisch in [grid]-Tags ein, wenn 3 oder mehr Bilder im Editor hochgeladen werden."
     enable_composer_redesign: "Aktiviere den überarbeiteten Editor."
     enable_new_reordering_controls: "Verwendet die gemeinsamen Steuerelemente zum Umsortieren bei Listeneinstellungen, Administrationslisten, den Spalten des Benutzerverzeichnisses und Seitenleisten-Links und stattet alle mit demselben Ziehgriff, Verschiebemenü und derselben Tastaturunterstützung aus."
+    enable_new_select_controls: "Ersetze Dropdown-Menüs durch die neuen Auswahlsteuerelemente, sobald die jeweilige Art von Dropdown-Menü umgestellt ist."
     enable_main_outlet_grid_layout_change: "Platziert den Editor innerhalb des Haupt-Layout-Rasters, damit Themes ihn in einer Rasterspalte positionieren können, und verwendet eine schmalere Seitenleiste."
     flaggable_user_profiles: "Ermöglicht Mitgliedern, Profile zur Überprüfung durch Moderatoren zu melden, und Besuchern, rechtswidrige Inhalte auf öffentlichen Profilen zu melden, wenn anonymes Melden aktiviert ist."
     review_queue_consistent_answers: 'Verwende „Genehmigen“ und „Ablehnen“ für Registrierungen, Beiträge in der Warteschlange und Überprüfungen veröffentlichter Beiträge. Meldungen und der Überprüfungsverlauf zeigen, ob ein Problem gefunden wurde.'
     enable_composer_toolbar_customization: "Erlaubt Mitgliedern, in ihren Oberflächeneinstellungen auszuwählen, welche Schaltflächen in ihrer Editor-Symbolleiste angezeigt werden."
+    easy_filter_builder: "Erlaube Benutzern, auf der Seite /filter Filter hinzuzufügen und zu bearbeiten, indem sie Kategorien, Schlagwörter, Daten und andere Kriterien aus Menüs auswählen. Sie können jederzeit zum Texteditor wechseln."
     prioritize_recently_used_tags: "Wenn beim Erstellen oder Bearbeiten eines Themas Schlagwörter hinzugefügt werden, zeige die Schlagwörter, die das Mitglied kürzlich in seinen eigenen Themen verwendet hat, ganz oben in der Liste an – noch vor den beliebtesten Tags des Forums."
     experimental_impersonation_time_limit_minutes: "Nach welcher Zeitspanne das Schlüpfen in die Rolle eines Benutzers automatisch beendet wird."
     page_loading_indicator: "Die Ladeanzeige konfigurieren, die bei der Seitennavigation in Discourse erscheint. „Spinner“ ist ein ganzseitiger Indikator. „Slider“ zeigt einen schmalen Balken am oberen Rand des Bildschirms an."
@@ -3461,6 +3464,7 @@ de:
       different_users: "Beiträge unterschiedlicher Benutzer können nicht zusammengeführt werden."
       max_post_length: "Beiträge können nicht zusammengeführt werden, da die Länge des kombinierten Beitrags länger als erlaubt ist."
   move_posts:
+    first_post_is_whisper: "Ein Flüsterbeitrag kann nicht der erste Beitrag eines Themas sein."
     new_topic_moderator_post:
       one: "Ein Beitrag wurde in ein neues Thema verschoben: %{topic_link}"
       other: "%{count} Beiträge wurden in ein neues Thema verschoben: %{topic_link}"
@@ -5866,7 +5870,11 @@ de:
     required_tags_from_group:
       one: "Du musst mindestens %{count} „%{tag_group_name}“-Schlagwort hinzufügen. Die Schlagwörter in dieser Gruppe sind: %{tags}."
       other: "Du musst mindestens %{count} „%{tag_group_name}“-Schlagwörter hinzufügen. Die Schlagwörter in dieser Gruppe sind: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Sie müssen mindestens %{count} %{tag_group_name} Schlagwort enthalten."
+      other: "Sie müssen mindestens %{count} %{tag_group_name} Schlagwörter enthalten."
     limited_to_one_tag_from_group: "Die Schlagwörter %{tags} können nicht gleichzeitig verwendet werden. Bitte füge nur eines von ihnen ein."
+    limited_to_one_tag_from_group_without_names: "Einige der Schlagwörter dieses Themas können nicht gleichzeitig verwendet werden."
     invalid_target_tag: "kann kein Synonym für ein Synonym sein"
     synonyms_exist: "ist nicht erlaubt, solange Synonyme existieren"
     user_not_permitted: "Du darfst keine Themen mit Schlagwörtern versehen"

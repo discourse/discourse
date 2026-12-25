@@ -561,3 +561,5 @@ ur:
         ask_ai: "مصنوعی ذہانت"
         sources:
           related_discussions: "متعلقہ موضوعات"
+      command_center:
+        group: "مصنوعی ذہانت"

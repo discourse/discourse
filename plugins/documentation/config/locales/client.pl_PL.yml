@@ -50,7 +50,15 @@ pl_PL:
         add_all: "Dodaj wszystkie tematy"
         later: "Zorganizuj później"
       simple_mode:
-        label: "Uprość listę tematów, użyj mniejszych awatarów postów i domyślnie zwiń komentarze."
+        label: "Uprość listę tematów, ukryj awatar pierwszego wpisu i domyślnie zwiń komentarze."
+        created_by: "%{editor} utworzył to"
+        edited_by: "%{editor} edytował to"
+        more_editors: "+%{count} więcej"
+        more_editors_aria:
+          one: "Pokaż %{count} więcej edytora"
+          few: "Pokaż %{count} więcej edytory"
+          many: "Pokaż %{count} więcej edytorów"
+          other: "Pokaż %{count} więcej edytorów"
         show_comments:
           one: "Pokaż %{count} komentarz"
           few: "Pokaż %{count} komentarze"
@@ -203,6 +211,8 @@ pl_PL:
               other: "Dodano %{count} tematów do „%{section}”."
             dismiss: "Odrzuć"
       sidebar:
+        index: "Indeks"
+        index_label: "Indeks dokumentacji"
         empty: "Brak linków na pasku bocznym"
         filter:
           no_results:

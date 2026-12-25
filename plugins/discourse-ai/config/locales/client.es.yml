@@ -368,10 +368,26 @@ es:
           one: "Aplicar %{count} sugerencia"
           other: "Aplicar %{count} sugerencias"
         refresh: "Volver a cargar"
+        rescan:
+          title:
+            one: "%{count} sugerencia necesita actualizarse"
+            other: "%{count} sugerencias necesitan actualizarse"
+          description: "Algunas acciones ya no están disponibles. Vuelve a analizar todos los elementos afectados."
+          action: "Volver a analizar"
+          confirm:
+            one: "¿Volver a analizar %{count} elemento con una acción no disponible? Esto puede consumir créditos de IA. No se aplicará ninguna acción de moderación."
+            other: "¿Volver a analizar %{count} elementos con acciones no disponibles en toda la cola? Esto puede consumir créditos de IA. No se aplicará ninguna acción de moderación."
+          running: "Volviendo a analizar sugerencias con acciones no disponibles…"
+          running_progress: "Volviendo a analizar sugerencias con acciones no disponibles: %{done} de %{total} completadas. Puedes salir de esta página."
+          deferred:
+            one: "La IA no ha podido actualizar %{count} sugerencia. Puedes volver a intentarlo pasados 10 minutos."
+            other: "La IA no ha podido actualizar %{count} sugerencias. Puedes volver a intentarlo pasados 10 minutos."
+        eligible_only: "Solo aptos"
         select_all: "Seleccionar los aptos de esta página"
         select_item: "Seleccionar el elemento de revisión %{id}"
         open_item: "Abrir elemento de revisión %{id}"
         none: "No hay elementos pendientes de revisar que coincidan."
+        none_eligible: "Ninguno de los elementos coincidentes es apto para acciones en bloque."
         user_conflict: "Se han seleccionado acciones contradictorias para %{users}."
         confirm:
           one: "¿Aplicar la acción sugerida a %{count} elemento de revisión?"
@@ -411,7 +427,6 @@ es:
           one: "%{scanned} de %{count} elemento analizado"
           other: "%{scanned} de %{count} elementos analizados"
         all: "Todo"
-        in_filter: "En el filtro:"
         scan_remaining: "Analizar restantes"
         pause_scan: "Pausar análisis"
         instructions: "Instrucciones de IA"
@@ -434,7 +449,7 @@ es:
           rescan_uncertain:
             one: "Volver a analizar %{count} elemento dudoso"
             other: "Volver a analizar %{count} elementos dudosos"
-          rescan_description: "Utiliza el modelo al guardar. No se aplica ninguna acción."
+          rescan_description: "Utiliza el modelo de IA al guardar y puede consumir créditos. No se aplica ninguna acción de moderación."
           rescan_failed: "Se han guardado los ajustes, pero no se ha podido iniciar el nuevo análisis."
           saved_and_rescanning: "Guardado. Volviendo a analizar los elementos dudosos."
       copied: "Copiado"
@@ -780,6 +795,7 @@ es:
       modals:
         select_option: "Selecciona una opción..."
       layout:
+        label: "Diseño"
         table: "Tabla"
         card: "Tarjeta"
       translations:
@@ -867,6 +883,7 @@ es:
         cached_results_notice: "Mostrando resultados en caché de %{relative_time}."
         model_progress:
           loading: "Cargando el progreso de la traducción"
+          timeout: "El progreso de la traducción está tardando más de lo esperado. Inténtalo de nuevo."
           overview_label: "Progreso de la traducción por tipo de contenido"
           detail:
             loading: "Cargando detalles de %{target}..."
@@ -1097,6 +1114,7 @@ es:
         unattributed: "Sin atribuir"
         search_placeholder: "Buscar por @nombre de usuario o ID (p. ej., @user1 topic:123 log:45)"
         feature_placeholder: "Nombre de la característica"
+        filter_by_feature: "Filtrar por «%{feature}»"
         time: "Hora"
         when: "Cuándo"
         outcome: "Resultado"
@@ -1432,6 +1450,7 @@ es:
           mcp_group_count: "%{name}, %{count} de %{total} herramientas seleccionadas"
           mcp_group_ratio: "%{count} / %{total}"
           mcp_tool_unavailable: "El servidor MCP no ofrece esta herramienta actualmente."
+          tool_unavailable: "No está disponible en este sitio en este momento. El agente no la utilizará hasta que vuelva a estar disponible."
           mcp_use_server: "Usar las herramientas de este servidor cuando estén disponibles"
           mcp_no_tools: "El servidor no ofrece ninguna herramienta actualmente."
           mcp_server_assigned: "Asignada"
@@ -2757,6 +2776,14 @@ es:
           show_all_matching: "Mostrar todos los temas coincidentes"
       user_preferences:
         empty: "No hay ajustes relevantes disponibles en este momento"
+      command_center:
+        group: "IA"
+        new_conversation: "Nueva conversación de IA"
+        new_conversation_with_agent: "Nueva conversación de IA con agente"
+        conversation_subtitle: "Conversación de IA"
+        ask_ai: "Preguntar a la IA sobre «%{query}»"
+        summarize_topic: "Resumir tema con IA"
+        summarize_chat: "Resumir canal de chat con IA"
     review:
       statuses:
         approved_tool_action:

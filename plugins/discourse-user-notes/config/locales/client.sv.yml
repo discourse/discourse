@@ -8,6 +8,8 @@ sv:
   js:
     user_notes:
       title: "Användaranteckningar"
+      command_center:
+        view_notes: "Användaranteckningar"
       attach: "Lägg till användaranteckning"
       attach_note_description: "lägg till en anteckning om den här användaren som bara personalen kan se"
       remove: "Ta bort användaranteckning"

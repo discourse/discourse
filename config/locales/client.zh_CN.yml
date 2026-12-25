@@ -571,6 +571,13 @@ zh_CN:
       other: "最多 %{count} 个"
     period_chooser:
       aria_label: "按期间筛选"
+    select_period:
+      aria_label: "按期间筛选"
+      custom_range: "自定义…"
+      custom_range_title: "自定义日期范围"
+      custom_range_apply: "应用"
+      custom_range_start: "从"
+      custom_range_end: "收件人"
     related_messages:
       title: "相关消息"
       pill: "相关消息"
@@ -1581,6 +1588,7 @@ zh_CN:
         other: "+%{count}"
       view_all: "查看全部"
       category: "类别"
+      categories: "类别"
       category_list: "显示类别列表"
       page_layout: "类别页面布局"
       reorder:
@@ -3152,8 +3160,18 @@ zh_CN:
         other: "此类别下有 %{count} 个话题"
       read_only: "只读"
       read_only_description: "此类别为只读类别，因此您无法将其作为此话题的类别"
+    color_palette_picker:
+      active: "有效"
+      label: "调色板"
+      light: "亮"
+      dark: "深色"
+    font_picker:
+      label: "字体"
     timezone_input:
       ambiguous_ist: "IST 不明确，请选择特定时区（例如：亚洲/加尔各答）"
+      regions:
+        antarctica: "南极洲"
+        australia: "澳大利亚"
     select_kit:
       delete_item: "删除 %{name}"
       filter_by: "筛选条件：%{name}"
@@ -3234,6 +3252,47 @@ zh_CN:
       favorites: "收藏夹"
       selected_icon: "所选图标：%{iconName}"
       clear: "清除图标"
+    select_user:
+      user: "用户"
+      users: "用户"
+      group_type: "群组"
+      email_type: "电子邮件地址"
+    select_group:
+      group: "群组"
+      groups: "群组"
+    select_locale:
+      language: "语言"
+      languages: "语言"
+    select_notification_level:
+      level: "通知级别"
+    select_topic:
+      topic: "话题"
+      topics: "话题"
+      message: "发送私信"
+      messages: "消息"
+      unresolved: "话题 #%{id}"
+    d_select:
+      placeholder: "选择…"
+      add_placeholder: "添加…"
+      search_placeholder: "搜索…"
+      no_results: "找不到结果"
+      aria_label: "选项"
+      footer_label: "操作"
+      clear_all: "全部清除"
+      minimum:
+        other: "至少选择 %{count} 个条目。"
+      remove_selected: "移除 %{item}"
+      selected_count:
+        other: "已选择 %{count} 个"
+      option_added: "添加了 %{item}"
+      option_removed: "移除了 %{item}"
+      retry: "重试"
+      results_count:
+        other: "%{count} 个结果"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "无"
+      loading_label: "正在加载…"
     shared_drafts:
       title: "共享草稿"
       notice: "此话题只对可以发布共享草稿的用户可见。"
@@ -3447,6 +3506,8 @@ zh_CN:
       yourself_confirm:
         title: "您是否忘记添加收件人？"
         body: "目前，此消息只发给您自己！"
+      slow_mode:
+        can_post_status: "您现在可以发帖了。"
       user_not_seen_in_a_while:
         single: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系 %{usernames}。"
         multiple: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系他们。"
@@ -3587,6 +3648,7 @@ zh_CN:
       tooltip:
         regular:
           other: "%{count} 个未读通知"
+        regular_capped: "%{count} 个未读通知"
         message:
           other: "%{count} 条未读消息"
         high_priority:
@@ -3603,18 +3665,6 @@ zh_CN:
       reviewable_items: "需要审核的条目"
       watching_first_post_label: "新建话题"
       user_moved_post: "%{username} 移动了帖子"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}、%{username2}</span> %{description}"
-      liked_many:
-        other: "<span class='multi-user'>%{username} 和其他 %{count} 人</span>%{description}"
       liked_by_2_users: "%{username}、%{username2}"
       liked_by_multiple_users:
         other: "%{username} 和其他 %{count} 人"
@@ -3624,25 +3674,13 @@ zh_CN:
         other: "您的帖子中有 %{count} 个新回复"
       liked_consolidated_description:
         other: "点赞了您的 %{count} 个帖子"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         other: "点赞了您的 %{count} 个帖子"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> 已接受您的邀请"
       invitee_accepted_your_invitation: "接受了您的邀请"
-      moved_post: "<span>%{username}</span> 移动了%{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "获得了 '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>新话题</span> %{description}"
       membership_request_accepted: "加入 '%{group_name}' 的成员资格请求已被接受"
       membership_request_consolidated:
         other: "%{count} 个未处理的加入 '%{group_name}' 的成员资格请求"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}、%{username2}</span> %{description}"
       new_features: "有新功能可用！"
       admin_problems: "网站信息中心有新建议"
       upcoming_changes:
@@ -3660,10 +3698,13 @@ zh_CN:
         body:
           default:
             other: "确定吗？您有 %{count} 个重要通知。"
+          default_capped: "确定吗？您有 %{count} 个重要通知。"
           bookmarks:
             other: "确定吗？您有 %{count} 个未读书签提醒。"
+          bookmarks_capped: "确定吗？您有 %{count} 个未读书签提醒。"
           messages:
             other: "确定吗？您有 %{count} 条未读个人信息。"
+          messages_capped: "确定吗？您有 %{count} 条未读个人信息。"
         dismiss: "忽略"
         cancel: "取消"
       group_message_summary:
@@ -3870,6 +3911,7 @@ zh_CN:
       view_all_bookmarks: "查看所有书签"
       view_all_messages: "查看所有个人消息"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "所有通知"
         replies: "回复"
         replies_with_unread:
@@ -4288,6 +4330,7 @@ zh_CN:
       slow_mode_notice:
         edit: "编辑"
         ends_on: "%{date}后结束"
+        member_can_post_detail: "您现在可以发帖了。"
         units:
           minute:
             other: "%{count} 分钟"
@@ -4867,6 +4910,7 @@ zh_CN:
           label: "未列出"
           description: "当浏览编辑历史记录时，此编辑会被跳过，但其内容仍然是公开的。"
         show_all_edits: "显示所有编辑"
+        visibility_label: "公开范围"
         visibility:
           listed:
             title: "已列出"
@@ -4956,6 +5000,7 @@ zh_CN:
         login_to_set_languages: "登录以设置更多语言"
     category:
       none: "（无类别）"
+      read_only_description: "此类别为只读类别，因此您无法将其作为此话题的类别"
       all: "所有类别"
       choose: "类别…"
       edit: "编辑"
@@ -5666,6 +5711,11 @@ zh_CN:
       selector_no_tags: "无标签"
       selector_remove_filter: "移除筛选器"
       tags: "标签"
+      tag: "标签"
+      tag_groups_label: "标签群组"
+      tag_group_label: "标签群组"
+      tag_count_hidden:
+        other: "%{count} 个话题"
       choose_for_topic: "可选标签…"
       choose_for_topic_required:
         other: "至少选择 %{count} 个标签…"
@@ -5838,7 +5888,6 @@ zh_CN:
       new_personal_message: "新个人消息"
       create: "创建"
       menu: "菜单"
-      more: "更多"
       menu_with_reviewables:
         other: "菜单， %{count} 项待审核"
       back: "返回"
@@ -5868,6 +5917,10 @@ zh_CN:
         member: "成员"
         regular: "活跃用户"
         leader: "领导者"
+      titles:
+        member: "成员"
+        regular: "常规"
+        leader: "领袖"
       detailed_name: "%{level}：%{name}"
     pick_files_button:
       unsupported_file_picked: "您选择了不受支持的文件。支持的文件类型 – %{types}。"
@@ -5924,6 +5977,7 @@ zh_CN:
         deselect_button_text: "取消全选"
         reset_to_defaults: "重置为默认值"
         filter_dropdown:
+          label: "显示"
           all: "所有"
           selected: "已选择"
           unselected: "未选择"
@@ -6098,6 +6152,9 @@ zh_CN:
       exceeded: "已超过允许的最大字符数。"
     form_template_chooser:
       select_template: "选择表单模板"
+    select_form_template:
+      label_multiple: "表单模板"
+      placeholder: "选择表单模板"
     form_templates:
       upload_field:
         type_and_extension_required: "选择与 %{types} 匹配的文件，并具有以下扩展名之一： %{extensions}。"
@@ -6133,6 +6190,12 @@ zh_CN:
     safari_15_warning: "您的浏览器很快将与此社区不兼容。要继续参与此社区，请升级您的浏览器或<a href='%{url}'>了解详情</a>。"
     filter:
       placeholder: "按类别、标签或其他条件筛选话题"
+      remove_token: "移除 %{token}"
+      category_token:
+        exclude_subcategories: "排除子类别"
+      date_editor:
+        relative: "相对"
+        apply: "应用"
       description:
         yesterday: "昨天"
         last_week: "过去一周"
@@ -6205,6 +6268,7 @@ zh_CN:
             default: "%{category}中无标签的%{filter}话题"
         categories: "所有类别"
     language_switcher:
+      label: "语言"
       title: "更改站点语言"
     command_center:
       clear_input: "清除搜索"
@@ -6224,17 +6288,29 @@ zh_CN:
         search: "搜索"
       scopes:
         admin: "管理员"
+        entities: "类别与标签"
       actions:
         insert_link: "插入链接"
+        show_preview: "显示预览"
+        enter_fullscreen: "进入全屏编辑器"
+        exit_fullscreen: "退出全屏编辑器"
+        minimize_composer: "最小化编辑器"
+        discard_edit: "舍弃更改"
         upload_file: "上传文件"
         create_topic: "新话题"
         edit_category: "编辑类别"
+        edit_tag: "编辑标签"
         new_message: "新个人消息"
         message_group: "消息 %{group}"
         toggle_bulk_select: "切换批量选择"
         color_mode: "颜色模式"
+        set_status: "设置自定义状态"
+        pause_notifications: "暂停通知"
+        resume_notifications: "恢复通知"
         log_out: "退出"
         reply_to_topic: "回复话题"
+        move_to_category_placeholder: "筛选类别..."
+        jump_to_post: "跳到帖子"
         bookmark_topic: "将话题添加为书签"
         edit_topic_bookmark: "编辑话题书签"
         share_topic: "分享话题"
@@ -6242,6 +6318,12 @@ zh_CN:
         tracking_tracking: "跟踪"
         tracking_regular: "常规"
         tracking_muted: "免打扰"
+        defer_topic: "将话题标记为未读"
+        print_topic: "打印话题"
+        set_topic_timer: "设置话题计时器"
+        slow_mode: "慢速模式"
+        delete_topic: "删除话题"
+        topic_moderation_history: "审核历史记录"
         close_topic: "关闭话题"
       subtitles:
         category: "类别"
@@ -7234,6 +7316,7 @@ zh_CN:
         custom_date_range: 自定义日期范围
         loading: "正在加载信息中心…"
         fetch_error: "无法加载信息中心。请尝试刷新页面。"
+        retry_section: "重试"
         stable: "稳定"
         sections:
           highlights:
@@ -7505,7 +7588,6 @@ zh_CN:
             last_3_months: "对比过去 3 个月"
             previous_period: "对比上一个期间"
         site_traffic:
-          fetch_error: "无法加载网站流量。请尝试刷新页面。"
           headline:
             last_7_days:
               other: "过去 7 天的页面浏览量为 %{formatted_count}"
@@ -7542,15 +7624,12 @@ zh_CN:
           top_countries:
             title: "排名前列的国家/地区"
             empty: "此期间没有国家/地区数据。"
-            error: "无法加载热门国家/地区。请尝试刷新页面。"
           top_referrers:
             title: "热门推荐人"
             empty: "此期间没有推荐人数据。"
-            error: "无法加载热门推荐人。请尝试刷新页面。"
           top_entry_urls:
             title: "热门条目网址"
             empty: "本期间无条目 URL 数据。"
-            error: "无法加载热门条目网址。请尝试刷新页面。"
           series:
             logged_in: "登录成员"
             anonymous: "匿名"
@@ -8652,6 +8731,7 @@ zh_CN:
           select_base:
             title: "选择基础调色板"
             description: "基础调色板："
+            new_title: "新调色板"
           non_default_theme_warning: "您对主题的<a href='%{link}'>个人偏好设置</a>与默认值不同。您在此处所做的更改可能不适用于您，但适用于所有使用默认主题 (%{themeName}) 的用户。"
           custom_schemes_warning: "您对 %{colorModes} 调色板的<a href='%{link}'>个人偏好设置</a>与默认值不同。对 %{colorModes} 调色板的更改可能不适用于您，但适用于使用默认调色板的所有人。"
           light: "浅色"
@@ -9059,6 +9139,7 @@ zh_CN:
           term: "搜索词"
           searches: "搜索"
           click_through_rate: "CTR"
+          search_type: "搜索类型"
           types:
             all_search_types: "所有搜索类型"
             header: "标头"

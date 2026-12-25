@@ -61,6 +61,8 @@ nl:
         to_self: "Opnieuw toewijzen aan mij"
         to_self_help: "Topic opnieuw toewijzen aan mij"
         help: "Toewijzingsdetails bewerken"
+      command_center:
+        group_subtitle: "Groep"
       reassign_modal:
         title: "Topic opnieuw toewijzen"
       topic_level_menu:
@@ -188,6 +190,7 @@ nl:
           assigns:
             one: "Weet je het zeker? Je hebt %{count} ongelezen toewijzingsmelding."
             other: "Weet je het zeker? Je hebt %{count} ongelezen toewijzingsmeldingen."
+          assigns_capped: "Weet je het zeker? Je hebt %{count} ongelezen toewijzingsmeldingen."
     user_menu:
       view_all_assigned: "alle toegewezen items weergeven"
       tabs:

@@ -25,6 +25,43 @@ ko:
         context_menu:
           actions:
             delete: "삭제"
+        select_comparison:
+          value: "값:"
+          actions: "작업"
+          families:
+            all: "모두"
+            tags: "태그"
+            categories: "카테고리"
+            notifications: "알림"
+            time: "시간"
+            appearance: "외관"
+        select:
+          title: "선택"
+          recipes:
+            domains:
+              all: "모두"
+              categories: "카테고리"
+              tags: "태그"
+              notifications: "알림"
+              time: "시간"
+              access: "접근성"
+          groups:
+            appearance:
+              title: "외관"
+          none_label: "없음"
+          disabled_example: "비활성"
+          form_kit_locale: "언어"
+          topic_visibility:
+            public: "공개"
+            private: "비공개"
+          sort_orders:
+            latest: "최신"
+            top: "인기글"
+          content:
+            error_retry: "재시도"
+          showcases:
+            trails:
+              closed: "닫힘"
         reorderable_list:
           policies_pinned: "핀 지정됨"
           policies_required: "필수"

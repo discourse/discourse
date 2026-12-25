@@ -11,6 +11,8 @@ gl:
       group_everyone: "Todos"
       reassign:
         title: "Editar"
+      command_center:
+        group_subtitle: "Grupo"
       assign_modal:
         optional_label: "(opcional)"
         status_label: Estado

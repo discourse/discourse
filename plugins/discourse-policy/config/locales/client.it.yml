@@ -39,6 +39,8 @@ it:
           label: Promemoria
           description: Frequenza di invio di un promemoria di accettazione dell'informativa
           no_reminder: (Nessun promemoria)
+          daily: Giornaliero
+          weekly: Settimanale
         accept:
           label: Accetta
           description: Testo utilizzato sul pulsante di accettazione

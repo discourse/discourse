@@ -16,6 +16,36 @@ et:
         context_menu:
           actions:
             delete: "Kustuta"
+        select_comparison:
+          value: "Väärtus:"
+          actions: "Tegevused"
+          families:
+            all: "Kõik"
+            tags: "sildid"
+            categories: "kategooriad"
+            notifications: "Teavitus"
+            time: "Aeg"
+        select:
+          title: "vali"
+          recipes:
+            domains:
+              all: "Kõik"
+              categories: "kategooriad"
+              tags: "sildid"
+              notifications: "Teavitus"
+              time: "Aeg"
+              access: "Juurdepääs"
+          none_label: "Pole"
+          disabled_example: "Välja lülitatud"
+          topic_visibility:
+            public: "Avalik"
+            private: "Privaatne"
+          sort_orders:
+            latest: "Värskeimad"
+            top: "Juhtivad"
+          showcases:
+            trails:
+              closed: "Suletud"
         reorderable_list:
           policies_pinned: "Esiletõstetud"
           policies_required: "Nõutud"

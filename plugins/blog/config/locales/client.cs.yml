@@ -30,6 +30,7 @@ cs:
         new_theme_short: Nový motiv
         themes: Motivy
         theme_name: Název motivu
+        theme_description: Popis
         edit: Upravit
         activate: Aktivace
         preview: Náhled

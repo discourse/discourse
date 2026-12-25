@@ -25,6 +25,8 @@ nb_NO:
         help: "Tildel emne til bruker"
       reassign:
         title: "Rediger"
+      command_center:
+        group_subtitle: "Gruppe"
       topic_level_menu:
         unassign_with_ellipsis: "Fjern tildelning..."
       assign_modal:

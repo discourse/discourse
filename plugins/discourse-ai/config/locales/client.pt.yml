@@ -545,3 +545,5 @@ pt:
         search_type: "IA"
         search_messages: "Mensagens"
         ask_ai: "IA"
+      command_center:
+        group: "IA"

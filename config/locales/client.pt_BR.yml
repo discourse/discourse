@@ -127,6 +127,7 @@ pt_BR:
         grantee_added: "%{name} adicionado com a permissão %{permission}"
         grantee_removed: "Removeu %{name}"
         grantee_permission_changed: "%{name}: %{permission}"
+        grantee_permission: "Permissão para %{name}"
         mandatory_acl_tooltip: "Esta permissão é obrigatória para %{name} e não pode ser removida"
         mandatory: "Obrigatória"
         disallowed: "Bloqueado(a)"
@@ -605,6 +606,14 @@ pt_BR:
       other: "máx de %{count}"
     period_chooser:
       aria_label: "Filtrar por período"
+    select_period:
+      aria_label: "Filtrar por período"
+      custom_range: "Personalizado(a)..."
+      custom_range_title: "Intervalo de datas personalizado"
+      custom_range_apply: "Aplicar"
+      custom_range_start: "De"
+      custom_range_end: "Para"
+      custom_range_order: "A data de término não pode ser anterior à data de início."
     related_messages:
       title: "Mensagens relacionadas"
       pill: "Mensagens relacionadas"
@@ -960,6 +969,7 @@ pt_BR:
       category: "Categoria"
       category_help: "Selecione a categoria da Lei de Serviços Digitais da UE que melhor descreve a violação. <a href='https://transparency.dsa.ec.europa.eu/page/documentation#16.-category-%26-specification' rel='noopener noreferrer' target='_blank'>Visualizar definições das categorias…</a>"
       category_prompt: "Escolha uma categoria"
+      category_definitions: "Visualizar definições de categoria…"
       save: "Salvar classificação"
     review:
       continue_to_editor: "Continuar para o editor"
@@ -1307,6 +1317,7 @@ pt_BR:
         one: "ano"
         other: "anos"
       relative: "Relativo"
+      unit: "Unidade"
     time_shortcut:
       now: "Agora"
       in_one_hour: "Em uma hora"
@@ -1655,6 +1666,8 @@ pt_BR:
     categories:
       categories_label: "categorias"
       subcategories_label: "subcategorias"
+      filter_by_categories_label: "Filtrar por: categorias"
+      filter_by_subcategories_label: "Filtrar por: subcategorias"
       no_subcategories: "nenhuma subcategoria"
       remove_filter: "remover filtro"
       plus_more_count:
@@ -1662,6 +1675,7 @@ pt_BR:
         other: "mais %{count}"
       view_all: "visualizar tudo"
       category: "Categoria"
+      categories: "categorias"
       category_list: "Exibir lista de categorias"
       page_layout: "Layout da página de categorias"
       reorder:
@@ -1820,6 +1834,7 @@ pt_BR:
         mute_option_title: "Você não receberá notificações, mensagens pessoais ou mensagens diretas deste(a) usuário(a) no chat."
         normal_option: "Normal"
         notification_level_for_user: "Notificações de %{username}: %{level}"
+        notifications_from_user: "Notificações de %{username}"
         normal_option_title: "Você receberá uma notificação se este(a) usuário(a) responder, citar ou mencionar."
       notification_schedule:
         title: "Agendamento de notificações"
@@ -1835,6 +1850,8 @@ pt_BR:
         saturday: "Sábado"
         sunday: "Domingo"
         to: "para"
+        start_time: "Horário de início de %{day}"
+        end_time: "Horário de término de %{day}"
       activity_stream: "Atividade"
       read: "Lidos"
       read_help: "Tópicos lidos recentemente"
@@ -2085,6 +2102,11 @@ pt_BR:
       messages:
         all: "todas as caixas de entrada"
         inbox: "Caixa de entrada"
+        inboxes: "Caixas de entrada"
+        has_new_or_unread: "tem mensagens novas ou não lidas"
+        new_or_unread_count:
+          one: "%{count} mensagem nova ou não lida"
+          other: "%{count} mensagens novas ou não lidas"
         personal: "Pessoal"
         latest: "Últimos"
         sent: "Enviadas"
@@ -3073,6 +3095,8 @@ pt_BR:
       confirm_title: Continuar para %{site_name}
       logging_in_as: Entrando como %{email}
       confirm_button: Terminar de entrar
+      password_removal_explanation: "Um cadastro anterior com seu endereço de e-mail incluía uma senha, mas nunca foi ativado. Para proteger sua conta, ao continuar, essa senha será removida para que ninguém mais possa usá-la. Você pode continuar entrando por e-mail."
+      confirm_password_removal: "Continuar sem esta senha"
     code_login:
       login_title: "Entrar com um código"
       email_label: "E-mail"
@@ -3319,8 +3343,31 @@ pt_BR:
         other: "%{count} tópicos nesta categoria"
       read_only: "somente leitura"
       read_only_description: "Esta categoria é somente leitura, portanto você não pode selecioná-la para este tópico."
+    color_palette_picker:
+      active: "Ativo(a)"
+      label: "Paleta de cores"
+      light: "Claro"
+      dark: "Escuro"
+    font_picker:
+      label: "Fonte"
     timezone_input:
       ambiguous_ist: "O IST é ambíguo. Selecione um fuso horário específico (por exemplo: Ásia/Kolkata)"
+      label: "Fuso horário"
+      city_in_country: "%{city}, %{country}"
+      device: "Fuso horário do seu dispositivo"
+      utc: "Tempo Universal Coordenado"
+      regions:
+        utc: "UTC"
+        africa: "África"
+        america: "Américas"
+        antarctica: "Antártica"
+        arctic: "Ártico"
+        asia: "Ásia"
+        atlantic: "Oceano Atlântico"
+        australia: "Austrália"
+        europe: "Europa"
+        indian: "Oceano Índico"
+        pacific: "Oceano Pacífico"
     select_kit:
       delete_item: "Excluir %{name}"
       filter_by: "Filtrar por: %{name}"
@@ -3361,6 +3408,7 @@ pt_BR:
       from: De
       to: Para
     file_size_input:
+      unit: "Unidade"
       error:
         size_too_large: "%{provided_file_size} é maior do que o máximo permitido de %{max_file_size}"
         size_too_small: "%{provided_file_size} é menor do que o mínimo permitido de %{min_file_size}"
@@ -3379,6 +3427,7 @@ pt_BR:
       symbols: Símbolos
       flags: Sinalizadores
       recent: Usados recentemente
+      skin_tone: Tom de pele
       default_tone: Sem tom de pele
       light_tone: Tom de pele claro
       medium_light_tone: Tom de pele médio-claro
@@ -3407,6 +3456,120 @@ pt_BR:
       favorites: "Favoritos"
       selected_icon: "Ícone selecionado: %{iconName}"
       clear: "Remover ícone"
+    select_user:
+      user: "Usuário(a)"
+      users: "Usuários(as)"
+      user_or_group: "Usuário(a) ou grupo"
+      users_or_groups: "Usuários(as) ou grupos"
+      user_or_email: "Usuário(a) ou e-mail"
+      users_or_emails: "Usuários(as) ou e-mails"
+      user_group_or_email: "Usuário(a), grupo ou e-mail"
+      users_groups_or_emails: "Usuários(as), grupos ou e-mails"
+      group_type: "Grupo"
+      email_type: "E-mail"
+      unknown_type: "Não encontrado"
+      type_to_search: "Digite para pesquisar usuários(as)"
+      type_to_search_with_groups: "Digite para pesquisar usuários(as) ou grupos"
+      recent_users: "Usuários(as) recentes. Digite para pesquisar outros(as)."
+      recent_users_with_groups: "Usuários(as) recentes. Digite para pesquisar outros(as) ou grupos."
+    select_group:
+      group: "Grupo"
+      groups: "Grupos"
+    select_locale:
+      language: "Idioma"
+      languages: "Idiomas"
+    select_notification_level:
+      level: "Nível de notificação"
+    select_permission:
+      permission: "Permissão"
+    select_topic:
+      topic: "Tópico"
+      topics: "Tópicos"
+      message: "Mensagem"
+      messages: "Mensagens"
+      search_placeholder: "Digite o título, URL ou ID de um tópico"
+      message_search_placeholder: "Digite o título, URL ou ID de uma mensagem"
+      unresolved: "Tópico #%{id}"
+    d_select:
+      create_option: "Adicionar \"%{label}\""
+      type_to_add: "Digite para adicionar uma nova opção"
+      search_or_add: "Pesquisar ou adicionar um novo"
+      placeholder: "Selecionar…"
+      add_placeholder: "Adicionar…"
+      search_placeholder: "Pesquisar…"
+      no_results: "Nenhum resultado encontrado"
+      no_results_for: "Nenhum resultado para “%{query}”"
+      aria_label: "Opções"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, %{count} selecionado"
+        other: "%{label}, %{count} selecionados"
+      footer_label: "Ações"
+      clear: "Limpar seleção"
+      selection_cleared: "Seleção limpa"
+      clear_all: "Limpar tudo"
+      min_chars:
+        one: "Digite mais %{count} caractere…"
+        other: "Digite mais %{count} caracteres…"
+      maximum:
+        one: "Você só pode selecionar %{count} item. Remova um para adicionar outro."
+        other: "Você só pode selecionar %{count} itens. Remova um para adicionar outro."
+      minimum:
+        one: "Selecione pelo menos %{count} item."
+        other: "Selecione pelo menos %{count} itens."
+      remove_hint: "Pressione Backspace ou Delete para remover"
+      locked_hint: "Não pode ser removido"
+      chips_label: "Itens selecionados"
+      strip_label: "Itens selecionados"
+      remove_selected: "Remover %{item}"
+      chips_hint: "Pressione a seta para a esquerda para acessar os itens selecionados."
+      chips_hint_rtl: "Pressione a seta para a direita para acessar os itens selecionados."
+      selected_options_hint: "Os itens selecionados são listados quando você abre a lista."
+      selected_count:
+        one: "Selecionou %{count}"
+        other: "Selecionou %{count}"
+      updating_selection: "Atualizando seleção…"
+      paste_cancelled: "Colagem cancelada"
+      option_selected: "%{item} selecionado"
+      option_added: "Adicionou %{item}"
+      options_added:
+        one: "%{count} adicionado"
+        other: "%{count} adicionados"
+      options_not_added_held:
+        one: "%{count} não adicionado: já selecionado"
+        other: "%{count} não adicionados: já selecionados"
+      options_not_added_limit:
+        one: "%{count} não adicionado: acima do limite"
+        other: "%{count} não adicionados: acima do limite"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "Todos já selecionados"
+      option_removed: "Removeu %{item}"
+      options_removed:
+        one: "%{count} removido"
+        other: "%{count} removidos"
+      load_error: "Não foi possível carregar os resultados."
+      retry: "Tentar novamente"
+      unresolved_value: "Item desconhecido (%{value})"
+      results_count:
+        one: "%{count} resultado"
+        other: "%{count} resultados"
+      results_loaded:
+        one: "%{count} resultado carregado"
+        other: "%{count} resultados carregados"
+      filtered_results: "%{results} para “%{query}”, %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "%{count} deles selecionado"
+        other: "%{count} deles selecionados"
+      none_of_results_selected: "nenhum deles selecionado"
+      max_loaded: "Exibindo apenas os primeiros resultados. Continue digitando para refinar a busca."
+      still_loading: "Ainda carregando…"
+      loading_more: "Carregando mais resultados…"
+      loading_complete: "Mais resultados carregados"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nenhum"
+      loading_label: "Carregando…"
     shared_drafts:
       title: "Rascunhos compartilhados"
       notice: "Este tópico está visível apenas para quem puder publicar rascunhos compartilhados."
@@ -3458,6 +3621,7 @@ pt_BR:
       translations:
         title: "Traduzindo postagem"
         select: "Selecione a tradução"
+        language: "Idioma da tradução"
         save: "Salvar tradução"
         original_content: "Postagem original"
         translation_preview: "Prévia da tradução"
@@ -3789,6 +3953,7 @@ pt_BR:
         regular:
           one: "%{count} notificação não visualizada"
           other: "%{count} notificações não visualizadas"
+        regular_capped: "%{count} notificações não visualizadas"
         message:
           one: "%{count} mensagem não lida"
           other: "%{count} mensagens não lidas"
@@ -3809,19 +3974,6 @@ pt_BR:
       reviewable_items: "itens que exigem revisão"
       watching_first_post_label: "Novo tópico"
       user_moved_post: "%{username} movido(a)"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} e mais %{count}</span> %{description}"
-        other: "<span class='multi-user'>%{username} e mais %{count}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} e mais %{count}"
@@ -3835,27 +3987,15 @@ pt_BR:
       liked_consolidated_description:
         one: "curtiu %{count} de suas postagens"
         other: "curtiu %{count} de suas postagens"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "vinculou %{count} de suas postagens"
         other: "vinculou %{count} de suas postagens"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> aceitou o seu convite"
       invitee_accepted_your_invitation: "aceitou seu convite"
-      moved_post: "<span>%{username}</span> moveu %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ganhou \"%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Novo tópico</span> %{description}"
       membership_request_accepted: "Associação aceita em '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} solicitação de associação aberta para \"%{group_name}\""
         other: "%{count} pedidos de associação abertas para \"%{group_name}\""
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Novos recursos disponíveis!"
       admin_problems: "Nova recomendação no painel de controle do seu site"
       upcoming_changes:
@@ -3874,12 +4014,15 @@ pt_BR:
           default:
             one: "Tem certeza? Você tem %{count} notificação importante."
             other: "Tem certeza? Você tem %{count} notificações importantes."
+          default_capped: "Tem certeza? Você tem %{count} notificações importantes."
           bookmarks:
             one: "Tem certeza? Você tem %{count} lembrete de favoritos não lido."
             other: "Tem certeza? Você tem %{count} lembretes de favoritos não lidos."
+          bookmarks_capped: "Tem certeza? Você tem %{count} lembretes de favoritos não lidos."
           messages:
             one: "Tem certeza? Você tem %{count} mensagem pessoal não lida."
             other: "Tem certeza? Você tem %{count} mensagens pessoais não lidas."
+          messages_capped: "Tem certeza? Você tem %{count} mensagens pessoais não lidas."
         dismiss: "Descartar"
         cancel: "Cancelar"
       group_message_summary:
@@ -4090,6 +4233,7 @@ pt_BR:
       view_all_bookmarks: "ver todos os favoritos"
       view_all_messages: "ver todas as mensagens pessoais"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Todas as notificações"
         replies: "Respostas"
         replies_with_unread:
@@ -4641,6 +4785,7 @@ pt_BR:
         min_duration: "A duração deve ser maior do que 0"
         max_duration: "A duração deve ser menor do que 20 anos"
         duration: "Duração"
+        timer_type: "Tipo de temporizador"
       publish_to_category:
         title: "Agendar postagem"
       temp_open:
@@ -5237,6 +5382,7 @@ pt_BR:
           label: "Não listada"
           description: "Esta edição é pulada ao navegar pelo histórico de edições, mas seu conteúdo continua público."
         show_all_edits: "Exibir todas as edições"
+        visibility_label: "Visibilidade"
         visibility:
           listed:
             title: "Listada"
@@ -5333,6 +5479,11 @@ pt_BR:
         login_to_set_languages: "Entre para definir mais idiomas"
     category:
       none: "(sem categoria)"
+      select_with_subcategories: "%{category} e todas as subcategorias"
+      select_with_subcategories_count:
+        one: "%{category} (%{count} tópico) e todas as subcategorias"
+        other: "%{category} (%{count} tópicos) e todas as subcategorias"
+      read_only_description: "Esta categoria é somente leitura, portanto você não pode selecioná-la para este tópico."
       all: "Todas as categorias"
       choose: "Categoria…"
       edit: "Editar"
@@ -5716,6 +5867,7 @@ pt_BR:
       pinned:
         title: "Fixado"
         help: "Este tópico está fixado para você. Será exibido no topo de sua categoria"
+      pin_label: "Fixação de tópico"
       hot:
         title: "Em alta"
       unlisted:
@@ -6077,7 +6229,15 @@ pt_BR:
       selector_tags: "etiquetas"
       selector_no_tags: "sem etiquetas"
       selector_remove_filter: "remover filtro"
+      filter_by_tags_label: "Filtrar por: tags"
       tags: "Etiquetas"
+      tag: "Etiqueta"
+      tag_groups_label: "Grupos de tags"
+      tag_group_label: "Grupo de etiquetas"
+      tag_count_hidden:
+        one: "%{count} tópico"
+        other: "%{count} tópicos"
+      tag_count_badge: "x%{count}"
       choose_for_topic: "Tags opcionais…"
       choose_for_topic_required:
         one: "selecione pelo menos %{count} etiqueta…"
@@ -6085,6 +6245,20 @@ pt_BR:
       choose_for_topic_required_group:
         one: "selecione %{count} etiqueta de \"%{name}\"…"
         other: "selecione %{count} etiquetas de \"%{name}\"…"
+      choose_more_required_group:
+        one: "Selecione mais %{count} tag de \"%{name}\"…"
+        other: "Selecione mais %{count} tags de \"%{name}\"…"
+      choose_more_required:
+        one: "Selecione pelo menos mais %{count} tag…"
+        other: "Selecione pelo menos mais %{count} tags…"
+      add_more_tags: "Adicionar mais tags…"
+      required_tags_progress:
+        one: "%{selected} de %{count} tag obrigatória selecionada"
+        other: "%{selected} de %{count} tags obrigatórias selecionadas"
+      max_tags_reached:
+        one: "Você só pode selecionar %{count} tag. Remova uma para adicionar outra."
+        other: "Você só pode selecionar %{count} tags. Remova uma para adicionar outra."
+      filter_to_narrow_tags: "Exibindo as principais tags. Digite para pesquisar todas elas."
       info: "Mostrar informações da tag"
       default_info: "Esta etiqueta não está restrita a nenhuma categorias e não possui sinônimos."
       staff_info: "Para adicionar restrições, coloque esta etiqueta em um <a href=%{basePath}/tag_groups>grupo de etiquetas</a>."
@@ -6263,7 +6437,6 @@ pt_BR:
       new_personal_message: "Nova mensagem pessoal"
       create: "Criar"
       menu: "Menu"
-      more: "Mais"
       menu_with_reviewables:
         one: "Menu, %{count} item para revisar"
         other: "Menu, %{count} itens para revisar"
@@ -6295,7 +6468,14 @@ pt_BR:
         member: "membro"
         regular: "regular"
         leader: "líder"
+      titles:
+        newuser: "Usuário(a) novo(a)"
+        basic: "Usuário(a) básico(a)"
+        member: "Membro"
+        regular: "Regular"
+        leader: "Líder"
       detailed_name: "%{level}: %{name}"
+      level: "Nível %{level}"
     pick_files_button:
       unsupported_file_picked: "Você escolheu um arquivo incompatível. Tipos de arquivos compatíveis: %{types}."
     user_activity:
@@ -6353,6 +6533,7 @@ pt_BR:
         deselect_button_text: "Cancelar todas seleções"
         reset_to_defaults: "Redefinir para padrão"
         filter_dropdown:
+          label: "Exibir"
           all: "Tudo"
           selected: "Selecionado(a)"
           unselected: "Não selecionado"
@@ -6536,6 +6717,11 @@ pt_BR:
       exceeded: "O número máximo de caracteres permitido foi excedido."
     form_template_chooser:
       select_template: "Selecione modelos de formulário"
+    select_form_template:
+      label: "Modelo de formulário"
+      label_multiple: "Modelos de formulário"
+      placeholder: "Selecione modelos de formulário"
+      none_yet: "Ainda não há modelos de formulário"
     form_templates:
       upload_field:
         type_and_extension_required: "Escolha um arquivo correspondente a %{types} com uma destas extensões: %{extensions}."
@@ -6575,6 +6761,185 @@ pt_BR:
     safari_15_warning: "Em breve, seu navegador se tornará incompatível com esta comunidade. Para continuar participando, atualize seu navegador ou <a href='%{url}'>saiba mais</a>."
     filter:
       placeholder: "Filtrar tópicos por categoria, etiqueta ou outro critério"
+      remove_token: "Remover %{token}"
+      edit_token: "Alterar %{name}"
+      edit_token_placeholder: "Pesquisar %{name}…"
+      search_topic_placeholder: "Pesquisar tópico ou digitar ID…"
+      add_filter: "Adicionar filtro"
+      search_filters: "Pesquisar filtros…"
+      edit_as_text: "Editar como texto"
+      back_to_filters: "Voltar aos filtros"
+      use_builder: "Usar construtor de filtros"
+      match_mode:
+        label: "Como corresponder tópicos"
+        include: "Incluir"
+        exclude: "Excluir"
+      edit_excluded_token: "Alterar %{name} excluído: %{value}"
+      category_token:
+        this_category_only: "Somente esta categoria"
+        exclude_subcategories: "Excluir subcategorias"
+        only: "Somente %{categories}"
+      date_editor:
+        relative: "Relativo"
+        amount: "Quantidade de unidades de tempo"
+        unit: "Unidade de tempo"
+        apply: "Aplicar"
+        days:
+          one: "dia atrás"
+          other: "dias atrás"
+        weeks:
+          one: "semana atrás"
+          other: "semanas atrás"
+        months:
+          one: "mês atrás"
+          other: "meses atrás"
+        years:
+          one: "ano atrás"
+          other: "anos atrás"
+        specific_date: "Data específica"
+      token_label:
+        likes_min:
+          one: "%{count}+ curtida"
+          other: "%{count}+ curtidas"
+        likes_max:
+          one: "Até %{count} curtida"
+          other: "Até %{count} curtidas"
+        likes_op_min:
+          one: "%{count}+ curtida na primeira postagem"
+          other: "%{count}+ curtidas na primeira postagem"
+        likes_op_max:
+          one: "Até %{count} curtida na primeira postagem"
+          other: "Até %{count} curtidas na primeira postagem"
+        posts_min:
+          one: "%{count}+ postagem"
+          other: "%{count}+ postagens"
+        posts_max:
+          one: "Até %{count} postagem"
+          other: "Até %{count} postagens"
+        posters_min:
+          one: "%{count}+ participante"
+          other: "%{count}+ participantes"
+        posters_max:
+          one: "Até %{count} participante"
+          other: "Até %{count} participantes"
+        views_min:
+          one: "%{count}+ visualização"
+          other: "%{count}+ visualizações"
+        views_max:
+          one: "Até %{count} visualização"
+          other: "Até %{count} visualizações"
+        created_after_days:
+          one: "Criado no último dia"
+          other: "Criado nos últimos %{count} dias"
+        created_after_weeks:
+          one: "Criado na última semana"
+          other: "Criado nas últimas %{count} semanas"
+        created_after_months:
+          one: "Criado no último mês"
+          other: "Criado nos últimos %{count} meses"
+        created_after_years:
+          one: "Criado no último ano"
+          other: "Criado nos últimos %{count} anos"
+        created_before_days:
+          one: "Criado há mais de um dia"
+          other: "Criado há mais de %{count} dias"
+        created_before_weeks:
+          one: "Criado há mais de uma semana"
+          other: "Criado há mais de %{count} semanas"
+        created_before_months:
+          one: "Criado há mais de um mês"
+          other: "Criado há mais de %{count} meses"
+        created_before_years:
+          one: "Criado há mais de um ano"
+          other: "Criado há mais de %{count} anos"
+        created_after_today: "Criado hoje"
+        created_before_today: "Criado antes de hoje"
+        created_after_date: "Criado desde %{date}"
+        created_before_date: "Criado antes de %{date}"
+        activity_after_days:
+          one: "Ativo no último dia"
+          other: "Ativo nos últimos %{count} dias"
+        activity_after_weeks:
+          one: "Ativo na última semana"
+          other: "Ativo nas últimas %{count} semanas"
+        activity_after_months:
+          one: "Ativo no último mês"
+          other: "Ativo nos últimos %{count} meses"
+        activity_after_years:
+          one: "Ativo no último ano"
+          other: "Ativo nos últimos %{count} anos"
+        activity_before_days:
+          one: "Sem atividade há um dia"
+          other: "Sem atividade há %{count} dias"
+        activity_before_weeks:
+          one: "Sem atividade há uma semana"
+          other: "Sem atividade há %{count} semanas"
+        activity_before_months:
+          one: "Sem atividade há um mês"
+          other: "Sem atividade há %{count} meses"
+        activity_before_years:
+          one: "Sem atividade há um ano"
+          other: "Sem atividade há %{count} anos"
+        activity_after_today: "Ativo hoje"
+        activity_before_today: "Sem atividade hoje"
+        activity_after_date: "Ativo desde %{date}"
+        activity_before_date: "Sem atividade desde %{date}"
+        latest_post_after_days:
+          one: "Postado no último dia"
+          other: "Postado nos últimos %{count} dias"
+        latest_post_after_weeks:
+          one: "Postado na última semana"
+          other: "Postado nas últimas %{count} semanas"
+        latest_post_after_months:
+          one: "Postado no último mês"
+          other: "Postado nos últimos %{count} meses"
+        latest_post_after_years:
+          one: "Postado no último ano"
+          other: "Postado nos últimos %{count} anos"
+        latest_post_before_days:
+          one: "Sem postagens há um dia"
+          other: "Sem postagens há %{count} dias"
+        latest_post_before_weeks:
+          one: "Sem postagens há uma semana"
+          other: "Sem postagens há %{count} semanas"
+        latest_post_before_months:
+          one: "Sem postagens há um mês"
+          other: "Sem postagens há %{count} meses"
+        latest_post_before_years:
+          one: "Sem postagens há um ano"
+          other: "Sem postagens há %{count} anos"
+        latest_post_after_today: "Postado hoje"
+        latest_post_before_today: "Sem postagens hoje"
+        latest_post_after_date: "Postado desde %{date}"
+        latest_post_before_date: "Sem postagens desde %{date}"
+        bookmarked_after_days:
+          one: "Salvo nos favoritos no último dia"
+          other: "Salvo nos favoritos nos últimos %{count} dias"
+        bookmarked_after_weeks:
+          one: "Salvo nos favoritos na última semana"
+          other: "Salvo nos favoritos nas últimas %{count} semanas"
+        bookmarked_after_months:
+          one: "Favoritado no último mês"
+          other: "Favoritado nos últimos %{count} meses"
+        bookmarked_after_years:
+          one: "Favoritado no último ano"
+          other: "Favoritado nos últimos %{count} anos"
+        bookmarked_before_days:
+          one: "Favoritado há mais de um dia"
+          other: "Favoritado há mais de %{count} dias"
+        bookmarked_before_weeks:
+          one: "Favoritado há mais de uma semana"
+          other: "Favoritado há mais de %{count} semanas"
+        bookmarked_before_months:
+          one: "Favoritado há mais de um mês"
+          other: "Favoritado há mais de %{count} meses"
+        bookmarked_before_years:
+          one: "Favoritado há mais de um ano"
+          other: "Favoritado há mais de %{count} anos"
+        bookmarked_after_today: "Favoritado hoje"
+        bookmarked_before_today: "Favoritado antes de hoje"
+        bookmarked_after_date: "Favoritado desde %{date}"
+        bookmarked_before_date: "Favoritado antes de %{date}"
       description:
         yesterday: "Ontem"
         last_week: "Semana passada"
@@ -6647,11 +7012,15 @@ pt_BR:
             default: "Tópicos %{filter} em %{category} sem tags"
         categories: "Todas as categorias"
     language_switcher:
+      label: "Idioma"
       title: "Alterar o idioma do site"
     command_center:
       modal_title: "Central de comandos"
       placeholder: "Digite um comando ou pesquise..."
       placeholder_admin: "Pesquisar páginas de administração, relatórios e configurações..."
+      placeholder_commands: "Filtrar comandos..."
+      placeholder_entities: "Pesquisar categorias e tags..."
+      placeholder_users: "Pesquisar usuários(as) e grupos..."
       placeholder_submenu: "Filtrar: %{title}..."
       clear_input: "Limpar pesquisa"
       clear_scope: "Remover escopo"
@@ -6663,6 +7032,8 @@ pt_BR:
         other: "%{count} resultados disponíveis"
       search_all: "Pesquisar tudo por \"%{query}\""
       copied_link: "Link do tópico copiado para a área de transferência"
+      copied_category_link: "Link da categoria copiado para a área de transferência"
+      copied_tag_link: "Link da tag copiado para a área de transferência"
       anon_signup_cta: "Cadastre-se para desbloquear uma central de comandos mais poderosa, com pesquisa de tópicos e ações rápidas."
       anon_login_cta: "Entre para desbloquear uma central de comandos mais poderosa, com pesquisa de tópicos e ações rápidas."
       groups:
@@ -6683,14 +7054,37 @@ pt_BR:
         search: "Pesquisar"
       scopes:
         admin: "Administração"
+        commands: "Comandos"
+        entities: "Etiquetas e categorias"
+        users: "Usuários(as) e grupos"
       actions:
         insert_link: "Inserir link"
         toggle_preview: "Alternar pré-visualização"
+        show_preview: "Exibir pré-visualização"
+        hide_preview: "Ocultar pré-visualização"
         toggle_fullscreen: "Alternar tela cheia"
+        enter_fullscreen: "Abrir o compositor em tela cheia"
+        exit_fullscreen: "Sair do compositor em tela cheia"
+        minimize_composer: "Minimizar compositor"
+        save_and_close_composer: "Salvar rascunho e fechar"
+        discard_draft: "Descartar rascunho"
+        discard_edit: "Descartar alterações"
         upload_file: "Carregar arquivo"
         create_topic: "Novo tópico"
         new_topic_in_category: "Novo tópico em %{category}"
         edit_category: "Editar categoria"
+        category_notifications: "Alterar nível de notificação da categoria"
+        search_this_category: "Pesquisar em %{category}"
+        search_this_category_placeholder: "Pesquisar dentro de %{category}..."
+        search_this_category_all: "Pesquisar tudo em %{category} por \"%{query}\""
+        copy_category_link: "Copiar link da categoria"
+        new_topic_with_tag: "Novo tópico com #%{tag}"
+        tag_notifications: "Alterar nível de notificação da tag"
+        edit_tag: "Editar tag"
+        search_this_tag: "Pesquisar em #%{tag}"
+        search_this_tag_placeholder: "Pesquisar dentro de #%{tag}..."
+        search_this_tag_all: "Pesquisar tudo em #%{tag} por \"%{query}\""
+        copy_tag_link: "Copiar link da tag"
         new_message: "Nova mensagem pessoal"
         go_to_profile: "Ir para o perfil"
         message_user: "Enviar mensagem para @%{username}"
@@ -6705,8 +7099,29 @@ pt_BR:
         color_mode_light: "Mudar para o modo claro"
         color_mode_dark: "Mudar para o modo escuro"
         color_mode_auto: "Mudar para o modo de cores automático"
+        set_status: "Definir status personalizados"
+        edit_status: "Editar status personalizado"
+        clear_status: "Limpar status personalizado"
+        pause_notifications: "Pausar notificações"
+        resume_notifications: "Retomar notificações"
+        hide_presence: "Ficar off-line (ocultar presença)"
+        show_presence: "Ficar on-line (exibir presença)"
+        switch_to_anon: "Mudar para o modo anônimo"
+        switch_from_anon: "Sair do modo anônimo"
+        mark_notifications_read: "Marcar todas as notificações como lidas"
+        switch_language: "Mudar idioma"
+        resume_draft: "Retomar rascunho"
         log_out: "Sair"
         reply_to_topic: "Responder ao tópico"
+        edit_topic: "Editar tópico"
+        move_to_category: "Mover tópico para categoria"
+        move_to_category_placeholder: "Filtrar categorias..."
+        add_tag: "Adicionar tag ao tópico"
+        add_tag_placeholder: "Pesquisar tags para adicionar..."
+        jump_to_post: "Ir para postagem"
+        jump_to_post_placeholder: "Digite o número de uma postagem..."
+        jump_to_post_number: "Pular para a postagem nº %{number}"
+        jump_to_post_prompt: "Caixa de diálogo para pular para a postagem"
         bookmark_topic: "Adicionar tópico aos favoritos"
         edit_topic_bookmark: "Editar favorito do tópico"
         copy_topic_link: "Copiar link do tópico"
@@ -6716,10 +7131,28 @@ pt_BR:
         jump_to_unread_post: "Pular para a postagem não lida"
         topic_notifications: "Alterar nível de notificação do tópico"
         tracking_watching: "Acompanhando"
+        tracking_watching_first_post: "Acompanhando a primeira postagem"
         tracking_tracking: "Monitorando"
         tracking_regular: "Regular"
         tracking_muted: "Silenciado"
         search_this_topic: "Pesquisar neste tópico"
+        search_this_topic_placeholder: "Pesquisar dentro deste tópico..."
+        search_this_topic_all: "Pesquisar tudo neste tópico por \"%{query}\""
+        post_number_by_user: "Postagem #%{number} de @%{username}"
+        archive_pm: "Arquivar mensagem pessoal"
+        unarchive_pm: "Mover mensagem pessoal para a caixa de entrada"
+        defer_topic: "Marcar tópico como não lidos"
+        flag_topic: "Sinalizar tópico"
+        print_topic: "Imprimir tópico"
+        set_topic_timer: "Definir temporizador do tópico"
+        slow_mode: "Modo lento"
+        reset_bump_date: "Redefinir data de promoção"
+        change_timestamp: "Alterar carimbo de data/hora"
+        convert_to_pm: "Tornar mensagem pessoal"
+        convert_to_public: "Tornar tópico público"
+        delete_topic: "Excluir tópico"
+        recover_topic: "Recuperar tópico"
+        topic_moderation_history: "Histórico de moderação"
         open_topic_admin_menu: "Abrir menu de administração do tópico"
         pin_topic: "Fixar tópico"
         unpin_topic: "Desafixar tópico"
@@ -7744,7 +8177,10 @@ pt_BR:
         not_found_error: Desculpe, este relatório não existe
         custom_date_range: Intervalo de datas personalizado
         loading: "Carregando painel de controle…"
+        loading_section: "Carregando %{section}…"
         fetch_error: "Não foi possível carregar o painel de controle. Tente atualizar a página."
+        section_fetch_error: "Não foi possível carregar %{section}."
+        retry_section: "Tentar novamente"
         stable: "estável"
         sections:
           highlights:
@@ -8023,7 +8459,6 @@ pt_BR:
             last_3_months: "em relação aos 3 meses anteriores"
             previous_period: "em relação ao período anterior"
         site_traffic:
-          fetch_error: "Não foi possível carregar o tráfego do site. Tente atualizar a página."
           headline:
             last_7_days:
               one: "%{formatted_count} visualização de página nos últimos 7 dias"
@@ -8065,15 +8500,15 @@ pt_BR:
           top_countries:
             title: "Principais países"
             empty: "Nenhum dado de país para este período."
-            error: "Não foi possível carregar os principais países. Tente atualizar a página."
+            error: "Não foi possível carregar os principais países."
           top_referrers:
             title: "Principais referenciadores"
             empty: "Nenhum dado de referenciador para este período."
-            error: "Não foi possível carregar os principais referenciadores. Tente atualizar a página."
+            error: "Não foi possível carregar os principais referenciadores."
           top_entry_urls:
             title: "Principais URLs de entrada"
             empty: "Nenhum dado de URL de entrada para este período."
-            error: "Não foi possível carregar as principais URLs de entrada. Tente atualizar a página."
+            error: "Não foi possível carregar as principais URLs de entrada."
           series:
             logged_in: "Conectados"
             anonymous: "Anônimo(a)"
@@ -8193,6 +8628,10 @@ pt_BR:
               other: "%{count} usuários(as) tem os novos domínios de e-mail e serão adicionados(as) ao grupo."
             automatic_membership_user_unknown_count: "Os(as) usuários(as) com um dos novos domínios de e-mail serão adicionados(as) ao grupo."
             automatic_membership_associated_groups: "Usuários(as) que são membros de um grupo em um serviço listado aqui serão automaticamente adicionados a este grupo ao entrar no serviço."
+            email_domains:
+              placeholder: "Digite um domínio para adicioná-lo"
+              add_more_placeholder: "Adicionar outro…"
+              not_allowed: "Domínios não podem conter |"
             primary_group: "Definido automaticamente como grupo principal"
           alert:
             primary_group: "Como este é um grupo primário, o nome '%{group_name}' será usado nas classes CSS que podem ser visualizadas por qualquer pessoa."
@@ -8558,6 +8997,7 @@ pt_BR:
           timestamp: "Criado(a)"
           completion: "Tempo de conclusão"
           actions: "Ações"
+          filter_by_status: "Filtrar por status"
           filter_status:
             all: "Todos os eventos"
             successful: "Entregou"
@@ -9246,6 +9686,10 @@ pt_BR:
           select_base:
             title: "Selecionar paleta de cores básicas"
             description: "Paleta básica:"
+            new_title: "Nova paleta de cores"
+            copy_of: "Sua nova paleta começa como uma cópia desta."
+            other_palettes: "Outras paletas"
+            create: "Criar paleta"
           non_default_theme_warning: "Suas <a href='%{link}'>preferências pessoais</a> para o tema diferem do padrão. As alterações que você faz aqui podem não se aplicar a você, mas se aplicarão a todos que usam o padrão (%{themeName})."
           custom_schemes_warning: "Suas <a href='%{link}'>preferências pessoais</a> para a paleta de cores %{colorModes} são diferentes do padrão. Alterações na paleta %{colorModes} podem não se aplicar a você, mas se aplicarão a todos que usam o padrão."
           light: "claro"
@@ -9487,6 +9931,7 @@ pt_BR:
         staff_actions:
           all: "tudo"
           filter: "Filtro:"
+          action_filter: "Filtrar por ação"
           title: "Ações da equipe"
           clear_filters: "Mostrar tudo"
           active_filter: "%{label}: %{value}"
@@ -9694,6 +10139,7 @@ pt_BR:
           term: "Termo"
           searches: "Pesquisas"
           click_through_rate: "CTR"
+          search_type: "Tipo de pesquisa"
           types:
             all_search_types: "Todos os tipos de pesquisa"
             header: "Cabeçalho"
@@ -9757,6 +10203,7 @@ pt_BR:
           html_label: "HTML"
           html_description: "Gera HTML na substituição"
           words_or_phrases: "palavras ou frases"
+          too_long: "As palavras não podem ter mais do que %{max} caracteres"
         test:
           button_label: "Testar"
           modal_title: "%{action}: testar palavras acompanhadas"
@@ -9768,8 +10215,8 @@ pt_BR:
         title: "Modelos de formulário"
         back: "Voltar aos modelos de formulário"
         translation_removal_confirm:
-          one: "Esta alteração remove %{count} tradução (%{languages}). Não é possível manter as traduções de campos removidos, opções removidas e opções renomeadas. Salvar mesmo assim?"
-          other: "Esta alteração remove %{count} traduções (%{languages}). Não é possível manter as traduções de campos removidos, opções removidas e opções renomeadas. Salvar mesmo assim?"
+          one: "Esta alteração remove %{count} tradução (%{languages}). Não é possível manter as traduções de campos e opções removidos. Salvar mesmo assim?"
+          other: "Esta alteração remove %{count} traduções (%{languages}). Não é possível manter as traduções de campos e opções removidos. Salvar mesmo assim?"
         help: "Crie uma estrutura de modelo de formulário que pode ser usada para criar novos tópicos."
         new_template: "Novo modelo"
         list_table:
@@ -9852,6 +10299,10 @@ pt_BR:
           locale_needs_review:
             one: "%{language} (%{count} tradução precisa ser revisada)"
             other: "%{language} (%{count} traduções precisam ser revisadas)"
+          progress: "%{translated} de %{total} traduzidas"
+          needs_review:
+            one: "%{count} tradução precisa ser revisada"
+            other: "%{count} traduções precisam ser revisadas"
           hint: "Deixe uma tradução em branco para exibir o texto original."
           name_section: "Nome do formulário"
           kinds:
@@ -10442,6 +10893,7 @@ pt_BR:
         theme: "Tema ou componente"
         all_themes: "Todos os textos do site"
         theme_disabled: "Desativados"
+        theme_id: "ID %{id}"
         usable_keys: "Chaves de tradução"
         manage_translations: "Gerenciar traduções"
         filters: "Filtros"
@@ -10572,6 +11024,16 @@ pt_BR:
         add_url: "adicionar URL"
         add_host: "adicionar host"
         add_group: "adicionar grupo"
+        compact_list:
+          placeholder: "Digite um valor para adicioná-lo"
+          add_more_placeholder: "Adicionar outro…"
+          not_allowed: "Os valores não podem conter |"
+        value_list:
+          not_a_choice: "Nenhuma opção corresponde a \"%{value}\". Esta configuração aceita apenas as opções listadas."
+        host_list:
+          placeholder: "Digite um host para adicioná-lo"
+          add_more_placeholder: "Adicionar outro host…"
+          not_allowed: "Os hosts não podem conter *, ? ou |"
         uploaded_image_list:
           label: "Editar lista"
           empty: "Não há fotos ainda. Envie uma."
@@ -10652,6 +11114,7 @@ pt_BR:
           add_video_types: "Vídeos"
           add_audio_types: "Áudio"
           add_document_types: "Documentos"
+          add_common_types: "Adicionar tipos comuns"
           add_types_title: "Permitir extensões %{types}"
           add_types_toast: "%{types} tipos de arquivo adicionados"
           already_allowed: "Já permitidas: %{types}"
@@ -10820,6 +11283,7 @@ pt_BR:
         uploading: "Enviando…"
         name: "Nome"
         group: "Grupo"
+        group_search_placeholder: "Pesquisar ou criar um grupo"
         all_groups: "Todos os grupos"
         filter_placeholder: "Pesquisar emojis por nome"
         no_results: "Nenhum emoji encontrado."

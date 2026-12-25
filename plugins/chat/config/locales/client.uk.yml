@@ -12,6 +12,10 @@ uk:
           chat: Чат
         sections:
           chat_general: "Основний"
+          chat_access: "Доступ і дозволи"
+          chat_messages: "Повідомлення та редагування"
+          chat_moderation: "Модерація та обмеження частоти запитів"
+          chat_retention: "Зберігання та архівування"
         units:
           messages:
             one: "повідомлення"
@@ -203,6 +207,7 @@ uk:
       email_frequency:
         description: "Ми надішлемо вам листа, якщо не бачили вас протягом останніх 15 хвилин."
         never: "Ніколи"
+        title: "Надішліть мені резюме повідомлень чату, які я пропустив"
         when_away: "Тільки коли офлайн"
       header_indicator_preference:
         title: "Показувати індикатор активності в заголовку"
@@ -668,7 +673,9 @@ uk:
           many: "<span>%{commaSeparatedUsernames} та %{count} інших відреагували з </span>:%{emoji}:"
           other: "<span>%{commaSeparatedUsernames} і %{count} інших відреагували </span>:%{emoji}:"
       composer:
+        formatting: "Форматування"
         toggle_toolbar: "Перемикання панелі інструментів"
+        formatting_bar: "Панель форматування"
         rich_text: "Форматований текст"
         italic_text: "виділення тексту курсивом"
         bold_text: "Сильне виділення тексту"
@@ -734,6 +741,7 @@ uk:
         aria_label: "Перейти до пошуку в чаті"
         channel_aria_label: "Пошук на цьому каналі"
         no_results: "Не знайдено результатів"
+        sort_label: "Сортувати за"
         sort:
           relevance: "За змістом"
           latest: "Остання"
@@ -776,6 +784,8 @@ uk:
         empty:
           filtered: "Жоден канал не відповідає цьому фільтру."
           show_all: "Показати всі канали"
+      channel_select:
+        placeholder: "Виберіть канал"
       incoming_webhooks:
         back: "Назад"
         channel_placeholder: "Виберіть канал"
@@ -928,8 +938,10 @@ uk:
         group: "Чат"
         channel_subtitle: "Канал чату"
         dm_subtitle: "Приватне повідомлення"
+        message_subtitle: "Повідомлення чату"
         new_message: "Нове повідомлення в чаті"
         toggle_drawer: "Перемикання панелі чату"
+        channel_settings: "Налаштування каналу"
         chat_with_user: "Спілкуйтеся з @%{username}"
         chat_with_group: "Чат з %{group}"
         user_cannot_chat: "Чат недоступний для @%{username}."

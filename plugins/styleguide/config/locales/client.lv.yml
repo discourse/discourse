@@ -22,6 +22,36 @@ lv:
         context_menu:
           actions:
             delete: "Dzēst"
+        select_comparison:
+          value: "Vērtība:"
+          actions: "Darbības"
+          families:
+            all: "Visi"
+            tags: "birkas"
+            categories: "sadaļas"
+            notifications: "Paziņojumi"
+            time: "Laiks"
+        select:
+          title: "izvēlēties"
+          recipes:
+            domains:
+              all: "Visi"
+              categories: "sadaļas"
+              tags: "birkas"
+              notifications: "Paziņojumi"
+              time: "Laiks"
+              access: "Piekļuve"
+          none_label: "Nav"
+          disabled_example: "Atslēgt"
+          topic_visibility:
+            public: "Publisks"
+            private: "Privāts"
+          sort_orders:
+            latest: "Pēdējais"
+            top: "Populārākās"
+          showcases:
+            trails:
+              closed: "Slēgts"
         reorderable_list:
           policies_pinned: "Piesprausts"
           policies_required: "Nepieciešams"

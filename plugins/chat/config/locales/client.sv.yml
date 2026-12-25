@@ -652,6 +652,7 @@ sv:
         aria_label: "Byt till chattsökningen"
         channel_aria_label: "Sök i den här kanalen"
         no_results: "Inga resultat hittades"
+        sort_label: "Sortera efter"
         sort:
           relevance: "Relevans"
           latest: "Senaste"
@@ -829,6 +830,7 @@ sv:
       command_center:
         group: "Chatt"
         channel_subtitle: "Chattkanal"
+        channel_settings: "Kanalinställningar"
         chat_with_group: "Chatta med %{group}"
     notifications:
       chat_invitation: "bjöd in dig att gå med i en chattkanal"

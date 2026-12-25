@@ -499,6 +499,11 @@ ro:
       other: "max din %{count}"
     period_chooser:
       aria_label: "Filtrează după perioadă"
+    select_period:
+      aria_label: "Filtrează după perioadă"
+      custom_range_apply: "Aplică"
+      custom_range_start: "De la"
+      custom_range_end: "Către"
     related_messages:
       title: "Mesaje similare"
       pill: "Mesaje similare"
@@ -1286,6 +1291,7 @@ ro:
         other: "+încă %{count}"
       view_all: "vezi toate"
       category: "Categorie"
+      categories: "categorii"
       category_list: "Afișează lista de categorii"
       reorder:
         title: "Rearanjează categoriile"
@@ -2255,6 +2261,13 @@ ro:
         few: "+%{count} subcategorii"
         other: "+%{count} de subcategorii"
       subcategories: "+ Subcategorii"
+    color_palette_picker:
+      active: "Activă"
+      label: "Paletă de culori"
+      light: "Luminos"
+      dark: "Întunecat"
+    font_picker:
+      label: "Font"
     timezone_input:
       ambiguous_ist: "IST este ambiguu, te rugăm să selectezi un fus orar specific (de exemplu: Asia/Kolkata)"
     select_kit:
@@ -2285,6 +2298,33 @@ ro:
     filter_controls:
       reset: "Resetare"
       sort_label: "Sortează după"
+    select_user:
+      user: "Utilizator"
+      users: "Utilizatori"
+      group_type: "Grup"
+      email_type: "E-mail"
+    select_group:
+      group: "Grup"
+      groups: "Grupuri"
+    select_topic:
+      topic: "Subiect"
+      topics: "Discuții"
+      message: "Mesaj"
+      messages: "Mesaje"
+      unresolved: "Discuția #%{id}"
+    d_select:
+      placeholder: "Selectează..."
+      search_placeholder: "Caută…"
+      no_results: "Nu s-au găsit rezultate"
+      aria_label: "Opțiuni"
+      footer_label: "Acțiuni"
+      clear_all: "Șterge tot"
+      remove_selected: "Înlătură %{item}"
+      option_added: "%{item} a fost adăugată"
+      option_removed: "%{item} a fost eliminată"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nimic"
     composer:
       emoji: "Emoji :)"
       options: "Opțiuni"
@@ -2460,36 +2500,15 @@ ro:
       none: "Nu pot încărca notificările în acest moment."
       empty: "Nu au fost găsite notificări."
       watching_first_post_label: "Discuție nouă"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> ți-a acceptat invitația"
-      moved_post: "<span>%{username}</span> a mutat %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ai câștigat '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Subiect nou</span> %{description}"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       dismiss_confirmation:
         body:
           default:
             one: "Sigur faci asta? Ai o notificare importantă."
             few: "Sigur faci asta? Ai %{count} notificări importante."
             other: "Sigur faci asta? Ai %{count} de notificări importante."
+          default_capped: "Sigur faci asta? Ai %{count} de notificări importante."
         dismiss: "Respinge"
         cancel: "Anulează"
       popup:
@@ -2623,6 +2642,7 @@ ro:
     current_user: "mergi la pagina ta de utilizator"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Răspunsuri"
         mentions: "Mențiuni"
         likes: "Aprecieri date"
@@ -3207,6 +3227,7 @@ ro:
           few: "Ești sigur că vrei să ștergi acele %{count} postări?"
           other: "Ești sigur că vrei să ștergi acele %{count} postări?"
       revisions:
+        visibility_label: "Vizibilitate"
         visibility:
           hidden:
             title: "Ascuns"
@@ -3681,6 +3702,11 @@ ro:
       selector_no_tags: "fără etichete"
       selector_remove_filter: "șterge filtru"
       tags: "Etichete"
+      tag: "Etichetă"
+      tag_count_hidden:
+        one: "Un subiect"
+        few: "%{count} subiecte"
+        other: "%{count} de subiecte"
       add_synonyms: "Adaugă"
       delete_tag: "Șterge etichetă"
       delete_confirm:
@@ -3754,7 +3780,6 @@ ro:
     mobile_tab_bar:
       new_topic: "Subiect nou"
       create: "Creează"
-      more: "Mai multe"
       back: "Înapoi"
       topics: "Discuții"
       drafts:
@@ -3778,6 +3803,10 @@ ro:
         member: "membru"
         regular: "utilizator frecvent"
         leader: "lider"
+      titles:
+        member: "Membru"
+        regular: "Utilizator frecvent"
+        leader: "Lider"
     user_activity:
       no_activity_title: "Nicio activitate încă"
       no_activity_body: "Bun venit în comunitatea noastră! Ești nou-nouț aici și nu ai contribuit încă la discuții. Ca prim pas, vizitează <a href='%{topUrl}'>Top</a> sau <a href='%{categoriesUrl}'>Categorii</a> și începe să citești! Selectează %{heartIcon} pentru postările care iți plac sau despre care dorești să afli mai multe. Pe măsură ce partici, activitatea ta va fi listată aici."
@@ -3805,6 +3834,7 @@ ro:
         show_more: "Arată mai mult"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Arată"
           all: "Toate"
       sections:
         custom:
@@ -3911,6 +3941,12 @@ ro:
     safari_15_warning: "Navigatorul tău va fi în curând incompatibil cu această comunitate. Pentru a continua să participi aici, te rugăm să-ți actualizezi navigatorul sau <a href='%{url}'>să afli mai multe</a>."
     filter:
       placeholder: "Filtrează subiectele după categorie, etichetă sau alte criterii"
+      remove_token: "Înlătură %{token}"
+      category_token:
+        exclude_subcategories: "Exclude subcategorii"
+      date_editor:
+        relative: "Relativ"
+        apply: "Aplică"
       description:
         yesterday: "Ieri"
         last_week: "Săptămâna trecută"
@@ -3939,15 +3975,23 @@ ro:
         search: "Caută"
       scopes:
         admin: "Administrator"
+        entities: "Categorii și etichete"
       actions:
         insert_link: "Inserează legătură"
+        enter_fullscreen: "Folosește ecranul complet al compozitorului"
+        exit_fullscreen: "Ieși din ecranul complet al compozitorului"
+        discard_edit: "Renunță la modificări"
         create_topic: "Discuție nouă"
+        set_status: "Setează stare personalizată"
         log_out: "Ieșire"
         reply_to_topic: "Răspunde la subiect"
+        jump_to_post: "Sari la articol"
         tracking_watching: "Urmărire"
         tracking_tracking: "Monitorizare"
         tracking_regular: "Utilizator frecvent"
         tracking_muted: "Silențios"
+        post_number_by_user: "Articol #%{number} de @%{username}"
+        defer_topic: "Marchează subiect ca necitit"
       subtitles:
         category: "Categorie"
         tag: "Etichetă"
@@ -5066,6 +5110,8 @@ ro:
               too_small: "trebuie să fie mai mare sau egal cu %{count}"
               too_large: "trebuie să fie mai mic sau egal cu %{count}"
         colors:
+          select_base:
+            new_title: "Paletă nouă de culori"
           light: "luminos"
           dark: "întunecat"
           title: "Culori"

@@ -11,6 +11,8 @@ bg:
         user_title: "Днес е рожденият ти ден!"
         title: "Днес е рожденият ми ден!"
         label: "Рожден ден"
+        month: "Месец"
+        day: "Ден"
     cakeday:
       today: "Днес"
       tomorrow: "Утре"

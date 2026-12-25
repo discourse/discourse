@@ -147,7 +147,6 @@ tr_TR:
         out_of_sequence: "Geçiş '%{name}' sıra dışında. Bu tema için son geçiş, yeni geçişten daha yüksek olan %{current} sürüm numarasına sahipti"
         syntax_error: "'%{name}' geçişi çalıştırılamadı çünkü bir sözdizimi hatası var: %{error}"
         exceeded_memory_limit: "'%{name}' geçişi bellek limitini aştığı için başarısız oldu"
-        timed_out: "Geçiş '%{name}' zaman aşımına uğradı"
         no_exported_function: "Geçiş '%{name}', geçiş gerçekleştirmek için bir işlev dışa aktarmaz"
         default_export_not_a_function: "Migration '%{name}' bir işlev olmayan varsayılan bir dışa aktarıma sahip. Varsayılan dışa aktarma, geçişi gerçekleştiren işlev olmalı"
         no_returned_value: "Migration '%{name}' herhangi bir değer döndürmedi (ya da boş veya tanımsız döndürdü). Bir Harita nesnesi döndürmeli"
@@ -1713,10 +1712,7 @@ tr_TR:
     set_locale_from_cookie: "\"Yerel ayar\" tarayıcı çerezi aracılığıyla anonim bir kullanıcının yerel ayarının ayarlanmasına izin verir"
     set_locale_from_param: "\"tl\" URL parametresi aracılığıyla anonim bir kullanıcının yerel ayarlarının ayarlanmasına izin verir, ör. ?tl=es"
     support_mixed_text_direction: "Soldan sağa ve sağdan sola karışık metin yönlerini destekler"
-    min_post_length: "Karakter cinsinden izin verilen minimum gönderi uzunluğu (kişisel mesajlar hariç)"
-    min_first_post_length: "İzin verilen minimum ilk gönderi (konu gövdesi) uzunluğu (kişisel mesajlar hariç)"
     prevent_uploads_only_posts: "Minimum gönderi uzunluğunu kontrol ederken yükleme markdown kodunu saymayın"
-    min_personal_message_post_length: "Mesajlar için karakter cinsinden izin verilen minimum gönderi uzunluğu (hem ilk gönderi hem de yanıtlar)"
     max_post_length: "Karakter cinsinden izin verilen maksimum gönderi uzunluğu"
     topic_featured_link_enabled: "Kullanıcıların konularıyla bir özellik bağlantısı ilişkilendirmesine olanak tanır. Açıldığında, konulara herkese açık olarak görülebilen ve kullanıcının yeterli izinlere sahip olması durumunda düzenlenebilen vurgulanmış bir bağlantı eklenebilir. Özellik bağlantısı, ilgili ek içerik sağlayarak bir konunun anlaşılabilirliğini artırabilir."
     show_topic_featured_link_in_digest: "Özet e-postasında öne çıkan konu bağlantısını gösterin."
@@ -4772,6 +4768,9 @@ tr_TR:
     required_tags_from_group:
       one: "En az %{count} %{tag_group_name} etiketi eklemelisiniz. Bu gruptaki etiketler şunlardır: %{tags}."
       other: "En az %{count} %{tag_group_name} etiketi eklemelisiniz. Bu gruptaki etiketler şunlardır: %{tags}."
+    required_tags_from_group_without_names:
+      one: "En az %{count} %{tag_group_name} etiketi eklemelisiniz."
+      other: "En az %{count} %{tag_group_name} etiketi eklemelisiniz."
     limited_to_one_tag_from_group: "%{tags} etiketleri aynı anda kullanılamaz. Lütfen bunlardan yalnızca birini ekleyin."
     invalid_target_tag: "bir eş anlamlının eş anlamlısı olamaz"
     synonyms_exist: "eş anlamlılar mevcutken izin verilmez"

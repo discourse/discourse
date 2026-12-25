@@ -316,6 +316,11 @@ sq:
       other: "max i %{count}"
     period_chooser:
       aria_label: "Filtro sipas periudhës"
+    select_period:
+      aria_label: "Filtro sipas periudhës"
+      custom_range_apply: "Apliko"
+      custom_range_start: "Nga"
+      custom_range_end: "Për"
     related_messages:
       title: "Mesazhe të ngjashme"
       pill: "Mesazhe të ngjashme"
@@ -1086,6 +1091,7 @@ sq:
         other: "+%{count} të tjera"
       view_all: "shikoni të gjitha"
       category: "Kategori"
+      categories: "categories"
       category_list: "Trego listën e kategorive"
       reorder:
         title: "Rendit kategoritë"
@@ -2410,6 +2416,8 @@ sq:
       topic_count:
         one: "%{count} temë në këtë kategori"
         other: "%{count} tema në këtë kategori"
+    color_palette_picker:
+      active: "Aktiv"
     select_kit:
       delete_item: "Fshi %{name}"
       filter_by: "Filtro sipas: %{name}"
@@ -2465,6 +2473,41 @@ sq:
     filter_controls:
       reset: "Rivendosni"
       sort_label: "Rendit sipas"
+    select_user:
+      user: "User"
+      users: "Users"
+      group_type: "Grupi"
+      email_type: "Email"
+    select_group:
+      group: "Grupi"
+      groups: "Grupet"
+    select_topic:
+      topic: "Topic"
+      topics: "Topics"
+      message: "Mesazh"
+      messages: "Mesazhet"
+    d_select:
+      placeholder: "Zgjidhni…"
+      add_placeholder: "Shtoni…"
+      search_placeholder: "Kërkoni…"
+      no_results: "Nuk u gjet asnjë rezultat"
+      aria_label: "Opsione"
+      footer_label: "Veprimet"
+      minimum:
+        one: "Zgjidhni të paktën %{count} artikull."
+        other: "Zgjidh të paktën %{count} artikuj."
+      selected_count:
+        one: "%{count} zgjedhur"
+        other: "%{count} zgjedhur"
+      option_added: "Shtuar %{item}"
+      option_removed: "Hequr %{item}"
+      results_count:
+        one: "%{count} rezultat"
+        other: "%{count} rezultate"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Asnjë"
+      loading_label: "Duke u ngarkuar…"
     shared_drafts:
       title: "Drafte të përbashkëta"
       notice: "Kjo temë është e dukshme vetëm për ata që mund të publikojnë drafte të përbashkëta."
@@ -2646,6 +2689,7 @@ sq:
         regular:
           one: "%{count} njoftim i palexuar"
           other: "%{count} njoftime të palexuara"
+        regular_capped: "%{count} njoftime të palexuara"
         message:
           one: "%{count} mesazh i palexuar"
           other: "%{count} mesazhe të palexuara"
@@ -2666,19 +2710,6 @@ sq:
       reviewable_items: "artikujt që kërkojnë rishikim"
       watching_first_post_label: "Temë e re"
       user_moved_post: "%{username} u zhvendos"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} dhe %{count} tjetër</span> %{description}"
-        other: "<span class='multi-user'>%{username} dhe %{count} të tjerë</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} dhe %{count} tjetër"
@@ -2686,27 +2717,15 @@ sq:
       liked_consolidated_description:
         one: "pëlqeu %{count} nga postimet tuaja"
         other: "pëlqeu %{count} nga postimet tuaja"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "lidhi %{count} prej postimeve tuaja"
         other: "lidhi %{count} prej postimeve tuaja"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> pranoi ftesën tuaj"
       invitee_accepted_your_invitation: "pranoi ftesën tuaj"
-      moved_post: "<span>%{username}</span> zhvendosur %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "U fitua '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Tema e re</span> %{description}"
       membership_request_accepted: "Anëtarësimi pranohet në '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} kërkesë e hapur për anëtarësim për '%{group_name}'"
         other: "%{count} kërkesa të hapura për anëtarësim për '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Karakteristika të reja në dispozicion!"
       admin_problems: "Këshilla të reja në panelin e faqes tuaj"
       dismiss_confirmation:
@@ -2714,12 +2733,15 @@ sq:
           default:
             one: "A jeni të sigurt? Ju keni %{count} njoftim të rëndësishëm."
             other: "A jeni të sigurt? Ju keni %{count} njoftim të rëndësishëm."
+          default_capped: "A jeni të sigurt? Ju keni %{count} njoftim të rëndësishëm."
           bookmarks:
             one: "A jeni të sigurt? Ju keni %{count} rikujtim për faqeshënues të palexuar."
             other: "A jeni të sigurt? Ju keni %{count} rikujtime për faqeshënues të palexuar."
+          bookmarks_capped: "A jeni të sigurt? Ju keni %{count} rikujtime për faqeshënues të palexuar."
           messages:
             one: "Jeni të sigurt? Ju keni %{count} mesazh personal të palexuar."
             other: "Jeni të sigurt? Ju keni %{count} mesazhe personale të palexuara."
+          messages_capped: "Jeni të sigurt? Ju keni %{count} mesazhe personale të palexuara."
         dismiss: "Hiqe"
         cancel: "Anulo"
       group_message_summary:
@@ -2904,6 +2926,7 @@ sq:
       view_all_bookmarks: "shikoni të gjithë faqeshënuesit"
       view_all_messages: "shikoni të gjitha mesazhet personale"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Të gjitha njoftimet"
         replies: "Përgjigjet"
         replies_with_unread:
@@ -3854,6 +3877,9 @@ sq:
       selector_no_tags: "asnjë etiketë"
       selector_remove_filter: "hiq filtrin"
       tags: "Etiketat"
+      tag_count_hidden:
+        one: "%{count} temë"
+        other: "%{count} tema"
       add_synonyms: "Shto"
       delete_tag: "Fshi etiketën"
       description: "Përshkrimi"
@@ -3914,7 +3940,6 @@ sq:
     mobile_tab_bar:
       new_topic: "Temë e re"
       create: "Krijo"
-      more: "Më shumë"
       back: "Kthehu mbrapa"
       topics: "Topics"
       drafts:
@@ -3927,6 +3952,10 @@ sq:
         member: "anëtarë"
         regular: "i zakonshëm"
         leader: "udhëheqës"
+      titles:
+        member: "Anëtar"
+        regular: "I zakonshëm"
+        leader: "Udhëheqës"
     sidebar:
       unread_count:
         one: "%{count} e palexuar"
@@ -3938,6 +3967,7 @@ sq:
       all_categories: "Të gjitha kategoritë"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Shfaq"
           all: "Të Gjithë"
       sections:
         custom:
@@ -4003,6 +4033,9 @@ sq:
           default: "Ju lutem shkruani një vlerë të vlefshme."
           email: "Ju lutemi të vendosni një email të vlefshëm."
     filter:
+      date_editor:
+        relative: "Relative"
+        apply: "Apliko"
       description:
         yesterday: "Dje"
     discovery:
@@ -4026,12 +4059,17 @@ sq:
         admin: "Admin"
       actions:
         create_topic: "Temë e re"
+        set_status: "Cakto statusin e personalizuar"
+        pause_notifications: "Ndaloni njoftimet"
         log_out: "Shkëputu"
         reply_to_topic: "Përgjigju temës"
+        jump_to_post: "Shko te postimi"
         tracking_watching: "Në vëzhgim"
         tracking_tracking: "Në gjurmim"
         tracking_regular: "I zakonshëm"
         tracking_muted: "Të heshtur"
+        post_number_by_user: "Postimi #%{number} nga @%{username}"
+        defer_topic: "Shënoni temën si të palexuar"
       subtitles:
         category: "Kategori"
         user: "User"

@@ -18,6 +18,7 @@ lt:
         destination: "Paskirtis"
         position: "Pozicija"
       simple_mode:
+        more_editors: "+dar %{count}"
         updated: "Atnaujinta"
       category_settings:
         sidebar_structure_editor:

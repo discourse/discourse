@@ -35,6 +35,8 @@ da:
         help: "Tildel Emne til Bruger"
       reassign:
         title: "Rediger"
+      command_center:
+        group_subtitle: "Gruppe"
       topic_level_menu:
         unassign_with_ellipsis: "Fjern tildeling..."
       assign_modal:

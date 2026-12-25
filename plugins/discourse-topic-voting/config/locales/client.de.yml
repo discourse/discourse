@@ -11,6 +11,14 @@ de:
         categories:
           discourse_topic_voting: "Discourse Themenabstimmung"
   js:
+    filter:
+      token_label:
+        votes_min:
+          one: "%{count}+ Stimme"
+          other: "%{count}+ Stimmen"
+        votes_max:
+          one: "Bis zu %{count} Stimme"
+          other: "Bis zu %{count} Stimmen"
     category:
       sort_options:
         votes: "Stimmen"

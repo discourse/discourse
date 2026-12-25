@@ -22,6 +22,36 @@ sr:
         context_menu:
           actions:
             delete: "Obriši"
+        select_comparison:
+          value: "Vriednost:"
+          actions: "Akcije"
+          families:
+            all: "Sve"
+            tags: "Tagovi"
+            categories: "kategorije"
+            notifications: "Obaveštenja"
+            time: "Vreme"
+        select:
+          title: "odaberi"
+          recipes:
+            domains:
+              all: "Sve"
+              categories: "kategorije"
+              tags: "Tagovi"
+              notifications: "Obaveštenja"
+              time: "Vreme"
+          none_label: "Ništa"
+          disabled_example: "Isključeno"
+          topic_visibility:
+            private: "Privatna"
+          sort_orders:
+            latest: "Poslednje"
+            top: "Top"
+          content:
+            picker_selected:
+              one: "%{count} selektovano"
+              few: "%{count} selektovane"
+              other: "%{count} selektovano"
         reorderable_list:
           policies_pinned: "Zakvačeno"
           policies_required: "Potrebno"

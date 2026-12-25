@@ -1129,6 +1129,8 @@ sk:
           related_discussions: "Súvisiace témy"
       user_preferences:
         empty: "V súčasnosti nie sú k dispozícii žiadne relevantné nastavenia"
+      command_center:
+        group: "AI"
     review:
       types:
         reviewable_ai_post:

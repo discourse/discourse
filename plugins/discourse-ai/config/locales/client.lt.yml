@@ -779,6 +779,8 @@ lt:
         search_all_topics: "Visos temos"
         search_messages: "Žinutės"
         ask_ai: "AI"
+      command_center:
+        group: "AI"
     review:
       types:
         reviewable_ai_tool_action:

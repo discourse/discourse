@@ -18,6 +18,7 @@ ar:
         destination: "الوجهة"
         position: "الترتيب"
       simple_mode:
+        more_editors: "+%{count} أكثر"
         updated: "تاريخ التحديث"
       category_settings:
         sidebar_structure_editor:

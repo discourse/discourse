@@ -8,4 +8,6 @@ ca:
   js:
     user_notes:
       title: "Notes de l'usuari"
+      command_center:
+        view_notes: "Notes de l'usuari"
       delete_confirm: "Esteu segur que voleu suprimir aquesta nota d'usuari?"

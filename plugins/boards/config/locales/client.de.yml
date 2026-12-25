@@ -44,6 +44,16 @@ de:
         board_id_placeholder: "Alle Boards"
     boards:
       filter_boards: "Boards filtern"
+      command_center:
+        group: "Boards"
+        all_boards: "Alle Boards anzeigen"
+        board_subtitle: "Board"
+        on_board: "Thema ist auf diesem Board"
+        add_topic_to_board: "Thema zum Board hinzufügen …"
+        select_board_placeholder: "Wähle ein Board aus …"
+        add_to_column: "Thema zur Spalte hinzufügen"
+        remove_from_column: "Aus Spalte entfernen"
+        configure_board: "Board konfigurieren"
       filter_boards_no_results: "Keine Boards entsprechen deiner Suche"
       status:
         all: "Alle"

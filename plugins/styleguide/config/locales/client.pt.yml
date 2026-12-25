@@ -25,6 +25,48 @@ pt:
         context_menu:
           actions:
             delete: "Eliminar"
+        select_comparison:
+          value: "Valor:"
+          actions: "Ações"
+          families:
+            all: "Todos"
+            tags: "etiquetas"
+            categories: "categorias"
+            notifications: "Notificações"
+            time: "Hora"
+            appearance: "Aparência"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "selecionar"
+          recipes:
+            domains:
+              all: "Todos"
+              categories: "categorias"
+              tags: "etiquetas"
+              notifications: "Notificações"
+              time: "Hora"
+              access: "Acesso"
+          groups:
+            appearance:
+              title: "Aparência"
+          none_label: "Nenhuma"
+          disabled_example: "Desativado"
+          list_clear: "Limpar tudo"
+          topic_visibility:
+            public: "Público"
+            private: "Privado"
+          sort_orders:
+            latest: "Mais Recente"
+            top: "Os Melhores"
+          content:
+            error_retry: "Tentar novamente"
+            picker_selected:
+              one: "%{count} selecionado"
+              other: "%{count} selecionados"
+          showcases:
+            trails:
+              closed: "Fechado"
         reorderable_list:
           policies_pinned: "Fixado"
           policies_required: "Necessário"

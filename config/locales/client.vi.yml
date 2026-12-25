@@ -428,6 +428,13 @@ vi:
       other: "tối đa trong %{count}"
     period_chooser:
       aria_label: "Lọc theo khoảng thời gian"
+    select_period:
+      aria_label: "Lọc theo khoảng thời gian"
+      custom_range: "Tùy chỉnh…"
+      custom_range_title: "Khoảng thời gian tùy chỉnh"
+      custom_range_apply: "Áp dụng"
+      custom_range_start: "Từ"
+      custom_range_end: "Tới"
     related_messages:
       title: "Tin nhắn liên quan"
       pill: "Tin nhắn liên quan"
@@ -1290,6 +1297,7 @@ vi:
         other: "+%{count} khác"
       view_all: "xem tất cả"
       category: "Chuyên mục"
+      categories: "Danh mục"
       category_list: "Hiễn thị danh sách chuyên mục"
       reorder:
         title: "Sắp xếp lại chuyên mục"
@@ -2690,8 +2698,15 @@ vi:
         other: "%{count} chủ đề trong chuyên mục này"
       read_only: "chỉ đọc"
       read_only_description: "Chuyên mục này chỉ-đọc nên bạn không thể chọn nó cho chủ đề này"
+    color_palette_picker:
+      active: "Hoạt động"
+      label: "Bảng màu"
+      light: "Sáng"
+      dark: "Tối"
     timezone_input:
       ambiguous_ist: "IST không rõ ràng, vui lòng chọn múi giờ cụ thể (ví dụ: Asia/Kolkata)"
+      regions:
+        australia: "Úc (Australia)"
     select_kit:
       delete_item: "Xóa %{name}"
       filter_by: "Lọc theo: %{name}"
@@ -2750,6 +2765,43 @@ vi:
       reset: "Cài lại"
       toggle: "Bật/tắt bộ lọc thả xuống"
       sort_label: "Sắp xếp theo"
+    select_user:
+      user: "Người dùng"
+      users: "Thành viên"
+      group_type: "Nhóm"
+      email_type: "Thư điện tử (Email)"
+    select_group:
+      group: "Nhóm"
+      groups: "Nhóm"
+    select_locale:
+      language: "Ngôn ngữ"
+    select_topic:
+      topic: "Chủ đề"
+      topics: "Các chủ đề"
+      message: "Nội dung tin nhắn"
+      messages: "Tin nhắn"
+    d_select:
+      placeholder: "Chọn…"
+      add_placeholder: "Thêm…"
+      search_placeholder: "Tìm kiếm…"
+      no_results: "Không tìm thấy kết quả"
+      aria_label: "Tùy chọn"
+      footer_label: "Hành động"
+      clear_all: "Xóa hết"
+      minimum:
+        other: "Chọn ít nhất %{count} mục."
+      remove_selected: "Xóa %{item}"
+      selected_count:
+        other: "%{count} được chọn"
+      option_added: "Đã thêm %{item}"
+      option_removed: "Đã xóa %{item}"
+      retry: "Thử lại"
+      results_count:
+        other: "%{count} kết quả"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Không"
+      loading_label: "Đang tải…"
     shared_drafts:
       title: "Thư nháp được Chia sẻ"
       notice: "Chủ đề này chỉ hiển thị với những người có thể xuất bản các bản nháp được chia sẻ."
@@ -3000,6 +3052,7 @@ vi:
       tooltip:
         regular:
           other: "%{count} thông báo chưa xem"
+        regular_capped: "%{count} thông báo chưa xem"
         message:
           other: "%{count} tin nhắn chưa đọc"
         high_priority:
@@ -3016,42 +3069,18 @@ vi:
       reviewable_items: "các mục yêu cầu kiểm duyệt"
       watching_first_post_label: "Chủ đề Mới"
       user_moved_post: "%{username} đã di chuyển"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        other: "<span class='multi-user'>%{username} và %{count} người khác</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         other: "%{username} và %{count} khác"
       liked_consolidated_description:
         other: "đã thích %{count} tút của bạn"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         other: "đã liên kết %{count} tút của bạn"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span>%{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> đã chấp nhận lời mời của bạn"
       invitee_accepted_your_invitation: "đã chấp nhận lời mời của bạn"
-      moved_post: "<span>%{username}</span> đã chuyển %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Đã nhận được '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Chủ đề mới</span> %{description}"
       membership_request_accepted: "Thành viên được chấp nhận vào '%{group_name}'"
       membership_request_consolidated:
         other: "%{count} yêu cầu làm thành viên cho '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Các tính năng mới đã có sẵn!"
       admin_problems: "Lời khuyên mới trên bảng điều khiển trang web của bạn"
       upcoming_changes:
@@ -3065,10 +3094,13 @@ vi:
         body:
           default:
             other: "Bạn có chắc không? Bạn có %{count} thông báo quan trọng."
+          default_capped: "Bạn có chắc không? Bạn có %{count} thông báo quan trọng."
           bookmarks:
             other: "Bạn chắc chứ? Bạn có %{count} lời nhắc về các đánh dấu chưa đọc."
+          bookmarks_capped: "Bạn chắc chứ? Bạn có %{count} lời nhắc về các đánh dấu chưa đọc."
           messages:
             other: "Bạn chắc chứ? Bạn có %{count} nhắc nhở về các tin nhắn cá nhân chưa đọc."
+          messages_capped: "Bạn chắc chứ? Bạn có %{count} nhắc nhở về các tin nhắn cá nhân chưa đọc."
         dismiss: "Hủy bỏ"
         cancel: "Hủy"
       group_message_summary:
@@ -3263,6 +3295,7 @@ vi:
       view_all_bookmarks: "xem tất cả đánh dấu"
       view_all_messages: "xem tất cả các tin nhắn cá nhân"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Toàn bộ thông báo"
         replies: "Lượt trả lời"
         replies_with_unread:
@@ -4065,6 +4098,7 @@ vi:
       revisions:
         diff_too_complex: "Chỉnh sửa này thay đổi quá nhiều nội dung cùng lúc nên không thể hiển thị."
         diff_hidden: "Một phần lịch sử chỉnh sửa đã bị ẩn nên không thể hiển thị bản chỉnh sửa này."
+        visibility_label: "Khả năng hiển thị"
         visibility:
           hidden:
             title: "Ẩn"
@@ -4134,6 +4168,7 @@ vi:
       original_language_and_outdated: "Tút gốc được viết bằng %{language}. Bản dịch có thể sai"
     category:
       none: "(chưa có chuyên mục)"
+      read_only_description: "Chuyên mục này chỉ-đọc nên bạn không thể chọn nó cho chủ đề này"
       all: "Tất cả chuyên mục"
       choose: "Chuyênmục…"
       edit: "Sửa"
@@ -4702,6 +4737,11 @@ vi:
       selector_no_tags: "không có thẻ"
       selector_remove_filter: "bỏ điều kiện lọc"
       tags: "Thẻ"
+      tag: "Thẻ"
+      tag_groups_label: "Nhóm thẻ"
+      tag_group_label: "Nhóm thẻ"
+      tag_count_hidden:
+        other: "%{count} chủ đề"
       choose_for_topic: "Thẻ tùy chọn…"
       choose_for_topic_required:
         other: "chọn ít nhất %{count} thẻ…"
@@ -4843,7 +4883,6 @@ vi:
     mobile_tab_bar:
       new_topic: "Chủ đề mới"
       create: "Tạo"
-      more: "Thêm"
       back: "Quay lại"
       topics: "Các chủ đề"
       drafts:
@@ -4865,6 +4904,10 @@ vi:
       names:
         newuser: "Người Mới"
         basic: "Cơ Bản"
+        member: "Nâng Cao"
+        regular: "Tích Cực"
+        leader: "Nhà Lãnh Đạo"
+      titles:
         member: "Nâng Cao"
         regular: "Tích Cực"
         leader: "Nhà Lãnh Đạo"
@@ -4923,6 +4966,7 @@ vi:
         deselect_button_text: "Bỏ chọn tất cả"
         reset_to_defaults: "Đặt về mặc định"
         filter_dropdown:
+          label: "Xem"
           all: "Tất cả"
           selected: "Đã chọn"
           unselected: "Chưa chọn"
@@ -5081,6 +5125,8 @@ vi:
       exceeded: "Vượt quá số lượng ký tự tối đa cho phép."
     form_template_chooser:
       select_template: "Chọn mẫu biểu mẫu"
+    select_form_template:
+      placeholder: "Chọn mẫu biểu mẫu"
     form_templates:
       upload_field:
         upload: "Tải lên"
@@ -5115,6 +5161,12 @@ vi:
     safari_15_warning: "Trình duyệt của bạn sắp không còn tương thích với cộng đồng này. Để tiếp tục tham gia, vui lòng cập nhật trình duyệt của bạn hoặc <a href='%{url}'>tìm hiểu thêm</a>."
     filter:
       placeholder: "Lọc chủ đề theo chuyên mục, thẻ hoặc tiêu chí khác"
+      remove_token: "Xóa %{token}"
+      category_token:
+        exclude_subcategories: "Loại trừ các chuyên mục phụ"
+      date_editor:
+        relative: "Tương đối"
+        apply: "Áp dụng"
       description:
         yesterday: "Hôm qua"
         last_week: "Tuần trước"
@@ -5187,6 +5239,7 @@ vi:
             default: "%{filter} chủ đề trong %{category} không có thẻ"
         categories: "Tất cả chuyên mục"
     language_switcher:
+      label: "Ngôn ngữ"
       title: "Thay đổi ngôn ngữ"
     command_center:
       clear_input: "Xóa tìm kiếm"
@@ -5206,17 +5259,29 @@ vi:
         search: "Tìm"
       scopes:
         admin: "Quản trị viên"
+        entities: "Chuyên mục & thẻ"
       actions:
         insert_link: "Chèn link"
+        enter_fullscreen: "Phóng to trình soạn thảo"
+        exit_fullscreen: "Thoát khỏi trình soạn toàn màn hình"
+        discard_edit: "Hủy bỏ các thay đổi"
         upload_file: "Tải lên tệp"
         create_topic: "Chủ đề Mới"
         color_mode: "Đổi chế độ"
+        set_status: "Đặt trạng thái tùy chỉnh"
+        pause_notifications: "Tạm dừng thông báo"
         log_out: "Đăng Xuất"
         reply_to_topic: "Trả lời chủ đề"
+        move_to_category_placeholder: "Lọc theo chuyên mục..."
+        jump_to_post: "Chuyển đến tút"
         tracking_watching: "Đang giám sát"
         tracking_tracking: "Theo dõi"
         tracking_regular: "Tích Cực"
         tracking_muted: "Đã phớt lờ"
+        post_number_by_user: "Tút #%{number} bởi @%{username}"
+        defer_topic: "Đánh dấu chủ đề là chưa đọc"
+        slow_mode: "Chế độ chậm"
+        topic_moderation_history: "Lịch sử kiểm duyệt"
       subtitles:
         category: "Danh mục"
         tag: "Thẻ"
@@ -5883,6 +5948,7 @@ vi:
         not_found_error: Xin lỗi, báo cáo này không tồn tại
         custom_date_range: Khoảng thời gian tùy chỉnh
         fetch_error: "Không thể tải bảng điều khiển (Dashboard). Vui lòng tải lại trang."
+        retry_section: "Thử lại"
         stable: "ổn định"
         sections:
           reports:
@@ -6981,6 +7047,7 @@ vi:
           select_base:
             title: "Chọn bảng màu cơ bản"
             description: "Bảng màu cơ bản:"
+            new_title: "Bảng màu mới"
           non_default_theme_warning: "<a href='%{link}'>Tùy chọn cá nhân </a> của bạn cho chủ đề khác với mặc định. Thay đổi bạn thực hiện ở đây có thể không áp dụng cho bạn, nhưng sẽ áp dụng cho tất cả mọi người sử dụng mặc định (%{themeName})."
           custom_schemes_warning: "<a href='%{link}'>Tùy chọn cá nhân</a> cho bảng màu %{colorModes} khác với mặc định. Các thay đổi đối với bảng màu %{colorModes} có thể không áp dụng cho bạn, nhưng sẽ áp dụng cho tất cả những người sử dụng mặc định."
           light: "sáng"

@@ -327,6 +327,11 @@ nb_NO:
       other: "maksimum av %{count}"
     period_chooser:
       aria_label: "Filtrer etter periode"
+    select_period:
+      aria_label: "Filtrer etter periode"
+      custom_range_apply: "Bruk"
+      custom_range_start: "Fra"
+      custom_range_end: "Til"
     related_messages:
       title: "Relaterte meldinger"
       pill: "Relaterte meldinger"
@@ -1069,6 +1074,7 @@ nb_NO:
         other: "+%{count} mer"
       view_all: "vis alle"
       category: "Kategori"
+      categories: "kategorier"
       category_list: "Vis kategoriliste"
       reorder:
         title: "Endre rekkefølge på kategorier"
@@ -2347,6 +2353,10 @@ nb_NO:
       topic_count:
         one: "%{count} emne i denne kategorien"
         other: "%{count} emner i denne kategorien"
+    color_palette_picker:
+      active: "Aktiv"
+      light: "Lys"
+      dark: "Mørk"
     select_kit:
       delete_item: "Slett %{name}"
       filter_by: "Filtrer etter %{name}"
@@ -2402,6 +2412,41 @@ nb_NO:
     filter_controls:
       reset: "Tilbakestill"
       sort_label: "Sorter etter"
+    select_user:
+      user: "Bruker"
+      users: "Brukere"
+      group_type: "Gruppe"
+      email_type: "E-post"
+    select_group:
+      group: "Gruppe"
+      groups: "Grupper"
+    select_topic:
+      topic: "Emne"
+      topics: "Emner"
+      message: "Send"
+      messages: "Meldinger"
+    d_select:
+      placeholder: "Velg…"
+      add_placeholder: "Legg til…"
+      search_placeholder: "Søk…"
+      no_results: "Ingen treff funnet"
+      aria_label: "Alternativer"
+      footer_label: "Handlinger"
+      minimum:
+        one: "Velg minst %{count} element."
+        other: "Velg minst %{count} elementer."
+      selected_count:
+        one: "%{count} valgte"
+        other: "%{count} valgte"
+      option_added: "Lagt til %{item}"
+      option_removed: "Fjernet %{item}"
+      results_count:
+        one: "%{count} resultat"
+        other: "%{count} resultater"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ingen"
+      loading_label: "Laster…"
     shared_drafts:
       title: "Delte utkast"
       notice: "Dette emnet er kun synlig for de som kan publisere felles utkast."
@@ -2585,6 +2630,7 @@ nb_NO:
         regular:
           one: "%{count} usett varsel"
           other: "%{count} usette varsler"
+        regular_capped: "%{count} usette varsler"
         message:
           one: "%{count} ulest melding"
           other: "%{count} uleste meldinger"
@@ -2604,19 +2650,6 @@ nb_NO:
       reviewable_items: "elementer som krever gjennomgang"
       watching_first_post_label: "Nytt emne"
       user_moved_post: "%{username} flyttet"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} og %{count} annen</span> %{description}"
-        other: "<span class='multi-user'>%{username} og %{count} andre</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} og %{count} annen"
@@ -2624,27 +2657,15 @@ nb_NO:
       liked_consolidated_description:
         one: "likte %{count} av dine innlegg"
         other: "likte %{count} av dine innlegg"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "lenket %{count} av innleggene dine"
         other: "lenket %{count} av innleggene dine"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> godtok din invitasjon"
       invitee_accepted_your_invitation: "godtok din invitasjon"
-      moved_post: "<span>%{username}</span> flyttet %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Gjorde seg fortjent til '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nytt emne</span> %{description}"
       membership_request_accepted: "Medlemskap akseptert i '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} åpen forespørsel om medlemskap for '%{group_name}'"
         other: "%{count} åpne forespørsler om medlemskap for '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nye funksjoner tilgjengelige!"
       admin_problems: "Nye råd på dashbordet på nettstedet ditt"
       dismiss_confirmation:
@@ -2652,12 +2673,15 @@ nb_NO:
           default:
             one: "Er du sikker? Du har %{count} viktig varsel."
             other: "Er du sikker? Du har %{count} viktige varsler."
+          default_capped: "Er du sikker? Du har %{count} viktige varsler."
           bookmarks:
             one: "Er du sikker? Du har %{count} ulest bokmerkepåminnelse."
             other: "Er du sikker? Du har %{count} uleste bokmerkepåminnelser."
+          bookmarks_capped: "Er du sikker? Du har %{count} uleste bokmerkepåminnelser."
           messages:
             one: "Er du sikker? Du har %{count} ulest personlige melding."
             other: "Er du sikker? Du har %{count} uleste personlige meldinger."
+          messages_capped: "Er du sikker? Du har %{count} uleste personlige meldinger."
         dismiss: "Avslå"
         cancel: "Avbryt"
       group_message_summary:
@@ -2840,6 +2864,7 @@ nb_NO:
       view_all_bookmarks: "se alle bokmerker"
       view_all_messages: "se alle personlige meldinger"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Alle varsler"
         replies: "Svar"
         replies_with_unread:
@@ -3597,6 +3622,7 @@ nb_NO:
           one: "Er du sikker på at du vil slå sammen disse innleggene?"
           other: "Er du sikker på at du vil slå sammen disse %{count} innleggene?"
       revisions:
+        visibility_label: "Synlighet"
         visibility:
           hidden:
             title: "Skjult"
@@ -4106,6 +4132,10 @@ nb_NO:
       selector_no_tags: "ingen stikkord"
       selector_remove_filter: "fjern filter"
       tags: "Stikkord"
+      tag_group_label: "Stikkordgrupper"
+      tag_count_hidden:
+        one: "%{count} emne"
+        other: "%{count} emner"
       category_restricted: "Denne taggen er begrenset til kategorier du ikke har tilgang til tilgang."
       synonyms: "Synonymer"
       add_synonyms_label: "Legg til synonymer:"
@@ -4219,7 +4249,6 @@ nb_NO:
     mobile_tab_bar:
       new_topic: "Nytt emne"
       create: "Opprett"
-      more: "Mer"
       back: "Forrige"
       topics: "Emner"
       drafts:
@@ -4243,6 +4272,10 @@ nb_NO:
         member: "medlem"
         regular: "aktivt medlem"
         leader: "leder"
+      titles:
+        member: "Medlem"
+        regular: "Aktivt medlem"
+        leader: "Leder"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Du har plukket en ustøttet fil. Filtyper som støttes – %{types}."
@@ -4261,6 +4294,7 @@ nb_NO:
         show_more: "Vis mer"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Vis"
           all: "Alle"
       sections:
         custom:
@@ -4331,6 +4365,9 @@ nb_NO:
           default: "Skriv inn en gyldig verdi."
           email: "Oppgi en gyldig e-postadresse."
     filter:
+      date_editor:
+        relative: "Relativ"
+        apply: "Bruk"
       description:
         yesterday: "I går"
     discovery:
@@ -4355,12 +4392,17 @@ nb_NO:
         admin: "Admin"
       actions:
         create_topic: "Nytt emne"
+        set_status: "Angi egendefinert status"
+        pause_notifications: "Sett varsel på pause"
         log_out: "Logg ut"
         reply_to_topic: "Svar på emnet"
+        jump_to_post: "Gå til innlegg"
         tracking_watching: "Følger"
         tracking_tracking: "Overvåkning"
         tracking_regular: "Aktivt medlem"
         tracking_muted: "Ignorert"
+        post_number_by_user: "Innlegg #%{number} av @%{username}"
+        defer_topic: "Merk emnet som ulest"
       subtitles:
         category: "Kategori"
         user: "Bruker"

@@ -38,6 +38,52 @@ ug:
             delete: "ئۆچۈر"
         multi_select:
           title: "كۆپ تاللاش"
+        select_comparison:
+          value: "قىممەت:"
+          empty: "بوش"
+          actions: "مەشغۇلات"
+          families:
+            all: "ھەممىسى"
+            tags: "بەلگە"
+            categories: "سەھىپە"
+            content: "مەزمۇن"
+            notifications: "ئۇقتۇرۇش"
+            time: "ۋاقىت"
+            appearance: "كۆرۈنۈش"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "تاللا"
+          recipes:
+            domains:
+              all: "ھەممىسى"
+              categories: "سەھىپە"
+              tags: "بەلگە"
+              content: "مەزمۇن"
+              notifications: "ئۇقتۇرۇش"
+              time: "ۋاقىت"
+              access: "زىيارەت"
+          groups:
+            appearance:
+              title: "كۆرۈنۈش"
+          none_label: "يوق"
+          disabled_example: "چەكلەندى"
+          form_kit_locale: "تىل"
+          list_clear: "ھەممىنى تازىلا"
+          topic_visibility:
+            public: "ئاممىۋى"
+            private: "شەخسىي"
+          sort_orders:
+            latest: "ئاخىرقى"
+            top: "قىزغىن"
+          content:
+            error_retry: "قايتا سىنا"
+            picker_selected:
+              one: "%{count} تاللاندى"
+              other: "%{count} تاللاندى"
+          showcases:
+            trails:
+              closed: "تاقالدى"
         reorderable_list:
           policies_pinned: "چوققىلاندى"
           policies_required: "زۆرۈر"

@@ -276,6 +276,12 @@ id:
       other: "maksimal dari %{count}"
     period_chooser:
       aria_label: "Filter berdasarkan periode"
+    select_period:
+      aria_label: "Filter berdasarkan periode"
+      custom_range_title: "Rentang tanggal tertentu"
+      custom_range_apply: "menerapkan"
+      custom_range_start: "Dari"
+      custom_range_end: "Kepada"
     related_messages:
       title: "Pesan Terkait"
       pill: "Pesan Terkait"
@@ -922,6 +928,7 @@ id:
       plus_more_count:
         other: "+%{count} lainnya"
       category: "Kategori"
+      categories: "kategori"
       category_list: "Tampilan daftar kategori"
       reorder:
         title: "memesan ulang kategori"
@@ -1652,6 +1659,11 @@ id:
       subcategories: "+ Subkategori"
       topic_count:
         other: "%{count} topik dalam kategori ini"
+    color_palette_picker:
+      active: "Aktif"
+    timezone_input:
+      regions:
+        australia: "Australia"
     select_kit:
       delete_item: "Hapus %{name}"
       no_content: Tidak ditemukan yang cocok
@@ -1670,6 +1682,28 @@ id:
       flags: Flags
     filter_controls:
       reset: "Reset"
+    select_user:
+      user: "Pengguna"
+      users: "Pengguna"
+      email_type: "Email"
+    select_group:
+      groups: "Grup"
+    select_topic:
+      topic: "Topik"
+      topics: "Topik"
+      message: "pesan"
+      messages: "Pesan"
+    d_select:
+      add_placeholder: "Tambahkan…"
+      aria_label: "Opsi"
+      footer_label: "Aksi"
+      selected_count:
+        other: "%{count} dipilih"
+      option_added: "Ditambahkan %{item}"
+      option_removed: "Dihapus %{item}"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Tidak ada"
     composer:
       emoji: "Emoji :)"
       options: "Pilihan"
@@ -1760,13 +1794,10 @@ id:
       empty: "Tidak ada pemberitahuan."
       post_approved: "Tulisan Anda telah disetujui"
       watching_first_post_label: "Topik Baru"
-      liked_many:
-        other: "<span class='multi-user'>%{username} dan %{count} lainnya</span> %{description}"
       liked_by_multiple_users:
         other: "%{username} dan %{count} lainnya"
       liked_consolidated_description:
         other: "menyukai %{count} dari tulisan Anda"
-      invitee_accepted: "<span>%{username}</span> menerima undangan Anda"
       granted_badge: "Mendapatkan &#39;%{description}&#39;"
       admin_problems: "Saran baru di dasbor situs Anda"
       dismiss_confirmation:
@@ -2271,6 +2302,8 @@ id:
       selector_tags: "label"
       selector_remove_filter: "hapus filter"
       tags: "Label"
+      tag_count_hidden:
+        other: "%{count} topik"
       add_synonyms: "Menambahkan"
       description: "Deskripsi"
       settings:
@@ -2313,7 +2346,6 @@ id:
     mobile_tab_bar:
       new_topic: "Topik Baru"
       create: "Buat"
-      more: "Selengkapnya"
       back: "Kembali"
       topics: "Topik"
       drafts:
@@ -2325,6 +2357,9 @@ id:
         member: "anggota"
         regular: "umum"
         leader: "pemimpin"
+      titles:
+        member: "Anggota"
+        regular: "Umum"
     sidebar:
       new_count:
         other: "%{count} baru"
@@ -2346,6 +2381,7 @@ id:
         deselect_button_text: "Batalkan pilihan semua"
         reset_to_defaults: "Setel ulang ke bawaan"
         filter_dropdown:
+          label: "Tunjukkan"
           all: "Semua"
           selected: "Dipilih"
           unselected: "Tidak dipilih"
@@ -2414,6 +2450,8 @@ id:
     until: "Sampai:"
     form_template_chooser:
       select_template: "Pilih templat formulir"
+    select_form_template:
+      placeholder: "Pilih templat formulir"
     form_templates:
       upload_field:
         upload: "Unggah"
@@ -2444,6 +2482,10 @@ id:
           other: "Masukan harus lebih dari %{count}."
         pattern_mismatch: "Harap sesuaikan dengan format yang diminta."
         bad_input: "Harap masukkan masukan yang valid."
+    filter:
+      date_editor:
+        relative: "Relatif"
+        apply: "menerapkan"
     discovery:
       headings:
         categories: "Semua kategori"
@@ -2465,10 +2507,13 @@ id:
         create_topic: "Topik Baru"
         log_out: "Keluar"
         reply_to_topic: "Balas ke topik"
+        move_to_category_placeholder: "Kategori filter..."
         tracking_watching: "Melihat"
         tracking_tracking: "Pelacakan"
         tracking_regular: "Umum"
         tracking_muted: "Diredam"
+        post_number_by_user: "Kiriman #%{number} oleh @%{username}"
+        defer_topic: "Tandai topik sebagai belum dibaca"
       subtitles:
         category: "Kategori"
         user: "Pengguna"

@@ -133,6 +133,7 @@ nb_NO:
       search:
         short_title: Søk
         no_results: "Ingen treff funnet"
+        sort_label: "Sorter etter"
         sort:
           relevance: "Relevanse"
           latest: "Siste"

@@ -423,7 +423,7 @@ fr:
         out_of_sequence: "La migration « %{name} » est hors séquence. La dernière migration pour ce thème avait le numéro de version %{current} qui est supérieur à la nouvelle migration"
         syntax_error: "Échec de l'exécution de la migration « %{name} », car elle contient une erreur de syntaxe : %{error}"
         exceeded_memory_limit: "La migration « %{name} » a échoué, car elle a dépassé la limite de mémoire"
-        timed_out: "La migration « %{name} » a expiré"
+        out_of_fuel: "La migration « %{name} » a épuisé tout son carburant"
         no_exported_function: "La migration « %{name} » n'exporte pas de fonction pour effectuer la migration"
         default_export_not_a_function: "La migration « %{name} » a une exportation par défaut qui n'est pas une fonction. L'exportation par défaut doit être la fonction qui effectue la migration"
         no_returned_value: "La migration « %{name} » n'a renvoyé aucune valeur (ou a renvoyé une valeur nulle ou non définie). Elle doit renvoyer un objet Map"
@@ -1067,6 +1067,7 @@ fr:
               unable_to_update: "Une erreur s'est produite lors de la mise à jour de ce sujet."
               unable_to_tag: "Une erreur s'est produite lors de l'ajout d'étiquette à ce sujet."
               unable_to_unlist: "Nous sommes désolés, vous ne pouvez pas créer un sujet invisible."
+              featured_links_disabled: "Les liens mis en avant sont désactivés sur ce site."
             featured_link:
               invalid: "est invalide. L'URL doit inclure http:// ou https://."
               not_allowed: "n'est pas autorisé dans cette catégorie."
@@ -2191,10 +2192,10 @@ fr:
     set_locale_from_cookie: "Permet de définir les paramètres régionaux d'un utilisateur anonyme via le cookie du navigateur « locale »"
     set_locale_from_param: "Permet de définir les paramètres régionaux d'un utilisateur anonyme via le paramètre d'URL « tl », par exemple ?tl=es"
     support_mixed_text_direction: "Permet le mélange de textes gauche-droite et droite-gauche"
-    min_post_length: "Longueur minimale autorisée des messages en caractères (à l'exception des messages privés)"
-    min_first_post_length: "Longueur minimale autorisée du premier message (corps du sujet) (à l'exception des messages privés)"
+    min_post_length: "Longueur minimale autorisée des publications, en caractères (à l'exception des messages personnels). Les chuchotements et les administrateurs ne sont pas concernés."
+    min_first_post_length: "Longueur minimale autorisée de la première publication (corps du sujet) (à l'exception des messages personnels). Les administrateurs ne sont pas concernés."
     prevent_uploads_only_posts: "Ne comptez pas le code Markdown de téléversement lors de la vérification de la longueur minimale de la publication"
-    min_personal_message_post_length: "Longueur minimale autorisée en caractères pour les messages (premier message et réponses)"
+    min_personal_message_post_length: "Longueur minimale autorisée, en caractères, des publications dans les messages (première publication et réponses). Les chuchotements et les administrateurs ne sont pas concernés."
     max_post_length: "Longueur maximale autorisée des messages en nombres de caractères"
     topic_featured_link_enabled: "Permet aux utilisateurs d'associer un lien de fonctionnalité à leurs sujets. Lorsqu'ils sont activés, les sujets peuvent être associés à un lien en surbrillance, qui est visible publiquement et peut être modifié si l'utilisateur dispose des autorisations suffisantes. Le lien de fonctionnalité peut améliorer la compréhension d'un sujet en fournissant un contenu supplémentaire connexe."
     show_topic_featured_link_in_digest: "Afficher le lien du sujet à la une dans le résumé par e-mail."
@@ -3074,10 +3075,12 @@ fr:
     enable_auto_grid_images: "Encapsule automatiquement les images dans des balises [grid] lorsque 3 images ou plus sont téléversées dans l'éditeur."
     enable_composer_redesign: "Active le panneau d'édition repensé."
     enable_new_reordering_controls: "Utiliser les commandes de réorganisation communes pour les paramètres de type liste, les listes d'administration, les colonnes de l'annuaire des utilisateurs et les liens de la barre latérale, en dotant chacun de la même poignée de glisser-déposer, du même menu de déplacement et de la même prise en charge du clavier."
+    enable_new_select_controls: "Remplace les menus déroulants par les nouvelles commandes de sélection, au fur et à mesure de la conversion de chaque type de menu déroulant."
     enable_main_outlet_grid_layout_change: "Placer l'éditeur dans la grille de mise en page principale afin que les thèmes puissent le positionner dans une colonne de la grille, et utiliser une barre latérale plus étroite."
     flaggable_user_profiles: "Permettre aux membres de signaler des profils pour examen par les modérateurs, et aux visiteurs de signaler du contenu illégal sur les profils publics lorsque le signalement anonyme est activé."
     review_queue_consistent_answers: 'Utilisez « Approuver » et « Refuser » pour les inscriptions, les publications en attente et l''examen des publications déjà publiées. Les signalements et l''historique d''examen indiquent si un problème a été constaté.'
     enable_composer_toolbar_customization: "Permettre aux membres de choisir les boutons qui apparaissent dans la barre d'outils de leur éditeur, depuis leurs préférences d'interface."
+    easy_filter_builder: "Permet aux utilisateurs d'ajouter et de modifier des filtres sur la page /filter en choisissant des catégories, des étiquettes, des dates et d'autres critères dans des menus. Ils peuvent passer à l'éditeur de texte à tout moment."
     prioritize_recently_used_tags: "Lors de l'ajout d'étiquettes pendant la création ou la modification d'un sujet, affiche en haut de la liste les étiquettes récemment utilisées par le membre sur ses propres sujets, avant les étiquettes les plus populaires du forum."
     experimental_impersonation_time_limit_minutes: "Durée avant la fin automatique d'une session pendant laquelle un administrateur se fait passer pour un autre utilisateur."
     page_loading_indicator: "Configurer l'indicateur de chargement qui apparaît lors de la navigation dans Discourse. « Spinner » est un indicateur de pleine page. Le « curseur » affiche une barre étroite en haut de l'écran."
@@ -3461,6 +3464,7 @@ fr:
       different_users: "Des messages appartenant à différents utilisateurs ne peuvent pas être fusionnés."
       max_post_length: "Ces messages ne peuvent pas être fusionnées car la taille du message résultant serait supérieure à la limite autorisée."
   move_posts:
+    first_post_is_whisper: "Un murmure ne peut pas être la première publication d'un sujet."
     new_topic_moderator_post:
       one: "Un message a été scindé en un nouveau sujet : %{topic_link}"
       other: "%{count} messages ont été scindés en un nouveau sujet : %{topic_link}"
@@ -5877,7 +5881,11 @@ fr:
     required_tags_from_group:
       one: "Vous devez inclure au moins %{count} étiquette %{tag_group_name}. Les étiquettes associées à ce groupe sont : %{tags}"
       other: "Vous devez inclure au moins %{count} étiquettes %{tag_group_name}. Les étiquettes associées à ce groupe sont : %{tags}"
+    required_tags_from_group_without_names:
+      one: "Vous devez inclure au moins %{count} étiquette du groupe %{tag_group_name}."
+      other: "Vous devez inclure au moins %{count} étiquettes du groupe %{tag_group_name}."
     limited_to_one_tag_from_group: "Les étiquettes %{tags} ne peuvent pas être utilisées simultanément. Merci de n'en inclure qu'une seule."
+    limited_to_one_tag_from_group_without_names: "Certaines étiquettes de ce sujet ne peuvent pas être utilisées simultanément."
     invalid_target_tag: "ne peut pas être un synonyme d'un synonyme"
     synonyms_exist: "n'est pas autorisé lorsque des synonymes existent"
     user_not_permitted: "Vous n'avez pas l'autorisation d'étiqueter des sujets"

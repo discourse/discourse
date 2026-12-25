@@ -289,6 +289,10 @@ bs_BA:
       one: "maksimalno %{count}"
       few: "maksimalno %{count}"
       other: "maksimalno %{count}"
+    select_period:
+      custom_range_apply: "Snimi"
+      custom_range_start: "Od"
+      custom_range_end: "Za"
     related_messages:
       title: "Povezane Poruke"
       pill: "Povezane Poruke"
@@ -848,6 +852,7 @@ bs_BA:
         few: "+ još %{count}"
         other: "+ još %{count}"
       category: "Kategorija"
+      categories: "kategorije"
       category_list: "Prikaži listu kategorija"
       reorder:
         title: "Preuredi kategorije"
@@ -1683,6 +1688,8 @@ bs_BA:
       home: "Naslovnica"
     category_row:
       subcategories: "+ Podkategorije"
+    color_palette_picker:
+      active: "Active"
     select_kit:
       delete_item: "Izbriši %{name}"
       no_content: Nije pronađen traženi pojam
@@ -1725,6 +1732,29 @@ bs_BA:
     filter_controls:
       reset: "Resetovati"
       sort_label: "Sortiraj po"
+    select_user:
+      user: "User"
+      users: "Korisnici"
+      group_type: "Grupa"
+      email_type: "Email"
+    select_group:
+      group: "Grupa"
+      groups: "Grupa"
+    select_topic:
+      topic: "Topic"
+      topics: "Topics"
+      message: "Privatna Poruka"
+      messages: "Poruke"
+    d_select:
+      no_results: "No results found"
+      aria_label: "Opcije"
+      footer_label: "Akcije"
+      minimum:
+        one: "Označi bar %{count} predmet."
+        few: "Označi bar %{count} predmeta."
+        other: "Označi bar %{count} predmeta."
+      option_removed: "Ukloljen %{item}"
+      none_label: "Ništa"
     shared_drafts:
       title: "Dijeljene skice"
       destination_category: "Kategorija destinacije"
@@ -1837,6 +1867,7 @@ bs_BA:
           one: "%{count} nepregledana obavijest"
           few: "%{count} nepregledane obavijesti"
           other: "%{count} neviđenih obavijesti"
+        regular_capped: "%{count} neviđenih obavijesti"
         message:
           one: "%{count} nepročitana poruka"
           few: "%{count} nepročitane poruke"
@@ -1847,34 +1878,12 @@ bs_BA:
       post_approved: "Vaš post je odobren"
       reviewable_items: "stvari koje zahtijevaju pregled"
       watching_first_post_label: "Nova tema"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         one: "vam se svidio %{count} vaših postova"
         few: "vam se svidio %{count} vaših postova"
         other: "vam se svidio %{count} vaših postova"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> je prihvatio vašu pozivnicu"
-      moved_post: "<span>%{username}</span> je pomjerio %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Zasluženo '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nova tema</span> %{description}"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       dismiss_confirmation:
         dismiss: "Odpusti"
         cancel: "Odustani"
@@ -2007,6 +2016,7 @@ bs_BA:
     current_user: "go to your user page"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Odgovori"
         mentions: "Spomenuto"
         likes: "Lajkovi"
@@ -2538,6 +2548,7 @@ bs_BA:
           few: "Jeste li sigurni da želite izbrisati one postove %{count}?"
           other: "Jeste li sigurni da želite izbrisati one postove %{count}?"
       revisions:
+        visibility_label: "Vidljivost"
         visibility:
           hidden:
             title: "Hidden"
@@ -2968,6 +2979,10 @@ bs_BA:
       selector_no_tags: "bez oznaka"
       selector_remove_filter: "show all posts in this topic again."
       tags: "Oznake"
+      tag_count_hidden:
+        one: "%{count} tema"
+        few: "%{count} teme"
+        other: "%{count} tema"
       default_info: "Ovaj oznaka nije predodređena ni za jednu kategoriju i nema sinonime."
       category_restricted: "Ova oznaka je predodređena za kategorije na koje nemate pravo pristupa."
       synonyms: "Sinonimi"
@@ -3075,7 +3090,6 @@ bs_BA:
     mobile_tab_bar:
       new_topic: "Nova tema"
       create: "napravi"
-      more: "Više"
       back: "Prethodno"
       topics: "Topics"
     safe_mode:
@@ -3088,6 +3102,10 @@ bs_BA:
         member: "član"
         regular: "pokretač"
         leader: "vođa"
+      titles:
+        member: "Član"
+        regular: "Normalno"
+        leader: "Vođa"
     sidebar:
       unread_count:
         one: "%{count} nepročitana"
@@ -3101,6 +3119,7 @@ bs_BA:
       all_categories: "Sve kategorije"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Show"
           all: "All"
       sections:
         custom:
@@ -3167,6 +3186,8 @@ bs_BA:
         type_mismatch:
           default: "Molim unesite ispravnu vrijednost."
     filter:
+      date_editor:
+        apply: "Snimi"
       description:
         yesterday: "Yesterday"
     discovery:

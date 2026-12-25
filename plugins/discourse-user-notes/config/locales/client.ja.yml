@@ -8,6 +8,8 @@ ja:
   js:
     user_notes:
       title: "ユーザーメモ"
+      command_center:
+        view_notes: "ユーザーメモ"
       attach: "ユーザーメモを追加"
       remove: "ユーザーメモを削除"
       show: "ユーザーメモ (%{count})"

@@ -306,6 +306,7 @@ fa_IR:
       search:
         short_title: جستجو
         no_results: "چیزی یافت نشد"
+        sort_label: "مرتب‌سازی بر اساس"
         sort:
           relevance: "ارتباطات"
           latest: "آخرین"

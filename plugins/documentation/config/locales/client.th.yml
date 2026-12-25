@@ -17,6 +17,7 @@ th:
       move_selection:
         position: "ตำแหน่ง"
       simple_mode:
+        more_editors: "+อีก %{count}"
         updated: "อัปเดตแล้ว"
       category_settings:
         sidebar_structure_editor:

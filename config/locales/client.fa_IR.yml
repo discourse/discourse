@@ -379,6 +379,13 @@ fa_IR:
       other: "حداکثر %{count}"
     period_chooser:
       aria_label: "فیلتر بر اساس دوره زمانی"
+    select_period:
+      aria_label: "فیلتر بر اساس دوره زمانی"
+      custom_range: "سفارشی…"
+      custom_range_title: "محدوده تاریخ سفارشی"
+      custom_range_apply: "اعمال کردن"
+      custom_range_start: "از طرف"
+      custom_range_end: "به"
     related_messages:
       title: "پیام‌های مرتبط"
       pill: "پیام‌های مرتبط"
@@ -1167,6 +1174,7 @@ fa_IR:
         other: "+%{count} مورد دیگر"
       view_all: "مشاهده همه"
       category: "دسته‌بندی"
+      categories: "دسته‌بندی‌ها"
       category_list: "نمایش فهرست دسته‌بندی"
       reorder:
         title: "مرتب کردن مجدد دسته‌بندی‌ها"
@@ -2521,6 +2529,14 @@ fa_IR:
         one: "%{count} موضوع در این دسته"
         other: "%{count} موضوع در این دسته"
       read_only: "فقط خواندنی"
+    color_palette_picker:
+      active: "فعال"
+      light: "روشن"
+      dark: "تیره"
+    timezone_input:
+      regions:
+        antarctica: "جنوبگان"
+        australia: "استرالیا"
     select_kit:
       delete_item: "حذف %{name}"
       filter_by: "فیلتر توسط: %{name}"
@@ -2579,6 +2595,44 @@ fa_IR:
     filter_controls:
       reset: "بازنشانی"
       sort_label: "مرتب‌سازی بر اساس"
+    select_user:
+      user: "کاربر"
+      users: "کاربران"
+      group_type: "گروه"
+      email_type: "ایمیل"
+    select_group:
+      group: "گروه"
+      groups: "گروه‌ها"
+    select_locale:
+      language: "زبان"
+    select_topic:
+      topic: "موضوع"
+      topics: "موضوعات"
+      message: "پیام"
+      messages: "پیام‌ها"
+      unresolved: "موضوع #%{id}"
+    d_select:
+      placeholder: "انتخاب…"
+      add_placeholder: "افزودن…"
+      search_placeholder: "جستجو…"
+      no_results: "چیزی یافت نشد"
+      aria_label: "تنظیمات"
+      footer_label: "عملیات"
+      clear_all: "پاکسازی همه"
+      minimum:
+        one: "لطفا حداقل %{count} ایتم را انتخاب کنید"
+        other: "لطفا حداقل %{count}ایتم را انتخاب کنید"
+      selected_count:
+        one: "%{count} تا انتخاب شده است"
+        other: "%{count} تا انتخاب شده است"
+      option_added: "%{item} اضافه شد"
+      results_count:
+        one: "%{count} نتیجه"
+        other: "%{count} نتیجه"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "هیچ‌کدام"
+      loading_label: "در حال بارگیری…"
     shared_drafts:
       title: "پیش‌نویس‌های اشتراک‌گذاشته شده"
       notice: "این موضوع تنها برای کسانی قابل مشاهده است، که می‌توانند پیش‌نویس‌های اشتراک‌گذاشته شده را منتشر کنند."
@@ -2766,6 +2820,7 @@ fa_IR:
         regular:
           one: "%{count} آگاه‌سازی دیده نشده"
           other: "%{count} آگاه‌سازی دیده نشده"
+        regular_capped: "%{count} آگاه‌سازی دیده نشده"
         message:
           one: "%{count} خوانده نشده"
           other: "%{count} خوانده نشده"
@@ -2786,19 +2841,6 @@ fa_IR:
       reviewable_items: "موارد نیازمند بازبینی است"
       watching_first_post_label: "موضوع جدید"
       user_moved_post: "%{username} منتقل شد"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}، %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} و %{count} </span> %{description} دیگر"
-        other: "<span class='multi-user'>%{username} و %{count} </span> %{description} دیگر"
       liked_by_2_users: "%{username}، %{username2}"
       liked_by_multiple_users:
         one: "%{username} و %{count} نفر دیگر"
@@ -2806,27 +2848,15 @@ fa_IR:
       liked_consolidated_description:
         one: "%{count}نوشته ی شما را پسندید"
         other: "%{count}نوشته ی شما را پسندید"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "%{count} عدد از پست‌های شما لینک شده است"
         other: "%{count} عدد از پست‌های شما لینک شده است"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> دعوت شما را پذیرفت"
       invitee_accepted_your_invitation: "دعوت شما را پذیرفت"
-      moved_post: "<span>%{username}</span> منتقل کرد %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "به دست آوردید '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>موضوع جدید</span> %{description}"
       membership_request_accepted: "عضویت در %{group_name} پذیرفته‌شد"
       membership_request_consolidated:
         one: "%{count} درخواست عضویت باز برای '%{group_name}'"
         other: "%{count} درخواست عضویت باز برای '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}، %{username2}</span> %{description}"
       new_features: "ویژگی‌های جدید در دسترس است!"
       admin_problems: "توصیه‌های جدید در پیشخوان سایت شما"
       dismiss_confirmation:
@@ -2834,12 +2864,15 @@ fa_IR:
           default:
             one: "آيا مطمئن هستی؟ شما %{count} آگاه‌سازی مهم دارید."
             other: "آيا مطمئن هستی؟ شما %{count} آگاه‌سازی مهم دارید."
+          default_capped: "آيا مطمئن هستی؟ شما %{count} آگاه‌سازی مهم دارید."
           bookmarks:
             one: "آيا مطمئن هستی؟ شما %{count} یادآوری نشانک شده، خوانده نشده دارید."
             other: "آيا مطمئن هستی؟ شما %{count} یادآوری نشانک شده، خوانده نشده دارید."
+          bookmarks_capped: "آيا مطمئن هستی؟ شما %{count} یادآوری نشانک شده، خوانده نشده دارید."
           messages:
             one: "آیا مطمئن هستی؟ شما %{count} پیام شخصی خوانده نشده دارید."
             other: "آیا مطمئن هستی؟ شما %{count} پیام شخصی خوانده نشده دارید."
+          messages_capped: "آیا مطمئن هستی؟ شما %{count} پیام شخصی خوانده نشده دارید."
         dismiss: "نادیده گرفتن"
         cancel: "انصراف"
       group_message_summary:
@@ -3025,6 +3058,7 @@ fa_IR:
       view_all_bookmarks: "مشاهده همه نشانک‌ها"
       view_all_messages: "مشاهده تمام پیام‌های شخصی"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "همه آگاه‌سازی‌ها"
         replies: "پاسخ‌ها"
         replies_with_unread:
@@ -3824,6 +3858,7 @@ fa_IR:
           one: "آیا مطمئن هستید که می‌خواهید این نوشته‌ها را ادغام کنید؟"
           other: "آیا مطمئن هستید که می‌خواهید این %{count} نوشته را ادغام کنید؟"
       revisions:
+        visibility_label: "قابل مشاهده"
         visibility:
           hidden:
             title: "مخفی"
@@ -4416,6 +4451,10 @@ fa_IR:
       selector_no_tags: "بدون برچسب"
       selector_remove_filter: "حذف فیلتر"
       tags: "برچسب‌ها"
+      tag: "برچسب"
+      tag_count_hidden:
+        one: "%{count} موضوع"
+        other: "%{count} موضوع"
       choose_for_topic_required:
         one: "برچسب انتخاب کنید... %{count} حداقل"
         other: "برچسب انتخاب کنید... %{count} حداقل"
@@ -4550,7 +4589,6 @@ fa_IR:
     mobile_tab_bar:
       new_topic: "موضوع جدید"
       create: "ایجاد"
-      more: "بیشتر"
       back: "بازگشت"
       topics: "موضوعات"
       drafts:
@@ -4575,6 +4613,10 @@ fa_IR:
         member: "عضو"
         regular: "عادی"
         leader: "راهبر"
+      titles:
+        member: "عضو"
+        regular: "عادی"
+        leader: "رهبر"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "شما یک فایل پشتیبانی نشده را انتخاب کرده‌اید. انواع فایل‌های پشتیبانی شده - %{types}."
@@ -4631,6 +4673,7 @@ fa_IR:
         deselect_button_text: "عدم انتخاب همه"
         reset_to_defaults: "بازگردانی به پیش‌فرض"
         filter_dropdown:
+          label: "نشان دادن"
           all: "همه"
           selected: "انتخاب شده"
           unselected: "انتخاب نشده"
@@ -4785,6 +4828,8 @@ fa_IR:
       exceeded: "از حداکثر تعداد نویسه‌های مجاز فراتر رفته است."
     form_template_chooser:
       select_template: "انتخاب از بین الگوهای فرم"
+    select_form_template:
+      placeholder: "انتخاب بین قالب‌های فرم"
     form_templates:
       upload_field:
         upload: "بار گذاری"
@@ -4821,6 +4866,9 @@ fa_IR:
         bad_input: "لطفا یک ورودی معتبر وارد کنید."
     safari_15_warning: "مرورگر شما به زودی دیگر با این انجمن سازگار نخواهد بود. برای ادامه مشارکت در اینجا، لطفا مرورگر خود را ارتقا دهید یا <a href='%{url}'>اطلاعات بیشتری کسب کنید</a>."
     filter:
+      date_editor:
+        relative: "مرتبط"
+        apply: "اعمال کردن"
       description:
         yesterday: "دیروز"
         last_year: "سال گذشته"
@@ -4829,6 +4877,8 @@ fa_IR:
         multi_tag:
           default: "موضوعات برچسب خورده %{tags}"
         categories: "همه‌ی دسته‌بندی‌ها"
+    language_switcher:
+      label: "زبان"
     command_center:
       clear_input: "پاک کردن جستجو"
       back_to_parent: "بازگشت"
@@ -4850,12 +4900,18 @@ fa_IR:
       actions:
         upload_file: "بارگذاری پرونده"
         create_topic: "موضوع جدید"
+        set_status: "تنظیم وضعیت سفارشی"
+        pause_notifications: "مکث کردن آگاه‌سازی‌ها"
         log_out: "خروج"
         reply_to_topic: "پاسخ به مبحث"
+        move_to_category_placeholder: "فیلتر دسته‌بندی‌ها..."
+        jump_to_post: "پرش به پست"
         tracking_watching: "مشاهده"
         tracking_tracking: "پیگیری"
         tracking_regular: "عادی"
         tracking_muted: "خاموش"
+        post_number_by_user: "نوشته #%{number} توسط @%{username}"
+        defer_topic: "علامت گذاری موضوع به عنوان خوانده نشده"
       subtitles:
         category: "دسته‌بندی"
         tag: "برچسب"
@@ -6210,6 +6266,7 @@ fa_IR:
           select_base:
             title: "پالت رنگ پایه را انتخاب کنید"
             description: "پالت پایه:"
+            new_title: "پالت رنگی جدید"
           light: "روشن"
           dark: "تیره"
           title: "رنگ‌ها"

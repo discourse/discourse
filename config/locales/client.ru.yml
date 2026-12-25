@@ -127,6 +127,7 @@ ru:
         grantee_added: "Добавлено: %{name}, роль: %{permission}"
         grantee_removed: "Удалено: %{name}"
         grantee_permission_changed: "Новая роль для %{name}: %{permission}"
+        grantee_permission: "Разрешение для %{name}"
         mandatory_acl_tooltip: "Это разрешение обязательно для %{name}, удалить его нельзя"
         mandatory: "Обязательно"
         disallowed: "Запрещено"
@@ -671,6 +672,14 @@ ru:
       other: "%{count} макс."
     period_chooser:
       aria_label: "Фильтр по периоду"
+    select_period:
+      aria_label: "Фильтр по периоду"
+      custom_range: "Другое…"
+      custom_range_title: "Свой диапазон дат"
+      custom_range_apply: "Применить"
+      custom_range_start: "От"
+      custom_range_end: "Получатель"
+      custom_range_order: "Дата окончания не может быть раньше даты начала."
     related_messages:
       title: "Связанные сообщения"
       pill: "Связанные сообщения"
@@ -1078,6 +1087,7 @@ ru:
       category: "Категория"
       category_help: "Выберите категорию Закона ЕС о цифровых услугах, которая лучше всего описывает нарушение. <a href='https://transparency.dsa.ec.europa.eu/page/documentation#16.-category-%26-specification' rel='noopener noreferrer' target='_blank'>Просмотреть определения категорий…</a>"
       category_prompt: "Выберите раздел"
+      category_definitions: "Просмотреть определения категорий…"
       save: "Сохранить классификацию"
     review:
       continue_to_editor: "Перейти к редактированию"
@@ -1453,6 +1463,7 @@ ru:
         many: "лет"
         other: "года"
       relative: "Напомнить через:"
+      unit: "Единица измерения"
     time_shortcut:
       now: "Сейчас"
       in_one_hour: "Через час"
@@ -1807,6 +1818,8 @@ ru:
     categories:
       categories_label: "категории"
       subcategories_label: "подкатегории"
+      filter_by_categories_label: "Фильтр по: категориям"
+      filter_by_subcategories_label: "Фильтр по: подкатегориям"
       no_subcategories: "без подкатегорий"
       remove_filter: "отменить фильтр"
       plus_more_count:
@@ -1816,6 +1829,7 @@ ru:
         other: "+ещё %{count}"
       view_all: "просмотреть всё"
       category: "Категория"
+      categories: "категории"
       category_list: "Показать список категорий"
       page_layout: "Макет страницы категорий"
       reorder:
@@ -2008,6 +2022,7 @@ ru:
         mute_option_title: "Вы не будете получать от этого пользователя никаких уведомлений, личных сообщений или прямых сообщений в чате."
         normal_option: "Уведомлять"
         notification_level_for_user: "Уведомления от пользователя %{username}: %{level}"
+        notifications_from_user: "Уведомления от пользователя %{username}"
         normal_option_title: "Вы будете уведомлены, если этот пользователь ответит вам, процитирует или упомянет вас."
       notification_schedule:
         title: "Расписание уведомлений"
@@ -2023,6 +2038,8 @@ ru:
         saturday: "Суббота"
         sunday: "Воскресенье"
         to: "—"
+        start_time: "Время начала: %{day}"
+        end_time: "Время окончания: %{day}"
       activity_stream: "Активность"
       read: "Прочитанные"
       read_help: "Недавно прочитанные темы"
@@ -2291,6 +2308,13 @@ ru:
       messages:
         all: "все"
         inbox: "Входящие"
+        inboxes: "Входящие"
+        has_new_or_unread: "есть новые или непрочитанные сообщения"
+        new_or_unread_count:
+          one: "%{count} новое или непрочитанное сообщение"
+          few: "%{count} новых или непрочитанных сообщения"
+          many: "%{count} новых или непрочитанных сообщений"
+          other: "%{count} нового или непрочитанного сообщения"
         personal: "Личные"
         latest: "Последние"
         sent: "Отправленные"
@@ -3361,6 +3385,8 @@ ru:
       confirm_title: Перейти на %{site_name}
       logging_in_as: Войти как %{email}
       confirm_button: Завершить вход
+      password_removal_explanation: "Ранее при регистрации с этим адресом электронной почты был указан пароль, но аккаунт так и не был активирован. Для защиты аккаунта при продолжении этот пароль будет удалён, чтобы никто другой не смог им воспользоваться. Вы по-прежнему сможете входить через электронную почту."
+      confirm_password_removal: "Продолжить без этого пароля"
     code_login:
       login_title: "Войти с помощью кода"
       email_label: "Эл. почта"
@@ -3611,8 +3637,31 @@ ru:
         other: "%{count} темы в этой категории"
       read_only: "только для чтения"
       read_only_description: "Эта категория доступна только для чтения, поэтому вы не можете выбрать ее для этой темы."
+    color_palette_picker:
+      active: "Активна"
+      label: "Цветовая палитра"
+      light: "Светлый"
+      dark: "Темная"
+    font_picker:
+      label: "Шрифт"
     timezone_input:
       ambiguous_ist: "IST может означать разные часовые пояса, выберите конкретный пояс (например, Азия/Калькутта)"
+      label: "Часовой пояс"
+      city_in_country: "%{city}, %{country}"
+      device: "Часовой пояс устройства"
+      utc: "Всемирное координированное время"
+      regions:
+        utc: "UTC"
+        africa: "Африка"
+        america: "Америка"
+        antarctica: "Антарктида"
+        arctic: "Арктика"
+        asia: "Азия"
+        atlantic: "Атлантический океан"
+        australia: "Австралия"
+        europe: "Европа"
+        indian: "Индийский океан"
+        pacific: "Тихий океан"
     select_kit:
       delete_item: "Удалить %{name}"
       filter_by: "Фильтровать по: %{name}"
@@ -3661,6 +3710,7 @@ ru:
       from: От
       to: До
     file_size_input:
+      unit: "Единица измерения"
       error:
         size_too_large: "Размер файла %{provided_file_size} больше максимально допустимого — %{max_file_size}"
         size_too_small: "Размер файла %{provided_file_size} меньше минимально допустимого — %{min_file_size}"
@@ -3679,6 +3729,7 @@ ru:
       symbols: Символы
       flags: Флаги
       recent: Недавно использованные
+      skin_tone: Цвет кожи
       default_tone: Без цвета кожи
       light_tone: Светлый цвет кожи
       medium_light_tone: Средне-светлый цвет кожи
@@ -3711,6 +3762,144 @@ ru:
       favorites: "Избранное"
       selected_icon: "Выбранная иконка: %{iconName}"
       clear: "Убрать значок"
+    select_user:
+      user: "Пользователь"
+      users: "По пользователям"
+      user_or_group: "Пользователь или группа"
+      users_or_groups: "Пользователи или группы"
+      user_or_email: "Пользователь или эл. почта"
+      users_or_emails: "Пользователи или адреса электронной почты"
+      user_group_or_email: "Пользователь, группа или адрес электронной почты"
+      users_groups_or_emails: "Пользователи, группы или адреса электронной почты"
+      group_type: "Группа"
+      email_type: "Эл. почта"
+      unknown_type: "Не найдено"
+      type_to_search: "Начните вводить текст, чтобы искать пользователей"
+      type_to_search_with_groups: "Начните вводить текст, чтобы искать пользователей или группы"
+      recent_users: "Недавние пользователи. Начните вводить текст, чтобы искать других."
+      recent_users_with_groups: "Недавние пользователи. Начните вводить текст, чтобы искать других пользователей или группы."
+    select_group:
+      group: "Группа"
+      groups: "Группы"
+    select_locale:
+      language: "Язык"
+      languages: "Языки"
+    select_notification_level:
+      level: "Уровень уведомлений"
+    select_permission:
+      permission: "Право доступа"
+    select_topic:
+      topic: "Тема"
+      topics: "Новые темы"
+      message: "Сообщение"
+      messages: "Сообщений"
+      search_placeholder: "Введите название, URL-адрес или ID темы"
+      message_search_placeholder: "Введите заголовок, URL-адрес или ID сообщения"
+      unresolved: "Тема #%{id}"
+    d_select:
+      create_option: "Добавить «%{label}»"
+      type_to_add: "Начните вводить, чтобы добавить новый вариант"
+      search_or_add: "Найдите или добавьте новый вариант"
+      placeholder: "Выбрать…"
+      add_placeholder: "Добавить…"
+      search_placeholder: "Поиск…"
+      no_results: "Ничего не найдено"
+      no_results_for: "Нет результатов по запросу «%{query}»"
+      aria_label: "Варианты"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, выбран %{count}"
+        few: "%{label}, выбрано %{count}"
+        many: "%{label}, выбрано %{count}"
+        other: "%{label}, выбрано %{count}"
+      footer_label: "Действия"
+      clear: "Очистить выбор"
+      selection_cleared: "Выбор очищен"
+      clear_all: "Сбросить все"
+      min_chars:
+        one: "Введите ещё %{count} символ…"
+        few: "Введите ещё %{count} символа…"
+        many: "Введите ещё %{count} символов…"
+        other: "Введите ещё %{count} символа…"
+      maximum:
+        one: "Можно выбрать не более %{count} элемента. Удалите один, чтобы добавить другой."
+        few: "Можно выбрать не более %{count} элементов. Удалите один, чтобы добавить другой."
+        many: "Можно выбрать не более %{count} элементов. Удалите один, чтобы добавить другой."
+        other: "Можно выбрать не более %{count} элемента. Удалите один, чтобы добавить другой."
+      minimum:
+        one: "Выберите хотя бы %{count} элемент."
+        few: "Выберите хотя бы %{count} элементов."
+        many: "Выберите хотя бы %{count} элемента."
+        other: "Выберите хотя бы %{count} элемента."
+      remove_hint: "Нажмите Backspace или Delete, чтобы удалить"
+      locked_hint: "Удалить нельзя"
+      chips_label: "Выбранные элементы"
+      strip_label: "Выбранные элементы"
+      remove_selected: "Убрать %{item}"
+      chips_hint: "Нажмите стрелку влево, чтобы перейти к выбранным элементам."
+      chips_hint_rtl: "Нажмите стрелку вправо, чтобы перейти к выбранным элементам."
+      selected_options_hint: "Выбранные элементы отображаются при открытии списка."
+      selected_count:
+        one: "Выбрано %{count}"
+        few: "Выбрано %{count}"
+        many: "Выбрано %{count}"
+        other: "Выбрано %{count}"
+      updating_selection: "Обновление выбора…"
+      paste_cancelled: "Вставка отменена"
+      option_selected: "Выбрано: %{item}"
+      option_added: "Добавлено: %{item}"
+      options_added:
+        one: "Добавлен %{count} элемент"
+        few: "Добавлено %{count} элемента"
+        many: "Добавлено %{count} элементов"
+        other: "Добавлено %{count} элемента"
+      options_not_added_held:
+        one: "Не добавлен %{count} элемент: уже выбран"
+        few: "Не добавлено %{count} элемента: уже выбраны"
+        many: "Не добавлено %{count} элементов: уже выбраны"
+        other: "Не добавлено %{count} элемента: уже выбраны"
+      options_not_added_limit:
+        one: "Не добавлен %{count} элемент: превышен лимит"
+        few: "Не добавлено %{count} элемента: превышен лимит"
+        many: "Не добавлено %{count} элементов: превышен лимит"
+        other: "Не добавлено %{count} элемента: превышен лимит"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "Все уже выбраны"
+      option_removed: "Удалено: %{item}"
+      options_removed:
+        one: "Удалён %{count} элемент"
+        few: "Удалено %{count} элемента"
+        many: "Удалено %{count} элементов"
+        other: "Удалено %{count} элемента"
+      load_error: "Не удалось загрузить результаты."
+      retry: "Повторить"
+      unresolved_value: "Неизвестный элемент (%{value})"
+      results_count:
+        one: "%{count} результат"
+        few: "%{count} результатов"
+        many: "%{count} результата"
+        other: "%{count} результата"
+      results_loaded:
+        one: "Загружен %{count} результат"
+        few: "Загружено %{count} результата"
+        many: "Загружено %{count} результатов"
+        other: "Загружено %{count} результата"
+      filtered_results: "%{results} по запросу «%{query}», %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "из них выбран %{count}"
+        few: "из них выбрано %{count}"
+        many: "из них выбрано %{count}"
+        other: "из них выбрано %{count}"
+      none_of_results_selected: "ни один из них не выбран"
+      max_loaded: "Показаны только первые результаты. Продолжайте ввод, чтобы уточнить их."
+      still_loading: "Загрузка продолжается…"
+      loading_more: "Загрузка других результатов…"
+      loading_complete: "Загружены другие результаты"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Нет"
+      loading_label: "Загрузка…"
     shared_drafts:
       title: "Общие черновики"
       notice: "Эта тема видна только тем, кто может публиковать общие черновики."
@@ -3762,6 +3951,7 @@ ru:
       translations:
         title: "Перевод публикации"
         select: "Выбрать перевод"
+        language: "Язык перевода"
         save: "Сохранить перевод"
         original_content: "Оригинальный пост"
         translation_preview: "Предварительный просмотр перевода"
@@ -4121,6 +4311,7 @@ ru:
           few: "%{count} непрочитанных уведомления"
           many: "%{count} непрочитанных уведомлений"
           other: "%{count} непрочитанного уведомления"
+        regular_capped: "%{count} непрочитанного уведомления"
         message:
           one: "%{count} непрочитанное сообщение"
           few: "%{count} непрочитанных сообщения"
@@ -4149,21 +4340,6 @@ ru:
       reviewable_items: "элементы, требующие проверки"
       watching_first_post_label: "Новая тема"
       user_moved_post: "%{username} — перемещено"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} и ещё %{count}</span> %{description}"
-        few: "<span class='multi-user'>%{username} и ещё %{count}</span> %{description}"
-        many: "<span class='multi-user'>%{username} и ещё %{count}</span> %{description}"
-        other: "<span class='multi-user'>%{username} и ещё %{count}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} и ещё %{count}"
@@ -4185,31 +4361,19 @@ ru:
         few: "понравилось %{count} ваших сообщения"
         many: "понравилось %{count} ваших сообщений"
         other: "понравились %{count} вашего сообщения"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "связано с %{count} вашей публикацией"
         few: "связано с %{count} вашими публикациями"
         many: "связано с %{count} вашими публикациями"
         other: "связано с вашими публикациями (%{count})"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> принял(а) ваше приглашение"
       invitee_accepted_your_invitation: "принял(а) ваше приглашение"
-      moved_post: "<span>%{username}</span> переместил(а) %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Заслужил(а) «%{description}»"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Новая тема</span> %{description}"
       membership_request_accepted: "Запрос на вступление принят группой «%{group_name}»"
       membership_request_consolidated:
         one: "%{count} открытый запрос на вступление в группу «%{group_name}»"
         few: "%{count} открытых запроса на вступление в группу «%{group_name}»"
         many: "%{count} открытых запросов на вступление в группу «%{group_name}»"
         other: "%{count} открытого запроса на вступление в группу «%{group_name}»"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Появились новые функции!"
       admin_problems: "Новый совет в панели управления сайта"
       upcoming_changes:
@@ -4230,16 +4394,19 @@ ru:
             few: "Продолжить? У вас %{count} важных уведомления."
             many: "Продолжить? У вас %{count} важных уведомлений."
             other: "Продолжить? У вас %{count} важного уведомления."
+          default_capped: "Продолжить? У вас %{count} важных уведомлений."
           bookmarks:
             one: "Продолжить? У вас %{count} непрочитанное напоминание о закладках."
             few: "Продолжить? У вас %{count} непрочитанных напоминания о закладках."
             many: "Продолжить? У вас %{count} непрочитанных напоминаний о закладках."
             other: "Продолжить? У вас %{count} непрочитанного напоминания о закладках."
+          bookmarks_capped: "Продолжить? У вас %{count} непрочитанного напоминания о закладках."
           messages:
             one: "Продолжить? У вас %{count} непрочитанное личное сообщение."
             few: "Продолжить? У вас %{count} непрочитанных личных сообщения."
             many: "Продолжить? У вас %{count} непрочитанных личных сообщений."
             other: "Продолжить? У вас %{count} непрочитанного личного сообщения."
+          messages_capped: "Продолжить? У вас %{count} непрочитанного личного сообщения."
         dismiss: "Пометить прочитанными"
         cancel: "Отмена"
       group_message_summary:
@@ -4456,6 +4623,7 @@ ru:
       view_all_bookmarks: "Просмотреть все закладки"
       view_all_messages: "Просмотреть все личные сообщения"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Все уведомления"
         replies: "Ответы"
         replies_with_unread:
@@ -5121,6 +5289,7 @@ ru:
         min_duration: "Период времени должен быть больше 0"
         max_duration: "Период времени не может быть более 20 лет"
         duration: "Продолжительность"
+        timer_type: "Тип таймера"
       publish_to_category:
         title: "Опубликовать в разделе…"
       temp_open:
@@ -5795,6 +5964,7 @@ ru:
           label: "Не в списке"
           description: "Эта правка пропускается при просмотре истории изменений, но её контент остаётся общедоступным."
         show_all_edits: "Показать все правки"
+        visibility_label: "Видимость"
         visibility:
           listed:
             title: "В списке"
@@ -5891,6 +6061,13 @@ ru:
         login_to_set_languages: "Войдите, чтобы указать больше языков"
     category:
       none: "(разное)"
+      select_with_subcategories: "%{category} и все подкатегории"
+      select_with_subcategories_count:
+        one: "%{category} (%{count} тема) и все подкатегории"
+        few: "%{category} (%{count} темы) и все подкатегории"
+        many: "%{category} (%{count} тем) и все подкатегории"
+        other: "%{category} (%{count} темы) и все подкатегории"
+      read_only_description: "Эта категория доступна только для чтения, поэтому вы не можете выбрать ее для этой темы."
       all: "Все категории"
       choose: "Выберите категорию…"
       edit: "Изменить"
@@ -6286,6 +6463,7 @@ ru:
       pinned:
         title: "Закреплена"
         help: "Эта тема для вас закреплена; она будет показана в верхней части свой категории"
+      pin_label: "Закрепление темы"
       hot:
         title: "Горячие"
       unlisted:
@@ -6679,7 +6857,17 @@ ru:
       selector_tags: "теги"
       selector_no_tags: "Без тегов"
       selector_remove_filter: "отменить фильтр"
+      filter_by_tags_label: "Фильтр по: тегам"
       tags: "Теги"
+      tag: "Теги"
+      tag_groups_label: "Группы тегов"
+      tag_group_label: "Группа тегов"
+      tag_count_hidden:
+        one: "%{count} тема"
+        few: "%{count} тем"
+        many: "%{count} темы"
+        other: "%{count} темы"
+      tag_count_badge: "x%{count}"
       choose_for_topic: "Необязательные теги…"
       choose_for_topic_required:
         one: "Выберите минимум %{count} тег…"
@@ -6691,6 +6879,28 @@ ru:
         few: "выберите %{count} тега из '%{name}'…"
         many: "выберите %{count} тегов из '%{name}'…"
         other: "выберите %{count} тега из '%{name}'…"
+      choose_more_required_group:
+        one: "Выберите ещё %{count} тег из группы «%{name}»…"
+        few: "Выберите ещё %{count} тега из группы «%{name}»…"
+        many: "Выберите ещё %{count} тегов из группы «%{name}»…"
+        other: "Выберите ещё %{count} тега из группы «%{name}»…"
+      choose_more_required:
+        one: "Выберите ещё минимум %{count} тег…"
+        few: "Выберите ещё минимум %{count} тега…"
+        many: "Выберите ещё минимум %{count} тегов…"
+        other: "Выберите ещё минимум %{count} тега…"
+      add_more_tags: "Добавить ещё теги…"
+      required_tags_progress:
+        one: "Выбрано %{selected} из %{count} обязательного тега"
+        few: "Выбрано %{selected} из %{count} обязательных тегов"
+        many: "Выбрано %{selected} из %{count} обязательных тегов"
+        other: "Выбрано %{selected} из %{count} обязательного тега"
+      max_tags_reached:
+        one: "Можно выбрать только %{count} тег. Удалите один, чтобы добавить другой."
+        few: "Можно выбрать только %{count} тега. Удалите один, чтобы добавить другой."
+        many: "Можно выбрать только %{count} тегов. Удалите один, чтобы добавить другой."
+        other: "Можно выбрать только %{count} тега. Удалите один, чтобы добавить другой."
+      filter_to_narrow_tags: "Показаны популярные теги. Начните вводить текст, чтобы искать по всем тегам."
       info: "Показать информацию о теге"
       default_info: "Этот тег не ограничен категориями и не имеет синонимов."
       staff_info: "Для добавления ограничения поместите этот тег в <a href=%{basePath}/tag_groups>группу тегов</a>."
@@ -6891,7 +7101,6 @@ ru:
       new_personal_message: "Новое личное сообщение"
       create: "Создать"
       menu: "Меню"
-      more: "Ещё"
       menu_with_reviewables:
         one: "Меню, %{count} элемент для проверки"
         few: "Меню, %{count} элемента для проверки"
@@ -6927,7 +7136,14 @@ ru:
         member: "Участник"
         regular: "Активный(-ая)"
         leader: "Лидер"
+      titles:
+        newuser: "Новичок"
+        basic: "Обычный пользователь"
+        member: "Участник"
+        regular: "Активный пользователь"
+        leader: "Лидер"
       detailed_name: "%{level}: %{name}"
+      level: "Уровень %{level}"
     pick_files_button:
       unsupported_file_picked: "Вы выбрали неподдерживаемый тип файла. Поддерживаемые типы файлов: %{types}."
     user_activity:
@@ -6989,6 +7205,7 @@ ru:
         deselect_button_text: "Отменить весь выбор"
         reset_to_defaults: "Сбросить на значения по умолчанию"
         filter_dropdown:
+          label: "Показать"
           all: "Все"
           selected: "Выбрано"
           unselected: "Не выбрано"
@@ -7190,6 +7407,11 @@ ru:
       exceeded: "Превышено максимально разрешенное количество символов."
     form_template_chooser:
       select_template: "Выберите шаблоны форм"
+    select_form_template:
+      label: "Шаблон формы"
+      label_multiple: "Шаблоны форм"
+      placeholder: "Выберите шаблоны форм"
+      none_yet: "Шаблонов форм пока нет"
     form_templates:
       upload_field:
         type_and_extension_required: "Выберите файл, соответствующий типам %{types}, с одним из этих расширений: %{extensions}."
@@ -7237,6 +7459,277 @@ ru:
     safari_15_warning: "Ваш браузер скоро станет несовместим с этим сообществом. Чтобы продолжить участие, обновите браузер или <a href='%{url}'>узнайте больше</a>."
     filter:
       placeholder: "Фильтровать темы по категории, тегу или другим критериям"
+      remove_token: "Убрать %{token}"
+      edit_token: "Изменить %{name}"
+      edit_token_placeholder: "Искать: %{name}…"
+      search_topic_placeholder: "Найдите тему или введите ID…"
+      add_filter: "Добавить фильтр"
+      search_filters: "Искать фильтры…"
+      edit_as_text: "Изменить как текст"
+      back_to_filters: "Вернуться к фильтрам"
+      use_builder: "Использовать конструктор фильтров"
+      match_mode:
+        label: "Как подбирать темы"
+        include: "Включить"
+        exclude: "Исключить"
+      edit_excluded_token: "Изменить исключение %{name}: %{value}"
+      category_token:
+        this_category_only: "Только эта категория"
+        exclude_subcategories: "Исключить подкатегории"
+        only: "Только %{categories}"
+      date_editor:
+        relative: "Напомнить через:"
+        amount: "Количество единиц времени"
+        unit: "Единица времени"
+        apply: "Применить"
+        days:
+          one: "день назад"
+          few: "дня назад"
+          many: "дней назад"
+          other: "дня назад"
+        weeks:
+          one: "неделю назад"
+          few: "недели назад"
+          many: "недель назад"
+          other: "недели назад"
+        months:
+          one: "месяц назад"
+          few: "месяца назад"
+          many: "месяцев назад"
+          other: "месяца назад"
+        years:
+          one: "год назад"
+          few: "года назад"
+          many: "лет назад"
+          other: "года назад"
+        specific_date: "Конкретная дата"
+      token_label:
+        likes_min:
+          one: "%{count}+ лайк"
+          few: "%{count}+ лайка"
+          many: "%{count}+ лайков"
+          other: "%{count}+ лайка"
+        likes_max:
+          one: "До %{count} лайка"
+          few: "До %{count} лайков"
+          many: "До %{count} лайков"
+          other: "До %{count} лайка"
+        likes_op_min:
+          one: "%{count}+ лайк первого сообщения"
+          few: "%{count}+ лайка первого сообщения"
+          many: "%{count}+ лайков первого сообщения"
+          other: "%{count}+ лайка первого сообщения"
+        likes_op_max:
+          one: "До %{count} лайка первого сообщения"
+          few: "До %{count} лайков первого сообщения"
+          many: "До %{count} лайков первого сообщения"
+          other: "До %{count} лайка первого сообщения"
+        posts_min:
+          one: "%{count}+ сообщение"
+          few: "%{count}+ сообщения"
+          many: "%{count}+ сообщений"
+          other: "%{count}+ сообщения"
+        posts_max:
+          one: "До %{count} сообщения"
+          few: "До %{count} сообщений"
+          many: "До %{count} сообщений"
+          other: "До %{count} сообщения"
+        posters_min:
+          one: "%{count}+ участник"
+          few: "%{count}+ участника"
+          many: "%{count}+ участников"
+          other: "%{count}+ участника"
+        posters_max:
+          one: "До %{count} участника"
+          few: "До %{count} участников"
+          many: "До %{count} участников"
+          other: "До %{count} участника"
+        views_min:
+          one: "%{count}+ просмотр"
+          few: "%{count}+ просмотра"
+          many: "%{count}+ просмотров"
+          other: "%{count}+ просмотра"
+        views_max:
+          one: "До %{count} просмотра"
+          few: "До %{count} просмотров"
+          many: "До %{count} просмотров"
+          other: "До %{count} просмотра"
+        created_after_days:
+          one: "Созданы за последний %{count} день"
+          few: "Созданы за последние %{count} дня"
+          many: "Созданы за последние %{count} дней"
+          other: "Созданы за последние %{count} дня"
+        created_after_weeks:
+          one: "Созданы за последнюю %{count} неделю"
+          few: "Созданы за последние %{count} недели"
+          many: "Созданы за последние %{count} недель"
+          other: "Созданы за последние %{count} недели"
+        created_after_months:
+          one: "Созданы за последний %{count} месяц"
+          few: "Создано за последние %{count} месяца"
+          many: "Создано за последние %{count} месяцев"
+          other: "Создано за последние %{count} месяца"
+        created_after_years:
+          one: "Создано за последний %{count} год"
+          few: "Создано за последние %{count} года"
+          many: "Создано за последние %{count} лет"
+          other: "Создано за последние %{count} года"
+        created_before_days:
+          one: "Создано более %{count} дня назад"
+          few: "Создано более %{count} дней назад"
+          many: "Создано более %{count} дней назад"
+          other: "Создано более %{count} дня назад"
+        created_before_weeks:
+          one: "Создано более %{count} недели назад"
+          few: "Создано более %{count} недель назад"
+          many: "Создано более %{count} недель назад"
+          other: "Создано более %{count} недели назад"
+        created_before_months:
+          one: "Создано более %{count} месяца назад"
+          few: "Создано более %{count} месяцев назад"
+          many: "Создано более %{count} месяцев назад"
+          other: "Создано более %{count} месяца назад"
+        created_before_years:
+          one: "Создано более %{count} года назад"
+          few: "Создано более %{count} лет назад"
+          many: "Создано более %{count} лет назад"
+          other: "Создано более %{count} года назад"
+        created_after_today: "Создано сегодня"
+        created_before_today: "Создано до сегодняшнего дня"
+        created_after_date: "Создано с %{date}"
+        created_before_date: "Создано до %{date}"
+        activity_after_days:
+          one: "Активность за последний %{count} день"
+          few: "Активность за последние %{count} дня"
+          many: "Активность за последние %{count} дней"
+          other: "Активность за последние %{count} дня"
+        activity_after_weeks:
+          one: "Активность за последнюю %{count} неделю"
+          few: "Активность за последние %{count} недели"
+          many: "Активность за последние %{count} недель"
+          other: "Активность за последние %{count} недели"
+        activity_after_months:
+          one: "Активность за последний %{count} месяц"
+          few: "Активность за последние %{count} месяца"
+          many: "Активность за последние %{count} месяцев"
+          other: "Активность за последние %{count} месяца"
+        activity_after_years:
+          one: "Активность за последний %{count} год"
+          few: "Активность за последние %{count} года"
+          many: "Активность за последние %{count} лет"
+          other: "Активность за последние %{count} года"
+        activity_before_days:
+          one: "Нет активности в течение %{count} дня"
+          few: "Нет активности %{count} дня"
+          many: "Нет активности %{count} дней"
+          other: "Нет активности %{count} дня"
+        activity_before_weeks:
+          one: "Нет активности %{count} неделю"
+          few: "Нет активности %{count} недели"
+          many: "Нет активности %{count} недель"
+          other: "Нет активности %{count} недели"
+        activity_before_months:
+          one: "Нет активности %{count} месяц"
+          few: "Нет активности %{count} месяца"
+          many: "Нет активности %{count} месяцев"
+          other: "Нет активности %{count} месяца"
+        activity_before_years:
+          one: "Нет активности %{count} год"
+          few: "Нет активности %{count} года"
+          many: "Нет активности %{count} лет"
+          other: "Нет активности %{count} года"
+        activity_after_today: "Активность сегодня"
+        activity_before_today: "Нет активности сегодня"
+        activity_after_date: "Активность с %{date}"
+        activity_before_date: "Нет активности с %{date}"
+        latest_post_after_days:
+          one: "Сообщения за последний %{count} день"
+          few: "Сообщения за последние %{count} дня"
+          many: "Сообщения за последние %{count} дней"
+          other: "Сообщения за последние %{count} дня"
+        latest_post_after_weeks:
+          one: "Сообщения за последнюю %{count} неделю"
+          few: "Сообщения за последние %{count} недели"
+          many: "Сообщения за последние %{count} недель"
+          other: "Сообщения за последние %{count} недели"
+        latest_post_after_months:
+          one: "Сообщения за последний %{count} месяц"
+          few: "Сообщения за последние %{count} месяца"
+          many: "Сообщения за последние %{count} месяцев"
+          other: "Сообщения за последние %{count} месяца"
+        latest_post_after_years:
+          one: "Сообщения за последний %{count} год"
+          few: "Сообщения за последние %{count} года"
+          many: "Сообщения за последние %{count} лет"
+          other: "Сообщения за последние %{count} года"
+        latest_post_before_days:
+          one: "Нет сообщений за %{count} день"
+          few: "Нет сообщений за %{count} дня"
+          many: "Нет сообщений за %{count} дней"
+          other: "Нет сообщений за %{count} дня"
+        latest_post_before_weeks:
+          one: "Нет сообщений за %{count} неделю"
+          few: "Нет сообщений за %{count} недели"
+          many: "Нет сообщений за %{count} недель"
+          other: "Нет сообщений за %{count} недели"
+        latest_post_before_months:
+          one: "Нет сообщений за %{count} месяц"
+          few: "Нет сообщений за %{count} месяца"
+          many: "Нет сообщений за %{count} месяцев"
+          other: "Нет сообщений за %{count} месяца"
+        latest_post_before_years:
+          one: "Нет сообщений за %{count} год"
+          few: "Нет сообщений за %{count} года"
+          many: "Нет сообщений за %{count} лет"
+          other: "Нет сообщений за %{count} года"
+        latest_post_after_today: "Есть сообщения за сегодня"
+        latest_post_before_today: "Нет сообщений за сегодня"
+        latest_post_after_date: "Есть сообщения с %{date}"
+        latest_post_before_date: "Нет сообщений с %{date}"
+        bookmarked_after_days:
+          one: "Добавлено в закладки за последний %{count} день"
+          few: "Добавлено в закладки за последние %{count} дня"
+          many: "Добавлено в закладки за последние %{count} дней"
+          other: "Добавлено в закладки за последние %{count} дня"
+        bookmarked_after_weeks:
+          one: "Добавлено в закладки за последнюю %{count} неделю"
+          few: "Добавлено в закладки за последние %{count} недели"
+          many: "Добавлено в закладки за последние %{count} недель"
+          other: "Добавлено в закладки за последние %{count} недели"
+        bookmarked_after_months:
+          one: "Добавлено в закладки за последний %{count} месяц"
+          few: "Добавлено в закладки за последние %{count} месяца"
+          many: "Добавлено в закладки за последние %{count} месяцев"
+          other: "Добавлено в закладки за последние %{count} месяца"
+        bookmarked_after_years:
+          one: "Добавлено в закладки за последний %{count} год"
+          few: "Добавлено в закладки за последние %{count} года"
+          many: "Добавлено в закладки за последние %{count} лет"
+          other: "Добавлено в закладки за последние %{count} года"
+        bookmarked_before_days:
+          one: "Добавлено в закладки более %{count} дня назад"
+          few: "Добавлено в закладки более %{count} дней назад"
+          many: "Добавлено в закладки более %{count} дней назад"
+          other: "Добавлено в закладки более %{count} дня назад"
+        bookmarked_before_weeks:
+          one: "В закладках более %{count} недели"
+          few: "В закладках более %{count} недель"
+          many: "В закладках более %{count} недель"
+          other: "В закладках более %{count} недели"
+        bookmarked_before_months:
+          one: "В закладках более %{count} месяца"
+          few: "В закладках более %{count} месяцев"
+          many: "В закладках более %{count} месяцев"
+          other: "В закладках более %{count} месяца"
+        bookmarked_before_years:
+          one: "В закладках более %{count} года"
+          few: "В закладках более %{count} лет"
+          many: "В закладках более %{count} лет"
+          other: "В закладках более %{count} года"
+        bookmarked_after_today: "Добавлено в закладки сегодня"
+        bookmarked_before_today: "Добавлено в закладки до сегодняшнего дня"
+        bookmarked_after_date: "Добавлено в закладки начиная с %{date}"
+        bookmarked_before_date: "Добавлено в закладки до %{date}"
       description:
         yesterday: "Вчера"
         last_week: "На прошлой неделе"
@@ -7309,11 +7802,15 @@ ru:
             default: "%{filter} темы в категории «%{category}» без тегов"
         categories: "Все категории"
     language_switcher:
+      label: "Язык"
       title: "Изменить язык сайта"
     command_center:
       modal_title: "Командный центр"
       placeholder: "Введите команду или текст для поиска…"
       placeholder_admin: "Искать страницы, отчёты и настройки администратора…"
+      placeholder_commands: "Фильтровать команды…"
+      placeholder_entities: "Искать категории и теги…"
+      placeholder_users: "Искать пользователей и группы…"
       placeholder_submenu: "Фильтр: %{title}…"
       clear_input: "Очистить"
       clear_scope: "Удалить область поиска"
@@ -7327,6 +7824,8 @@ ru:
         other: "Доступно %{count} результата"
       search_all: "Искать «%{query}» по всему сайту"
       copied_link: "Ссылка на тему скопирована в буфер обмена"
+      copied_category_link: "Ссылка на категорию скопирована в буфер обмена"
+      copied_tag_link: "Ссылка на тег скопирована в буфер обмена"
       anon_signup_cta: "Зарегистрируйтесь, чтобы получить доступ к расширенному командному центру с поиском по темам и быстрыми действиями."
       anon_login_cta: "Войдите, чтобы получить доступ к расширенному командному центру с поиском по темам и быстрыми действиями."
       groups:
@@ -7347,14 +7846,37 @@ ru:
         search: "Искать"
       scopes:
         admin: "Администрирование"
+        commands: "Команды"
+        entities: "Категории и теги"
+        users: "Пользователи и группы"
       actions:
         insert_link: "Вставить ссылку"
         toggle_preview: "Переключить предпросмотр"
+        show_preview: "Показать предпросмотр"
+        hide_preview: "Скрыть предпросмотр"
         toggle_fullscreen: "Переключить полноэкранный режим"
+        enter_fullscreen: "Включить полноэкранный режим редактора"
+        exit_fullscreen: "Выключить полноэкранный режима редактора"
+        minimize_composer: "Свернуть редактор"
+        save_and_close_composer: "Сохранить черновик и закрыть"
+        discard_draft: "Удалить черновик"
+        discard_edit: "Отменить изменения"
         upload_file: "Загрузить файл"
         create_topic: "Новая тема"
         new_topic_in_category: "Новая тема в категории «%{category}»"
         edit_category: "Редактировать категорию"
+        category_notifications: "Изменить уровень уведомлений для категории"
+        search_this_category: "Искать в категории «%{category}»"
+        search_this_category_placeholder: "Поиск в категории «%{category}»…"
+        search_this_category_all: "Искать «%{query}» везде в категории «%{category}»"
+        copy_category_link: "Копировать ссылку на категорию"
+        new_topic_with_tag: "Новая тема с тегом #%{tag}"
+        tag_notifications: "Изменить уровень уведомлений для тега"
+        edit_tag: "Редактировать тег"
+        search_this_tag: "Искать по тегу #%{tag}"
+        search_this_tag_placeholder: "Поиск по тегу #%{tag}…"
+        search_this_tag_all: "Искать «%{query}» везде по тегу #%{tag}"
+        copy_tag_link: "Копировать ссылку на тег"
         new_message: "Новое личное сообщение"
         go_to_profile: "Перейти в профиль"
         message_user: "Написать сообщение @%{username}"
@@ -7369,8 +7891,29 @@ ru:
         color_mode_light: "Переключиться на светлый режим"
         color_mode_dark: "Переключиться на тёмный режим"
         color_mode_auto: "Переключиться на автоматический цветовой режим"
+        set_status: "Поменять статус"
+        edit_status: "Изменить статус"
+        clear_status: "Очистить статус"
+        pause_notifications: "Приостановить уведомления"
+        resume_notifications: "Возобновить уведомления"
+        hide_presence: "Перейти в офлайн (скрыть присутствие)"
+        show_presence: "Перейти в онлайн (показать присутствие)"
+        switch_to_anon: "Перейти в анонимный режим"
+        switch_from_anon: "Выйти из анонимного режима"
+        mark_notifications_read: "Пометить все уведомления прочитанными"
+        switch_language: "Сменить язык"
+        resume_draft: "Продолжить черновик"
         log_out: "Выйти"
         reply_to_topic: "Ответить на тему"
+        edit_topic: "Редактировать тему"
+        move_to_category: "Переместить тему в категорию"
+        move_to_category_placeholder: "Фильтрация категорий..."
+        add_tag: "Добавить тег к теме"
+        add_tag_placeholder: "Искать теги для добавления…"
+        jump_to_post: "Перейти к публикации"
+        jump_to_post_placeholder: "Введите номер сообщения…"
+        jump_to_post_number: "Перейти к сообщению #%{number}"
+        jump_to_post_prompt: "Диалог перехода к сообщению"
         bookmark_topic: "Добавить тему в закладки"
         edit_topic_bookmark: "Изменить закладку"
         copy_topic_link: "Скопировать ссылку на тему"
@@ -7380,10 +7923,28 @@ ru:
         jump_to_unread_post: "Перейти к непрочитанному сообщению"
         topic_notifications: "Изменить уровень уведомлений для темы"
         tracking_watching: "В наблюдаемых"
+        tracking_watching_first_post: "Наблюдать за первым сообщением"
         tracking_tracking: "В отслеживаемых"
         tracking_regular: "Активный пользователь"
         tracking_muted: "Выключенные"
         search_this_topic: "Искать в этой теме"
+        search_this_topic_placeholder: "Искать в этой теме…"
+        search_this_topic_all: "Искать «%{query}» по всей теме"
+        post_number_by_user: "Сообщение #%{number} от пользователя @%{username}"
+        archive_pm: "Архивировать личное сообщение"
+        unarchive_pm: "Переместить личное сообщение во входящие"
+        defer_topic: "Пометить тему как непрочитанную"
+        flag_topic: "Пожаловаться на тему"
+        print_topic: "Распечатать тему"
+        set_topic_timer: "Установить таймер темы"
+        slow_mode: "Медленный режим"
+        reset_bump_date: "Сбросить дату поднятия"
+        change_timestamp: "Изменить временную метку"
+        convert_to_pm: "Сделать личным сообщением"
+        convert_to_public: "Сделать тему общедоступной"
+        delete_topic: "Удалить тему"
+        recover_topic: "Восстановить тему"
+        topic_moderation_history: "История модерации"
         open_topic_admin_menu: "Открыть меню действий администратора в теме"
         pin_topic: "Закрепить тему"
         unpin_topic: "Открепить тему"
@@ -8446,7 +9007,10 @@ ru:
         not_found_error: Этого отчёта не существует
         custom_date_range: Свой диапазон дат
         loading: "Загрузка панели управления…"
+        loading_section: "Загрузка раздела «%{section}»…"
         fetch_error: "Не удалось загрузить панель управления. Попробуйте обновить страницу."
+        section_fetch_error: "Не удалось загрузить раздел «%{section}»."
+        retry_section: "Повторить"
         stable: "стабильный"
         sections:
           highlights:
@@ -8739,7 +9303,6 @@ ru:
             last_3_months: "по сравнению с предыдущими 3 месяцами"
             previous_period: "по сравнению с предыдущим периодом"
         site_traffic:
-          fetch_error: "Не удалось загрузить данные о трафике сайта. Попробуйте обновить страницу."
           headline:
             last_7_days:
               one: "%{formatted_count} просмотр страниц за последние 7 дней"
@@ -8791,15 +9354,15 @@ ru:
           top_countries:
             title: "Топ стран"
             empty: "Нет данных о странах за этот период."
-            error: "Не удалось загрузить топ стран. Попробуйте обновить страницу."
+            error: "Не удалось загрузить список популярных стран."
           top_referrers:
             title: "Топ источников переходов"
             empty: "Нет данных об источниках переходов за этот период."
-            error: "Не удалось загрузить топ источников переходов. Попробуйте обновить страницу."
+            error: "Не удалось загрузить список популярных источников перехода."
           top_entry_urls:
             title: "Популярные страницы входа"
             empty: "Нет данных о страницах входа за этот период."
-            error: "Не удалось загрузить популярные страницы входа. Попробуйте обновить страницу."
+            error: "Не удалось загрузить список популярных URL-адресов входа."
           series:
             logged_in: "Авторизованные"
             anonymous: "Анонимные просмотры"
@@ -8931,6 +9494,10 @@ ru:
               other: "Следующее количество пользователей с новыми почтовыми доменами будут добавлены в группу: %{count}."
             automatic_membership_user_unknown_count: "Следующее количество пользователей с одним из новых почтовых доменов будут добавлены в группу."
             automatic_membership_associated_groups: "Пользователи, являющиеся членами группы в службе, указанной здесь, будут автоматически добавлены в эту группу при входе в систему с помощью указанной службы."
+            email_domains:
+              placeholder: "Введите домен, чтобы добавить его"
+              add_more_placeholder: "Добавить ещё…"
+              not_allowed: "Домены не могут содержать символ |"
             primary_group: "Автоматически устанавливается в качестве основной группы"
           alert:
             primary_group: "Это основная группа, поэтому название «%{group_name}» будет использоваться в классах CSS, которые могут просматривать все."
@@ -9308,6 +9875,7 @@ ru:
           timestamp: "Создано"
           completion: "Время завершения"
           actions: "Действия"
+          filter_by_status: "Фильтр по статусу"
           filter_status:
             all: "Все события"
             successful: "Доставленные"
@@ -10012,6 +10580,10 @@ ru:
           select_base:
             title: "Выберите базовую цветовую палитру"
             description: "Базовая палитра:"
+            new_title: "Новая цветовая палитра"
+            copy_of: "Новая палитра будет создана как копия этой."
+            other_palettes: "Другие палитры"
+            create: "Создать палитру"
           non_default_theme_warning: "Ваши личные настройки <a href='%{link}'></a> для темы отличаются от стандартных. Внесенные здесь изменения могут не относиться к вам, но будут применяться ко всем, кто использует значение по умолчанию (%{themeName})."
           custom_schemes_warning: "Ваши личные настройки <a href='%{link}'></a> для %{colorModes} цветовой палитры отличаются от настроек по умолчанию. Изменения в %{colorModes} палитре могут не применяться к вам, но будут применяться ко всем, кто использует настройки по умолчанию."
           light: "светлая"
@@ -10255,6 +10827,7 @@ ru:
         staff_actions:
           all: "показать всё"
           filter: "Фильтр:"
+          action_filter: "Фильтр по действию"
           title: "Действия персонала"
           clear_filters: "Показать все"
           active_filter: "%{label}: %{value}"
@@ -10462,6 +11035,7 @@ ru:
           term: "Термин"
           searches: "Количество запросов"
           click_through_rate: "CTR"
+          search_type: "Тип поиска"
           types:
             all_search_types: "Все типы поиска"
             header: "В заголовке"
@@ -10527,6 +11101,7 @@ ru:
           html_label: "HTML"
           html_description: "Выводит HTML в замене"
           words_or_phrases: "слова или фразы"
+          too_long: "Слова не могут быть длиннее %{max} символов"
         test:
           button_label: "Тестирование слов"
           modal_title: "%{action}: тестирование контролируемых слов"
@@ -10538,10 +11113,10 @@ ru:
         title: "Шаблоны форм"
         back: "Вернуться к шаблонам форм"
         translation_removal_confirm:
-          one: "Это изменение удалит %{count} перевод (%{languages}). Переводы удалённых полей, удалённых вариантов и переименованных вариантов сохранить нельзя. Всё равно сохранить?"
-          few: "Это изменение удалит %{count} перевода (%{languages}). Переводы удалённых полей, удалённых вариантов и переименованных вариантов сохранить нельзя. Всё равно сохранить?"
-          many: "Это изменение удалит %{count} переводов (%{languages}). Переводы удалённых полей, удалённых вариантов и переименованных вариантов сохранить нельзя. Всё равно сохранить?"
-          other: "Это изменение удалит %{count} перевода (%{languages}). Переводы удалённых полей, удалённых вариантов и переименованных вариантов сохранить нельзя. Всё равно сохранить?"
+          one: "Это изменение удалит %{count} перевод (%{languages}). Переводы удалённых полей и вариантов сохранить нельзя. Всё равно сохранить?"
+          few: "Это изменение удалит %{count} перевода (%{languages}). Переводы удалённых полей и вариантов сохранить нельзя. Всё равно сохранить?"
+          many: "Это изменение удалит %{count} переводов (%{languages}). Переводы удалённых полей и вариантов сохранить нельзя. Всё равно сохранить?"
+          other: "Это изменение удалит %{count} перевода (%{languages}). Переводы удалённых полей и вариантов сохранить нельзя. Всё равно сохранить?"
         help: "Создание формы для структуры шаблона, которую можно использовать, чтобы создавать новые темы."
         new_template: "Новый шаблон"
         list_table:
@@ -10626,6 +11201,12 @@ ru:
             few: "%{language} (%{count} перевода нужно проверить)"
             many: "%{language} (%{count} переводов нужно проверить)"
             other: "%{language} (%{count} перевода нужно проверить)"
+          progress: "Переведено: %{translated} из %{total}"
+          needs_review:
+            one: "%{count} перевод нужно проверить"
+            few: "%{count} перевода нужно проверить"
+            many: "%{count} переводов нужно проверить"
+            other: "%{count} перевода нужно проверить"
           hint: "Оставьте перевод пустым, чтобы показывать исходный текст."
           name_section: "Название формы"
           kinds:
@@ -11260,6 +11841,7 @@ ru:
         theme: "Тема или компонент"
         all_themes: "Все тексты сайта"
         theme_disabled: "Отключен"
+        theme_id: "ID %{id}"
         usable_keys: "Ключи перевода"
         manage_translations: "Управлять переводами"
         filters: "Фильтры"
@@ -11432,6 +12014,16 @@ ru:
         add_url: "Добавить URL"
         add_host: "Добавить хост"
         add_group: "Добавить группу"
+        compact_list:
+          placeholder: "Введите значение, чтобы добавить его"
+          add_more_placeholder: "Добавить ещё…"
+          not_allowed: "Значения не могут содержать |"
+        value_list:
+          not_a_choice: "Нет варианта, соответствующего «%{value}». Эта настройка принимает только варианты из списка."
+        host_list:
+          placeholder: "Введите хост, чтобы добавить его"
+          add_more_placeholder: "Добавить ещё хост…"
+          not_allowed: "Хосты не могут содержать *, ? или |"
         uploaded_image_list:
           label: "Изменить список"
           empty: "Изображений пока нет — загрузите что-нибудь."
@@ -11514,6 +12106,7 @@ ru:
           add_video_types: "Видео"
           add_audio_types: "Аудио"
           add_document_types: "Документы"
+          add_common_types: "Добавить распространённые типы"
           add_types_title: "Разрешить расширения %{types}"
           add_types_toast: "Добавлены типы файлов %{types}"
           already_allowed: "Уже разрешены: %{types}"
@@ -11694,6 +12287,7 @@ ru:
         uploading: "Загрузка…"
         name: "Название"
         group: "Группа"
+        group_search_placeholder: "Найдите или создайте группу"
         all_groups: "Все группы"
         filter_placeholder: "Поиск эмодзи по названию"
         no_results: "Эмодзи не найдены."

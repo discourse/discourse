@@ -12,6 +12,9 @@ sr:
           label: Grupe
         version:
           label: Verzija
+        reminder:
+          daily: Top dnevne
+          weekly: Top nedeljne
         accept:
           label: Prihvati
         revoke:

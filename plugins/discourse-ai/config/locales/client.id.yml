@@ -488,3 +488,5 @@ id:
         search_all_topics: "Semua topik"
         search_messages: "Pesan"
         ask_ai: "AI"
+      command_center:
+        group: "AI"

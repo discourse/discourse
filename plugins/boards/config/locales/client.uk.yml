@@ -44,6 +44,9 @@ uk:
         board_id_placeholder: "Усі дошки"
     boards:
       filter_boards: "Фільтрувальні дошки"
+      command_center:
+        group: "Дошки"
+        board_subtitle: "Дошка"
       filter_boards_no_results: "Немає дощок, що відповідають вашому пошуку"
       status:
         all: "Всі"

@@ -13,6 +13,9 @@ hr:
           label: Grupe
         version:
           label: Inačica
+        reminder:
+          daily: Dnevno
+          weekly: Tjedno
         accept:
           label: Prihvati
         revoke:

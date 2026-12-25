@@ -279,6 +279,10 @@ lv:
       zero: "ne vairāk kā %{count}"
       one: "ne vairāk kā %{count}"
       other: "ne vairāk kā %{count}"
+    select_period:
+      custom_range_apply: "Pielietot"
+      custom_range_start: "No"
+      custom_range_end: "Kam"
     related_messages:
       title: "Saistītās ziņas"
       pill: "Saistītās ziņas"
@@ -843,6 +847,7 @@ lv:
         one: "+vēl %{count}"
         other: "+vēl %{count}"
       category: "Sadaļa"
+      categories: "sadaļas"
       category_list: "Parādīt sadaļu sarakstu"
       reorder:
         title: "Pārkārtot sadaļas"
@@ -1704,6 +1709,8 @@ lv:
       home: "Mājas"
     category_row:
       subcategories: "+ Apakšsadaļas"
+    color_palette_picker:
+      active: "Aktīvs"
     select_kit:
       delete_item: "Izdzēst %{name}"
       create: "Izveidot: '%{content}'"
@@ -1732,6 +1739,25 @@ lv:
     filter_controls:
       reset: "Atlikt"
       sort_label: "Kārtot pēc"
+    select_user:
+      user: "Lietotājs"
+      users: "Lietotāji"
+      group_type: "Grupa"
+      email_type: "E-pasts"
+    select_group:
+      group: "Grupa"
+      groups: "Grupas"
+    select_topic:
+      topic: "Tēmas"
+      topics: "Tēmas"
+      message: "Ziņa"
+      messages: "Ziņās"
+    d_select:
+      no_results: "Nekas nav atrasts"
+      aria_label: "Opcijas"
+      footer_label: "Darbības"
+      option_removed: "Izdzēsa %{item}"
+      none_label: "Nav"
     shared_drafts:
       title: "Kopīgotie melnraksti"
       notice: "Šī tēma ir redzama tikai tiem, kuri var publicēt koplietotos melnrakstus."
@@ -1941,6 +1967,7 @@ lv:
     view_all: "apskatīt visus %{tab}"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Atbildes"
         mentions: "Pieminēšanas"
         likes: "Patīk"
@@ -2771,6 +2798,10 @@ lv:
       selector_no_tags: "bez tagiem"
       selector_remove_filter: "noņemt filtru"
       tags: "Tagi"
+      tag_count_hidden:
+        zero: "%{count} tēmas"
+        one: "%{count} tēma"
+        other: "%{count} tēmas"
       add_synonyms: "Pievienot"
       delete_tag: "Dzēst tagu"
       description: "Apraksts"
@@ -2834,7 +2865,6 @@ lv:
     mobile_tab_bar:
       new_topic: "Jauna tēma"
       create: "Izveidot"
-      more: "Vairāk"
       back: "Atpakaļ"
       topics: "Tēmas"
       drafts:
@@ -2848,6 +2878,9 @@ lv:
         newuser: "jauns lietotājs"
         member: "biedrs"
         regular: "regulārs"
+      titles:
+        member: "Biedrs"
+        regular: "Regulārs"
     sidebar:
       unread_count:
         zero: "%{count} nelasītas"
@@ -2861,6 +2894,7 @@ lv:
       all_categories: "Visas sadaļas"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Parādīt"
           all: "Viss"
       sections:
         custom:
@@ -2926,6 +2960,9 @@ lv:
           default: "Lūdzu ievadiet derīgu vērtību "
           email: "Lūdzu ievadiet derīgu e-pasta adresi."
     filter:
+      date_editor:
+        relative: "Radinieks"
+        apply: "Pielietot"
       description:
         yesterday: "Vakar"
     discovery:

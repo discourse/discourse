@@ -506,6 +506,13 @@ el:
       other: "μέγιστο %{count}"
     period_chooser:
       aria_label: "Φίλτρο ανά περίοδο"
+    select_period:
+      aria_label: "Φίλτρο ανά περίοδο"
+      custom_range: "Προσαρμοσμένο…"
+      custom_range_title: "Προσαρμοσμένο εύρος ημερομηνιών"
+      custom_range_apply: "Εφαρμογή"
+      custom_range_start: "Από"
+      custom_range_end: "Προς"
     related_messages:
       title: "Σχετικά μηνύματα"
       pill: "Σχετικά μηνύματα"
@@ -1442,6 +1449,7 @@ el:
         other: "+%{count} περισσότερα"
       view_all: "προβολή όλων"
       category: "Κατηγορία"
+      categories: "κατηγορίες"
       category_list: "Εμφάνισε τη λίστα κατηγοριών"
       reorder:
         title: "Επαναταξινόμησε τις κατηγορίες"
@@ -2866,6 +2874,15 @@ el:
         other: "%{count} θέματα σε αυτήν την κατηγορία"
       read_only: "μόνο για ανάγνωση"
       read_only_description: "Αυτή η κατηγορία είναι μόνο για ανάγνωση, οπότε δεν μπορείτε να την επιλέξετε για αυτό το θέμα"
+    color_palette_picker:
+      active: "Ενεργό"
+      label: "Παλέτα χρωμάτων"
+      light: "Φωτεινή"
+      dark: "Σκοτεινή"
+    timezone_input:
+      regions:
+        antarctica: "Ανταρκτική"
+        australia: "Αυστραλία"
     select_kit:
       delete_item: "Διαγραφή %{name}"
       filter_by: "Φιλτράρισμα κατά: %{name}"
@@ -2943,6 +2960,49 @@ el:
       favorites: "Αγαπημένα"
       selected_icon: "Επιλεγμένο εικονίδιο: %{iconName}"
       clear: "Εκκαθάριση εικονιδίου"
+    select_user:
+      user: "Χρήστης"
+      users: "Χρήστες"
+      group_type: "Ομάδα"
+      email_type: "Διεύθυνση Email"
+    select_group:
+      group: "Ομάδα"
+      groups: "Ομάδες"
+    select_locale:
+      language: "Γλώσσα"
+    select_notification_level:
+      level: "Επίπεδο ειδοποίησης"
+    select_topic:
+      topic: "Νήμα"
+      topics: "Θέματα"
+      message: "Μήνυμα"
+      messages: "Μηνύματα"
+      unresolved: "Θέμα #%{id}"
+    d_select:
+      placeholder: "Επιλογή…"
+      add_placeholder: "Προσθήκη…"
+      search_placeholder: "Αναζήτησε…"
+      no_results: "Δεν βρέθηκαν αποτελέσματα"
+      aria_label: "Επιλογές"
+      footer_label: "Ενέργειες"
+      clear_all: "Εκκαθάριση όλων"
+      minimum:
+        one: "Επιλέξτε τουλάχιστον %{count} στοιχείο."
+        other: "Επιλέξτε τουλάχιστον %{count} στοιχεία."
+      remove_selected: "Αφαίρεση %{item}"
+      selected_count:
+        one: "%{count} επιλεγμένα"
+        other: "%{count} επιλεγμένα"
+      option_added: "Προστέθηκε %{item}"
+      option_removed: "Αφαίρεσε την ομάδα %{item}"
+      retry: "Επανάληψη"
+      results_count:
+        one: "%{count} αποτέλεσμα"
+        other: "%{count} αποτελέσματα"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Κανένα"
+      loading_label: "Φορτώνεται…"
     shared_drafts:
       title: "Κοινόχρηστα Προσχέδια"
       notice: "Αυτό το θέμα είναι ορατό μόνο σε όσους μπορούν να δημοσιεύσουν κοινόχρηστα προσχέδια."
@@ -3226,6 +3286,7 @@ el:
         regular:
           one: "%{count} αδιάβαστη ειδοποίηση"
           other: "%{count} αδιάβαστες ειδοποιήσεις"
+        regular_capped: "%{count} αδιάβαστες ειδοποιήσεις"
         message:
           one: "%{count} αδιάβαστο μήνυμα"
           other: "%{count} αδιάβαστα μηνύματα"
@@ -3246,19 +3307,6 @@ el:
       reviewable_items: "στοιχεία που απαιτούν αναθεώρηση"
       watching_first_post_label: "Νέο Θέμα"
       user_moved_post: "%{username} μετακίνησε"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} και %{count} άλλος</span> %{description}"
-        other: "<span class='multi-user'>%{username} και %{count} άλλοι</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} και %{count} ακόμα"
@@ -3272,27 +3320,15 @@ el:
       liked_consolidated_description:
         one: "μου άρεσε %{count} από τις αναρτήσεις σας"
         other: "μου άρεσαν %{count} από τις αναρτήσεις σας"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "συνδέθηκε %{count} από τις δημοσιεύσεις σας"
         other: "συνδέθηκαν %{count} από τις δημοσιεύσεις σας"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> αποδέχτηκε την πρόσκλησή σου"
       invitee_accepted_your_invitation: "αποδέχθηκε την πρόσκλησή σας"
-      moved_post: "<span>%{username}</span> μετακίνησε %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Έλαβες '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Νέο Θέμα</span> %{description}"
       membership_request_accepted: "Η συμμετοχή έγινε αποδεκτή στο '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} ανοιχτό αίτημα συμμετοχής για '%{group_name}'"
         other: "%{count} ανοιχτά αιτήματα συμμετοχής για '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Νέες δυνατότητες διαθέσιμες!"
       admin_problems: "Νέα συμβουλή στον πίνακα ελέγχου του ιστότοπού σας"
       upcoming_changes:
@@ -3311,12 +3347,15 @@ el:
           default:
             one: "Σίγουρα; Έχετε μια %{count} σημαντική ειδοποίηση."
             other: "Σίγουρα; Έχετε %{count} σημαντικές ειδοποιήσεις."
+          default_capped: "Σίγουρα; Έχετε %{count} σημαντικές ειδοποιήσεις."
           bookmarks:
             one: "Σίγουρα; Έχετε %{count} αδιάβαστη υπενθύμιση σελιδοδείκτη."
             other: "Σίγουρα; Έχετε %{count} αδιάβαστες υπενθυμίσεις σελιδοδεικτών."
+          bookmarks_capped: "Σίγουρα; Έχετε %{count} αδιάβαστες υπενθυμίσεις σελιδοδεικτών."
           messages:
             one: "Σίγουρα; Έχετε %{count} αδιάβαστο προσωπικό μήνυμα."
             other: "Σίγουρα; Έχετε %{count} αδιάβαστα προσωπικά μηνύματα."
+          messages_capped: "Σίγουρα; Έχετε %{count} αδιάβαστα προσωπικά μηνύματα."
         dismiss: "Παράβλεψη"
         cancel: "Άκυρο"
       group_message_summary:
@@ -3520,6 +3559,7 @@ el:
       view_all_bookmarks: "προβολή όλων των σελιδοδεικτών"
       view_all_messages: "προβολή όλων των προσωπικών μηνυμάτων"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Όλες οι ειδοποιήσεις"
         replies: "Απαντήσεις"
         replies_with_unread:
@@ -4507,6 +4547,7 @@ el:
           one: "Σίγουρα θέλετε να συγχωνεύσετε αυτές τις αναρτήσεις;"
           other: "Σίγουρα θέλετε να συγχωνεύσετε αυτές τις %{count} αναρτήσεις;"
       revisions:
+        visibility_label: "Ορατότητα"
         visibility:
           hidden:
             title: "Κρυφό"
@@ -4578,6 +4619,7 @@ el:
       original_language_and_outdated: "Αυτή η ανάρτηση γράφτηκε αρχικά στα %{language}. Η μετάφραση ενδέχεται να είναι ξεπερασμένη"
     category:
       none: "(χωρίς κατηγορία)"
+      read_only_description: "Αυτή η κατηγορία είναι μόνο για ανάγνωση, οπότε δεν μπορείτε να την επιλέξετε για αυτό το θέμα"
       all: "Όλες οι κατηγορίες"
       choose: "Κατηγορία…"
       edit: "Επεξεργασία"
@@ -5216,6 +5258,12 @@ el:
       selector_no_tags: "καμία ετικέτα"
       selector_remove_filter: "αφαίρεση φίλτρου"
       tags: "Ετικέτες"
+      tag: "Ετικέτα"
+      tag_groups_label: "Ομάδες ετικετών"
+      tag_group_label: "Ομάδα ετικετών"
+      tag_count_hidden:
+        one: "%{count} θέμα"
+        other: "%{count} θέματα"
       choose_for_topic_required:
         one: "επιλέξτε τουλάχιστον %{count} ετικέτα…"
         other: "επιλέξτε τουλάχιστον %{count} ετικέτες…"
@@ -5381,7 +5429,6 @@ el:
     mobile_tab_bar:
       new_topic: "Νέο θέμα"
       create: "Δημιουργία"
-      more: "Περισσότερα"
       back: "Πίσω"
       topics: "Θέματα"
       drafts:
@@ -5406,6 +5453,10 @@ el:
         member: "μέλος"
         regular: "τακτικός"
         leader: "αρχηγός"
+      titles:
+        member: "Μέλος"
+        regular: "Τακτικός"
+        leader: "Ηγέτης"
       detailed_name: "%{level}: %{name}"
     user_activity:
       no_activity_title: "Καμία δραστηριότητα ακόμη"
@@ -5455,6 +5506,7 @@ el:
         deselect_button_text: "Αποεπιλογή όλων"
         reset_to_defaults: "Επαναφορά στις προεπιλογές"
         filter_dropdown:
+          label: "Εμφάνιση"
           all: "Όλα"
           selected: "Επιλεγμένα"
           unselected: "Μη επιλεγμένα"
@@ -5617,6 +5669,9 @@ el:
       exceeded: "Έχει ξεπεραστεί ο μέγιστος επιτρεπόμενος αριθμός χαρακτήρων."
     form_template_chooser:
       select_template: "Επιλογή προτύπων φόρμας"
+    select_form_template:
+      label_multiple: "Πρότυπα φόρμας"
+      placeholder: "Επιλέξτε πρότυπα φόρμας"
     form_templates:
       upload_field:
         upload: "Επιφόρτωση"
@@ -5655,6 +5710,12 @@ el:
     safari_15_warning: "Το πρόγραμμα περιήγησής σας σύντομα δεν θα είναι συμβατό με αυτήν την κοινότητα. Για να συνεχίσετε να συμμετέχετε εδώ, παρακαλούμε αναβαθμίστε το πρόγραμμα περιήγησής σας ή <a href='%{url}'>μάθετε περισσότερα</a>."
     filter:
       placeholder: "Φιλτράρετε θέματα ανά κατηγορία, ετικέτα ή άλλα κριτήρια"
+      remove_token: "Αφαίρεση %{token}"
+      category_token:
+        exclude_subcategories: "Εξαίρεση υποκατηγοριών"
+      date_editor:
+        relative: "Σχετικός"
+        apply: "Εφαρμογή"
       description:
         yesterday: "Χτες"
         last_week: "Προηγούμενη εβδομάδα"
@@ -5727,6 +5788,7 @@ el:
             default: "%{filter} θέματα σε %{category} χωρίς ετικέτες"
         categories: "Όλες οι κατηγορίες"
     language_switcher:
+      label: "Γλώσσα"
       title: "Αλλαγή γλώσσας ιστότοπου"
     command_center:
       clear_input: "Εκκαθάριση αναζήτησης"
@@ -5746,14 +5808,24 @@ el:
         search: "Αναζήτηση"
       scopes:
         admin: "Διαχειριστής"
+        entities: "Κατηγορίες & ετικέτες"
       actions:
         insert_link: "Εισαγωγή συνδέσμου"
+        enter_fullscreen: "Μετάβαση σε επεξεργαστή κειμένου πλήρους οθόνης"
+        exit_fullscreen: "Έξοδος από επεξεργαστή κειμένου πλήρους οθόνης"
+        minimize_composer: "Ελαχιστοποίηση συνθέτη"
+        discard_edit: "Απόρριψη αλλαγών"
         create_topic: "Νέο Θέμα"
         edit_category: "Επεξεργασία κατηγορίας"
+        edit_tag: "Επεξεργασία ετικέτας"
         toggle_bulk_select: "Εναλλαγή μαζικής επιλογής"
         color_mode: "Λειτουργία χρώματος"
+        set_status: "Ορισμός προσαρμοσμένης κατάστασης"
+        pause_notifications: "Παύση ειδοποιήσεων"
         log_out: "Αποσύνδεση"
         reply_to_topic: "Απάντηση στο θέμα"
+        move_to_category_placeholder: "Φιλτράρισμα κατηγοριών..."
+        jump_to_post: "Μετάβαση στην ανάρτηση"
         bookmark_topic: "Προσθήκη σελιδοδείκτη στο θέμα"
         edit_topic_bookmark: "Επεξεργασία σελιδοδείκτη θέματος"
         share_topic: "Κοινοποίηση θέματος"
@@ -5761,6 +5833,11 @@ el:
         tracking_tracking: "Παρακολούθηση"
         tracking_regular: "Τακτικός"
         tracking_muted: "Σε σίγαση"
+        post_number_by_user: "Ανάρτηση #%{number} από @%{username}"
+        defer_topic: "Σημάνετε το θέμα ως αδιάβαστο"
+        print_topic: "Εκτύπωση θέματος"
+        slow_mode: "Αργή λειτουργία"
+        topic_moderation_history: "Ιστορικό συντονισμού"
       subtitles:
         category: "Κατηγορία"
         tag: "Ετικέτα"
@@ -6359,6 +6436,7 @@ el:
         not_found_error: Λυπάμαι, αυτή η αναφορά δεν υπάρχει
         custom_date_range: Προσαρμοσμένο εύρος ημερομηνιών
         loading: "Γίνεται φόρτωση του πίνακα ελέγχου…"
+        retry_section: "Επανάληψη"
         stable: "σταθερή"
         sections:
           highlights:
@@ -6470,7 +6548,6 @@ el:
             last_3_months: "έναντι τελευταίων 3 μηνών"
             previous_period: "έναντι προηγούμενης περιόδου"
         site_traffic:
-          fetch_error: "Δεν ήταν δυνατή η φόρτωση της επισκεψιμότητας του ιστότοπου. Δοκιμάστε να ανανεώσετε τη σελίδα."
           headline:
             last_7_days:
               one: "%{formatted_count} προβολή σελίδας τις τελευταίες 7 ημέρες"
@@ -6501,7 +6578,6 @@ el:
           top_countries:
             title: "Κορυφαίες χώρες"
             empty: "Δεν υπάρχουν δεδομένα χωρών για αυτήν την περίοδο."
-            error: "Δεν ήταν δυνατή η φόρτωση των κορυφαίων χωρών. Δοκιμάστε να ανανεώσετε τη σελίδα."
           series:
             logged_in: "Συνδεδεμένοι"
             anonymous: "Ανώνυμοι"
@@ -7460,6 +7536,7 @@ el:
           select_base:
             title: "Επιλογή βασικής παλέτας χρωμάτων"
             description: "Βασική παλέτα:"
+            new_title: "Νέα παλέτα χρωμάτων"
           light: "ανοιχτό"
           dark: "σκούρο"
           title: "Χρώματα"

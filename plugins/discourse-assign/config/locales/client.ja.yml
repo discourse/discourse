@@ -59,6 +59,8 @@ ja:
         to_self: "自分に再割り当てする"
         to_self_help: "トピックを自分に再割り当てする"
         help: "割り当て情報を編集します"
+      command_center:
+        group_subtitle: "グループ"
       reassign_modal:
         title: "トピックを再割り当てする"
       topic_level_menu:
@@ -171,6 +173,7 @@ ja:
         body:
           assigns:
             other: "本当によろしいですか？未読の割り当て通知が %{count} 件あります。"
+          assigns_capped: "本当によろしいですか？未読の割り当て通知が %{count} 件あります。"
     user_menu:
       view_all_assigned: "すべての割り当て済みを表示"
       tabs:

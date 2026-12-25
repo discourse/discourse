@@ -6,6 +6,10 @@
 
 be:
   js:
+    user:
+      date_of_birth:
+        month: "Месяц"
+        day: "дзень"
     cakeday:
       today: "Today"
       tomorrow: "заўтра"

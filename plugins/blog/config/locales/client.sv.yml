@@ -145,6 +145,7 @@ sv:
         themes: Teman
         themes_description: Ha flera utseenden och prova dig fram utan att ändra den publicerade bloggen. Läsarna ser den senast aktiverade versionen, inte dina utkast eller ändringar från Git.
         theme_name: Temanamn
+        theme_description: Beskrivning
         edit: Redigera
         activate: Aktivera
         preview: Förhandsgranska
@@ -198,7 +199,6 @@ sv:
           draft: Inte på bloggen ännu
           live: Publicerad på bloggen
           changes_pending: Det publicerade inlägget är inaktuellt
-          scheduled: "Publiceras den %{date}"
           unpublished: Borttagen från bloggen
         last_updated: "Senast ändrad %{age}"
         published_as: "Publicerad den %{date}"
@@ -206,27 +206,22 @@ sv:
         edits_since:
           one: "%{count} ändring sedan publiceringen"
           other: "%{count} ändringar sedan publiceringen"
-        scheduled_revision: "Godkänd av %{user}"
         scheduled_notice: Ändringar du gör nu tas inte med om du inte schemalägger publiceringen på nytt
         last_published: "Senast publicerad %{date}"
         unpublished_notice: Forumdiskussionen är fortfarande synlig för alla
         preview: Förhandsgranska
         share_for_review: Skapa förhandsvisningslänk
-        share_for_review_hint: Samla in privat återkoppling om utkastet
         publish_changes: Publicera ändringar
         publish_now: Publicera nu
         more_options: Fler publiceringsalternativ
         schedule: Schemalägg…
-        schedule_hint: Välj datum och tid
         schedule_title: Schemalägg publicering
         schedule_notice: Artikeln schemaläggs i sitt nuvarande skick. Senare ändringar tas inte med om du inte schemalägger den på nytt.
         schedule_time: Publiceringstid
         schedule_time_hint: Tiden anges i din lokala tidszon. Välj en tid som är minst en minut framåt.
         schedule_submit: Schemalägg
         submit: Skicka för godkännande
-        submit_hint: Be en annan utgivare godkänna först
         needs_approval: Väntar på godkännande
-        unpublish_hint: Ta bort från bloggen; diskussionen förblir offentlig
         cancel_schedule: Avbryt schemaläggning
         published: Publicerad – artikeln visas på bloggen.
         published_closed_links:
@@ -263,7 +258,6 @@ sv:
             other: Visa %{count} tidigare återkopplingar
           hide_older: Dölj tidigare återkopplingar
           no_new: Ingen ny återkoppling sedan den senaste publiceringen.
-          manage_links: Granskningslänkar
         discussion:
           live: Publicerad på bloggen
           not_live: Inte på bloggen

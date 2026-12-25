@@ -35,6 +35,10 @@ fr:
         description: "Rédigez une requête SQL personnalisée pour faire ressortir les informations propres à votre communauté."
     explorer:
       resize_editor: "Redimensionner l'éditeur de requête"
+      command_center:
+        new_query: "Nouvelle requête de l'explorateur de données"
+        query_subtitle: "Requête de l'explorateur de données"
+        view_group_reports: "Afficher les rapports de groupe"
       default_query_notice: "Il s'agit d'une requête par défaut dont le code SQL ne peut pas être modifié. Pour modifier le code SQL, créez une nouvelle requête."
       view_query: "Afficher"
       queries: "Requêtes"
@@ -135,6 +139,7 @@ fr:
         query_json: "Définition de la requête (JSON)"
       run_time: "Requête exécutée en %{value} millisecondes."
       cached_result_notice: "Affichage des résultats mis en cache datant de %{relative_time}."
+      unsaved_result_notice: "Aperçu des modifications non enregistrées. Enregistrez la requête pour les conserver."
       result_count:
         one: "%{count} résultat."
         other: "%{count} résultats."

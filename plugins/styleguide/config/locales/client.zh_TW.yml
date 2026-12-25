@@ -44,6 +44,53 @@ zh_TW:
             delete: "刪除"
         multi_select:
           title: "多重選取"
+        select_comparison:
+          value: "值:"
+          actions: "動作"
+          families:
+            all: "所有"
+            tags: "標簽"
+            categories: "分類"
+            content: "內容"
+            notifications: "通知"
+            time: "時間"
+            appearance: "外觀"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "選擇"
+          recipes:
+            domains:
+              all: "所有"
+              categories: "分類"
+              tags: "標簽"
+              content: "內容"
+              notifications: "通知"
+              time: "時間"
+              access: "訪問"
+          groups:
+            appearance:
+              title: "外觀"
+          none_label: "無"
+          icon_only_align_left: "靠左對齊"
+          icon_only_align_right: "靠右對齊"
+          disabled_example: "已停用"
+          form_kit_locale: "語言"
+          list_clear: "清除全部"
+          topic_visibility:
+            public: "公開"
+            private: "私人"
+          sort_orders:
+            latest: "最新版本"
+            top: "精選"
+            likes: "最多讚"
+          content:
+            error_retry: "重試"
+            picker_selected:
+              other: "已選擇 %{count} 個"
+          showcases:
+            trails:
+              closed: "已關閉"
         reorderable_list:
           policies_pinned: "已置頂"
           policies_required: "必選"

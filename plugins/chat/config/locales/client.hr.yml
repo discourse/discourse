@@ -267,6 +267,7 @@ hr:
           export_has_started: "Izvoz je počeo. Dobit ćete PM kad bude spreman."
       search:
         short_title: Pretraživanje
+        sort_label: "Sortiraj po"
         sort:
           relevance: "Relevantnost"
           latest: "Posljednje"

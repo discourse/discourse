@@ -59,6 +59,8 @@ sk:
         to_self: "Znovu priradiť mne"
         to_self_help: "Znovu priradiť tému mne"
         help: "Upraviť podrobnosti o priradení"
+      command_center:
+        group_subtitle: "Skupina"
       reassign_modal:
         title: "Opätovné priradenie témy"
       topic_level_menu:
@@ -174,6 +176,7 @@ sk:
             few: "Ste si istý? Máte %{count} neprečítaných oznámení o priradení."
             many: "Ste si istý? Máte %{count} neprečítaných oznámení o priradení."
             other: "Ste si istý? Máte %{count} neprečítané oznámenia o priradení."
+          assigns_capped: "Ste si istý? Máte %{count} neprečítané oznámenia o priradení."
     user_menu:
       view_all_assigned: "zobraziť všetky priradené"
       tabs:

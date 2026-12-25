@@ -485,6 +485,7 @@ hu:
         title: Csevegés keresése
         aria_label: "Váltás csevegéskeresésre"
         no_results: "Nincs találat"
+        sort_label: "Rendezés"
         sort:
           relevance: "Relevancia"
           latest: "Legutóbbi"
@@ -507,6 +508,8 @@ hu:
         filter:
           all: "Összes csatorna"
           mentions: "Említések"
+      channel_select:
+        placeholder: "Válasszon csatornát"
       incoming_webhooks:
         back: "Vissza"
         channel_placeholder: "Válasszon csatornát"
@@ -637,7 +640,9 @@ hu:
           custom: "Egyéni reakciók"
       command_center:
         group: "Csevegés"
+        message_subtitle: "Csevegőüzenet"
         new_message: "Új csevegőüzenet"
+        channel_settings: "Csatornabeállítások"
         chat_with_group: "Csevegés velük: %{group}"
     notifications:
       chat_invitation: "meghívta Önt, hogy csatlakozzon egy csevegőcsatornához"

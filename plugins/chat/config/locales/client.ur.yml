@@ -445,6 +445,7 @@ ur:
         short_title: تلاش کریں
         title: گفتگو میں تلاش کریں
         no_results: "کوئی نتائج نہیں ملے"
+        sort_label: "ترتیب بہ"
         sort:
           relevance: "مطابقت"
           latest: "تازہ ترین"
@@ -522,6 +523,8 @@ ur:
           custom: "اپنی مرضی کے رد عمل"
       command_center:
         group: "گفتگو"
+        message_subtitle: "گفتگو کا پیغام"
+        channel_settings: "چینل کی ترتیبات"
         chat_with_group: "%{group} کے ساتھ گفتگو کریں"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"

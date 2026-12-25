@@ -18,6 +18,10 @@ pl_PL:
           calendar_event_updated: "Wydarzenie w kalendarzu zostało zaktualizowane"
           calendar_event_destroyed: "Wydarzenie w kalendarzu zostało zniszczone"
   js:
+    filter:
+      token_label:
+        event_after_date: "Wydarzenia z %{date}"
+        event_before_date: "Wydarzenia przed %{date}"
     notifications:
       titles:
         event_reminder: "przypomnienie o wydarzeniu"

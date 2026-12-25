@@ -13,6 +13,9 @@ gl:
           label: Grupos
         version:
           label: Versión
+        reminder:
+          daily: Diario
+          weekly: Semanal
         accept:
           label: Aceptar
         revoke:

@@ -28,6 +28,7 @@ sk:
         new_theme_short: Nová téma
         themes: Témy
         theme_name: Názov témy
+        theme_description: Popis
         edit: Upraviť
         activate: Aktivovať
         preview: Náhľad

@@ -456,6 +456,7 @@ fi:
       search:
         short_title: Haku
         no_results: "Ei tuloksia"
+        sort_label: "Järjestys"
         sort:
           relevance: "Osuvuus"
           latest: "Tuoreimmat"
@@ -480,6 +481,8 @@ fi:
           mentions: "Maininnat"
         sort:
           priority: "Prioriteetti"
+      channel_select:
+        placeholder: "Valitse kanava"
       incoming_webhooks:
         back: "Takaisin"
         channel_placeholder: "Valitse kanava"
@@ -605,7 +608,9 @@ fi:
           custom: "Mukautetut reaktiot"
       command_center:
         group: "Chat"
+        message_subtitle: "Chat-viesti"
         new_message: "Uusi chat-viesti"
+        channel_settings: "Kanavan asetukset"
         chat_with_group: "Chat-keskustelu käyttäjän %{group} kanssa"
     notifications:
       chat_invitation: "kutsui sinut liittymään chat-kanavalle"

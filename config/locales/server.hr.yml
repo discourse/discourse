@@ -132,7 +132,6 @@ hr:
         out_of_sequence: "Migracija '%{name}' nije u nizu. Zadnja migracija za ovu temu imala je broj verzije %{current} koji je viši od nove migracije"
         syntax_error: "Nije uspjelo pokretanje migracije '%{name}' jer ima sintaksnu pogrešku: %{error}"
         exceeded_memory_limit: "Migracija '%{name}' nije uspjela jer je premašila ograničenje memorije"
-        timed_out: "Vrijeme za migraciju '%{name}' je isteklo"
         no_exported_function: "Migracija '%{name}' ne izvozi funkciju za izvođenje migracije"
     errors:
       component_no_user_selectable: "Komponente teme ne može birati korisnik"
@@ -1231,7 +1230,6 @@ hr:
     disabled: "onemogućen"
     support_mixed_text_direction: "Podržava mješoviti smjer teksta slijeva nadesno i zdesna nalijevo"
     prevent_uploads_only_posts: "Ne uračunavaj kod za markdown prilikom provjere minimalne duljine objave"
-    min_personal_message_post_length: "Minimalna dopuštena duljina objave u znakovima za poruke (i prvu objavu i odgovore)"
     max_post_length: "Najveća dopuštena duljina posta u znakovima"
     show_topic_featured_link_in_digest: "Pokažite istaknutu vezu na temu u sažetku e-pošte."
     min_topic_views_for_delete_confirm: "Minimalni broj prikaza koje tema mora imati da bi se pojavio skočni prozor za potvrdu kada se izbriše"

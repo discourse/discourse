@@ -607,6 +607,7 @@ zh_CN:
         aria_label: "切换到聊天搜索"
         channel_aria_label: "搜索此频道"
         no_results: "找不到结果"
+        sort_label: "排序依据"
         sort:
           relevance: "相关性"
           latest: "最新"
@@ -649,6 +650,8 @@ zh_CN:
         empty:
           filtered: "没有频道符合此筛选条件。"
           show_all: "显示所有频道"
+      channel_select:
+        placeholder: "选择一个频道"
       incoming_webhooks:
         back: "返回"
         channel_placeholder: "选择一个频道"
@@ -776,7 +779,9 @@ zh_CN:
       command_center:
         group: "聊天"
         channel_subtitle: "聊天频道"
+        message_subtitle: "聊天消息"
         new_message: "新的聊天消息"
+        channel_settings: "频道设置"
         chat_with_group: "与 %{group} 聊天"
     notifications:
       chat_invitation: "邀请您加入聊天频道"

@@ -550,6 +550,7 @@ tr_TR:
         title: Sohbette ara
         aria_label: "Sohbet aramasına geç"
         no_results: "Sonuç bulunamadı"
+        sort_label: "Sıralama ölçütü"
         sort:
           relevance: "İlgi"
           latest: "En son"
@@ -574,6 +575,8 @@ tr_TR:
           mentions: "Bahsetmeler"
         sort:
           priority: "Öncelik"
+      channel_select:
+        placeholder: "Kanal seçin"
       incoming_webhooks:
         back: "Geri"
         channel_placeholder: "Kanal seçin"
@@ -704,7 +707,9 @@ tr_TR:
           custom: "Özel tepkiler"
       command_center:
         group: "Sohbet"
+        message_subtitle: "Sohbet mesajı"
         new_message: "Yeni sohbet mesajı"
+        channel_settings: "Kanal ayarları"
         chat_with_group: "%{group} ile sohbet edin"
     notifications:
       chat_invitation: "sizi bir sohbet kanalına katılmaya davet etti"

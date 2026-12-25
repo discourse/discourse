@@ -18,6 +18,7 @@ hr:
         destination: "Odredište"
         position: "Položaj"
       simple_mode:
+        more_editors: "+%{count} još"
         updated: "Ažurirano"
       category_settings:
         sidebar_structure_editor:

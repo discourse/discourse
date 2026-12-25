@@ -119,6 +119,7 @@ pt_BR:
           one: "Você está movendo <strong>%{count}</strong> mensagem. Selecione o canal de destino. Uma mensagem de espaço reservado será criada no canal <strong>%{channelTitle}</strong> para indicar que esta mensagem foi movida. Note que as respostas não serão movidas junto para o novo canal, e mensagens no antigo canal não serão mais exibidas como respostas às mensagens movidas."
           other: "Você está movendo <strong>%{count}</strong> mensagens. Selecione o canal de destino. Uma mensagem de espaço reservado será criada no canal <strong>%{channelTitle}</strong> para indicar que estas mensagens foram movidas. Note que as respostas não serão movidas junto para o novo canal, e mensagens no antigo canal não serão mais exibidas como respostas às mensagens movidas."
         confirm_move: "Mover mensagens"
+        destination: "Canal de destino"
       delete_messages:
         confirm:
           one: "Tem certeza de que deseja excluir esta mensagem?"
@@ -655,6 +656,7 @@ pt_BR:
         aria_label: "Alternar para a pesquisa de chat"
         channel_aria_label: "Pesquisar neste canal"
         no_results: "Nenhum resultado encontrado"
+        sort_label: "Ordenar por"
         sort:
           relevance: "Relevância"
           latest: "Últimos"
@@ -697,6 +699,8 @@ pt_BR:
         empty:
           filtered: "Nenhum canal corresponde a este filtro."
           show_all: "Exibir todos os canais"
+      channel_select:
+        placeholder: "Selecione um canal"
       incoming_webhooks:
         back: "Voltar"
         channel_placeholder: "Selecione um canal"
@@ -833,8 +837,21 @@ pt_BR:
         group: "Chat"
         channel_subtitle: "Canal de chat"
         dm_subtitle: "Mensagem direta"
+        message_subtitle: "Mensagem de chat"
         new_message: "Nova mensagem de chat"
         toggle_drawer: "Alternar a gaveta do chat"
+        mark_all_read: "Marcar todos os canais como lidos"
+        next_unread: "Ir para o próximo canal não lido"
+        prev_unread: "Ir para o canal não lido anterior"
+        browse_channels: "Navegar pelos canais de chat"
+        create_channel: "Criar canal de chat"
+        search_in_channel: "Pesquisar no canal atual"
+        search_in_channel_placeholder: "Pesquisar mensagens em %{channel}…"
+        search_chat_for: 'Pesquisar no chat por "%{query}"'
+        channel_threads: "Visualizar linhas de discussão do canal"
+        channel_pins: "Visualizar mensagens fixadas"
+        channel_settings: "Configurações do canal"
+        channel_members: "Visualizar membros do canal"
         chat_with_user: "Conversar com @%{username}"
         chat_with_group: "Conversar com %{group}"
         user_cannot_chat: "O chat não está disponível para @%{username}."

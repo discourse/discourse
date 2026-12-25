@@ -44,6 +44,16 @@ ru:
         board_id_placeholder: "Все доски"
     boards:
       filter_boards: "Фильтр досок"
+      command_center:
+        group: "Доски"
+        all_boards: "Просмотреть все доски"
+        board_subtitle: "Доска"
+        on_board: "Тема уже на этой доске"
+        add_topic_to_board: "Добавить тему на доску…"
+        select_board_placeholder: "Выберите доску…"
+        add_to_column: "Добавить тему в столбец"
+        remove_from_column: "Удалить из столбца"
+        configure_board: "Настроить доску"
       filter_boards_no_results: "Нет досок, соответствующих запросу"
       status:
         all: "Все"

@@ -39,6 +39,57 @@ ar:
             delete: "حذف"
         multi_select:
           title: "اختيار متعدد"
+        select_comparison:
+          value: "القيمة:"
+          empty: "فارغ"
+          actions: "الإجراءات"
+          families:
+            all: "الكل"
+            tags: "الوسوم"
+            categories: "الفئات"
+            content: "المحتوى"
+            notifications: "الإشعارات"
+            time: "الوقت"
+            appearance: "المظهر"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "تحديد"
+          recipes:
+            domains:
+              all: "الكل"
+              categories: "الفئات"
+              tags: "الوسوم"
+              content: "المحتوى"
+              notifications: "الإشعارات"
+              time: "الوقت"
+              access: "الوصول"
+          groups:
+            appearance:
+              title: "المظهر"
+          none_label: "لا يوجد"
+          disabled_example: "متوقفة"
+          form_kit_locale: "اللغة"
+          list_clear: "مسح الكل"
+          topic_visibility:
+            public: "عام"
+            private: "خاص"
+          sort_orders:
+            latest: "الحديثة"
+            top: "الأكثر نشاطًا"
+            likes: "الأكثر تلقيًا للإعجاب"
+          content:
+            error_retry: "إعادة المحاولة"
+            picker_selected:
+              zero: "المحدَّدة: %{count}"
+              one: "المحدَّدة: %{count}"
+              two: "المحدَّدة: %{count}"
+              few: "المحدَّدة: %{count}"
+              many: "المحدَّدة: %{count}"
+              other: "المحدَّدة: %{count}"
+          showcases:
+            trails:
+              closed: "مغلق"
         reorderable_list:
           policies_pinned: "مثبَّت"
           policies_required: "مطلوب"

@@ -15,6 +15,45 @@ te:
           actions:
             duplicate: "నకిలీ చేయండి"
             delete: "తొలగించండి"
+        select_comparison:
+          value: "విలువ:"
+          actions: "చర్యలు"
+          families:
+            all: "అన్నీ"
+            tags: "ట్యాగులు"
+            categories: "వర్గాలు"
+            notifications: "ప్రకటనలు"
+            time: "కాలం"
+            appearance: "స్వరూపం"
+        select:
+          title: "ఎంచుకోండి"
+          recipes:
+            domains:
+              all: "అన్నీ"
+              categories: "వర్గాలు"
+              tags: "ట్యాగులు"
+              notifications: "నోటిఫికేషన్‌లు"
+              time: "కాలం"
+              access: "యాక్సెస్"
+          groups:
+            appearance:
+              title: "స్వరూపం"
+          none_label: "ఏదీ లేదు"
+          disabled_example: "నిలిపివేయబడింది"
+          form_kit_locale: "భాష"
+          topic_visibility:
+            public: "బహిరంగం"
+            private: "అంతరంగికం"
+          sort_orders:
+            latest: "తాజా"
+            top: "అగ్ర"
+          content:
+            picker_selected:
+              one: "%{count} ఎంచుకోబడింది"
+              other: "%{count} ఎంచుకోబడింది"
+          showcases:
+            trails:
+              closed: "మూసివేయబడినవి"
         reorderable_list:
           policies_pinned: "పిన్ చేయబడింది"
           policies_required: "అవసరం"

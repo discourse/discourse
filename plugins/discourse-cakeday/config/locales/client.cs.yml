@@ -11,6 +11,8 @@ cs:
         user_title: "Dnes máte narozeniny!"
         title: "Dnes jsou moje narozeniny!"
         label: "Datum narození"
+        month: "Měsíc"
+        day: "Den"
       anniversary:
         user_title: "Dnes je výročí dne, kdy jste se připojili k naší komunitě!"
         title: "Dnes je výročí dne, kdy jsem se připojil/a k této komunitě!"

@@ -2749,6 +2749,9 @@ ca:
       invalid:
         one: "No es pot fer servir l'etiqueta que heu seleccionat"
         other: "No es pot fer servir cap de les etiquetes que heu seleccionat"
+    required_tags_from_group_without_names:
+      one: "Heu d’incloure almenys %{count} etiqueta %{tag_group_name}."
+      other: "Heu d’incloure com a mínim %{count} etiquetes %{tag_group_name}."
   rss_by_tag: "Temes etiquetats amb %{tag}"
   finish_installation:
     congratulations: "Enhorabona, heu instal·lat Discourse!"

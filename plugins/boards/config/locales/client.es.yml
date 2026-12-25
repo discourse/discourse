@@ -44,6 +44,16 @@ es:
         board_id_placeholder: "Todos los tableros"
     boards:
       filter_boards: "Filtrar tableros"
+      command_center:
+        group: "Tableros"
+        all_boards: "Ver todos los tableros"
+        board_subtitle: "Tablero"
+        on_board: "El tema está en este tablero"
+        add_topic_to_board: "Añadir tema al tablero…"
+        select_board_placeholder: "Selecciona un tablero…"
+        add_to_column: "Añadir tema a la columna"
+        remove_from_column: "Eliminar de la columna"
+        configure_board: "Configurar tablero"
       filter_boards_no_results: "Ningún tablero coincide con tu búsqueda"
       status:
         all: "Todo"

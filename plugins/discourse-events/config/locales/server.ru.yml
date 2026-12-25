@@ -104,6 +104,22 @@ ru:
     livestream_zoom_sdk_secret: "Секретный код клиента Zoom Meeting SDK."
     livestream_embeddable_chat_allowed_paths: "Разрешенные пути для встраиваемого чата прямой трансляции."
     livestream_enable_modal_chat_on_mobile: "Отображение чата прямой трансляции в модальном окне на мобильных устройствах."
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_events: "Список событий"
+    ai_bot:
+      tool_options:
+        discourse_calendar_event_list:
+          read_private:
+            name: "Читать приватные события"
+            description: "Включать события, которые видит запрашивающий пользователь. Агент может использовать закрытые результаты в общих разговорах."
+      tool_summary:
+        discourse_calendar_event_list: "Список мероприятий"
+      tool_help:
+        discourse_calendar_event_list: "Вывести список предстоящих и текущих мероприятий"
+      tool_description:
+        discourse_calendar_event_list: "Выведен список предстоящих мероприятий"
   discourse_events:
     reminder:
       subjects:

@@ -6,6 +6,10 @@
 
 te:
   js:
+    user:
+      date_of_birth:
+        month: "ఈ నెల"
+        day: "రోజు"
     cakeday:
       today: "ఈరోజు"
       tomorrow: "రేపు"

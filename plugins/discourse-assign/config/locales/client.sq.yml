@@ -10,6 +10,8 @@ sq:
       group_everyone: "Të gjithë"
       reassign:
         title: "Redaktoni"
+      command_center:
+        group_subtitle: "Grupi"
       assign_modal:
         note_label: Shënim
         optional_label: "(opsionale)"

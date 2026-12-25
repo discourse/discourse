@@ -387,7 +387,6 @@ uk:
       review_scan:
         aria_label: "Зведення сканування ШІ"
         all: "Всі"
-        in_filter: "У фільтрі:"
         pagination:
           previous: "Попередні"
           next: "Далі"
@@ -731,6 +730,7 @@ uk:
       modals:
         select_option: "Вибрати опцію..."
       layout:
+        label: "Макет"
         table: "Таблиця"
         card: "Картка"
       translations:
@@ -1178,6 +1178,7 @@ uk:
         external:
           replies: "Відповіді:"
           bot: "Бот"
+          bot_unavailable: "Підключений обліковий запис має бути активним інтерактивним ботом без некерованих ролей персоналу."
           access: "Доступ"
           access_description: "Контролює, хто бачить цього агента. Вашому боту все ще можна надсилати повідомлення безпосередньо, тому перевірте доступ там, якщо це важливо."
           titles: "Назви"
@@ -1274,6 +1275,7 @@ uk:
             no_key_detail: "Вашій службі потрібен ключ, щоб слухати та відповідати від імені цього бота."
             granular_keys: "Гранулярні ключі не можуть приймати повідомлення. Створіть ключ тут, щоб підключити свого бота."
             generate_key: "Згенерувати ключ"
+            site_setting: "Налаштування сайту"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -2612,6 +2614,10 @@ uk:
           show_all_matching: "Показати всі відповідні теми"
       user_preferences:
         empty: "Наразі немає відповідних налаштувань"
+      command_center:
+        group: "ШІ"
+        new_conversation: "Нова розмова зі штучним інтелектом"
+        conversation_subtitle: "Розмова зі штучним інтелектом"
     review:
       statuses:
         approved_tool_action:

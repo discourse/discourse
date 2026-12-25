@@ -509,6 +509,13 @@ zh_TW:
       other: "（最大 %{count}）"
     period_chooser:
       aria_label: "按期間篩選"
+    select_period:
+      aria_label: "按期間篩選"
+      custom_range: "自訂…"
+      custom_range_title: "自定義日期範圍"
+      custom_range_apply: "應用"
+      custom_range_start: "來自"
+      custom_range_end: "發至"
     related_messages:
       title: "相關訊息"
       pill: "相關訊息"
@@ -1457,6 +1464,7 @@ zh_TW:
         other: "+%{count} 更多"
       view_all: "查看全部"
       category: "分類"
+      categories: "分類"
       category_list: "顯示分類列表"
       reorder:
         title: "重新排序分類"
@@ -2943,8 +2951,16 @@ zh_TW:
         other: "%{count}個話題在此分類"
       read_only: "唯讀"
       read_only_description: "此分類為唯讀，因此你無法將它選為此主題的分類"
+    color_palette_picker:
+      active: "啟用"
+      label: "色彩調色盤"
+      light: "淺色"
+      dark: "深色"
     timezone_input:
       ambiguous_ist: "IST 含義不明確，請選擇特定時區（例如：Asia/Kolkata）"
+      regions:
+        antarctica: "南極洲"
+        australia: "澳洲"
     select_kit:
       delete_item: "刪除 %{name} 個"
       filter_by: "篩選條件 %{name}"
@@ -3024,6 +3040,46 @@ zh_TW:
       favorites: "收藏"
       selected_icon: "已選取圖示：%{iconName}"
       clear: "清除圖示"
+    select_user:
+      user: "使用者"
+      users: "使用者"
+      group_type: "群組"
+      email_type: "電子信箱"
+    select_group:
+      group: "群組"
+      groups: "群組"
+    select_locale:
+      language: "語言"
+    select_notification_level:
+      level: "通知等級"
+    select_topic:
+      topic: "主題"
+      topics: "主題"
+      message: "訊息"
+      messages: "訊息"
+      unresolved: "主題 #%{id}"
+    d_select:
+      placeholder: "選取…"
+      add_placeholder: "新增…"
+      search_placeholder: "搜尋…"
+      no_results: "找不到結果"
+      aria_label: "選項"
+      footer_label: "動作"
+      clear_all: "全部清除"
+      minimum:
+        other: "至少要選擇%{count}個項目"
+      remove_selected: "移除 %{item}"
+      selected_count:
+        other: "已選取 %{count} 個"
+      option_added: "%{item}添加"
+      option_removed: "%{item}移除"
+      retry: "重試"
+      results_count:
+        other: "%{count} 個結果"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "無"
+      loading_label: "正在載入…"
     shared_drafts:
       title: "共享草稿"
       notice: "此話題只對可以發布共享草稿的使用者可見。"
@@ -3366,6 +3422,7 @@ zh_TW:
       tooltip:
         regular:
           other: "%{count}則未讀通知"
+        regular_capped: "%{count}則未讀通知"
         message:
           other: "%{count}則未讀訊息"
         high_priority:
@@ -3382,18 +3439,6 @@ zh_TW:
       reviewable_items: "需要審查的項目"
       watching_first_post_label: "新增話題"
       user_moved_post: "%{username} 移動了貼文"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}、%{username2}</span> %{description}"
-      liked_many:
-        other: "<span class='multi-user'>%{username} 和其他 %{count} 人</span>%{description}"
       liked_by_2_users: "%{username}、%{username2}"
       liked_by_multiple_users:
         other: "%{username} 和其他 %{count} 人"
@@ -3403,25 +3448,13 @@ zh_TW:
         other: "你的貼文有 %{count} 則新回覆"
       liked_consolidated_description:
         other: "說你的%{count}則貼文讚"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         other: "按讚了您的 %{count} 個貼文"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> 接受了您的邀請"
       invitee_accepted_your_invitation: "接受您的邀請"
-      moved_post: "<span>%{username}</span> 移動 %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "得到 '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>新話題</span> %{description}"
       membership_request_accepted: "加入「%{group_name}」的成員資格請求已被接受"
       membership_request_consolidated:
         other: "%{count} 個未處理的加入「%{group_name}」的成員資格請求"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}、%{username2}</span> %{description}"
       new_features: "有新功能可用！"
       admin_problems: "有新的建議出現在後台儀表板"
       upcoming_changes:
@@ -3439,10 +3472,13 @@ zh_TW:
         body:
           default:
             other: "你確定嗎？您有 %{count} 個重要通知。"
+          default_capped: "你確定嗎？您有 %{count} 個重要通知。"
           bookmarks:
             other: "你確定嗎？您有 %{count} 條未讀書籤提醒。"
+          bookmarks_capped: "你確定嗎？您有 %{count} 條未讀書籤提醒。"
           messages:
             other: "你確定嗎？您有 %{count} 則未讀私人訊息。"
+          messages_capped: "你確定嗎？您有 %{count} 則未讀私人訊息。"
         dismiss: "忽略"
         cancel: "取消"
       group_message_summary:
@@ -3647,6 +3683,7 @@ zh_TW:
       view_all_bookmarks: "檢視所有書籤"
       view_all_messages: "檢視所有個人訊息"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "所有通知"
         replies: "回覆"
         replies_with_unread:
@@ -4636,6 +4673,7 @@ zh_TW:
       revisions:
         diff_too_complex: "這次編輯一次變更了太多貼文內容，因此無法顯示。"
         diff_hidden: "此貼文的部分編輯記錄已被隱藏，因此無法顯示這次編輯。"
+        visibility_label: "公開范圍"
         locale:
           no_locale_set: "未設定語言"
           locale_removed: "已移除語言"
@@ -4714,6 +4752,7 @@ zh_TW:
         login_to_set_languages: "登入以設定更多語言"
     category:
       none: "( 無分類 )"
+      read_only_description: "此分類為唯讀，因此你無法將它選為此主題的分類"
       all: "所有分類"
       choose: "選擇一個分類…"
       edit: "編輯"
@@ -5397,6 +5436,11 @@ zh_TW:
       selector_no_tags: "無標記"
       selector_remove_filter: "取消過濾"
       tags: "標記"
+      tag: "標簽"
+      tag_groups_label: "標籤群組"
+      tag_group_label: "標籤群組"
+      tag_count_hidden:
+        other: "%{count} 個話題"
       choose_for_topic: "可選標籤…"
       choose_for_topic_required:
         other: "至少選擇 %{count} 個標記…"
@@ -5566,7 +5610,6 @@ zh_TW:
     mobile_tab_bar:
       new_topic: "新主題"
       create: "創建"
-      more: "更多"
       back: "上一步"
       topics: "主題"
       drafts:
@@ -5591,6 +5634,10 @@ zh_TW:
         member: "成員"
         regular: "活躍使用者"
         leader: "資深"
+      titles:
+        member: "成員"
+        regular: "常客"
+        leader: "領袖"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "您選取了不支援的檔案。支援的檔案類型 - %{types}."
@@ -5646,6 +5693,7 @@ zh_TW:
         deselect_button_text: "取消全選"
         reset_to_defaults: "重設為預設值"
         filter_dropdown:
+          label: "顯示"
           all: "全部"
           selected: "已選"
           unselected: "未選擇"
@@ -5820,6 +5868,9 @@ zh_TW:
       exceeded: "已超出允許的最大字元數。"
     form_template_chooser:
       select_template: "選擇表單範本"
+    select_form_template:
+      label_multiple: "表單範本"
+      placeholder: "選擇表單範本"
     form_templates:
       upload_field:
         upload: "上傳"
@@ -5854,6 +5905,12 @@ zh_TW:
     safari_15_warning: "您的瀏覽器與這個社群站不相容，要持續互動的話，請升級您的瀏覽器或是 <a href='%{url}'>瞭解更多</a>。"
     filter:
       placeholder: "依分類、標籤或其他條件篩選主題"
+      remove_token: "移除 %{token}"
+      category_token:
+        exclude_subcategories: "排除子分類"
+      date_editor:
+        relative: "相關的"
+        apply: "應用"
       description:
         yesterday: "昨天"
         last_week: "上週"
@@ -5926,6 +5983,7 @@ zh_TW:
             default: "%{category} 中沒有標籤的 %{filter} 主題"
         categories: "所有分類"
     language_switcher:
+      label: "語言"
       title: "變更網站語言"
     command_center:
       clear_input: "清除搜尋"
@@ -5945,15 +6003,26 @@ zh_TW:
         search: "搜索"
       scopes:
         admin: "管理員"
+        entities: "分類與標籤"
       actions:
         insert_link: "插入連結"
+        show_preview: "顯示預覽"
+        enter_fullscreen: "進入全螢幕編輯器"
+        exit_fullscreen: "退出全螢幕編輯器"
+        minimize_composer: "最小化撰寫器"
+        discard_edit: "捨棄變更"
         upload_file: "上傳檔案"
         create_topic: "新話題"
         edit_category: "編輯分類"
+        edit_tag: "編輯標籤"
         toggle_bulk_select: "切換大量選取"
         color_mode: "色彩模式"
+        set_status: "設定自訂狀態"
+        pause_notifications: "暫停通知"
         log_out: "退出"
         reply_to_topic: "回應話題"
+        move_to_category_placeholder: "篩選分類..."
+        jump_to_post: "跳至貼文"
         bookmark_topic: "將主題加入書籤"
         edit_topic_bookmark: "編輯主題書籤"
         share_topic: "分享主題"
@@ -5961,6 +6030,13 @@ zh_TW:
         tracking_tracking: "跟蹤"
         tracking_regular: "常客"
         tracking_muted: "靜音"
+        post_number_by_user: "由@%{username}發布#%{number}"
+        defer_topic: "將主題標記為未讀"
+        print_topic: "列印主題"
+        set_topic_timer: "設定主題計時器"
+        slow_mode: "慢速模式"
+        delete_topic: "刪除主題"
+        topic_moderation_history: "管理紀錄"
         close_topic: "關閉主題"
       subtitles:
         category: "分類"
@@ -6763,6 +6839,7 @@ zh_TW:
         custom_date_range: 自定義日期範圍
         loading: "正在載入控制台…"
         fetch_error: "無法載入控制台。請重新整理頁面。"
+        retry_section: "重試"
         stable: "穩定"
         sections:
           highlights:
@@ -7034,7 +7111,6 @@ zh_TW:
             last_3_months: "與過去 3 個月相比"
             previous_period: "與前一期間相比"
         site_traffic:
-          fetch_error: "無法載入網站流量。請重新整理頁面。"
           headline:
             last_7_days:
               other: "過去 7 天有 %{formatted_count} 次瀏覽"
@@ -7071,15 +7147,12 @@ zh_TW:
           top_countries:
             title: "主要國家／地區"
             empty: "此期間沒有國家／地區資料。"
-            error: "無法載入主要國家／地區。請重新整理頁面。"
           top_referrers:
             title: "主要推薦來源"
             empty: "此期間沒有推薦來源資料。"
-            error: "無法載入主要推薦來源。請重新整理頁面。"
           top_entry_urls:
             title: "主要入口網址"
             empty: "此期間沒有入口網址資料。"
-            error: "無法載入主要入口網址。請重新整理頁面。"
           series:
             logged_in: "已登入"
             anonymous: "匿名"
@@ -8150,6 +8223,7 @@ zh_TW:
           select_base:
             title: "選擇調色盤"
             description: "基本顏色："
+            new_title: "新的調色盤"
           non_default_theme_warning: "你的佈景主題<a href='%{link}'>個人偏好設定</a>與預設值不同。你在此所做的變更可能不會套用到自己，但會套用至所有使用預設佈景主題（%{themeName}）的人。"
           custom_schemes_warning: "你的 %{colorModes} 調色盤<a href='%{link}'>個人偏好設定</a>與預設值不同。對 %{colorModes} 調色盤的變更可能不會套用到自己，但會套用至所有使用預設值的人。"
           light: "輕亮"
@@ -8543,6 +8617,7 @@ zh_TW:
           term: "條款"
           searches: "搜尋結果"
           click_through_rate: "CTR"
+          search_type: "搜尋類型"
           types:
             all_search_types: "所有搜尋類型"
             header: "頁首"

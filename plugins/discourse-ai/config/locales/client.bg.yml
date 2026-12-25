@@ -469,3 +469,5 @@ bg:
         ask_ai: "ИИ"
         sources:
           related_discussions: "Свързани теми"
+      command_center:
+        group: "ИИ"

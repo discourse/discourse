@@ -44,6 +44,9 @@ zh_CN:
         board_id_placeholder: "所有看板"
     boards:
       filter_boards: "过滤看板"
+      command_center:
+        group: "看板"
+        board_subtitle: "看板"
       filter_boards_no_results: "没有符合您搜索条件的看板"
       status:
         all: "所有"

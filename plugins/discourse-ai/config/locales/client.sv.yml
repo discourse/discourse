@@ -2515,6 +2515,10 @@ sv:
           show_all_matching: "Visa alla matchande ämnen"
       user_preferences:
         empty: "Det finns inga relevanta inställningar just nu"
+      command_center:
+        group: "AI"
+        new_conversation: "Nytt AI-samtal"
+        conversation_subtitle: "AI-samtal"
     review:
       statuses:
         approved_tool_action:

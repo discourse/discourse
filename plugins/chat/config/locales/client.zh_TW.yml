@@ -588,6 +588,7 @@ zh_TW:
         title: 搜尋聊天
         aria_label: "切換到聊天搜尋"
         no_results: "找不到結果"
+        sort_label: "排序依據"
         sort:
           relevance: "相關性"
           latest: "最新"
@@ -629,6 +630,8 @@ zh_TW:
         empty:
           filtered: "沒有符合此篩選條件的頻道。"
           show_all: "顯示所有頻道"
+      channel_select:
+        placeholder: "選擇一個頻道"
       incoming_webhooks:
         back: "返回"
         channel_placeholder: "選擇一個頻道"
@@ -751,7 +754,9 @@ zh_TW:
           custom: "自訂回應"
       command_center:
         group: "聊天"
+        message_subtitle: "聊天消息"
         new_message: "新的聊天消息"
+        channel_settings: "頻道設置"
         chat_with_group: "與 %{group} 聊天"
     notifications:
       chat_invitation: "邀請您加入聊天頻道"

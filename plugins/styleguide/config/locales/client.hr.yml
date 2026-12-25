@@ -26,6 +26,49 @@ hr:
           actions:
             duplicate: "Dupliciraj"
             delete: "Izbriši"
+        select_comparison:
+          value: "Vrijednost:"
+          actions: "Akcije"
+          families:
+            all: "Sve"
+            tags: "oznake"
+            categories: "kategorije"
+            content: "Sadržaj"
+            notifications: "Obavijest"
+            time: "Vrijeme"
+            appearance: "Izgled"
+        select:
+          title: "odaberi"
+          recipes:
+            domains:
+              all: "Sve"
+              categories: "kategorije"
+              tags: "oznake"
+              content: "Sadržaj"
+              notifications: "Obavijest"
+              time: "Vrijeme"
+              access: "Pristup"
+          groups:
+            appearance:
+              title: "Izgled"
+          none_label: "Ništa"
+          disabled_example: "Onemogućeno"
+          form_kit_locale: "Jezik"
+          list_clear: "Obriši sve"
+          topic_visibility:
+            public: "Javnost"
+            private: "Privatno"
+          sort_orders:
+            latest: "Posljednje"
+            top: "Najaktivnije"
+          content:
+            picker_selected:
+              one: "%{count} odabrano"
+              few: "%{count} odabrano"
+              other: "%{count} odabrano"
+          showcases:
+            trails:
+              closed: "🔐"
         reorderable_list:
           policies_pinned: "Zakvačeno"
           policies_required: "Potrebno"

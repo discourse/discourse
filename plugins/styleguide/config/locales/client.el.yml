@@ -29,6 +29,51 @@ el:
             delete: "Διαγραφή"
         multi_select:
           title: "Πολλαπλή επιλογή"
+        select_comparison:
+          value: "Τιμή:"
+          empty: "κενό"
+          actions: "Ενέργειες"
+          families:
+            all: "Όλα"
+            tags: "ετικέτες"
+            categories: "κατηγορίες"
+            content: "Περιεχόμενο"
+            notifications: "Ειδοποιήσεις"
+            time: "Ώρα"
+            appearance: "Εμφάνιση"
+        select:
+          title: "επίλεξε"
+          recipes:
+            domains:
+              all: "Όλα"
+              categories: "κατηγορίες"
+              tags: "ετικέτες"
+              content: "Περιεχόμενο"
+              notifications: "Ειδοποιήσεις"
+              time: "Ώρα"
+              access: "Πρόσβαση"
+          groups:
+            appearance:
+              title: "Εμφάνιση"
+          none_label: "Κανένα"
+          disabled_example: "Απενεργοποιημένος"
+          form_kit_locale: "Γλώσσα"
+          list_clear: "Εκκαθάριση όλων"
+          topic_visibility:
+            public: "Δημόσια"
+            private: "Ιδιωτική"
+          sort_orders:
+            latest: "Τελευταία"
+            top: "Κορυφαία"
+            likes: "Περισσότερα \"Μου αρέσει\""
+          content:
+            error_retry: "Επανάληψη"
+            picker_selected:
+              one: "%{count} επιλεγμένα"
+              other: "%{count} επιλεγμένα"
+          showcases:
+            trails:
+              closed: "Κλειστή"
         reorderable_list:
           policies_pinned: "Καρφιτσωμένο"
           policies_required: "Απαιτείται"

@@ -38,6 +38,53 @@ sk:
             delete: "Odstrániť"
         multi_select:
           title: "Viacnásobný výber"
+        select_comparison:
+          value: "Hodnota:"
+          actions: "Akcie"
+          families:
+            all: "Všetky"
+            tags: "značky"
+            categories: "kategórie"
+            content: "Obsah"
+            notifications: "Upozornenia"
+            time: "Čas"
+            appearance: "Vzhľad"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "vybrať"
+          recipes:
+            domains:
+              all: "Všetky"
+              categories: "kategórie"
+              tags: "značky"
+              content: "Obsah"
+              notifications: "Upozornenia"
+              time: "Čas"
+              access: "Prístup"
+          groups:
+            appearance:
+              title: "Vzhľad"
+          none_label: "Žiadny"
+          disabled_example: "Vypnuté"
+          form_kit_locale: "Jazyk"
+          list_clear: "Vymazať všetko"
+          topic_visibility:
+            public: "Verejné"
+            private: "Súkromné"
+          sort_orders:
+            latest: "Najnovšie"
+            top: "Najlepšie"
+          content:
+            error_retry: "Skúsiť znova"
+            picker_selected:
+              one: "%{count} vybrané"
+              few: "%{count} vybrané"
+              many: "%{count} vybrané"
+              other: "%{count} vybrané"
+          showcases:
+            trails:
+              closed: "Hlasovanie ukončené"
         reorderable_list:
           policies_pinned: "Pripnutý"
           policies_required: "Povinné"

@@ -13,6 +13,9 @@ hy:
           label: Խմբեր
         version:
           label: Տարբերակ
+        reminder:
+          daily: Օրվա Ընթացքում
+          weekly: Շաբաթվա Ընթացքում
         accept:
           label: Ընդունել
         revoke:

@@ -266,6 +266,10 @@ et:
     max_of_count:
       one: "maksimum %{count}-st"
       other: "maksimum %{count}-st"
+    select_period:
+      custom_range_apply: "Rakenda"
+      custom_range_start: "Kellelt"
+      custom_range_end: "Kellele"
     related_messages:
       title: "Seotud sõnumid"
       pill: "Seotud sõnumid"
@@ -790,6 +794,7 @@ et:
         one: "+veel %{count}"
         other: "+veel %{count}"
       category: "Kategooriad"
+      categories: "kategooriad"
       category_list: "Kuva kategoorialoend"
       reorder:
         title: "Reasta kategooriad ümber"
@@ -1507,6 +1512,10 @@ et:
       home: "Avaleht"
     category_row:
       subcategories: "+ Alamkategooriad"
+    color_palette_picker:
+      active: "Aktiivne"
+      light: "Hele"
+      dark: "Tume"
     select_kit:
       delete_item: "Kustuta üksus %{name}"
       default_header_text: Vali...
@@ -1536,6 +1545,30 @@ et:
     filter_controls:
       reset: "Nulli"
       sort_label: "Järjesta"
+    select_user:
+      user: "Kasutaja"
+      users: "Kasutajad"
+      group_type: "Rühm"
+      email_type: "E-post"
+    select_group:
+      group: "Rühm"
+      groups: "Rühmad"
+    select_topic:
+      topic: "Teema"
+      topics: "Teemasid"
+      message: "Sõnum"
+      messages: "Sõnumid"
+    d_select:
+      placeholder: "Vali..."
+      add_placeholder: "Lisa…"
+      search_placeholder: "Otsi..."
+      no_results: "Ei leidnud midagi"
+      aria_label: "Suvandid"
+      footer_label: "Tegevused"
+      option_removed: "Eemaldatud %{item}"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Pole"
     shared_drafts:
       destination_category: "Sihtkategooria"
     composer:
@@ -1622,6 +1655,7 @@ et:
         regular:
           one: "%{count} nägemata teavitus"
           other: "%{count} nägemata teavitust"
+        regular_capped: "%{count} nägemata teavitust"
         message:
           one: "%{count} lugemata sõnum"
           other: "%{count} lugemata sõnumit"
@@ -1629,29 +1663,7 @@ et:
       none: "Hetkel ei saa teavitusi laadida."
       empty: "Teavitusi ei leitud."
       watching_first_post_label: "Uus teema"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> võttis su kutse vastu"
-      moved_post: "<span>%{username}</span> teisaldas postituse %{description}"
-      linked: "<span>%{username}</span> %{description}"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Uus teema</span> %{description}"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       dismiss_confirmation:
         dismiss: "Ignoreeri"
         cancel: "Tühista"
@@ -1753,6 +1765,7 @@ et:
     view_all: "vaata kõiki %{tab}"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Vastused"
         mentions: "Mainimisi"
         likes: "Meeldimised"
@@ -2250,6 +2263,7 @@ et:
           one: "Kas oled sa kindel, et soovid selle postituse kustutada?"
           other: "Kas oled sa kindel, et soovid need %{count} postitust kustutada?"
       revisions:
+        visibility_label: "Nähtavus"
         visibility:
           hidden:
             title: "Peidetud"
@@ -2641,6 +2655,9 @@ et:
       selector_no_tags: "sildid puuduvad"
       selector_remove_filter: "eemalda filter"
       tags: "Sildid"
+      tag_count_hidden:
+        one: "%{count} teema"
+        other: "%{count} teemat"
       add_synonyms: "Lisa"
       delete_tag: "Kustuta silt"
       description: "Kirjeldus"
@@ -2704,7 +2721,6 @@ et:
     mobile_tab_bar:
       new_topic: "Uus teema"
       create: "Loo"
-      more: "Veel"
       back: "Tagasi"
       topics: "Teemasid"
     safe_mode:
@@ -2721,6 +2737,10 @@ et:
         member: "liige"
         regular: "tavaline"
         leader: "juht"
+      titles:
+        member: "Liige"
+        regular: "Püsiliige"
+        leader: "Vedaja"
     sidebar:
       unread_count:
         one: "%{count} lugemata"
@@ -2732,6 +2752,7 @@ et:
       all_categories: "Kõik kategooriad"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Näita"
           all: "Kõik"
       sections:
         custom:
@@ -2803,6 +2824,8 @@ et:
           default: "Palun sisesta korrektne väärtus."
           email: "Sisesta palun korrektne meiliaadress."
     filter:
+      date_editor:
+        apply: "Rakenda"
       description:
         yesterday: "Eile"
     discovery:

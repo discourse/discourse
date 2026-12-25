@@ -450,6 +450,7 @@ el:
         title: Αναζήτηση συνομιλίας
         aria_label: "Εναλλαγή σε αναζήτηση συνομιλίας"
         no_results: "Δεν βρέθηκαν αποτελέσματα"
+        sort_label: "Ταξινόμηση κατά"
         sort:
           relevance: "Συνάφεια"
           latest: "Πρόσφατα"
@@ -472,6 +473,8 @@ el:
         filter:
           all: "Όλα τα κανάλια"
           mentions: "Επισημάνσεις"
+      channel_select:
+        placeholder: "Επιλέξτε ένα κανάλι"
       incoming_webhooks:
         back: "Πίσω"
         channel_placeholder: "Επιλέξτε ένα κανάλι"
@@ -572,7 +575,9 @@ el:
           custom: "Προσαρμοσμένες αντιδράσεις"
       command_center:
         group: "Συνομιλία"
+        message_subtitle: "Μήνυμα συνομιλίας"
         new_message: "Νέο μήνυμα συνομιλίας"
+        channel_settings: "Ρυθμίσεις καναλιού"
         chat_with_group: "Συνομιλία με %{group}"
     notifications:
       chat_invitation: "σας προσκάλεσε να συμμετάσχετε σε ένα κανάλι συνομιλίας"

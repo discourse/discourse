@@ -13,6 +13,9 @@ sw:
           label: Makundi
         version:
           label: Toleo
+        reminder:
+          daily: Kila siku
+          weekly: Kila wiki
         revoke:
           label: Futa
         private:

@@ -457,6 +457,7 @@ pl_PL:
             trial: Dni okresu próbnego
             trial_help: Subskrypcje do tego planu rozpoczną się automatycznie z bezpłatnym okresem próbnym o tej długości
             group: Grupa użytkownika
+            no_group: Brak grupy
             group_help: To jest grupa użytkowników Discourse, do której klient zostanie dodany po utworzeniu subskrypcji.
             active: Aktywni
             created_at: Utworzono

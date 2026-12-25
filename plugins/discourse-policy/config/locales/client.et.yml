@@ -12,6 +12,9 @@ et:
           label: Rühmad
         version:
           label: Versioon
+        reminder:
+          daily: Igapäevaselt
+          weekly: Iganädalaselt
         revoke:
           label: Tühista
         private:

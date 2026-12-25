@@ -509,6 +509,7 @@ it:
       search:
         short_title: Cerca
         no_results: "Nessun risultato trovato"
+        sort_label: "Ordina per"
         sort:
           relevance: "Rilevanza"
           latest: "Più recenti"
@@ -533,6 +534,8 @@ it:
           mentions: "Menzioni"
         sort:
           priority: "Priorità"
+      channel_select:
+        placeholder: "Seleziona un canale"
       incoming_webhooks:
         back: "Indietro"
         channel_placeholder: "Seleziona un canale"
@@ -658,7 +661,9 @@ it:
           custom: "Reazioni personalizzate"
       command_center:
         group: "Chat"
+        message_subtitle: "Messaggio di chat"
         new_message: "Nuovo messaggio di chat"
+        channel_settings: "Impostazioni del canale"
         chat_with_group: "Chatta con %{group}"
     notifications:
       chat_invitation: "ti ha inviato un invito a partecipare a un canale di chat"

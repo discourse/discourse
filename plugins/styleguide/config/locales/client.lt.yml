@@ -25,6 +25,57 @@ lt:
         context_menu:
           actions:
             delete: "Pašalinti"
+        select_comparison:
+          value: "Reikšmė:"
+          empty: "tuščia"
+          actions: "Veiksmai"
+          families:
+            all: "Visi"
+            tags: "žymos"
+            categories: "kategorijos"
+            content: "Turinys"
+            notifications: "Pranešimai"
+            time: "Laikas"
+            appearance: "Išvaizda"
+        select:
+          title: "pasirinkti"
+          recipes:
+            domains:
+              all: "Visi"
+              categories: "kategorijos"
+              tags: "žymos"
+              content: "Turinys"
+              notifications: "Pranešimai"
+              time: "Laikas"
+              access: "Prieiga"
+          groups:
+            start:
+              title: "Pradėti čia"
+            appearance:
+              title: "Išvaizda"
+          none_label: "Nėra"
+          icon_only_align_left: "Lygiuoti kairėje"
+          icon_only_align_right: "Lygiuoti dešinėje"
+          disabled_example: "Išjungta"
+          form_kit_locale: "Kalba"
+          list_clear: "Išvalyti viską"
+          topic_visibility:
+            public: "Vieša"
+            unlisted: "Neįtrauktas į sąrašą"
+            private: "Privatu"
+          sort_orders:
+            latest: "Naujausia"
+            top: "Populiarios"
+          content:
+            error_retry: "Bandykite dar kartą"
+            picker_selected:
+              one: "%{count} pasirinkta"
+              few: "%{count} pasirinkta"
+              many: "%{count} pasirinkta"
+              other: "%{count} pasirinkta"
+          showcases:
+            trails:
+              closed: "Uždaryta"
         reorderable_list:
           title: "Pertvarkomas sąrašas"
           groups:

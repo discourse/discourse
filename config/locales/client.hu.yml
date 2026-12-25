@@ -491,6 +491,13 @@ hu:
       other: "legfeljebb %{count}"
     period_chooser:
       aria_label: "Szűrés időszak szerint"
+    select_period:
+      aria_label: "Szűrés időszak szerint"
+      custom_range: "Egyéni"
+      custom_range_title: "Egyéni dátumtartomány"
+      custom_range_apply: "Alkalmaz"
+      custom_range_start: "From"
+      custom_range_end: "Címzett"
     related_messages:
       title: "Kapcsolódó üzenetek"
       pill: "Kapcsolódó üzenetek"
@@ -1412,6 +1419,7 @@ hu:
         other: "+%{count} további"
       view_all: "összes megtekintése"
       category: "Kategória"
+      categories: "kategóriák"
       category_list: "Kategória lista megjelenítése"
       reorder:
         title: "Kategóriák átrendezése"
@@ -2854,8 +2862,18 @@ hu:
         other: "%{count} téma van ebben a kategóriában"
       read_only: "csak olvasható"
       read_only_description: "Ez a kategória csak olvasható, ezért nem választhatja ehhez a témához."
+    color_palette_picker:
+      active: "Aktív"
+      label: "Színpaletta"
+      light: "Világos"
+      dark: "Sötét"
+    font_picker:
+      label: "Betűtípus"
     timezone_input:
       ambiguous_ist: "Az IST nem egyértelmű, válasszon egy konkrét időzónát (például Ázsia/Kolkata)"
+      regions:
+        antarctica: "Antarktisz"
+        australia: "Ausztrália"
     select_kit:
       delete_item: "%{name} törlése"
       filter_by: "Szűrő: %{name}"
@@ -2919,6 +2937,49 @@ hu:
       reset: "Alaphelyzetbe állítás"
       toggle: "Legördülő szűrők be- és kikapcsolása"
       sort_label: "Rendezés"
+    select_user:
+      user: "Felhasználó"
+      users: "Felhasználók"
+      group_type: "Csoport"
+      email_type: "E-mail:"
+    select_group:
+      group: "Csoport"
+      groups: "Csoportok"
+    select_locale:
+      language: "Nyelv"
+    select_notification_level:
+      level: "Értesítési szint"
+    select_topic:
+      topic: "Téma"
+      topics: "Témák"
+      message: "Üzenet"
+      messages: "Üzenetek"
+      unresolved: "Téma #%{id}"
+    d_select:
+      placeholder: "Kiválasztás…"
+      add_placeholder: "Hozzáadás…"
+      search_placeholder: "Keresés…"
+      no_results: "Nincs találat"
+      aria_label: "Beállítások"
+      footer_label: "Műveletek"
+      clear_all: "Összes törlése"
+      minimum:
+        one: "Válasszon legalább %{count} elemet."
+        other: "Válasszon legalább %{count} elemet."
+      remove_selected: "%{item} eltávolítás"
+      selected_count:
+        one: "%{count} kiválasztva"
+        other: "%{count} kiválasztva"
+      option_added: "Hozzáadva %{item}"
+      option_removed: "Eltávolítva %{item}"
+      retry: "Újra"
+      results_count:
+        one: "%{count} találat"
+        other: "%{count} találat"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Egyik sem"
+      loading_label: "Betöltés…"
     shared_drafts:
       title: "Megosztott vázlatok"
       notice: "Ez a téma csak azok számára látható, akik megosztott vázlatokat tehetnek közzé."
@@ -3177,6 +3238,7 @@ hu:
         regular:
           one: "%{count} nem látott értesítés"
           other: "%{count} nem látott értesítés"
+        regular_capped: "%{count} nem látott értesítés"
         message:
           one: "%{count} olvasatlan üzenet"
           other: "%{count} olvasatlan üzenet"
@@ -3197,19 +3259,6 @@ hu:
       reviewable_items: "felülvizsgálatot igénylő elemek"
       watching_first_post_label: "Új téma"
       user_moved_post: "%{username} áthelyezve"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} és még %{count} felhasználó</span>%{description}"
-        other: "<span class='multi-user'>%{username} és még %{count} felhasználó</span>%{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} és még %{count} felhasználó"
@@ -3217,27 +3266,15 @@ hu:
       liked_consolidated_description:
         one: "kedvelte %{count} bejegyzését"
         other: "kedvelte %{count} bejegyzését"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "%{count} bejegyzése hivatkozva"
         other: "%{count} bejegyzése hivatkozva"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> elfogadta a meghívását"
       invitee_accepted_your_invitation: "elfogadta a meghívását"
-      moved_post: "<span>%{username}</span> áthelyezte: %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Új jelvény: „%{description}”"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Új téma</span> %{description}"
       membership_request_accepted: "Tagság elfogadva itt: „%{group_name}”"
       membership_request_consolidated:
         one: "%{count} nyitott tagsági kérés ennél: „%{group_name}”"
         other: "%{count} nyitott tagsági kérés ennél: „%{group_name}”"
-      reaction: "<span>%{username}</span>%{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Új funkciók érhetők el!"
       admin_problems: "Új tanácsok a webhely irányítópultján"
       upcoming_changes:
@@ -3256,12 +3293,15 @@ hu:
           default:
             one: "Biztos benne? %{count} fontos értesítése van."
             other: "Biztos benne? %{count} fontos értesítése van."
+          default_capped: "Biztos benne? %{count} fontos értesítése van."
           bookmarks:
             one: "Biztos benne? %{count} olvasatlan könyvjelző-emlékeztetője van."
             other: "Biztos benne? %{count} olvasatlan könyvjelző-emlékeztetője van."
+          bookmarks_capped: "Biztos benne? %{count} olvasatlan könyvjelző-emlékeztetője van."
           messages:
             one: "Biztos benne? %{count} olvasatlan személyes üzenete van."
             other: "Biztos benne? %{count} olvasatlan személyes üzenete van."
+          messages_capped: "Biztos benne? %{count} olvasatlan személyes üzenete van."
         dismiss: "Elvetés"
         cancel: "Mégse"
       group_message_summary:
@@ -3460,6 +3500,7 @@ hu:
       view_all_bookmarks: "összes könyvjelző megtekintése"
       view_all_messages: "összes személyes üzenet megtekintése"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Összes értesítés"
         replies: "Válaszok"
         replies_with_unread:
@@ -4335,6 +4376,7 @@ hu:
           one: "Biztos, hogy egyesíti ezeket a bejegyzéseket?"
           other: "Biztos, hogy egyesíti ezt a(z) %{count} bejegyzést?"
       revisions:
+        visibility_label: "Láthatóság"
         visibility:
           hidden:
             title: "Rejtett"
@@ -4404,6 +4446,7 @@ hu:
       original_language_and_outdated: "Ez a bejegyzés eredetileg %{language} nyelvű. A fordítás elavult lehet."
     category:
       none: "(nincs kategória)"
+      read_only_description: "Ez a kategória csak olvasható, ezért nem választhatja ehhez a témához."
       all: "Összes kategória"
       choose: "Kategória…"
       edit: "Szerkesztés"
@@ -5013,6 +5056,12 @@ hu:
       selector_no_tags: "címke nélküli"
       selector_remove_filter: "szűrő eltávolítása"
       tags: "Címkék"
+      tag: "Címke"
+      tag_groups_label: "Címkecsoportok"
+      tag_group_label: "Címkecsoport"
+      tag_count_hidden:
+        one: "%{count} téma"
+        other: "%{count} téma"
       choose_for_topic_required:
         one: "válasszon legalább %{count} címkét"
         other: "válasszon legalább %{count} címkét"
@@ -5178,7 +5227,6 @@ hu:
     mobile_tab_bar:
       new_topic: "Új téma"
       create: "Létrehozás"
-      more: "Több"
       back: "Vissza"
       topics: "Témák"
       drafts:
@@ -5204,6 +5252,10 @@ hu:
         member: "tag"
         regular: "rendes tag"
         leader: "vezető"
+      titles:
+        member: "Tag"
+        regular: "Átlagos"
+        leader: "Vezető"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Ön egy nem támogatott fájlt választott. Támogatott fájltípusok - %{types}."
@@ -5261,6 +5313,7 @@ hu:
         deselect_button_text: "Kiválasztások törlése"
         reset_to_defaults: "Alapértelmezés visszaállítása"
         filter_dropdown:
+          label: "Megjelenítés"
           all: "Összes"
           selected: "Kiválasztott"
           unselected: "Nincs kiválasztott"
@@ -5424,6 +5477,9 @@ hu:
       exceeded: "Túllépte a megengedett maximális karakterszámot."
     form_template_chooser:
       select_template: "Űrlapsablonok kiválasztása"
+    select_form_template:
+      label_multiple: "Űrlapsablonok"
+      placeholder: "Űrlapsablonok kiválasztása"
     form_templates:
       upload_field:
         upload: "Feltöltés"
@@ -5462,6 +5518,12 @@ hu:
     safari_15_warning: "Az Ön böngészője hamarosan nem lesz kompatibilis ezzel a közösséggel. Ha továbbra is részt szeretne venni itt, frissítse böngészőjét, vagy <a href='%{url}'>tudjon meg többet</a>."
     filter:
       placeholder: "Témák szűrése kategória, címke vagy egyéb kritériumok szerint"
+      remove_token: "%{token} eltávolítás"
+      category_token:
+        exclude_subcategories: "Alkategóriák kizárása"
+      date_editor:
+        relative: "Relatív"
+        apply: "Alkalmaz"
       description:
         yesterday: "Tegnap"
         last_week: "Múlt héten"
@@ -5534,6 +5596,7 @@ hu:
             default: "%{filter} témák a(z) %{category} kategóriában címkék nélkül"
         categories: "Minden kategória"
     language_switcher:
+      label: "Nyelv"
       title: "Oldal nyelvének módosítása"
     command_center:
       clear_input: "Keresés törlése"
@@ -5553,17 +5616,29 @@ hu:
         search: "Keresés"
       scopes:
         admin: "Adminisztrátor"
+        entities: "Kategóriák és címkék"
       actions:
         insert_link: "Hivatkozás beszúrása"
+        enter_fullscreen: "Belépés a teljes képernyős szerkesztőbe"
+        exit_fullscreen: "Kilépés a teljes képernyős szerkesztőből"
+        discard_edit: "Változások elvetése"
         upload_file: "Fájl feltöltése"
         create_topic: "Új téma"
+        edit_tag: "Címke szerkesztése"
         color_mode: "Színmód"
+        set_status: "Egyéni állapot beállítása"
+        pause_notifications: "Értesítések szüneteltetése"
         log_out: "Kijelentkezés"
         reply_to_topic: "Válasz a témára"
+        move_to_category_placeholder: "Kategóriák szűrése..."
+        jump_to_post: "Ugrás a bejegyzéshez"
         tracking_watching: "Figyelés"
         tracking_tracking: "Követés"
         tracking_regular: "Átlagos"
         tracking_muted: "Némítás"
+        defer_topic: "Témák megjelölése olvasatlanként"
+        slow_mode: "Lassú mód"
+        topic_moderation_history: "Moderálási előzmények"
       subtitles:
         category: "Kategória"
         tag: "Címke"
@@ -6233,6 +6308,7 @@ hu:
         too_many_requests: Túl sokszor hajtotta végre ezt a műveletet. Az újabb próbálkozás előtt várjon.
         not_found_error: Sajnos ez a jelentés nem létezik
         custom_date_range: Egyéni dátumtartomány
+        retry_section: "Újra"
         stable: "stabil"
         sections:
           reports:
@@ -7322,6 +7398,7 @@ hu:
           select_base:
             title: "Válassza ki az alapszín palettát"
             description: "Alap paletta:"
+            new_title: "Új színpaletta"
           non_default_theme_warning: "A témához tartozó <a href='%{link}'>személyes beállításaid</a> eltérnek az alapértelmezettől. Az itt végrehajtott módosítások esetleg nem vonatkoznak rád, de mindenkire vonatkoznak, aki az alapértelmezett (%{themeName}) témát használja."
           custom_schemes_warning: "A <a href='%{link}'>személyes beállításaid</a> a %{colorModes} színpalettához eltérnek az alapértelmezettől. A %{colorModes} paletta módosításai esetleg nem vonatkoznak rád, de mindenkire, aki az alapértelmezett színt használja, igen."
           light: "világos"

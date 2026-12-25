@@ -307,6 +307,11 @@ ko:
       other: "최대 %{count}"
     period_chooser:
       aria_label: "기간별 필터링"
+    select_period:
+      aria_label: "기간별 필터링"
+      custom_range_apply: "적용"
+      custom_range_start: "보내는사람"
+      custom_range_end: "받는사람"
     related_messages:
       title: "관련 메시지"
       pill: "관련 메시지"
@@ -1016,6 +1021,7 @@ ko:
         other: "+%{count}개 더보기"
       view_all: "모두 보기"
       category: "카테고리"
+      categories: "카테고리"
       category_list: "카테고리 목록 표시"
       reorder:
         title: "카테고리 순서변경"
@@ -2054,6 +2060,13 @@ ko:
       topic_count:
         other: "이 카테고리에는 %{count}개의 글이 있습니다"
       read_only: "읽기 전용"
+    color_palette_picker:
+      active: "활성화 사용자"
+      light: "라이트"
+      dark: "다크"
+    timezone_input:
+      regions:
+        australia: "오스트레일리아"
     select_kit:
       delete_item: "%{name} 삭제"
       filter_by: "필터링 기준: %{name}"
@@ -2102,6 +2115,37 @@ ko:
     filter_controls:
       reset: "리셋"
       sort_label: "정렬 기준"
+    select_user:
+      user: "사용자"
+      users: "사용자들"
+      group_type: "그룹"
+      email_type: "이메일"
+    select_group:
+      group: "그룹"
+      groups: "그룹"
+    select_locale:
+      language: "언어"
+    select_topic:
+      topic: "글"
+      topics: "글"
+      message: "메시지 보내기"
+      messages: "메시지"
+      unresolved: "글 #%{id}"
+    d_select:
+      placeholder: "선택..."
+      search_placeholder: "검색…"
+      no_results: "검색된 결과가 없습니다"
+      aria_label: "옵션"
+      footer_label: "작업"
+      minimum:
+        other: "항목을 %{count}개 이상 선택하세요."
+      option_added: "%{item}에 추가됨"
+      retry: "재시도"
+      results_count:
+        other: "%{count}개의 결과"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "없음"
     shared_drafts:
       title: "공유 초안"
       notice: "이 글은 공유 초안을 게시할 수 있는 사용자만 볼 수 있습니다."
@@ -2248,6 +2292,7 @@ ko:
       tooltip:
         regular:
           other: "%{count}개의 확인하지 않은 알림이 있습니다"
+        regular_capped: "%{count}개의 확인하지 않은 알림이 있습니다"
         message:
           other: "%{count}개의 읽지 않은 메시지가 있습니다"
         high_priority:
@@ -2258,42 +2303,22 @@ ko:
       post_approved: "게시물이 승인되었습니다"
       reviewable_items: "검토가 필요한 항목"
       watching_first_post_label: "새 글"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description} "
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description} "
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         other: "내 게시물 중 %{count}개를 좋아합니다"
-      liked_consolidated: "<span>%{username}</span> %{description} "
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> 님이 초대를 수락했습니다"
-      moved_post: "<span>%{username}</span> 님이 %{description} 게시물을 이동했습니다"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "'%{description}' 획득"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>새 글</span> %{description}"
       membership_request_accepted: "'%{group_name}' 멤버십이 승인되었습니다"
       membership_request_consolidated:
         other: "'%{group_name}'의 진행 중인 멤버십 요청 %{count}건"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       admin_problems: "사이트 대시 보드에 대한 새로운 조언"
       dismiss_confirmation:
         body:
           default:
             other: "확실한가요? %{count}개의 중요한 알림이 있습니다."
+          default_capped: "확실한가요? %{count}개의 중요한 알림이 있습니다."
           messages:
             other: "확실한가요? 읽지 않은 개인 메시지가 %{count}개 있습니다."
+          messages_capped: "확실한가요? 읽지 않은 개인 메시지가 %{count}개 있습니다."
         dismiss: "읽음으로 표시..."
         cancel: "취소"
       group_message_summary:
@@ -2469,6 +2494,7 @@ ko:
       view_all_bookmarks: "모든 북마크 보기"
       view_all_messages: "모든 개인 메시지 보기"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "모든 알림"
         replies: "댓글"
         mentions: "언급"
@@ -3079,6 +3105,7 @@ ko:
         confirm:
           other: "%{count}개의 게시물을 삭제할까요?"
       revisions:
+        visibility_label: "시계"
         visibility:
           hidden:
             title: "숨김"
@@ -3565,6 +3592,9 @@ ko:
       selector_no_tags: "태그 없음"
       selector_remove_filter: "필터 제거"
       tags: "태그"
+      tag: "태그"
+      tag_count_hidden:
+        other: "%{count}개의 글"
       default_info: "이 태그는 카테고리로 제한되지 않으며 동의어가 없습니다."
       category_restricted: "이 태그는 액세스 권한이 없는 카테고리로 제한됩니다."
       synonyms: "동의어"
@@ -3680,7 +3710,6 @@ ko:
     mobile_tab_bar:
       new_topic: "새 글"
       create: "만들기"
-      more: "더 보기"
       back: "뒤로"
       topics: "글"
       drafts:
@@ -3702,6 +3731,10 @@ ko:
         member: "회원"
         regular: "정회원"
         leader: "리더"
+      titles:
+        member: "회원"
+        regular: "일반"
+        leader: "지도자"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "지원되지 않는 파일을 선택했습니다. 지원되는 파일 형식 – %{types}."
@@ -3733,6 +3766,7 @@ ko:
       all_tags: "모든 태그"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "보기"
           all: "전체"
       sections:
         custom:
@@ -3828,6 +3862,9 @@ ko:
         type_mismatch:
           default: "유효한 값을 입력하십시오."
     filter:
+      date_editor:
+        relative: "상대적"
+        apply: "적용"
       description:
         yesterday: "어제"
     discovery:
@@ -3835,6 +3872,8 @@ ko:
         multi_tag:
           default: "토픽에%{tags}태그가 달렸습니다"
         categories: "모든 카테고리"
+    language_switcher:
+      label: "언어"
     command_center:
       clear_input: "검색 지우기"
       back_to_parent: "뒤로"
@@ -4175,6 +4214,7 @@ ko:
         exception_error: 쿼리 실행 중에 오류가 발생했습니다.
         too_many_requests: 이 작업을 너무 많이 수행했습니다. 다시 시도하기 전에 잠시 기다려 주세요.
         not_found_error: 이 리포트는 존재하지 않습니다
+        retry_section: "재시도"
         sections:
           reports:
             title: "보고서"

@@ -368,10 +368,26 @@ fr:
           one: "Appliquer %{count} suggestion"
           other: "Appliquer %{count} suggestions"
         refresh: "Actualiser"
+        rescan:
+          title:
+            one: "%{count} suggestion doit être mise à jour"
+            other: "%{count} suggestions doivent être mises à jour"
+          description: "Certaines actions ne sont plus disponibles. Analysez à nouveau tous les éléments concernés."
+          action: "Réanalyser"
+          confirm:
+            one: "Réanalyser %{count} élément avec une action indisponible ? Cela peut consommer des crédits d'IA. Aucune action de modération ne sera appliquée."
+            other: "Réanalyser %{count} éléments avec des actions indisponibles dans toute la file d'attente ? Cela peut consommer des crédits d'IA. Aucune action de modération ne sera appliquée."
+          running: "Réanalyse des suggestions avec des actions indisponibles…"
+          running_progress: "Réanalyse des suggestions avec des actions indisponibles : %{done} sur %{total} terminées. Vous pouvez quitter cette page."
+          deferred:
+            one: "L'IA n'a pas pu mettre à jour %{count} suggestion. Vous pourrez réessayer après un délai de 10 minutes."
+            other: "L'IA n'a pas pu mettre à jour %{count} suggestions. Vous pourrez réessayer après un délai de 10 minutes."
+        eligible_only: "Éligibles uniquement"
         select_all: "Sélectionner les éléments éligibles sur cette page"
         select_item: "Sélectionner l'élément à examiner %{id}"
         open_item: "Ouvrir l'élément à examiner %{id}"
         none: "Aucun élément en attente d'examen ne correspond."
+        none_eligible: "Aucun élément correspondant n'est éligible aux actions groupées."
         user_conflict: "Actions contradictoires sélectionnées pour %{users}."
         confirm:
           one: "Appliquer l'action suggérée à %{count} élément à examiner ?"
@@ -411,7 +427,6 @@ fr:
           one: "%{scanned} élément sur %{count} analysé"
           other: "%{scanned} éléments sur %{count} analysés"
         all: "Tout"
-        in_filter: "Dans le filtre :"
         scan_remaining: "Analyser les éléments restants"
         pause_scan: "Suspendre l'analyse"
         instructions: "Instructions pour l'IA"
@@ -434,7 +449,7 @@ fr:
           rescan_uncertain:
             one: "Réanalyser %{count} élément incertain"
             other: "Réanalyser %{count} éléments incertains"
-          rescan_description: "Utilise le modèle lors de l'enregistrement. Aucune action n'est appliquée."
+          rescan_description: "Utilise le modèle d'IA lors de l'enregistrement et peut consommer des crédits. Aucune action de modération n'est appliquée."
           rescan_failed: "Paramètres enregistrés, mais la réanalyse n'a pas pu démarrer."
           saved_and_rescanning: "Enregistré. Réanalyse des éléments incertains en cours."
       copied: "Copié "
@@ -780,6 +795,7 @@ fr:
       modals:
         select_option: "Sélectionnez une option..."
       layout:
+        label: "Mise en page"
         table: "Tableau"
         card: "Carte"
       translations:
@@ -867,6 +883,7 @@ fr:
         cached_results_notice: "Affichage des résultats mis en cache datant de %{relative_time}."
         model_progress:
           loading: "Chargement de la progression de la traduction"
+          timeout: "La progression de la traduction prend plus de temps que prévu. Réessayez."
           overview_label: "Progression de la traduction par type de contenu"
           detail:
             loading: "Chargement des détails de %{target}..."
@@ -1097,6 +1114,7 @@ fr:
         unattributed: "Non attribuée"
         search_placeholder: "Rechercher par @nom_utilisateur ou ID (par ex. @user1 topic:123 log:45)"
         feature_placeholder: "Nom de la fonctionnalité"
+        filter_by_feature: "Filtrer par « %{feature} »"
         time: "Heure"
         when: "Date"
         outcome: "Résultat"
@@ -1432,6 +1450,7 @@ fr:
           mcp_group_count: "%{name}, %{count} outils sélectionnés sur %{total}"
           mcp_group_ratio: "%{count} / %{total}"
           mcp_tool_unavailable: "Le serveur MCP ne propose actuellement pas cet outil."
+          tool_unavailable: "Non disponible sur ce site pour le moment. L'agent ne l'utilisera pas tant qu'il ne sera pas de nouveau disponible."
           mcp_use_server: "Utiliser les outils de ce serveur lorsqu'ils sont disponibles"
           mcp_no_tools: "Le serveur ne propose actuellement aucun outil."
           mcp_server_assigned: "Attribué(e)"
@@ -2757,6 +2776,14 @@ fr:
           show_all_matching: "Afficher tous les sujets correspondants"
       user_preferences:
         empty: "Aucun paramètre pertinent n'est disponible pour le moment"
+      command_center:
+        group: "IA"
+        new_conversation: "Nouvelle conversation avec l'IA"
+        new_conversation_with_agent: "Nouvelle conversation avec l'agent IA"
+        conversation_subtitle: "Conversation avec l'IA"
+        ask_ai: "Interroger l'IA sur « %{query} »"
+        summarize_topic: "Résumer le sujet avec l'IA"
+        summarize_chat: "Résumer le canal de chat avec l'IA"
     review:
       statuses:
         approved_tool_action:

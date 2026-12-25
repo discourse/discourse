@@ -13,6 +13,36 @@ sw:
         context_menu:
           actions:
             delete: "Futa"
+        select_comparison:
+          value: "Thamani:"
+          actions: "Vitendo"
+          families:
+            all: "Yote"
+            tags: "lebo"
+            categories: "kategoria"
+            notifications: "Taarifa"
+            time: "Muda"
+        select:
+          title: "chagua"
+          recipes:
+            domains:
+              all: "Yote"
+              categories: "kategoria"
+              tags: "lebo"
+              notifications: "Taarifa"
+              time: "Muda"
+              access: "Kufikia"
+          none_label: "Hakuna"
+          disabled_example: "Imezuiwa"
+          topic_visibility:
+            public: "Umma"
+            private: "Binafsi"
+          sort_orders:
+            latest: "Hivi Karibuni"
+            top: "Juu"
+          showcases:
+            trails:
+              closed: "Imefungwa"
         reorderable_list:
           policies_pinned: "Imebandikwa"
           policies_required: "Muhimu na Inahitajika"

@@ -40,6 +40,8 @@ ja:
           label: リマインダー
           description: ポリシーへの同意に関するリマインダー通知を送信する頻度
           no_reminder: (リマインダーなし)
+          daily: 毎日
+          weekly: 毎週
         accept:
           label: 同意
           description: 同意ボタンに使用するテキスト

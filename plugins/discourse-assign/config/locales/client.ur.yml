@@ -46,6 +46,8 @@ ur:
         title: "ترمیم کریں"
         to_self: "مجھے دوبارہ تفویض کریں"
         to_self_help: "مجھے موضوع دوبارہ تفویض کریں"
+      command_center:
+        group_subtitle: "گروپ"
       reassign_modal:
         title: "موضوع دوبارہ تفویض کریں"
       topic_level_menu:

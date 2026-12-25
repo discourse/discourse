@@ -44,6 +44,16 @@ fr:
         board_id_placeholder: "Tous les tableaux"
     boards:
       filter_boards: "Filtrer les tableaux"
+      command_center:
+        group: "Tableaux"
+        all_boards: "Afficher tous les tableaux"
+        board_subtitle: "Tableau"
+        on_board: "Le sujet se trouve sur ce tableau"
+        add_topic_to_board: "Ajouter le sujet au tableau…"
+        select_board_placeholder: "Sélectionner un tableau…"
+        add_to_column: "Ajouter le sujet à la colonne"
+        remove_from_column: "Supprimer de la colonne"
+        configure_board: "Configurer le tableau"
       filter_boards_no_results: "Aucun tableau ne correspond à votre recherche"
       status:
         all: "Tout"

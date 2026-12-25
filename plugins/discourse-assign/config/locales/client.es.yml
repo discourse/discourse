@@ -68,6 +68,13 @@ es:
         to_self: "Reasignar a mí"
         to_self_help: "Reasignar tema a mí"
         help: "Editar detalles de la asignación"
+      command_center:
+        assign_to: "Asignar tema a…"
+        assign_to_placeholder: "Buscar usuario o grupo…"
+        assign_to_me: "Asignarme el tema"
+        unassign: "Anular asignación del tema"
+        view_assigned: "Ver temas asignados"
+        group_subtitle: "Grupo"
       reassign_modal:
         title: "Reasignar tema"
       topic_level_menu:
@@ -198,6 +205,7 @@ es:
           assigns:
             one: "¿Seguro? Tienes %{count} notificación de asignación no leída."
             other: "¿Seguro? Tienes %{count} notificaciones de asignación no leídas."
+          assigns_capped: "¿Seguro? Tienes %{count} notificaciones de asignación no leídas."
     user_menu:
       view_all_assigned: "ver todas las asignadas"
       tabs:

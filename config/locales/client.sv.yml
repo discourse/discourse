@@ -598,6 +598,13 @@ sv:
       other: "max av %{count}"
     period_chooser:
       aria_label: "Filtrera efter period"
+    select_period:
+      aria_label: "Filtrera efter period"
+      custom_range: "Anpassat…"
+      custom_range_title: "Anpassat datumintervall"
+      custom_range_apply: "Tillämpa"
+      custom_range_start: "Från"
+      custom_range_end: "Till"
     related_messages:
       title: "Relaterade meddelanden"
       pill: "Relaterade meddelanden"
@@ -1652,6 +1659,7 @@ sv:
         other: "+ytterligare %{count}"
       view_all: "visa alla"
       category: "Kategori"
+      categories: "kategorier"
       category_list: "Visa kategori-lista"
       page_layout: "Utformning av kategorisidan"
       reorder:
@@ -3283,8 +3291,16 @@ sv:
         other: "%{count} ämnen i den här kategorin"
       read_only: "skrivskyddad"
       read_only_description: "Den här kategorin är skrivskyddad och kan därför inte väljas för ämnet"
+    color_palette_picker:
+      active: "Aktiv"
+      label: "Färgpalett"
+      light: "Ljust"
+      dark: "Mörkt"
     timezone_input:
       ambiguous_ist: "Tidszonen IST är tvetydig. Välj en specifik tidszon (till exempel: Asia/Kolkata)"
+      regions:
+        antarctica: "Antarktis"
+        australia: "Australien"
     select_kit:
       delete_item: "Radera %{name}"
       filter_by: "Filtrera efter: %{name}"
@@ -3371,6 +3387,50 @@ sv:
       favorites: "Favoriter"
       selected_icon: "Vald ikon: %{iconName}"
       clear: "Rensa ikon"
+    select_user:
+      user: "Användare"
+      users: "Användare"
+      group_type: "Grupp"
+      email_type: "E-postadress"
+    select_group:
+      group: "Grupp"
+      groups: "Grupper"
+    select_locale:
+      language: "Språk"
+      languages: "Språk"
+    select_notification_level:
+      level: "Aviseringsnivå"
+    select_topic:
+      topic: "Ämne"
+      topics: "Ämnen"
+      message: "Meddelande"
+      messages: "Meddelanden"
+      unresolved: "Ämne #%{id}"
+    d_select:
+      placeholder: "Välj…"
+      add_placeholder: "Lägg till…"
+      search_placeholder: "Sök…"
+      no_results: "Inga resultat hittades"
+      aria_label: "Alternativ"
+      footer_label: "Åtgärder"
+      clear_all: "Avmarkera alla"
+      minimum:
+        one: "Välj minst %{count} föremål."
+        other: "Välj minst %{count} föremål."
+      remove_selected: "Ta bort %{item}"
+      selected_count:
+        one: "%{count} har valts"
+        other: "%{count} har valts"
+      option_added: "Lade till %{item}"
+      option_removed: "Borttagna %{item}"
+      retry: "Försök igen"
+      results_count:
+        one: "%{count} resultat"
+        other: "%{count} resultat"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ingen"
+      loading_label: "Laddar…"
     shared_drafts:
       title: "Delade utkast"
       notice: "Detta ämne är endast synligt för de som kan publicera delade utkast."
@@ -3734,6 +3794,7 @@ sv:
         regular:
           one: "%{count} oläst avisering"
           other: "%{count} olästa aviseringar"
+        regular_capped: "%{count} olästa aviseringar"
         message:
           one: "%{count} oläst meddelande"
           other: "%{count} olästa meddelanden"
@@ -3754,19 +3815,6 @@ sv:
       reviewable_items: "föremål som kräver granskning"
       watching_first_post_label: "Nytt ämne"
       user_moved_post: "%{username} flyttad"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username},%{username2}</span>%{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} och ytterligare %{count}</span>%{description}"
-        other: "<span class='multi-user'>%{username} och ytterligare %{count}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} och %{count} andra"
@@ -3780,27 +3828,15 @@ sv:
       liked_consolidated_description:
         one: "gillade %{count} av dina inlägg"
         other: "gillade %{count} av dina inlägg"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "länkade till %{count} av dina inlägg"
         other: "länkade till %{count} av dina inlägg"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span>%{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> tackade ja till din inbjudan"
       invitee_accepted_your_invitation: "accepterade din inbjudan"
-      moved_post: "<span>%{username}</span> flyttade %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Förtjänade '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nytt ämne</span> %{description}"
       membership_request_accepted: "Medlemskap i '%{group_name}' godkänt"
       membership_request_consolidated:
         one: "%{count} öppen medlemsansökan för '%{group_name}'"
         other: "%{count} öppna medlemsansökningar för '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span>%{description}"
       new_features: "Nya funktioner tillgängliga!"
       admin_problems: "Nytt råd på din webbplats översiktspanel"
       upcoming_changes:
@@ -3819,12 +3855,15 @@ sv:
           default:
             one: "Är du säker? Du har %{count} viktig avisering."
             other: "Är du säker? Du har %{count} viktiga aviseringar."
+          default_capped: "Är du säker? Du har %{count} viktiga aviseringar."
           bookmarks:
             one: "Är du säker? Du har %{count} oläst bokmärkespåminnelse."
             other: "Är du säker? Du har %{count} olästa bokmärkespåminnelser."
+          bookmarks_capped: "Är du säker? Du har %{count} olästa bokmärkespåminnelser."
           messages:
             one: "Är du säker? Du har %{count} oläst personligy meddelande."
             other: "Är du säker? Du har %{count} olästa personliga meddelanden."
+          messages_capped: "Är du säker? Du har %{count} olästa personliga meddelanden."
         dismiss: "Avfärda"
         cancel: "Avbryt"
       group_message_summary:
@@ -4032,6 +4071,7 @@ sv:
       view_all_bookmarks: "visa alla bokmärken"
       view_all_messages: "visa alla personliga meddelanden"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Alla aviseringar"
         replies: "Svar"
         replies_with_unread:
@@ -5124,6 +5164,7 @@ sv:
           label: "Ej listad"
           description: "Den här redigeringen hoppas över när redigeringshistoriken visas, men innehållet är fortfarande offentligt."
         show_all_edits: "Visa alla redigeringar"
+        visibility_label: "Synlighet"
         visibility:
           listed:
             title: "Listad"
@@ -5213,6 +5254,7 @@ sv:
         login_to_set_languages: "Logga in för att lägga till fler språk"
     category:
       none: "(ingen kategori)"
+      read_only_description: "Den här kategorin är skrivskyddad och kan därför inte väljas för ämnet"
       all: "Alla kategorier"
       choose: "Kategori…"
       edit: "Redigera"
@@ -5941,6 +5983,12 @@ sv:
       selector_no_tags: "inga taggar"
       selector_remove_filter: "ta bort filter"
       tags: "Taggar"
+      tag: "Tagg"
+      tag_groups_label: "Grupper av taggar"
+      tag_group_label: "Tagg-grupp"
+      tag_count_hidden:
+        one: "%{count} ämne"
+        other: "%{count} ämnen"
       choose_for_topic: "Valfria taggar…"
       choose_for_topic_required:
         one: "välj minst %{count} tagg…"
@@ -6126,7 +6174,6 @@ sv:
       new_personal_message: "Nytt privat meddelande"
       create: "Skapa"
       menu: "Meny"
-      more: "Mer"
       menu_with_reviewables:
         one: "Meny, %{count} granskningsärende"
         other: "Meny, %{count} granskningsärenden"
@@ -6158,7 +6205,12 @@ sv:
         member: "medlem"
         regular: "regelbunden"
         leader: "ledare"
+      titles:
+        member: "Medlem"
+        regular: "Vanlig"
+        leader: "Ledare"
       detailed_name: "%{level}: %{name}"
+      level: "Nivå %{level}"
     pick_files_button:
       unsupported_file_picked: "Du har valt en fil som inte stöds. Filtyper som stöds: %{types}."
     user_activity:
@@ -6216,6 +6268,7 @@ sv:
         deselect_button_text: "Avmarkera alla"
         reset_to_defaults: "Återställ till standardvärden"
         filter_dropdown:
+          label: "Visa"
           all: "Alla"
           selected: "Markerat"
           unselected: "Avmarkerat"
@@ -6399,6 +6452,9 @@ sv:
       exceeded: "Det maximala antalet tillåtna tecken har överskridits."
     form_template_chooser:
       select_template: "Välj formulärmallar"
+    select_form_template:
+      label_multiple: "Formulärmallar"
+      placeholder: "Välj formulärmallar"
     form_templates:
       upload_field:
         type_and_extension_required: "Välj en fil av typen %{types} med något av följande filnamnstillägg: %{extensions}."
@@ -6438,6 +6494,12 @@ sv:
     safari_15_warning: "Din webbläsare kommer snart inte längre att fungera med det här forumet. Om du vill fortsätta delta behöver du uppgradera webbläsaren eller <a href='%{url}'>läsa mer</a>."
     filter:
       placeholder: "Filtrera ämnen efter kategori, tagg eller andra kriterier"
+      remove_token: "Ta bort %{token}"
+      category_token:
+        exclude_subcategories: "Uteslut underkategorier"
+      date_editor:
+        relative: "Relativ"
+        apply: "Tillämpa"
       description:
         yesterday: "Igår"
         last_week: "Senaste veckan"
@@ -6510,6 +6572,7 @@ sv:
             default: "Ämnen med filtret %{filter} i kategorin %{category} utan taggar"
         categories: "Alla kategorier"
     language_switcher:
+      label: "Språk"
       title: "Byt webbplatsspråk"
     command_center:
       clear_input: "Rensa sökning"
@@ -6529,16 +6592,28 @@ sv:
         search: "Sök"
       scopes:
         admin: "Admin"
+        entities: "Kategorier och taggar"
       actions:
         insert_link: "Infoga länk"
+        show_preview: "Visa förhandsvisning"
+        enter_fullscreen: "Öppna redigeraren i helskärmsläge"
+        exit_fullscreen: "Stäng helskärmsläget"
+        minimize_composer: "Minimera redigeraren"
+        discard_edit: "Förkasta ändringar"
         upload_file: "Ladda upp fil"
         create_topic: "Nytt ämne"
         edit_category: "Redigera kategori"
+        edit_tag: "Redigera tagg"
         new_message: "Nytt privat meddelande"
         toggle_bulk_select: "Växla massmarkering"
         color_mode: "Färgläge"
+        set_status: "Ställ in anpassad status"
+        pause_notifications: "Pausa aviseringar"
+        resume_notifications: "Återuppta aviseringar"
         log_out: "Logga ut"
         reply_to_topic: "Svara på ämne"
+        move_to_category_placeholder: "Filterkategorier..."
+        jump_to_post: "Hoppa till inlägg"
         bookmark_topic: "Bokmärk ämnet"
         edit_topic_bookmark: "Redigera ämnets bokmärke"
         share_topic: "Dela ämne"
@@ -6546,6 +6621,13 @@ sv:
         tracking_tracking: "Följer"
         tracking_regular: "Vanlig"
         tracking_muted: "Tystat"
+        post_number_by_user: "Inlägg #%{number} av %{username}"
+        defer_topic: "Markera ämnet som oläst"
+        print_topic: "Skriv ut ämne"
+        set_topic_timer: "Ställ in ämnestimer"
+        slow_mode: "Långsamt läge"
+        delete_topic: "Radera ämne"
+        topic_moderation_history: "Modereringshistorik"
         close_topic: "Stäng ämne"
       subtitles:
         category: "Kategori"
@@ -7557,6 +7639,7 @@ sv:
         custom_date_range: Anpassat datumintervall
         loading: "Läser in kontrollpanelen…"
         fetch_error: "Det gick inte att läsa in kontrollpanelen. Försök att läsa in sidan igen."
+        retry_section: "Försök igen"
         stable: "stabil"
         sections:
           highlights:
@@ -7835,7 +7918,6 @@ sv:
             last_3_months: "jämfört med de föregående 3 månaderna"
             previous_period: "jämfört med den föregående perioden"
         site_traffic:
-          fetch_error: "Det gick inte att läsa in trafiken på webbplatsen. Försök att läsa in sidan igen."
           headline:
             last_7_days:
               one: "%{formatted_count} sidvisning under de senaste 7 dagarna"
@@ -7877,15 +7959,12 @@ sv:
           top_countries:
             title: "Mest visade länderna"
             empty: "Inga uppgifter om länder för den här perioden."
-            error: "Det gick inte att läsa in länderna med flest sidvisningar. Försök att läsa in sidan igen."
           top_referrers:
             title: "Främsta hänvisningskällor"
             empty: "Inga uppgifter om hänvisningskällor för den här perioden."
-            error: "Det gick inte att läsa in hänvisningskällorna. Försök att läsa in sidan igen."
           top_entry_urls:
             title: "Ingångssidor med flest besök"
             empty: "Inga data om ingångssidor för den här perioden."
-            error: "Det gick inte att läsa in ingångssidorna med flest besök. Försök att läsa in sidan igen."
           series:
             logged_in: "Inloggad"
             anonymous: "Anonym"
@@ -9001,6 +9080,7 @@ sv:
           select_base:
             title: "Välj grundfärgspalett"
             description: "Grundpalett:"
+            new_title: "Ny färgpalett"
           non_default_theme_warning: "Dina <a href='%{link}'>personliga inställningar</a> för temat skiljer sig från standardinställningarna. Ändringar du gör här kanske inte påverkar dig, men de påverkar alla som använder standardtemat (%{themeName})."
           custom_schemes_warning: "Dina <a href='%{link}'>personliga inställningar</a> för färgpalettens %{colorModes} läge skiljer sig från standardinställningarna. Ändringar av färgpalettens %{colorModes} läge kanske inte påverkar dig, men de påverkar alla som använder standardpaletten."
           light: "ljust"
@@ -9410,6 +9490,7 @@ sv:
           term: "Term"
           searches: "Sökningar"
           click_through_rate: "CTR"
+          search_type: "Söktyp"
           types:
             all_search_types: "Alla söktyper"
             header: "Sidhuvud"

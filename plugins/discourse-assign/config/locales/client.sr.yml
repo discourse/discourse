@@ -10,6 +10,8 @@ sr:
       group_everyone: "Svi"
       reassign:
         title: "Izmeni"
+      command_center:
+        group_subtitle: "Grupa"
       assign_modal:
         optional_label: "(opciono)"
         status_label: Status

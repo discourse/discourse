@@ -42,6 +42,8 @@ sv:
           label: Påminnelse
           description: Hur ofta en påminnelse om att godkänna policyn ska skickas
           no_reminder: (Ingen påminnelse)
+          daily: Dagligen
+          weekly: Veckovis
         accept:
           label: Godkänn
           description: Text som används på godkännandeknappen

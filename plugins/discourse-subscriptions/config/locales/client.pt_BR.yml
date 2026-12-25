@@ -457,6 +457,7 @@ pt_BR:
             trial: Período (em dias) da avaliação
             trial_help: As assinaturas para esse plano iniciarão automaticamente com a avaliação gratuita com essa duração.
             group: Grupo de Usuários(as)
+            no_group: Nenhum grupo
             group_help: Esse é o grupo de usuários(as) em que o cliente será adicionado ao criar a assinatura.
             active: Ativo(a)
             created_at: Criado(a)

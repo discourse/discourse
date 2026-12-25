@@ -1471,6 +1471,8 @@ nl:
           related_discussions: "Gerelateerde topics"
       user_preferences:
         empty: "Er zijn op dit moment geen relevante instellingen beschikbaar"
+      command_center:
+        group: "AI"
     review:
       statuses:
         approved_tool_action:

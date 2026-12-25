@@ -16,6 +16,8 @@ sq:
     documentation:
       move_selection:
         position: "Pozicioni"
+      simple_mode:
+        more_editors: "+%{count} tjetër"
       category_settings:
         sidebar_structure_editor:
           mode_none: "E çaktivizuar"

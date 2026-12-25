@@ -40,6 +40,8 @@ hu:
           label: Emlékeztető
           description: Milyen gyakran kell emlékeztetőt küldeni a szabályzat elfogadásáról
           no_reminder: (Nincs emlékeztető)
+          daily: Naponta
+          weekly: Hetente
         accept:
           label: Elfogadás
           description: Az elfogadás gombon használt szöveg

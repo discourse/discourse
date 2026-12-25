@@ -24,6 +24,37 @@ id:
         context_menu:
           actions:
             delete: "Hapus"
+        select_comparison:
+          actions: "Aksi"
+          families:
+            all: "Semua"
+            tags: "label"
+            categories: "kategori"
+            notifications: "Pemberitahuan"
+            time: "Waktu"
+        select:
+          title: "Pilih"
+          recipes:
+            domains:
+              all: "Semua"
+              categories: "kategori"
+              tags: "label"
+              notifications: "Pemberitahuan"
+              time: "Waktu"
+              access: "Mengakses"
+          none_label: "Tidak ada"
+          disabled_example: "Dinonaktifkan"
+          topic_visibility:
+            public: "Umum"
+            private: "Pribadi"
+          sort_orders:
+            latest: "Terbaru"
+          content:
+            picker_selected:
+              other: "%{count} dipilih"
+          showcases:
+            trails:
+              closed: "Tertutup"
         reorderable_list:
           table_type: "Tipe"
           cross_list_primary: "Utama"

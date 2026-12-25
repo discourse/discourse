@@ -8,4 +8,6 @@ fa_IR:
   js:
     user_notes:
       title: "یادداشت‌های کاربر"
+      command_center:
+        view_notes: "یادداشت‌های کاربر"
       delete_confirm: "آیا از حذف یادداشت کاربر مطمئن هستید؟"

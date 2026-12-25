@@ -36,6 +36,45 @@ ro:
             delete: "Șterge"
         multi_select:
           title: "Selectare multiplă"
+        select_comparison:
+          value: "Valoare:"
+          actions: "Acțiuni"
+          families:
+            all: "Toate"
+            tags: "etichete"
+            categories: "categorii"
+            content: "Conținut"
+            notifications: "Notificări"
+            time: "Oră"
+            appearance: "Aspect"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "alege"
+          recipes:
+            domains:
+              all: "Toate"
+              categories: "categorii"
+              tags: "etichete"
+              content: "Conținut"
+              notifications: "Notificări"
+              time: "Oră"
+              access: "Acces"
+          groups:
+            appearance:
+              title: "Aspect"
+          none_label: "Nimic"
+          disabled_example: "Dezactivate"
+          list_clear: "Șterge tot"
+          topic_visibility:
+            public: "Public"
+            private: "Privat"
+          sort_orders:
+            latest: "Ultimele"
+            top: "Top"
+          showcases:
+            trails:
+              closed: "Închis"
         reorderable_list:
           policies_pinned: "Fixat"
           policies_required: "Necesare"

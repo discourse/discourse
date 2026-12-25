@@ -13,6 +13,34 @@ be:
         context_menu:
           actions:
             delete: "Выдаліць"
+        select_comparison:
+          value: "Значэнне:"
+          actions: "Дзеянні"
+          families:
+            all: "Усе"
+            tags: "Цэтлікі"
+            categories: "катэгорыі"
+            notifications: "Апавяшчэнні"
+        select:
+          title: "Выбраць"
+          recipes:
+            domains:
+              all: "Усе"
+              categories: "катэгорыі"
+              tags: "Цэтлікі"
+              notifications: "Апавяшчэнні"
+              access: "Доступ"
+          none_label: "Няма"
+          disabled_example: "Адключаныя"
+          topic_visibility:
+            public: "Публічная"
+            private: "Прыватная"
+          sort_orders:
+            latest: "Апошняя"
+            top: "Топ тэм"
+          showcases:
+            trails:
+              closed: "Закрыта"
         reorderable_list:
           policies_pinned: "Замацаваныя"
           policies_required: "Абавязкова"

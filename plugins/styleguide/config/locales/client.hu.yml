@@ -38,6 +38,50 @@ hu:
             delete: "Törlés"
         multi_select:
           title: "Több kijelölése"
+        select_comparison:
+          value: "Érték:"
+          empty: "üres"
+          actions: "Műveletek"
+          families:
+            all: "Összes"
+            tags: "címkék"
+            categories: "kategóriák"
+            content: "Tartalom"
+            notifications: "Értesítések"
+            time: "Idő"
+            appearance: "Megjelenés"
+        select:
+          title: "kiválasztás"
+          recipes:
+            domains:
+              all: "Összes"
+              categories: "kategóriák"
+              tags: "címkék"
+              content: "Tartalom"
+              notifications: "Értesítések"
+              time: "Idő"
+              access: "Hozzáférés"
+          groups:
+            appearance:
+              title: "Megjelenés"
+          none_label: "Egyik sem"
+          disabled_example: "Kikapcsolva"
+          form_kit_locale: "Nyelv"
+          list_clear: "Összes törlése"
+          topic_visibility:
+            public: "Nyilvános"
+            private: "Privát"
+          sort_orders:
+            latest: "Legújabb"
+            top: "Népszerű"
+          content:
+            error_retry: "Újra"
+            picker_selected:
+              one: "%{count} kiválasztva"
+              other: "%{count} kiválasztva"
+          showcases:
+            trails:
+              closed: "Lezárva"
         reorderable_list:
           policies_pinned: "Kiemelt"
           policies_required: "Kötelező"

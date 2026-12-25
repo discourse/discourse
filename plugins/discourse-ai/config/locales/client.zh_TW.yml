@@ -1682,6 +1682,8 @@ zh_TW:
           related_discussions: "相關主題"
       user_preferences:
         empty: "目前沒有相關設置"
+      command_center:
+        group: "AI"
     review:
       statuses:
         approved_tool_action:

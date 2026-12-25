@@ -142,7 +142,7 @@ es:
         default: El diseño de lectura limpio y sin distracciones integrado en el blog.
         broadsheet: Un diseño editorial de periódico con titulares con serifa y una cuadrícula de artículos numerados.
         discourse-blog: Tarjetas redondeadas sobre un fondo lavanda suave con un artículo principal destacado.
-      invalid: "Proporciona un nombre (de hasta 100 caracteres), colores hexadecimales de seis dígitos y CSS/JavaScript de 65 536 bytes como máximo cada uno."
+      invalid: "Indica un nombre (hasta 100 caracteres), una descripción de 200 caracteres como máximo, colores hexadecimales de seis dígitos y CSS/JavaScript de 65 536 bytes como máximo cada uno."
       limit: Puedes guardar hasta 30 temas de blog. Elimina primero un tema que no uses.
       stale: Este tema ha cambiado. Vuelve a cargarlo y revisa el borrador más reciente antes de continuar.
       active_delete: Activa otro tema antes de eliminar este.

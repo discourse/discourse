@@ -406,6 +406,13 @@ sk:
       other: "najviac %{count}"
     period_chooser:
       aria_label: "Filtrovať podľa obdobia"
+    select_period:
+      aria_label: "Filtrovať podľa obdobia"
+      custom_range: "Vlastné…"
+      custom_range_title: "Vlastný rozsah dátumov"
+      custom_range_apply: "Použi"
+      custom_range_start: "Od"
+      custom_range_end: "Komu"
     related_messages:
       title: "Príbuzné správy"
       pill: "Príbuzné správy"
@@ -1334,6 +1341,7 @@ sk:
         other: "+%{count} ďalší"
       view_all: "zobraziť všetko"
       category: "Kategória"
+      categories: "kategórie"
       category_list: "Zobraziť zoznam kategórií"
       reorder:
         title: "Usporiadať Kategórie"
@@ -2847,8 +2855,17 @@ sk:
         many: "%{count} tém v tejto kategórii"
         other: "%{count} témy v tejto kategórii"
       read_only: "len na čítanie"
+    color_palette_picker:
+      active: "Aktívny"
+      label: "Paleta farieb"
+      light: "Svetlá"
+      dark: "Tmavá"
+    font_picker:
+      label: "Písmo"
     timezone_input:
       ambiguous_ist: "IST je nejednoznačné, vyberte konkrétne časové pásmo (napr.: Ázia/Kolkata)"
+      regions:
+        australia: "Austrália"
     select_kit:
       delete_item: "Zmazaných %{name}"
       filter_by: "Filtrovanie podľa: %{name}"
@@ -2915,6 +2932,53 @@ sk:
     filter_controls:
       reset: "Resetovať"
       sort_label: "Zoradiť podľa"
+    select_user:
+      user: "Používateľ"
+      users: "Používatelia"
+      group_type: "Skupina"
+      email_type: "Email"
+    select_group:
+      group: "Skupina"
+      groups: "Skupiny"
+    select_locale:
+      language: "Jazyk"
+    select_notification_level:
+      level: "Úroveň upozornení"
+    select_topic:
+      topic: "Téma"
+      topics: "Témy"
+      message: "Správa"
+      messages: "Správy"
+      unresolved: "Téma #%{id}"
+    d_select:
+      placeholder: "Vyberte…"
+      add_placeholder: "Pridať…"
+      search_placeholder: "Hľadať…"
+      aria_label: "Možnosti"
+      footer_label: "Akcie"
+      clear_all: "Vymazať všetko"
+      minimum:
+        one: "Vyberte aspoň %{count} položku."
+        few: "Vyberte aspoň %{count} položiek."
+        many: "Vyberte aspoň %{count} položky."
+        other: "Vyberte aspoň %{count} položky."
+      selected_count:
+        one: "%{count} vybrané"
+        few: "%{count} vybrané"
+        many: "%{count} vybrané"
+        other: "%{count} vybrané"
+      option_added: "Pridané %{item}"
+      option_removed: "Odstránené %{item}"
+      retry: "Skúsiť znova"
+      results_count:
+        one: "%{count} výsledok"
+        few: "%{count} výsledkov"
+        many: "%{count} výsledky"
+        other: "%{count} výsledky"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Žiadny"
+      loading_label: "Načítava sa…"
     shared_drafts:
       title: "Zdieľané návrhy"
       notice: "Táto téma je viditeľná len pre tých, ktorí môžu zverejňovať zdieľané návrhy."
@@ -3149,6 +3213,7 @@ sk:
           few: "%{count} nezobrazených oznámení"
           many: "%{count} nezobrazených oznámení"
           other: "%{count} nezobrazené oznámenia"
+        regular_capped: "%{count} nezobrazené oznámenia"
         message:
           one: "%{count} neprečítaná správa"
           few: "%{count} neprečítaných správ"
@@ -3177,21 +3242,6 @@ sk:
       reviewable_items: "položky vyžadujúce kontrolu"
       watching_first_post_label: "Nová téma"
       user_moved_post: "%{username} presunuté"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} a %{count} iné</span> %{description}"
-        few: "<span class='multi-user'>%{username} a %{count} iných</span> %{description}"
-        many: "<span class='multi-user'>%{username} a %{count} iných</span> %{description}"
-        other: "<span class='multi-user'>%{username} a %{count} iné</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} a %{count} ďalší"
@@ -3203,31 +3253,19 @@ sk:
         few: "páčilo sa ti %{count} tvojich príspevkov."
         many: "páčilo sa ti %{count} tvojich príspevkov."
         other: "páčilo sa ti %{count} tvojich príspevkov."
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "prepojené %{count} z vašich príspevkov"
         few: "prepojených %{count} z vašich príspevkov"
         many: "prepojených %{count} z vašich príspevkov"
         other: "prepojené %{count} z vašich príspevkov"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> prijali vaše pozvanie"
       invitee_accepted_your_invitation: "prijali vaše pozvanie"
-      moved_post: "<span>%{username}</span> presunuté %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Získali ste '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nová téma</span> %{description}"
       membership_request_accepted: "Členstvo prijaté v '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} otvorená žiadost o členstvo v skupine '%{group_name}"
         few: "%{count} otvorených žiadostí o členstvo v skupine '%{group_name}"
         many: "%{count} otvorených žiadostí o členstvo v skupine '%{group_name}"
         other: "%{count} otvorené žiadosti o členstvo v skupine '%{group_name}"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "K dispozícii sú nové funkcie!"
       admin_problems: "Nové rady na ovládacom paneli vášho webu"
       dismiss_confirmation:
@@ -3237,16 +3275,19 @@ sk:
             few: "Ste si istý? Máte %{count} dôležitých oznámení."
             many: "Ste si istý? Máte %{count} dôležitých oznámení."
             other: "Ste si istý? Máte %{count} dôležité oznámenia."
+          default_capped: "Ste si istý? Máte %{count} dôležité oznámenia."
           bookmarks:
             one: "Ste si istý? Na stránke %{count} máte pripomenutie neprečítanej záložky."
             few: "Ste si istý? Na stránke %{count} máte pripomenutia neprečítanej záložky."
             many: "Ste si istý? Na stránke %{count} máte pripomenutie neprečítanej záložky."
             other: "Ste si istý? Na stránke %{count} máte pripomenutia neprečítanej záložky."
+          bookmarks_capped: "Ste si istý? Na stránke %{count} máte pripomenutie neprečítanej záložky."
           messages:
             one: "Ste si istý? Máte %{count} neprečítanú osobnú správu."
             few: "Ste si istý? Máte %{count} neprečítaných osobných správ."
             many: "Ste si istý? Máte %{count} neprečítaných osobných správ."
             other: "Ste si istý? Máte %{count} neprečítané osobné správy."
+          messages_capped: "Ste si istý? Máte %{count} neprečítané osobné správy."
         dismiss: "Zahodiť"
         cancel: "Zrušiť"
       group_message_summary:
@@ -3445,6 +3486,7 @@ sk:
       view_all_bookmarks: "zobraziť všetky záložky"
       view_all_messages: "zobraziť všetky osobné správy"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Všetky oznámenia"
         replies: "Odpovede"
         replies_with_unread:
@@ -4403,6 +4445,7 @@ sk:
           many: "Ste si istý, že chcete zlúčiť týchto %{count} príspevkov?"
           other: "Ste si istý, že chcete zlúčiť tieto %{count} príspevky"
       revisions:
+        visibility_label: "Viditeľnosť"
         visibility:
           hidden:
             title: "Skryté"
@@ -5056,6 +5099,12 @@ sk:
       selector_no_tags: "žiadne značky"
       selector_remove_filter: "zruš filter"
       tags: "Značky"
+      tag: "Značka"
+      tag_count_hidden:
+        one: "%{count} téma"
+        few: "%{count} témy"
+        many: "%{count} tém"
+        other: "%{count} tém"
       choose_for_topic_required:
         one: "vyberte aspoň %{count} značku…"
         few: "vyberte aspoň %{count} značiek…"
@@ -5204,7 +5253,6 @@ sk:
     mobile_tab_bar:
       new_topic: "Nová téma"
       create: "Vytvoriť"
-      more: "Viac"
       back: "Späť"
       topics: "Témy"
       drafts:
@@ -5231,6 +5279,10 @@ sk:
         member: "člen"
         regular: "bežný"
         leader: "vodca"
+      titles:
+        member: "Člen"
+        regular: "Bežné"
+        leader: "Vodca"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Vybrali ste nepodporovaný súbor. Podporované typy súborov - %{types}."
@@ -5291,6 +5343,7 @@ sk:
         deselect_button_text: "Odznačiť všetko"
         reset_to_defaults: "Obnovenie predvolených nastavení"
         filter_dropdown:
+          label: "Zobraziť"
           all: "Všetky"
           selected: "Vybrané"
           unselected: "Nevybrané"
@@ -5461,6 +5514,8 @@ sk:
       exceeded: "Bol prekročený maximálny povolený počet znakov."
     form_template_chooser:
       select_template: "Výber šablón formulárov"
+    select_form_template:
+      placeholder: "Výber šablón formulárov"
     form_templates:
       upload_field:
         upload: "Načítať"
@@ -5507,6 +5562,11 @@ sk:
     safari_15_warning: "Váš prehliadač bude čoskoro nekompatibilný s touto komunitou. Ak sa chcete naďalej zúčastňovať, aktualizujte svoj prehliadač alebo <a href='%{url}'>sa dozviete viac.</a>"
     filter:
       placeholder: "Filtrovať témy podľa kategórie, značky alebo iných kritérií"
+      category_token:
+        exclude_subcategories: "Vylúčiť podkategórie"
+      date_editor:
+        relative: "Relatívne"
+        apply: "Použi"
       description:
         yesterday: "Včera"
         last_week: "Minulý týždeň"
@@ -5578,6 +5638,8 @@ sk:
             bookmarks: "Témy na stránke %{category} bez záložiek, ktoré ste si pridali"
             default: "%{filter} tém v %{category} bez značiek"
         categories: "Všetky kategórie"
+    language_switcher:
+      label: "Jazyk"
     command_center:
       clear_input: "Vymazať vyhľadávanie"
       back_to_parent: "Späť"
@@ -5596,16 +5658,24 @@ sk:
         search: "Hľadať"
       scopes:
         admin: "Admin"
+        entities: "Kategórie a značky"
       actions:
         insert_link: "Vložiť odkaz"
+        discard_edit: "Zahodenie zmien"
         upload_file: "Nahrať súbor"
         create_topic: "Nová téma"
+        set_status: "Nastaviť vlastný stav"
+        pause_notifications: "Pozastaviť upozornenia"
         log_out: "Odhlásiť sa"
         reply_to_topic: "Odpovedať na tému"
+        move_to_category_placeholder: "Filtrovanie kategórií..."
+        jump_to_post: "Prejsť na príspevok"
         tracking_watching: "Sledovať"
         tracking_tracking: "Pozorovať"
         tracking_regular: "Bežné"
         tracking_muted: "Ignorovaní"
+        post_number_by_user: "Príspevok č.%{number} od @%{username}"
+        defer_topic: "Označiť tému ako neprečítanú"
       subtitles:
         category: "Kategória"
         tag: "Značka"
@@ -6173,6 +6243,7 @@ sk:
         too_many_requests: Túto akciu ste vykonali príliš veľakrát. Pred opätovným pokusom počkajte.
         not_found_error: Prepáčte, toto hlásenie neexistuje
         custom_date_range: Vlastný rozsah dátumov
+        retry_section: "Skúsiť znova"
         sections:
           reports:
             title: "Hlásení"
@@ -7271,6 +7342,7 @@ sk:
           select_base:
             title: "Vyberte základnú paletu farieb"
             description: "Základná paleta:"
+            new_title: "Nová paleta farieb"
           light: "svetlá"
           dark: "tmavá"
           title: "Farby"
