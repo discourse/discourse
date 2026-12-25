@@ -227,7 +227,7 @@ module(
         )
         .exists("the held item is a chip in the field");
       assert
-        .dom("[role='option'] .d-select__option-selected-icon")
+        .dom("[role='option'] .d-select__option-marker")
         .doesNotExist("rows drop the marker that could only read unselected");
 
       await click(".d-select__panel .d-select__chip-remove");

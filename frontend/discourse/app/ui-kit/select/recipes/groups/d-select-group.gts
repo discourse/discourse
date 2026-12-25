@@ -194,7 +194,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
       @options={{this.options}}
-      @selectedIcon={{@selectedIcon}}
+      @markerIcon={{@markerIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedValue}}

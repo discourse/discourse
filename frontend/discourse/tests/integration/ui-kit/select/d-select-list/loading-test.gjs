@@ -648,7 +648,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
       assert.strictEqual(rows().length, 3, "the held row is left out");
       assert
-        .dom(".d-select.--list .d-select__option-selected-icon")
+        .dom(".d-select.--list .d-select__option-marker")
         .doesNotExist(
           "no row carries a marker that could only ever read unselected"
         );

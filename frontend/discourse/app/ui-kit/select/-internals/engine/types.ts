@@ -46,7 +46,24 @@ export interface SelectPresentationConfig {
   ariaRequired?: boolean;
   /** An additive lock: a later extension cannot remove it. */
   disabled?: boolean;
+  /**
+   * The marker of the held options: an icon shown on held options, or a pair that shows
+   * `selected` on held options and `unselected` on the others. Without one, a single select draws
+   * a check, and `false` leaves it without a marker. A multi-select draws checkboxes without one,
+   * and asserts on `false`.
+   */
+  markerIcon?: SelectMarkerIcon | false | null;
 }
+
+/** An icon for held options, or a pair of icons for held and other options. */
+export type SelectMarkerIcon =
+  | string
+  | Readonly<{
+      /** The icon on held options. */
+      selected: string;
+      /** The icon on the other options. */
+      unselected: string;
+    }>;
 
 /** How a select's value can be emptied; see {@link SelectPresentationConfig.clearMode}. */
 export type SelectClearMode = "never" | "keyboard" | "button";
@@ -55,8 +72,6 @@ export type SelectClearMode = "never" | "keyboard" | "button";
 export interface SelectPresentationArgs extends SelectPresentationConfig {
   /** Id of the caller's visible caption, which names the control instead of `texts.ariaLabel`. */
   ariaLabelledBy?: string;
-  /** Icon marking the held options, or `false` for no marker in a single select. */
-  selectedIcon?: string | false | null;
 }
 
 /** Core and declared recipe values, resolved together into an immutable snapshot. */

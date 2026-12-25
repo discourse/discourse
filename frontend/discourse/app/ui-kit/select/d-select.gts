@@ -46,6 +46,7 @@ import type {
   SelectEngineInit,
   SelectGroupInfo,
   SelectKindTexts,
+  SelectMarkerIcon,
   SelectResolvedOption,
   SelectTextWrapper,
   SelectValue,
@@ -248,11 +249,13 @@ export interface DSelectSignature {
      */
     loadingStatus?: boolean;
     /**
-     * Icon marking the held options. A single select shows a check by default, with room for it
-     * only while it holds a value or its none option, and `false` leaves it without a marker. A
-     * multi-select draws a checkbox on every option by default, and `false` asserts there.
+     * The marker of the held options: an icon shown on held options, or a pair,
+     * `{ selected, unselected }`, that shows `selected` on held options and `unselected` on the
+     * others. A single select shows a check by default, with room for it only while it holds a
+     * value or its none option, and `false` leaves it without a marker. A multi-select draws a
+     * checkbox by default, and `false` asserts there. Extensions can set it with a `markerIcon` config step.
      */
-    selectedIcon?: string | false | null;
+    markerIcon?: SelectMarkerIcon | false | null;
     /**
      * The trigger style. `"typeahead"` (default) makes the trigger itself a
      * `role="combobox"` input; `"button"` keeps a button trigger with the filter in the

@@ -697,12 +697,12 @@
     }
 
     // Scoped to the row to outrank the base icon size, which loads later.
-    .d-select__option-selected-icon {
+    .d-select__option-marker {
       width: var(--d-select-option-marker-size);
       height: var(--d-select-option-marker-size);
     }
 
-    &.--selected .d-select__option-selected-icon {
+    &.--selected .d-select__option-marker {
       visibility: visible;
 
       // Also restores the accent over the checkbox pair's muted unselected colour.
@@ -722,7 +722,7 @@
     overflow-wrap: anywhere;
   }
 
-  &__option-selected-icon {
+  &__option-marker {
     flex: none;
     visibility: hidden;
     opacity: 0;
@@ -743,9 +743,9 @@
       scale: 1;
     }
 
-    // A checkbox always shows; it is muted until selected. Its tick is a second glyph over the
-    // box, which pops in when the row is selected and shrinks away when it is not.
-    &.--checkbox {
+    // A pair swaps its glyphs, so any two icons work: on a held row the unselected one fades and
+    // shrinks while the selected one fades and grows in its place. The unselected one is muted.
+    &.--pair {
       display: inline-grid;
       visibility: visible;
       opacity: 1;
@@ -756,11 +756,6 @@
         grid-area: 1 / 1;
         width: 100%;
         height: 100%;
-      }
-
-      > .d-select__option-tick {
-        opacity: 0;
-        scale: 0.5;
 
         @media (prefers-reduced-motion: no-preference) {
           transition:
@@ -768,11 +763,17 @@
             scale calc(180ms * var(--d-select-motion, 1))
               cubic-bezier(0.3, 0, 0, 1.5);
         }
+      }
 
-        .d-select__option.--selected & {
-          opacity: 1;
-          scale: 1;
-        }
+      > .d-select__option-tick,
+      .d-select__option.--selected & > .d-icon {
+        opacity: 0;
+        scale: 0.5;
+      }
+
+      .d-select__option.--selected & > .d-select__option-tick {
+        opacity: 1;
+        scale: 1;
       }
     }
   }

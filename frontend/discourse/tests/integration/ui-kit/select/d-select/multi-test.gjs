@@ -180,9 +180,7 @@ module(
         .dom("[role='option'][aria-selected='true']")
         .exists({ count: 1 }, "the picked row is flagged selected");
       assert
-        .dom(
-          "[role='option'][aria-selected='true'] .d-select__option-selected-icon"
-        )
+        .dom("[role='option'][aria-selected='true'] .d-select__option-marker")
         .exists("the selected row carries a check");
 
       await click("[role='option'][aria-selected='false']");
@@ -712,7 +710,7 @@ module(
 
       const tick = (state) =>
         find(
-          `[role='option'][aria-selected='${state}'] .d-select__option-selected-icon .d-icon-far-square-check`
+          `[role='option'][aria-selected='${state}'] .d-select__option-marker .d-icon-far-square-check`
         );
       assert
         .dom("[role='option'][aria-selected='false'] .d-icon-far-square")
@@ -728,7 +726,7 @@ module(
         "an unselected row hides its tick"
       );
       assert
-        .dom(".d-select__option-selected-icon svg")
+        .dom(".d-select__option-marker svg")
         .hasAttribute(
           "aria-hidden",
           "true",
@@ -747,14 +745,58 @@ module(
       assert.strictEqual(getComputedStyle(unselected).opacity, "1");
     });
 
-    test("a consumer @selectedIcon keeps its show-when-selected behaviour", async function (assert) {
+    test("a @markerIcon pair marks every row, and shows its selected glyph on held rows", async function (assert) {
+      const pair = { selected: "far-circle-dot", unselected: "far-circle" };
+
+      for (const multiple of [false, true]) {
+        await render(
+          <template>
+            <DSelect
+              @markerIcon={{pair}}
+              @multiple={{multiple}}
+              @options={{ITEMS}}
+              @value={{if multiple (array 1) 1}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
+
+        const glyph = (state, icon) =>
+          find(
+            `[role='option'][aria-selected='${state}'] .d-select__option-marker.--pair .d-icon-${icon}`
+          );
+        assert.dom(glyph(false, "far-circle")).exists(`multiple: ${multiple}`);
+        assert.strictEqual(
+          getComputedStyle(glyph(true, "far-circle-dot")).opacity,
+          "1",
+          `multiple: ${multiple}: a held row shows the selected glyph`
+        );
+        assert.strictEqual(
+          getComputedStyle(glyph(false, "far-circle-dot")).opacity,
+          "0",
+          `multiple: ${multiple}: another row hides it`
+        );
+        assert.strictEqual(
+          getComputedStyle(glyph(true, "far-circle")).opacity,
+          "0",
+          `multiple: ${multiple}: a held row hides the unselected glyph, so any pair works`
+        );
+        assert
+          .dom(".d-select__option-marker .d-icon-far-square")
+          .doesNotExist(
+            `multiple: ${multiple}: the pair replaces the checkbox`
+          );
+      }
+    });
+
+    test("a consumer @markerIcon keeps its show-when-selected behaviour", async function (assert) {
       await render(
         <template>
           <DSelect
             @identifier="test-select"
+            @markerIcon="star"
             @multiple={{true}}
             @options={{ITEMS}}
-            @selectedIcon="star"
             @value={{array 1}}
           />
         </template>
@@ -762,7 +804,7 @@ module(
       await click("[role='combobox']");
 
       assert
-        .dom(".d-select__option-selected-icon.--checkbox")
+        .dom(".d-select__option-marker.--pair")
         .doesNotExist("a supplied glyph is not replaced by the checkbox pair");
       assert
         .dom("[role='option'][aria-selected='true'] .d-icon-star")
@@ -1842,13 +1884,19 @@ module(
     ];
 
     test("action rows carry no selection marker in a multi- or single-select", async function (assert) {
-      for (const { name, multiple, value } of [
+      for (const { name, multiple, value, markerIcon } of [
         { name: "multi-select", multiple: true, value: undefined },
-        { name: "single-select", multiple: undefined, value: 1 },
+        {
+          name: "single-select",
+          multiple: undefined,
+          value: 1,
+          markerIcon: "check",
+        },
       ]) {
         await render(
           <template>
             <DSelect
+              @markerIcon={{markerIcon}}
               @multiple={{multiple}}
               @options={{ROWS}}
               @value={{value}}
@@ -1858,16 +1906,12 @@ module(
         await click("[role='combobox']");
 
         assert
-          .dom(
-            "[role='option'][data-value='act'] .d-select__option-selected-icon"
-          )
+          .dom("[role='option'][data-value='act'] .d-select__option-marker")
           .doesNotExist(
             `${name}: an action never becomes a value, so it has no checkbox`
           );
         assert
-          .dom(
-            "[role='option'][data-value='1'] .d-select__option-selected-icon"
-          )
+          .dom("[role='option'][data-value='1'] .d-select__option-marker")
           .exists(`${name}: an ordinary row keeps its checkbox`);
       }
     });

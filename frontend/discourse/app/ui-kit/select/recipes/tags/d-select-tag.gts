@@ -592,6 +592,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{this.lockedIds}}
+      @markerIcon={{@markerIcon}}
       @maximum={{this.maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
       @minimum={{@minimum}}
@@ -599,7 +600,6 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @parsePaste={{this.parsePaste}}
-      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedIds}}

@@ -54,6 +54,7 @@ import type {
   SelectHeldRow,
   SelectId,
   SelectLoadRequest,
+  SelectMarkerIcon,
   SelectOptionAttributes,
   SelectRecord,
   SelectReloadRequest,
@@ -104,6 +105,9 @@ export type { SelectConfig };
 
 /** How a select's value can be emptied, as `@clearMode` takes it. */
 export type { SelectClearMode };
+
+/** An icon for held options, or a pair of icons for held and other options, as `@markerIcon` takes it. */
+export type { SelectMarkerIcon };
 
 /** An option as the select resolved it from every source: what its blocks receive. */
 export type { SelectResolvedOption };
@@ -172,6 +176,18 @@ type LockedKeys = {
 const NO_LOCKED_KEYS: LockedKeys = Object.freeze({
   keys: Object.freeze(new Set<string | null>()),
 });
+
+/**
+ * The multi-select's default markers: an empty box, and a checked box on held options. Both are
+ * the hollow variants, because the solid checked box is not in the icon sprite.
+ */
+const CHECKBOX_MARKERS = Object.freeze({
+  selected: "far-square-check",
+  unselected: "far-square",
+});
+
+/** The single select's default marker: a check on the held option. */
+const CHECK_MARKER = Object.freeze({ selected: "check", unselected: null });
 
 /**
  * Headless controller for the select family. The parent owns `@value`; the engine reads it live
@@ -436,6 +452,7 @@ export default class SelectEngine {
         "which would empty it.",
       args.clearMode !== "never" || this.multiple || !noneOption
     );
+    const readValue = () => this.value;
     return this.#extensions.resolveOptions(
       {
         caretIcon: args.caretIcon,
@@ -448,6 +465,7 @@ export default class SelectEngine {
         ariaRequired: args.ariaRequired,
         loadingStatus: args.loadingStatus,
         disabled: args.disabled,
+        markerIcon: args.markerIcon,
       },
       this.#args.live.kindConfig,
       {
@@ -455,7 +473,12 @@ export default class SelectEngine {
         identifier: this.identifier,
         kindContext: this.#args.kindContext,
         instanceContext: this.#args.instanceContext,
-        value: this.value,
+        multiple: this.multiple,
+        // Read on demand, so a selection resolves the config again only when a step reads the
+        // value. Otherwise everything that reads the config, such as the markers, renders again.
+        get value() {
+          return readValue();
+        },
         control: this.#control,
       },
       {
@@ -492,25 +515,32 @@ export default class SelectEngine {
    * column would only indent the options.
    */
   get showsSelectionMarkers(): boolean {
-    const disabled = this.#args.live.selectedIcon === false;
+    const icon = this.config.markerIcon;
     assert(
-      "DSelect: `@selectedIcon={{false}}` is for single selects. A multi-select needs its " +
+      "DSelect: `markerIcon: false` is for single selects. A multi-select needs its " +
         "markers to show which options are held.",
-      !disabled || !this.multiple
+      icon !== false || !this.multiple
     );
     if (this.#args.hideSelected) {
       return false;
     }
     return (
       this.multiple ||
-      (!disabled && (this.hasValue || this.heldNoneLabel !== null))
+      (icon !== false && (this.hasValue || this.heldNoneLabel !== null))
     );
   }
 
-  /** The icon marking held options. A multi-select without one draws checkboxes instead. */
-  get selectedIcon(): string | null {
-    const icon = this.#args.live.selectedIcon;
-    return icon || (this.multiple ? null : "check");
+  /**
+   * The icons marking options: `selected` on held ones, and `unselected`, when there is one, on
+   * the others. Without a `markerIcon`, a multi-select draws a checkbox and a single select a
+   * check.
+   */
+  get markerIcons(): Readonly<{ selected: string; unselected: string | null }> {
+    const icon = this.config.markerIcon;
+    if (typeof icon === "string") {
+      return { selected: icon, unselected: null };
+    }
+    return icon || (this.multiple ? CHECKBOX_MARKERS : CHECK_MARKER);
   }
 
   /** Whether any non-null id in the normalized selection currently resolves as unresolved. */
@@ -1914,6 +1944,7 @@ export default class SelectEngine {
       identifier: this.identifier,
       kindContext: this.#args.kindContext,
       instanceContext: this.#args.instanceContext,
+      multiple: this.multiple,
       config: this.config,
     };
   }

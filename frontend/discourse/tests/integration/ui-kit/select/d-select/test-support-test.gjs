@@ -2011,8 +2011,8 @@ module(
           <template>
             <div class="rows"><DSelect
                 @iconField="icon"
+                @markerIcon="star"
                 @options={{marked}}
-                @selectedIcon="star"
                 @value={{2}}
               /></div>
             <div class="glyphs"><DSelect @options={{ITEMS}}>
@@ -2036,7 +2036,7 @@ module(
         assert.dSelect(rows).hasOptionIcon(1, "bolt").hasNoOptionIcon(2);
         assert.strictEqual(rows.option(1).icon, "bolt");
         assert.strictEqual(rows.option(2).icon, null);
-        assert.strictEqual(rows.option(2).selectedIcon, "star");
+        assert.strictEqual(rows.option(2).markerIcon, "star");
         assert.dom(rows.optionIconElement(1)).hasClass("d-icon-bolt");
         assert.throws(() => rows.optionIconElement(2), /icon/);
         failsEach(assert, 5, () => {
@@ -2057,7 +2057,7 @@ module(
         const boxes = dSelect(".boxes .d-select");
         await boxes.open();
         assert.strictEqual(
-          boxes.option(1).selectedIcon,
+          boxes.option(1).markerIcon,
           null,
           "a checkbox marker is not an icon"
         );

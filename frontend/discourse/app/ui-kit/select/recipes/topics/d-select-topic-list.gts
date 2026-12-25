@@ -157,11 +157,11 @@ export default class DSelectTopicList extends Component<DSelectTopicListSignatur
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
       @resolveValues={{findHeldTopics}}
-      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @valueRecords={{this.valueRecords}}
