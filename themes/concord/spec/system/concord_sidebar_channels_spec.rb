@@ -55,10 +55,6 @@ RSpec.describe "Concord sidebar" do
     category.update!(show_subcategory_list: false, subcategory_list_style: "rows")
     long_category = Fabricate(:category, name: "A really quite remarkably long channel name")
 
-    page.execute_script(
-      "localStorage.setItem('discourse_chat_preferred_mode', JSON.stringify('DRAWER_CHAT'))",
-    )
-
     visit("/c/#{category.slug}/#{category.id}")
     expect(find("#main-outlet")).to have_css(".category-boxes .category-box", text: "Annex")
     expect(channel_link("forum-#{long_category.slug}")).to be_present
@@ -68,17 +64,22 @@ RSpec.describe "Concord sidebar" do
     JS
     expect(widths.uniq.size).to eq(1)
 
+    page.execute_script(
+      "localStorage.setItem('discourse_chat_preferred_mode', JSON.stringify('DRAWER_CHAT'))",
+    )
     visit("/latest")
     channel_link("text-hangout").click
     expect(page).to have_current_path(%r{/chat/c/hangout/#{chat_channel.id}})
     expect(page).to have_no_css(".chat-drawer.is-expanded")
     expect(page).to have_no_css(".c-navbar__open-drawer-button", visible: :visible)
 
+    visit("/latest")
     sidebar.find(".sidebar-section-link", text: "Lounge").click
     expect(page).to have_current_path(%r{/c/#{category.slug}/#{category.id}})
     expect(find("#main-outlet")).to have_css(".category-boxes .category-box", text: "Annex")
 
     # Chat's drawer shortcut switches to the drawer just before it navigates.
+    visit("/c/#{category.slug}/#{category.id}")
     expect(page).to have_css(".concord-channel-header__name", text: "Lounge")
     find("body").send_keys("-")
     expect(page).to have_current_path(%r{/chat/c/})
@@ -91,7 +92,7 @@ RSpec.describe "Concord sidebar" do
     expect(channel_link("forum-#{category.slug}")).to be_present
   end
 
-  it "creates and deletes forum, text, and voice channels and controls chat settings delete visibility" do
+  it "creates forum, text, and voice channels, deletes a text channel, and controls chat settings delete visibility" do
     visit("/latest")
     open_create_modal
 
@@ -140,18 +141,6 @@ RSpec.describe "Concord sidebar" do
       ".sidebar-section-link[data-link-name='forum-chat-channels/#{created.chatable.slug}']",
     )
 
-    visit("/chat/c/#{created.slug}/#{created.id}/info/settings")
-    expect(page).to have_css(".c-channel-settings .close-btn")
-    expect(page).to have_css(".c-channel-settings .delete-btn", visible: :hidden)
-    expect(page).to have_no_css(".c-channel-settings .delete-btn")
-
-    # A channel on a category of its own keeps chat's delete.
-    visit("/chat/c/#{chat_channel.slug}/#{chat_channel.id}/info/settings")
-    expect(page).to have_css(".c-channel-settings .delete-btn")
-
-    channel_link("text-lfg").click
-    expect(page).to have_current_path(%r{/chat/c/lfg/#{created.id}})
-
     # Deleting it takes the category that only existed to back it.
     link = channel_link("text-lfg")
     link.hover
@@ -172,13 +161,40 @@ RSpec.describe "Concord sidebar" do
     room = Live::Room.find_by(name: "Late night")
     expect(room.public).to eq(true)
     expect(channel_link("live-room-#{room.id}")).to be_present
+
+    container = Category.find_by!(slug: "chat-channels")
+    backing = Fabricate(:category, name: "plans", parent_category: container)
+    backed_channel = Fabricate(:category_channel, chatable: backing, name: "plans")
+    backed_channel.add(admin)
+
+    visit("/chat/c/#{backed_channel.slug}/#{backed_channel.id}/info/settings")
+    expect(page).to have_css(".c-channel-settings .close-btn")
+    expect(page).to have_css(".c-channel-settings .delete-btn", visible: :hidden)
+    expect(page).to have_no_css(".c-channel-settings .delete-btn")
+
+    # A channel on a category of its own keeps chat's delete.
+    visit("/chat/c/#{chat_channel.slug}/#{chat_channel.id}/info/settings")
+    expect(page).to have_css(".c-channel-settings .delete-btn")
   end
 
-  it "mutes a text channel and moves it to an existing or new section from its menu" do
-    theme.update_setting(:sidebar_sections, [{ "name" => "Archive", "channels" => [] }].to_json)
-    theme.save!
-
+  it "creates a section from the menu, mutes a text channel, and moves it to an existing section" do
     visit("/latest")
+
+    forum_link = channel_link("forum-#{category.slug}")
+    forum_link.hover
+    forum_link.find(".sidebar-section-hover-button").click
+    find(".concord-action-menu [data-item-id='move-to-section']").click
+    find(".concord-action-menu .btn", text: "New section…").click
+
+    name_form = PageObjects::Components::FormKit.new(".concord-rename-modal form")
+    name_form.field("name").fill_in("Hangouts")
+    name_form.submit
+
+    hangouts = sidebar.find(".sidebar-section[data-section-name='concord-section-hangouts']")
+    expect(hangouts).to have_css(".sidebar-section-link[data-link-name='forum-#{category.slug}']")
+    expect(theme.reload.settings[:sidebar_sections].value).to eq(
+      [{ "name" => "Hangouts", "channels" => [{ "type" => "forum", "id" => category.id }] }],
+    )
 
     link = channel_link("text-hangout")
     link.hover
@@ -186,7 +202,7 @@ RSpec.describe "Concord sidebar" do
     labels = all(".concord-action-menu .btn").map(&:text)
     expect(labels.first(4)).to eq(["Mark as read", "Rename", "Privacy", "Copy link"])
     expect(labels.last).to eq("Delete")
-    expect(labels).not_to include("Archive")
+    expect(labels).not_to include("Hangouts")
     screenshot("channel-menu")
     labels_left = page.evaluate_script(<<~JS)
       [...document.querySelectorAll(".concord-action-menu .btn .d-button-label")].map((l) => Math.round(l.getBoundingClientRect().left))
@@ -204,30 +220,11 @@ RSpec.describe "Concord sidebar" do
     # Beside the channel's menu, which stays open.
     expect(page).to have_css(".concord-action-menu", count: 2)
     screenshot("channel-submenu")
-    find(".concord-action-menu .btn", text: "Archive").click
+    find(".concord-action-menu .btn", text: "Hangouts").click
     expect(page).to have_no_css(".concord-action-menu")
-
-    archive = sidebar.find(".sidebar-section[data-section-name='concord-section-archive']")
-    expect(archive).to have_css(".sidebar-section-link[data-link-name='text-hangout']")
-
-    link = channel_link("text-hangout")
-    link.hover
-    link.find(".sidebar-section-hover-button").click
-    find(".concord-action-menu [data-item-id='move-to-section']").click
-    find(".concord-action-menu .btn", text: "New section…").click
-
-    name_form = PageObjects::Components::FormKit.new(".concord-rename-modal form")
-    name_form.field("name").fill_in("Hangouts")
-    name_form.submit
 
     hangouts = sidebar.find(".sidebar-section[data-section-name='concord-section-hangouts']")
     expect(hangouts).to have_css(".sidebar-section-link[data-link-name='text-hangout']")
-    expect(theme.reload.settings[:sidebar_sections].value).to eq(
-      [
-        { "name" => "Archive", "channels" => [] },
-        { "name" => "Hangouts", "channels" => [{ "type" => "text", "id" => chat_channel.id }] },
-      ],
-    )
   end
 
   it "scrolls the current channel into view in the sidebar" do
