@@ -12,6 +12,7 @@ import { i18n } from "discourse-i18n";
 // and can't be turned on yet (its setting's validation refuses, e.g. a login
 // provider without credentials) needs setup.
 export default class AdminFeatureToggles extends Service {
+  @service appEvents;
   @service dialog;
   @service session;
   @service toasts;
@@ -149,6 +150,9 @@ export default class AdminFeatureToggles extends Service {
     try {
       await SiteSetting.update(setting, value);
       this.session.requiresRefresh = true;
+      this.appEvents.trigger("site-settings:saved", {
+        [setting]: String(value),
+      });
       if (!value) {
         // Turning one off can leave it unable to come back on (e.g. a
         // dependency that was removed while it ran).

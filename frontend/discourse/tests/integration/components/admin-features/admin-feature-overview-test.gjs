@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import { setPrefix } from "discourse/lib/get-url";
@@ -193,5 +193,24 @@ module("Integration | Component | AdminFeatureOverview", function (hooks) {
 
     assert.dom(".admin-load-error").doesNotExist();
     assert.dom(".admin-feature-overview__status").exists();
+  });
+
+  test("follows the switch in the page's header", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { enable_backups: false };
+    let status = { state: "off", label: "Off" };
+    pretender.get(URL, () => response({ status }));
+    pretender.put("/admin/site_settings/enable_backups", () => {
+      status = { state: "on", label: "Daily" };
+      return response({});
+    });
+    await render(
+      <template><AdminFeatureOverview @feature="backups" /></template>
+    );
+
+    toggles.toggle("enable_backups", "Backups");
+    await settled();
+
+    assert.dom(".admin-feature-overview__status").hasText("Daily");
   });
 });

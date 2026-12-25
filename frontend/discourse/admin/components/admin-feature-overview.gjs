@@ -1,10 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import DCopyButton from "discourse/ui-kit/d-copy-button";
 import DPill from "discourse/ui-kit/d-pill";
@@ -30,6 +32,8 @@ const PILL_TYPES = {
  * missing tabs (a plugin that is off has no pages) aren't linked.
  */
 export default class AdminFeatureOverview extends Component {
+  @service appEvents;
+
   @tracked summary = null;
 
   linkTo = (url) => {
@@ -39,6 +43,16 @@ export default class AdminFeatureOverview extends Component {
     const missing = tabs && tabs.every((tab) => tab.id !== tabId);
     return url && !missing ? getURL(url) : null;
   };
+
+  constructor() {
+    super(...arguments);
+    this.appEvents.on("site-settings:saved", this, this.refresh);
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.appEvents.off("site-settings:saved", this, this.refresh);
+  }
 
   get pillType() {
     return PILL_TYPES[this.summary.status?.state] ?? "neutral";
@@ -53,6 +67,15 @@ export default class AdminFeatureOverview extends Component {
     this.summary = await ajax(
       `/admin/feature-summaries/${encodeURIComponent(this.args.feature)}.json`
     );
+  }
+
+  // The switch in the page's header changes what the summary says.
+  async refresh() {
+    try {
+      await this.load();
+    } catch (error) {
+      popupAjaxError(error);
+    }
   }
 
   <template>
