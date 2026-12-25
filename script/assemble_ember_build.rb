@@ -66,12 +66,17 @@ def skip_core_tests?
   ENV["DISCOURSE_SKIP_CORE_TESTS"] == "1"
 end
 
+def skip_test_bundle?
+  ENV["DISCOURSE_SKIP_TEST_BUNDLE"] == "1"
+end
+
 def build_info
   @build_info ||=
     begin
       info = { "ember_env" => resolved_ember_env, "core_tree_hash" => core_tree_hash }
       info["ci_minify"] = true if ci_minify?
       info["skip_core_tests"] = true if skip_core_tests?
+      info["skip_test_bundle"] = true if skip_test_bundle?
       info.freeze
     end
 end
@@ -86,7 +91,12 @@ def existing_core_build_usable?
   expected = build_info
 
   if existing == expected ||
-       (expected["skip_core_tests"] && existing == expected.except("skip_core_tests"))
+       (expected["skip_core_tests"] && existing == expected.except("skip_core_tests")) ||
+       (expected["skip_test_bundle"] && existing == expected.except("skip_test_bundle")) ||
+       (
+         expected["skip_core_tests"] && expected["skip_test_bundle"] &&
+           existing == expected.except("skip_core_tests", "skip_test_bundle")
+       )
     true
   else
     log <<~MSG
