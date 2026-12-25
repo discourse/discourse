@@ -20,6 +20,8 @@ module JsonApiKit
 
       def writable? = @writable
 
+      def to_many? = false
+
       def writable_with?(http_method) = writable? && write_methods.include?(http_method)
 
       def contract_for(location:, glossary:)

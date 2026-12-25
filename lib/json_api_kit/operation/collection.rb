@@ -3,7 +3,7 @@
 module JsonApiKit
   class Operation
     class Collection < Resource
-      def query_input = Document::Collection.input_class
+      def document = Document::Collection
     end
   end
 end

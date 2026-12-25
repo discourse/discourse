@@ -6,11 +6,12 @@ RSpec.describe "JSON:API groups", type: :request do
 
   let(:user) { admin }
   let(:id) { group.id }
+  let(:params) { {} }
   let(:headers) { { "HTTP_API_VERSION" => JsonApiKit::Timeline.current.to_s } }
 
   before do
     sign_in(user)
-    get("/api/groups/#{id}", headers:)
+    get("/api/groups/#{id}", params:, headers:)
   end
 
   describe "GET /show" do
@@ -22,6 +23,20 @@ RSpec.describe "JSON:API groups", type: :request do
           "name" => group.name,
         },
       )
+    end
+
+    context "when requesting sparse fieldsets" do
+      let(:params) { { fields: { groups: "name" } } }
+
+      it "accepts the sparse fieldset" do
+        expect(JSON.parse(response.body).dig("data", "attributes")).to eq("name" => group.name)
+      end
+    end
+
+    context "when an unsupported query parameter is sent" do
+      let(:params) { { sort: "name" } }
+
+      it { expect(response).to have_http_status(:bad_request) }
     end
 
     context "when the user is not an admin" do

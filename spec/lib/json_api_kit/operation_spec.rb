@@ -29,8 +29,17 @@ RSpec.describe JsonApiKit::Operation do
       ].map { it.new(resource: resource_class) }
     end
 
-    it "declares subject, query_input, body, and compatible HTTP methods", :aggregate_failures do
+    it "declares subject, document, query_input, body, success_statuses, and compatible HTTP methods",
+       :aggregate_failures do
       expect(operations.map(&:subject)).to all(eq(resource_class))
+      expect(operations.to_h { [it.class, it.document] }).to eq(
+        JsonApiKit::Operation::Collection => JsonApiKit::Document::Collection,
+        JsonApiKit::Operation::Individual => JsonApiKit::Document::Individual,
+        JsonApiKit::Operation::Create => JsonApiKit::Document::Individual,
+        JsonApiKit::Operation::Update => JsonApiKit::Document::Individual,
+        JsonApiKit::Operation::Delete => nil,
+        JsonApiKit::Operation::Transition => JsonApiKit::Document::Individual,
+      )
       expect(operations.to_h { [it.class, it.query_input] }).to eq(
         JsonApiKit::Operation::Collection => JsonApiKit::Request::Input::Collection,
         JsonApiKit::Operation::Individual => JsonApiKit::Request::Input::Individual,
@@ -46,6 +55,14 @@ RSpec.describe JsonApiKit::Operation do
         JsonApiKit::Operation::Update => JsonApiKit::Request::Body::Update,
         JsonApiKit::Operation::Delete => JsonApiKit::Request::Body::Empty,
         JsonApiKit::Operation::Transition => JsonApiKit::Request::Body::Empty,
+      )
+      expect(operations.to_h { [it.class, it.success_statuses] }).to eq(
+        JsonApiKit::Operation::Collection => %w[200],
+        JsonApiKit::Operation::Individual => %w[200],
+        JsonApiKit::Operation::Create => %w[201],
+        JsonApiKit::Operation::Update => %w[200],
+        JsonApiKit::Operation::Delete => %w[204],
+        JsonApiKit::Operation::Transition => %w[200],
       )
       expect(
         operations.to_h { |op| [op.class, all_methods.select { op.compatible_with?(it) }] },
@@ -147,7 +164,7 @@ RSpec.describe JsonApiKit::Operation do
       ]
     end
 
-    it "derives subject, query_input, body, and compatible methods from the relationship",
+    it "derives subject, document, query_input, body, success_statuses, and compatible methods from the relationship",
        :aggregate_failures do
       expect(operations.map(&:subject)).to eq(
         [
@@ -158,6 +175,17 @@ RSpec.describe JsonApiKit::Operation do
           GroupResource,
           UserResource,
           UserResource,
+        ],
+      )
+      expect(operations.map(&:document)).to eq(
+        [
+          JsonApiKit::Document::Collection,
+          JsonApiKit::Document::RelatedResource,
+          JsonApiKit::Document::Relationship,
+          JsonApiKit::Document::Relationship::ToOne,
+          JsonApiKit::Document::Relationship,
+          JsonApiKit::Document::Relationship::ToOne,
+          JsonApiKit::Document::Relationship::ToOne,
         ],
       )
       expect(operations.map(&:query_input)).to eq(
@@ -181,6 +209,9 @@ RSpec.describe JsonApiKit::Operation do
           JsonApiKit::Request::Body::Linkage,
           JsonApiKit::Request::Body::Linkage,
         ],
+      )
+      expect(operations.map(&:success_statuses)).to eq(
+        [%w[200], %w[200], %w[200], %w[200], %w[200 204], %w[200 204], %w[200 204]],
       )
       expect(operations.map { |op| all_methods.select { op.compatible_with?(it) } }).to eq(
         [%w[GET], %w[GET], %w[GET], %w[GET], %w[POST PATCH DELETE], %w[PATCH], []],

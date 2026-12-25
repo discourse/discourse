@@ -3,7 +3,7 @@
 module JsonApiKit
   class Operation
     class Resource < Operation
-      def query_input = Request::Input::Individual
+      def document = Document::Individual
 
       def inputs(request, resource:)
         Request::Inputs.new(request, resource:, query_input:, body:)
