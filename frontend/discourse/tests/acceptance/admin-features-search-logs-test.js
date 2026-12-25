@@ -104,15 +104,11 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     searchLogs(needs, []);
 
-    test("the tab lists the terms in place, and today's URL stays", async function (assert) {
-      await visit(TAB);
-
-      assert.dom(".admin-feature-tab .search-logs-list").exists();
-
+    test("today's URL opens the tab, which lists the terms", async function (assert) {
       await visit("/admin/logs/search_logs");
 
-      assert.strictEqual(currentURL(), "/admin/logs/search_logs");
-      assert.dom(".search-logs-title").exists();
+      assert.strictEqual(currentURL(), TAB);
+      assert.dom(".admin-feature-tab .search-logs-list").exists();
     });
   }
 );

@@ -236,13 +236,14 @@ module(
       assert.deepEqual(opensTab, []);
     });
 
-    test("on: moderators keep today's pages, which old URLs still open for them", async function (assert) {
+    test("on: moderators don't get today's pages their tabs show either", async function (assert) {
       this.siteSettings.admin_new_navigation = true;
       updateCurrentUser({ id: 2, admin: false, moderator: true });
 
       const urls = (await todaysPages(this.owner)).map((page) => page.url);
 
-      assert.true(urls.includes("/admin/customize/watched_words"));
+      assert.false(urls.includes("/admin/customize/watched_words"));
+      assert.false(urls.includes("/admin/logs/screened_urls"));
     });
 
     function addOtherPages() {

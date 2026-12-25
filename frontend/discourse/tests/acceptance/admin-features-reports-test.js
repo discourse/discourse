@@ -290,11 +290,11 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     reports(needs);
 
-    test("today's report page stays", async function (assert) {
+    test("today's report page opens under the tab", async function (assert) {
       await visit("/admin/reports/admin_logins");
 
-      assert.strictEqual(currentURL(), "/admin/reports/admin_logins");
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(currentURL(), `${TAB}/admin_logins`);
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
     });
   }
 );
@@ -352,7 +352,7 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     reports(needs, [SENTIMENT]);
 
-    test("its tab shows the report under the feature, and today's URL stays", async function (assert) {
+    test("its tab and today's URL show the report under the feature", async function (assert) {
       await visit("/admin/features/analytics/sentiment-analysis/report");
 
       assert.strictEqual(currentURL(), SENTIMENT_REPORT);
@@ -360,7 +360,7 @@ acceptance(
 
       await visit("/admin/reports/sentiment_analysis");
 
-      assert.strictEqual(currentURL(), "/admin/reports/sentiment_analysis");
+      assert.strictEqual(currentURL(), SENTIMENT_REPORT);
     });
   }
 );

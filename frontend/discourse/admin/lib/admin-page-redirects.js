@@ -33,7 +33,9 @@ export function adminPageRedirectTarget(url, user, router) {
   const target = adminRedirectTarget(url);
   const targetPath = target.split("?")[0];
   if (targetPath === ALL_SETTINGS) {
-    return entry.from.startsWith("/admin/site_settings") ? target : null;
+    return user?.admin && entry.from.startsWith("/admin/site_settings")
+      ? target
+      : null;
   }
   const [, itemId, tabId, detail] = targetPath.match(TAB_PATH) ?? [];
   if (!tabId) {

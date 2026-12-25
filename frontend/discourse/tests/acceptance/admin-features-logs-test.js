@@ -142,14 +142,11 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     logs(needs);
 
-    test("the tabs list screened URLs in place, and today's page stays", async function (assert) {
-      await visit(`${FEATURE}/screened-urls`);
-
-      assert.dom(".admin-feature-tab .screened-urls td.domain").exists();
-
+    test("today's page of screened URLs opens the tab, which lists them", async function (assert) {
       await visit("/admin/logs/screened_urls");
 
-      assert.strictEqual(currentURL(), "/admin/logs/screened_urls");
+      assert.strictEqual(currentURL(), `${FEATURE}/screened-urls`);
+      assert.dom(".admin-feature-tab .screened-urls td.domain").exists();
     });
 
     // parity: logs.screened-emails.no-email-permission

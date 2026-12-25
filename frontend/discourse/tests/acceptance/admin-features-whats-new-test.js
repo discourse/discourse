@@ -127,14 +127,11 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     whatsNew(needs);
 
-    test("the tab shows the features in place, and today's URL stays", async function (assert) {
-      await visit(TAB);
-
-      assert.dom(".admin-feature-tab .admin-new-feature-item").exists();
-
+    test("today's URL opens the tab, which shows the features", async function (assert) {
       await visit("/admin/whats-new");
 
-      assert.strictEqual(currentURL(), "/admin/whats-new");
+      assert.strictEqual(currentURL(), TAB);
+      assert.dom(".admin-feature-tab .admin-new-feature-item").exists();
     });
   }
 );

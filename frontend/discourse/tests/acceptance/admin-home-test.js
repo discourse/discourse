@@ -194,7 +194,10 @@ acceptance("Admin - Home, new navigation on, moderator", function (needs) {
 
     await click(`${ROOT} [data-link-name='admin_dashboard']`);
 
-    assert.strictEqual(currentURL(), "/admin/dashboard");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/dashboard/highlights"
+    );
     assert.dom(".db-main").exists("shows the dashboard");
   });
 });

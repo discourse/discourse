@@ -357,19 +357,28 @@ module AdminRedirects
       end
   end
 
-  # Routes: with the new admin navigation on for them, admins loading an old
-  # URL's page get a permanent redirect to its new home before the app boots.
-  # JSON and XHR requests are left alone, and so is everyone else: moderators
-  # are not served every old page the map lists.
+  # Whether moderators have the feature tab a new page is on.
+  def self.for_moderators?(target, user)
+    key = tab_key(tab_path(target.split("?", 2).first))
+    AdminFeatureData.as_json(user.guardian)["adminIa"]["features"].any? do |feature|
+      feature["tabs"].any? { "#{feature["item"]["id"]}/#{_1["id"]}" == key }
+    end
+  end
+
+  # Routes: with the new admin navigation on for them, staff loading an old
+  # URL's page get a permanent redirect to its new home before the app boots;
+  # moderators only when they have the tab it is on. JSON and XHR requests are
+  # left alone, and so is everyone else.
   class Constraint
     def matches?(request)
-      (request.get? || request.head?) && !request.xhr? && request.format.html? &&
-        AdminRedirects.page_target_for(request.path_info).present? &&
-        AdminConstraint.new.matches?(request) &&
-        UpcomingChanges.enabled_for_user?(
-          :admin_new_navigation,
-          CurrentUser.lookup_from_env(request.env),
-        )
+      return false if !(request.get? || request.head?) || request.xhr? || !request.format.html?
+      target = AdminRedirects.page_target_for(request.path_info)
+      return false if target.blank? || !StaffConstraint.new.matches?(request)
+
+      user = CurrentUser.lookup_from_env(request.env)
+      return false if !UpcomingChanges.enabled_for_user?(:admin_new_navigation, user)
+      AdminConstraint.new.matches?(request) ||
+        (!user.admin? && AdminRedirects.for_moderators?(target, user))
     end
   end
 

@@ -129,15 +129,10 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     dashboard(needs);
 
-    test("moderators keep /admin/dashboard, and can open the tab", async function (assert) {
+    test("/admin/dashboard opens the tab", async function (assert) {
       await visit("/admin/dashboard");
 
-      assert.strictEqual(currentURL(), "/admin/dashboard");
-      assert.dom(".db-main").exists();
-      assert.dom(PINNED).hasClass("active");
-
-      await visit(TAB);
-
+      assert.strictEqual(currentURL(), TAB);
       assert.dom(`${EMBED} .db-main`).exists();
       assert.dom(PINNED).hasClass("active");
     });

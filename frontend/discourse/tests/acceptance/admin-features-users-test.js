@@ -211,13 +211,10 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     usersLists(needs, requests);
 
-    test("today's list URL stays, and the tab lists users in place", async function (assert) {
+    test("today's list URL opens the tab with that list", async function (assert) {
       await visit("/admin/users/list/staff");
 
-      assert.strictEqual(currentURL(), "/admin/users/list/staff");
-
-      await visit(`${TAB_URL}?list=staff`);
-
+      assert.strictEqual(currentURL(), `${TAB_URL}?list=staff`);
       assert.dom(".admin-feature-users").exists();
       assert.deepEqual(usernames(), ["staff_user"]);
       assert.dom(".admin-users__header-export-users").doesNotExist();
@@ -397,12 +394,8 @@ acceptance("Admin - User page, new navigation on, moderator", function (needs) {
   needs.settings({ admin_new_navigation: true });
   userPages(needs);
 
-  test("today's URL stays, and the page under the tab opens", async function (assert) {
+  test("today's URL opens the page under the tab", async function (assert) {
     await visit("/admin/users/1/eviltrout");
-
-    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
-
-    await visit(USER_URL);
 
     assert.strictEqual(currentURL(), USER_URL);
     assert.dom(".admin-user-page .admin-user__details").exists();

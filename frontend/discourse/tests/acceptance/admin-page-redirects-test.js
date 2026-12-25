@@ -107,7 +107,16 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     featureData(needs);
 
-    test("old URLs open today's pages", async function (assert) {
+    test("an old URL opens the feature tab they have", async function (assert) {
+      await visit("/admin/customize/watched_words/action/block");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/moderation/watched-words/block"
+      );
+    });
+
+    test("an old URL whose tab is for admins stays", async function (assert) {
       await visit("/admin/config/logo");
 
       assert.strictEqual(currentURL(), "/admin/config/logo");

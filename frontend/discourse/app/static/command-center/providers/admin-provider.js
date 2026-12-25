@@ -254,11 +254,10 @@ function otherPages(context) {
     : [];
 }
 
-// Admins opening an old URL whose page a feature tab shows in place land on
-// the tab, which is listed already.
+// An old URL whose page a feature tab shows in place opens the tab, which is
+// listed already.
 function opensFeatureTab(page, context) {
   return Boolean(
-    context.currentUser.admin &&
     adminPageRedirects?.adminPageRedirectTarget(
       withoutPrefix(page.url),
       context.currentUser,

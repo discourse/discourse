@@ -217,8 +217,9 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   #redirectFor(url) {
-    if (this.currentUser?.admin) {
-      return adminPageRedirectTarget(url, this.currentUser, this.router);
+    const target = adminPageRedirectTarget(url, this.currentUser, this.router);
+    if (target || this.currentUser?.admin) {
+      return target;
     }
     return isUnderHiddenTab(url, this.currentUser) ? "/admin/features" : null;
   }

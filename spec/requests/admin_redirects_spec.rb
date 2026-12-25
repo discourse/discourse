@@ -83,35 +83,30 @@ RSpec.describe "Old admin URLs" do
         expect(response.status).to eq(200)
       end
 
-      it "leaves moderators on today's pages, which they may not be served" do
+      it "redirects moderators to the tabs they have, and leaves them on today's pages otherwise" do
         sign_in(moderator)
 
-        get "/admin/config/logo"
-        expect(response.status).to eq(200)
+        {
+          "/admin/users/list/staff" => "/admin/features/members/users/all-users?list=staff",
+          "/admin/reports/signups" => "/admin/features/analytics/reports/reports/signups",
+          "/admin/logs/screened_urls" =>
+            "/admin/features/moderation/logs-and-screening/screened-urls",
+          "/admin/customize/watched_words/action/block" =>
+            "/admin/features/moderation/watched-words/block",
+          "/admin/dashboard" => "/admin/features/analytics/dashboard/highlights",
+        }.each do |path, target|
+          get path
+          expect_redirect_to(target)
+        end
 
-        get "/admin/users/list/staff"
+        get "/admin/config/logo"
         expect(response.status).to eq(200)
 
         get "/admin/api/keys/settings"
         expect(response.status).to eq(404)
 
-        get "/admin/reports/signups"
-        expect(response.status).to eq(200)
-
-        get "/admin/logs/screened_urls"
-        expect(response.status).to eq(200)
-
-        get "/admin/logs/screened_ip_addresses"
-        expect(response.status).to eq(200)
-
-        get "/admin/customize/watched_words/action/block"
-        expect(response.status).to eq(200)
-
-        get "/admin/logs/staff_action_logs"
-        expect(response.status).to eq(200)
-
-        get "/admin/dashboard"
-        expect(response.status).to eq(200)
+        get "/admin/site_settings"
+        expect(response).not_to be_redirect
       end
 
       it "redirects a category type's list to the Categories tab filtered to it" do
