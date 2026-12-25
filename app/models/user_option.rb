@@ -128,7 +128,8 @@ class UserOption < ActiveRecord::Base
     self.hide_presence = SiteSetting.default_hide_presence
     self.sidebar_link_to_filtered_list = SiteSetting.default_sidebar_link_to_filtered_list
     self.sidebar_show_count_of_new_items = SiteSetting.default_sidebar_show_count_of_new_items
-    self.composition_mode = SiteSetting.default_composition_mode
+    self.composition_mode =
+      SiteSetting.default_composition_mode if !composition_mode_came_from_user?
     self.watched_precedence_over_muted = SiteSetting.default_watched_precedence_over_muted
 
     true

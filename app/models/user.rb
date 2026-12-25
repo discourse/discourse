@@ -2168,7 +2168,8 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
-    UserOption.create!(user_id: id)
+    option = association(:user_option).target || UserOption.new(user_id: id)
+    option.save! if option.new_record?
   end
 
   def create_email_token
