@@ -1,5 +1,8 @@
 import { module, test } from "qunit";
-import { shouldDeferSwipeToContent } from "discourse/lib/swipe-events";
+import sinon from "sinon";
+import SwipeEvents, {
+  shouldDeferSwipeToContent,
+} from "discourse/lib/swipe-events";
 
 function swipeState(direction, target) {
   return {
@@ -76,5 +79,29 @@ module("Unit | Lib | swipe-events | shouldDeferSwipeToContent", function () {
       shouldDeferSwipeToContent(swipeState("down", child), container)
     );
     container.remove();
+  });
+});
+
+module("Unit | Lib | swipe-events | SwipeEvents", function () {
+  test("tracks moves occurring in the same millisecond", function (assert) {
+    const element = document.createElement("div");
+    const events = [];
+    element.addEventListener("swipestart", (e) => events.push(e.detail));
+    element.addEventListener("swipeend", (e) => events.push(e.detail));
+
+    const swipeEvents = new SwipeEvents(element);
+    sinon.stub(Date, "now").returns(1000);
+
+    swipeEvents.touchStart({ touches: [{ clientX: 0, clientY: 0 }] });
+    swipeEvents.touchMove({
+      touches: [{ clientX: 0, clientY: 60 }],
+      stopPropagation() {},
+    });
+    swipeEvents.touchEnd({ touches: [], stopPropagation() {} });
+
+    assert.strictEqual(events.length, 2);
+    assert.strictEqual(events[1].deltaY, 60);
+    assert.strictEqual(events[1].velocityY, 60);
+    assert.strictEqual(events[1].direction, "down");
   });
 });
