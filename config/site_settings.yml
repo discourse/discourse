@@ -549,11 +549,6 @@ basic:
   sitemap_page_size:
     default: 10000
     area: "analytics"
-  enable_user_tips:
-    client: true
-    default: false
-    refresh: true
-    area: "users"
   page_loading_indicator:
     client: true
     type: enum

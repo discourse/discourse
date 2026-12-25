@@ -908,9 +908,6 @@
             "watched_precedence_over_muted": {
               "type": ["boolean"]
             },
-            "seen_popups": {
-              "type": ["array", "null"]
-            },
             "composition_mode": {
               "type": "integer"
             },

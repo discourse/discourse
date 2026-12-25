@@ -278,22 +278,6 @@ RSpec.describe SiteSerializer do
     end
   end
 
-  describe "#user_tips" do
-    it "is included if enable_user_tips" do
-      SiteSetting.enable_user_tips = true
-
-      serialized = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json
-      expect(serialized[:user_tips]).to eq(User.user_tips)
-    end
-
-    it "is not included if enable_user_tips is disabled" do
-      SiteSetting.enable_user_tips = false
-
-      serialized = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json
-      expect(serialized[:user_tips]).to eq(nil)
-    end
-  end
-
   describe "#access_control" do
     let(:target_class) do
       Class.new(ActiveRecord::Base) do
@@ -932,7 +916,7 @@ RSpec.describe SiteSerializer do
             impact_role: "developers",
             body_class: true,
           },
-          enable_user_tips: {
+          enable_user_status: {
             impact: "feature,all_members",
             status: :alpha,
             impact_type: "feature",
@@ -944,7 +928,7 @@ RSpec.describe SiteSerializer do
 
       serialized = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json
       expect(serialized[:upcoming_changes_with_css]).to include(:enable_upload_debug_mode)
-      expect(serialized[:upcoming_changes_with_css]).not_to include(:enable_user_tips)
+      expect(serialized[:upcoming_changes_with_css]).not_to include(:enable_user_status)
     end
   end
 

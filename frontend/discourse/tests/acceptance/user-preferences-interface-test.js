@@ -68,24 +68,6 @@ acceptance("User Preferences - Interface", function (needs) {
     removeCookie("text_size");
   });
 
-  test("shows reset seen user tips popups button", async function (assert) {
-    let site = Site.current();
-    site.set("user_tips", { first_notification: 1 });
-
-    await visit("/u/eviltrout/preferences/interface");
-
-    assert
-      .dom(".pref-reset-seen-user-tips")
-      .exists("has reset seen user tips button");
-
-    await click(".pref-reset-seen-user-tips");
-
-    assert.deepEqual(lastUserData, {
-      seen_popups: "",
-      skip_new_user_tips: "false",
-    });
-  });
-
   test("limits interface choices and preserves the saved language", async function (assert) {
     await visit("/");
     const owner = getOwner(this);

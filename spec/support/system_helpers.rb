@@ -94,7 +94,6 @@ module SystemHelpers
     SiteSetting.has_login_hint = false
     SiteSetting.global_notice = ""
     SiteSetting.external_system_avatars_url = ""
-    SiteSetting.enable_user_tips = false
 
     # Runs system specs with the site and the spec process in another language,
     # e.g. `SYSTEM_SPEC_LOCALE=de bin/rspec spec/system`. Specs that use

@@ -29,13 +29,4 @@ describe "Focusing the target post when opening a topic" do
 
     expect(page).to have_css("#post_#{target_post.post_number} .topic-body:focus")
   end
-
-  it "keeps focus on the post when a user tip appears" do
-    SiteSetting.enable_user_tips = true
-    sign_in(Fabricate(:user))
-    visit(target_post.url)
-
-    expect(PageObjects::Components::Tooltips.new("user-tip")).to be_present
-    expect(page).to have_css("#post_#{target_post.post_number} .topic-body:focus")
-  end
 end

@@ -522,13 +522,6 @@ export default <template>
       @checked={{@controller.model.user_option.skip_new_user_tips}}
       @labelKey="user.skip_new_user_tips.description"
     />
-    {{#if @controller.site.user_tips}}
-      <DButton
-        class="btn-default pref-reset-seen-user-tips"
-        data-setting-name="user-reset-seen-user-tips"
-        @action={{@controller.resetSeenUserTips}}
-      >{{i18n "user.reset_seen_user_tips"}}</DButton>
-    {{/if}}
   </fieldset>
 
   <span>
