@@ -92,16 +92,22 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(report: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          read!(arguments, guardian: request_context.guardian) do
+            request_context.ensure_scopes!([Scopes::PRIVATE_MESSAGES_READ])
+          end,
+        )
+      end
+
+      # The block runs before a report that can show private messages is read. It raises to refuse.
+      def self.read!(arguments, guardian:)
         guardian.ensure_is_staff!
         guardian.ensure_is_admin! if arguments["cache"]
         type = arguments.fetch("report_type")
         unless Reports::ListQuery.call(guardian:).any? { |report| report[:type] == type }
           raise ToolError, I18n.t("mcp.errors.report_not_found")
         end
-        if PRIVATE_MESSAGE_REPORTS.include?(type)
-          request_context.ensure_scopes!([Scopes::PRIVATE_MESSAGES_READ])
-        end
+        yield if PRIVATE_MESSAGE_REPORTS.include?(type)
 
         options = report_options(arguments).merge(guardian:)
         payload = Report.find_cached(type, options) if arguments["cache"]
@@ -116,7 +122,7 @@ module DiscourseMcp
           key = error.to_s == "timeout" ? "report_timeout" : "report_failed"
           raise ToolError, I18n.t("mcp.errors.#{key}")
         end
-        ToolHelpers.text_and_structured(report: payload.as_json)
+        { report: payload.as_json }
       end
 
       def self.report_options(arguments)
