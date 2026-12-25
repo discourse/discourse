@@ -141,7 +141,7 @@ RSpec.describe "Channel - Info - Settings page" do
       expect(form.field("slug")).to have_value(channel_1.slug)
       expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
 
-      form.field("name").fill_in("A new name")
+      form.field("name").fill_in("test channel")
       form.field("description").fill_in("A new description")
       form.field("slug").fill_in("gonzo-slug")
       channel_settings_page.select_emoji("wink")
@@ -151,14 +151,13 @@ RSpec.describe "Channel - Info - Settings page" do
       expect(page).to have_current_path("/chat/c/gonzo-slug/#{channel_1.id}/info/settings")
       expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
       expect(channel_1.reload).to have_attributes(
-        name: "A new name",
+        name: "test channel",
         description: "A new description",
       )
 
       page.refresh
       expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
 
-      form.field("name").fill_in("test channel")
       form.field("slug").fill_in("")
       expect(page).to have_css(
         ".c-channel-settings__channel-form [data-name='slug'] input[placeholder='test-channel']",
@@ -168,11 +167,13 @@ RSpec.describe "Channel - Info - Settings page" do
 
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(page).to have_current_path("/chat/c/test-channel/#{channel_1.id}/info/settings")
+      expect(form.field("slug")).to have_value("test-channel")
       expect(page).to have_no_selector(".chat-channel-title .emoji")
       expect(page).to have_selector(".chat-channel-title .d-icon-d-chat")
 
       toasts.close_button.click
       expect(toasts).to have_no_message
+      wait_for_message_bus_catch_up
 
       expect {
         form.field("auto_join_users").toggle

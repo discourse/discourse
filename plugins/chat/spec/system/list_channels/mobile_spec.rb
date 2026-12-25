@@ -79,7 +79,7 @@ RSpec.describe "List channels | mobile", mobile: true do
     channel_2 = Fabricate(:category_channel, name: "b channel")
     channel_3 = Fabricate(:category_channel, name: "c channel")
     channel_4 = Fabricate(:category_channel, name: "d channel")
-    [channel_1, channel_2, channel_3, channel_4].each { |c| c.add(current_user) }
+    [channel_1, channel_2, channel_3, channel_4].each { |channel| channel.add(current_user) }
 
     Jobs.run_immediately!
     sender = Fabricate(:user)
@@ -142,7 +142,7 @@ RSpec.describe "List channels | mobile", mobile: true do
     before { category_channel_1.add(current_user) }
 
     # TODO (select-kit-replacement-cleanup): Remove this old submenu's example after rollout.
-    it "opens the long-press menu on public and DM rows to change notifications via submenu and leave" do
+    it "changes the notification level from the menu submenu" do
       SiteSetting.enable_new_select_controls = false
 
       visit("/chat/channels")
@@ -155,21 +155,6 @@ RSpec.describe "List channels | mobile", mobile: true do
       expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq(
         "never",
       )
-
-      channel_row.long_press
-      find(".chat-channel-sidebar-link-menu__leave-channel").click
-      expect(page).to have_current_path("/chat/browse/open")
-
-      visit("/chat/channels")
-      expect(find("#public-channels")).to have_no_css(
-        channels_index.channel_row_selector(category_channel_1),
-      )
-
-      dm_channel_1 = Fabricate(:direct_message_channel, users: [current_user])
-      dm_channel_row = PageObjects::Components::Chat::ChannelRow.new(dm_channel_1.id)
-      visit("/chat/direct-messages")
-      dm_channel_row.long_press
-      expect(page).to have_css(".fk-d-menu-modal .chat-channel-sidebar-link-menu")
     end
 
     context "with the new select controls" do
@@ -179,10 +164,11 @@ RSpec.describe "List channels | mobile", mobile: true do
         PageObjects::Components::UiKit::DSelect.by_identifier("chat-channel-notification-level")
       end
 
-      it "changes the notification level from the channel menu" do
+      it "opens the long-press menu on public and DM rows to change notifications and leave" do
         visit("/chat/channels")
 
         channel_row.long_press
+        expect(page).to have_css(".fk-d-menu-modal .chat-channel-sidebar-link-menu")
         level.open_trigger
         level.select("never")
 
@@ -190,6 +176,21 @@ RSpec.describe "List channels | mobile", mobile: true do
         expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq(
           "never",
         )
+
+        channel_row.long_press
+        find(".chat-channel-sidebar-link-menu__leave-channel").click
+        expect(page).to have_current_path("/chat/browse/open")
+
+        visit("/chat/channels")
+        expect(find("#public-channels")).to have_no_css(
+          channels_index.channel_row_selector(category_channel_1),
+        )
+
+        dm_channel_1 = Fabricate(:direct_message_channel, users: [current_user])
+        dm_channel_row = PageObjects::Components::Chat::ChannelRow.new(dm_channel_1.id)
+        visit("/chat/direct-messages")
+        dm_channel_row.long_press
+        expect(page).to have_css(".fk-d-menu-modal .chat-channel-sidebar-link-menu")
       end
     end
   end

@@ -136,9 +136,9 @@ describe "Welcome banner" do
 
     context "with interface page visibility setting" do
       fab!(:invite)
-      before { current_user.update!(admin: true) }
 
       it "respects all_pages visibility while hiding on auth and admin pages" do
+        current_user.update!(admin: true)
         inactive_user_email_token = Fabricate(:email_token, user: Fabricate(:user, active: false))
         password_reset_email_token =
           current_user.email_tokens.create!(
@@ -184,19 +184,11 @@ describe "Welcome banner" do
         expect(banner).to be_hidden
       end
 
-      it "respects top_menu_pages, discovery, and homepage visibility modes" do
+      it "respects default, top_menu_pages, discovery, and homepage visibility modes" do
         topic = Fabricate(:topic)
         SiteSetting.remove_override!(:top_menu)
 
-        SiteSetting.welcome_banner_page_visibility = "homepage"
-        visit "/"
-        expect(banner).to be_visible
-
         sign_in(current_user)
-        visit "/new"
-        expect(banner).to be_hidden
-
-        SiteSetting.welcome_banner_page_visibility = "top_menu_pages"
         visit "/"
         expect(banner).to be_visible
         SiteSetting
@@ -208,15 +200,27 @@ describe "Welcome banner" do
           end
         visit "/tags"
         expect(banner).to be_hidden
-        visit "/about"
-        expect(banner).to be_hidden
         visit topic.relative_url
+        expect(banner).to be_hidden
+
+        current_user.update!(admin: true)
+        SiteSetting.welcome_banner_page_visibility = "top_menu_pages"
+        visit "/about"
         expect(banner).to be_hidden
 
         SiteSetting.welcome_banner_page_visibility = "discovery"
         visit "/filter?q=tag%3Ain-progress"
         expect(banner).to be_visible
         visit "/about"
+        expect(banner).to be_hidden
+
+        Capybara.reset_sessions!
+        SiteSetting.welcome_banner_page_visibility = "homepage"
+        visit "/"
+        expect(banner).to be_visible
+
+        sign_in(current_user)
+        visit "/new"
         expect(banner).to be_hidden
       end
     end
