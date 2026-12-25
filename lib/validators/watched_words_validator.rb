@@ -2,6 +2,8 @@
 
 class WatchedWordsValidator < ActiveModel::EachValidator
   def validate_each(record, attribute, value)
+    return if value.blank?
+
     if matches = WordWatcher.new(value).should_block?.presence
       if matches.size == 1
         key = "contains_blocked_word"

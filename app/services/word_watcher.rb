@@ -399,6 +399,8 @@ class WordWatcher
   end
 
   def word_matches_across_actions(actions)
+    return [] if @raw.blank? || (!self.class.cache_enabled? && !WatchedWord.exists?)
+
     actions
       .filter_map { |action| word_matches_for_action?(action, all_matches: true) }
       .flatten
