@@ -2,8 +2,10 @@
 
 class CensoredWordsValidator < ActiveModel::EachValidator
   def validate_each(record, attribute, value)
+    return if value.blank?
+
     words_regexps = WordWatcher.compiled_regexps_for_action(:censor)
-    if WordWatcher.words_for_action_exist?(:censor).present? && words_regexps.present?
+    if words_regexps.present? && WordWatcher.words_for_action_exist?(:censor).present?
       censored_words = censor_words(value, words_regexps)
       return if censored_words.blank?
 
