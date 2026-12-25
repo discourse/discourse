@@ -745,13 +745,14 @@ module("Unit | Service | composer", function (hooks) {
         draftKey: "topic_105",
         draftSequence: 4,
         reply: "Version A",
+        locale: "fr",
       })
     );
 
     const saveRequests = [];
     const listRequests = [];
     const draftGetRequests = [];
-    let latestDraft = { reply: "Version A" };
+    let latestDraft = { reply: "Version A", locale: "fr" };
     let latestSequence = 4;
 
     pretender.post(
@@ -923,6 +924,44 @@ module("Unit | Service | composer", function (hooks) {
       "refreshes stale cached draft content even when cached after the save settled"
     );
 
+    const restoredTopic = restoredAfterSave._nested.topic;
+    await this.composer.open({
+      draft: Draft.getLocal(restoredTopic.draft_key, restoredTopic.draft),
+      draftKey: restoredTopic.draft_key,
+      draftSequence: restoredTopic.draft_sequence,
+      ignoreIfChanged: true,
+      topic: restoredTopic,
+    });
+
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Version B",
+      "reopens the refreshed cached draft content in the composer"
+    );
+    assert.strictEqual(
+      this.composer.model.locale,
+      "fr",
+      "preserves the saved locale when reopening a cached nested topic draft"
+    );
+
+    const reopenedSaves = [];
+    pretender.post("/drafts.json", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      reopenedSaves.push(params);
+      latestSequence = Number(params.get("sequence")) + 1;
+      return response({ draft_sequence: latestSequence });
+    });
+
+    this.composer.model.set("reply", "Version C");
+    await this.composer.model.saveDraft();
+
+    assert.strictEqual(
+      JSON.parse(reopenedSaves.at(-1).get("data")).locale,
+      "fr",
+      "persists the restored locale on subsequent saves after cache restore"
+    );
+
+    this.composer.close();
     nestedController.unsubscribe();
     nestedController.topic = null;
     nestedController.rootNodes = [];
@@ -1185,6 +1224,94 @@ module("Unit | Service | composer", function (hooks) {
       this.composer.model.draftSequence,
       latestSequence,
       "keeps the latest draft sequence after discarding"
+    );
+
+    this.composer.close();
+
+    const overlappingGets = [];
+    latestDraft = { reply: "Overlap saved draft", locale: "fr" };
+    pretender.get(
+      "/drafts/topic_107.json",
+      (request) => {
+        overlappingGets.push(request);
+        return response({
+          draft: JSON.stringify(latestDraft),
+          draft_sequence: latestSequence,
+        });
+      },
+      true
+    );
+
+    const firstOverlapPromise = nestedController.replyToPost(firstPost);
+    await waitUntil(() => overlappingGets.length === 1);
+    const secondOverlapPromise = nestedController.replyToPost(secondPost);
+    await waitUntil(() => overlappingGets.length === 2);
+
+    pretender.resolve(overlappingGets[0]);
+    await firstOverlapPromise;
+
+    assert.strictEqual(
+      this.composer.model,
+      null,
+      "ignores a superseded reply request when a newer reply click is in flight"
+    );
+
+    pretender.resolve(overlappingGets[1]);
+    await secondOverlapPromise;
+
+    assert.strictEqual(
+      this.composer.model.post,
+      secondPost,
+      "opens the composer for the latest overlapping reply click"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Overlap saved draft",
+      "restores the draft for the latest overlapping reply click"
+    );
+
+    this.composer.close();
+    const externalOpenGets = [];
+    pretender.get(
+      "/drafts/topic_107.json",
+      (request) => {
+        externalOpenGets.push(request);
+        return response({
+          draft: JSON.stringify(latestDraft),
+          draft_sequence: latestSequence,
+        });
+      },
+      true
+    );
+
+    const externalRacePromise = nestedController.replyToPost(secondPost);
+    await waitUntil(() => externalOpenGets.length === 1);
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_107",
+        draftSequence: latestSequence,
+        topic,
+        post: firstPost,
+        reply: "Opened while fetching",
+      })
+    );
+
+    pretender.resolve(externalOpenGets[0]);
+    await externalRacePromise;
+
+    assert.strictEqual(
+      this.composer.model.post,
+      secondPost,
+      "switches to the requested post after confirming discard when composer opened mid-fetch"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "",
+      "does not restore preloaded draft text when the composer took ownership mid-fetch"
     );
 
     this.composer.close();

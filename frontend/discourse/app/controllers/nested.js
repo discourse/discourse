@@ -108,6 +108,7 @@ export default class NestedController extends Controller {
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
+  #replyDraftRequestId = 0;
 
   // The topic controller/route are hydrated in setupController so we can
   // delegate shared actions and read shared state instead of duplicating
@@ -452,16 +453,24 @@ export default class NestedController extends Controller {
       opts.topic = topic;
     }
 
+    const requestId = ++this.#replyDraftRequestId;
+
     if (opts.draftKey && this.composer.model?.draftKey === opts.draftKey) {
       opts.draftSequence = this.composer.model.draftSequence;
     } else if (opts.draftKey) {
       try {
         const draftData = await Draft.get(opts.draftKey);
-        if (this.isDestroying || this.topic !== topic) {
+        if (
+          this.isDestroying ||
+          this.topic !== topic ||
+          requestId !== this.#replyDraftRequestId
+        ) {
           return;
         }
 
-        if (draftData?.draft) {
+        if (this.composer.model?.draftKey === opts.draftKey) {
+          opts.draftSequence = this.composer.model.draftSequence;
+        } else if (draftData?.draft) {
           const data = JSON.parse(draftData.draft);
           opts.draftSequence = draftData.draft_sequence;
           opts.whisper = data.whisper;
