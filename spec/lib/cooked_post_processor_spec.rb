@@ -289,6 +289,7 @@ RSpec.describe CookedPostProcessor do
 
           - #{url_with_path}
 
+
              - #{url_with_query_param}
           RAW
 

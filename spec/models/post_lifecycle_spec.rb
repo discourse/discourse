@@ -2,7 +2,6 @@
 
 RSpec.describe Post do
   fab!(:coding_horror) { Fabricate(:coding_horror, refresh_auto_groups: true) }
-  fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
 
   let(:upload_path) { Discourse.store.upload_path }
   let(:topic) { Fabricate(:topic, user: user) }
