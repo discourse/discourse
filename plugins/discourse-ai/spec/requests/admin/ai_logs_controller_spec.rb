@@ -451,48 +451,54 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
     end
 
     it "caps a requested page size and rejects invalid limits" do
-      Fabricate.times(55, :ai_api_audit_log)
+      stub_const(DiscourseAi::Admin::AiLogsController, "LIST_LIMIT", 3) do
+        Fabricate.times(5, :ai_api_audit_log)
 
-      get index_path, params: { limit: 500 }
-      expect(response.parsed_body["logs"].length).to eq(50)
-      expect(response.parsed_body.dig("meta", "has_more")).to eq(true)
+        get index_path, params: { limit: 500 }
+        expect(response.parsed_body["logs"].length).to eq(3)
+        expect(response.parsed_body.dig("meta", "has_more")).to eq(true)
 
-      get index_path, params: { limit: 0 }
-      expect(response.status).to eq(400)
+        get index_path, params: { limit: 0 }
+        expect(response.status).to eq(400)
+      end
     end
 
     it "paginates with an ID cursor" do
-      logs = Fabricate.times(52, :ai_api_audit_log)
+      stub_const(DiscourseAi::Admin::AiLogsController, "LIST_LIMIT", 3) do
+        logs = Fabricate.times(5, :ai_api_audit_log)
 
-      get index_path
-      first_page = response.parsed_body
+        get index_path
+        first_page = response.parsed_body
 
-      expect(first_page["logs"].length).to eq(50)
-      expect(first_page.dig("meta", "has_more")).to eq(true)
-      expect(first_page.dig("meta", "next_cursor")).to eq(logs[-50].id)
+        expect(first_page["logs"].length).to eq(3)
+        expect(first_page.dig("meta", "has_more")).to eq(true)
+        expect(first_page.dig("meta", "next_cursor")).to eq(logs[-3].id)
 
-      get index_path, params: { cursor: first_page.dig("meta", "next_cursor") }
-      second_page = response.parsed_body
+        get index_path, params: { cursor: first_page.dig("meta", "next_cursor") }
+        second_page = response.parsed_body
 
-      expect(second_page["logs"].map { |log| log["id"] }).to eq(logs.first(2).reverse.map(&:id))
-      expect(second_page.dig("meta", "has_more")).to eq(false)
-      expect(second_page["meta"]).not_to have_key("storage")
+        expect(second_page["logs"].map { |log| log["id"] }).to eq(logs.first(2).reverse.map(&:id))
+        expect(second_page.dig("meta", "has_more")).to eq(false)
+        expect(second_page["meta"]).not_to have_key("storage")
+      end
     end
 
     it "paginates exact topic lookups" do
-      logs = Fabricate.times(52, :ai_api_audit_log, topic_id: 789)
+      stub_const(DiscourseAi::Admin::AiLogsController, "LIST_LIMIT", 3) do
+        logs = Fabricate.times(5, :ai_api_audit_log, topic_id: 789)
 
-      get index_path, params: { topic_id: 789 }
-      first_page = response.parsed_body
+        get index_path, params: { topic_id: 789 }
+        first_page = response.parsed_body
 
-      expect(first_page["logs"].length).to eq(50)
-      expect(first_page.dig("meta", "has_more")).to eq(true)
+        expect(first_page["logs"].length).to eq(3)
+        expect(first_page.dig("meta", "has_more")).to eq(true)
 
-      get index_path, params: { topic_id: 789, cursor: first_page.dig("meta", "next_cursor") }
-      second_page = response.parsed_body
+        get index_path, params: { topic_id: 789, cursor: first_page.dig("meta", "next_cursor") }
+        second_page = response.parsed_body
 
-      expect(second_page["logs"].map { |log| log["id"] }).to eq(logs.first(2).reverse.map(&:id))
-      expect(second_page.dig("meta", "has_more")).to eq(false)
+        expect(second_page["logs"].map { |log| log["id"] }).to eq(logs.first(2).reverse.map(&:id))
+        expect(second_page.dig("meta", "has_more")).to eq(false)
+      end
     end
 
     it "rejects malformed and conflicting filters" do

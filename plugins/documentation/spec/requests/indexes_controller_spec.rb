@@ -146,28 +146,30 @@ RSpec.describe ::Documentation::IndexesController do
     end
 
     it "finds unindexed topics beyond the original first-page limit" do
-      indexed_topics =
-        50.times.map do |position|
-          Fabricate(
-            :topic,
-            category: category,
-            title: "Indexed guide #{position.to_s.rjust(3, "0")}",
-          )
-        end
-      missing_topic = Fabricate(:topic, category: category, title: "Zebra migration guide")
-      sign_in(admin)
+      stub_const(Documentation::UnindexedTopicsList, "PAGE_SIZE", 3) do
+        indexed_topics =
+          3.times.map do |position|
+            Fabricate(
+              :topic,
+              category: category,
+              title: "Indexed guide #{position.to_s.rjust(3, "0")}",
+            )
+          end
+        missing_topic = Fabricate(:topic, category: category, title: "Zebra migration guide")
+        sign_in(admin)
 
-      post "/documentation/indexes/#{category.id}/unindexed_topics.json",
-           params: {
-             exclude_topic_ids: indexed_topics.map(&:id) + [topic.id, other_topic.id],
-           }.to_json,
-           headers: {
-             "CONTENT_TYPE" => "application/json",
-           }
+        post "/documentation/indexes/#{category.id}/unindexed_topics.json",
+             params: {
+               exclude_topic_ids: indexed_topics.map(&:id) + [topic.id, other_topic.id],
+             }.to_json,
+             headers: {
+               "CONTENT_TYPE" => "application/json",
+             }
 
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["topics"].pluck("id")).to eq([missing_topic.id])
-      expect(response.parsed_body["total_count"]).to eq(1)
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topics"].pluck("id")).to eq([missing_topic.id])
+        expect(response.parsed_body["total_count"]).to eq(1)
+      end
     end
 
     it "searches titles case-insensitively and treats wildcard characters literally" do

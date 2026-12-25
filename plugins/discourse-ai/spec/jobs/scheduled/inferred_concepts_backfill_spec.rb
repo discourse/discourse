@@ -133,43 +133,49 @@ RSpec.describe Jobs::InferredConceptsBackfill do
   end
 
   it "slices large quotas into BATCH_SIZE batch jobs and respects in-flight backpressure" do
-    SiteSetting.inferred_concepts_backfill_maximum_topics_per_hour = 240 # 20 per tick
-    topics =
-      20.times.map do |idx|
-        create_embedded_topic(
-          title: "Eligible backfill topic #{idx}",
-          last_posted_at: idx.minutes.ago,
-        )
+    stub_const(Jobs::InferredConceptsBackfill, "BATCH_SIZE", 3) do
+      SiteSetting.inferred_concepts_backfill_maximum_topics_per_hour = 60 # 5 per tick
+      topics =
+        5.times.map do |idx|
+          create_embedded_topic(
+            title: "Eligible backfill topic #{idx}",
+            last_posted_at: idx.minutes.ago,
+          )
+        end
+
+      expect do job.execute({}) end.to change { Jobs::BackfillInferredConceptsBatch.jobs.size }.by(
+        2,
+      )
+
+      enqueued_batches =
+        Jobs::BackfillInferredConceptsBatch.jobs.last(2).map { |j| j["args"].first["topic_ids"] }
+      expect(enqueued_batches.map(&:size)).to eq([3, 2])
+      expect(enqueued_batches.flatten).to eq(topics.map(&:id))
+
+      # All 5 slots are currently in-flight; immediate re-run enqueues nothing
+      expect do job.execute({}) end.not_to change { Jobs::BackfillInferredConceptsBatch.jobs.size }
+
+      # After finishing the first 3-topic batch, another tick only refills the 3 freed slots
+      DiscourseAi::Decisions.with_canned_answers(c_0: 0.9) do
+        Jobs::BackfillInferredConceptsBatch.new.execute(topic_ids: enqueued_batches.first)
       end
 
-    expect do job.execute({}) end.to change { Jobs::BackfillInferredConceptsBatch.jobs.size }.by(2)
+      extra_topics =
+        5.times.map do |idx|
+          create_embedded_topic(
+            title: "Subsequent backfill topic #{idx}",
+            last_posted_at: Time.zone.now + idx.seconds,
+          )
+        end
 
-    enqueued_batches =
-      Jobs::BackfillInferredConceptsBatch.jobs.last(2).map { |j| j["args"].first["topic_ids"] }
-    expect(enqueued_batches.map(&:size)).to eq([15, 5])
-    expect(enqueued_batches.flatten).to eq(topics.map(&:id))
-
-    # All 20 slots are currently in-flight; immediate re-run enqueues nothing
-    expect do job.execute({}) end.not_to change { Jobs::BackfillInferredConceptsBatch.jobs.size }
-
-    # After finishing the first 15-topic batch, another tick only refills the 15 freed slots
-    DiscourseAi::Decisions.with_canned_answers(c_0: 0.9) do
-      Jobs::BackfillInferredConceptsBatch.new.execute(topic_ids: enqueued_batches.first)
+      expect do job.execute({}) end.to change { Jobs::BackfillInferredConceptsBatch.jobs.size }.by(
+        1,
+      )
+      refill_ids = Jobs::BackfillInferredConceptsBatch.jobs.last["args"].first["topic_ids"]
+      expect(refill_ids.size).to eq(3)
+      expect(refill_ids & enqueued_batches.second).to be_empty
+      expect(extra_topics.map(&:id)).to include(*refill_ids)
     end
-
-    extra_topics =
-      20.times.map do |idx|
-        create_embedded_topic(
-          title: "Subsequent backfill topic #{idx}",
-          last_posted_at: Time.zone.now + idx.seconds,
-        )
-      end
-
-    expect do job.execute({}) end.to change { Jobs::BackfillInferredConceptsBatch.jobs.size }.by(1)
-    refill_ids = Jobs::BackfillInferredConceptsBatch.jobs.last["args"].first["topic_ids"]
-    expect(refill_ids.size).to eq(15)
-    expect(refill_ids & enqueued_batches.second).to be_empty
-    expect(extra_topics.map(&:id)).to include(*refill_ids)
   end
 
   it "skips when credits are exhausted for decision model" do
