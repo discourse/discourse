@@ -244,7 +244,11 @@ jobs:
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
               else
-                bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
+                warm=()
+                if [[ "${{ matrix.build_type }}" == system && "${LOAD_PLUGINS:-}" == 1 ]]; then
+                  warm=(parallel:precompile_css)
+                fi
+                bin/rake db:migrate db:abort_if_pending_migrations "${warm[@]}" parallel:clone
               fi
 
           - name: Ember Build
