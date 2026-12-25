@@ -872,19 +872,14 @@ class Group < ActiveRecord::Base
     current_group_ids =
       GroupUser.where(user_id: user.id, group_id: automatic_group_ids).pluck(:group_id)
 
-    remove_ids = current_group_ids - desired_group_ids
-    add_ids = desired_group_ids - current_group_ids
-
-    if remove_ids.present? || add_ids.present?
-      Group.transaction do
-        remove_ids.each do |group_id|
-          GroupUser.find_by!(user_id: user.id, group_id:).destroy!
-          groups_by_id[group_id].trigger_user_removed_event(user)
-        end
-        add_ids.each do |group_id|
-          groups_by_id[group_id].group_users.create!(user:)
-          groups_by_id[group_id].trigger_user_added_event(user, true)
-        end
+    Group.transaction do
+      (current_group_ids - desired_group_ids).each do |group_id|
+        GroupUser.find_by!(user_id: user.id, group_id:).destroy!
+        groups_by_id[group_id].trigger_user_removed_event(user)
+      end
+      (desired_group_ids - current_group_ids).each do |group_id|
+        groups_by_id[group_id].group_users.create!(user:)
+        groups_by_id[group_id].trigger_user_added_event(user, true)
       end
     end
 
@@ -898,11 +893,10 @@ class Group < ActiveRecord::Base
     GroupUser.where(group_id: undesired, user_id: user_id).delete_all
 
     groups_by_id = where(id: desired).index_by(&:id)
-    existing_ids = GroupUser.where(group_id: desired, user_id: user_id).pluck(:group_id).to_set
 
     desired.each do |id|
       if group = groups_by_id[id]
-        if existing_ids.exclude?(id)
+        unless GroupUser.where(group_id: id, user_id: user_id).exists?
           group_user = group.group_users.create!(user_id: user_id)
           group.trigger_user_added_event(group_user.user, true)
         end
