@@ -15,13 +15,18 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
     logo = PageObjects::Components::Logo.new
     if logo.link_visible?
       href = find(PageObjects::Components::Logo::LINK_SELECTOR)[:href]
-      uri = URI.parse(href) if href.present?
-      current_host = URI.parse(page.current_url).host
-      if uri && (uri.host.nil? || uri.host == current_host) && ["", "/"].include?(uri.path)
-        logo.click
-        return
+      if href.present?
+        current = URI.parse(page.current_url)
+        target = URI.join(current, href)
+        if target.scheme == current.scheme && target.host == current.host &&
+             target.port == current.port && ["", "/"].include?(target.path)
+          logo.click
+          return
+        end
       end
     end
+    visit("/")
+  rescue URI::InvalidURIError
     visit("/")
   end
 
@@ -34,18 +39,26 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
   topic_actions = read_topics || like_post || reply_to_topic
   has_logged_in_steps = test_profile || topic_actions || create_topic
 
-  fab!(:user) if test_profile
+  fab!(:profile_user, :user) if test_profile
 
   let(:login_form) { PageObjects::Pages::Login.new } if test_login
   let(:user_menu) { PageObjects::Components::UserMenu.new } if test_profile
 
-  it "supports core features as a guest and while logged in" do
-    UserStat.where(user_id: user.id).update_all(post_count: 1) if test_profile
+  example_title =
+    if test_login || has_logged_in_steps
+      "supports core features as a guest and while logged in"
+    else
+      "loads the expected plugin scripts as a guest"
+    end
+
+  it example_title do
+    UserStat.where(user_id: profile_user.id).update_all(post_count: 1) if test_profile
 
     enabled_plugins = Discourse.plugins.filter(&:enabled?)
 
     visit("/")
     expect(page).to have_css("div.discourse-root", visible: :all) # Themes might hide it
+    expect(page).to have_css("header .login-button", visible: true) if test_login
 
     plugin_script_tags =
       page
@@ -77,8 +90,8 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
     end
 
     if test_profile
-      visit("/u/#{user.username}/summary")
-      expect(page).to have_content(user.name)
+      visit("/u/#{profile_user.username}/summary")
+      expect(page).to have_content(profile_user.name)
       expect(page).to have_content("Activity")
     end
 
@@ -90,14 +103,14 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       expect(page).to have_css(".current-user", visible: true)
     elsif has_logged_in_steps
       sign_in(active_user)
-      visit(test_profile ? "/u/#{user.username}/summary" : "/")
+      visit(test_profile ? "/u/#{profile_user.username}/summary" : "/")
     end
 
     if test_profile
-      expect(page).to have_current_path("/u/#{user.username}/summary")
-      expect(page).to have_content(user.name)
+      expect(page).to have_current_path("/u/#{profile_user.username}/summary")
+      expect(page).to have_content(profile_user.name)
       expect(page).to have_css(
-        ".compose-pm[aria-label='#{I18n.t("js.user.private_message_user", username: user.username)}']",
+        ".compose-pm[aria-label='#{I18n.t("js.user.private_message_user", username: profile_user.username)}']",
       )
 
       user_menu.open.click_profile_tab.click_summary
@@ -107,7 +120,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
     end
 
     if topic_actions
-      return_home if test_profile || read_topics
+      visit("/") if test_profile || read_topics
 
       if read_topics
         expect(topic_list).to have_topics(count: 4)
@@ -141,7 +154,11 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
     end
 
     if create_topic
-      return_home if test_profile || topic_actions
+      if topic_actions
+        return_home
+      elsif test_profile
+        visit("/")
+      end
 
       find("#create-topic", visible: true).click
       composer.fill_title("This is a new topic")
