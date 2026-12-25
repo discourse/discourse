@@ -686,11 +686,6 @@ export default class DReorderableList<T> extends Component<
     return this.args.removeIcon ?? "trash-can";
   }
 
-  /** The remove control's button classes, flat and small by default for dense rows. */
-  get removeButtonClass(): string {
-    return this.args.removeButtonClass ?? "btn-flat btn-small";
-  }
-
   /** Whether the list places the remove control itself. */
   get rendersRemove(): boolean {
     return !!this.args.onRemove && !this.isManual;
@@ -1234,7 +1229,6 @@ export default class DReorderableList<T> extends Component<
                           RemovePart
                           row=row
                           icon=this.removeIcon
-                          buttonClass=this.removeButtonClass
                           onRemove=this.onRemove
                         )
                       )
@@ -1255,7 +1249,6 @@ export default class DReorderableList<T> extends Component<
                     )
                   }}
                     <RemovePart
-                      @buttonClass={{this.removeButtonClass}}
                       @icon={{this.removeIcon}}
                       @onRemove={{this.onRemove}}
                       @row={{row}}

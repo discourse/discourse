@@ -9,7 +9,7 @@ interface RemovePartSignature {
     /** The icon to render, from the list's `@removeIcon`. */
     icon: string;
 
-    /** The button classes, from the list's `@removeButtonClass`. */
+    /** The button classes, set where a consumer places the control itself. */
     buttonClass?: string;
 
     /** Reports the row the reader asked to remove. */
