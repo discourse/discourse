@@ -1232,8 +1232,9 @@ class Plugin::Instance
   #
   # Use path_params for resource identifiers selected by the Rails route, and params for intentional
   # query or body restrictions. Query and body values cannot satisfy path_params. Aliases are only
-  # for route parameters containing the same literal identifier. All configured restrictions in one
-  # scope row must match; use separate rows for alternate identifier systems.
+  # for route parameters containing the same literal identifier, or for additional record selectors
+  # that must be refused outside the path. All configured restrictions in one scope row must match;
+  # use separate rows for alternate identifier systems.
   #
   # Use required_params_for_all_users for scopes that expose a user's private data. Keys for all
   # users must then restrict those parameters, so they cannot reach other users' data by acting as
