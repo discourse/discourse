@@ -171,7 +171,6 @@ jobs:
               sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
               createdb discourse_test
               if [[ "${{ matrix.build_type }}" == backend ]]; then
-                createdb discourse_test_multisite
                 createdb discourse_checks
               fi
 
@@ -238,15 +237,15 @@ jobs:
           - name: Prepare test databases
             env:
               RAISE_SEED_ERRORS: "1"
+              SKIP_MULTISITE: "1"
             run: |
-              if [[ "${{ matrix.build_type }}" != backend ]]; then
-                export SKIP_MULTISITE=1
-              fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
                 if [[ "${{ matrix.target }}" == plugins ]]; then
-                  bin/qunit --start-server --rails-port 4566 --target plugins
+                  DISCOURSE_ZEITWERK_EAGER_LOAD=0 bin/qunit --start-server --rails-port 4566 --target plugins
                 fi
+              elif [[ "${{ matrix.build_type }}" == backend ]]; then
+                bin/rake db:migrate db:abort_if_pending_migrations parallel:clone parallel:clone_multisite
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
               fi
