@@ -65,30 +65,28 @@ describe "Single thread in side panel" do
     end
 
     context "when in full page" do
-      context "when switching channel" do
-        fab!(:channel_2) { Fabricate(:chat_channel, threading_enabled: true) }
+      fab!(:channel_2) { Fabricate(:chat_channel, threading_enabled: true) }
 
-        before { channel_2.add(current_user) }
+      before { channel_2.add(current_user) }
 
-        it "closes the opened thread" do
-          chat_page.visit_thread(thread)
-          expect(side_panel).to have_open_thread(thread)
+      it "closes the thread, highlights the original message, and closes on channel switch" do
+        chat_page.visit_thread(thread)
+        expect(side_panel).to have_open_thread(thread)
 
-          sidebar_page.open_channel(channel_2)
+        thread_page.open_original_message
+        expect(channel_page.messages).to have_message(
+          id: thread.original_message.id,
+          highlighted: true,
+        )
 
-          expect(side_panel).to have_no_open_thread
-        end
-      end
+        thread_page.close
+        expect(side_panel).to have_no_open_thread
 
-      context "when closing the thread" do
-        it "closes it" do
-          chat_page.visit_thread(thread)
-          expect(side_panel).to have_open_thread(thread)
+        channel_page.message_thread_indicator(thread.original_message).click
+        expect(side_panel).to have_open_thread(thread)
 
-          thread_page.close
-
-          expect(side_panel).to have_no_open_thread
-        end
+        sidebar_page.open_channel(channel_2)
+        expect(side_panel).to have_no_open_thread
       end
     end
 
@@ -126,19 +124,17 @@ describe "Single thread in side panel" do
       end
     end
 
-    it "takes the user to the highlighted message after they click the original message link" do
-      chat_page.visit_thread(thread)
-
-      thread_page.open_original_message
-
-      expect(channel_page.messages).to have_message(
-        id: thread.original_message.id,
-        highlighted: true,
-      )
-    end
-
     describe "sending a message" do
-      it "opens a thread from its indicator and keeps replies in the thread pane" do
+      it "keeps replies in the thread pane and switches the tracking bell to Tracking" do
+        new_thread =
+          chat_thread_with_replies(
+            channel: channel,
+            original_message_user: user_2,
+            reply_users: [user_2],
+            track_replies: true,
+          )
+        channel.update_last_message_id!
+
         chat_page.visit_channel(channel)
         channel_page.message_thread_indicator(thread.original_message).click
         expect(side_panel).to have_open_thread(thread)
@@ -155,22 +151,14 @@ describe "Single thread in side panel" do
         expect(thread_message.chat_channel_id).to eq(channel.id)
         expect(thread_message.thread.channel_id).to eq(channel.id)
         expect(channel_page).not_to have_css(channel_page.message_by_id_selector(thread_message.id))
-      end
 
-      it "changes the tracking bell to be Tracking level in the thread panel" do
-        new_thread =
-          chat_thread_with_replies(
-            channel: channel,
-            original_message_user: user_2,
-            reply_users: [user_2],
-            track_replies: true,
-          )
-        channel.update_last_message_id!
-        chat_page.visit_channel(channel)
+        thread_page.close
+        expect(side_panel).to have_no_open_thread
+
         channel_page.message_thread_indicator(new_thread.original_message).click
         expect(side_panel).to have_open_thread(new_thread)
         expect(thread_page).to have_notification_level("normal")
-        thread_page.send_message("new thread message")
+        thread_page.send_message("another thread message")
         expect(thread_page).to have_notification_level("tracking")
       end
 
@@ -236,16 +224,12 @@ describe "Single thread in side panel" do
     end
 
     context "when using mobile" do
-      it "opens the side panel for a single thread using the indicator", mobile: true do
+      it "opens the side panel from the indicator and returns to the channel via the original message link",
+         mobile: true do
         chat_page.visit_channel(channel)
         channel_page.message_thread_indicator(thread.original_message).click
 
         expect(side_panel).to have_open_thread(thread)
-      end
-
-      it "takes the user back to the channel after they click the original message link",
-         mobile: true do
-        chat_page.visit_thread(thread)
 
         thread_page.open_original_message
 
