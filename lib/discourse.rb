@@ -1291,7 +1291,8 @@ module Discourse
     return if @preloaded_rails
 
     if !Rails.env.local?
-      # Skipped in local environments because the schema cache gets reset on every code change anyway
+      # Skipped in development because the schema cache resets on code changes,
+      # and in test to avoid scanning every table for short-lived servers.
       # Better to rely on the filesystem-based db:schema:cache:dump
 
       # load up all models and schema
@@ -1353,7 +1354,7 @@ module Discourse
       Thread.new { SvgSprite.core_svgs },
       Thread.new { EmberAssets.script_chunks(exception: false) },
       Thread.new do
-        if !Rails.env.local? && GlobalSetting.mini_racer_single_threaded
+        if !Rails.env.test? && GlobalSetting.mini_racer_single_threaded
           PrettyText.cook("warm up **pretty text**")
           AssetProcessor.v8
         end
