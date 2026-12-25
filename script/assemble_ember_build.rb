@@ -136,26 +136,55 @@ ensure
   FileUtils.rm_rf(DOWNLOAD_EXTRACT_DIR) if File.exist?(DOWNLOAD_EXTRACT_DIR)
 end
 
-def terminate_process_group(pid, grace_seconds: 5)
-  Process.kill("INT", -pid)
+def terminate_process_group(pgid, wait_leader: true, grace_seconds: 5)
+  Process.kill("INT", -pgid)
   deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + grace_seconds
   loop do
-    return if Process.waitpid(pid, Process::WNOHANG)
+    if wait_leader
+      begin
+        wait_leader = false if Process.waitpid(pgid, Process::WNOHANG)
+      rescue Errno::ECHILD
+        wait_leader = false
+      end
+    end
+
+    begin
+      Process.kill(0, -pgid)
+    rescue Errno::ESRCH
+      return
+    end
+
     break if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
     sleep(0.05)
   end
-  Process.kill("KILL", -pid)
-  Process.waitpid(pid)
-rescue Errno::ESRCH, Errno::ECHILD
+rescue Errno::ESRCH
   nil
+ensure
+  begin
+    Process.kill("KILL", -pgid)
+  rescue Errno::ESRCH
+    nil
+  end
+  if wait_leader
+    begin
+      Process.waitpid(pgid)
+    rescue Errno::ECHILD
+      nil
+    end
+  end
 end
 
 def run_parallel_builds(core_env:, core_cmd:, plugin_env:)
   pending = {}
-  pending[Process.spawn(core_env, *core_cmd, chdir: EMBER_APP_DIR, pgroup: true)] = :core
-  pending[
+  pgids = []
+  core_pid = Process.spawn(core_env, *core_cmd, chdir: EMBER_APP_DIR, pgroup: true)
+  pending[core_pid] = :core
+  pgids << core_pid
+
+  plugin_pid =
     Process.spawn(plugin_env, "bin/rake", "assets:precompile:build_plugins", pgroup: true)
-  ] = :plugins
+  pending[plugin_pid] = :plugins
+  pgids << plugin_pid
 
   until pending.empty?
     pid, status = Process.wait2
@@ -170,7 +199,7 @@ def run_parallel_builds(core_env:, core_cmd:, plugin_env:)
     File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info)) if name == :core
   end
 ensure
-  pending&.each_key { |remaining_pid| terminate_process_group(remaining_pid) }
+  pgids&.each { |pgid| terminate_process_group(pgid, wait_leader: pending&.key?(pgid)) }
 end
 
 build_cmd = %w[pnpm build]

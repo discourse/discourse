@@ -213,14 +213,21 @@ module Plugin
       filename_suffix = "-#{base36_digest}.digested"
 
       existing_files = Dir.glob("#{js_dir}/*").map { |path| File.basename(path) }
+      manifest_path = "#{base_output_dir}/manifest.json"
+      existing_manifest =
+        begin
+          JSON.parse(File.read(manifest_path))
+        rescue Errno::ENOENT, JSON::ParserError
+          nil
+        end
 
       files_exist =
-        entrypoints_config.keys.all? do |name|
-          existing_files.any? do |file|
-            file.start_with?("#{filename_prefix}#{name}.") &&
-              file.end_with?("#{filename_suffix}.js")
+        existing_manifest.is_a?(Hash) &&
+          entrypoints_config.keys.all? do |name|
+            file_name = existing_manifest.dig(name, "fileName")
+            file_name.is_a?(String) && file_name.start_with?("#{filename_prefix}#{name}.") &&
+              file_name.end_with?("#{filename_suffix}.js") && existing_files.include?(file_name)
           end
-        end
 
       if !cache? || !files_exist
         compiler =
@@ -268,7 +275,9 @@ module Plugin
           end
         end
 
-        File.write("#{base_output_dir}/manifest.json", JSON.pretty_generate(manifest))
+        manifest_tmp_path = "#{manifest_path}.tmp.#{Process.pid}"
+        File.write(manifest_tmp_path, JSON.pretty_generate(manifest))
+        File.rename(manifest_tmp_path, manifest_path)
 
         analysis_path = "#{js_dir}/#{filename_prefix}bundle-analysis#{filename_suffix}.json"
         File.write(
