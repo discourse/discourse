@@ -18,33 +18,10 @@ RSpec.describe "Admin AI features configuration" do
     sign_in(admin)
   end
 
-  it "lets admins filter, toggle, and navigate modules and setup pages" do
+  it "filters modules, toggles summarization features, and navigates setup and translation routes" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)
     ai_features_page.visit
-    ai_features_page.expand_module("summarization")
-    expect(ai_features_page).to have_module_enabled("summarization")
-    expect(ai_features_page).to have_no_feature_toggle("topic_summaries")
-    expect(ai_features_page).to have_feature_disabled("gists")
-
-    ai_features_page.toggle_feature("gists")
-    expect(ai_features_page).to have_feature_enabled("gists")
-    try_until_success { expect(SiteSetting.ai_summary_gists_enabled).to eq(true) }
-
-    ai_features_page.toggle_module("summarization")
-    expect(ai_features_page).to have_module_disabled("summarization")
-    try_until_success { expect(SiteSetting.ai_summarization_enabled).to eq(false) }
-    expect(
-      PageObjects::Components::DToggleSwitch.new(
-        ".ai-features-feature-row[data-feature-name='gists'] .ai-feature-setting-toggle",
-      ),
-    ).to be_disabled
-
-    ai_features_page.toggle_module("summarization")
-    expect(ai_features_page).to have_module_enabled("summarization")
-    try_until_success { expect(SiteSetting.ai_summarization_enabled).to eq(true) }
-    ai_features_page.expand_module("summarization")
-
     ai_features_page.toggle_enabled
 
     expect(ai_features_page).to have_listed_modules(configured_count)
@@ -52,6 +29,9 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.expand_module("summarization")
     expect(ai_features_page).to have_feature_agent("topic_summaries", summarization_agent.name)
     expect(ai_features_page).to have_feature_groups("topic_summaries", [group_1.name, group_2.name])
+    expect(ai_features_page).to have_module_enabled("summarization")
+    expect(ai_features_page).to have_no_feature_toggle("topic_summaries")
+    expect(ai_features_page).to have_feature_disabled("gists")
     ai_features_page.expand_module("summarization")
 
     ai_features_page.toggle_not_enabled
@@ -62,6 +42,7 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.show_all_modules
     expect(ai_features_page).to have_listed_modules(all_modules.size)
+    expect(ai_features_page).to have_module_enabled("summarization")
     ai_features_page.click_set_up_module("spam")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-spam")
 
@@ -86,6 +67,28 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_css(".ai-feature-editor")
     expect(page).to have_css(".form-kit__section")
     expect(page).to have_css(".form-kit__field")
+
+    page.visit(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::TRANSLATION_ID}/edit",
+    )
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
+
+    ai_features_page.visit
+    ai_features_page.expand_module("summarization")
+    ai_features_page.toggle_feature("gists")
+
+    expect(ai_features_page).to have_feature_enabled("gists")
+    try_until_success { expect(SiteSetting.ai_summary_gists_enabled).to eq(true) }
+
+    ai_features_page.toggle_module("summarization")
+
+    expect(ai_features_page).to have_module_disabled("summarization")
+    try_until_success { expect(SiteSetting.ai_summarization_enabled).to eq(false) }
+    expect(
+      PageObjects::Components::DToggleSwitch.new(
+        ".ai-features-feature-row[data-feature-name='gists'] .ai-feature-setting-toggle",
+      ),
+    ).to be_disabled
   end
 
   it "opens the Bot section from external bot setup and toggles an external agent without scrolling" do
@@ -121,7 +124,22 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_no_css(".ai-features-chatbot-agents")
   end
 
-  it "lists Ask AI and legacy Discover search features and restricts Discover configuration" do
+  it "manages Search features for Ask AI and legacy Discover" do
+    enable_legacy_discover
+    SiteSetting.ai_discover_agent = summarization_agent.id
+
+    page.visit(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
+    )
+    expect(form.field("ai_discover_enabled")).to be_enabled
+
+    SiteSetting.ai_discover_enabled = false
+
+    page.visit(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
+    )
+    expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
+
     ask_ai_agent = Fabricate(:ai_agent)
     query_rewriter = Fabricate(:ai_agent)
     follow_up_agent =
@@ -135,18 +153,10 @@ RSpec.describe "Admin AI features configuration" do
     SiteSetting.ai_ask_ai_query_rewriter_agent = query_rewriter.id
     SiteSetting.ai_ask_ai_follow_up_agent = follow_up_agent.id
 
+    enable_legacy_discover
+
     ai_features_page.visit
     expect(ai_features_page).to have_module_status("search", enabled: true)
-
-    ai_features_page.toggle_enabled
-    ai_features_page.expand_module("search")
-    expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
-    expect(ai_features_page).to have_no_feature("discoveries")
-
-    enable_legacy_discover
-    SiteSetting.ai_discover_agent = summarization_agent.id
-
-    ai_features_page.visit
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("search")
 
@@ -157,36 +167,25 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_feature_agent("ask_ai", query_rewriter.name)
     expect(ai_features_page).to have_feature_agent("ask_ai", follow_up_agent.name)
 
-    ai_features_page.click_edit_module("search")
-    expect(form.field("ai_discover_enabled")).to be_enabled
-
-    SiteSetting.ai_discover_enabled = false
     page.visit(
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SEARCH_ID}/edit",
     )
-    expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
+    form.field("ai_discover_enabled").uncheck
+    form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
+
+    ai_features_page.visit
+    expect(ai_features_page).to have_module_status("search", enabled: true)
+    ai_features_page.toggle_enabled
+    ai_features_page.expand_module("search")
+    expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
+    expect(ai_features_page).to have_no_feature("discoveries")
   end
 
-  it "offers to add an embedding model when none exists and redirects translation settings" do
-    EmbeddingDefinition.delete_all
-
-    page.visit(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::EMBEDDINGS_ID}/edit",
-    )
-    find(".ai-feature-editor__missing-choices[data-setting='ai_embeddings_selected_model'] a").click
-
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-models/new?type=embedding")
-
-    page.visit(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::TRANSLATION_ID}/edit",
-    )
-
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
-  end
-
-  it "renders group_list selectors and LLM names in compact_list settings" do
+  it "renders bot group_list and compact_list settings and offers to add an embedding model when missing" do
     llm1 = Fabricate(:llm_model, display_name: "Test LLM Alpha")
     llm2 = Fabricate(:llm_model, display_name: "Test LLM Beta")
+    EmbeddingDefinition.delete_all
 
     SiteSetting.ai_bot_enabled = true
     SiteSetting.ai_bot_allowed_groups = "#{group_1.id}|#{group_2.id}"
@@ -206,91 +205,42 @@ RSpec.describe "Admin AI features configuration" do
     llms_field = form.field("ai_bot_enabled_llms")
     expect(llms_field.component).to have_content("Test LLM Alpha")
     expect(llms_field.component).to have_content("Test LLM Beta")
-  end
 
-  it "configures review queue suggestions from the AI features page" do
-    model = Fabricate(:decision_model)
-    ai_features_page.visit
-    ai_features_page.toggle_not_enabled
-    ai_features_page.click_set_up_module("review_queue")
-    form.field("ai_reviewable_action_suggestions_enabled").check
-    form.field("ai_reviewable_action_decision_model").select(model.id.to_s)
-    form.field("ai_reviewable_detection_min_confidence").fill_in("0.9")
-    form.field("ai_reviewable_action_min_confidence").fill_in("0.75")
-    form.submit
-    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
-
-    click_link I18n.t("js.discourse_ai.features.back")
-    ai_features_page.toggle_enabled
-    ai_features_page.expand_module("review_queue")
-    expect(ai_features_page).to have_feature_decision_model("reviewable_action", model)
-    expect(SiteSetting.ai_reviewable_detection_min_confidence).to eq(0.9)
-    expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
-  end
-
-  it "shows the uncertain re-scan description below the checkbox label" do
-    model = Fabricate(:decision_model)
-    SiteSetting.ai_reviewable_action_decision_model = model.id
-    SiteSetting.ai_reviewable_action_suggestions_enabled = true
-    AiReviewableSuggestion.create!(
-      reviewable: Fabricate(:reviewable_queued_post_topic),
-      decision_model: model,
-      action_name: "approve_post",
-      confidence: 0.5,
+    page.visit(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::EMBEDDINGS_ID}/edit",
     )
+    find(".ai-feature-editor__missing-choices[data-setting='ai_embeddings_selected_model'] a").click
 
-    ai_features_page.visit
-    ai_features_page.click_edit_module("review_queue")
-    uncertain = form.field("rescanUncertain")
-    expect(uncertain).to be_unchecked
-    expect(uncertain.component).to have_css(
-      ".form-kit__control-checkbox-description",
-      text: I18n.t("js.discourse_ai.review_scan.admin.rescan_description"),
-    )
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-models/new?type=embedding")
   end
 
-  it "returns to filtered AI suggestions after saving review instructions" do
-    SiteSetting.ai_reviewable_action_decision_model = Fabricate(:decision_model).id
-    SiteSetting.ai_reviewable_action_suggestions_enabled = true
-    queue = "/review/bulk?outcome=spam&score_type=reason%3Afast_typer"
-    visit(queue)
-    find(".ai-scan-summary__instructions").click
-
-    form.field("ai_reviewable_action_custom_instructions").fill_in("Allow links to our docs.")
-    form.submit
-    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
-
-    click_link I18n.t("js.review.back_to_queue")
-    expect(page).to have_current_path(queue)
-  end
-
-  it "surfaces mixed sentiment backends and inferred concepts without groups and opens concepts settings" do
+  it "configures review queue suggestions, shows rescan description, returns to filtered queue, and surfaces sentiment and inferred concepts" do
     embedding = Fabricate(:embedding_definition)
-    sentiment_decision_model = Fabricate(:decision_model)
-    concepts_decision_model = Fabricate(:decision_model)
+    sentiment_model = Fabricate(:decision_model, display_name: "Sentiment Decision Model")
+    concepts_model = Fabricate(:decision_model, display_name: "Concepts Decision Model")
+    review_model = Fabricate(:decision_model, display_name: "Review Decision Model")
     SiteSetting.enable_discourse_workflows = false
-    SiteSetting.ai_sentiment_enabled = true
-    SiteSetting.ai_sentiment_emotion_enabled = true
-    SiteSetting.ai_sentiment_sentiment_classification_strategy = "decision_model"
-    SiteSetting.ai_sentiment_sentiment_decision_model = sentiment_decision_model.id
-    SiteSetting.ai_sentiment_emotion_classification_strategy = "agent"
-    SiteSetting.ai_sentiment_emotion_agent = summarization_agent.id
     SiteSetting.ai_embeddings_selected_model = embedding.id
     SiteSetting.ai_embeddings_enabled = true
     SiteSetting.inferred_concepts_enabled = true
-    SiteSetting.inferred_concepts_match_decision_model = concepts_decision_model.id
+    SiteSetting.inferred_concepts_match_decision_model = concepts_model.id
+    SiteSetting.ai_sentiment_enabled = true
+    SiteSetting.ai_sentiment_emotion_enabled = true
+    SiteSetting.ai_sentiment_sentiment_classification_strategy = "decision_model"
+    SiteSetting.ai_sentiment_sentiment_decision_model = sentiment_model.id
+    SiteSetting.ai_sentiment_emotion_classification_strategy = "agent"
+    SiteSetting.ai_sentiment_emotion_agent = summarization_agent.id
 
     ai_features_page.visit
     ai_features_page.toggle_enabled
-    ai_features_page.expand_module("sentiment")
 
-    expect(ai_features_page).to have_feature_decision_model("sentiment", sentiment_decision_model)
+    ai_features_page.expand_module("sentiment")
+    expect(ai_features_page).to have_feature_decision_model("sentiment", sentiment_model)
     expect(ai_features_page).to have_feature_agent("emotion", summarization_agent.name)
     expect(ai_features_page).to have_no_feature_groups("sentiment")
     expect(ai_features_page).to have_no_feature_groups("emotion")
 
     ai_features_page.expand_module("concepts")
-
     expect(ai_features_page).to have_feature(
       "generate_concepts",
       I18n.t("js.discourse_ai.features.concepts.generate_concepts"),
@@ -303,10 +253,7 @@ RSpec.describe "Admin AI features configuration" do
       "deduplicate_concepts",
       I18n.t("js.discourse_ai.features.concepts.deduplicate_concepts"),
     )
-    expect(ai_features_page).to have_feature_decision_model(
-      "match_concepts",
-      concepts_decision_model,
-    )
+    expect(ai_features_page).to have_feature_decision_model("match_concepts", concepts_model)
     expect(ai_features_page).to have_no_feature_groups("generate_concepts")
     expect(ai_features_page).to have_no_feature_groups("match_concepts")
     expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
@@ -316,6 +263,50 @@ RSpec.describe "Admin AI features configuration" do
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::CONCEPTS_ID}/edit",
     )
     expect(page).to have_css(".ai-feature-editor")
+
+    ai_features_page.visit
+    ai_features_page.toggle_not_enabled
+    ai_features_page.click_set_up_module("review_queue")
+    form.field("ai_reviewable_action_suggestions_enabled").check
+    form.field("ai_reviewable_action_decision_model").select(review_model.id.to_s)
+    form.field("ai_reviewable_detection_min_confidence").fill_in("0.9")
+    form.field("ai_reviewable_action_min_confidence").fill_in("0.75")
+    form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
+
+    click_link I18n.t("js.discourse_ai.features.back")
+    ai_features_page.toggle_enabled
+    ai_features_page.expand_module("review_queue")
+    expect(ai_features_page).to have_feature_decision_model("reviewable_action", review_model)
+    expect(SiteSetting.ai_reviewable_detection_min_confidence).to eq(0.9)
+    expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
+
+    AiReviewableSuggestion.create!(
+      reviewable: Fabricate(:reviewable_queued_post_topic),
+      decision_model: review_model,
+      action_name: "approve_post",
+      confidence: 0.5,
+    )
+
+    ai_features_page.visit
+    ai_features_page.click_edit_module("review_queue")
+    uncertain = form.field("rescanUncertain")
+    expect(uncertain).to be_unchecked
+    expect(uncertain.component).to have_css(
+      ".form-kit__control-checkbox-description",
+      text: I18n.t("js.discourse_ai.review_scan.admin.rescan_description"),
+    )
+
+    queue = "/review/bulk?outcome=spam&score_type=reason%3Afast_typer"
+    visit(queue)
+    find(".ai-scan-summary__instructions").click
+
+    form.field("ai_reviewable_action_custom_instructions").fill_in("Allow links to our docs.")
+    form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
+
+    click_link I18n.t("js.review.back_to_queue")
+    expect(page).to have_current_path(queue)
   end
 
   it "lets admins switch sentiment backends before saving and retain their selections" do
