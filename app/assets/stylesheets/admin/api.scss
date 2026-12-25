@@ -433,6 +433,10 @@
 
 .admin-webhooks__summary {
   margin-bottom: 1rem;
+
+  h1 {
+    overflow-wrap: anywhere;
+  }
 }
 
 .admin-webhooks__edit-button,
