@@ -243,6 +243,8 @@ jobs:
               fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
+              elif [[ "${{ matrix.build_type }}" == system && "$LOAD_PLUGINS" == "1" ]]; then
+                bin/rake db:migrate db:abort_if_pending_migrations assets:precompile:test_stylesheets parallel:clone
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
               fi
