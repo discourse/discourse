@@ -68,6 +68,9 @@ describe "Homepage" do
     expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
 
     SiteSetting.default_homepage = "categories"
+    visit "/"
+    expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
+
     user_preferences_interface_page.visit(user)
     homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
     homepage_picker.expand

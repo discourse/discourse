@@ -171,6 +171,8 @@ describe "Bookmarking posts and topics" do
       expect(topic_page).to have_topic_bookmarked(topic)
       open_bookmark_menu(post_2)
       expect(topic_page).to have_post_bookmarked(post_2, with_reminder: false)
+
+      topic_page.visit_topic(topic)
       expect(bookmark_menu).to have_topic_bookmark_button_label(
         I18n.t("js.bookmarked.edit_bookmark", count: 2),
       )
@@ -197,7 +199,7 @@ describe "Bookmarking posts and topics" do
       )
     end
 
-    it "prefills fields, discards cancelled edits, and deletes with confirmation from the modal" do
+    it "prefills fields, does not save cancelled edits, and deletes with confirmation from the modal" do
       visit_topic_and_open_bookmark_menu(post_2, expand_actions: false)
       bookmark_menu.click_menu_option("edit")
       expect(bookmark_modal.name.value).to eq("test name")
@@ -224,14 +226,16 @@ describe "Bookmarking posts and topics" do
       expect(topic_page).to have_no_post_bookmarked(post_2)
     end
 
-    it "can clear the bookmark reminder and delete the bookmark from within the menu" do
+    it "can clear the bookmark reminder" do
       visit_topic_and_open_bookmark_menu(post_2, expand_actions: false)
       bookmark_menu.click_menu_option("clear-reminder")
       expect(page).to have_content(I18n.t("js.bookmarks.reminder_clear_success"))
       expect(topic_page).to have_post_bookmarked(post_2, with_reminder: false)
       expect(bookmark.reload.reminder_at).to be_nil
+    end
 
-      topic_page.click_post_action_button(post_2, :bookmark)
+    it "can delete the bookmark from within the menu" do
+      visit_topic_and_open_bookmark_menu(post_2, expand_actions: false)
       bookmark_menu.click_menu_option("delete")
       expect(topic_page).to have_no_post_bookmarked(post_2)
     end
