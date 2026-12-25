@@ -143,7 +143,7 @@ RSpec.describe DiscourseAi::AiBot::SharedAiConversationsController do
     end
 
     it "paginates rows in both directions without skipping tied timestamps or deleted rows" do
-      stub_const(DiscourseAi::AiBot::SharedConversationsQuery, "PAGE_SIZE", 3) do
+      stub_const(DiscourseAi::AiBot::SharedConversationsQuery, :PAGE_SIZE, 3) do
         sign_in(user)
         conversations =
           6.times.map do |index|

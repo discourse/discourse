@@ -451,7 +451,7 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
     end
 
     it "caps a requested page size and rejects invalid limits" do
-      stub_const(DiscourseAi::Admin::AiLogsController, "LIST_LIMIT", 3) do
+      stub_const(DiscourseAi::Admin::AiLogsController, :LIST_LIMIT, 3) do
         Fabricate.times(5, :ai_api_audit_log)
 
         get index_path, params: { limit: 500 }
@@ -464,7 +464,7 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
     end
 
     it "paginates with an ID cursor" do
-      stub_const(DiscourseAi::Admin::AiLogsController, "LIST_LIMIT", 3) do
+      stub_const(DiscourseAi::Admin::AiLogsController, :LIST_LIMIT, 3) do
         logs = Fabricate.times(5, :ai_api_audit_log)
 
         get index_path
@@ -484,7 +484,7 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
     end
 
     it "paginates exact topic lookups" do
-      stub_const(DiscourseAi::Admin::AiLogsController, "LIST_LIMIT", 3) do
+      stub_const(DiscourseAi::Admin::AiLogsController, :LIST_LIMIT, 3) do
         logs = Fabricate.times(5, :ai_api_audit_log, topic_id: 789)
 
         get index_path, params: { topic_id: 789 }
