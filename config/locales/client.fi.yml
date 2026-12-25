@@ -2758,6 +2758,30 @@ fi:
     filter_controls:
       reset: "Palauta"
       sort_label: "Järjestys"
+    d_select:
+      placeholder: "Valitse…"
+      add_placeholder: "Lisää…"
+      search_placeholder: "Hae…"
+      no_results: "Ei tuloksia"
+      aria_label: "Asetukset"
+      footer_label: "Toiminnot"
+      clear_all: "Tyhjennä kaikki"
+      minimum:
+        one: "Valitse ainakin %{count} kohde."
+        other: "Valitse ainakin %{count} kohdetta."
+      selected_count:
+        one: "%{count} valittu"
+        other: "%{count} valittu"
+      option_added: "Lisättiin %{item}"
+      option_removed: "Poistettiin %{item}"
+      retry: "Yritä uudelleen"
+      results_count:
+        one: "%{count} tulos"
+        other: "%{count} tulosta"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ei valittu"
+      loading_label: "Ladataan…"
     shared_drafts:
       title: "Jaetut luonnokset"
       notice: "Tämä ketju näkyy vain niille, jotka voivat julkaista jaettuja luonnoksia."
@@ -3001,19 +3025,6 @@ fi:
       reviewable_items: "käsittelyä odottavaa kohdetta"
       watching_first_post_label: "Uusi ketju"
       user_moved_post: "%{username} siirretty"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} ja %{count} muu</span> %{description}"
-        other: "<span class='multi-user'>%{username} ja %{count} muuta</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} ja %{count} muu"
@@ -3021,27 +3032,15 @@ fi:
       liked_consolidated_description:
         one: "tykkäsi %{count} viestistäsi"
         other: "tykkäsi %{count} viestistäsi"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "linkitti %{count} viesteistäsi"
         other: "linkitti %{count} viesteistäsi"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> hyväksyi kutsusi"
       invitee_accepted_your_invitation: "hyväksyi kutsusi"
-      moved_post: "<span>%{username}</span> siirsi kohteen %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ansaitsit kunniamerkin '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Uusi ketju</span> %{description}"
       membership_request_accepted: "Hyväksyttiin ryhmään '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} avoin jäsenhakemus ryhmään '%{group_name}'"
         other: "%{count} avointa jäsenhakemusta ryhmään '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Uusia ominaisuuksia saatavilla!"
       admin_problems: "Uusia suosituksia sivustosi hallintapaneelissa"
       dismiss_confirmation:
@@ -4819,7 +4818,6 @@ fi:
     mobile_tab_bar:
       new_topic: "Uusi ketju"
       create: "Luo"
-      more: "Lisää"
       back: "Takaisin"
       topics: "Aiheet"
       drafts:

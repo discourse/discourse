@@ -132,7 +132,6 @@ hr:
         out_of_sequence: "Migracija '%{name}' nije u nizu. Zadnja migracija za ovu temu imala je broj verzije %{current} koji je viši od nove migracije"
         syntax_error: "Nije uspjelo pokretanje migracije '%{name}' jer ima sintaksnu pogrešku: %{error}"
         exceeded_memory_limit: "Migracija '%{name}' nije uspjela jer je premašila ograničenje memorije"
-        timed_out: "Vrijeme za migraciju '%{name}' je isteklo"
         no_exported_function: "Migracija '%{name}' ne izvozi funkciju za izvođenje migracije"
     errors:
       component_no_user_selectable: "Komponente teme ne može birati korisnik"

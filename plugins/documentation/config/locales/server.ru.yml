@@ -49,12 +49,33 @@ ru:
       index_patch_conflict: "Индекс документации изменился во время редактирования. Прочитайте его заново перед повторной попыткой."
       index_patch_failed: "Не удалось обновить индекс документации."
       unindexed_topics_unavailable: "Не удалось получить список непроиндексированных тем."
+      unindexed_topics_private_conversation_required: "Неиндексированные темы можно вывести в виде списка только в личном разговоре с ассистентом."
   site_settings:
     documentation_enabled: "Включить плагин Documentation."
     documentation_simple_mode: "Включить упрощённый режим для категорий документации. Упрощает списки тем и скрывает комментарии на страницах тем за переключателем."
     documentation_index_editor: "Включить визуальный редактор индекса для категорий документации. Позволяет создавать индексы боковой панели напрямую, а не с помощью темы."
     documentation_docs_legacy_enabled: "Включить перенаправления для старых URL-адресов плагина Docs. Эта настройка не действует, если плагин Docs установлен и включён"
     documentation_homepage: "Если включена настройка {{setting:documentation_docs_legacy_enabled}}, старая главная страница Docs перенаправляет на этот адрес."
+  discourse_ai:
+    tools:
+      catalog_names:
+        read_documentation_index: "Прочитать индекс документации"
+        list_unindexed_documentation_topics: "Вывести список непроиндексированных тем документации"
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Читать приватные темы"
+            description: "Читать боковые панели и ссылки на темы, доступные запрашивающему пользователю. Агент может использовать приватные результаты в общих разговорах."
+      tool_summary:
+        discourse_documentation_index_read: "Чтение индекса документации"
+        discourse_documentation_index_list_unindexed_topics: "Вывод списка непроиндексированных тем документации"
+      tool_help:
+        discourse_documentation_index_read: "Читать боковую панель документации категории"
+        discourse_documentation_index_list_unindexed_topics: "Выводить список тем категории, отсутствующих в её боковой панели документации"
+      tool_description:
+        discourse_documentation_index_read: "Чтение боковой панели документации категории %{category_id}"
+        discourse_documentation_index_list_unindexed_topics: "Получен список непроиндексированных тем в категории %{category_id}"
   mcp_tools:
     index_page_structured: "Страница индекса документации находится в структурированном результате."
     errors:

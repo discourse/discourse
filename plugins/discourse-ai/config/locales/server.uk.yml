@@ -1006,6 +1006,19 @@ uk:
           max_invocations:
             name: "Максимальна кількість викликів"
             description: "Максимальна кількість разів, коли цей інструмент може працювати протягом одного ходу агента; залиште порожнім, якщо немає обмежень"
+        discourse_list_groups:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_get_group:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_list_group_members:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_list_group_posts:
+          read_private:
+            name: "Читати приватне повідомлення"
+            description: "Включіть повідомлення, які запитувач може бачити. Агент може використовувати приватні результати у спільних розмовах."
         discourse_get_post_replies:
           read_private:
             name: "Читати приватне повідомлення"
@@ -1020,10 +1033,19 @@ uk:
           read_private:
             name: "Читати приватне повідомлення"
             description: "Включіть повідомлення, які запитувач може бачити. Агент може використовувати приватні результати у спільних розмовах."
+        discourse_list_user_actions:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_list_directory_items:
+          read_private:
+            name: "Читати приватне повідомлення"
         discourse_get_topic_view_stats:
           read_private:
             name: "Читати приватне повідомлення"
             description: "Включити кількість переглядів для тем, які може бачити заявник. Агент може використовувати приватні результати у спільних розмовах."
+        discourse_search_tag_groups:
+          read_private:
+            name: "Читати приватне повідомлення"
         discourse_list_latest_posts:
           read_private:
             name: "Читати приватне повідомлення"

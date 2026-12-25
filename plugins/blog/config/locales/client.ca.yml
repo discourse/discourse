@@ -25,6 +25,7 @@ ca:
           custom: Personalitzat
         themes: Aparences
         theme_name: Nom de l'aparença
+        theme_description: Descripció
         edit: Edita
         preview: Previsualitza
         import: Importa

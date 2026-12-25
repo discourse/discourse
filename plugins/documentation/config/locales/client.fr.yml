@@ -185,6 +185,8 @@ fr:
               other: "%{count} sujets ajoutés à « %{section} »."
             dismiss: "Rejeter"
       sidebar:
+        index: "Index"
+        index_label: "Index de la documentation"
         empty: "Pas encore de liens dans la barre latérale"
         filter:
           no_results:

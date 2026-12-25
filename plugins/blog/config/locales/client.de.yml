@@ -150,6 +150,8 @@ de:
         themes: Themes
         themes_description: Behalte mehrere Designs und iteriere, ohne den Live-Blog zu verändern. Leser sehen den zuletzt aktivierten Snapshot, nicht deine Entwurfsänderungen oder Git-Updates.
         theme_name: Theme-Name
+        theme_description: Beschreibung
+        theme_description_hint: Wird in der Theme-Liste unter dem Namen des Themes angezeigt.
         edit: Bearbeiten
         activate: Aktivieren
         preview: Vorschau
@@ -204,7 +206,6 @@ de:
           draft: Noch nicht im Blog
           live: Live im Blog
           changes_pending: Live-Artikel ist veraltet
-          scheduled: "Wird veröffentlicht am %{date}"
           unpublished: Aus dem Blog entfernt
         last_updated: "Zuletzt aktualisiert %{age}"
         published_as: "Veröffentlicht am %{date}"
@@ -212,27 +213,30 @@ de:
         edits_since:
           one: "%{count} Bearbeitung seitdem"
           other: "%{count} Bearbeitungen seitdem"
-        scheduled_revision: "Genehmigt von %{user}"
+        scheduled_date: "D. MMM, HH:mm"
+        scheduled_date_with_year: "D. MMM YYYY, HH:mm"
+        scheduled_by: "Geplant von %{user}"
+        scheduled_by_you: Von dir geplant
         scheduled_notice: Änderungen, die du jetzt vornimmst, werden nicht berücksichtigt, es sei denn, du planst erneut
         last_published: "Zuletzt veröffentlicht am %{date}"
         unpublished_notice: Die öffentliche Diskussion bleibt geöffnet
         preview: Vorschau
+        preview_options: Optionen für Vorschau-Links
         share_for_review: Vorschau-Link erstellen
-        share_for_review_hint: Privates Feedback zum Entwurf einholen
+        manage_preview_links: Vorschau-Links verwalten
         publish_changes: Änderungen veröffentlichen
         publish_now: Jetzt veröffentlichen
         more_options: Weitere Veröffentlichungsoptionen
         schedule: Planen…
-        schedule_hint: Datum und Uhrzeit wählen
+        reschedule: Neu planen …
         schedule_title: Veröffentlichung planen
         schedule_notice: Plant den Artikel so, wie er jetzt ist. Spätere Änderungen werden nicht berücksichtigt, es sei denn, du planst erneut.
         schedule_time: Veröffentlichungszeitpunkt
         schedule_time_hint: Verwendet deine lokale Zeitzone. Wähle eine Zeit, die mindestens eine Minute in der Zukunft liegt.
         schedule_submit: Planen
         submit: Zur Genehmigung einreichen
-        submit_hint: Zuerst einen anderen Veröffentlicher um Freigabe bitten
+        ask_for_approval: Genehmigung anfordern
         needs_approval: Benötigt Genehmigung
-        unpublish_hint: Aus dem Blog entfernen; die Diskussion bleibt öffentlich
         cancel_schedule: Planung abbrechen
         published: Veröffentlicht – der Artikel ist jetzt im Blog live.
         published_closed_links:
@@ -269,7 +273,6 @@ de:
             other: '%{count} frühere Rückmeldungen anzeigen'
           hide_older: Frühere Rückmeldungen ausblenden
           no_new: Kein neues Feedback seit der letzten Veröffentlichung.
-          manage_links: Überprüfungslinks
         discussion:
           live: Im Blog live
           not_live: Nicht im Blog

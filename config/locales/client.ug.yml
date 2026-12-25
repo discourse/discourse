@@ -2985,6 +2985,31 @@ ug:
       results_loaded:
         one: "%{count} سىنبەلگە يۈكلەندى، باشقىسىمۇ بار"
         other: "%{count} سىنبەلگە يۈكلەندى، باشقىسىمۇ بار"
+    d_select:
+      placeholder: "تاللا…"
+      add_placeholder: "قوش…"
+      search_placeholder: "ئىزدە…"
+      no_results: "ھېچقانداق نەتىجە تېپىلمىدى"
+      aria_label: "تاللانما"
+      footer_label: "مەشغۇلات"
+      clear_all: "ھەممىنى تازىلا"
+      minimum:
+        one: "ئاز دېگەندە %{count} تۈر تاللىنىدۇ."
+        other: "ئاز دېگەندە %{count} تۈر تاللىنىدۇ."
+      remove_selected: "%{item} نى چىقىرىۋەت"
+      selected_count:
+        one: "%{count} تاللاندى"
+        other: "%{count} تاللاندى"
+      option_added: "%{item} قوشۇلدى"
+      option_removed: "%{item} چىقىرىۋېتىلدى"
+      retry: "قايتا سىنا"
+      results_count:
+        one: "%{count} نەتىجە"
+        other: "%{count} نەتىجە"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "يوق"
+      loading_label: "يۈكلەۋاتىدۇ…"
     shared_drafts:
       title: "دەسلەپكى نۇسخا ھەمبەھىر"
       notice: "بۇ تېما پەتقەت ھەمبەھىر دەسلەپكى نۇسخا يوللىيالايدىغانلارغىلا كۆرۈنىدۇ."
@@ -3265,19 +3290,6 @@ ug:
       reviewable_items: "تەستىقلاش زۆرۈر تۈرلەر"
       watching_first_post_label: "يېڭى تېما"
       user_moved_post: "%{username} يۆتكەلدى"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} ۋە باشقا %{count} كىشى</span> %{description}"
-        other: "<span class='multi-user'>%{username} ۋە باشقا %{count} كىشى</span> %{description}"
       liked_by_2_users: "%{username}، %{username2}"
       liked_by_multiple_users:
         one: "%{username} ۋە باشقا %{count} كىشى"
@@ -3285,27 +3297,15 @@ ug:
       liked_consolidated_description:
         one: "%{count} يازمىڭىزنى ياقتۇردى"
         other: "%{count} يازمىڭىزنى ياقتۇردى"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "%{count} يازمىڭىزغا باغلاندى"
         other: "%{count} يازمىڭىزغا باغلاندى"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> تەكلىپىڭىزگە قوشۇلدى"
       invitee_accepted_your_invitation: "تەكلىپىڭىزگە قوشۇلدى"
-      moved_post: "%{description} نى <span>%{username}</span> يۆتكىدى"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "«%{description}» غا ئېرىشتى"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>يېڭى تېما</span> %{description}"
       membership_request_accepted: "«%{group_name}» ئەزالىق ئىلتىماسى قوبۇل قىلىندى"
       membership_request_consolidated:
         one: "«%{group_name}» نىڭ %{count} ئوچۇق ئەزالىق ئىلتىماسى"
         other: "«%{group_name}» نىڭ %{count} ئوچۇق ئەزالىق ئىلتىماسى"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "يېڭى ئىقتىدار مەۋجۇت!"
       admin_problems: "يېڭى تەۋسىيە بېكىتىڭىزنىڭ باشقۇرۇش تاختىسىدا كۆرۈنىدۇ"
       upcoming_changes:
@@ -5168,7 +5168,6 @@ ug:
     mobile_tab_bar:
       new_topic: "يېڭى تېما"
       create: "قۇر"
-      more: "تېخىمۇ كۆپ"
       back: "كەينى"
       topics: "تېما"
       drafts:

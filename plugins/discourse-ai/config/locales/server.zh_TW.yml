@@ -638,6 +638,18 @@ zh_TW:
           max_invocations:
             name: "呼叫次數上限"
             description: "此工具在一個代理程式回合中可執行的次數上限；留白表示不設限"
+        discourse_list_groups:
+          read_private:
+            name: "讀取私人內容"
+        discourse_get_group:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_group_members:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_group_posts:
+          read_private:
+            name: "讀取私人內容"
         discourse_get_post_replies:
           read_private:
             name: "讀取私人內容"
@@ -650,7 +662,16 @@ zh_TW:
         discourse_list_user_posts:
           read_private:
             name: "讀取私人內容"
+        discourse_list_user_actions:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_directory_items:
+          read_private:
+            name: "讀取私人內容"
         discourse_get_topic_view_stats:
+          read_private:
+            name: "讀取私人內容"
+        discourse_search_tag_groups:
           read_private:
             name: "讀取私人內容"
         discourse_list_latest_posts:

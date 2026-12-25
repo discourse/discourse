@@ -15,3 +15,9 @@ zh_CN:
         reason: "原因"
   documentation:
     all_topics: "所有话题"
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "阅读私信"

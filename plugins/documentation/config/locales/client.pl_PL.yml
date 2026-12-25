@@ -203,6 +203,8 @@ pl_PL:
               other: "Dodano %{count} tematów do „%{section}”."
             dismiss: "Odrzuć"
       sidebar:
+        index: "Indeks"
+        index_label: "Indeks dokumentacji"
         empty: "Brak linków na pasku bocznym"
         filter:
           no_results:

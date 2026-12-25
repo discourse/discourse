@@ -444,21 +444,37 @@ fr:
       catalog_names:
         change_topic_category: "Changer la catégorie du sujet"
         change_topic_tags: "Modifier les étiquettes du sujet"
+        search_tag_groups: "Rechercher des groupes d'étiquettes"
+        list_tag_groups: "Lister les groupes d'étiquettes"
+        get_tag_group: "Obtenir un groupe d'étiquettes"
         create_category: "Créer une catégorie"
         create_tag: "Créer une étiquette"
         delete_category: "Supprimer la catégorie"
         get_review_queue_count: "Compter les éléments de la file d'attente de vérification"
         get_reviewable: "Obtenir un élément de la file d'attente de vérification"
+        list_reviewable_topics: "Lister les sujets de la file d'attente de révision"
         get_post_revision: "Obtenir une révision de publication"
         get_user_moderation_summary: "Obtenir le résumé de modération de l'utilisateur"
         edit_category: "Mettre à jour la catégorie"
         edit_tag: "Mettre à jour l'étiquette"
         find_category: "Rechercher des catégories"
+        list_groups: "Lister les groupes"
+        get_group: "Obtenir un groupe"
+        list_group_members: "Lister les membres du groupe"
+        list_group_membership_requests: "Lister les demandes d'adhésion aux groupes"
+        list_group_posts: "Lister les publications du groupe"
         get_category: "Obtenir les paramètres de la catégorie"
+        get_current_user: "Obtenir l'utilisateur actuel"
+        list_bookmarks: "Lister les signets"
+        list_notifications: "Lister les notifications"
+        get_draft: "Obtenir le brouillon"
         get_user: "Obtenir l'utilisateur"
         get_user_summary: "Obtenir le résumé de l'utilisateur"
         list_user_posts: "Lister les publications d'un utilisateur"
+        list_user_actions: "Lister l'activité de l'utilisateur"
+        list_directory_items: "Lister l'annuaire des utilisateurs"
         get_setup_guide: "Obtenir le guide de configuration du site"
+        list_reports: "Lister les rapports"
         get_source_version: "Obtenir la version source"
         read_source: "Lire la source"
         search_source: "Rechercher dans la source"
@@ -1053,6 +1069,22 @@ fr:
           max_invocations:
             name: "Nombre maximal d'appels"
             description: "Nombre maximal d'exécutions de cet outil pendant un tour de l'agent ; laissez vide pour ne fixer aucune limite"
+        discourse_list_groups:
+          read_private:
+            name: "Lire les éléments privés"
+            description: "Inclure les groupes que le demandeur peut voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
+        discourse_get_group:
+          read_private:
+            name: "Lire les éléments privés"
+            description: "Inclure les groupes que le demandeur peut voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
+        discourse_list_group_members:
+          read_private:
+            name: "Lire les éléments privés"
+            description: "Inclure les membres du groupe que le demandeur est autorisé à voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
+        discourse_list_group_posts:
+          read_private:
+            name: "Lire les éléments privés"
+            description: "Inclure les publications que le demandeur peut voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
         discourse_get_post_replies:
           read_private:
             name: "Lire le contenu privé"
@@ -1069,10 +1101,22 @@ fr:
           read_private:
             name: "Lire les données privées"
             description: "Inclure les publications visibles par le demandeur. L'agent peut utiliser les résultats privés dans les conversations partagées."
+        discourse_list_user_actions:
+          read_private:
+            name: "Lire les données privées"
+            description: "Inclure l'activité visible par l'auteur de la demande. L'agent peut utiliser des résultats privés dans des conversations partagées."
+        discourse_list_directory_items:
+          read_private:
+            name: "Lire les données privées"
+            description: "Lister l'annuaire tel que le voit l'auteur de la demande. L'agent peut utiliser des résultats privés dans des conversations partagées."
         discourse_get_topic_view_stats:
           read_private:
             name: "Lire les données privées"
             description: "Inclure le nombre d'affichages des sujets que le demandeur peut voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
+        discourse_search_tag_groups:
+          read_private:
+            name: "Lire le contenu privé"
+            description: "Inclure les groupes d'étiquettes et les étiquettes que le demandeur peut voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
         discourse_list_latest_posts:
           read_private:
             name: "Lire le contenu privé"
@@ -1151,6 +1195,9 @@ fr:
         delete_topic: "Supprimer le sujet"
         edit_post: "Modifier la publication"
         change_topic_tags: "Modifier les étiquettes du sujet"
+        discourse_search_tag_groups: "Rechercher des groupes d'étiquettes"
+        discourse_list_tag_groups: "Lister les groupes d'étiquettes"
+        discourse_get_tag_group: "Obtenir un groupe d'étiquettes"
         create_tag: "Créer une étiquette"
         edit_tag: "Modifier l'étiquette"
         create_category: "Créer une catégorie"
@@ -1162,17 +1209,29 @@ fr:
         set_slow_mode: "Définir le mode lent"
         move_posts: "Déplacer les publications"
         grant_badge: "Attribuer un badge"
+        discourse_current_user_get: "Obtenir l'utilisateur actuel"
         discourse_get_user: "Obtenir l'utilisateur"
         discourse_get_user_summary: "Obtenir le résumé de l'utilisateur"
         discourse_list_user_posts: "Lister les publications de l'utilisateur"
+        discourse_list_user_actions: "Lister l'activité de l'utilisateur"
+        discourse_list_directory_items: "Lister l'annuaire des utilisateurs"
         list_reviewables: "Afficher la file d'attente de vérification"
         discourse_get_review_queue_count: "Compter les éléments de la file d'attente"
         discourse_get_reviewable: "Obtenir un élément de la file d'attente"
+        discourse_list_reviewable_topics: "Lister les sujets de la file d'attente d'examen"
         discourse_get_post_revision: "Obtenir une révision de publication"
         discourse_get_user_moderation_summary: "Obtenir le résumé de modération de l'utilisateur"
         perform_reviewable_action: "Action de la file d'attente de vérification"
         add_reviewable_note: "Ajouter une note à la file d'attente de vérification"
         assign: "Attribuer le sujet"
+        discourse_list_groups: "Lister les groupes"
+        discourse_get_group: "Obtenir le groupe"
+        discourse_list_group_members: "Lister les membres du groupe"
+        discourse_list_group_membership_requests: "Lister les demandes d'adhésion au groupe"
+        discourse_list_group_posts: "Lister les publications du groupe"
+        discourse_bookmark_list: "Lister les signets"
+        discourse_notification_list: "Lister les notifications"
+        discourse_get_draft: "Obtenir le brouillon"
         mark_as_solved: "Marquer comme résolu"
         search: "Rechercher"
         tags: "Répertorier les étiquettes"
@@ -1195,6 +1254,7 @@ fr:
         list_upcoming_changes: "Lister les modifications à venir"
         list_mcp_activity: "Lister l'activité de vos agents IA"
         discourse_get_setup_guide: "Obtenir le guide de configuration du site"
+        discourse_list_reports: "Lister les rapports"
         discourse_source_version: "Obtenir la version source"
         discourse_read_source: "Lire la source"
         discourse_search_source: "Rechercher dans la source"
@@ -1250,6 +1310,9 @@ fr:
         delete_topic: "Supprimer un sujet"
         edit_post: "Modifier le contenu d'une publication"
         change_topic_tags: "Modifier les étiquettes d'un sujet"
+        discourse_search_tag_groups: "Trouver des groupes d'étiquettes par nom, avec leurs étiquettes visibles"
+        discourse_list_tag_groups: "Lister les groupes d'étiquettes avec leurs étiquettes et leurs autorisations"
+        discourse_get_tag_group: "Lire les étiquettes et les autorisations d'un groupe d'étiquettes"
         create_tag: "Créer une nouvelle étiquette"
         edit_tag: "Renommer une étiquette ou modifier sa description"
         create_category: "Créer une nouvelle catégorie"
@@ -1261,17 +1324,29 @@ fr:
         set_slow_mode: "Activer ou désactiver le mode lent sur un sujet, en limitant éventuellement qui peut répondre et en affichant un avis"
         move_posts: "Déplacer des publications vers un sujet nouveau ou existant"
         grant_badge: "Attribuer un badge à un utilisateur"
+        discourse_current_user_get: "Identifier la personne que l'agent aide"
         discourse_get_user: "Lire le profil d'un utilisateur"
         discourse_get_user_summary: "Lire le résumé d'activité d'un utilisateur"
         discourse_list_user_posts: "Lister les sujets et les réponses d'un utilisateur"
+        discourse_list_user_actions: "Lister l'activité d'un utilisateur, comme les « J'aime », les réponses et les mentions"
+        discourse_list_directory_items: "Lister les utilisateurs de l'annuaire des utilisateurs avec leurs statistiques"
         list_reviewables: "Afficher les éléments en attente dans la file d'attente de vérification, avec filtrage facultatif"
         discourse_get_review_queue_count: "Compter les éléments en attente dans la file d'attente"
         discourse_get_reviewable: "Lire un élément de la file d'attente"
+        discourse_list_reviewable_topics: "Lister les sujets ayant des éléments en attente dans la file d'attente d'examen"
         discourse_get_post_revision: "Lire une révision d'une publication"
         discourse_get_user_moderation_summary: "Lire l'historique de modération d'un utilisateur"
         perform_reviewable_action: "Effectuer une action sur un élément de la file d'attente de vérification"
         add_reviewable_note: "Ajouter une note à un élément de la file d'attente de vérification"
         assign: "Attribuer un sujet à un utilisateur ou à un groupe, ou annuler son attribution"
+        discourse_list_groups: "Lister les groupes du site"
+        discourse_get_group: "Lire les détails d'un groupe"
+        discourse_list_group_members: "Lister les membres d'un groupe"
+        discourse_list_group_membership_requests: "Lister les demandes en attente pour rejoindre un groupe que vous gérez"
+        discourse_list_group_posts: "Lister les publications récentes des membres d'un groupe"
+        discourse_bookmark_list: "Lister vos propres signets"
+        discourse_notification_list: "Lister vos propres notifications"
+        discourse_get_draft: "Lire l'un de vos brouillons enregistrés"
         mark_as_solved: "Marquer une publication comme solution acceptée ou annuler ce marquage"
         search: "Rechercher dans tous les sujets publics sur le forum"
         tags: "Répertorier toutes les étiquettes du forum"
@@ -1296,6 +1371,7 @@ fr:
         list_upcoming_changes: "Lister les modifications à venir disponibles et leur état de déploiement"
         list_mcp_activity: "Lister les agents IA que vous avez connectés via MCP et ce qu'ils ont fait récemment"
         discourse_get_setup_guide: "Obtenir le guide de configuration de ce site, avec ses paramètres actuels"
+        discourse_list_reports: "Lister les rapports d'administration que vous pouvez ouvrir"
         discourse_source_version: "Indiquer la version de Discourse et la révision Git de ce site"
         discourse_read_source: "Lire un fichier source dans l'installation Discourse de ce site"
         discourse_search_source: "Rechercher du texte dans les fichiers sources Discourse de ce site"
@@ -1340,6 +1416,9 @@ fr:
         delete_topic: "Suppression du sujet %{topic_id} (supprimé : %{deleted})"
         edit_post: "Modification de la publication %{post_id}"
         change_topic_tags: "Modification des étiquettes du sujet %{topic_id} : %{tags}"
+        discourse_search_tag_groups: "Groupes d'étiquettes recherchés"
+        discourse_list_tag_groups: "Groupes d'étiquettes répertoriés"
+        discourse_get_tag_group: "Lecture du groupe d'étiquettes %{tag_group_id}"
         create_tag: "Création de l'étiquette « %{name} »"
         edit_tag: "Modification de l'étiquette « %{name} » (%{fields})"
         create_category: "Création de la catégorie « %{name} »"
@@ -1351,17 +1430,29 @@ fr:
         set_slow_mode: "Définition du mode lent sur le sujet %{topic_id} (%{slow_mode_seconds} s)"
         move_posts: "Déplacement des publications %{post_ids} depuis le sujet %{topic_id}"
         grant_badge: "Attribution du badge « %{badge_name} » à %{username}"
+        discourse_current_user_get: "Personne aidée par l'agent identifiée"
         discourse_get_user: "Profil de %{username} lu"
         discourse_get_user_summary: "Résumé d'activité de %{username} lu"
         discourse_list_user_posts: "Publications de %{username} listées"
+        discourse_list_user_actions: "Activité de %{username} listée"
+        discourse_list_directory_items: "Annuaire des utilisateurs listé"
         list_reviewables: "Affichage des éléments de la file d'attente de vérification (type : %{type})"
         discourse_get_review_queue_count: "Comptage des éléments de la file d'attente"
         discourse_get_reviewable: "Lecture de l'élément %{reviewable_id} de la file d'attente"
+        discourse_list_reviewable_topics: "Liste des sujets de la file d'attente d'examen"
         discourse_get_post_revision: "Lecture d'une révision de la publication %{post_id}"
         discourse_get_user_moderation_summary: "Lecture de l'historique de modération de %{username}"
         perform_reviewable_action: "Exécution de l'action %{action} sur l'élément à vérifier %{reviewable_id}"
         add_reviewable_note: "Ajout d'une note à l'élément à vérifier %{reviewable_id}"
         assign: "Attribution du sujet %{topic_id} (attribution : %{assigned})"
+        discourse_list_groups: "Groupes répertoriés"
+        discourse_get_group: "Lire un groupe"
+        discourse_list_group_members: "Membres de %{name} répertoriés"
+        discourse_list_group_membership_requests: "Demandes pour rejoindre %{name} listées"
+        discourse_list_group_posts: "Publications des membres de %{name} répertoriées"
+        discourse_bookmark_list: "Vos signets ont été listés"
+        discourse_notification_list: "Vos notifications ont été listées"
+        discourse_get_draft: "Lecture de votre brouillon %{draft_key}"
         mark_as_solved: "Marquage de la publication %{post_id} comme solution (solution : %{solved})"
         read: "Lecture : <a href='%{url}'>%{title}</a>"
         read_post: "Lecture de la publication : <a href='%{url}'>%{title}</a>"
@@ -1414,6 +1505,7 @@ fr:
           other: "%{count} destinations trouvées"
         read_site_setting: "Lecture du paramètre du site « %{setting_name} »"
         discourse_get_setup_guide: "Lire le guide de configuration du site"
+        discourse_list_reports: "Liste des rapports d'administration"
         discourse_source_version: "Version de Discourse du site vérifiée"
         discourse_read_source: "Lecture du fichier source %{path}"
         discourse_search_source: "Recherche de « %{query} » dans la source"
@@ -1690,6 +1782,22 @@ fr:
       get_source_version:
         errors:
           not_allowed: "Seuls les administrateurs peuvent vérifier la version source du site."
+      get_current_user:
+        errors:
+          not_allowed: "Aucune personne connectée à identifier."
+      get_draft:
+        errors:
+          private_conversation_required: "Les brouillons ne peuvent être lus que dans une conversation privée avec l'assistant."
+          private_message_draft: "Les brouillons de messages personnels ne sont pas accessibles à l'assistant."
+      list_bookmarks:
+        errors:
+          private_conversation_required: "Les signets ne peuvent être listés que dans une conversation privée avec l'assistant."
+      list_notifications:
+        errors:
+          private_conversation_required: "Les notifications ne peuvent être listées que dans une conversation privée avec l'assistant."
+      list_reports:
+        errors:
+          not_allowed: "Seuls les responsables peuvent lister les rapports du site."
       source:
         errors:
           not_allowed: "Seuls les administrateurs peuvent lire le code source du site."
@@ -1702,6 +1810,17 @@ fr:
       themes:
         errors:
           not_allowed: "Seuls les administrateurs peuvent consulter les thèmes du site."
+      tag_groups:
+        errors:
+          not_allowed: "Seuls les responsables peuvent lire les paramètres des groupes d'étiquettes."
+          unavailable: "Les étiquettes sont désactivées sur ce site."
+      groups:
+        errors:
+          not_allowed: "Ces informations sur le groupe ne sont pas accessibles à l'agent."
+      list_group_membership_requests:
+        errors:
+          not_allowed: "Seules les personnes qui peuvent gérer ce groupe peuvent voir ses demandes d'adhésion."
+          private_conversation_required: "Les demandes d'adhésion ne peuvent être listées que dans une conversation privée avec l'assistant."
       list_upcoming_changes:
         errors:
           not_allowed: "Seuls les administrateurs peuvent afficher les changements à venir."

@@ -24,6 +24,7 @@ te:
           custom: అనురూప
         themes: థీమ్స్
         theme_name: థీమ్ పేరు
+        theme_description: వివరణ
         edit: సవరించండి
         preview: ప్రివ్యూ
         export: ఎగుమతి

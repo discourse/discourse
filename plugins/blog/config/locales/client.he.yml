@@ -32,6 +32,7 @@ he:
         new_theme_short: ערכת עיצוב חדשה
         themes: תמות
         theme_name: שם ערכת העיצוב
+        theme_description: תיאור
         edit: עריכה
         activate: הפעלה
         preview: תצוגה מקדימה

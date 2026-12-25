@@ -3470,6 +3470,8 @@ ko:
       has_synonyms: '''%{tag_name}''에는 동의어가 있으므로 사용할 수 없습니다.'
     required_tags_from_group:
       other: "최소 %{count}개의 %{tag_group_name} 태그를 포함해야 합니다. 이 그룹의 태그는 %{tags}입니다. %{tags}."
+    required_tags_from_group_without_names:
+      other: "최소한 %{count} %{tag_group_name} 태그를 포함해야합니다."
     invalid_target_tag: "동의어의 동의어일 수 없습니다"
     synonyms_exist: "동의어가 존재하는 동안 허용되지 않습니다"
   rss_by_tag: "주제에 %{tag} 태그가 달렸습니다"

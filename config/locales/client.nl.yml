@@ -2959,6 +2959,31 @@ nl:
       favorites: "Favorieten"
       selected_icon: "Geselecteerd pictogram: %{iconName}"
       clear: "Pictogram wissen"
+    d_select:
+      placeholder: "Selecteren…"
+      add_placeholder: "Toevoegen…"
+      search_placeholder: "Zoeken…"
+      no_results: "Geen resultaten gevonden"
+      aria_label: "Opties"
+      footer_label: "Acties"
+      clear_all: "Alles wissen"
+      minimum:
+        one: "Selecteer minimaal %{count} item."
+        other: "Selecteer minimaal %{count} items."
+      remove_selected: "%{item} verwijderen"
+      selected_count:
+        one: "%{count} geselecteerd"
+        other: "%{count} geselecteerd"
+      option_added: "%{item} toegevoegd"
+      option_removed: "%{item} verwijderd"
+      retry: "Opnieuw proberen"
+      results_count:
+        one: "%{count} resultaat"
+        other: "%{count} resultaten"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Geen"
+      loading_label: "Laden…"
     shared_drafts:
       title: "Gedeelde concepten"
       notice: "Dit topic is alleen zichtbaar voor degenen die gedeelde concepten kunnen publiceren."
@@ -3243,19 +3268,6 @@ nl:
       reviewable_items: "items die moeten worden beoordeeld"
       watching_first_post_label: "Nieuw topic"
       user_moved_post: "%{username} verplaatst"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} en %{count} ander</span> %{description}"
-        other: "<span class='multi-user'>%{username} en %{count} anderen</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} en %{count} ander"
@@ -3263,27 +3275,15 @@ nl:
       liked_consolidated_description:
         one: "heeft %{count} van je berichten geliket"
         other: "heeft %{count} van je berichten geliket"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "heeft %{count} van je berichten gelinkt"
         other: "heeft %{count} van je berichten gelinkt"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> heeft je uitnodiging geaccepteerd"
       invitee_accepted_your_invitation: "heeft je uitnodiging geaccepteerd"
-      moved_post: "<span>%{username}</span> heeft %{description} verplaatst"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "'%{description}' verdiend"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nieuw topic</span> %{description}"
       membership_request_accepted: "Lidmaatschap geaccepteerd voor '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} openstaand lidmaatschapsverzoek voor '%{group_name}'"
         other: "%{count} openstaande lidmaatschapsverzoeken voor '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nieuwe functies beschikbaar!"
       admin_problems: "Nieuw advies op je websitedashboard"
       upcoming_changes:
@@ -5349,7 +5349,6 @@ nl:
     mobile_tab_bar:
       new_topic: "Nieuw topic"
       create: "Maken"
-      more: "Meer"
       back: "Terug"
       topics: "Topics"
       drafts:
