@@ -265,10 +265,9 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       end
     end
 
-    before do
-      SystemThemesManager.sync_theme!("horizon")
-      plugin.register_modifier(:admin_assistant_feature_access, &modifier)
-    end
+    before_all { SystemThemesManager.sync_theme!("horizon") }
+
+    before { plugin.register_modifier(:admin_assistant_feature_access, &modifier) }
 
     after do
       DiscoursePluginRegistry.unregister_modifier(

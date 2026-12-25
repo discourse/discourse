@@ -23,8 +23,9 @@ describe "Appearance styles on Horizon" do
     result[:appearance_change]
   end
 
+  before_all { SystemThemesManager.sync_theme!("horizon") }
+
   before do
-    SystemThemesManager.sync_theme!("horizon")
     horizon.set_default!
     sign_in(admin)
   end

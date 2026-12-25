@@ -25,9 +25,10 @@ RSpec.describe DiscourseAi::Agents::Tools::SaveAppearanceChange do
   end
   let(:token) { authoring::Draft.sign(draft_attributes, user: admin) }
 
+  before_all { SystemThemesManager.sync_theme!("horizon") }
+
   before do
     enable_current_plugin
-    SystemThemesManager.sync_theme!("horizon")
     horizon.set_default!
   end
 

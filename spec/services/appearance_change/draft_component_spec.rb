@@ -7,10 +7,9 @@ RSpec.describe AppearanceChange::DraftComponent do
   let(:styles) { { variables: { "--d-border-radius" => "12px" } } }
   let(:params) { { name: "Rounded", parent_theme_id: horizon.id, styles: } }
 
-  before do
-    SystemThemesManager.sync_theme!("horizon")
-    horizon.set_default!
-  end
+  before_all { SystemThemesManager.sync_theme!("horizon") }
+
+  before { horizon.set_default! }
 
   def draft(**overrides)
     result = described_class.call(params: params.merge(overrides), guardian: admin.guardian)

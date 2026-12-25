@@ -439,42 +439,12 @@ describe "MCP theme administration" do
     expect(theme.reload.cached_settings[:count]).to eq(4)
   end
 
-  it "updates system theme settings and translations with the required scope and permissions" do
-    SystemThemesManager.sync_theme!("horizon")
-    horizon = Theme.find(-2)
-    authorize
-    call_tool(
-      "discourse_update_theme_setting",
-      theme_id: horizon.id,
-      name: "topic_card_high_context",
-      operation: "set",
-      value: false,
-    )
-    expect(response.status).to eq(200)
-    expect(response.parsed_body.dig("result", "isError")).to eq(false)
-    expect(horizon.reload.cached_settings[:topic_card_high_context]).to eq(false)
+  context "with system themes" do
+    before_all { SystemThemesManager.sync_theme!("horizon") }
 
-    call_tool(
-      "discourse_update_theme_translations",
-      theme_id: horizon.id,
-      expected_name: horizon.name,
-      locale: "en",
-      translations: {
-        "solved" => "Solved 猫",
-      },
-    )
-    expect(response.status).to eq(200)
-    expect(response.parsed_body.dig("result", "isError")).to eq(false)
-    expect(horizon.reload.translations.find { |entry| entry.key == "solved" }.value).to eq(
-      "Solved 猫",
-    )
-  end
-
-  it "denies system theme updates without scope or administrator access" do
-    SystemThemesManager.sync_theme!("horizon")
-    horizon = Theme.find(-2)
-    [[admin, []], [moderator, %w[mcp:themes:write]]].each do |actor, scopes|
-      authorize(actor, scopes:)
+    it "updates system theme settings and translations with the required scope and permissions" do
+      horizon = Theme.find(-2)
+      authorize
       call_tool(
         "discourse_update_theme_setting",
         theme_id: horizon.id,
@@ -482,22 +452,54 @@ describe "MCP theme administration" do
         operation: "set",
         value: false,
       )
-      expect(response.status).to eq(403)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(false)
+      expect(horizon.reload.cached_settings[:topic_card_high_context]).to eq(false)
+
       call_tool(
         "discourse_update_theme_translations",
         theme_id: horizon.id,
         expected_name: horizon.name,
         locale: "en",
         translations: {
-          "solved" => "Forbidden",
+          "solved" => "Solved 猫",
         },
       )
-      expect(response.status).to eq(403)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(false)
+      expect(horizon.reload.translations.find { |entry| entry.key == "solved" }.value).to eq(
+        "Solved 猫",
+      )
     end
-    expect(horizon.reload.cached_settings[:topic_card_high_context]).to eq(true)
-    expect(horizon.reload.translations.find { |entry| entry.key == "solved" }.value).not_to eq(
-      "Forbidden",
-    )
+
+    it "denies system theme updates without scope or administrator access" do
+      horizon = Theme.find(-2)
+      [[admin, []], [moderator, %w[mcp:themes:write]]].each do |actor, scopes|
+        authorize(actor, scopes:)
+        call_tool(
+          "discourse_update_theme_setting",
+          theme_id: horizon.id,
+          name: "topic_card_high_context",
+          operation: "set",
+          value: false,
+        )
+        expect(response.status).to eq(403)
+        call_tool(
+          "discourse_update_theme_translations",
+          theme_id: horizon.id,
+          expected_name: horizon.name,
+          locale: "en",
+          translations: {
+            "solved" => "Forbidden",
+          },
+        )
+        expect(response.status).to eq(403)
+      end
+      expect(horizon.reload.cached_settings[:topic_card_high_context]).to eq(true)
+      expect(horizon.reload.translations.find { |entry| entry.key == "solved" }.value).not_to eq(
+        "Forbidden",
+      )
+    end
   end
 
   it "sets object settings as arrays and restores their declared default" do

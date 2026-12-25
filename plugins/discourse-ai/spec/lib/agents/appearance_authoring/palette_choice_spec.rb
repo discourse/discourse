@@ -4,12 +4,13 @@ RSpec.describe DiscourseAi::Agents::AppearanceAuthoring::PaletteChoice do
   before { enable_current_plugin }
 
   describe ".closest" do
+    before_all { SystemThemesManager.sync_theme!("horizon") }
+
     def closest(theme, brand, **colors)
       described_class.closest(theme:, brand:, **colors)
     end
 
     it "picks the palettes whose links and buttons come closest to the brand color" do
-      SystemThemesManager.sync_theme!("horizon")
       horizon = Theme.horizon_theme
 
       expect(
@@ -18,7 +19,6 @@ RSpec.describe DiscourseAi::Agents::AppearanceAuthoring::PaletteChoice do
     end
 
     it "returns the palettes' ids and colors" do
-      SystemThemesManager.sync_theme!("horizon")
       clover = ColorScheme.find_by(theme: Theme.horizon_theme, name: "Clover")
       clover_dark = ColorScheme.find_by(theme: Theme.horizon_theme, name: "Clover Dark")
 

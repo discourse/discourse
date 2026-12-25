@@ -36,6 +36,8 @@ RSpec.describe Chat::PinMessage do
     end
 
     context "when pin limit is reached" do
+      around { |example| stub_const(Chat::PinnedMessage, :MAX_PINS_PER_CHANNEL, 2) { example.run } }
+
       before do
         Chat::PinnedMessage::MAX_PINS_PER_CHANNEL.times do
           Fabricate(:chat_pinned_message, chat_channel: channel)

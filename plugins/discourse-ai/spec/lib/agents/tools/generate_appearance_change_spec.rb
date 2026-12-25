@@ -140,8 +140,9 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
     let(:modifier) { access_modifier(:palette_authoring, "New palettes aren't available here.") }
     let(:horizon) { Theme.horizon_theme }
 
+    before_all { SystemThemesManager.sync_theme!("horizon") }
+
     before do
-      SystemThemesManager.sync_theme!("horizon")
       horizon.set_default!
       plugin.register_modifier(:admin_assistant_feature_access, &modifier)
     end
@@ -961,10 +962,9 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
       { "variables" => [], "rules" => [], "unsupported" => ["A shadow on topic rows"] }
     end
 
-    before do
-      SystemThemesManager.sync_theme!("horizon")
-      horizon.set_default!
-    end
+    before_all { SystemThemesManager.sync_theme!("horizon") }
+
+    before { horizon.set_default! }
 
     def invoke_with_styles(answers = [corners_answer], **parameters)
       DiscourseAi::Completions::Llm.with_prepared_responses(answers) do |_, _, prompts|
