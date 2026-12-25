@@ -30,6 +30,7 @@ describe "Filtering topics" do
     topic_with_tag2 = Fabricate(:topic, tags: [tag2])
     topic_with_tag_and_tag2 = Fabricate(:topic, tags: [tag, tag2])
     topic_with_special_tag = Fabricate(:topic, tags: [special_tag])
+    topic_without_tag = Fabricate(:topic)
 
     sign_in(user)
 
@@ -45,11 +46,12 @@ describe "Filtering topics" do
 
     visit("/filter")
 
-    expect(topic_list).to have_topics(count: 4)
+    expect(topic_list).to have_topics(count: 5)
     expect(topic_list).to have_topic(topic_with_tag)
     expect(topic_list).to have_topic(topic_with_tag2)
     expect(topic_list).to have_topic(topic_with_tag_and_tag2)
     expect(topic_list).to have_topic(topic_with_special_tag)
+    expect(topic_list).to have_topic(topic_without_tag)
 
     topic_query_filter.fill_in("tag:tag1")
 
@@ -67,8 +69,9 @@ describe "Filtering topics" do
 
     topic_query_filter.fill_in('tag_group:"Cat & Dogs"')
 
+    expect(topic_list).to have_topics(count: 1)
     expect(topic_list).to have_topic(topic_with_special_tag)
-    expect(topic_list).to have_no_topic(topic_with_tag)
+    expect(topic_list).to have_no_topic(topic_without_tag)
   end
 
   describe "when filtering with the filter builder" do

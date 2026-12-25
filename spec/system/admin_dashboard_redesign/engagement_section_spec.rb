@@ -63,12 +63,6 @@ describe "Admin Dashboard Redesign | Engagement section" do
     expect(engagement).to have_selected_whos_posting_category(category_alpha)
     engagement.close_whos_posting_category_filter
 
-    engagement.open_compare_groups_modal
-    engagement.toggle_compare_groups_row("group:#{support_group.id}")
-    engagement.apply_compare_groups
-
-    expect(engagement).to have_whos_posting_bar("support")
-
     dashboard.visit
 
     expect(engagement).to have_activity_row(category_bravo)
@@ -81,6 +75,15 @@ describe "Admin Dashboard Redesign | Engagement section" do
     engagement.expand_whos_posting_category_filter
     expect(engagement).to have_selected_whos_posting_category(category_alpha)
     expect(engagement).to have_selected_whos_posting_category_with_parent(category_charlie)
+    engagement.close_whos_posting_category_filter
+
+    engagement.open_compare_groups_modal
+    engagement.toggle_compare_groups_row("group:#{support_group.id}")
+    engagement.apply_compare_groups
+
+    expect(engagement).to have_whos_posting_bar("support")
+
+    dashboard.visit
 
     expect(engagement).to have_whos_posting_bar("support")
   end

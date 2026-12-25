@@ -78,7 +78,9 @@ describe "Admin Dashboard Redesign | Reports section" do
       end
 
       modal.reorderable("core_report:signups").move(:up)
-      expect(modal.enabled_identifiers).to eq(%w[core_report:signups core_report:topics])
+      try_until_success do
+        expect(modal.enabled_identifiers).to eq(%w[core_report:signups core_report:topics])
+      end
 
       modal.toggle("core_report:admin_logins")
       modal.reorderable("core_report:topics").move(:up)
@@ -97,21 +99,18 @@ describe "Admin Dashboard Redesign | Reports section" do
 
   it "lets admins customize reports, keeps sizes, and hides reorder handles for a single report" do
     Fabricate(:tall_admin_dashboard_report, position: 0)
+    Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
 
     page.visit("/admin")
     expect(dashboard).to have_section
-    expect(dashboard).to have_card("core_report:signups")
+    expect(dashboard.card_identifiers).to eq(%w[core_report:signups core_report:topics])
     expect(dashboard).to have_no_label_for("core_report:signups")
 
     dashboard.open_manage_reports_via_cog
     expect(modal).to have_open
-    expect(modal).to have_no_reorderable_handles
+    expect(modal.enabled_identifiers).to eq(%w[core_report:signups core_report:topics])
     expect(modal).to have_toggle_on("core_report:signups")
     expect(modal).to have_toggle_off("core_report:admin_logins")
-
-    modal.toggle("core_report:topics")
-    expect(modal).to have_reorderable_handles
-    expect(modal.enabled_identifiers).to eq(%w[core_report:signups core_report:topics])
 
     modal.search("admin_logins")
     expect(modal).to have_all_row("core_report:admin_logins")
@@ -135,7 +134,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       "core_report:admin_logins",
     )
     expect(dashboard).to have_card_size("core_report:signups", rows: 3, cols: 2)
-    expect(dashboard).to have_card_size("core_report:topics", rows: 1, cols: 1)
+    expect(dashboard).to have_card_size("core_report:topics", rows: 1, cols: 2)
     expect(dashboard).to have_card_size("core_report:admin_logins", rows: 1, cols: 1)
 
     dashboard.open_manage_reports_via_tile
@@ -148,6 +147,20 @@ describe "Admin Dashboard Redesign | Reports section" do
       "core_report:topics",
       "core_report:admin_logins",
     )
+
+    dashboard.open_manage_reports_via_cog
+    expect(modal).to have_open
+    modal.toggle("core_report:topics")
+    modal.toggle("core_report:admin_logins")
+    modal.apply
+    expect(modal).to have_closed
+
+    dashboard.open_manage_reports_via_cog
+    expect(modal).to have_open
+    expect(modal).to have_no_reorderable_handles
+
+    modal.toggle("core_report:admin_logins")
+    expect(modal).to have_reorderable_handles
   end
 
   it "hides the Add Report tile when the cap is reached" do

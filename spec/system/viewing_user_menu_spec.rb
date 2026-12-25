@@ -5,7 +5,7 @@ RSpec.describe "Viewing User Menu" do
 
   let(:user_menu) { PageObjects::Components::UserMenu.new }
 
-  it "manages notification tabs, plugin api limits, and bookmark reminder clicks" do
+  it "shows and hides notification tabs, respects plugin api limits, and opens bookmark reminders" do
     SiteSetting.enable_user_menu_mentions_tab = false
     sign_in(user)
     visit("/latest")
@@ -41,8 +41,8 @@ RSpec.describe "Viewing User Menu" do
     user_menu.open
     expect(user_menu).to have_no_notification_tab("likes")
 
-    3.times { Fabricate(:notification, user: user) }
     visit("/latest")
+    3.times { Fabricate(:notification, user: user) }
     page.execute_script <<~JS
       require("discourse/lib/plugin-api").withPluginApi("1.22.0", (api) => {
         api.setUserMenuNotificationsLimit(2);
