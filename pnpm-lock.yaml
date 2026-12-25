@@ -191,7 +191,6 @@ overrides:
 
 patchedDependencies:
   '@codemirror/lint@6.9.8': 9e11ee51cc7f674b377dd3a63eb5ab406f600deed47f05f06b93560f3a8f9094
-  '@ember/test-helpers@5.4.3': 403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892
   '@warp-drive/json-api@5.9.0-alpha.15': 8a9a8808d6b8632a4fbab8240855ec8a12583f7a48fc8d04c142b89ecc90f4ee
   '@warp-drive/legacy@5.9.0-alpha.15': de74ff6c540d75d173dcb41244cb6c4f6c86dabdb41908170a9d1c0e47ee099f
   babel-plugin-debug-macros@0.3.4: 387f93bad78f3a98b20dc742f4f0b7a165c7e6ebc65cc60356748346c0725c7f
@@ -675,7 +674,7 @@ importers:
         version: 4.0.1
       '@ember/test-helpers':
         specifier: ^5.4.3
-        version: 5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
+        version: 5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       '@ember/test-waiters':
         specifier: ^4.1.2
         version: 4.1.2(supports-color@10.2.2)
@@ -783,13 +782,13 @@ importers:
         version: 7.0.1(@babel/core@7.29.7(supports-color@10.2.2))(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(supports-color@10.2.2)
       ember-exam:
         specifier: ^10.3.0
-        version: 10.3.0(@glint/template@1.9.0)(ember-qunit@9.2.1(@ember/test-helpers@5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2))(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2)
+        version: 10.3.0(@glint/template@1.9.0)(ember-qunit@9.2.1(@ember/test-helpers@5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2))(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2)
       ember-modifier:
         specifier: ^4.3.0
         version: 4.3.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       ember-qunit:
         specifier: ^9.2.1
-        version: 9.2.1(@ember/test-helpers@5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2)
+        version: 9.2.1(@ember/test-helpers@5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2)
       ember-template-imports:
         specifier: ^4.4.0
         version: 4.4.0(supports-color@10.2.2)
@@ -9646,7 +9645,7 @@ snapshots:
 
   '@ember/string@4.0.1': {}
 
-  '@ember/test-helpers@5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@ember/test-helpers@5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@ember/test-waiters': 4.1.2(supports-color@10.2.2)
       '@embroider/addon-shim': 1.10.3(supports-color@10.2.2)
@@ -12647,7 +12646,7 @@ snapshots:
       content-tag: 4.3.0
       oxc-parser: 0.130.0
 
-  ember-exam@10.3.0(@glint/template@1.9.0)(ember-qunit@9.2.1(@ember/test-helpers@5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2))(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2):
+  ember-exam@10.3.0(@glint/template@1.9.0)(ember-qunit@9.2.1(@ember/test-helpers@5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2))(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       chalk: 5.6.2
@@ -12655,7 +12654,7 @@ snapshots:
       debug: 4.4.3(supports-color@10.2.2)
       ember-auto-import: 2.13.1(@glint/template@1.9.0)(supports-color@10.2.2)
       ember-cli-babel: 8.3.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
-      ember-qunit: 9.2.1(@ember/test-helpers@5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2)
+      ember-qunit: 9.2.1(@ember/test-helpers@5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2)
       ember-source: 7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2)
       execa: 8.0.1
       fs-extra: 11.4.1
@@ -12677,9 +12676,9 @@ snapshots:
       - '@babel/core'
       - supports-color
 
-  ember-qunit@9.2.1(@ember/test-helpers@5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2):
+  ember-qunit@9.2.1(@ember/test-helpers@5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(qunit@3.0.0)(supports-color@10.2.2):
     dependencies:
-      '@ember/test-helpers': 5.4.3(patch_hash=403a475a06cd1d664fa7fcd662b91432a7af44fd24c36336c0e676b1fb067892)(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
+      '@ember/test-helpers': 5.4.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       '@embroider/addon-shim': 1.10.3(supports-color@10.2.2)
       qunit: 3.0.0
       qunit-theme-ember: 1.0.0
