@@ -119,6 +119,7 @@ describe "Flagging post" do
 
     it "allows marking posts as illegal only when allow_all_users_to_flag_illegal_content is enabled" do
       topic_page.visit_topic(topic)
+      expect(topic_page).to have_post_number(post_to_flag.post_number)
       expect(topic_page).to have_no_flag_button
 
       SiteSetting.email_address_to_report_illegal_content = "illegal@example.com"

@@ -5,10 +5,9 @@ describe "glimmer topic list" do
 
   let(:topic_list) { PageObjects::Components::TopicList.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:category_list) { PageObjects::Components::CategoryList.new }
 
   before { sign_in(user) }
-
-  let(:category_list) { PageObjects::Components::CategoryList.new }
 
   it "renders discovery lists, suggested topics, unpinning, and visited styling" do
     SiteSetting.enable_unified_new = true
@@ -29,7 +28,7 @@ describe "glimmer topic list" do
 
     not_visited_topic = Fabricate(:post).topic
     visited_topic = Fabricate(:post).topic
-    Fabricate(:post)
+    newest_uncategorized_topic = Fabricate(:post).topic
     CategoryFeaturedTopic.feature_topics
 
     visit("/latest")
@@ -46,7 +45,7 @@ describe "glimmer topic list" do
     visit("/categories")
 
     expect(category_list).to have_topic(pinned_topic)
-    expect(category_list).to have_topic(not_visited_topic)
+    expect(category_list).to have_topic(newest_uncategorized_topic)
 
     visit(visited_topic.relative_url)
     expect(page).to have_css("#post_1")

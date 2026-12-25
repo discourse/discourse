@@ -17,6 +17,28 @@ describe "Admin | Sidebar Navigation" do
   end
 
   it "switches between forum and admin sidebars, toggles sections, and highlights active links" do
+    visit("/admin/config/customize/themes")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
+    )
+
+    click_link("Components")
+    expect(page).to have_current_path("/admin/config/customize/components")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
+    )
+
+    click_link("Theme site settings")
+    expect(page).to have_current_path("/admin/config/customize/theme-site-settings")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
+    )
+
+    visit("/admin/site_settings/category/all_results")
+    expect(page).to have_css(
+      '.sidebar-section-link-wrapper[data-list-item-name="admin_all_site_settings"] a.active',
+    )
+
     visit("/")
     expect(sidebar).to have_add_section_button
 
@@ -28,6 +50,18 @@ describe "Admin | Sidebar Navigation" do
     expect(sidebar).to have_no_section("categories")
     expect(page).to have_no_css(".admin-main-nav")
     expect(sidebar).to have_no_add_section_button
+
+    sidebar.click_back_to_forum
+    expect(page).to have_current_path("/latest")
+    expect(sidebar).to have_no_section("admin-root")
+
+    visit("/hot")
+    sidebar.click_link_in_section("community", "admin")
+    expect(page).to have_current_path("/admin")
+    sidebar.click_back_to_forum
+    expect(page).to have_current_path("/hot")
+
+    visit("/admin")
     expect(sidebar).to have_panel_header
 
     expected_links = [
@@ -59,38 +93,6 @@ describe "Admin | Sidebar Navigation" do
     expect(page).to have_selector(
       ".sidebar-section-link-content-text",
       minimum: UNFILTERED_LINK_COUNT,
-    )
-
-    sidebar.click_back_to_forum
-    expect(page).to have_current_path("/latest")
-    expect(sidebar).to have_no_section("admin-root")
-
-    visit("/hot")
-    sidebar.click_link_in_section("community", "admin")
-    expect(page).to have_current_path("/admin")
-    sidebar.click_back_to_forum
-    expect(page).to have_current_path("/hot")
-
-    visit("/admin/config/customize/themes")
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-
-    click_link("Components")
-    expect(page).to have_current_path("/admin/config/customize/components")
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-
-    click_link("Theme site settings")
-    expect(page).to have_current_path("/admin/config/customize/theme-site-settings")
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-
-    visit("/admin/site_settings/category/all_results")
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_all_site_settings"] a.active',
     )
   end
 
