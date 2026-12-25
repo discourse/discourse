@@ -23,7 +23,7 @@ if Rails.env.local?
       end
     end
 
-    desc "Precompile LTR system test stylesheets into stylesheet_cache before cloning"
+    desc "Precompile port-independent LTR system stylesheets into stylesheet_cache before cloning"
     task precompile_css: :environment do
       abort "parallel:precompile_css can only run in test environment" unless Rails.env.test?
 
@@ -32,10 +32,11 @@ if Rails.env.local?
       previous_force_hostname = SiteSetting.force_hostname if had_force_hostname
 
       begin
-        SiteSetting.force_hostname = ENV["CAPYBARA_SERVER_HOST"].presence || "localhost"
+        hostname = ENV["CAPYBARA_SERVER_HOST"].presence || "localhost"
+        SiteSetting.force_hostname = hostname
 
         targets =
-          %i[common admin wizard] +
+          %i[admin] +
             Discourse.find_plugin_css_assets(
               include_disabled: true,
               mobile_view: true,
@@ -48,9 +49,7 @@ if Rails.env.local?
           builder.compile unless builder.hydrate_from_cache!
         end
 
-        Stylesheet::Manager.new(
-          theme_id: SiteSetting.default_theme_id,
-        ).color_scheme_stylesheet_details
+        StylesheetCache.where("content LIKE ?", "%://#{hostname}/%").delete_all
       ensure
         if had_force_hostname
           SiteSetting.force_hostname = previous_force_hostname
