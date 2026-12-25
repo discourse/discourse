@@ -113,6 +113,18 @@ for (const module of Object.values(
   }
 }
 
+export function stubLongLatest(server) {
+  server.get("/latest.json", () => {
+    const json = cloneJSON(fixturesByUrl["/latest.json"]);
+
+    if (loggedIn()) {
+      json.topic_list.can_create_topic = true;
+    }
+
+    return response(json);
+  });
+}
+
 const pretender = new Pretender();
 
 const oldRegister = pretender.register;
