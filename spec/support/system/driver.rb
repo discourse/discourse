@@ -7,11 +7,13 @@ require "mini_capybara_driver"
 require_relative "capybara_patches"
 
 # The Chrome inspection endpoint used by the debugger prompt.
-CHROME_REMOTE_DEBUGGING_PORT =
-  ((ENV["CHROME_REMOTE_DEBUGGING_PORT"] || 50_062).to_i + ENV["TEST_ENV_NUMBER"].to_i).to_s
 CHROME_REMOTE_DEBUGGING_ADDRESS = ENV["CHROME_REMOTE_DEBUGGING_ADDRESS"] || "127.0.0.1"
 
 module SystemDrivers
+  def self.chrome_remote_debugging_port
+    ((ENV["CHROME_REMOTE_DEBUGGING_PORT"] || 50_062).to_i + ENV["TEST_ENV_NUMBER"].to_i).to_s
+  end
+
   # On Rails 7, we have seen instances of deadlocks between the lock in [ActiveRecord::ConnectionAdapters::AbstractAdapter](https://github.com/rails/rails/blob/9d1673853f13cd6f756315ac333b20d512db4d58/activerecord/lib/active_record/connection_adapters/abstract_adapter.rb#L86)
   # and the lock in [ActiveRecord::ModelSchema](https://github.com/rails/rails/blob/9d1673853f13cd6f756315ac333b20d512db4d58/activerecord/lib/active_record/model_schema.rb#L550).
   # To work around this problem, we are going to preload all the model schemas before running any system tests so that
@@ -73,7 +75,7 @@ module SystemDrivers
       block_service_workers: true,
       # Only the main session without custom network settings can reuse its page.
       fresh_context_on_reset: headless_shell && (hosts.any? || Capybara.session_name != :default),
-      download_root: Downloads::FOLDER,
+      download_root: Downloads.folder,
       track_network: (true if ENV["TAKE_SCREENSHOTS"] == "1"),
     }.compact
   end
@@ -152,7 +154,7 @@ module SystemDrivers
     base_args << "--auto-open-devtools-for-tabs" if ENV["SELENIUM_DEVTOOLS"] == "1"
 
     if !ENV["CI"]
-      base_args << "--remote-debugging-port=" + CHROME_REMOTE_DEBUGGING_PORT
+      base_args << "--remote-debugging-port=" + chrome_remote_debugging_port
       base_args << "--remote-debugging-address=" + CHROME_REMOTE_DEBUGGING_ADDRESS
     end
 

@@ -40,6 +40,14 @@ module TurboTests
       @workers = []
       @regular_queue = []
       @multisite_queue = []
+      @preloader_control = nil
+      @preloader_fd_channel = nil
+      @preloader_process = nil
+      @preloader_reader = nil
+      @preloader_sessions = {}
+      @preloader_mutex = Mutex.new
+      @preloader_spawned = Queue.new
+      @interrupted_signal = nil
     end
 
     def run
@@ -59,9 +67,12 @@ module TurboTests
       if startup_error
         infrastructure_error(startup_error)
       else
-        ids.each do |worker_id|
-          start_worker(worker_id)
-          break if @error
+        start_preloader if use_preloader?(ids)
+        unless @error || @interrupted
+          ids.each do |worker_id|
+            start_worker(worker_id)
+            break if @error || @interrupted
+          end
         end
         handle_events
         stop_workers
@@ -128,7 +139,13 @@ module TurboTests
 
     def install_signal_handlers
       %w[INT TERM].to_h do |signal|
-        [signal, Signal.trap(signal) { @events << [nil, { type: "signal", signal: signal }] }]
+        [
+          signal,
+          Signal.trap(signal) do
+            @interrupted_signal = signal
+            @events << [nil, { type: "signal", signal: signal }]
+          end,
+        ]
       end
     end
 
@@ -165,6 +182,131 @@ module TurboTests
       [[*@available.shift(files.size), *multisite], nil]
     end
 
+    def use_preloader?(ids)
+      ids.size > 1 && !@ordered && !ENV["COVERAGE"] &&
+        ENV["DISCOURSE_TURBO_RSPEC_PRELOAD"] != "0" && Process.respond_to?(:fork)
+    end
+
+    def start_preloader
+      control, child_control = UNIXSocket.pair
+      fd_channel, child_fd_channel = UNIXSocket.pair
+      env = { "TEST_ENV_NUMBER" => nil, "RSPEC_SILENCE_FILTER_ANNOUNCEMENTS" => "1" }
+      env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
+      process =
+        ProcessSession.new(
+          env:,
+          command: [RbConfig.ruby, File.join(__dir__, "preloader.rb")],
+          redirects: {
+            3 => child_control,
+            4 => child_fd_channel,
+          },
+        )
+      child_control.close
+      child_control = nil
+      child_fd_channel.close
+      child_fd_channel = nil
+
+      control.puts(JSON.generate(seed: @seed, selectors: @selectors))
+      line = wait_for_preloader_line(control, process)
+      response = line && JSON.parse(line).symbolize_keys
+      unless response && response[:type] == "preloaded"
+        control.close
+        fd_channel.close
+        process.stop
+        unless @interrupted
+          infrastructure_error("RSpec preloader exited before preloading completed.")
+        end
+        return
+      end
+
+      @preloader_control = control
+      @preloader_fd_channel = fd_channel
+      @preloader_process = process
+      @preloader_reader = Thread.new { read_preloader_events }
+    rescue SystemCallError, IOError, JSON::ParserError => error
+      control&.close
+      fd_channel&.close
+      process&.stop
+      infrastructure_error("Could not start RSpec preloader: #{error.message}")
+    ensure
+      child_control&.close
+      child_fd_channel&.close
+    end
+
+    def wait_for_preloader_line(control, process)
+      loop do
+        if @interrupted_signal
+          @interrupted = true
+          @reporter.message("Stopping turbo RSpec after SIG#{@interrupted_signal}.")
+          return nil
+        end
+
+        return control.gets if IO.select([control], nil, nil, 0.1)
+        return nil unless process.running?
+      end
+    end
+
+    def read_preloader_events
+      while (line = @preloader_control.gets)
+        event = JSON.parse(line).symbolize_keys
+        case event.fetch(:type)
+        when "spawned"
+          @preloader_mutex.synchronize do
+            session = @preloader_sessions[event.fetch(:worker_id)]
+            session.pid = event.fetch(:pid) if session
+          end
+          @preloader_spawned << event
+        when "spawn_failed"
+          @preloader_spawned << event
+        when "exited"
+          session = @preloader_mutex.synchronize { @preloader_sessions[event.fetch(:worker_id)] }
+          session&.complete(exitstatus: event[:exitstatus], termsig: event[:termsig])
+        end
+      end
+    rescue IOError, SystemCallError, JSON::ParserError
+      nil
+    ensure
+      @preloader_spawned << nil
+      @preloader_mutex.synchronize do
+        @preloader_sessions.each_value { |s| s.complete(exitstatus: 1, termsig: nil) }
+      end
+    end
+
+    def wait_for_preloader_spawn
+      loop do
+        if @interrupted_signal
+          @interrupted = true
+          @reporter.message("Stopping turbo RSpec after SIG#{@interrupted_signal}.")
+          return nil
+        end
+
+        begin
+          return @preloader_spawned.pop(true)
+        rescue ThreadError
+          sleep 0.01
+        end
+      end
+    end
+
+    def spawn_from_preloader(worker_id:, env:, child_channel:)
+      session = ForkedProcessSession.new
+      @preloader_mutex.synchronize { @preloader_sessions[worker_id] = session }
+      @preloader_control.puts(
+        JSON.generate(type: "spawn", worker_id:, env:, multisite: worker_id == "multisite"),
+      )
+      @preloader_fd_channel.send_io(child_channel)
+      spawned = wait_for_preloader_spawn
+      if spawned.nil? || spawned[:type] == "spawn_failed"
+        return nil if @interrupted
+
+        @preloader_mutex.synchronize { @preloader_sessions.delete(worker_id) }
+        message = spawned&.dig(:message) || "preloader disconnected"
+        raise IOError, message
+      end
+
+      session
+    end
+
     def start_worker(worker_id)
       channel, child_channel = UNIXSocket.pair
       env = {
@@ -174,20 +316,28 @@ module TurboTests
       env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
       env.merge!(@telemetry.env(worker_id)) if @telemetry
       process =
-        ProcessSession.new(
-          env: env,
-          command: [RbConfig.ruby, File.join(__dir__, "worker.rb")],
-          redirects: {
-            3 => child_channel,
-          },
-        )
+        if @preloader_control
+          spawn_from_preloader(worker_id:, env:, child_channel:)
+        else
+          ProcessSession.new(
+            env: env,
+            command: [RbConfig.ruby, File.join(__dir__, "worker.rb")],
+            redirects: {
+              3 => child_channel,
+            },
+          )
+        end
+      if @interrupted && process.nil?
+        channel.close
+        return
+      end
 
       worker =
         WorkerConnection.new(id: worker_id, file_order: [], channel: channel, process: process)
       @workers << worker
       @telemetry&.process_spawned(worker_id)
       worker.reader = Thread.new { read_events(worker) }
-    rescue SystemCallError => error
+    rescue SystemCallError, IOError => error
       channel&.close
       infrastructure_error("Could not start RSpec worker #{worker_id}: #{error.message}")
     ensure
@@ -373,15 +523,41 @@ module TurboTests
     end
 
     def stop_workers
-      return if @workers.empty? || @workers_stopped
+      return if (@workers.empty? && @preloader_process.nil?) || @workers_stopped
 
       @workers_stopped = true
-      unless ProcessSession.stop_all(@workers.map(&:process))
+      if @preloader_control && !@preloader_control.closed?
+        begin
+          @preloader_control.close_write
+        rescue IOError, SystemCallError
+          nil
+        end
+        drain_deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1
+        while @preloader_reader&.alive? &&
+                Process.clock_gettime(Process::CLOCK_MONOTONIC) < drain_deadline
+          all_assigned = @preloader_mutex.synchronize { @preloader_sessions.values.all?(&:pid) }
+          break if all_assigned
+
+          sleep 0.01
+        end
+      end
+      sessions =
+        @preloader_mutex.synchronize { (@workers.map(&:process) + @preloader_sessions.values).uniq }
+      sessions.select!(&:pid)
+      unless sessions.empty? || ProcessSession.stop_all(sessions)
         infrastructure_error("Some RSpec worker processes did not exit.")
       end
       @workers.each do |worker|
         worker.channel.close
         worker.reader&.join(1)
+      end
+      if @preloader_control
+        @preloader_control.close unless @preloader_control.closed?
+        @preloader_fd_channel&.close unless @preloader_fd_channel&.closed?
+        @preloader_reader&.join(1)
+      end
+      if @preloader_process && !ProcessSession.stop_all([@preloader_process])
+        infrastructure_error("RSpec preloader process did not exit.")
       end
     end
 

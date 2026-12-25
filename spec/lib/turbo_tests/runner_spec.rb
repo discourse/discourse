@@ -117,4 +117,86 @@ RSpec.describe TurboTests::Runner do
 
     expect(success).to eq(false)
   end
+
+  it "passes profiling configuration to the preloader before RSpec configures" do
+    files = %w[first_spec.rb second_spec.rb]
+    reporter = TurboTests::Reporter.new(start_time: Time.now, max_timings_count: 2)
+
+    success =
+      Dir.mktmpdir do |directory|
+        Dir.chdir(directory) do
+          File.write(".rspec", "--require ./profile_helper\n")
+          File.write("profile_helper.rb", <<~RUBY)
+            if ENV["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] == "1"
+              RSpec.configure do |config|
+                config.around(:each) do |example|
+                  example.run
+                  example.metadata[:run_duration_ms] = 12.3
+                end
+              end
+            end
+          RUBY
+          files.each { |file| File.write(file, <<~RUBY) }
+              RSpec.describe "#{file}" do
+                it("passes") { expect(1).to eq(1) }
+              end
+            RUBY
+
+          described_class.new(
+            reporter:,
+            files:,
+            seed: "42",
+            fail_fast: nil,
+            profile: true,
+            retry_and_log_flaky_tests: false,
+            ordered: false,
+          ).run
+        end
+      end
+
+    expect(success).to eq(true)
+    expect(reporter.instance_variable_get(:@timings).size).to eq(2)
+  end
+
+  it "times out if an unresponsive or trickling listener occupies the worker redis port" do
+    require "turbo_tests/preloader"
+    server = TCPServer.new("127.0.0.1", 0)
+    port = server.addr[1]
+    accepted = []
+    accept_thread =
+      Thread.new do
+        loop do
+          client = server.accept
+          accepted << client
+          Thread.new(client) do |c|
+            loop do
+              c.write("x")
+              sleep 0.05
+            end
+          rescue IOError, SystemCallError
+            nil
+          end
+        end
+      rescue IOError
+        nil
+      end
+    dummy_pid = Process.spawn("sleep", "5")
+    control, peer = UNIXSocket.pair
+    fd_a, fd_b = UNIXSocket.pair
+    preloader = TurboTests::Preloader.new(control, fd_a)
+
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    expect { preloader.send(:wait_for_redis, port, dummy_pid, timeout: 0.2) }.to raise_error(
+      RuntimeError,
+      /Timed out waiting for worker redis-server on port #{port}/,
+    )
+    expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1.0
+  ensure
+    Process.kill("KILL", dummy_pid) if dummy_pid
+    Process.waitpid(dummy_pid) if dummy_pid
+    server&.close
+    accept_thread&.join(1)
+    accepted&.each { |c| c.close unless c.closed? }
+    [control, peer, fd_a, fd_b].compact.each { |io| io.close unless io.closed? }
+  end
 end
