@@ -113,7 +113,7 @@ RSpec.describe TurboTests::Runner do
           client = server.accept
           accepted << client
           Thread.new(client) do |c|
-            loop do
+            40.times do
               c.write("x")
               sleep 0.05
             end

@@ -193,7 +193,13 @@ module TurboTests
       process =
         ProcessSession.new(
           env:,
-          command: [RbConfig.ruby, File.join(__dir__, "preloader.rb")],
+          command: [
+            RbConfig.ruby,
+            "-I#{File.expand_path("..", __dir__)}",
+            "-rturbo_tests/preloader",
+            "-e",
+            "exit(TurboTests::Preloader.new(UNIXSocket.for_fd(3), UNIXSocket.for_fd(4)).run)",
+          ],
           redirects: {
             3 => child_control,
             4 => child_fd_channel,

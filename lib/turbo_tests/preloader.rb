@@ -288,8 +288,3 @@ module TurboTests
     end
   end
 end
-
-if $PROGRAM_NAME == __FILE__
-  preloader = TurboTests::Preloader.new(UNIXSocket.for_fd(3), UNIXSocket.for_fd(4))
-  exit(preloader.run)
-end
