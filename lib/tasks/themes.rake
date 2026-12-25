@@ -457,22 +457,27 @@ desc "Clones all official themes"
 task "themes:clone_all_official" do |task, args|
   require "theme_metadata"
   FileUtils.rm_rf("tmp/themes")
+  FileUtils.mkdir_p("tmp/themes")
 
-  ThemeMetadata::OFFICIAL_THEMES.each do |theme_name|
-    repo = "https://github.com/discourse/#{theme_name}"
-    path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+  promises =
+    ThemeMetadata::OFFICIAL_THEMES.map do |theme_name|
+      Concurrent::Promise.execute do
+        repo = "https://github.com/discourse/#{theme_name}"
+        path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+        attempts = 0
 
-    attempts = 0
-
-    begin
-      attempts += 1
-      system("git clone #{repo} #{path}", exception: true)
-    rescue StandardError
-      abort("Failed to clone #{repo}") if attempts >= 3
-      STDERR.puts "Failed to clone #{repo}... trying again..."
-      retry
+        begin
+          attempts += 1
+          system("git clone --depth 1 --no-single-branch --quiet #{repo} #{path}", exception: true)
+        rescue StandardError
+          abort("Failed to clone #{repo}") if attempts >= 3
+          STDERR.puts "Failed to clone #{repo}... trying again..."
+          retry
+        end
+      end
     end
-  end
+
+  Concurrent::Promise.zip(*promises).value!
 end
 
 desc "pull compatible theme versions for all themes"
