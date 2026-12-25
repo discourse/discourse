@@ -59,6 +59,22 @@ describe "Post translations" do
       expect(TopicLocalization.find_by(topic_id: topic.id, locale: "fr").title).to eq(
         "Ceci est un sujet de test 0",
       )
+
+      topic_page.click_post_action_button(post, :add_translation)
+      find(".update-translations-menu__add .post-action-menu__add-translation").click
+      expect(composer).to be_opened
+      translation_selector.expand
+      translation_selector.select_row_by_value("es")
+      find("#translated-topic-title").fill_in(with: "Este es un tema de prueba 0")
+      composer.fill_content("Hola mundo")
+      composer.submit
+
+      expect(TopicLocalization.exists?(topic_id: topic.id, locale: "es")).to be true
+      expect(PostLocalization.exists?(post_id: post.id, locale: "es")).to be true
+      expect(PostLocalization.find_by(post_id: post.id, locale: "es").raw).to eq("Hola mundo")
+      expect(TopicLocalization.find_by(topic_id: topic.id, locale: "es").title).to eq(
+        "Este es un tema de prueba 0",
+      )
     end
   end
 
@@ -68,7 +84,7 @@ describe "Post translations" do
     end
     let(:confirmation_dialog) { PageObjects::Components::Dialog.new }
 
-    it "allows viewing, editing, adding, and deleting translations" do
+    it "allows viewing, editing, and deleting translations" do
       topic_page.visit_topic(topic)
       expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be true
 
@@ -106,23 +122,6 @@ describe "Post translations" do
       confirmation_dialog.click_yes
 
       expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be false
-
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-      expect(composer).to be_opened
-      translation_selector.expand
-      translation_selector.select_row_by_value("es")
-      find("#translated-topic-title").fill_in(with: "Este es un tema de prueba 0")
-      composer.fill_content("Hola mundo")
-      composer.submit
-
-      expect(TopicLocalization.exists?(topic_id: topic.id, locale: "es")).to be true
-      expect(PostLocalization.exists?(post_id: post.id, locale: "es")).to be true
-      expect(PostLocalization.find_by(post_id: post.id, locale: "es").raw).to eq("Hola mundo")
-      expect(TopicLocalization.find_by(topic_id: topic.id, locale: "es").title).to eq(
-        "Este es un tema de prueba 0",
-      )
     end
 
     it "lets a user set independent post and topic title languages without closing the modal" do

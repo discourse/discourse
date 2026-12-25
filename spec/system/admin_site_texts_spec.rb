@@ -84,7 +84,7 @@ describe "Admin Site Texts Page" do
     site_texts_page.override_translation("Some overridden value")
 
     site_texts_page.visit
-    site_texts_page.search("js.skip_to_main_content")
+    site_texts_page.search("skip")
     expect(site_texts_page).to have_translation_value("Some overridden value")
     expect(
       TranslationOverride.exists?(
@@ -109,7 +109,7 @@ describe "Admin Site Texts Page" do
     I18n.reload!
 
     site_texts_page.visit
-    site_texts_page.search("js.skip_to_main_content")
+    site_texts_page.search("skip")
     site_texts_page.toggle_only_show_outdated
     expect(page).to have_css(".site-text", count: 1)
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
