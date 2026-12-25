@@ -243,6 +243,9 @@ jobs:
               fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
+                if [[ "${{ matrix.target }}" == plugins ]]; then
+                  bin/qunit --start-server --rails-port 4566 --target plugins
+                fi
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
               fi
@@ -390,7 +393,14 @@ jobs:
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
-        run: bin/rake 'plugin:qunit[*]'
+        run: |
+          if ! bin/qunit --rails-port 4566 --target plugins; then
+            if [[ -f tmp/test_server_4566.log ]]; then
+              echo "--- Pitchfork server log ---"
+              cat tmp/test_server_4566.log
+            fi
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'
