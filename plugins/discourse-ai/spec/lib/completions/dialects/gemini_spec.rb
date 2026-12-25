@@ -338,5 +338,52 @@ RSpec.describe DiscourseAi::Completions::Dialects::Gemini do
       }
       expect(context.dialect_tools).to contain_exactly(gemini_tools)
     end
+
+    it "sends a tool's JSON schema as JSON Schema, and a parameter list as parameters" do
+      schema = {
+        type: "object",
+        properties: {
+          limit: {
+            type: "integer",
+          },
+        },
+        additionalProperties: false,
+      }
+      prompt =
+        DiscourseAi::Completions::Prompt.new(
+          "You are a bot",
+          messages: [{ type: :user, content: "List webhooks" }],
+          tools: [
+            { name: "list_webhooks", description: "List webhooks", json_schema: schema },
+            {
+              name: "echo",
+              description: "Echo text",
+              parameters: [{ name: "text", type: "string", description: "Text", required: true }],
+            },
+          ],
+        )
+
+      declarations = described_class.new(prompt, model).tools.first[:function_declarations]
+
+      expect(declarations).to eq(
+        [
+          { name: "list_webhooks", description: "List webhooks", parametersJsonSchema: schema },
+          {
+            name: "echo",
+            description: "Echo text",
+            parameters: {
+              type: "object",
+              properties: {
+                "text" => {
+                  type: :string,
+                  description: "Text",
+                },
+              },
+              required: ["text"],
+            },
+          },
+        ],
+      )
+    end
   end
 end
