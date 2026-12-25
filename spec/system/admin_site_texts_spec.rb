@@ -46,6 +46,10 @@ describe "Admin Site Texts Page" do
     expect(page).to have_no_css(".d-modal")
 
     site_texts_page.toggle_only_show_results_in_selected_locale
+    site_texts_page.search("themes.other_error")
+    expect(site_texts_page).to have_translation_key("themes.other_error")
+    expect(page).to have_no_css(".site-text", text: "js.skip_to_main_content")
+
     site_texts_page.search("Passa al contenuto principale")
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
     expect(site_texts_page).to have_translation_value(
