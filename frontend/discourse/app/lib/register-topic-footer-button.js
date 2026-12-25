@@ -1,3 +1,4 @@
+import { get } from "@ember/object";
 import { i18n } from "discourse-i18n";
 
 let _topicFooterButtons = {};
@@ -77,7 +78,7 @@ export function getTopicFooterButtons(context) {
       .filter((x) => x)
   );
 
-  legacyDependentKeys.forEach((k) => context.get(k));
+  legacyDependentKeys.forEach((k) => get(context, k));
 
   const _isFunction = (descriptor) =>
     descriptor && typeof descriptor === "function";
@@ -138,7 +139,7 @@ export function getTopicFooterButtons(context) {
             return () => button.action.apply(context);
           } else {
             const actionName = button.action;
-            return () => context[actionName]();
+            return () => context.args[actionName]();
           }
         },
       };

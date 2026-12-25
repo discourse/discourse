@@ -15,7 +15,7 @@ export default {
       icon: "d-topic-share",
       priority: SHARE_PRIORITY,
       label() {
-        if (!this.get("topic.isPrivateMessage") || this.site.mobileView) {
+        if (!this.topic?.isPrivateMessage || this.site.mobileView) {
           return "footer_nav.share";
         }
       },
@@ -33,14 +33,7 @@ export default {
         });
       },
       classNames: ["share-and-invite"],
-      dependentKeys: [
-        "topic.shareUrl",
-        "topic.isPrivateMessage",
-        "canInviteTo",
-        "inviteDisabled",
-        "isPM",
-        "invitingToTopic",
-      ],
+      dependentKeys: ["topic.shareUrl", "topic.isPrivateMessage"],
     });
 
     registerTopicFooterButton({
@@ -57,8 +50,7 @@ export default {
       dependentKeys: ["topic.details.can_flag_topic", "topic.isPrivateMessage"],
       displayed() {
         return (
-          this.get("topic.details.can_flag_topic") &&
-          !this.get("topic.isPrivateMessage")
+          this.topic?.details?.can_flag_topic && !this.topic?.isPrivateMessage
         );
       },
     });
@@ -93,13 +85,7 @@ export default {
       },
       action: "toggleArchiveMessage",
       classNames: ["standard", "archive-topic"],
-      dependentKeys: [
-        "canArchive",
-        "archiveIcon",
-        "archiveLabel",
-        "archiveTitle",
-        "toggleArchiveMessage",
-      ],
+      dependentKeys: ["topic.message_archived"],
       dropdown() {
         return this.site.mobileView;
       },
@@ -135,7 +121,9 @@ export default {
       },
       // Only hosts that can open the log pass `showActivityLog`.
       displayed() {
-        return Boolean(this.showActivityLog && this.topic?.has_activity_log);
+        return Boolean(
+          this.args.showActivityLog && this.topic?.has_activity_log
+        );
       },
     });
   },

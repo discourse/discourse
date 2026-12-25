@@ -1,3 +1,5 @@
+import { get } from "@ember/object";
+
 let _topicFooterDropdowns = {};
 
 export function registerTopicFooterDropdown(dropdown) {
@@ -59,7 +61,7 @@ export function getTopicFooterDropdowns(context) {
       .map((item) => item.dependentKeys)
       .filter(Boolean)
   );
-  legacyDependentKeys.forEach((key) => context.get(key));
+  legacyDependentKeys.forEach((key) => get(context, key));
 
   const _isFunction = (descriptor) =>
     descriptor && typeof descriptor === "function";
@@ -99,7 +101,7 @@ export function getTopicFooterDropdowns(context) {
           return _compute(dropdown, "value");
         },
         get action() {
-          return dropdown.action;
+          return dropdown.action.bind(context);
         },
         get noneItem() {
           return _compute(dropdown, "noneItem");
