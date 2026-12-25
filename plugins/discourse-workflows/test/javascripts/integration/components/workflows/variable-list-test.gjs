@@ -52,7 +52,7 @@ module("Integration | Component | WorkflowVariableList", function (hooks) {
 
     assert.strictEqual(
       transitionedTo,
-      "adminPlugins.show.discourse-workflows.show.variables.new",
+      "adminPlugins.show.discourse-workflows.show.variables.variable-new",
       "routes straight to the new-variable form, not the (also empty) manage page"
     );
   });

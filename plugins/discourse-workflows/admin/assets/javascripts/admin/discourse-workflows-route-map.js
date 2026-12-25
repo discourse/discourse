@@ -14,8 +14,8 @@ export default {
         this.route("settings", function () {});
         this.route("variables", function () {
           this.route("manage");
-          this.route("new");
-          this.route("edit", { path: "/:variable_id/edit" });
+          this.route("variable-new", { path: "/new" });
+          this.route("variable-edit", { path: "/:variable_id/edit" });
         });
         this.route("versions");
       });
