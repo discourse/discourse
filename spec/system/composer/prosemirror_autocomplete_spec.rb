@@ -10,74 +10,44 @@ describe "Composer - ProseMirror - Autocomplete" do
   fab!(:category_with_icon) { Fabricate(:category, icon: "bell", style_type: "icon") }
   fab!(:category_without_icon, :category)
 
-  it "triggers an autocomplete on mention" do
+  it "triggers mention, hashtag, and emoji autocomplete, handles emoji navigation and picker, and shows group mention popups" do
     open_composer
     composer.type_content("@#{current_user.username}")
-
     expect(composer).to have_mention_autocomplete
-  end
 
-  it "triggers an autocomplete on hashtag" do
-    open_composer
+    reset_composer
     composer.type_content("##{tag.name}")
-
     expect(composer).to have_hashtag_autocomplete
-  end
 
-  it "triggers an autocomplete on emoji" do
-    open_composer
+    reset_composer
     composer.type_content(":smile")
-
     expect(composer).to have_emoji_autocomplete
-  end
 
-  it "keeps emoji autocomplete open when pressing arrow down near a horizontal rule" do
-    open_composer
-
+    reset_composer
     composer.send_keys(:enter, "---", :enter)
-
     expect(rich).to have_css("hr")
-
     composer.send_keys(:up, :up)
     composer.type_content(" :smi")
-
     expect(composer).to have_emoji_autocomplete_selected(1)
-
     composer.send_keys(:down)
-
     expect(composer).to have_emoji_autocomplete_selected(2)
-
     composer.send_keys(:up)
-
     expect(composer).to have_emoji_autocomplete_selected(1)
-  end
 
-  it "strips partially written emoji when using 'more' emoji modal" do
-    open_composer
-
+    reset_composer
     composer.type_content("Why :repeat_single")
-
     expect(composer).to have_emoji_autocomplete
-
     # "more" emoji picker
     composer.send_keys(:down, :enter)
     find("img[data-emoji='repeat_single_button']").click
     composer.toggle_rich_editor
-
     expect(composer).to have_value("Why :repeat_single_button: ")
-  end
 
-  context "with composer messages" do
-    fab!(:category)
-
-    it "shows a popup" do
-      open_composer
-      composer.type_content("Maybe @staff can help?")
-
-      expect(composer).to have_popup_content(
-        I18n.t("js.composer.cannot_see_group_mention.not_mentionable", group: "staff"),
-      )
-    end
+    reset_composer
+    composer.type_content("Maybe @staff can help?")
+    expect(composer).to have_popup_content(
+      I18n.t("js.composer.cannot_see_group_mention.not_mentionable", group: "staff"),
+    )
   end
 
   describe "mentions" do
@@ -97,22 +67,31 @@ describe "Composer - ProseMirror - Autocomplete" do
       )
     end
 
-    it "validates manually typed mentions" do
+    it "validates manually typed user and group mentions case-insensitively" do
       open_composer
 
       composer.type_content("Hey @#{current_user.username} ")
-
       expect(rich).to have_css("a.mention", text: current_user.username)
-
       composer.type_content("and @invalid_user - how are you?")
-
       expect(rich).to have_no_css("a.mention", text: "@invalid_user")
-
       composer.toggle_rich_editor
-
       expect(composer).to have_value(
         "Hey @#{current_user.username} and @invalid_user - how are you?",
       )
+
+      reset_composer
+      composer.type_content("Hey @testuser_123 and @TESTUSER_123 ")
+      expect(rich).to have_css("a.mention", text: "testuser_123")
+      expect(rich).to have_css("a.mention", text: "TESTUSER_123")
+      composer.type_content("and @InvalidUser ")
+      expect(rich).to have_no_css("a.mention", text: "@InvalidUser")
+
+      reset_composer
+      composer.type_content("Hey @testgroup_abc and @TESTGROUP_ABC ")
+      expect(rich).to have_css("a.mention", text: "testgroup_abc")
+      expect(rich).to have_css("a.mention", text: "TESTGROUP_ABC")
+      composer.type_content("and @InvalidGroup ")
+      expect(rich).to have_no_css("a.mention", text: "@InvalidGroup")
     end
 
     it "validates mentions in drafts" do
@@ -122,32 +101,6 @@ describe "Composer - ProseMirror - Autocomplete" do
 
       expect(rich).to have_css("a.mention", text: current_user.username)
       expect(rich).to have_no_css("a.mention", text: "@unknown")
-    end
-
-    it "validates mentions case-insensitively" do
-      open_composer
-
-      composer.type_content("Hey @testuser_123 and @TESTUSER_123 ")
-
-      expect(rich).to have_css("a.mention", text: "testuser_123")
-      expect(rich).to have_css("a.mention", text: "TESTUSER_123")
-
-      composer.type_content("and @InvalidUser ")
-
-      expect(rich).to have_no_css("a.mention", text: "@InvalidUser")
-    end
-
-    it "validates group mentions case-insensitively" do
-      open_composer
-
-      composer.type_content("Hey @testgroup_abc and @TESTGROUP_ABC ")
-
-      expect(rich).to have_css("a.mention", text: "testgroup_abc")
-      expect(rich).to have_css("a.mention", text: "TESTGROUP_ABC")
-
-      composer.type_content("and @InvalidGroup ")
-
-      expect(rich).to have_no_css("a.mention", text: "@InvalidGroup")
     end
 
     context "with unicode usernames" do
@@ -182,50 +135,37 @@ describe "Composer - ProseMirror - Autocomplete" do
   end
 
   describe "hashtags" do
-    it "correctly renders category with emoji hashtags after selecting from autocomplete" do
+    it "correctly renders category and tag hashtags after selecting from autocomplete" do
       open_composer
 
       composer.type_content("here is the ##{category_with_emoji.slug[0..1]}")
       expect(composer).to have_hashtag_autocomplete
-
       # the xpath here is to get the parent element, which is the actual hashtag-autocomplete__option
       find(".hashtag-color--category-#{category_with_emoji.id}").find(:xpath, "..").click
       expect(rich).to have_css(
         ".hashtag-cooked .hashtag-category-emoji.hashtag-color--category-#{category_with_emoji.id} img.emoji[title='cat']",
       )
-    end
 
-    it "correctly renders category with icon hashtags after selecting from autocomplete" do
-      open_composer
-
+      reset_composer
       composer.type_content("here is the ##{category_with_icon.slug[0..1]}")
       expect(composer).to have_hashtag_autocomplete
-
       find(".hashtag-color--category-#{category_with_icon.id}").find(:xpath, "..").click
       expect(rich).to have_css(
         ".hashtag-cooked .hashtag-category-icon.hashtag-color--category-#{category_with_icon.id} svg.d-icon.d-icon-bell",
       )
       expect(rich).to have_css(".hashtag-cooked svg use[href='#bell']")
-    end
 
-    it "correctly renders category with square hashtags after selecting from autocomplete" do
-      open_composer
-
+      reset_composer
       composer.type_content("here is the ##{category_without_icon.slug[0..1]}")
       expect(composer).to have_hashtag_autocomplete
-
       find(".hashtag-color--category-#{category_without_icon.id}").find(:xpath, "..").click
       expect(rich).to have_css(
         ".hashtag-cooked .hashtag-category-square.hashtag-color--category-#{category_without_icon.id}",
       )
-    end
 
-    it "correctly renders tag hashtags after selecting from autocomplete" do
-      open_composer
-
+      reset_composer
       composer.type_content("##{tag.name[0..2]}")
       expect(composer).to have_hashtag_autocomplete
-
       find(".hashtag-color--tag-#{tag.id}").find(:xpath, "..").click
       expect(rich).to have_css(".hashtag-cooked .d-icon.d-icon-tag.hashtag-color--tag-#{tag.id}")
     end
