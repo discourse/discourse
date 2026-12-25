@@ -12,6 +12,7 @@ import DTableHeaderToggle from "discourse/ui-kit/d-table-header-toggle";
 import DUserLink from "discourse/ui-kit/d-user-link";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import QueryGroups from "discourse/plugins/discourse-data-explorer/discourse/components/query-groups";
 
@@ -48,16 +49,32 @@ export default <template>
       @onTextFilterChange={{@controller.onTextFilterChange}}
     >
       <:additionalFilters>
-        <DMultiSelect
-          class="query-tag-filter"
-          @label={{i18n "explorer.filter_by_tag"}}
-          @loadFn={{@controller.loadTags}}
-          @onChange={{@controller.onTagFilterChange}}
-          @selection={{@controller.tagSelection}}
-        >
-          <:selection as |tag|>{{tag.name}}</:selection>
-          <:result as |tag|>{{tag.name}}</:result>
-        </DMultiSelect>
+        {{! TODO (select-kit-replacement-cleanup) }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="query-tag-filter"
+            @multiple={{true}}
+            @onChange={{@controller.onTagNamesChange}}
+            @options={{@controller.tagOptions}}
+            @texts={{hash
+              ariaLabel=(i18n "explorer.filter_by_tag")
+              placeholder=(i18n "explorer.filter_by_tag")
+            }}
+            @value={{@controller.currentTags}}
+          />
+        {{else}}
+          {{! TODO (select-kit-replacement-cleanup) }}
+          <DMultiSelect
+            class="query-tag-filter"
+            @label={{i18n "explorer.filter_by_tag"}}
+            @loadFn={{@controller.loadTags}}
+            @onChange={{@controller.onTagFilterChange}}
+            @selection={{@controller.tagSelection}}
+          >
+            <:selection as |tag|>{{tag.name}}</:selection>
+            <:result as |tag|>{{tag.name}}</:result>
+          </DMultiSelect>
+        {{/if}}
       </:additionalFilters>
 
       <:content as |filteredQueries|>
