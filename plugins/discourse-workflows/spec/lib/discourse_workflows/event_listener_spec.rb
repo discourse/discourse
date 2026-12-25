@@ -239,6 +239,44 @@ RSpec.describe DiscourseWorkflows::EventListener do
     expect(enqueued_trigger_node_ids).not_to include("post-edited-trigger")
   end
 
+  it "publishes the card move without enqueuing a post edited workflow for the category revision" do
+    skip("requires boards") unless defined?(Boards::MoveCardToColumn)
+
+    SiteSetting.enable_discourse_workflows = true
+    SiteSetting.boards_enabled = true
+    Fabricate(:post, topic:)
+    board = Fabricate(:boards_board, created_by: admin)
+    source = Fabricate(:boards_column, board:)
+    destination = Fabricate(:boards_column, board:, move_to_category: other_category)
+    card = Fabricate(:boards_topic_card, board:, column: source, topic:)
+    create_published_workflow("post-edited-trigger", "trigger:post_edited")
+
+    events =
+      DiscourseEvent.track_events(:boards_card_moved) do
+        result =
+          Boards::MoveCardToColumn.call(
+            guardian: admin.guardian,
+            options: {
+              skip_workflows: true,
+            },
+            params: {
+              board_id: board.id,
+              column_id: destination.id,
+              card_id: card.id,
+            },
+          )
+        expect(result).to run_successfully
+      end
+
+    expect(events.sole.fetch(:params).second).to include(
+      id: card.id,
+      old_column_id: source.id,
+      column_id: destination.id,
+    )
+    expect(topic.reload.category).to eq(other_category)
+    expect(enqueued_trigger_node_ids).not_to include("post-edited-trigger")
+  end
+
   it "enqueues post destroyed workflows only when the deletion does not skip them" do
     post = create_post(category: category)
     skipped = create_post(category: category)
