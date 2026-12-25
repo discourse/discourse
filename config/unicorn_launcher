@@ -45,21 +45,12 @@ function on_reload_unicorn() {
   fi
 }
 
+# Pitchfork's hot restart keeps the monitor's pid and listener: old workers keep
+# serving while a new mold boots, then are replaced. A second pitchfork on the
+# same reuseport listener would take connections before it could serve them.
 function on_reload_pitchfork() {
   log "Reloading pitchfork ($UNICORN_PID)"
-  OLD_PID=$UNICORN_PID
-  pitchfork "${PITCHFORK_ARGS[@]}" &
-  UNICORN_PID=$!
-  log "Old pid is: $OLD_PID New pid is: $UNICORN_PID"
-
-  count=0
-  while [ "$count" -lt 180 -a -z "$(pgrep -f -P $UNICORN_PID worker)" ]; do
-    log "Waiting for new pitchfork workers under $UNICORN_PID to start up..."
-    count=$((count + 1))
-    sleep 1
-  done
-
-  kill $OLD_PID 2>/dev/null
+  kill -s USR1 $UNICORN_PID
 }
 
 function on_reopenlogs() {

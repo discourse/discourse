@@ -31,6 +31,12 @@ worker_processes (ENV["UNICORN_WORKERS"] || 3).to_i
 # stree-ignore
 listen ENV["UNICORN_LISTENER"] || "#{ENV["UNICORN_BIND_ALL"] ? "" : "127.0.0.1:"}#{(ENV["UNICORN_PORT"] || 3000).to_i}", reuseport: true
 
+# config/unicorn_launcher restarts with USR1: the monitor re-executes this
+# command, keeping its listener and workers, and replaces the workers once a
+# new mold has booted. It runs outside Bundler's environment, so the command
+# must load the bundle itself; without one, USR1 would exec the bare arguments.
+restart_command %w[bundle exec pitchfork]
+
 if ENV["RAILS_ENV"] == "production"
   # nuke workers after 30 seconds instead of 20 seconds (the default)
   timeout 30
