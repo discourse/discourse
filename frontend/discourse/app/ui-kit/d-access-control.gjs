@@ -1,18 +1,15 @@
 import Component from "@glimmer/component";
-import { cached } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import { modifier } from "ember-modifier";
-import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { prioritizeNameFallback } from "discourse/lib/settings";
-import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
-import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import DAccessControlGranteeChooser, {
@@ -20,14 +17,18 @@ import DAccessControlGranteeChooser, {
   granteeValue,
   groupGranteeResult,
 } from "./d-access-control/-internals/grantee-chooser.gjs";
+import DAccessControlRow, {
+  OWNER_PERMISSION,
+  ownerOption,
+} from "./d-access-control/-internals/row.gts";
 
 /** The add box's keyboard control, in either select implementation. */
 const CHOOSER_CONTROL =
   ".d-access-control__chooser input.d-select__input, .d-access-control__chooser .select-kit-header";
 
 const EDIT_PERMISSION = "edit";
-const OWNER_PERMISSION = "owner";
 const READ_ONLY_PERMISSION = "view";
+const REMOVE_ACTION_ID = "remove";
 const READ_ONLY_DEFAULT_AUTO_GROUPS = [
   AUTO_GROUPS.anonymous_users.id,
   AUTO_GROUPS.everyone.id,
@@ -37,19 +38,6 @@ const ROW_TYPE_SORT_ORDER = {
   group: 0,
   user: 1,
 };
-
-function ownerOption(target) {
-  return {
-    id: OWNER_PERMISSION,
-    name: i18n("access_control.manage.access_permission_owner"),
-    description: target
-      ? i18n("access_control.manage.access_permission_owner_description", {
-          target,
-        })
-      : undefined,
-  };
-}
-
 export function defaultPermissions() {
   return [
     {
@@ -79,6 +67,36 @@ export default class DAccessControl extends Component {
   @service a11y;
   @service site;
   @service siteSettings;
+
+  @tracked inheritedAssignments = [];
+  @tracked inheritedByUser = {};
+
+  loadInheritedAcl = modifier((_element, [targetType, targetId, supported]) => {
+    this.inheritedAssignments = [];
+    this.inheritedByUser = {};
+    if (!supported || !targetId) {
+      return;
+    }
+
+    let active = true;
+    ajax("/access-control/inherited.json", {
+      data: { target_type: targetType, target_id: targetId },
+    }).then(
+      ({ inherited_acl }) => {
+        if (active) {
+          this.inheritedAssignments = inherited_acl;
+          this.#loadInheritedForSavedUsers();
+        }
+      },
+      (error) => {
+        if (active) {
+          popupAjaxError(error);
+        }
+      }
+    );
+
+    return () => (active = false);
+  });
 
   registerRoot = modifier((element) => {
     this.#root = element;
@@ -174,12 +192,54 @@ export default class DAccessControl extends Component {
     return resolvedAcl;
   }
 
+  get supportsInheritance() {
+    return this.site.access_control?.acl_inheritance?.includes(
+      this.args.aclTarget?.key ?? this.args.aclTarget?.type
+    );
+  }
+
+  get supportsPropagation() {
+    return this.site.access_control?.acl_propagation?.includes(
+      this.args.aclTarget?.key ?? this.args.aclTarget?.type
+    );
+  }
+
   get rows() {
-    const mappedAcl = this.acl.map((entry) => {
+    const localKeys = new Set(
+      this.acl.map(({ type, id }) => granteeValue(type, id))
+    );
+    const inherited = this.inheritedAssignments.filter(
+      ({ type, id }) => !localKeys.has(granteeValue(type, id))
+    );
+    const byGrantee = new Map();
+
+    for (const entry of [...this.acl, ...inherited]) {
+      const key = granteeValue(entry.type, entry.id);
+      const options = this.permissionOptions;
+      const level = (permission) =>
+        permission === OWNER_PERMISSION
+          ? Infinity
+          : (options.find(({ id }) => id === permission)?.level ?? 0);
+
+      const previous = byGrantee.get(key);
+      if (!previous || level(entry.permission) > level(previous.permission)) {
+        byGrantee.set(key, entry);
+      }
+    }
+
+    const mappedAcl = Array.from(byGrantee, ([key, entry]) => {
       const hydratedEntry = this.#hydrateDisplayName({ ...entry });
+      const inheritedEntry =
+        (entry.inherited_from ? entry : undefined) ??
+        (entry.type === "user"
+          ? this.inheritedByUser[entry.id]?.[0]
+          : undefined) ??
+        this.inheritedAssignments.find(
+          ({ type, id }) => type === entry.type && id === entry.id
+        );
 
       return {
-        key: granteeValue(hydratedEntry.type, hydratedEntry.id),
+        key,
         id: hydratedEntry.id,
         permission: hydratedEntry.permission,
         display_name: hydratedEntry.display_name,
@@ -191,6 +251,9 @@ export default class DAccessControl extends Component {
         name: hydratedEntry.name,
         avatar_template: hydratedEntry.avatar_template,
         type: hydratedEntry.type,
+        inherited: Boolean(entry.inherited_from),
+        inheritedEntry,
+        applyToChildren: Boolean(entry.apply_to_children),
         mandatory:
           hydratedEntry.permission !== OWNER_PERMISSION &&
           Boolean(hydratedEntry.mandatory),
@@ -323,7 +386,7 @@ export default class DAccessControl extends Component {
     const permissions = (
       this.args.transformPermissionOptions?.(defaultPermissions()) ||
       defaultPermissions()
-    ).filter((permission) => permission.id !== OWNER_PERMISSION);
+    ).filter(({ id }) => id !== OWNER_PERMISSION && id !== REMOVE_ACTION_ID);
 
     return permissions.sort((a, b) => a.level - b.level);
   }
@@ -354,20 +417,31 @@ export default class DAccessControl extends Component {
    * search results, and by `onGranteePicked` for the new add box.
    */
   @action
-  onGranteeChosen(_value, selectedGrantees) {
+  async onGranteeChosen(_value, selectedGrantees) {
     const selectedGrantee = selectedGrantees?.[0];
 
     const isReadOnlyDefaultGroup =
       selectedGrantee.aclType === "group" &&
       READ_ONLY_DEFAULT_AUTO_GROUPS.includes(selectedGrantee.aclId);
 
-    const newPermission = {
-      id: selectedGrantee.aclId,
+    const grantee = {
       type: selectedGrantee.aclType,
-      permission: isReadOnlyDefaultGroup
-        ? READ_ONLY_PERMISSION
-        : EDIT_PERMISSION,
+      id: selectedGrantee.aclId,
     };
+    const available = this.excludeBannedPermissions(
+      this.permissionOptions,
+      grantee
+    );
+    const defaultPermission = isReadOnlyDefaultGroup
+      ? READ_ONLY_PERMISSION
+      : EDIT_PERMISSION;
+    const permission =
+      available.find(({ id }) => id === defaultPermission) ?? available[0];
+    if (!permission) {
+      return;
+    }
+
+    const newPermission = { ...grantee, permission: permission.id };
 
     if (selectedGrantee.aclType === "group") {
       newPermission.name = selectedGrantee.id;
@@ -399,6 +473,14 @@ export default class DAccessControl extends Component {
 
     this.args.onChange(next);
     this.#announceAdded(newPermission);
+
+    if (
+      grantee.type === "user" &&
+      this.supportsInheritance &&
+      this.args.aclTarget?.id
+    ) {
+      await this.#loadInheritedForUser(grantee.id);
+    }
   }
 
   /** Adds a grantee picked in the add box, in the shape the legacy chooser emitted. */
@@ -428,28 +510,63 @@ export default class DAccessControl extends Component {
   }
 
   @action
+  onGrantPropagationChange(row, applyToChildren) {
+    this.args.onChange(
+      this.acl.map((entry) =>
+        entry.type === row.type &&
+        entry.id === row.id &&
+        entry.permission === row.permission
+          ? { ...entry, apply_to_children: applyToChildren }
+          : entry
+      )
+    );
+  }
+
+  @action
   onRowPermissionChange(granteeType, granteeId, permission) {
     const row = this.rows.find(
       (candidate) =>
         candidate.type === granteeType && candidate.id === granteeId
     );
-    const next = this.acl.map((entry) =>
-      entry.type === granteeType && entry.id === granteeId
-        ? { ...entry, permission }
-        : entry
-    );
 
-    this.args.onChange(next);
-    if (row) {
-      this.a11y.announce(
-        i18n("access_control.manage.grantee_permission_changed", {
-          name: row.display_name,
-          permission: this.#permissionName(permission),
-        })
-      );
-      // A new permission can move the row, and moving a node drops its focus.
-      this.#focusAfterRender(this.#rowButtonSelector(row));
+    if (!row) {
+      return;
     }
+
+    const match = (entry) =>
+      entry.type === granteeType && entry.id === granteeId;
+    const localIndex = this.acl.findIndex(match);
+    const localEntry = {
+      ...(this.acl[localIndex] ?? this.inheritedAssignments.find(match)),
+      permission,
+    };
+    if (row.inherited) {
+      delete localEntry.inherited_from;
+      delete localEntry.inherited_from_url;
+      delete localEntry.target_id;
+      delete localEntry.target_type;
+      delete localEntry.group_name;
+      delete localEntry.mandatory;
+    }
+    if (row.inherited || permission === OWNER_PERMISSION) {
+      delete localEntry.apply_to_children;
+    }
+
+    const entries = this.acl.filter((entry) => !match(entry));
+    entries.splice(
+      localIndex === -1 ? entries.length : localIndex,
+      0,
+      localEntry
+    );
+    this.args.onChange(entries);
+    this.a11y.announce(
+      i18n("access_control.manage.grantee_permission_changed", {
+        name: row.display_name,
+        permission: this.permissionName(permission),
+      })
+    );
+    // A new permission can move the row, and moving a node drops its focus.
+    this.#focusAfterRender(this.#rowButtonSelector(row));
   }
 
   @action
@@ -472,13 +589,19 @@ export default class DAccessControl extends Component {
         })
       );
     }
-    // The removed row's select had focus; the nearest row keeps the reader in the list.
+    // The removed row had focus; the nearest row keeps the reader in the list.
     const neighbour = [
       ...rows.slice(index + 1),
       ...rows.slice(0, Math.max(index, 0)).reverse(),
     ].find((candidate) => !candidate.permission_menu_disabled);
     this.#focusAfterRender(
-      neighbour ? this.#rowButtonSelector(neighbour) : CHOOSER_CONTROL
+      this.inheritedAssignments.some(
+        ({ type, id }) => type === granteeType && id === granteeId
+      )
+        ? this.#rowButtonSelector(row)
+        : neighbour
+          ? this.#rowButtonSelector(neighbour)
+          : CHOOSER_CONTROL
     );
   }
 
@@ -503,23 +626,44 @@ export default class DAccessControl extends Component {
   }
 
   @action
-  permissionOptionsFor(row) {
-    const ownerOptionForTarget = ownerOption(this.args.aclTarget?.name);
+  permissionName(permission) {
+    const options = [...this.buildPermissionOptions(), ownerOption()];
+    return options.find(({ id }) => id === permission)?.name ?? permission;
+  }
 
-    if (row.owner) {
-      return [ownerOptionForTarget];
+  /**
+   * The target's inherited grants don't say which users belong to the groups
+   * they name, so each user with a local grant needs their own lookup.
+   */
+  #loadInheritedForSavedUsers() {
+    if (!this.inheritedAssignments.some(({ type }) => type === "group")) {
+      return;
     }
 
-    const permissionOptions = this.excludeBannedPermissions(
-      this.permissionOptions,
-      row
-    );
+    this.acl
+      .filter(({ type }) => type === "user")
+      .forEach(({ id }) => this.#loadInheritedForUser(id));
+  }
 
-    if (row.type === "user" && this.args.canManageOwners && !this.args.isNew) {
-      return [...permissionOptions, ownerOptionForTarget];
+  async #loadInheritedForUser(userId) {
+    const { id, type } = this.args.aclTarget;
+    try {
+      const { inherited_acl } = await ajax("/access-control/inherited.json", {
+        data: { target_type: type, target_id: id, user_id: userId },
+      });
+      if (
+        !this.isDestroying &&
+        this.args.aclTarget?.id === id &&
+        this.args.aclTarget?.type === type
+      ) {
+        this.inheritedByUser = {
+          ...this.inheritedByUser,
+          [userId]: inherited_acl,
+        };
+      }
+    } catch (error) {
+      popupAjaxError(error);
     }
-
-    return permissionOptions;
   }
 
   /** Tells screen readers who was added, since the new row appears away from the add box. */
@@ -527,7 +671,7 @@ export default class DAccessControl extends Component {
     this.a11y.announce(
       i18n("access_control.manage.grantee_added", {
         name: grantee.display_name,
-        permission: this.#permissionName(grantee.permission),
+        permission: this.permissionName(grantee.permission),
       })
     );
   }
@@ -568,18 +712,24 @@ export default class DAccessControl extends Component {
     return entry;
   }
 
-  #permissionName(permission) {
-    // The default options leave out Owner, which a row's menu can still offer.
-    const options = [...this.buildPermissionOptions(), ownerOption()];
-    return options.find(({ id }) => id === permission)?.name ?? permission;
-  }
-
   #rowButtonSelector(row) {
     return `.d-access-control__row[data-row-type="${row.type}"][data-row-id="${row.id}"] .d-access-control__permission`;
   }
 
   <template>
-    <div class="d-access-control" {{this.registerRoot}}>
+    <div
+      class={{dConcatClass
+        "d-access-control"
+        (if this.supportsPropagation "--can-propagate")
+      }}
+      ...attributes
+      {{this.registerRoot}}
+      {{this.loadInheritedAcl
+        @aclTarget.type
+        @aclTarget.id
+        this.supportsInheritance
+      }}
+    >
       {{! TODO (select-kit-replacement-cleanup) }}
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectUser
@@ -616,62 +766,36 @@ export default class DAccessControl extends Component {
       {{/if}}
       {{#if (or this.rows.length (has-block "additionalRows"))}}
         <div class="d-access-control__rows">
-          {{#each this.rows key="key" as |row|}}
-            <div
-              class={{dConcatClass
-                "d-access-control__row"
-                (if (eq row.type "user") "--user" "--group")
-                (if row.mandatory "--mandatory")
-                (if row.owner "--owner")
-              }}
-              data-row-id={{row.id}}
-              data-row-type={{row.type}}
-            >
-              <span class="d-access-control__item">
-                <span class="d-access-control__item-icon">
-                  {{#if (eq row.type "user")}}
-                    {{dAvatar row imageSize="small"}}
-                  {{/if}}
-                  {{#if (eq row.type "group")}}
-                    {{dIcon "user-group"}}
-                  {{/if}}
-                </span>
-                <span class="d-access-control__item-name">
-                  {{! The permission select is named after the grantee; read beside it,
-                    the visible name made VoiceOver say it twice. }}
-                  <span aria-hidden="true">{{row.display_name}}</span>
-                  {{#if row.mandatory}}
-                    <DTooltip
-                      @content={{i18n
-                        "access_control.manage.mandatory_acl_tooltip"
-                        name=row.display_name
-                      }}
-                    >
-                      <:trigger>
-                        <span class="d-access-control__tooltip">{{dIcon "lock"}}
-                          {{i18n "access_control.manage.mandatory"}}
-                        </span>
-                      </:trigger>
-                    </DTooltip>
-                  {{/if}}
-                </span>
+          {{#if this.supportsPropagation}}
+            <div class="d-access-control__column-headings">
+              <span>{{i18n "access_control.manage.grantee_column"}}</span>
+              <span>{{i18n "access_control.manage.role_column"}}</span>
+              <span class="d-access-control__propagation-heading">
+                {{i18n "access_control.manage.propagate_column"}}
               </span>
-              <DSelectPermission
-                class="d-access-control__permission"
-                data-permission={{row.permission}}
-                @disabled={{row.permission_menu_disabled}}
-                @onChange={{fn this.onRowPermissionChange row.type row.id}}
-                @onRemove={{fn this.onRowRemove row.type row.id}}
-                @options={{this.permissionOptionsFor row}}
-                @texts={{hash
-                  ariaLabel=(i18n
-                    "access_control.manage.grantee_permission"
-                    name=row.display_name
-                  )
-                }}
-                @value={{row.permission}}
-              />
             </div>
+          {{/if}}
+          {{#each this.rows key="key" as |row|}}
+            <DAccessControlRow
+              @canManageOwners={{@canManageOwners}}
+              @isNew={{@isNew}}
+              @onPermissionChange={{fn
+                this.onRowPermissionChange
+                row.type
+                row.id
+              }}
+              @onPropagationChange={{if
+                this.supportsPropagation
+                (fn this.onGrantPropagationChange row)
+              }}
+              @onRemove={{fn this.onRowRemove row.type row.id}}
+              @permissionOptions={{this.excludeBannedPermissions
+                this.permissionOptions
+                row
+              }}
+              @row={{row}}
+              @targetName={{@aclTarget.name}}
+            />
           {{/each}}
           {{yield to="additionalRows"}}
         </div>

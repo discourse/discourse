@@ -161,6 +161,14 @@ type CategorySearchAnswer = CategorySearchResult & {
   familyKeys: CategoryFamilyKeys | undefined;
 };
 
+/** A local grant on a category, as the admin editor reads and writes it. */
+export interface CategoryAclEntry {
+  type: "group" | "user";
+  id: number;
+  permission: string;
+  apply_to_children?: boolean;
+}
+
 /**
  * Server payload fields and values assigned by core; plugins can augment this interface.
  * The required fields are missing only on a new category before its first `save()`.
@@ -189,6 +197,8 @@ export interface CategoryFields {
   parent_category_id?: number | null;
   notification_level?: number | null;
   can_edit?: boolean;
+  can_manage_private_space?: boolean;
+  can_create_private_subcategory?: boolean;
   can_delete?: true;
   cannot_delete_reason?: string;
   is_special?: true;
@@ -226,6 +236,8 @@ export interface CategoryFields {
   auto_close_hours?: number | null;
   auto_close_based_on_last_post?: boolean | null;
   group_permissions?: CategoryPermission[];
+  /** Present only for site admins when category moderation ACLs are enabled. Never includes owners. */
+  acl?: CategoryAclEntry[];
   email_in?: string | null;
   email_in_allow_strangers?: boolean | null;
   mailinglist_mirror?: boolean;
@@ -557,13 +569,20 @@ export default class Category extends RestModel {
 
   static async asyncFindBySlugPath(
     slugPath: string,
-    opts: { includePermissions?: boolean } = {}
+    opts: { includePermissions?: boolean; includeAcl?: boolean } = {}
   ): Promise<Category | undefined> {
-    const data: { slug_path: string; include_permissions?: boolean } = {
+    const data: {
+      slug_path: string;
+      include_permissions?: boolean;
+      include_acl?: boolean;
+    } = {
       slug_path: slugPath,
     };
     if (opts.includePermissions) {
       data.include_permissions = true;
+    }
+    if (opts.includeAcl) {
+      data.include_acl = true;
     }
 
     const result = await ajax<{
@@ -571,8 +590,12 @@ export default class Category extends RestModel {
     }>("/categories/find", { data });
 
     const categories = result["categories"].map(
-      (category: CategoryFields | Category) => {
+      (category: CategoryFields | Category, index, all) => {
+        const acl = (category as CategoryFields).acl;
         category = Site.current().updateCategory(category);
+        if (opts.includeAcl && index === all.length - 1) {
+          (category as Category).acl = Array.isArray(acl) ? acl : undefined;
+        }
         // `Category` extends `CategoryFields`, so the reassignment above does not
         // narrow the union; `updateCategory` returns the model.
         if (opts.includePermissions) {
@@ -686,19 +709,32 @@ export default class Category extends RestModel {
   }
 
   static reloadBySlugPath(
-    slugPath: string
+    slugPath: string,
+    opts: { includeAcl?: boolean } = {}
   ): Promise<{ category: CategoryFields }> {
-    return ajax(`/c/${slugPath}/find_by_slug.json`);
+    return ajax(`/c/${slugPath}/find_by_slug.json`, {
+      data: opts.includeAcl ? { include_acl: true } : undefined,
+    });
   }
 
+  /**
+   * With `includeAcl`, the model's `acl` is replaced by what the server sent:
+   * an array, or undefined when the response carries none.
+   */
   static reloadCategoryWithPermissions(
     params: { slug: string },
     store: StoreService,
-    site: Site
+    site: Site,
+    opts: { includeAcl?: boolean } = {}
   ): Promise<Category> {
-    return this.reloadBySlugPath(params.slug).then((result) =>
-      this._includePermissions(result.category, store, site)
-    );
+    return this.reloadBySlugPath(params.slug, opts).then((result) => {
+      const acl = result.category.acl;
+      const model = this._includePermissions(result.category, store, site);
+      if (opts.includeAcl) {
+        model.acl = Array.isArray(acl) ? acl : undefined;
+      }
+      return model;
+    });
   }
 
   static _includePermissions(
@@ -1636,6 +1672,16 @@ export default class Category extends RestModel {
     return this.permission === PermissionType.FULL;
   }
 
+  /** Whether the viewer may open the category editor, as staff or as a scoped manager. */
+  get canOpenEditor(): boolean {
+    return !!(this.can_edit || this.can_manage_private_space);
+  }
+
+  /** The viewer reaches the editor only through a scoped private-space grant. */
+  get isManagedEdit(): boolean {
+    return !this.can_edit && !!this.can_manage_private_space;
+  }
+
   get subcategoryWithCreateTopicPermission() {
     return this.subcategories?.find(
       (subcategory) => subcategory.canCreateTopic
@@ -1663,8 +1709,13 @@ export default class Category extends RestModel {
   /**
    * @param categoryTypeIds - ids of the category's types; when
    *   omitted, the server leaves the category's types unchanged.
+   * @param acl - the complete replacement ACL; when omitted the server leaves
+   *   the ACL unchanged, and an empty array clears it.
    */
-  save(categoryTypeIds?: string[]): Promise<{ category: CategoryFields }> {
+  save(
+    categoryTypeIds?: string[],
+    acl?: CategoryAclEntry[]
+  ): Promise<{ category: CategoryFields }> {
     const id = this.id;
     const url = id ? `/categories/${id}` : "/categories";
 
@@ -1738,8 +1789,59 @@ export default class Category extends RestModel {
         ...this._categoryTypeSaveProperties(id, categoryTypeIds),
         ...this._pluginSaveProperties(),
         category_types: categoryTypeIds,
+        ...(acl && { acl }),
       }),
       type: id ? "PUT" : "POST",
+    });
+  }
+
+  /**
+   * The save a scoped manager is allowed to make. Only the ordinary settings the
+   * server allowlists are sent, and permissions only when they were edited.
+   */
+  saveAsManager(): Promise<{ category: CategoryFields }> {
+    this.styleType = this.style_type;
+
+    return ajax(`/categories/${this.id}`, {
+      contentType: "application/json",
+      data: JSON.stringify({
+        name: this.name,
+        slug: this.slug,
+        color: this.color,
+        text_color: this.text_color,
+        style_type: this.style_type,
+        emoji: this.emoji,
+        icon: this.icon,
+        topic_template: this.topic_template,
+        topic_title_placeholder: this.topic_title_placeholder,
+        all_topics_wiki: this.all_topics_wiki,
+        allow_unlimited_owner_edits_on_first_post:
+          this.allow_unlimited_owner_edits_on_first_post,
+        default_slow_mode_seconds: this.default_slow_mode_seconds,
+        auto_close_hours: this.auto_close_hours,
+        auto_close_based_on_last_post: this.get(
+          "auto_close_based_on_last_post"
+        ),
+        allow_badges: this.allow_badges,
+        sort_order: this.sort_order,
+        sort_ascending: this.sort_ascending,
+        topic_featured_link_allowed: this.topic_featured_link_allowed,
+        show_subcategory_list: this.show_subcategory_list,
+        num_featured_topics: this.num_featured_topics,
+        default_view: this.default_view,
+        subcategory_list_style: this.subcategory_list_style,
+        default_top_period: this.default_top_period,
+        navigate_to_first_post_after_read: this.get(
+          "navigate_to_first_post_after_read"
+        ),
+        search_priority: this.search_priority,
+        read_only_banner: this.read_only_banner,
+        default_list_filter: this.default_list_filter,
+        ...(this._permissionsChanged() && {
+          permissions: this._permissionsForUpdate(),
+        }),
+      }),
+      type: "PUT",
     });
   }
 
@@ -1840,6 +1942,15 @@ export default class Category extends RestModel {
 
   _pluginSaveProperties() {
     return extraSavePropertiesFor("category", this);
+  }
+
+  _permissionsChanged() {
+    const key = (permission: CategoryPermission) =>
+      `${permission.group_id}:${permission.permission_type}`;
+    const current = (this.permissions ?? []).map(key).sort();
+    const saved = (this.group_permissions ?? []).map(key).sort();
+
+    return JSON.stringify(current) !== JSON.stringify(saved);
   }
 
   _permissionsForUpdate() {

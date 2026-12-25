@@ -3883,6 +3883,178 @@ RSpec.describe PostsController do
     end
   end
 
+  describe "edit history of a hidden post" do
+    fab!(:parent_category, :category)
+    fab!(:hidden_post_category) { Fabricate(:category, parent_category:) }
+    fab!(:topic) { Fabricate(:topic, category: hidden_post_category) }
+    fab!(:first_post) { Fabricate(:post, topic:) }
+    fab!(:hidden_post) { Fabricate(:post, topic:, raw: "The original version") }
+    fab!(:viewer, :user)
+
+    before do
+      SiteSetting.editing_grace_period = 0
+      hidden_post.revise(hidden_post.user, raw: "The second version")
+      hidden_post.revise(hidden_post.user, raw: "The third version")
+      hidden_post.hide!(PostActionType.types[:inappropriate])
+    end
+
+    def hidden_post_access_for(user)
+      sign_in(user)
+
+      get "/t/#{topic.id}.json"
+      post_json = response.parsed_body["post_stream"]["posts"].find { it["id"] == hidden_post.id }
+      get "/posts/#{hidden_post.id}/revisions/2.json"
+      revision_status = response.status
+      get "/posts/#{hidden_post.id}/revisions/latest.json"
+
+      {
+        sees_content: post_json["cooked"].include?("The third version"),
+        sees_placeholder: post_json["cooked_hidden"].present?,
+        can_see_hidden_post: post_json["can_see_hidden_post"],
+        can_view_edit_history: post_json["can_view_edit_history"],
+        version: post_json["version"],
+        revision_status:,
+        latest_revision_status: response.status,
+      }
+    end
+
+    let(:full_access) do
+      {
+        sees_content: true,
+        sees_placeholder: false,
+        can_see_hidden_post: true,
+        can_view_edit_history: true,
+        version: 3,
+        revision_status: 200,
+        latest_revision_status: 200,
+      }
+    end
+
+    let(:no_access) do
+      {
+        sees_content: false,
+        sees_placeholder: true,
+        can_see_hidden_post: false,
+        can_view_edit_history: false,
+        version: 1,
+        revision_status: 404,
+        latest_revision_status: 404,
+      }
+    end
+
+    it "is available to staff" do
+      expect(hidden_post_access_for(admin)).to eq(full_access)
+      expect(hidden_post_access_for(moderator)).to eq(full_access)
+    end
+
+    it "is not available to a regular user" do
+      expect(hidden_post_access_for(viewer)).to eq(no_access)
+    end
+
+    context "with category moderators granted by ACL" do
+      before { SiteSetting.enable_category_moderation_acl = true }
+
+      def grant_moderation(category, propagate: false)
+        acl =
+          AccessControlList.create!(
+            target: category,
+            permission: "moderate",
+            allowed_user_ids: [viewer.id],
+          )
+        return if !propagate
+
+        AccessControlListPropagation.create!(
+          access_control_list: acl,
+          grantee_type: "user",
+          grantee_id: viewer.id,
+        )
+      end
+
+      it "is available to a moderator of the category" do
+        grant_moderation(hidden_post_category)
+
+        expect(hidden_post_access_for(viewer)).to eq(full_access)
+      end
+
+      it "includes the raw text a moderator of the category needs to edit the post" do
+        grant_moderation(hidden_post_category)
+        sign_in(viewer)
+
+        get "/posts/#{hidden_post.id}.json"
+
+        expect(response.parsed_body).to include("can_edit" => true, "raw" => "The third version")
+      end
+
+      it "does not include the raw text for a moderator of another category" do
+        grant_moderation(Fabricate(:category))
+        sign_in(viewer)
+
+        get "/posts/#{hidden_post.id}.json"
+
+        expect(response.body).not_to include("The third version")
+      end
+
+      it "is available to a moderator who inherits the role from the parent category" do
+        grant_moderation(parent_category, propagate: true)
+
+        expect(hidden_post_access_for(viewer)).to eq(full_access)
+      end
+
+      it "is not available to a moderator of another category" do
+        grant_moderation(Fabricate(:category))
+
+        expect(hidden_post_access_for(viewer)).to eq(no_access)
+      end
+
+      it "keeps individually hidden revisions from the category's moderator" do
+        grant_moderation(hidden_post_category)
+        sign_in(admin)
+        put "/posts/#{hidden_post.id}/revisions/2/hide"
+
+        expect(hidden_post_access_for(viewer)).to include(version: 2, revision_status: 403)
+
+        get "/posts/#{hidden_post.id}/revisions/3.json"
+        expect(response.parsed_body).to include("previous_hidden" => true)
+        expect(response.body).not_to include("second")
+      end
+
+      it "keeps the newest revision from the category's moderator when it is hidden" do
+        grant_moderation(hidden_post_category)
+        sign_in(admin)
+        put "/posts/#{hidden_post.id}/revisions/3/hide"
+
+        expect(hidden_post_access_for(viewer)).to include(version: 2, latest_revision_status: 200)
+        expect(response.parsed_body).to include("current_revision" => 2, "current_hidden" => true)
+        expect(response.body).not_to include("second")
+
+        get "/posts/#{hidden_post.id}/revisions/3.json"
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "with legacy category moderators" do
+      fab!(:moderation_group) { Fabricate(:group, users: [viewer]) }
+
+      before { SiteSetting.enable_category_group_moderation = true }
+
+      it "is available to a moderator of the category" do
+        Fabricate(
+          :category_moderation_group,
+          category: hidden_post_category,
+          group: moderation_group,
+        )
+
+        expect(hidden_post_access_for(viewer)).to eq(full_access)
+      end
+
+      it "is not available to a moderator of another category" do
+        Fabricate(:category_moderation_group, group: moderation_group)
+
+        expect(hidden_post_access_for(viewer)).to eq(no_access)
+      end
+    end
+  end
+
   describe "#revisions" do
     fab!(:post) { Fabricate(:post, version: 2) }
     let(:post_revision) { Fabricate(:post_revision, post: post) }

@@ -25,6 +25,7 @@ export default class ChatChannelsManager extends Service {
   @service chat;
   @service chatApi;
   @service chatChannelListPreferences;
+  @service chatGuardian;
   @service chatSubscriptionsManager;
   @service chatStateManager;
   @service currentUser;
@@ -307,7 +308,7 @@ export default class ChatChannelsManager extends Service {
 
     if (this.publicMessageChannelsEmpty) {
       return (
-        this.currentUser?.staff ||
+        this.chatGuardian.canCreateChannel() ||
         this.currentUser?.has_joinable_public_channels
       );
     }

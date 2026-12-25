@@ -43,13 +43,14 @@ export default class ChatChannelListSidebarMenu extends Component {
   @service chat;
   @service chatChannelListPreferences;
   @service chatGuardian;
-  @service currentUser;
   @service modal;
   @service router;
   @service siteSettings;
 
   get showCreateChannel() {
-    return this.args.data?.showCreateChannel && this.currentUser?.staff;
+    return (
+      this.args.data?.showCreateChannel && this.chatGuardian.canCreateChannel()
+    );
   }
 
   get showBrowse() {

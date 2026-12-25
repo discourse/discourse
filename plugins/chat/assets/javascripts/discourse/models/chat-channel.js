@@ -215,6 +215,10 @@ export default class ChatChannel {
     return this.meta?.can_remove_members;
   }
 
+  get canManageCategoryChannel() {
+    return !!this.meta?.can_manage_category_channel;
+  }
+
   get canManagePins() {
     return this.meta?.can_manage_pins;
   }
@@ -319,7 +323,7 @@ export default class ChatChannel {
   }
 
   canModifyMessages(user) {
-    if (user.staff) {
+    if (user.staff || this.canManageCategoryChannel) {
       return !STAFF_READONLY_STATUSES.includes(this.status);
     }
 

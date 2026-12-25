@@ -13,6 +13,12 @@ module CategoryGuardian
       (SiteSetting.moderators_manage_categories && is_moderator? && can_see_category?(category))
   end
 
+  # A scoped manager edits ordinary settings through Categories::UpdateManagedCategory,
+  # which is far narrower than can_edit_category?. Staff keep the regular editor.
+  def can_manage_category_settings?(category)
+    can_manage_category_private_space?(category) && can_see_category?(category)
+  end
+
   def can_edit_serialized_category?(category_id:, read_restricted:)
     is_admin? ||
       (
@@ -49,12 +55,28 @@ module CategoryGuardian
     Category.post_create_allowed(self).exists?(id: category.id)
   end
 
+  # Posting right from the category's own permissions only, ignoring the
+  # participation scoped managers get. Guards actions that cross the category
+  # boundary, such as inviting or notifying other people.
+  def can_natively_post_in_category?(category)
+    return false unless category
+    return false if is_anonymous?
+    return true if is_admin?
+    Category.post_create_allowed(self, managers: false).exists?(id: category.id)
+  end
+
   def can_edit_category_description?(category)
     can_perform_action_available_to_group_moderators?(category.topic)
   end
 
+  # Restricted categories the user can read, including ones reachable through
+  # an inherited or direct category moderation grant.
   def secure_category_ids
-    @secure_category_ids ||= @user.secure_category_ids
+    @secure_category_ids ||= (base_secure_category_ids | category_acl_moderation_ids).sort
+  end
+
+  def base_secure_category_ids
+    @base_secure_category_ids ||= @user.secure_category_ids
   end
 
   # all allowed category ids

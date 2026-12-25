@@ -3,8 +3,8 @@ import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import CategoryNameStyle from "discourse/admin/components/upsert-category/name-style";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import CategoryNameStyle from "discourse/components/upsert-category/name-style";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -441,7 +441,12 @@ export default class UpsertCategoryGeneral extends Component {
   }
 
   <template>
-    {{#if (or this.isEditingExistingCategory @showAdvancedTabs)}}
+    {{#if
+      (and
+        (not @category.isManagedEdit)
+        (or this.isEditingExistingCategory @showAdvancedTabs)
+      )
+    }}
       <@form.Field
         @format="max"
         @name="category_type_ids"
@@ -529,7 +534,7 @@ export default class UpsertCategoryGeneral extends Component {
         @form={{@form}}
       />
 
-      {{#unless @category.isUncategorizedCategory}}
+      {{#unless (or @category.isUncategorizedCategory @category.isManagedEdit)}}
         <@form.Field
           class="edit-category-page__description-mode"
           @format="max"
@@ -649,7 +654,7 @@ export default class UpsertCategoryGeneral extends Component {
             {{/if}}
           </@form.Alert>
         </@form.Container>
-      {{else}}
+      {{else if (not @category.isManagedEdit)}}
         <@form.Container
           class="--radio-cards"
           @format="max"

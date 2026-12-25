@@ -1,19 +1,19 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { trustHTML } from "@ember/template";
-import EditCategoryLocalizations from "discourse/admin/components/edit-category-localizations";
-import EditCategoryTopicTemplate from "discourse/admin/components/edit-category-topic-template";
-import UpsertCategoryAppearance from "discourse/admin/components/upsert-category/appearance";
-import UpsertCategoryGeneral from "discourse/admin/components/upsert-category/general";
-import UpsertCategoryModeration from "discourse/admin/components/upsert-category/moderation";
-import UpsertCategorySecurity from "discourse/admin/components/upsert-category/security";
-import UpsertCategorySettings from "discourse/admin/components/upsert-category/settings";
-import UpsertCategoryTags from "discourse/admin/components/upsert-category/tags";
-import EditCategoryTabsHorizontal from "discourse/admin/templates/edit-category/tabs-horizontal";
+import EditCategoryLocalizations from "discourse/components/edit-category-localizations";
+import EditCategoryTopicTemplate from "discourse/components/edit-category-topic-template";
 import EditCategoryTypeSchemaFields from "discourse/components/edit-category-type-schema-fields";
 import Form from "discourse/components/form";
+import UpsertCategoryAppearance from "discourse/components/upsert-category/appearance";
+import UpsertCategoryGeneral from "discourse/components/upsert-category/general";
+import UpsertCategoryModeration from "discourse/components/upsert-category/moderation";
+import UpsertCategorySecurity from "discourse/components/upsert-category/security";
+import UpsertCategorySettings from "discourse/components/upsert-category/settings";
+import UpsertCategoryTags from "discourse/components/upsert-category/tags";
 import { bind } from "discourse/lib/decorators";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
+import EditCategoryTabsHorizontal from "discourse/templates/edit-category/tabs-horizontal";
 import DFloatingControlBar from "discourse/ui-kit/d-floating-control-bar";
 import { i18n } from "discourse-i18n";
 
@@ -106,7 +106,12 @@ export default class Tabs extends Component {
           {{/let}}
         </form.Section>
 
-        {{#if (eq @controller.selectedTab "settings")}}
+        {{#if
+          (and
+            (eq @controller.selectedTab "settings")
+            (not @controller.isManagedEdit)
+          )
+        }}
           {{#if (or @controller.model.can_delete @controller.model.id)}}
             <form.Section
               class="edit-category__footer"

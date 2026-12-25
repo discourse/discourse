@@ -518,6 +518,11 @@ acceptance(
         })
       );
 
+      // The editor reads the admin payload of the category it edits
+      server.get("/c/2482/show.json", () =>
+        helper.response(200, { category: { id: 2482 } })
+      );
+
       // Sub-category with partial permissions (everyone: read, staff: full)
       server.get("/c/partial-group/find_by_slug.json", () =>
         helper.response(200, {

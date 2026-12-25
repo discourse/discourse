@@ -759,6 +759,7 @@ Discourse::Application.routes.draw do
     get "edit-directory-columns" => "edit_directory_columns#index", :format => :json
     put "edit-directory-columns" => "edit_directory_columns#update", :format => :json
     get "access-control/grantees/search" => "access_control_lists#search_grantees"
+    get "access-control/inherited" => "access_control_lists#inherited"
     post "access-control/evaluate" => "access_control_lists#evaluate"
 
     %w[users u].each_with_index do |root_path, index|
@@ -1508,6 +1509,7 @@ Discourse::Application.routes.draw do
     resources :categories, only: %i[index create update destroy]
     post "categories/evaluate_permissions" => "categories#evaluate_permissions"
     post "categories/:id/convert_nested_replies" => "categories#convert_nested_replies"
+    post "categories/:id/create_restricted_child" => "categories#create_restricted_child"
     post "categories/reorder" => "categories#reorder"
     get "categories/types" => "categories#types"
     get "categories/find" => "categories#find"

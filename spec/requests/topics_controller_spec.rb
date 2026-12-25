@@ -1650,6 +1650,64 @@ RSpec.describe TopicsController do
       end
     end
 
+    describe "when logged in as a category moderator granted by ACL" do
+      fab!(:category_moderator, :user)
+      fab!(:reader, :user)
+      fab!(:reader_group) { Fabricate(:group, users: [category_moderator, reader]) }
+      fab!(:topic) { Fabricate(:post, topic: Fabricate(:topic, category:)).topic }
+
+      before do
+        SiteSetting.enable_category_moderation_acl = true
+        AccessControlList.create!(
+          target: category,
+          permission: "moderate",
+          allowed_user_ids: [category_moderator.id],
+        )
+      end
+
+      def expect_close_and_reopen_in_timeline
+        sign_in(category_moderator)
+        %w[true false].each do |enabled|
+          put "/t/#{topic.id}/status.json", params: { status: "closed", enabled: }
+          expect(response.status).to eq(200)
+        end
+
+        sign_in(reader)
+        get "/t/#{topic.id}.json"
+
+        small_actions =
+          response.parsed_body["post_stream"]["posts"]
+            .select { |post| post["action_code"] }
+            .map { |post| post.values_at("action_code", "username") }
+        expect(small_actions).to eq(
+          [
+            ["closed.enabled", category_moderator.username],
+            ["closed.disabled", category_moderator.username],
+          ],
+        )
+      end
+
+      it "shows readers who closed and reopened a topic when the moderator can reply" do
+        category.set_permissions(reader_group => :create_post)
+        category.save!
+
+        expect_close_and_reopen_in_timeline
+      end
+
+      it "shows readers who closed and reopened a topic when the moderator cannot reply" do
+        category.set_permissions(reader_group => :readonly)
+        category.save!
+
+        expect_close_and_reopen_in_timeline
+
+        sign_in(category_moderator)
+        expect do
+          post "/posts.json", params: { raw: "This is a reply to the topic", topic_id: topic.id }
+        end.not_to change { topic.posts.count }
+        expect(response.status).to eq(422)
+      end
+    end
+
     describe "when logged in as a group member with reviewable status" do
       fab!(:category_moderation_group) do
         Fabricate(:category_moderation_group, category:, group: group_user.group)

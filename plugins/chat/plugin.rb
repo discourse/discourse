@@ -291,6 +291,12 @@ after_initialize do
     end,
   ) { true }
 
+  add_to_serializer(
+    :current_user,
+    :managed_chat_category_ids,
+    include_condition: -> { include_has_chat_enabled? && managed_chat_category_ids.present? },
+  ) { @managed_chat_category_ids ||= scope.delegated_chat_channel_category_ids }
+
   add_to_serializer(:current_user, :has_joinable_public_channels) do
     Chat::ChannelFetcher.secured_public_channel_search(
       scope,
@@ -430,6 +436,22 @@ after_initialize do
     :has_chat_channels,
     include_condition: -> { SiteSetting.chat_enabled },
   ) { object.category_channels.exists? }
+
+  register_site_categories_callback do |categories, guardian|
+    next if guardian.is_staff? || !SiteSetting.chat_enabled || !guardian.can_chat?
+
+    categories.each do |category|
+      if guardian.can_create_delegated_chat_channel?(Category.new(id: category[:id]))
+        category[:can_create_chat_channel] = true
+      end
+    end
+  end
+
+  add_to_serializer(
+    :basic_category,
+    :can_create_chat_channel,
+    include_condition: -> { scope&.can_create_delegated_chat_channel?(object) },
+  ) { true }
 
   on(:site_setting_changed) do |name, old_value, new_value|
     user_option_field = Chat::RETENTION_SETTINGS_TO_USER_OPTION_FIELDS[name.to_sym]

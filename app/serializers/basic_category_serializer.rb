@@ -23,6 +23,8 @@ class BasicCategorySerializer < ApplicationSerializer
              :parent_category_id,
              :notification_level,
              :can_edit,
+             :can_manage_private_space,
+             :can_create_private_subcategory,
              :topic_template,
              :topic_title_placeholder,
              :has_children,
@@ -78,6 +80,24 @@ class BasicCategorySerializer < ApplicationSerializer
 
   def include_can_edit?
     scope && scope.can_edit?(object)
+  end
+
+  def can_manage_private_space
+    true
+  end
+
+  def include_can_manage_private_space?
+    scope&.can_manage_category_private_space?(object)
+  end
+
+  def can_create_private_subcategory
+    true
+  end
+
+  # Only a hint for the UI; the creation service re-checks the parent and the
+  # new child's effective access before committing.
+  def include_can_create_private_subcategory?
+    scope&.can_create_private_subcategory?(object)
   end
 
   def notification_level

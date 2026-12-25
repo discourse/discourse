@@ -752,6 +752,7 @@ export default {
             };
 
             const SidebarChatChannelsSection = class extends BaseCustomSidebarSection {
+              @service chatGuardian;
               @service currentUser;
               @service chatStateManager;
               @service siteSettings;
@@ -838,6 +839,7 @@ export default {
                   (this.chatChannelsManager.unstarredPublicMessageChannels
                     .length > 0 ||
                     this.currentUserCanJoinPublicChannels ||
+                    this.chatGuardian.canCreateChannel() ||
                     !this.chatChannelListPreferences.isDefaultFilterFor(
                       "channels"
                     ))

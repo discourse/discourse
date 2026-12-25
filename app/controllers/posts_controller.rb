@@ -491,7 +491,7 @@ class PostsController < ApplicationController
 
   def revisions
     post = find_post_from_params
-    raise Discourse::NotFound if post.hidden && !guardian.can_view_hidden_post_revisions?
+    raise Discourse::NotFound if post.hidden && !guardian.can_moderate_hidden_post?(post)
 
     render_json_dump(
       PostRevisionSerializer.new(
@@ -505,7 +505,7 @@ class PostsController < ApplicationController
 
   def latest_revision
     post = find_post_from_params
-    raise Discourse::NotFound if post.hidden && !guardian.can_view_hidden_post_revisions?
+    raise Discourse::NotFound if post.hidden && !guardian.can_moderate_hidden_post?(post)
 
     render_json_dump(
       PostRevisionSerializer.new(
