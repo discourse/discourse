@@ -298,6 +298,20 @@ module(
       assert.dom(".composer-image-node img").hasAttribute("width", "690");
     });
 
+    test("image without dimensions is not enlarged past its natural size", async function (assert) {
+      this.siteSettings.max_image_width = 690;
+      this.siteSettings.max_image_height = 500;
+      await setupRichEditor(assert, "![icon](https://example.com/icon.png)");
+
+      const img = find(".composer-image-node img");
+      Object.defineProperty(img, "naturalWidth", { value: 45 });
+      Object.defineProperty(img, "naturalHeight", { value: 45 });
+      img.dispatchEvent(new Event("load"));
+      await settled();
+
+      assert.strictEqual(img.style.width, "45px");
+    });
+
     test("video player can be selected before and after playback", async function (assert) {
       pretender.post("/uploads/lookup-urls", (request) =>
         videoLookupResponse(request, "selectableVideoHash")
