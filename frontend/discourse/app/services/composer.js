@@ -2251,7 +2251,7 @@ export default class ComposerService extends Service {
       savePromise = pendingSave
         .catch(() => undefined)
         .then((previousResult) => {
-          if (!previousResult || model.disableDrafts) {
+          if (!previousResult) {
             return Promise.reject();
           }
 
@@ -2282,6 +2282,9 @@ export default class ComposerService extends Service {
       });
 
     this._saveDraftPromise = trackedPromise;
+    if (model.draftKey) {
+      Draft.trackPendingSave(model.draftKey, trackedPromise);
+    }
   }
 
   @observes("model.reply", "model.title")

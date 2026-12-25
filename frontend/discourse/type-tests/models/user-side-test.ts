@@ -154,3 +154,6 @@ expectTypeOf(Draft.getLocal("new_topic", null)).toEqualTypeOf<null>();
 expectTypeOf(
   Draft.saveBeacon("new_topic", 0, { reply: "x" }, "client-1", "token")
 ).toEqualTypeOf<void>();
+expectTypeOf(
+  Draft.trackPendingSave("new_topic", Promise.resolve())
+).toEqualTypeOf<void>();

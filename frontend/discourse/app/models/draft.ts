@@ -14,7 +14,21 @@ export interface DraftSaveResponse {
   conflict_user?: TopicBasicUser;
 }
 
+const pendingSaves = new Map<string, Promise<unknown>>();
+
 export default class Draft extends EmberObject {
+  static trackPendingSave(key: string, promise: Promise<unknown>): void {
+    const tracked = Promise.resolve(promise)
+      .catch(() => {})
+      .finally(() => {
+        if (pendingSaves.get(key) === tracked) {
+          pendingSaves.delete(key);
+        }
+      });
+
+    pendingSaves.set(key, tracked);
+  }
+
   static clear(key: string, sequence: number): Promise<{ success: "OK" }> {
     return ajax(`/drafts/${key}.json`, {
       type: "DELETE",
@@ -38,6 +52,11 @@ export default class Draft extends EmberObject {
   }
 
   static get(key: string): Promise<DraftGetResponse> {
+    const pendingSave = pendingSaves.get(key);
+    if (pendingSave) {
+      return pendingSave.then(() => Draft.get(key));
+    }
+
     return ajax(`/drafts/${key}.json`);
   }
 

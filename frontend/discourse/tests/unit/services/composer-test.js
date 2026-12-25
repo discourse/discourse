@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import Composer from "discourse/models/composer";
+import Draft from "discourse/models/draft";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
@@ -537,19 +538,18 @@ module("Unit | Service | composer", function (hooks) {
     );
   });
 
-  test("queued draft save respects disableDrafts and non-closing saves do not queue snapshots", async function (assert) {
-    this.composer.set(
-      "model",
-      this.owner.lookup("service:store").createRecord("composer", {
-        action: Composer.CREATE_TOPIC,
-        composeState: Composer.OPEN,
-        draftKey: Composer.NEW_TOPIC_KEY,
-        draftSequence: 0,
-        title: "Draft title",
-        reply: "Draft body",
-      })
-    );
+  test("saveAndCloseComposer skips the queued save when disableDrafts is set before the autosave finishes", async function (assert) {
+    const model = this.owner.lookup("service:store").createRecord("composer", {
+      action: Composer.CREATE_TOPIC,
+      composeState: Composer.OPEN,
+      draftKey: Composer.NEW_TOPIC_KEY,
+      draftSequence: 0,
+      title: "Draft title",
+      reply: "Draft body",
+    });
+    this.composer.set("model", model);
 
+    const toasts = this.owner.lookup("service:toasts");
     const requests = [];
 
     pretender.post(
@@ -564,9 +564,9 @@ module("Unit | Service | composer", function (hooks) {
     this.composer.collapse();
     await waitUntil(() => requests.length === 1);
 
-    this.composer._saveDraft(true);
-    this.composer.model.set("disableDrafts", true);
-    this.composer.close();
+    model.set("reply", "Updated draft body");
+    this.composer.saveAndCloseComposer();
+    model.set("disableDrafts", true);
 
     pretender.resolve(requests[0]);
     await settled();
@@ -574,7 +574,163 @@ module("Unit | Service | composer", function (hooks) {
     assert.strictEqual(
       requests.length,
       1,
-      "does not recreate a draft after disableDrafts is set"
+      "does not send the queued save after disableDrafts is set"
+    );
+    assert.strictEqual(
+      toasts.activeToasts.length,
+      0,
+      "does not show a draft saved toast when the queued save is skipped"
+    );
+  });
+
+  test("_saveDraft(true) without queueIfSaving retries via debounce with latest edits instead of queueing a snapshot", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: Composer.NEW_TOPIC_KEY,
+        draftSequence: 0,
+        title: "Draft title",
+        reply: "Version 1",
+      })
+    );
+
+    const toasts = this.owner.lookup("service:toasts");
+    const requests = [];
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        requests.push(request);
+        return response({ draft_sequence: requests.length });
+      },
+      true
+    );
+
+    this.composer.collapse();
+    await waitUntil(() => requests.length === 1);
+
+    this.composer.model.set("reply", "Version 2");
+    this.composer._saveDraft(true);
+    assert.true(
+      Boolean(this.composer._saveDraftDebounce),
+      "schedules a debounced retry instead of queueing a snapshot"
+    );
+
+    this.composer.model.set("reply", "Version 3");
+
+    pretender.resolve(requests[0]);
+    await waitUntil(() => requests.length === 2);
+    pretender.resolve(requests[1]);
+    await settled();
+
+    const secondParams = new URLSearchParams(requests[1].requestBody);
+    const secondData = JSON.parse(secondParams.get("data"));
+
+    assert.strictEqual(
+      secondData.reply,
+      "Version 3",
+      "debounced retry saves the latest edits rather than an earlier snapshot"
+    );
+    assert.strictEqual(
+      toasts.activeToasts.length,
+      0,
+      "debounced retry does not show a save and close toast"
+    );
+  });
+
+  test("Draft.get waits for a queued save on the same draftKey before fetching", async function (assert) {
+    this.composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_99",
+        draftSequence: 7,
+        reply: "Version A",
+      })
+    );
+
+    const saveRequests = [];
+    const getRequests = [];
+    let latestDraft = { reply: "Version A" };
+    let latestSequence = 7;
+
+    pretender.post(
+      "/drafts.json",
+      (request) => {
+        saveRequests.push(request);
+        const params = new URLSearchParams(request.requestBody);
+        latestDraft = JSON.parse(params.get("data"));
+        latestSequence = Number(params.get("sequence")) + 1;
+        return response({ draft_sequence: latestSequence });
+      },
+      true
+    );
+
+    pretender.get("/drafts/topic_99.json", (request) => {
+      getRequests.push(request);
+      return response({
+        draft: JSON.stringify(latestDraft),
+        draft_sequence: latestSequence,
+      });
+    });
+
+    pretender.get("/drafts/topic_other.json", () => {
+      return response({
+        draft: null,
+        draft_sequence: 0,
+      });
+    });
+
+    this.composer.collapse();
+    await waitUntil(() => saveRequests.length === 1);
+
+    this.composer.model.set("reply", "Version B");
+    this.composer.saveAndCloseComposer();
+
+    const reopenedDraftPromise = Draft.get("topic_99");
+    const otherDraft = await Draft.get("topic_other");
+
+    assert.strictEqual(
+      otherDraft.draft_sequence,
+      0,
+      "fetches unrelated draft keys without waiting"
+    );
+    assert.strictEqual(
+      getRequests.length,
+      0,
+      "waits while the initial autosave is still in flight"
+    );
+
+    pretender.resolve(saveRequests[0]);
+    await waitUntil(() => saveRequests.length === 2);
+
+    assert.strictEqual(
+      getRequests.length,
+      0,
+      "still waits while the queued save is in flight"
+    );
+
+    pretender.resolve(saveRequests[1]);
+    const reopenedDraft = await reopenedDraftPromise;
+    await settled();
+
+    assert.strictEqual(
+      getRequests.length,
+      1,
+      "fetches the draft after the queued save completes"
+    );
+    assert.strictEqual(
+      reopenedDraft.draft_sequence,
+      9,
+      "reads the updated draft sequence from the queued save"
+    );
+    assert.strictEqual(
+      JSON.parse(reopenedDraft.draft).reply,
+      "Version B",
+      "reads the edits written by the queued save"
     );
   });
 });
