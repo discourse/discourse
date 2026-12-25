@@ -797,6 +797,11 @@ export default class CodeLoginForm extends Component {
   }
 
   @action
+  setSecondFactorToken(value) {
+    this.secondFactorToken = value;
+  }
+
+  @action
   authenticateSecurityKey() {
     getWebauthnCredential(
       this.securityKeyChallenge,
@@ -1507,7 +1512,8 @@ export default class CodeLoginForm extends Component {
               @backupEnabled={{this.backupCodesEnabled}}
               @isLogin={{true}}
               @secondFactorMethod={{this.secondFactorMethod}}
-              @secondFactorToken={{this.secondFactorToken}}
+              @setSecondFactorMethod={{this.setSecondFactorMethod}}
+              @setSecondFactorToken={{this.setSecondFactorToken}}
               @totpEnabled={{this.totpEnabled}}
             >
               <DSecondFactorInput
