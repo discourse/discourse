@@ -43,6 +43,12 @@
     padding-right: 0;
   }
 
+  &.--no-results {
+    // for parity with the result element which is a btn-small
+    font-size: var(--font-down-1-rem);
+    padding-block: 0.5em;
+  }
+
   .btn .d-icon {
     font-size: var(--font-down-2);
   }
