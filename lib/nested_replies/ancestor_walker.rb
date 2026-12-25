@@ -9,7 +9,8 @@ module NestedReplies
     start_post_number:,
     limit: 100,
     exclude_deleted: true,
-    stop_at_op: false
+    stop_at_op: false,
+    posts_source: "posts"
   )
     deleted_seed = exclude_deleted ? "AND deleted_at IS NULL" : ""
     deleted_recurse = exclude_deleted ? "AND p.deleted_at IS NULL" : ""
@@ -18,13 +19,13 @@ module NestedReplies
     DB.query(<<~SQL, topic_id: topic_id, start: start_post_number, limit: limit)
       WITH RECURSIVE ancestors AS (
         SELECT id, post_number, reply_to_post_number, deleted_at, 1 AS depth
-        FROM posts
+        FROM #{posts_source} posts
         WHERE topic_id = :topic_id
           AND post_number = :start
           #{deleted_seed}
         UNION ALL
         SELECT p.id, p.post_number, p.reply_to_post_number, p.deleted_at, a.depth + 1
-        FROM posts p
+        FROM #{posts_source} p
         JOIN ancestors a ON p.post_number = a.reply_to_post_number
         WHERE p.topic_id = :topic_id
           #{deleted_recurse}

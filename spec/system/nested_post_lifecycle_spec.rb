@@ -234,6 +234,81 @@ RSpec.describe "Nested view post lifecycle" do
     end
   end
 
+  describe "immediate own-content deletion" do
+    fab!(:withdrawal_group, :group)
+
+    fab!(:root_reply) do
+      Fabricate(:post, topic: topic, user: user, raw: "Original author withdrawal content")
+    end
+
+    before do
+      withdrawal_group.add(user)
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = withdrawal_group.id.to_s
+      SiteSetting.delete_removed_posts_after = 24
+      sign_in(user)
+    end
+
+    it "allows eligible authors to withdraw, reveal and recover their own replies without refreshing" do
+      nested_view.visit_nested(topic)
+
+      expect(nested_view).to have_post(root_reply)
+
+      nested_view.click_post_delete_button(root_reply)
+      dialog.click_yes
+
+      wait_for(timeout: Capybara.default_max_wait_time) do
+        Post.with_deleted.find(root_reply.id).trashed?
+      end
+
+      expect(nested_view).to have_deleted_placeholder_for(root_reply)
+      expect(nested_view).to have_toggle_deleted_content_button_for(root_reply)
+      expect(nested_view).to have_no_deleted_content_visible_for(root_reply)
+
+      nested_view.click_toggle_deleted_content(root_reply)
+
+      expect(nested_view).to have_deleted_content_visible_for(root_reply)
+      expect(page).to have_css(
+        ".nested-post__placeholder-reveal",
+        text: "Original author withdrawal content",
+      )
+      expect(Post.with_deleted.find(root_reply.id)).to be_trashed
+
+      nested_view.click_toggle_deleted_content(root_reply)
+
+      expect(nested_view).to have_no_deleted_content_visible_for(root_reply)
+
+      nested_view.click_post_recover_button(root_reply)
+
+      expect(nested_view).to have_no_deleted_placeholder_for(root_reply)
+      expect(page).to have_css(
+        "[data-post-number='#{root_reply.post_number}']",
+        text: "Original author withdrawal content",
+      )
+      expect(root_reply.reload).not_to be_trashed
+    end
+
+    it "does not reveal moderator-deleted content to an eligible author" do
+      child =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: admin,
+          reply_to_post_number: root_reply.post_number,
+          raw: "Surviving child reply",
+        )
+
+      PostDestroyer.new(admin, root_reply).destroy
+
+      nested_view.visit_nested(topic)
+
+      expect(nested_view).to have_deleted_placeholder_for(root_reply)
+      expect(nested_view).to have_no_toggle_deleted_content_button_for(root_reply)
+      expect(nested_view).to have_no_deleted_content_visible_for(root_reply)
+      expect(page).to have_no_css("[data-post-number='#{root_reply.post_number}'] button.recover")
+      expect(nested_view).to have_post(child)
+    end
+  end
+
   describe "editing a child post" do
     fab!(:root_reply) { Fabricate(:post, topic: topic, user: Fabricate(:user), raw: "Root post") }
 

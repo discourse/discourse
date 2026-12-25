@@ -168,8 +168,21 @@ class PostCreator
       end
 
       if guardian.affected_by_slow_mode?(@topic)
+        posts_by_user = @topic.posts.with_deleted.where(user_id: @user.id)
+
         last_posted_at =
-          @topic.posts.where(user_id: @user.id).order(created_at: :desc).pick(:created_at)
+          posts_by_user
+            .where(deleted_at: nil)
+            .or(
+              posts_by_user.where("posts.deleted_by_id = posts.user_id").where(
+                id:
+                  PostCustomField.where(name: PostDestroyer::IMMEDIATELY_WITHDRAWN).select(
+                    :post_id,
+                  ),
+              ),
+            )
+            .order(created_at: :desc)
+            .pick(:created_at)
 
         if last_posted_at
           threshold = last_posted_at + @topic.slow_mode_seconds.seconds
@@ -317,7 +330,13 @@ class PostCreator
         reply: post.reply_to_post_number.present?,
         post_type: post.post_type,
         post: true,
+        require_live_topic: post.require_live_topic_for_creation,
       )
+
+    if post.require_live_topic_for_creation && post.post_number.nil?
+      post.errors.add(:base, I18n.t(:topic_not_found))
+      throw :abort
+    end
 
     cooking_options = post.cooking_options || {}
     cooking_options[:topic_id] = post.topic_id
@@ -629,6 +648,7 @@ class PostCreator
   def save_post
     @post.disable_rate_limits! if skip_validations? || @opts[:skip_rate_limits]
     @post.skip_validation = skip_validations?
+    @post.require_live_topic_for_creation = !new_topic? && !@post.small_action?
     saved = @post.save
     rollback_from_errors!(@post) unless saved
   end

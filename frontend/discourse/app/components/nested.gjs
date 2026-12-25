@@ -366,7 +366,9 @@ export default class Nested extends Component {
   }
 
   postLevelScrollAnchor(anchor) {
-    return Number.isFinite(anchor?.scrollY) ? null : anchor;
+    return anchor?.liveRefresh || Number.isFinite(anchor?.scrollY)
+      ? null
+      : anchor;
   }
 
   @action
@@ -746,7 +748,7 @@ export default class Nested extends Component {
       return;
     }
 
-    if (this.#isRestoredScrollEcho()) {
+    if (this.args.scrollAnchor?.liveRefresh || this.#isRestoredScrollEcho()) {
       return;
     }
 
@@ -973,7 +975,10 @@ export default class Nested extends Component {
         return;
       }
 
-      if (Math.abs(window.scrollY - initialScrollY) > 2) {
+      if (
+        !anchor.liveRefresh &&
+        Math.abs(window.scrollY - initialScrollY) > 2
+      ) {
         this.#cancelScrollRestoration({ clearAnchor: true });
         return;
       }
@@ -1007,6 +1012,9 @@ export default class Nested extends Component {
     if (element) {
       const rect = element.getBoundingClientRect();
       window.scrollTo(0, window.scrollY + rect.top - anchor.offsetFromTop);
+      this.#lastRestoredScrollY = window.scrollY;
+    } else if (anchor.liveRefresh && Number.isFinite(anchor.fallbackScrollY)) {
+      window.scrollTo(0, anchor.fallbackScrollY);
       this.#lastRestoredScrollY = window.scrollY;
     }
   }

@@ -1,6 +1,7 @@
-import { settled } from "@ember/test-helpers";
+import { settled, waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { NESTED_VIEW_CACHE_FORMAT_VERSION } from "discourse/lib/nested-view-cache-snapshot";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
@@ -205,6 +206,43 @@ module("Unit | Controller | nested", function (hooks) {
     );
   });
 
+  for (const eventType of ["deleted", "recovered"]) {
+    test(`refreshes the nested tree after an immediate withdrawal ${eventType} event`, async function (assert) {
+      const topic = buildTopic(this.store, 724);
+      const post = buildPost(this.store, topic, 2001, 2);
+
+      this.controller.topic = topic;
+      this.controller.postRegistry.set(post.post_number, post);
+
+      pretender.get(`/posts/${post.id}.json`, () => response(404, {}));
+
+      const router = this.owner.lookup("service:router");
+      const refresh = sinon.stub(router, "refresh").resolves();
+
+      try {
+        this.controller._onMessage(
+          {
+            type: eventType,
+            id: post.id,
+            user_id: this.currentUser.id,
+            immediately_withdrawn: true,
+          },
+          null,
+          123
+        );
+
+        await settled();
+
+        assert.true(
+          refresh.calledOnce,
+          "refreshes viewer-specific nested relationships"
+        );
+      } finally {
+        refresh.restore();
+      }
+    });
+  }
+
   test("deleting a regular post does not expose the activity log", function (assert) {
     const topic = buildTopic(this.store, 724);
     const post = buildPost(this.store, topic, 2001, 2);
@@ -222,6 +260,81 @@ module("Unit | Controller | nested", function (hooks) {
       Boolean(this.controller.topic.has_activity_log),
       "keeps the activity link hidden"
     );
+  });
+
+  test("a late immediate withdrawal response preserves refreshed author content", async function (assert) {
+    const topic = buildTopic(this.store, 724);
+    const post = buildPost(this.store, topic, 2001, 2);
+
+    post.setProperties({
+      can_delete: true,
+      cooked: "<p>Original content</p>",
+    });
+
+    this.controller.topic = topic;
+    this.controller.postRegistry.set(post.post_number, post);
+
+    let resolveDelete;
+
+    const deletion = new Promise((resolve) => {
+      resolveDelete = resolve;
+    });
+
+    const destroy = sinon.stub(post, "destroy").returns(deletion);
+
+    const dialog = this.owner.lookup("service:dialog");
+    const confirm = sinon
+      .stub(dialog, "yesNoConfirm")
+      .callsFake(({ didConfirm }) => {
+        didConfirm();
+      });
+
+    const router = this.owner.lookup("service:router");
+
+    const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+      post.setProperties({
+        deleted_at: new Date(),
+        deleted_post_placeholder: false,
+        can_recover: true,
+        cooked: "<p>Original content</p>",
+      });
+    });
+
+    try {
+      this.controller.deletePost(post);
+
+      this.controller._onMessage(
+        {
+          type: "deleted",
+          id: post.id,
+          user_id: this.currentUser.id,
+          immediately_withdrawn: true,
+        },
+        null,
+        123
+      );
+
+      await settled();
+
+      assert.true(refresh.calledOnce);
+
+      resolveDelete({ immediately_withdrawn: true });
+
+      await settled();
+
+      assert.strictEqual(
+        post.cooked,
+        "<p>Original content</p>",
+        "late DELETE response does not erase refreshed author content"
+      );
+
+      assert.false(post.deleted_post_placeholder);
+      assert.true(post.can_recover);
+    } finally {
+      destroy.restore();
+      confirm.restore();
+      refresh.restore();
+    }
   });
 
   test("context view ignores queued new root replies", async function (assert) {
@@ -252,6 +365,310 @@ module("Unit | Controller | nested", function (hooks) {
       "keeps the context branch unchanged"
     );
   });
+
+  for (const eventType of ["deleted", "recovered"]) {
+    test(`ignores stale root pagination after an immediate withdrawal ${eventType} event`, async function (assert) {
+      const topic = buildTopic(this.store, 724);
+      const survivingPost = buildPost(this.store, topic, 2001, 2);
+      const stalePostId = 2002;
+
+      const refreshedRoots = [{ post: survivingPost, children: [] }];
+
+      this.controller.setProperties({
+        topic,
+        rootNodes: refreshedRoots,
+        page: 0,
+        hasMoreRoots: true,
+        sort: "top",
+        effectiveSort: "top",
+      });
+
+      pretender.get(`/n/${topic.slug}/${topic.id}.json`, () =>
+        response({
+          roots: [
+            {
+              id: stalePostId,
+              post_number: 3,
+              topic_id: topic.id,
+              user_id: 999,
+              username: "other-user",
+              avatar_template: "/letter_avatar_proxy/v4/letter/o/25/48.png",
+              cooked: "<p>Stale reply content</p>",
+              created_at: "2026-01-01T00:00:00.000Z",
+              actions_summary: [],
+              direct_reply_count: 0,
+              total_descendant_count: 0,
+              reply_to_post_number: null,
+              children: [],
+            },
+          ],
+          page: 1,
+          has_more_roots: false,
+        })
+      );
+
+      const router = this.owner.lookup("service:router");
+      const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+        this.controller.setProperties({
+          rootNodes: refreshedRoots,
+          page: 0,
+          hasMoreRoots: true,
+          loadingMore: false,
+        });
+      });
+
+      try {
+        const pendingPage = this.controller.loadMoreRoots();
+
+        assert.true(this.controller.loadingMore);
+
+        this.controller._onMessage(
+          {
+            type: eventType,
+            id: stalePostId,
+            user_id: 999,
+            immediately_withdrawn: true,
+          },
+          null,
+          123
+        );
+
+        assert.true(refresh.calledOnce);
+
+        await pendingPage;
+        await settled();
+
+        assert.deepEqual(
+          this.controller.rootNodes.map((node) => node.post.id),
+          [survivingPost.id],
+          "does not append roots from the previous view"
+        );
+
+        assert.strictEqual(
+          this.controller.page,
+          0,
+          "preserves the refreshed page number"
+        );
+
+        assert.true(
+          this.controller.hasMoreRoots,
+          "preserves refreshed pagination availability"
+        );
+      } finally {
+        refresh.restore();
+      }
+    });
+  }
+
+  test("stale root pagination cannot clear a newer request's loading state", async function (assert) {
+    const topic = buildTopic(this.store, 724);
+    const requests = [];
+
+    this.controller.setProperties({
+      topic,
+      rootNodes: [],
+      page: 0,
+      hasMoreRoots: true,
+      sort: "top",
+      effectiveSort: "top",
+    });
+
+    pretender.get(
+      `/n/${topic.slug}/${topic.id}.json`,
+      (request) => {
+        requests.push(request);
+
+        return response({
+          roots: [],
+          page: requests.length === 1 ? 77 : 1,
+          has_more_roots: false,
+        });
+      },
+      true
+    );
+
+    const router = this.owner.lookup("service:router");
+    const refresh = sinon.stub(router, "refresh").resolves();
+
+    try {
+      const oldPage = this.controller.loadMoreRoots();
+
+      await waitUntil(() => requests.length === 1);
+
+      this.controller._onMessage(
+        {
+          type: "deleted",
+          id: 2001,
+          user_id: 999,
+          immediately_withdrawn: true,
+        },
+        null,
+        123
+      );
+
+      assert.false(
+        this.controller.loadingMore,
+        "invalidates the obsolete pagination request"
+      );
+
+      const newPage = this.controller.loadMoreRoots();
+
+      await waitUntil(() => requests.length === 2);
+
+      assert.true(this.controller.loadingMore);
+
+      pretender.resolve(requests[0]);
+      await oldPage;
+
+      assert.true(
+        this.controller.loadingMore,
+        "obsolete request cannot clear the newer loading state"
+      );
+
+      assert.strictEqual(this.controller.page, 0);
+      assert.true(this.controller.hasMoreRoots);
+
+      pretender.resolve(requests[1]);
+      await newPage;
+      await settled();
+
+      assert.false(this.controller.loadingMore);
+      assert.strictEqual(this.controller.page, 1);
+      assert.false(this.controller.hasMoreRoots);
+    } finally {
+      refresh.restore();
+    }
+  });
+
+  for (const eventType of ["deleted", "recovered"]) {
+    for (const requestType of [
+      "queued root",
+      "own root creation",
+      "other root creation",
+      "child creation",
+    ]) {
+      test(`ignores stale ${requestType} after an immediate withdrawal ${eventType} event`, async function (assert) {
+        const topic = buildTopic(this.store, 724);
+        const survivingPost = buildPost(this.store, topic, 2001, 2);
+        const stalePostId = 2002;
+        const refreshedRoots = [{ post: survivingPost, children: [] }];
+
+        const userId =
+          requestType === "own root creation" ? this.currentUser.id : 999;
+
+        this.controller.setProperties({
+          topic,
+          rootNodes: refreshedRoots,
+          newRootPostIds: requestType === "queued root" ? [stalePostId] : [],
+        });
+
+        let pendingRequest;
+
+        pretender.get(
+          `/posts/${stalePostId}.json`,
+          (request) => {
+            pendingRequest = request;
+
+            return response({
+              id: stalePostId,
+              post_number: 3,
+              topic_id: topic.id,
+              user_id: userId,
+              username: "reply-author",
+              avatar_template: "/letter_avatar_proxy/v4/letter/r/25/48.png",
+              cooked: "<p>Stale reply content</p>",
+              created_at: "2026-01-01T00:00:00.000Z",
+              actions_summary: [],
+              direct_reply_count: 0,
+              total_descendant_count: 0,
+              reply_to_post_number:
+                requestType === "child creation"
+                  ? survivingPost.post_number
+                  : null,
+              children: [],
+            });
+          },
+          true
+        );
+
+        const childCreated = sinon.spy();
+
+        this.appEvents.on("nested-replies:child-created", this, childCreated);
+
+        const router = this.owner.lookup("service:router");
+
+        const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+          this.controller.setProperties({
+            rootNodes: refreshedRoots,
+            newRootPostIds: [],
+          });
+        });
+
+        try {
+          let pendingLoad;
+
+          if (requestType === "queued root") {
+            pendingLoad = this.controller.loadNewRoots();
+          } else {
+            this.controller._onMessage(
+              {
+                type: "created",
+                id: stalePostId,
+                user_id: userId,
+              },
+              null,
+              123
+            );
+          }
+
+          await waitUntil(() => pendingRequest);
+
+          this.controller._onMessage(
+            {
+              type: eventType,
+              id: stalePostId,
+              user_id: userId,
+              immediately_withdrawn: true,
+            },
+            null,
+            124
+          );
+
+          assert.true(refresh.calledOnce);
+
+          pretender.resolve(pendingRequest);
+
+          await pendingLoad;
+          await settled();
+
+          assert.deepEqual(
+            this.controller.rootNodes.map((node) => node.post.id),
+            [survivingPost.id],
+            "does not insert stale roots"
+          );
+
+          assert.deepEqual(
+            this.controller.newRootPostIds,
+            [],
+            "does not queue stale roots"
+          );
+
+          assert.false(
+            childCreated.called,
+            "does not dispatch stale child replies"
+          );
+        } finally {
+          refresh.restore();
+
+          this.appEvents.off(
+            "nested-replies:child-created",
+            this,
+            childCreated
+          );
+        }
+      });
+    }
+  }
 
   test("root pagination uses the effective sort", async function (assert) {
     const topic = buildTopic(this.store, 724);
@@ -429,6 +846,107 @@ module("Unit | Controller | nested", function (hooks) {
       "dispatches beneath the parent whose children render at the depth cap"
     );
   });
+
+  for (const eventType of ["deleted", "recovered"]) {
+    for (const requestType of ["acted", "revised", "rebaked"]) {
+      test(`ignores stale ${requestType} responses after an immediate withdrawal ${eventType} event`, async function (assert) {
+        const topic = buildTopic(this.store, 724);
+        const post = buildPost(this.store, topic, 2001, 2);
+        const withdrawn = eventType === "deleted";
+        const refreshedContent = "<p>Refreshed author content</p>";
+
+        this.controller.topic = topic;
+        this.controller.postRegistry.set(post.post_number, post);
+
+        let pendingRequest;
+
+        pretender.get(
+          `/posts/${post.id}.json`,
+          (request) => {
+            pendingRequest = request;
+
+            return response({
+              id: post.id,
+              post_number: post.post_number,
+              topic_id: topic.id,
+              cooked: "<p>Stale post content</p>",
+              deleted_at: withdrawn ? null : "2026-01-01T00:00:00.000Z",
+              can_recover: !withdrawn,
+              actions_summary: [],
+            });
+          },
+          true
+        );
+
+        const router = this.owner.lookup("service:router");
+        const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+          post.setProperties({
+            cooked: refreshedContent,
+            deleted_at: withdrawn ? new Date() : null,
+            deleted_post_placeholder: withdrawn,
+            can_recover: withdrawn,
+          });
+
+          this.controller.postRegistry.set(post.post_number, post);
+        });
+
+        try {
+          this.controller._onMessage(
+            {
+              type: requestType,
+              id: post.id,
+              updated_at: "2026-01-02T00:00:00.000Z",
+            },
+            null,
+            123
+          );
+
+          await waitUntil(() => pendingRequest);
+
+          this.controller._onMessage(
+            {
+              type: eventType,
+              id: post.id,
+              immediately_withdrawn: true,
+            },
+            null,
+            124
+          );
+
+          assert.true(refresh.calledOnce);
+
+          pretender.resolve(pendingRequest);
+          await settled();
+
+          assert.strictEqual(
+            post.cooked,
+            refreshedContent,
+            "preserves the authoritative refreshed content"
+          );
+
+          assert.strictEqual(
+            Boolean(post.deleted_at),
+            withdrawn,
+            "preserves the refreshed deletion state"
+          );
+
+          assert.strictEqual(
+            post.deleted_post_placeholder,
+            withdrawn,
+            "preserves the refreshed placeholder state"
+          );
+
+          assert.strictEqual(
+            post.can_recover,
+            withdrawn,
+            "preserves the refreshed recovery permission"
+          );
+        } finally {
+          refresh.restore();
+        }
+      });
+    }
+  }
 
   test("acted event refreshes actionByName so the flag modal stays in sync", async function (assert) {
     const topic = buildTopic(this.store, 724);

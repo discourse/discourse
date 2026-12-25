@@ -122,6 +122,79 @@ class RateLimiter
     LUA
   end
 
+  PERFORM_BATCH_LUA = DiscourseRedis::EvalHelper.new <<~LUA unless defined?(PERFORM_BATCH_LUA)
+    local now = tonumber(ARGV[1])
+    local count = tonumber(ARGV[2])
+
+    -- Check every limit before changing any quota.
+    for i, key in ipairs(KEYS) do
+      local max = tonumber(ARGV[i * 2 + 1])
+      local secs = tonumber(ARGV[i * 2 + 2])
+
+      if count > max then
+        return {i, secs}
+      end
+
+      local blocked = redis.call("LINDEX", key, max - count)
+
+      if blocked then
+        local wait = secs - (now - tonumber(blocked))
+
+        if wait > 0 then
+          return {i, wait}
+        end
+      end
+    end
+
+    -- All limits have room: reserve the complete batch atomically.
+    for i, key in ipairs(KEYS) do
+      local max = tonumber(ARGV[i * 2 + 1])
+      local secs = tonumber(ARGV[i * 2 + 2])
+
+      for j = 1, count do
+        redis.call("LPUSH", key, now)
+      end
+
+      redis.call("LTRIM", key, 0, max - 1)
+      redis.call("EXPIRE", key, secs * 2)
+    end
+
+    return {0, 0}
+  LUA
+
+  # Reserve the same number of operations against multiple non-aggressive
+  # rate limiters without consuming quota when any limit rejects the batch.
+  def performed_batch!(count, *other_limiters)
+    unless count.is_a?(Integer) && count >= 0
+      raise ArgumentError, "Expected a nonnegative integer count"
+    end
+    return true if count.zero?
+
+    limiters = [self, *other_limiters].reject { |limiter| limiter.rate_unlimited? }
+    return true if limiters.empty?
+
+    if limiters.any? { |limiter| limiter.aggressive }
+      raise ArgumentError, "Batch reservations do not support aggressive rate limiting"
+    end
+
+    keys = limiters.map { |limiter| limiter.prefixed_key }
+    raise ArgumentError, "Duplicate batch rate limiters" unless keys.uniq == keys
+
+    now = Time.now.to_i
+    args = [now, count, *limiters.flat_map { |limiter| [limiter.max || 0, limiter.secs] }]
+
+    index, wait = PERFORM_BATCH_LUA.eval(redis, keys, args)
+
+    if index > 0
+      limiter = limiters[index - 1]
+      raise RateLimiter::LimitExceeded.new(wait, limiter.type, limiter.error_code)
+    end
+
+    true
+  rescue Redis::ReadOnlyError
+    # Match the existing rate limiter's read-only Redis handling.
+  end
+
   def performed!(raise_error: true)
     return true if rate_unlimited?
     now = Time.now.to_i
@@ -159,14 +232,6 @@ class RateLimiter
     eval_helper.eval(redis, [prefixed_key], [now, @secs, @max]) == 0
   end
 
-  def prefixed_key
-    if @global
-      "GLOBAL::#{key}"
-    else
-      Discourse.redis.namespace_key(key)
-    end
-  end
-
   def redis
     Discourse.redis.without_namespace
   end
@@ -183,6 +248,18 @@ class RateLimiter
     (redis.llen(prefixed_key) < @max) ||
       # age bigger than sliding window size?
       (age_of_oldest(now) >= @secs)
+  end
+
+  protected
+
+  attr_reader :type, :aggressive
+
+  def prefixed_key
+    if @global
+      "GLOBAL::#{key}"
+    else
+      Discourse.redis.namespace_key(key)
+    end
   end
 
   def rate_unlimited?

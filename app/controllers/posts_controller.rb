@@ -364,20 +364,7 @@ class PostsController < ApplicationController
       guardian.ensure_can_delete!(post)
     end
 
-    unless guardian.can_moderate_topic?(post.topic)
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_min",
-        SiteSetting.max_post_deletions_per_minute,
-        1.minute,
-      ).performed!
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_day",
-        SiteSetting.max_post_deletions_per_day,
-        1.day,
-      ).performed!
-    end
+    rate_limit_post_deletion(post)
 
     PostDestroyer.new(
       current_user,
@@ -386,7 +373,11 @@ class PostsController < ApplicationController
       force_destroy: force_destroy,
     ).destroy
 
-    render body: nil
+    if !force_destroy && post.trashed? && post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]
+      render json: { immediately_withdrawn: true }
+    else
+      render body: nil
+    end
   end
 
   def expand_embed
@@ -399,20 +390,7 @@ class PostsController < ApplicationController
     post = find_post_from_params
     guardian.ensure_can_recover_post!(post)
 
-    unless guardian.can_moderate_topic?(post.topic)
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_min",
-        SiteSetting.max_post_deletions_per_minute,
-        1.minute,
-      ).performed!
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_day",
-        SiteSetting.max_post_deletions_per_day,
-        1.day,
-      ).performed!
-    end
+    rate_limit_post_deletion(post)
 
     destroyer = PostDestroyer.new(current_user, post)
     destroyer.recover
@@ -429,6 +407,13 @@ class PostsController < ApplicationController
     raise Discourse::InvalidParameters.new(:post_ids) if posts.blank?
 
     posts.each { |p| guardian.ensure_can_delete_post_or_topic!(p) }
+
+    if guardian.in_own_content_deletion_group?
+      count =
+        posts.count { |post| PostDestroyer.new(current_user, post).immediate_author_withdrawal? }
+
+      rate_limit_post_deletions(count)
+    end
 
     Post.transaction do
       posts.each_with_index do |p, i|
@@ -1224,7 +1209,14 @@ class PostsController < ApplicationController
     raise Discourse::NotFound unless post.topic ||= Topic.with_deleted.find_by(id: post.topic_id)
 
     if post.deleted_at.present? || post.topic.deleted_at.present?
-      raise Discourse::NotFound unless guardian.can_moderate_topic?(post.topic)
+      unless guardian.can_moderate_topic?(post.topic)
+        allowed_action = %w[show by_number by_date recover revisions latest_revision].include?(
+          action_name,
+        )
+        unless allowed_action && guardian.can_see_own_soft_deleted_post?(post)
+          raise Discourse::NotFound
+        end
+      end
     end
 
     raise Discourse::NotFound unless guardian.can_see?(post)

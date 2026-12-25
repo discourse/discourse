@@ -319,6 +319,7 @@ class ReviewableFlaggedPost < Reviewable
   end
 
   def perform_agree_and_keep(performed_by, args)
+    revoke_author_recovery(performed_by)
     agree(performed_by, args)
   end
 
@@ -343,6 +344,8 @@ class ReviewableFlaggedPost < Reviewable
   end
 
   def perform_disagree(performed_by, args)
+    revoke_author_recovery(performed_by)
+
     # -1 is the automatic system clear
     action_type_ids =
       if performed_by.id == Discourse::SYSTEM_USER_ID

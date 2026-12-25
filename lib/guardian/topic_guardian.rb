@@ -156,6 +156,7 @@ module TopicGuardian
       topic.deleted_at?
     else
       original_post = topic.first_post_with_deleted
+      return true if can_recover_own_soft_deleted_post?(original_post)
       return false if original_post&.trashed? && !can_see_deleted_post?(original_post)
 
       can_recover_post?(original_post)
@@ -214,6 +215,18 @@ module TopicGuardian
     authenticated? && topic && @user.has_trust_level?(TrustLevel[1])
   end
 
+  def can_see_own_soft_deleted_topic?(topic)
+    return false unless topic&.trashed?
+    return false unless in_own_content_deletion_group?
+    return false unless is_my_own?(topic)
+    return false unless topic.deleted_by_id == user.id
+
+    first_post = topic.first_post_with_deleted
+
+    first_post&.trashed? && first_post.user_id == user.id && first_post.deleted_by_id == user.id &&
+      first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]
+  end
+
   def can_see_deleted_topics?(category)
     is_category_group_moderator?(category) || can_delete_all_posts_and_topics?
   end
@@ -236,6 +249,21 @@ module TopicGuardian
 
     if deleted == :visible && !can_delete_all_posts_and_topics?
       visible = scope.where(deleted_at: nil)
+      if in_own_content_deletion_group?
+        withdrawn_topic_ids =
+          Post
+            .with_deleted
+            .where(post_number: 1, user_id: user.id, deleted_by_id: user.id)
+            .where.not(deleted_at: nil)
+            .where(
+              id:
+                PostCustomField.where(name: PostDestroyer::IMMEDIATELY_WITHDRAWN).select(:post_id),
+            )
+            .select(:topic_id)
+
+        visible =
+          visible.or(scope.where(user_id: user.id, deleted_by_id: user.id, id: withdrawn_topic_ids))
+      end
       if category_group_moderation_allowed?
         visible = visible.or(scope.where(category_id: category_group_moderator_scope.select(:id)))
       end
@@ -254,7 +282,9 @@ module TopicGuardian
   def can_see_topic?(topic, hide_deleted = true)
     return false unless topic
     return true if is_admin? && !SiteSetting.suppress_secured_categories_from_admin
-    return false if hide_deleted && topic.deleted_at && !can_see_deleted_topics?(topic.category)
+    if hide_deleted && topic.deleted_at && !can_see_deleted_topics?(topic.category)
+      return false unless can_see_own_soft_deleted_topic?(topic)
+    end
 
     if topic.private_message?
       return authenticated? && topic.all_allowed_users.where(id: @user.id).exists?
