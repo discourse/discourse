@@ -38,7 +38,7 @@ export default class AdminFeatureCategories extends Component {
           <actions.Primary
             class="admin-feature-categories__new"
             @icon="plus"
-            @label="admin.config.category_management.create_category"
+            @label="admin.config.category_management.add_category"
             @route="newCategory.setup"
           />
         </:actions>

@@ -204,17 +204,17 @@ module("Integration | Component | AdminFeatureGroups", function (hooks) {
     );
   });
 
-  test("offers New group to who can create groups", async function (assert) {
+  test("offers Add group to who can create groups", async function (assert) {
     stubGroups(assert);
     this.currentUser.can_create_group = true;
 
     await render(<template><AdminFeatureGroups /></template>);
 
-    assert.dom(".groups-header-new").hasText("New Group");
+    assert.dom(".groups-header-new").hasText("Add group");
     assert.verifySteps(["filter= type= order="]);
   });
 
-  test("offers no New group to who can't create groups", async function (assert) {
+  test("offers no Add group to who can't create groups", async function (assert) {
     stubGroups(assert);
     this.currentUser.can_create_group = false;
 

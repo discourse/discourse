@@ -64,6 +64,7 @@ acceptance("Admin - Tag groups feature, new navigation on", function (needs) {
       .hasText(i18n("tagging.groups.edit_title"));
     assert.dom(".tag-group-content .group-name").exists();
 
+    assert.dom(".admin-feature-tag-groups__new").hasText("Add tag group");
     await click(".admin-feature-tag-groups__new");
 
     assert

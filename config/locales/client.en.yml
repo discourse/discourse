@@ -6760,6 +6760,7 @@ en:
         about_heading: "Select a tag group or create a new one"
         about_heading_empty: "Create a new tag group to get started"
         about_description: "Tag groups help you manage permissions for many tags in one place."
+        add: "Add tag group"
         new: "New group"
         new_title: "Create new group"
         edit_title: "Edit tag group"
@@ -8316,6 +8317,7 @@ en:
           header_description: "Review category types, hierarchy, and the categories currently assigned to each type."
           keywords: "categories|category types|discussion|category management"
           create_category: "Create category"
+          add_category: "Add category"
           type_filter: "Category type"
           all_types: "All types"
           filter_by_type: "Show only this type"
@@ -9742,6 +9744,7 @@ en:
           search_placeholder: "Search groups"
           filter_by_type: "Show only groups of this type"
         new:
+          add: "Add group"
           title: "New Group"
           create: "Create"
           name:

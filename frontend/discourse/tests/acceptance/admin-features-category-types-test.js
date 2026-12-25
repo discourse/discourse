@@ -71,6 +71,7 @@ acceptance("Admin - category types, new navigation on", function (needs) {
     assert.dom(".admin-feature-tab__page").doesNotExist();
     assert.dom(".admin-feature-category-list__type-filter").hasValue("support");
     assert.deepEqual(requestedTypes, ["support"]);
+    assert.dom(".admin-feature-categories__new").hasText("Add category");
   });
 
   test("picking a type keeps it in the tab's URL", async function (assert) {

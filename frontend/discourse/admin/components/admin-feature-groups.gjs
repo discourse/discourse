@@ -206,7 +206,7 @@ export default class AdminFeatureGroups extends Component {
           <actions.Primary
             class="groups-header-new"
             @icon="plus"
-            @label="admin.groups.new.title"
+            @label="admin.groups.new.add"
             @route="groups.new"
           />
         </:actions>
