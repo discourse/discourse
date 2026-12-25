@@ -112,6 +112,8 @@ RSpec.describe "AI Bot docked composer" do
       within(".ai-bot-docked-composer") do
         expect(page).to have_field(class: "d-editor-input", with: "")
       end
+      expect(page).to have_css(".cooked", text: "Bot reply to docked message")
+      expect(page).to have_css(".docked-composer__submit-btn .d-icon-paper-plane")
     end
 
     find("#post_1 button.edit").click
