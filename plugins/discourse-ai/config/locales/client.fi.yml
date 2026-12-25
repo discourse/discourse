@@ -1118,6 +1118,8 @@ fi:
           related_discussions: "Liittyvät ketjut"
       user_preferences:
         empty: "Olennaisia asetuksia ei ole käytettävissä tällä hetkellä"
+      command_center:
+        group: "Tekoäly"
     review:
       types:
         reviewable_ai_post:

@@ -68,6 +68,13 @@ pl_PL:
         to_self: "Przypisz ponownie do mnie"
         to_self_help: "Przypisz ponownie temat do mnie"
         help: "Edytuj szczegóły przypisania"
+      command_center:
+        assign_to: "Przypisz temat do…"
+        assign_to_placeholder: "Wyszukaj użytkownika lub grupę…"
+        assign_to_me: "Przypisz mi temat"
+        unassign: "Anuluj przypisanie tematu"
+        view_assigned: "Wyświetl przypisane tematy"
+        group_subtitle: "Grupa"
       reassign_modal:
         title: "Przypisz ponownie temat"
       topic_level_menu:
@@ -204,6 +211,7 @@ pl_PL:
             few: "Jesteś pewny? Masz %{count} ważne powiadomienia."
             many: "Jesteś pewny? Masz %{count} ważnych powiadomień."
             other: "Jesteś pewny? Masz %{count} ważnych powiadomień."
+          assigns_capped: "Jesteś pewny? Masz %{count} ważnych powiadomień."
     user_menu:
       view_all_assigned: "wyświetl wszystkie przypisania"
       tabs:

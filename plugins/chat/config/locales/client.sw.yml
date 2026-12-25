@@ -122,6 +122,7 @@ sw:
       search:
         short_title: Tafuta
         no_results: "Hakuna Majibu Yaliyopatikana"
+        sort_label: "Panga kwa"
         sort:
           relevance: "Umuhimu"
           latest: "Hivi Karibuni"

@@ -11,6 +11,8 @@ hu:
         user_title: "Ma van a születésnapod!"
         title: "Ma van a születésnapom!"
         label: "Születési dátum"
+        month: "Utolsó 30 nap"
+        day: "Nap"
       anniversary:
         user_title: "Ma van az évfordulója, hogy csatlakoztál a közösségünkhöz!"
         title: "Ma van az évfordulója, hogy csatlakoztam ehhez a közösséghez!"

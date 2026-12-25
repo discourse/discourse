@@ -13,6 +13,9 @@ ko:
           label: 그룹
         version:
           label: 버전
+        reminder:
+          daily: 일
+          weekly: 주
         accept:
           label: 동의
         revoke:

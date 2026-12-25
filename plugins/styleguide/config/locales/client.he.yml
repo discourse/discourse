@@ -38,6 +38,52 @@ he:
             delete: "מחיקה"
         multi_select:
           title: "בחירה במרוכז"
+        select_comparison:
+          value: "ערך:"
+          empty: "ריק"
+          actions: "פעולות"
+          families:
+            all: "הכול"
+            tags: "תגיות"
+            categories: "קטגוריות"
+            content: "תוכן"
+            notifications: "התראות"
+            time: "מועד"
+            appearance: "מראה"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "בחירה"
+          recipes:
+            domains:
+              all: "הכול"
+              categories: "קטגוריות"
+              tags: "תגיות"
+              content: "תוכן"
+              notifications: "התראות"
+              time: "מועד"
+              access: "גישה"
+          groups:
+            appearance:
+              title: "מראה"
+          none_label: "ללא"
+          disabled_example: "כבוי"
+          form_kit_locale: "שפה"
+          list_clear: "לפנות הכול"
+          topic_visibility:
+            public: "ציבורי"
+            private: "פרטי"
+          sort_orders:
+            latest: "אחרונות"
+            top: "מובילים"
+          content:
+            picker_selected:
+              one: "%{count} נבחרו"
+              two: "%{count} נבחרו"
+              other: "%{count} נבחרו"
+          showcases:
+            trails:
+              closed: "סגור"
         reorderable_list:
           policies_pinned: "נעוץ"
           policies_required: "נדרש"

@@ -59,6 +59,8 @@ it:
         to_self: "Riassegna a me"
         to_self_help: "Riassegna argomento a me"
         help: "Modifica dettagli dell'assegnazione"
+      command_center:
+        group_subtitle: "Gruppo"
       reassign_modal:
         title: "Riassegna argomento"
       topic_level_menu:
@@ -172,6 +174,7 @@ it:
           assigns:
             one: "Procedere? Hai %{count} notifica di assegnazione non letta."
             other: "Procedere? Hai %{count} notifiche di assegnazione non lette."
+          assigns_capped: "Procedere? Hai %{count} notifiche di assegnazione non lette."
     user_menu:
       view_all_assigned: "visualizza tutte le assegnazioni"
       tabs:

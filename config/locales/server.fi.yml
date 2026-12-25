@@ -137,7 +137,6 @@ fi:
         out_of_sequence: "Siirto \"%{name}\" on ei noudata järjestystä. Tämän teeman viimeisellä siirrolla oli versionumero %{current}, joka on suurempi kuin uuden siirron numero"
         syntax_error: "Siirron \"%{name}\" suorittaminen epäonnistui, koska siinä on syntaksivirhe: %{error}"
         exceeded_memory_limit: "Siirto \"%{name}\" epäonnistui, koska se ylitti muistirajan"
-        timed_out: "Siirto \"%{name}\" aikakatkaistiin"
         no_exported_function: "Siirto \"%{name}\" ei vie toimintoa siirron suorittamiseksi"
         default_export_not_a_function: "Siirrossa \"%{name}\" on oletusvienti, joka ei ole toiminto. Oletusviennin täytyy olla toiminto, joka suorittaa siirron"
         no_returned_value: "Siirto \"%{name}\" ei palauttanut arvoa (tai palautti tyhjän tai määrittämättömän). Sen täytyy palauttaa karttaobjekti"
@@ -1656,10 +1655,7 @@ fi:
     set_locale_from_cookie: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen locale-selainevästeen kautta"
     set_locale_from_param: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen tl-URL-parametrilla, esim. ?tl=fi"
     support_mixed_text_direction: "Salli vasemmalta-oikealle- ja oikealta-vasemmalle-kirjoitusta käytettävän sekaisin"
-    min_post_length: "Pienin sallittu viestin pituus merkkeinä (pois lukien henkilökohtaiset viestit)"
-    min_first_post_length: "Pienin sallittu ensimmäisen viestin (aiheen leipäteksti) pituus merkkeinä (pois lukien henkilökohtaiset viestit)"
     prevent_uploads_only_posts: "Älä laske mukaan lataus-markdown-koodia tarkistettaessa viestin vähimmäispituutta"
-    min_personal_message_post_length: "Pienin sallittu viestin pituus merkkeinä (sekä ensimmäinen viesti että vastaukset)"
     max_post_length: "Viestin merkkien maksimimäärä"
     topic_featured_link_enabled: "Antaa käyttäjien liittää esittelylinkin ketjuihinsa. Kun tämä on käytössä, ketjuihin voi liittää korostetun linkin, joka on julkisesti näkyvissä ja jota voidaan muokata, jos käyttäjällä on riittävät oikeudet. Esittelylinkki voi parantaa ketjun ymmärrettävyyttä tarjoamalla siihen liittyvää lisäsisältöä."
     show_topic_featured_link_in_digest: "Näytä ketjulinkki tiivistelmäsähköpostissa."
@@ -4363,6 +4359,9 @@ fi:
     required_tags_from_group:
       one: "Sinun täytyy lisätä vähintään %{count} ryhmän %{tag_group_name} tunniste. Tämän ryhmän tunnisteet ovat: %{tags}."
       other: "Sinun täytyy lisätä vähintään %{count} ryhmän %{tag_group_name} tunnistetta. Tämän ryhmän tunnisteet ovat: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Täytyy valita ainakin %{count} tunnisteryhmän %{tag_group_name} tunniste."
+      other: "Täytyy valita ainakin %{count} tunnisteryhmän %{tag_group_name} tunnistetta."
     limited_to_one_tag_from_group: "Tunnisteiden %{tags} samanaikainen käyttö ei ole mahdollista. Sisällytä vain yksi."
     invalid_target_tag: "ei voi olla synonyymin synonyymi"
     synonyms_exist: "ei ole sallittua, kun synonyymejä on olemassa"

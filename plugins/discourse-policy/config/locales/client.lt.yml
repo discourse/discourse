@@ -15,6 +15,9 @@ lt:
           label: Grupės
         version:
           label: Versija
+        reminder:
+          daily: Kasdien
+          weekly: Kas savaitę
         accept:
           label: Priimti
         revoke:

@@ -5,6 +5,9 @@
 # https://translate.discourse.org/
 
 uk:
+  category_types:
+    documentation:
+      name: "Документація"
   reports:
     doc_categories_missing_topics:
       labels:
@@ -15,3 +18,9 @@ uk:
         reason: "Причина"
   documentation:
     all_topics: "Всі теми"
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Читати приватне повідомлення"

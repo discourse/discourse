@@ -146,6 +146,7 @@ sq:
       search:
         short_title: Kërko
         no_results: "Nuk u gjet asnjë rezultat"
+        sort_label: "Rendit sipas"
         sort:
           relevance: "Rëndësia"
           latest: "Më të fundit"

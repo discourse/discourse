@@ -125,6 +125,7 @@ pl_PL:
           many: "Przenosisz <strong>%{count}</strong> wiadomości. Wybierz kanał docelowy. W kanale <strong>%{channelTitle}</strong> zostanie utworzona wiadomość zastępcza, aby wskazać, że te wiadomości zostały przeniesione. Pamiętaj, że łańcuchy odpowiedzi nie zostaną zachowane w nowym kanale, a wiadomości w starym kanale nie będą już wyświetlane jako odpowiedzi na przeniesione wiadomości."
           other: "Przenosisz <strong>%{count}</strong> wiadomości. Wybierz kanał docelowy. W kanale <strong>%{channelTitle}</strong> zostanie utworzona wiadomość zastępcza, aby wskazać, że te wiadomości zostały przeniesione. Pamiętaj, że łańcuchy odpowiedzi nie zostaną zachowane w nowym kanale, a wiadomości w starym kanale nie będą już wyświetlane jako odpowiedzi na przeniesione wiadomości."
         confirm_move: "Przenieś wiadomości"
+        destination: "Kanał docelowy"
       delete_messages:
         confirm:
           one: "Czy na pewno chcesz usunąć tę wiadomość?"
@@ -713,6 +714,7 @@ pl_PL:
         aria_label: "Przejdź do wyszukiwania czatu"
         channel_aria_label: "Wyszukaj ten kanał"
         no_results: "Brak wyników wyszukiwania"
+        sort_label: "Sortuj po"
         sort:
           relevance: "Trafność"
           latest: "Najnowsza"
@@ -755,6 +757,8 @@ pl_PL:
         empty:
           filtered: "Żaden kanał nie pasuje do tego filtra."
           show_all: "Pokaż wszystkie kanały"
+      channel_select:
+        placeholder: "Wybierz kanał"
       incoming_webhooks:
         back: "Wstecz"
         channel_placeholder: "Wybierz kanał"
@@ -907,8 +911,21 @@ pl_PL:
         group: "Czat"
         channel_subtitle: "Kanał czatu"
         dm_subtitle: "Wiadomość bezpośrednia"
+        message_subtitle: "Wiadomość na czacie"
         new_message: "Nowa wiadomość czatu"
         toggle_drawer: "Przełącz szufladę czatu"
+        mark_all_read: "Zaznacz wszystkie kanały jako przeczytane"
+        next_unread: "Przejdź do następnego nieprzeczytanego kanału"
+        prev_unread: "Przejdź do poprzedniego nieprzeczytanego kanału"
+        browse_channels: "Przeglądaj kanały czatu"
+        create_channel: "Utwórz kanał czatu"
+        search_in_channel: "Wyszukaj w bieżącym kanale"
+        search_in_channel_placeholder: "Wyszukaj wiadomości w %{channel}…"
+        search_chat_for: 'Wyszukaj w czacie hasło „%{query}”'
+        channel_threads: "Zobacz wątki na kanale"
+        channel_pins: "Wyświetl przypięte wiadomości"
+        channel_settings: "Ustawienia kanału"
+        channel_members: "Wyświetl członków kanału"
         chat_with_user: "Czatuj z @%{username}"
         chat_with_group: "Czat z grupą %{group}"
         user_cannot_chat: "Czat nie jest dostępny dla użytkownika @%{username}."

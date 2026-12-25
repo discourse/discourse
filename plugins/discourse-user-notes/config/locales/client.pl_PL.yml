@@ -8,6 +8,8 @@ pl_PL:
   js:
     user_notes:
       title: "Uwagi o użytkowniku"
+      command_center:
+        view_notes: "Uwagi o użytkowniku"
       attach: "Dodaj uwagę o użytkowniku"
       attach_note_description: "dodaj notatkę o tym użytkowniku, którą może zobaczyć tylko personel"
       remove: "Usuń uwagę o użytkowniku"

@@ -661,6 +661,13 @@ ar:
       other: "%{count} كحدٍ أقصى"
     period_chooser:
       aria_label: "التصفية حسب الفترة"
+    select_period:
+      aria_label: "التصفية حسب الفترة"
+      custom_range: "مخصَّصة…"
+      custom_range_title: "نطاق مخصَّص للتاريخ"
+      custom_range_apply: "تطبيق"
+      custom_range_start: "من"
+      custom_range_end: "إلى"
     related_messages:
       title: "الرسائل ذات الصلة"
       pill: "الرسائل ذات الصلة"
@@ -1781,6 +1788,7 @@ ar:
         other: "+%{count} أكثر"
       view_all: "عرض الكل"
       category: "الفئة"
+      categories: "الفئات"
       category_list: "عرض قائمة الفئات"
       reorder:
         title: "إعادة ترتيب الفئات"
@@ -3519,8 +3527,18 @@ ar:
         other: "%{count} موضوع في هذه الفئة"
       read_only: "للقراءة فقط"
       read_only_description: "هذه الفئة للقراءة فقط، لذا لا يمكنك اختيارها لهذا الموضوع."
+    color_palette_picker:
+      active: "نشطة"
+      label: "لوحة الألوان"
+      light: "فاتح"
+      dark: "داكن"
+    font_picker:
+      label: "الخط"
     timezone_input:
       ambiguous_ist: "اختصار IST غير واضح، يرجى اختيار منطقة زمنية محدَّدة (مثل: Asia/Kolkata)"
+      regions:
+        antarctica: "أنتاركتيكا"
+        australia: "أستراليا"
     select_kit:
       delete_item: "حذف %{name}"
       filter_by: "التصفية حسب: %{name}"
@@ -3614,6 +3632,61 @@ ar:
       favorites: "المفضلة"
       selected_icon: "الأيقونة المحدَّدة: %{iconName}"
       clear: "إزالة الأيقونة"
+    select_user:
+      user: "المستخدم"
+      users: "المستخدمون"
+      group_type: "المجموعة"
+      email_type: "البريد الإلكتروني"
+    select_group:
+      group: "المجموعة"
+      groups: "المجموعات"
+    select_locale:
+      language: "اللغة"
+    select_notification_level:
+      level: "مستوى الإشعارات"
+    select_topic:
+      topic: "الموضوع"
+      topics: "الموضوعات"
+      message: "الرسالة"
+      messages: "الرسائل"
+      unresolved: "الموضوع #%{id}"
+    d_select:
+      placeholder: "تحديد…"
+      add_placeholder: "إضافة…"
+      search_placeholder: "البحث…"
+      no_results: "لم يتم العثور على نتائج"
+      aria_label: "الخيارات"
+      footer_label: "الإجراءات"
+      clear_all: "مسح الكل"
+      minimum:
+        zero: "حدِّد %{count} عنصر على الأقل."
+        one: "حدِّد عنصرًا واحدًا (%{count}) على الأقل."
+        two: "حدِّد عنصرين (%{count}) على الأقل."
+        few: "حدِّد %{count} عناصر على الأقل."
+        many: "حدِّد %{count} عنصرًا على الأقل."
+        other: "حدّد %{count} عنصر على الأقلّ."
+      remove_selected: "إزالة %{item}"
+      selected_count:
+        zero: "المحدَّدة: %{count}"
+        one: "المحدَّدة: %{count}"
+        two: "المحدَّدة: %{count}"
+        few: "المحدَّدة: %{count}"
+        many: "المحدَّدة: %{count}"
+        other: "المحدَّدة: %{count}"
+      option_added: "تمت إضافة %{item}"
+      option_removed: "تمت إزالة %{item}"
+      retry: "إعادة المحاولة"
+      results_count:
+        zero: "%{count} نتائج"
+        one: "نتيجة واحدة (%{count})"
+        two: "نتيجتان (%{count})"
+        few: "%{count} نتائج"
+        many: "نتيجتان (%{count})"
+        other: "%{count} نتائج"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "لا يوجد"
+      loading_label: "جارٍ التحميل…"
     shared_drafts:
       title: "المسودات المشتركة"
       notice: "هذا الموضوع مرئي فقط لمن يمكنهم نشر المسودات المشتركة."
@@ -3951,6 +4024,7 @@ ar:
           few: "%{count} إشعارات غير مُشاهَدة"
           many: "%{count} إشعارًا غير مُشاهَد"
           other: "%{count} إشعار غير مُشاهَد"
+        regular_capped: "%{count} إشعارًا غير مُشاهَد"
         message:
           zero: "%{count} رسالة غير مقروءة"
           one: "رسالة واحدة (%{count}) غير مقروءة"
@@ -3987,23 +4061,6 @@ ar:
       reviewable_items: "عناصر تتطلَّب المراجعة"
       watching_first_post_label: "موضوع جديد"
       user_moved_post: "تم نقل %{username}"
-      mentioned: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      group_mentioned: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      quoted: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      bookmark_reminder: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      replied: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      posted: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      liked: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      liked_2: "<span class='double-user'>%{username}، و%{username2}</span> %{description}"
-      liked_many:
-        zero: "<span class='multi-user'>%{username} و%{count} آخر</span> %{description}"
-        one: "<span class='multi-user'>%{username} وواحد (%{count}) آخر</span> %{description}"
-        two: "<span class='multi-user'>%{username} واثنان (%{count}) آخران</span> %{description}"
-        few: "<span class='multi-user'>%{username} و%{count} آخرين</span> %{description}"
-        many: "<span class='multi-user'>%{username} و%{count} آخرين</span> %{description}"
-        other: "<span class='multi-user'>%{username} و%{count} آخرين</span> %{description}"
       liked_by_2_users: "%{username}، %{username2}"
       liked_by_multiple_users:
         zero: "%{username} و%{count} آخر"
@@ -4033,7 +4090,6 @@ ar:
         few: "سجَّل إعجابه على %{count} من منشوراتك"
         many: "سجَّل إعجابه على %{count} من منشوراتك"
         other: "سجَّل إعجابه على %{count} من منشوراتك"
-      liked_consolidated: "‏<span>⁨%{username}⁩</span> ‏%{description}"
       linked_consolidated_description:
         zero: "تم ربط %{count} من منشوراتك"
         one: "تم ربط %{count} من منشوراتك"
@@ -4041,17 +4097,8 @@ ar:
         few: "تم ربط %{count} من منشوراتك"
         many: "تم ربط %{count} من منشوراتك"
         other: "تم ربط %{count} من منشوراتك"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      invited_to_private_message: "‏<p><span>⁨%{username}⁩</span> ‏%{description}"
-      invited_to_topic: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      invitee_accepted: "قَبِل ‏<span>⁨%{username}⁩</span> دعوتك"
       invitee_accepted_your_invitation: "قبل دعوتك"
-      moved_post: "‏نَقَل <span>⁨%{username}⁩</span> المنشور %{description}"
-      linked: "‏<span>⁨%{username}⁩</span> ‏%{description}"
       granted_badge: "تم منحك شارة \"%{description}\""
-      topic_reminder: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      watching_first_post: "<span>موضوع جديد</span>: ‏%{description}"
       membership_request_accepted: "تم قبول العضوية في \"%{group_name}\""
       membership_request_consolidated:
         zero: "%{count} طلب عضوية مفتوح للمجموعة \"%{group_name}\""
@@ -4060,8 +4107,6 @@ ar:
         few: "%{count} طلبات عضوية مفتوحة للمجموعة \"%{group_name}\""
         many: "%{count} طلب عضوية مفتوح للمجموعة \"%{group_name}\""
         other: "%{count} طلب عضوية مفتوح للمجموعة \"%{group_name}\""
-      reaction: "‏<span>⁨%{username}⁩</span> ‏%{description}"
-      reaction_2: "<span>%{username} و%{username2}</span> %{description}"
       new_features: "تتوفَّر ميزات جديدة!"
       admin_problems: "نصيحة جديدة بشأن لوحة معلومات موقعك"
       upcoming_changes:
@@ -4084,6 +4129,7 @@ ar:
             few: "هل أنت متأكد؟ لديك %{count} إشعارات مهمة."
             many: "هل أنت متأكد؟ لديك %{count} إشعارًا مهمًا."
             other: "هل أنت متأكد؟ لديك %{count} إشعار مهم."
+          default_capped: "هل أنت متأكد؟ لديك %{count} إشعار مهم."
           bookmarks:
             zero: "هل أنت متأكد؟ لديك %{count} تذكير بإشارة مرجعية غير مقروء."
             one: "هل أنت متأكد؟ لديك تذكير واحد (%{count}) بإشارة مرجعية غير مقروء."
@@ -4091,6 +4137,7 @@ ar:
             few: "هل أنت متأكد؟ لديك %{count} تذكيرات بإشارة مرجعية غير مقروءة."
             many: "هل أنت متأكد؟ لديك %{count} تذكيرًا بإشارة مرجعية غير مقروء."
             other: "هل أنت متأكد؟ لديك %{count} تذكير بإشارة مرجعية غير مقروء."
+          bookmarks_capped: "هل أنت متأكد؟ لديك %{count} تذكير بإشارة مرجعية غير مقروء."
           messages:
             zero: "هل أنت متأكد؟ لديك %{count} رسالة شخصية غير مقروءة."
             one: "هل أنت متأكد؟ لديك رسالة شخصية واحدة (%{count}) غير مقروءة."
@@ -4098,6 +4145,7 @@ ar:
             few: "هل أنت متأكد؟ لديك %{count} رسائل شخصية غير مقروءة."
             many: "هل أنت متأكد؟ لديك %{count} رسالة شخصية غير مقروءة."
             other: "هل أنت متأكد؟ لديك %{count} رسالة شخصية غير مقروءة."
+          messages_capped: "هل أنت متأكد؟ لديك %{count} رسائل شخصية غير مقروءة."
         dismiss: "تجاهل"
         cancel: "إلغاء"
       group_message_summary:
@@ -4309,6 +4357,7 @@ ar:
       view_all_bookmarks: "عرض كل الإشارات المرجعية"
       view_all_messages: "عرض كل الرسائل الشخصية"
       tabs:
+        with_capped_count: "‏%{tab} ‏(%{count})"
         all_notifications: "كل الإشعارات"
         replies: "الردود"
         replies_with_unread:
@@ -5760,6 +5809,7 @@ ar:
       revisions:
         diff_too_complex: "أدى هذا التعديل إلى تغيير جزء كبير من المنشور دفعة واحدة، ولا يمكن عرضه."
         diff_hidden: "تم إخفاء جزء من سجل تعديلات هذا المنشور، لذا لا يمكن عرض هذا التعديل."
+        visibility_label: "الرؤية"
         visibility:
           hidden:
             title: "مخفي"
@@ -5837,6 +5887,7 @@ ar:
       ai_translation_disclaimer: "قد تكون الترجمات المُولَّدة بالذكاء الاصطناعي غير دقيقة."
     category:
       none: "(بلا فئة)"
+      read_only_description: "هذه الفئة للقراءة فقط، لذا لا يمكنك اختيارها لهذا الموضوع."
       all: "جميع الفئات"
       choose: "الفئة…"
       edit: "تعديل"
@@ -6608,6 +6659,16 @@ ar:
       selector_no_tags: "لا توجد وسوم"
       selector_remove_filter: "إزالة التصفية"
       tags: "الوسوم"
+      tag: "الوسم"
+      tag_groups_label: "مجموعات الوسوم"
+      tag_group_label: "مجموعة الوسوم"
+      tag_count_hidden:
+        zero: "%{count} موضوع"
+        one: "موضوع واحد"
+        two: "%{count} موضوع"
+        few: "%{count} موضوع"
+        many: "%{count} موضوع"
+        other: "%{count} موضوعًا"
       choose_for_topic: "الوسوم الاختيارية…"
       choose_for_topic_required:
         zero: "تحديد %{count} وسم على الأقل…"
@@ -6840,7 +6901,6 @@ ar:
     mobile_tab_bar:
       new_topic: "موضوع جديد"
       create: "إنشاء"
-      more: "المزيد"
       back: "رجوع"
       topics: "الموضوعات"
       drafts:
@@ -6869,6 +6929,10 @@ ar:
         basic: "مستخدم أولي"
         member: "عضو"
         regular: "منتظم"
+        leader: "قائد"
+      titles:
+        member: "عضو"
+        regular: "منتظمة"
         leader: "قائد"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
@@ -6935,6 +6999,7 @@ ar:
         deselect_button_text: "إلغاء تحديد الكل"
         reset_to_defaults: "إعادة التعيين إلى الإعدادات الافتراضية"
         filter_dropdown:
+          label: "إظهار"
           all: "الكل"
           selected: "محدَّد"
           unselected: "غير محدَّد"
@@ -7123,6 +7188,9 @@ ar:
       exceeded: "تم تجاوز الحد الأقصى المسموح به لعدد الأحرف."
     form_template_chooser:
       select_template: "التحديد من القوالب"
+    select_form_template:
+      label_multiple: "قوالب النموذج"
+      placeholder: "التحديد من القوالب"
     form_templates:
       upload_field:
         upload: "تحميل"
@@ -7177,6 +7245,12 @@ ar:
     safari_15_warning: "سيُصبح متصفّحك غير متوافق مع هذا المجتمع قريبًا. للاستمرار في المشاركة هنا، يُرجى ترقية متصفّحك أو <a href='%{url}'>معرفة المزيد</a>."
     filter:
       placeholder: "تصفية الموضوعات حسب الفئة أو الوسم أو معايير أخرى"
+      remove_token: "إزالة %{token}"
+      category_token:
+        exclude_subcategories: "استبعاد الفئات الفرعية"
+      date_editor:
+        relative: "نسبي"
+        apply: "تطبيق"
       description:
         yesterday: "أمس"
         last_week: "الأسبوع الماضي"
@@ -7249,6 +7323,7 @@ ar:
             default: "الموضوعات في %{category} وفق %{filter} بدون وسوم"
         categories: "جميع الفئات"
     language_switcher:
+      label: "اللغة"
       title: "تغيير لغة الموقع"
     command_center:
       clear_input: "مسح البحث"
@@ -7268,15 +7343,25 @@ ar:
         search: "البحث"
       scopes:
         admin: "مسؤول"
+        entities: "الفئات والوسوم"
       actions:
         insert_link: "إدراج رابط"
+        enter_fullscreen: "فتح أداة الإنشاء في وضع ملء الشاشة"
+        exit_fullscreen: "اخرج من أداة الإنشاء في وضع ملء الشاشة"
+        minimize_composer: "تصغير أداة الإنشاء"
+        discard_edit: "تجاهل التغييرين"
         upload_file: "تحميل ملف"
         create_topic: "موضوع جديد"
         edit_category: "تعديل الفئة"
+        edit_tag: "تعديل الوسم"
         toggle_bulk_select: "تشغيل التحديد الجماعي"
         color_mode: "وضع اللون"
+        set_status: "تعيين حالة مخصَّصة"
+        pause_notifications: "إيقاف الإشعارات مؤقتًا"
         log_out: "تسجيل الخروج"
         reply_to_topic: "الرد على الموضوع"
+        move_to_category_placeholder: "تصفية الفئات..."
+        jump_to_post: "الانتقال إلى المنشور"
         bookmark_topic: "وضع إشارة مرجعية علي الموضوع"
         edit_topic_bookmark: "تعديل إشارة مرجعية للموضوع"
         share_topic: "مشاركة الموضوع"
@@ -7284,6 +7369,13 @@ ar:
         tracking_tracking: "التتبُّع"
         tracking_regular: "منتظمة"
         tracking_muted: "المكتومة"
+        post_number_by_user: "المنشور #%{number} بواسطة @%{username}"
+        defer_topic: "وضع علامة على الموضوع كغير مقروء"
+        print_topic: "طباعة الموضوع"
+        set_topic_timer: "تعيين مؤقِّت للموضوع"
+        slow_mode: "الوضع البطيء"
+        delete_topic: "حذف الموضوع"
+        topic_moderation_history: "تاريخ الإشراف"
         close_topic: "إغلاق الموضوع"
       subtitles:
         category: "الفئة"
@@ -8064,6 +8156,7 @@ ar:
         custom_date_range: نطاق مخصَّص للتاريخ
         loading: "جارٍ تحميل لوحة المعلومات…"
         fetch_error: "تعذَّر تحميل لوحة المعلومات. حاول تحديث الصفحة."
+        retry_section: "إعادة المحاولة"
         stable: "مستقر"
         sections:
           highlights:
@@ -8243,7 +8336,6 @@ ar:
             last_3_months: "مقارنةً بآخر 3 أشهر"
             previous_period: "مقارنةً بالفترة السابقة"
         site_traffic:
-          fetch_error: "تعذَّر تحميل زيارات الموقع. حاول تحديث الصفحة."
           headline:
             last_7_days:
               zero: "عدد مشاهدات الصفحة في آخر 7 أيام: %{formatted_count}"
@@ -8305,11 +8397,9 @@ ar:
           top_countries:
             title: "أبرز البلدان"
             empty: "لا توجد بيانات عن البلدان لهذه الفترة."
-            error: "تعذّر تحميل العناصر المميّزة. حاول تحديث الصفحة."
           top_referrers:
             title: "أبرز المُحيلين"
             empty: "لا توجد بيانات عن المُحيلين لهذه الفترة."
-            error: "تعذَّر تحميل أبرز المُحيلين. حاول تحديث الصفحة."
           series:
             logged_in: "المسجَّلون الدخول"
             anonymous: "مجهول"
@@ -9472,6 +9562,7 @@ ar:
           select_base:
             title: "تحديد لوحة الألوان الأساسية"
             description: "لوحة الألوان الأساسية:"
+            new_title: "لوحة ألوان جديدة"
           non_default_theme_warning: "تختلف <a href='%{link}'>تفضيلاتك الشخصية</a> للسمة عن الإعدادات الافتراضية. قد لا تنطبق التغييرات التي تجريها هنا عليك، لكنها ستنطبق على جميع المستخدمين الذين يستخدمون السمة الافتراضية (%{themeName})."
           custom_schemes_warning: "تختلف <a href='%{link}'>تفضيلاتك الشخصية</a> للوحة الألوان %{colorModes} عن الإعدادات الافتراضية. قد لا تنطبق التغييرات التي تجريها على لوحة %{colorModes} عليك، لكنها ستنطبق على جميع المستخدمين الذين يستخدمون الإعداد الافتراضي."
           light: "فاتح"

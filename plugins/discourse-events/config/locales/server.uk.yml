@@ -102,6 +102,12 @@ uk:
     livestream_zoom_sdk_secret: "Секретний ключ клієнта Zoom Meeting SDK."
     livestream_embeddable_chat_allowed_paths: "Дозволені шляхи для вбудованого чату прямої трансляції."
     livestream_enable_modal_chat_on_mobile: "Показувати чат прямої трансляції в модальному вікні на мобільному пристрої."
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_calendar_event_list:
+          read_private:
+            name: "Читати приватне повідомлення"
   discourse_events:
     reminder:
       subjects:

@@ -140,7 +140,6 @@ sv:
         default: En avskalad och lugn artikelvy som ingår i bloggen.
         broadsheet: En redaktionell tidningslayout med seriffer i rubrikerna och ett numrerat rutnät av artiklar.
         discourse-blog: Rundade kort på en ljuslila bakgrund med en utvald huvudartikel.
-      invalid: "Ange ett namn (högst 100 tecken), färger med sex hexadecimala siffror samt CSS och JavaScript på högst 65 536 byte vardera."
       limit: Du kan spara högst 30 bloggteman. Ta bort ett oanvänt tema först.
       stale: Temat har ändrats. Läs in temat igen och granska det senaste utkastet innan du fortsätter.
       active_delete: Aktivera ett annat tema innan du tar bort det.

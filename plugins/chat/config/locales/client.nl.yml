@@ -550,6 +550,7 @@ nl:
         title: Chat zoeken
         aria_label: "Overschakelen naar chat zoeken"
         no_results: "Geen resultaten gevonden"
+        sort_label: "Sorteren op"
         sort:
           relevance: "Relevantie"
           latest: "Recent"
@@ -574,6 +575,8 @@ nl:
           mentions: "Vermeldingen"
         sort:
           priority: "Prioriteit"
+      channel_select:
+        placeholder: "Selecteer een kanaal"
       incoming_webhooks:
         back: "Terug"
         channel_placeholder: "Selecteer een kanaal"
@@ -704,7 +707,9 @@ nl:
           custom: "Aangepaste reacties"
       command_center:
         group: "Chat"
+        message_subtitle: "Chatbericht"
         new_message: "Nieuw chatbericht"
+        channel_settings: "Kanaalinstellingen"
         chat_with_group: "Chatten met %{group}"
     notifications:
       chat_invitation: "heeft je uitgenodigd om deel te nemen aan een chatkanaal"

@@ -11,6 +11,8 @@ be:
       group_everyone: "усе"
       reassign:
         title: "Рэдагаваць"
+      command_center:
+        group_subtitle: "Група"
       assign_modal:
         status_label: Статус
       assign_mailer:

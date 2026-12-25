@@ -26,6 +26,7 @@ ko:
           custom: 사용자 정의
         themes: 테마
         theme_name: 테마명
+        theme_description: 내용
         edit: 편집
         preview: 미리 보기
         import: 가져오기

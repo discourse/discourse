@@ -547,6 +547,13 @@ ur:
       other: "زیادہ سے زیادہ %{count}"
     period_chooser:
       aria_label: "مدت کے لحاظ سے فلٹر کریں"
+    select_period:
+      aria_label: "مدت کے لحاظ سے فلٹر کریں"
+      custom_range: "حسب ضرورت…"
+      custom_range_title: "حسبِ ضرورت تاریخ کی حد"
+      custom_range_apply: "لاگو کریں"
+      custom_range_start: "سے"
+      custom_range_end: "کے لئے"
     related_messages:
       title: "متعلقہ پیغامات"
       pill: "متعلقہ پیغامات"
@@ -1526,6 +1533,7 @@ ur:
         other: "+%{count} مزید"
       view_all: "سب دیکھیں"
       category: "زمرہ"
+      categories: "زمرہ جات"
       category_list: "زمرہ جات کی فہرست ظاہر کریں"
       reorder:
         title: "زمرہ جات کو دوبارہ ترتیب دیں"
@@ -3068,8 +3076,16 @@ ur:
         other: "اس زمرے میں %{count} موضوعات"
       read_only: "صرف پڑھنے کیلے"
       read_only_description: "یہ زمرہ صرف پڑھنے کے لیے ہے، اس لیے آپ اسے اس موضوع کے لیے منتخب نہیں کر سکتے"
+    color_palette_picker:
+      active: "فعال"
+      label: "رنگوں کا مجموعہ"
+      light: "لائٹ"
+      dark: "ڈارک"
     timezone_input:
       ambiguous_ist: "IST مبہم ہے، براہ کرم ایک مخصوص خطہ کے وقت کومنتخب کریں (جیسے: ایشیا/کولکتہ)"
+      regions:
+        antarctica: "انٹارکٹیکا"
+        australia: "آسٹریلیا"
     select_kit:
       delete_item: "%{name} حذف کریں"
       filter_by: "فلٹر بذریعہ: %{name}"
@@ -3145,6 +3161,47 @@ ur:
       favorites: "پسندیدہ"
       selected_icon: "منتخب آئیکن: %{iconName}"
       clear: "آئیکن ہٹائیں"
+    select_user:
+      user: "رکن"
+      users: "اراکین"
+      group_type: "گروپ"
+      email_type: "ای میل"
+    select_group:
+      group: "گروپ"
+      groups: "گروپس"
+    select_locale:
+      language: "زبان"
+    select_topic:
+      topic: "ٹاپک"
+      topics: "موضوعات"
+      message: "پیغام"
+      messages: "پیغامات"
+      unresolved: "ٹاپک #%{id}"
+    d_select:
+      placeholder: "منتخب۔۔۔"
+      add_placeholder: "شامل کریں۔۔۔"
+      search_placeholder: "تلاش۔۔۔"
+      no_results: "کوئی نتائج نہیں ملے"
+      aria_label: "اختیارات"
+      footer_label: "عمل"
+      clear_all: "سبھی ہٹائیں"
+      minimum:
+        one: "کم از کم %{count} چیز منتخب کریں۔"
+        other: "کم از کم %{count} اشیاء منتخب کریں۔"
+      remove_selected: "%{item} ہٹائیں"
+      selected_count:
+        one: "%{count} کا انتخاب"
+        other: "%{count} کا انتخاب"
+      option_added: "%{item} شامل کیا گیا"
+      option_removed: "%{item} ہٹا دیا گیا"
+      retry: "دوبارہ کوشش"
+      results_count:
+        one: "%{count} نتیجہ"
+        other: "%{count} نتائیج"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "کوئی نہیں"
+      loading_label: "لوڈ ہورہا۔۔۔"
     shared_drafts:
       title: "مشترکہ مسودات"
       notice: "یہ عنوان صرف ان لوگوں کے لئے مرئی ہے جو مشترکہ مسودے شائع کرسکتے ہیں۔"
@@ -3438,6 +3495,7 @@ ur:
         regular:
           one: "%{count} اندیکھی اطلاع"
           other: "%{count} اندیکھی اطلاعات"
+        regular_capped: "%{count} اندیکھی اطلاعات"
         message:
           one: "%{count} بغیر پڑھا پیغام"
           other: "%{count} بغیر پڑھے پیغامات"
@@ -3458,19 +3516,6 @@ ur:
       reviewable_items: "نظرثانی کے متقاضی"
       watching_first_post_label: "نیا موضوع"
       user_moved_post: "%{username} منتقل"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} اور %{count} دیگر</span> %{description}"
-        other: "<span class='multi-user'>%{username} اور %{count} دیگر</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} اور %{count} دیگر"
@@ -3484,27 +3529,15 @@ ur:
       liked_consolidated_description:
         one: "آپ کے %{count} دھاگوں کو پسند کیا"
         other: "آپ کے %{count} دھاگوں کو پسند کیا"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "آپ کے دھاگوں سے %{count} منسلک"
         other: "آپ کے دھاگوں سے %{count} منسلک"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span>نے آپ کی دعوت قبول کرلی"
       invitee_accepted_your_invitation: "آپ کی دعوت قبول ہو گئی"
-      moved_post: "<span>%{username}</span>نے %{description} منتقل کر دیا"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "'%{description}' حاصل کیا"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>نیا موضوع</span> %{description}"
       membership_request_accepted: "'%{group_name}' میں رکنیت قبول کر لی گئی"
       membership_request_consolidated:
         one: "%{group_name}' کے %{count} رکنیت کی کھلی درخواست"
         other: "%{group_name}' کے %{count} کھلی رکنیت کی درخواستیں"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "نئی خصوصیات دستیاب ہیں!"
       admin_problems: "آپ کی سائٹ ڈَیش بورڈ پر نیا مشورہ"
       upcoming_changes:
@@ -3523,12 +3556,15 @@ ur:
           default:
             one: "کیا تمہیں یقین ہے؟ آپ کیلیے %{count} اہم اطلاع ہے۔"
             other: "کیا تمہیں یقین ہے؟ آپ کیلیے %{count} اہم اطلاعات ہیں۔"
+          default_capped: "کیا تمہیں یقین ہے؟ آپ کیلیے %{count} اہم اطلاعات ہیں۔"
           bookmarks:
             one: "کیا آپ کو یقین ہے؟ آپ کے پاس %{count} بغیر پڑھے بک مارک کی یاد دہانی ہے۔"
             other: "کیا آپ کو یقین ہے؟ آپ کے پاس %{count} بغیر پڑھے بک مارک یاددہانیاں ہیں۔"
+          bookmarks_capped: "کیا آپ کو یقین ہے؟ آپ کے پاس %{count} بغیر پڑھے بک مارک یاددہانیاں ہیں۔"
           messages:
             one: "کیا آپ کو یقین ہے؟ آپ کے پاس %{count} بغیر پڑھا ہوا ذاتی پیغام ہے۔"
             other: "کیا آپ کو یقین ہے؟ آپ کے پاس %{count} بغیر پڑھے ہوئے ذاتی پیغامات ہیں۔"
+          messages_capped: "کیا آپ کو یقین ہے؟ آپ کے پاس %{count} بغیر پڑھے ہوئے ذاتی پیغامات ہیں۔"
         dismiss: "بر خاست کریں"
         cancel: "منسوخ"
       group_message_summary:
@@ -3732,6 +3768,7 @@ ur:
       view_all_bookmarks: "تمام بک مارکس دیکھیں"
       view_all_messages: "تمام ذاتی پیغامات دیکھیں"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "تمام اطلاعات"
         replies: "جوابات"
         replies_with_unread:
@@ -4769,6 +4806,7 @@ ur:
           one: "کیا آپ واقعی ان پوسٹس کا ضم چاہتے ہیں؟"
           other: "کیا آپ واقعی ان %{count} پوسٹس کا ضم چاہتے ہیں؟"
       revisions:
+        visibility_label: "نموداری"
         visibility:
           hidden:
             title: "مخفی"
@@ -4850,6 +4888,7 @@ ur:
         login_to_set_languages: "مزید زبانیں ترتیب دینے کے لیے لاگ ان کریں"
     category:
       none: "(کوئی زمرہ نہیں)"
+      read_only_description: "یہ زمرہ صرف پڑھنے کے لیے ہے، اس لیے آپ اسے اس موضوع کے لیے منتخب نہیں کر سکتے"
       all: "تمام زمرہ جات"
       choose: "زمرہ…"
       edit: "ترمیم"
@@ -5492,6 +5531,12 @@ ur:
       selector_no_tags: "کوئی ٹیگ نہیں"
       selector_remove_filter: "فِلٹر ہٹائیں"
       tags: "ٹیگز"
+      tag: "ٹیگ"
+      tag_groups_label: "ٹیگ گروپس"
+      tag_group_label: "ٹیگ گروپ"
+      tag_count_hidden:
+        one: "%{count} موضوع"
+        other: "%{count} موضوعات"
       choose_for_topic_required:
         one: "کم از کم %{count} دھجی کا انتخاب"
         other: "کم از کم %{count} دھجیوں کا انتخاب"
@@ -5629,7 +5674,6 @@ ur:
     mobile_tab_bar:
       new_topic: "نیا موضوع"
       create: "بنائیں"
-      more: "مزید "
       back: "واپس"
       topics: "موضوعات"
       drafts:
@@ -5652,6 +5696,10 @@ ur:
       names:
         newuser: "نیا صارف"
         basic: "بنیادی رکن"
+        member: "معتمد"
+        regular: "معتبر"
+        leader: "مقتدر"
+      titles:
         member: "معتمد"
         regular: "معتبر"
         leader: "مقتدر"
@@ -5711,6 +5759,7 @@ ur:
         deselect_button_text: "سبھی کو غیر منتخب کریں"
         reset_to_defaults: "ڈیفالٹس پر ری سیٹ کریں"
         filter_dropdown:
+          label: "دیکھیں"
           all: "تمام"
           selected: "منتخب"
           unselected: "غیر منتخب"
@@ -5883,6 +5932,8 @@ ur:
       exceeded: "حروف کی اجازت کی زیادہ سے زیادہ تعداد سے تجاوز کر گیا ہے۔"
     form_template_chooser:
       select_template: "فارم سانچے کا انتخاب"
+    select_form_template:
+      placeholder: "فارم سانچے کا انتخاب"
     form_templates:
       upload_field:
         upload: "اَپ لوڈ"
@@ -5921,6 +5972,10 @@ ur:
     safari_15_warning: "آپ کا براؤزر جلد ہی اس کمیونٹی کے ساتھ مطابقت کھو دے گا۔ یہاں شرکت جاری رکھنے کے لیے، براہ کرم اپنا براؤزر اپ گریڈ کریں یا <a href='%{url}'>مزید جانیں</a>۔"
     filter:
       placeholder: "زمرہ، دہجی، یا دیگر معیار کے لحاظ سے موضوعات کو چھانے۔"
+      remove_token: "%{token} ہٹائیں"
+      date_editor:
+        relative: "تعلق"
+        apply: "لاگو کریں"
       description:
         yesterday: "کَل"
         last_week: "گزشتہ ہفتہ"
@@ -5992,6 +6047,8 @@ ur:
             bookmarks: "%{category} میں موضوعات ان دہجیوں کے بغیر جنہیں آپ نے بک مارک کیا"
             default: "%{filter} موضوعات %{category} میں بغیر دہجیوں کے"
         categories: "تمام زمرہ جات"
+    language_switcher:
+      label: "زبان"
     command_center:
       clear_input: "تلاش صاف کریں"
       back_to_parent: "واپس"
@@ -6010,12 +6067,21 @@ ur:
         search: "تلاش"
       scopes:
         admin: "منتظم"
+        entities: "زمرہ جات اور ٹیگز"
       actions:
         insert_link: "رابطہ داخل کریں"
+        enter_fullscreen: "پوری اسکرین والا کمپوزر کھولیں"
+        exit_fullscreen: "پوری سکرین والا کمپوزر بند کریں"
+        discard_edit: "تبدیلیوں کو مسترد کریں"
         create_topic: "نیا موضوع"
         edit_category: "زمرہ ترمیم کریں"
+        edit_tag: "ٹیگ ترمیم کریں"
+        set_status: "حسب ضرورت حیثیت"
+        pause_notifications: "اطلاعات کو روکیں"
         log_out: "لاگ آُوٹ"
         reply_to_topic: "موضوع کو جواب"
+        move_to_category_placeholder: "زمرہ جات چھانیے..."
+        jump_to_post: "دھاگہ پر جائیں"
         bookmark_topic: "موضوع کو بک مارک کریں"
         edit_topic_bookmark: "موضوع کے بک مارک میں ترمیم کریں"
         share_topic: "موضوع کا اشتراک کریں"
@@ -6023,6 +6089,11 @@ ur:
         tracking_tracking: "ٹریک کرنا"
         tracking_regular: "معتبر"
         tracking_muted: "خاموش"
+        post_number_by_user: "دھاگہ #%{number} بذریعہ @%{username}"
+        defer_topic: "موضوع کو بغیر پڑھے کے بطور نشان زد کریں"
+        print_topic: "موضوع پرنٹ کریں"
+        slow_mode: "سست موڈ"
+        topic_moderation_history: "رودادِ منتظمی"
       subtitles:
         category: "زُمرَہ"
         tag: "ٹیگ"
@@ -6680,6 +6751,7 @@ ur:
         not_found_error: معذرت، یہ رپورٹ موجود نہیں
         custom_date_range: حسبِ ضرورت تاریخ کی حد
         loading: "ڈیش بورڈ کو ترتیب دیا جا رہا ہے…"
+        retry_section: "دوبارہ کوشش"
         stable: "مستحکم"
         sections:
           highlights:
@@ -6857,7 +6929,6 @@ ur:
             last_3_months: "گزشتہ 3 ماہ کے مقابلے میں"
             previous_period: "بمقابلہ پچھلی مدت"
         site_traffic:
-          fetch_error: "فورم ٹریفک لوڈ نہیں ہو سکی۔ صفحہ کو ریفریش کرنے کی کوشش کریں۔"
           headline:
             last_7_days:
               one: "گزشتہ 7 دنوں میں %{formatted_count} دورہ"
@@ -6885,11 +6956,9 @@ ur:
           top_countries:
             title: "سرفہرست ممالک"
             empty: "اس مدت کے لیے کسی ملک کا ریکارڈ نہیں ہے۔"
-            error: "سرفہرست ممالک کو لوڈ نہیں کیا جا سکا۔ صفحہ کو ریفریش کرنے کی کوشش کریں۔"
           top_referrers:
             title: "سرفہرست حوالہ دہندگان"
             empty: "اس مدت کے لیے حوالہ دہندگان کا کوئی ریکارڈ نہیں۔"
-            error: "سرفہرست حوالہ دہندگان کو لوڈ نہیں کیا جا سکا۔ صفحہ کو ریفریش کرنے کی کوشش کریں۔"
           top_entry_urls:
             title: "سرفہرست شروعاتی URLs"
           series:

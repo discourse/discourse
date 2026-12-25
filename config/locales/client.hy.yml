@@ -321,6 +321,11 @@ hy:
       other: "առավելագույնը %{count}"
     period_chooser:
       aria_label: "Զտել ըստ ժամանակահատվածի"
+    select_period:
+      aria_label: "Զտել ըստ ժամանակահատվածի"
+      custom_range_apply: "Կիրառել"
+      custom_range_start: "Ում կողմից"
+      custom_range_end: "Մինչև"
     related_messages:
       title: " Առնչվող Հաղորդագրություններ"
       pill: " Առնչվող Հաղորդագրություններ"
@@ -1086,6 +1091,7 @@ hy:
         other: "+%{count} ավելի"
       view_all: "դիտել բոլոը"
       category: "Կատեգորիա"
+      categories: "կատեգորիաներ"
       category_list: "Ցուցադրել կատեգորիաների ցանկը"
       reorder:
         title: "Վերադասավորել Կատեգորիաները"
@@ -2233,6 +2239,10 @@ hy:
       topic_count:
         one: "%{count} թեմա այս կատեգորիայում"
         other: "%{count} թեմա այս կատեգորիայում"
+    color_palette_picker:
+      active: "Ակտիվ"
+      light: "Բաց"
+      dark: "Մութ"
     select_kit:
       delete_item: "Ջնջել %{name}"
       select_to_filter: "Ընտրեք արժեք՝ զտելու համար"
@@ -2277,6 +2287,37 @@ hy:
     filter_controls:
       reset: "Վերահաստատե;"
       sort_label: "Դասավորել ըստ"
+    select_user:
+      user: "Օգտատեր"
+      users: "Օգտատերեր"
+      group_type: "Խմբավորել"
+      email_type: "Էլ. հասցե"
+    select_group:
+      group: "Խմբավորել"
+      groups: "Խմբեր"
+    select_topic:
+      topic: "Թեմա"
+      topics: "Թեմաներ"
+      message: "Ուղարկել"
+      messages: "Հաղորդագրություն"
+      unresolved: "Թեմա #%{id}"
+    d_select:
+      placeholder: "Ընտրել..."
+      add_placeholder: "Ավելացնել…"
+      search_placeholder: "Որոնել…"
+      aria_label: "Տարբերակներ"
+      footer_label: "Գործողություններ"
+      minimum:
+        one: "Ընտրեք առնվազն%{count} տարր:"
+        other: "Ընտրեք առնվազն %{count} տարր:"
+      selected_count:
+        one: "%{count} ընտրված"
+        other: "%{count} ընտրված"
+      option_added: "Ավելացվել է %{item}"
+      option_removed: "Հեռացրել է %{item}-ին"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ոչ մի"
     shared_drafts:
       title: "Կիսված Սևագրեր"
       destination_category: "Նպատակային Կատեգորիա"
@@ -2411,6 +2452,7 @@ hy:
         regular:
           one: "%{count} չդիտված ծանուցում"
           other: "%{count} չդիտված ծանուցում"
+        regular_capped: "%{count} չդիտված ծանուցում"
         message:
           one: "%{count} չկարդացած հաղորդագրություն"
           other: "%{count} չկարդացած հաղորդագրություն"
@@ -2420,34 +2462,12 @@ hy:
       post_approved: "Ձեր գրառումը հաստատված է"
       reviewable_items: "վերանայում պահանջող կետեր"
       watching_first_post_label: "Նոր Թեմա"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         one: "հավանել է Ձեր %{count} գրառում"
         other: "հավանել է Ձեր %{count} գրառումը"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span>-ը ընդունել է Ձեր հրավերը"
-      moved_post: "<span>%{username}</span>-ը տեղափոխել է %{description}-ը"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Վաստակել է '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Նոր Թեմա</span> %{description}"
       membership_request_accepted: "Անդամակցության հարցումը ընդունվել է՝ '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       admin_problems: "Նոր խորհուրդ Ձեր կայքի կառավարման հարթակում"
       dismiss_confirmation:
         dismiss: "Չեղարկել"
@@ -2607,6 +2627,7 @@ hy:
     current_user: "գնալ իմ էջը"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Պատասխաններ"
         mentions: "Հիշատակումներ"
         likes: "Հավանում"
@@ -3178,6 +3199,7 @@ hy:
           one: "Դուք համոզվա՞ծ եք, որ ցանկանում եք ջնջել այդ հրապարակումը:"
           other: "Դուք համոզվա՞ծ եք, որ ցանկանում եք ջնջել այդ%{count} գրառումները:"
       revisions:
+        visibility_label: "Տեսանելիություն"
         visibility:
           hidden:
             title: "Թաքցված"
@@ -3631,6 +3653,9 @@ hy:
       selector_no_tags: "առանց պիտակների"
       selector_remove_filter: "հանել ֆիլտրը"
       tags: "Պիտակներ"
+      tag_count_hidden:
+        one: "%{count} թեմա"
+        other: "%{count} թեմա"
       default_info: "Այս տեգը չի սահմանափակվում որևէ կատեգորիայով և չունի հոմանիշ:"
       category_restricted: "Այս տեգը սահմանափակված է այն կատեգորիաներով, որոնցում մուտքի թույլտվություն չունեք:"
       synonyms: "Հոմանիշներ"
@@ -3723,7 +3748,6 @@ hy:
     mobile_tab_bar:
       new_topic: "Նոր Թեմա"
       create: "Ստեղծել"
-      more: "Ավելին"
       back: "Ետ"
       topics: "Թեմաներ"
       drafts:
@@ -3746,6 +3770,10 @@ hy:
         member: "մասնակից"
         regular: "սովորական"
         leader: "առաջնորդ"
+      titles:
+        member: "Անդամ"
+        regular: "Սովորական"
+        leader: "Առաջնորդ"
     user_activity:
       no_activity_title: "Դեռևս ակտիվություն չկա"
       no_activity_body: "Բարի գալուստ մեր համայնք։ Դուք նոր եք այստեղ և դեռ չեք մասնակցել քննարկումներին։ Որպես առաջին քայլ, այցելեք <a href='%{topUrl}'>Թոփ</a> կամ <a href='%{categoriesUrl}'>Կատեգորիաներ</a> և պարզապես սկսեք կարդալ։ Սեղմեք %{heartIcon} այն գրառումների վրա, որոնք ձեզ դուր են գալիս կամ որոնց մասին ցանկանում եք ավելին իմանալ։ Երբ մասնակցեք, ձեր ակտիվությունը կհայտնվի այստեղ։"
@@ -3774,6 +3802,7 @@ hy:
         show_more: "Ցույց տալ ավելին"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Ցուցադրել"
           all: "Բոլորը"
       sections:
         custom:
@@ -3850,6 +3879,9 @@ hy:
           default: "Խնդրում ենք մուտքագրել վավեր արժեք:"
           email: "Խնդրում ենք մուտքագրել վավեր էլ. հասցե."
     filter:
+      date_editor:
+        relative: "Հիշեցնել."
+        apply: "Կիրառել"
       description:
         yesterday: "Երեկվա"
     discovery:
@@ -3882,6 +3914,7 @@ hy:
         tracking_tracking: "Հետևում Եմ"
         tracking_regular: "Սովորական"
         tracking_muted: "Խլացված"
+        post_number_by_user: "Գրառում #%{number} @%{username}-ի կողմից"
       subtitles:
         category: "Կատեգորիա"
         user: "Օգտատեր"

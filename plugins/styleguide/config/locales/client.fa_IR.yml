@@ -26,6 +26,46 @@ fa_IR:
           actions:
             duplicate: "تکراری"
             delete: "حذف"
+        select_comparison:
+          value: "مقدار:"
+          actions: "عملیات"
+          families:
+            all: "همه"
+            tags: "برچسب‌ها"
+            categories: "دسته‌بندی‌ها"
+            notifications: "اعلان‌ها"
+            time: "زمان"
+            appearance: "ظاهر"
+        select:
+          title: "انتخاب"
+          recipes:
+            domains:
+              all: "همه"
+              categories: "دسته‌بندی‌ها"
+              tags: "برچسب‌ها"
+              notifications: "اعلان‌ها"
+              time: "زمان"
+              access: "دسترسی"
+          groups:
+            appearance:
+              title: "ظاهر"
+          none_label: "هیچ‌کدام"
+          disabled_example: "ازکاراندازی"
+          form_kit_locale: "زبان"
+          list_clear: "پاکسازی همه"
+          topic_visibility:
+            public: "عمومی"
+            private: "خصوصی"
+          sort_orders:
+            latest: "آخرین"
+            top: "برترین‌ها"
+          content:
+            picker_selected:
+              one: "%{count} تا انتخاب شده است"
+              other: "%{count} تا انتخاب شده است"
+          showcases:
+            trails:
+              closed: "بسته شده"
         reorderable_list:
           policies_pinned: "سنجاق شده"
           policies_required: "مورد نیاز"

@@ -11,6 +11,8 @@ ca:
         user_title: "Avui és el vostre natalici!"
         title: "Avui és el meu natalici!"
         label: "Data de naixement"
+        month: "Mes"
+        day: "Dia"
       anniversary:
         user_title: "Avui és l'aniversari del dia en què us vau sumar a la comunitat!"
         title: "Avui és l'aniversari del dia en què em vaig sumar a aquesta comunitat!"

@@ -1250,6 +1250,8 @@ ja:
           related_discussions: "関連トピック"
       user_preferences:
         empty: "現在、関連する設定はありません"
+      command_center:
+        group: "AI"
     review:
       types:
         reviewable_ai_post:

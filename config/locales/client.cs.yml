@@ -527,6 +527,13 @@ cs:
       other: "max z %{count}"
     period_chooser:
       aria_label: "Filtrovat dle období"
+    select_period:
+      aria_label: "Filtrovat dle období"
+      custom_range: "Vlastní…"
+      custom_range_title: "Vlastní období"
+      custom_range_apply: "Použít"
+      custom_range_start: "Od koho"
+      custom_range_end: "Do"
     related_messages:
       title: "Související zprávy"
       pill: "Související zprávy"
@@ -1514,6 +1521,7 @@ cs:
         other: "+%{count} další"
       view_all: "zobrazit vše"
       category: "Kategorie"
+      categories: "kategorie"
       category_list: "Zobrazit seznam kategorií"
       reorder:
         title: "Přeřadit kategorie"
@@ -3066,8 +3074,17 @@ cs:
         other: "%{count} témat v této kategorii"
       read_only: "pouze pro čtení"
       read_only_description: "Tato kategorie je pouze pro čtení, takže si ji pro toto téma nemůžete vybrat."
+    color_palette_picker:
+      active: "Aktivní"
+      label: "Barevná paleta"
+      light: "Světlá"
+      dark: "Tmavá"
+    font_picker:
+      label: "Písmo"
     timezone_input:
       ambiguous_ist: "Časový pásmo IST je nejednoznačné, vyberte prosím konkrétní časové pásmo (např. Asie/Kalkata)"
+      regions:
+        australia: "Austrálie"
     select_kit:
       delete_item: "Smazat %{name}"
       filter_by: "Filtrovat podle: %{name}"
@@ -3135,6 +3152,53 @@ cs:
       reset: "obnovit výchozí"
       toggle: "Přepnout rozbalovací filtry"
       sort_label: "Řadit podle"
+    select_user:
+      user: "Uživatel"
+      users: "Uživatelé"
+      group_type: "Skupina"
+      email_type: "Email"
+    select_group:
+      group: "Skupina"
+      groups: "Skupiny"
+    select_locale:
+      language: "Jazyk"
+    select_topic:
+      topic: "Témata"
+      topics: "Témata"
+      message: "Odeslat"
+      messages: "Zprávy"
+      unresolved: "Téma #%{id}"
+    d_select:
+      placeholder: "Vybrat…"
+      add_placeholder: "Přidat…"
+      search_placeholder: "Vyhledat..."
+      no_results: "Nenalezeny žádné výsledky"
+      aria_label: "Možnosti"
+      footer_label: "Akce"
+      clear_all: "Zrušit vše"
+      minimum:
+        one: "Vyberte nejméně %{count} položku."
+        few: "Vyberte nejméně %{count} položky."
+        many: "Vyberte nejméně %{count} položek."
+        other: "Vyberte nejméně %{count} položek."
+      remove_selected: "Odstranit %{item}"
+      selected_count:
+        one: "%{count} vybraná"
+        few: "%{count} vybraná"
+        many: "%{count} vybrané"
+        other: "%{count} vybraná"
+      option_added: "Přidáno %{item}"
+      option_removed: "Odebráno %{item}"
+      retry: "Zkuste znovu"
+      results_count:
+        one: "%{count} výsledek"
+        few: "%{count} výsledky"
+        many: "%{count} výsledky"
+        other: "%{count} výsledků"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Žádný"
+      loading_label: "Načítání…"
     shared_drafts:
       title: "Sdílené koncepty"
       notice: "Toto téma je viditelné pouze pro ty, kteří mohou publikovat sdílené koncepty."
@@ -3410,6 +3474,7 @@ cs:
           few: "%{count} upozornění na neshlédnuté"
           many: "%{count} upozornění na neshlédnuté"
           other: "%{count} upozornění na neshlédnuté"
+        regular_capped: "%{count} upozornění na neshlédnuté"
         message:
           one: "%{count} nepřečtená zpráva"
           few: "%{count} nepřečtené zprávy"
@@ -3438,21 +3503,6 @@ cs:
       reviewable_items: "položky vyžadující revizi"
       watching_first_post_label: "Nové téma"
       user_moved_post: "%{username} přesunul/a"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span>%{username} a %{count} další</span> %{description}"
-        few: "<span>%{username} a %{count} další</span> %{description}"
-        many: "<span>%{username} a %{count} dalších</span> %{description}"
-        other: "<span>%{username} a %{count} dalších</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} a %{count} další"
@@ -3464,31 +3514,19 @@ cs:
         few: "se líbí %{count} vaše příspěvky"
         many: "se líbí %{count} vašich příspěvků"
         other: "se líbí %{count} vašich příspěvků"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "odkaz na %{count} váš příspěvek"
         few: "odkaz na %{count} vaše příspěvky"
         many: "odkaz na %{count} vašich příspěvků"
         other: "odkaz na %{count} vašich příspěvků"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> přijal vaše pozvání"
       invitee_accepted_your_invitation: "přijal vaši pozvánku"
-      moved_post: "<span>%{username}</span> přesunul %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Získáno '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nové téma</span> %{description}"
       membership_request_accepted: "Členství přijato v '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} otevřená žádost o členství v '%{group_name}'"
         few: "%{count} otevřené žádosti o členství v '%{group_name}'"
         many: "%{count} otevřených žádostí o členství v '%{group_name}'"
         other: "%{count} otevřených žádostí o členství v '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Jsou k dispozici nové funkce!"
       admin_problems: "Na administrační nástěnce vašeho webu jsou nová doporučení"
       upcoming_changes:
@@ -3505,16 +3543,19 @@ cs:
             few: "Jste si jisti? Máte %{count} důležitá oznámení."
             many: "Jste si jisti? Máte %{count} důležitých oznámení."
             other: "Jste si jisti? Máte %{count} důležitých oznámení."
+          default_capped: "Jste si jisti? Máte %{count} důležitá oznámení."
           bookmarks:
             one: "Jste si jisti? Máte %{count} nepřečtené připomenutí záložek."
             few: "Jste si jisti? Máte %{count} nepřečtená připomenutí záložek."
             many: "Jste si jisti? Máte %{count} nepřečtených připomenutí záložek."
             other: "Jste si jisti? Máte %{count} nepřečtených připomenutí záložek."
+          bookmarks_capped: "Jste si jisti? Máte %{count} nepřečtených připomenutí záložek."
           messages:
             one: "Jste si jisti? Máte %{count} nepřečtenou soukromou zprávu."
             few: "Jste si jisti? Máte %{count} nepřečtené soukromé zprávy."
             many: "Jste si jisti? Máte %{count} nepřečtených soukromých zpráv."
             other: "Jste si jisti? Máte %{count} nepřečtených soukromých zpráv."
+          messages_capped: "Jste si jisti? Máte %{count} nepřečtených soukromých zpráv."
         dismiss: "Označit jako přečtené"
         cancel: "Zrušit"
       group_message_summary:
@@ -3715,6 +3756,7 @@ cs:
       view_all_bookmarks: "zobrazit všechny záložky"
       view_all_messages: "zobrazit všechny soukromé zprávy"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Všechna upozornění"
         replies: "Odpovědi"
         replies_with_unread:
@@ -4722,6 +4764,7 @@ cs:
           many: "Opravdu chcete sloučit těchto %{count} příspěvků?"
           other: "Opravdu chcete sloučit těchto %{count} příspěvků?"
       revisions:
+        visibility_label: "Viditelnost"
         visibility:
           hidden:
             title: "Skrytý"
@@ -4791,6 +4834,7 @@ cs:
       original_language_and_outdated: "Tento příspěvek byl původně napsán v jazyce %{language}. Překlad může být zastaralý."
     category:
       none: "(bez kategorie)"
+      read_only_description: "Tato kategorie je pouze pro čtení, takže si ji pro toto téma nemůžete vybrat."
       all: "Všechny kategorie"
       choose: "Kategorie…"
       edit: "Upravit"
@@ -5436,6 +5480,13 @@ cs:
       selector_no_tags: "bez štítků"
       selector_remove_filter: "zrušit filtr"
       tags: "Štítky"
+      tag: "Štítek"
+      tag_groups_label: "Skupiny štítků"
+      tag_count_hidden:
+        one: "%{count} téma"
+        few: "%{count} témata"
+        many: "%{count} témat"
+        other: "%{count} témat"
       choose_for_topic_required:
         one: "vyberte alespoň %{count} štítek..."
         few: "vyberte alespoň %{count} štítky..."
@@ -5603,7 +5654,6 @@ cs:
     mobile_tab_bar:
       new_topic: "Nové téma"
       create: "Vytvořit"
-      more: "Více"
       back: "Zpět"
       topics: "Témata"
       drafts:
@@ -5631,6 +5681,10 @@ cs:
         member: "člen"
         regular: "stálý člen"
         leader: "leader"
+      titles:
+        member: "Člen"
+        regular: "Stálý člen"
+        leader: "Leader"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Vybrali jste nepodporovaný soubor. Podporované typy souborů – %{types}."
@@ -5692,6 +5746,7 @@ cs:
         deselect_button_text: "Zrušte výběr všech"
         reset_to_defaults: "Obnovit výchozí hodnoty"
         filter_dropdown:
+          label: "Zobrazit"
           all: "Všechny"
           selected: "Zaškrtnuté"
           unselected: "Nezaškrtnuté"
@@ -5867,6 +5922,8 @@ cs:
       exceeded: "Byl překročen maximální povolený počet znaků."
     form_template_chooser:
       select_template: "Vyberte šablony formulářů"
+    select_form_template:
+      placeholder: "Vyberte šablony formulářů"
     form_templates:
       upload_field:
         upload: "Nahrát"
@@ -5913,6 +5970,10 @@ cs:
     safari_15_warning: "Váš prohlížeč brzy nebude s touto komunitou kompatibilní. Chcete-li se zde i nadále účastnit, aktualizujte si prosím prohlížeč nebo <a href='%{url}'>zjistěte více</a>."
     filter:
       placeholder: "Filtrujte témata podle kategorie, štítku nebo jiných kritérií"
+      remove_token: "Odstranit %{token}"
+      date_editor:
+        relative: "Relativní"
+        apply: "Použít"
       description:
         yesterday: "Včera"
         last_week: "Minulý týden"
@@ -5985,6 +6046,7 @@ cs:
             default: "%{filter} témata v %{category} bez štítků"
         categories: "Všechny kategorie"
     language_switcher:
+      label: "Jazyk"
       title: "Změna jazyka webu"
     command_center:
       clear_input: "Vymazat hledání"
@@ -6004,17 +6066,29 @@ cs:
         search: "Vyhledat"
       scopes:
         admin: "Administrace"
+        entities: "Kategorie a štítky"
       actions:
         insert_link: "Vložit odkaz"
+        enter_fullscreen: "Otevřít editor na celou obrazovku"
+        exit_fullscreen: "Ukončit režim celé obrazovky editoru"
+        discard_edit: "Zahodit změny"
         upload_file: "Nahrát soubor"
         create_topic: "Nové téma"
         color_mode: "Barevný režim"
+        set_status: "Nastavit vlastní stav"
+        pause_notifications: "Ztlumit upozornění"
         log_out: "Odhlásit se"
         reply_to_topic: "Odpovědět na téma"
+        move_to_category_placeholder: "Filtrovat kategorie..."
+        jump_to_post: "Přejít na příspěvek"
         tracking_watching: "Hlídání"
         tracking_tracking: "Sledované"
         tracking_regular: "Stálý člen"
         tracking_muted: "Ztišení"
+        post_number_by_user: "Příspěvek č.%{number} od @%{username}"
+        defer_topic: "Označit téma jako nepřečtené"
+        slow_mode: "Pomalý režim"
+        topic_moderation_history: "Historie moderování"
       subtitles:
         category: "Kategorie"
         tag: "Štítek"
@@ -6678,6 +6752,7 @@ cs:
         too_many_requests: Tuto akci jste provedli příliš mnohokrát. Počkejte prosím před dalším pokusem.
         not_found_error: Omlouváme se, tato sestava neexistuje
         custom_date_range: Vlastní období
+        retry_section: "Zkuste znovu"
         stable: "stabilní"
         sections:
           reports:
@@ -7801,6 +7876,7 @@ cs:
           select_base:
             title: "Vyberte základní paletu barev"
             description: "Základní paleta:"
+            new_title: "Nová paleta barev"
           non_default_theme_warning: "Vaše <a href='%{link}'>osobní předvolby</a> jsou jiné než výchozí. Změny, které zde provedete, se na vás nemusí vztahovat, ale budou se vztahovat na každého, kdo používá výchozí nastavení (%{themeName})."
           custom_schemes_warning: "Vaše <a href='%{link}'>osobní předvolby</a> pro paletu barev %{colorModes} se liší od výchozího nastavení. Změny v paletě %{colorModes} se nemusí vztahovat na vás, ale budou platit pro každého, kdo použije výchozí nastavení."
           light: "světlý režim"

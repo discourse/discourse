@@ -12,6 +12,8 @@ hr:
       assigned_to: "Dodijeljeno"
       reassign:
         title: "Uredi"
+      command_center:
+        group_subtitle: "Grupa"
       assign_modal:
         note_label: Bilješka
         optional_label: "(opcionalno)"

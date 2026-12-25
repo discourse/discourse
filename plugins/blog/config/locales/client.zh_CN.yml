@@ -99,6 +99,7 @@ zh_CN:
         themes: 主题
         themes_description: 保留多个设计稿并进行迭代，而无需更改实时博客的显示内容。读者看到的是最后激活的快照，而不是您的草稿编辑或 Git 更新。
         theme_name: 主题名称
+        theme_description: 描述
         edit: 编辑
         activate: 激活
         preview: 预览
@@ -152,34 +153,28 @@ zh_CN:
           draft: 博客上还没写呢
           live: 在线博客
           changes_pending: 在线文章已过期
-          scheduled: "发布 %{date}"
           unpublished: 已从博客中删除
         last_updated: "最后更新于 %{age}"
         published_as: "发布于 %{date}"
         view_live: 查看在线
         edits_since:
           other: "此后有 %{count} 次编辑"
-        scheduled_revision: "经 %{user} 批准"
         scheduled_notice: 除非您重新安排日程，否则您现在所做的修改将不被包含在内。
         last_published: "最后发布于 %{date}"
         unpublished_notice: 公众讨论仍将继续进行。
         preview: 预览
         share_for_review: 创建预览链接
-        share_for_review_hint: 收集对草案的私人反馈意见
         publish_changes: 发布更改
         publish_now: 立即发布
         more_options: 更多发布选项
         schedule: 计划…
-        schedule_hint: 选择日期和时间
         schedule_title: 计划发布
         schedule_notice: 文章将按当前版本发布。除非您重新安排发布时间，否则后续的修改将不包含在内。
         schedule_time: 发布于
         schedule_time_hint: 使用您所在的时区。请选择至少提前一分钟的时间。
         schedule_submit: 计划
         submit: 提交审批
-        submit_hint: 先请另一位作者签字确认。
         needs_approval: 需要批准
-        unpublish_hint: 从博客中删除；讨论内容仍将公开。
         cancel_schedule: 取消计划
         published: 已发布——文章已在博客上发布。
         published_closed_links:
@@ -210,7 +205,6 @@ zh_CN:
             other: 显示 %{count} 之前的回复
           hide_older: 隐藏之前的回复
           no_new: 自上次发布以来，没有收到任何新的反馈。
-          manage_links: 查看链接
         discussion:
           live: 在线博客
           not_live: 不在博客上

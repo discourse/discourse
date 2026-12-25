@@ -8,4 +8,6 @@ it:
   js:
     user_notes:
       title: "Note utente"
+      command_center:
+        view_notes: "Note utente"
       delete_confirm: "Sei sicuro di voler cancellare questa nota utente?"

@@ -35,6 +35,10 @@ pt_BR:
         description: "Escreva uma consulta SQL personalizada para encontrar qualquer dado específico da sua comunidade."
     explorer:
       resize_editor: "Redimensionar o editor de consultas"
+      command_center:
+        new_query: "Nova consulta do Data Explorer"
+        query_subtitle: "Consulta do Data Explorer"
+        view_group_reports: "Visualizar relatórios do grupo"
       default_query_notice: "Esta é uma consulta padrão; o SQL não pode ser editado. Para editar o SQL, crie uma nova consulta."
       view_query: "Visualizar"
       queries: "Consultas"
@@ -135,6 +139,7 @@ pt_BR:
         query_json: "Definição da consulta (JSON)"
       run_time: "Consulta concluída em %{value} ms."
       cached_result_notice: "Exibindo resultados em cache de %{relative_time}."
+      unsaved_result_notice: "Pré-visualizando alterações não salvas. Salve a consulta para mantê-las."
       result_count:
         one: "%{count} resultado."
         other: "%{count} resultados."

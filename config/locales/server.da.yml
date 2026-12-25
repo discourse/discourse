@@ -3075,6 +3075,9 @@ da:
         one: "Det mærke, du valgte, kan ikke bruges"
         other: "Ingen af de tags, du har valgt, kan bruges"
       has_synonyms: '"%{tag_name}" kan ikke bruges, fordi den har synonymer.'
+    required_tags_from_group_without_names:
+      one: "Du skal inkludere mindst %{count} %{tag_group_name} mærke."
+      other: "Du skal inkludere mindst %{count} %{tag_group_name} mærker."
     invalid_target_tag: "kan ikke være synonym for et synonym"
     synonyms_exist: "er ikke tilladt, mens synonymer eksisterer"
   rss_by_tag: "Emner tagget %{tag}"

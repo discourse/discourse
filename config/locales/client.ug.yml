@@ -511,6 +511,13 @@ ug:
       other: "ئەڭ كۆپ %{count}"
     period_chooser:
       aria_label: "مۇددەت بويىچە سۈز"
+    select_period:
+      aria_label: "مۇددەت بويىچە سۈز"
+      custom_range: "ئىختىيارى…"
+      custom_range_title: "ئىختىيارى چېسلا دائىرىسى"
+      custom_range_apply: "قوللان"
+      custom_range_start: "كىمدىن"
+      custom_range_end: "كىمگە"
     related_messages:
       title: "مۇناسىۋەتلىك ئۇچۇر"
       pill: "مۇناسىۋەتلىك ئۇچۇر"
@@ -1468,6 +1475,7 @@ ug:
         other: "+%{count} تېخىمۇ كۆپ"
       view_all: "ھەممىنى كۆرسەت"
       category: "سەھىپە"
+      categories: "سەھىپە"
       category_list: "سەھىپە تىزىمىنى كۆرسىتىدۇ"
       reorder:
         title: "سەھىپەنى قايتا تەرتىپلە"
@@ -2912,6 +2920,13 @@ ug:
         other: "بۇ سەھىپىدە %{count} تېما بار"
       read_only: "پەقەت ئوقۇلىدۇ"
       read_only_description: "بۇ سەھىپەنى پەقەت ئوقۇشقىلا بولىدۇ شۇڭا ئۇنى بۇ تېمىغا تاللىيالمايسىز"
+    color_palette_picker:
+      active: "ئاكتىپ"
+      label: "رەڭ تاختا"
+      light: "يورۇق"
+      dark: "قاراڭغۇ"
+    font_picker:
+      label: "خەت نۇسخا"
     timezone_input:
       ambiguous_ist: "ھىندىستان ئۆلچەملىك ۋاقتى مۈجمەل، ئېنىق بىر ۋاقىت رايونىنى تاللاڭ (مەسىلەن: Asia/Kolkata)"
     select_kit:
@@ -2985,6 +3000,49 @@ ug:
       results_loaded:
         one: "%{count} سىنبەلگە يۈكلەندى، باشقىسىمۇ بار"
         other: "%{count} سىنبەلگە يۈكلەندى، باشقىسىمۇ بار"
+    select_user:
+      user: "ئىشلەتكۈچى"
+      users: "ئىشلەتكۈچى"
+      group_type: "گۇرۇپپا"
+      email_type: "ئېلخەت"
+    select_group:
+      group: "گۇرۇپپا"
+      groups: "گۇرۇپپا"
+    select_locale:
+      language: "تىل"
+    select_notification_level:
+      level: "ئۇقتۇرۇش دەرىجىسى"
+    select_topic:
+      topic: "تېما"
+      topics: "تېما"
+      message: "ئۇچۇر"
+      messages: "ئۇچۇر"
+      unresolved: "تېما #%{id}"
+    d_select:
+      placeholder: "تاللا…"
+      add_placeholder: "قوش…"
+      search_placeholder: "ئىزدە…"
+      no_results: "ھېچقانداق نەتىجە تېپىلمىدى"
+      aria_label: "تاللانما"
+      footer_label: "مەشغۇلات"
+      clear_all: "ھەممىنى تازىلا"
+      minimum:
+        one: "ئاز دېگەندە %{count} تۈر تاللىنىدۇ."
+        other: "ئاز دېگەندە %{count} تۈر تاللىنىدۇ."
+      remove_selected: "%{item} نى چىقىرىۋەت"
+      selected_count:
+        one: "%{count} تاللاندى"
+        other: "%{count} تاللاندى"
+      option_added: "%{item} قوشۇلدى"
+      option_removed: "%{item} چىقىرىۋېتىلدى"
+      retry: "قايتا سىنا"
+      results_count:
+        one: "%{count} نەتىجە"
+        other: "%{count} نەتىجە"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "يوق"
+      loading_label: "يۈكلەۋاتىدۇ…"
     shared_drafts:
       title: "دەسلەپكى نۇسخا ھەمبەھىر"
       notice: "بۇ تېما پەتقەت ھەمبەھىر دەسلەپكى نۇسخا يوللىيالايدىغانلارغىلا كۆرۈنىدۇ."
@@ -3245,6 +3303,7 @@ ug:
         regular:
           one: "%{count} كۆرمىگەن ئۇقتۇرۇش"
           other: "%{count} كۆرمىگەن ئۇقتۇرۇش"
+        regular_capped: "%{count} كۆرمىگەن ئۇقتۇرۇش"
         message:
           one: "%{count} ئوقۇمىغان ئۇچۇر"
           other: "%{count} ئوقۇمىغان ئۇچۇر"
@@ -3265,19 +3324,6 @@ ug:
       reviewable_items: "تەستىقلاش زۆرۈر تۈرلەر"
       watching_first_post_label: "يېڭى تېما"
       user_moved_post: "%{username} يۆتكەلدى"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} ۋە باشقا %{count} كىشى</span> %{description}"
-        other: "<span class='multi-user'>%{username} ۋە باشقا %{count} كىشى</span> %{description}"
       liked_by_2_users: "%{username}، %{username2}"
       liked_by_multiple_users:
         one: "%{username} ۋە باشقا %{count} كىشى"
@@ -3285,27 +3331,15 @@ ug:
       liked_consolidated_description:
         one: "%{count} يازمىڭىزنى ياقتۇردى"
         other: "%{count} يازمىڭىزنى ياقتۇردى"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "%{count} يازمىڭىزغا باغلاندى"
         other: "%{count} يازمىڭىزغا باغلاندى"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> تەكلىپىڭىزگە قوشۇلدى"
       invitee_accepted_your_invitation: "تەكلىپىڭىزگە قوشۇلدى"
-      moved_post: "%{description} نى <span>%{username}</span> يۆتكىدى"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "«%{description}» غا ئېرىشتى"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>يېڭى تېما</span> %{description}"
       membership_request_accepted: "«%{group_name}» ئەزالىق ئىلتىماسى قوبۇل قىلىندى"
       membership_request_consolidated:
         one: "«%{group_name}» نىڭ %{count} ئوچۇق ئەزالىق ئىلتىماسى"
         other: "«%{group_name}» نىڭ %{count} ئوچۇق ئەزالىق ئىلتىماسى"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "يېڭى ئىقتىدار مەۋجۇت!"
       admin_problems: "يېڭى تەۋسىيە بېكىتىڭىزنىڭ باشقۇرۇش تاختىسىدا كۆرۈنىدۇ"
       upcoming_changes:
@@ -3318,12 +3352,15 @@ ug:
           default:
             one: "راستمۇ؟ %{count} مۇھىم ئۇقتۇرۇشىڭىز بار."
             other: "راستمۇ؟ %{count} مۇھىم ئۇقتۇرۇشىڭىز بار."
+          default_capped: "راستمۇ؟ %{count} مۇھىم ئۇقتۇرۇشىڭىز بار."
           bookmarks:
             one: "راستمۇ؟ %{count} ئوقۇلمىغان خەتكۈچ ئەسكەرتىشىڭىز بار."
             other: "راستمۇ؟ %{count} ئوقۇلمىغان خەتكۈچ ئەسكەرتىشىڭىز بار."
+          bookmarks_capped: "راستمۇ؟ %{count} ئوقۇلمىغان خەتكۈچ ئەسكەرتىشىڭىز بار."
           messages:
             one: "راستمۇ؟ %{count} ئوقۇلمىغان شەخسىي ئۇچۇرىڭىز بار."
             other: "راستمۇ؟ %{count} ئوقۇلمىغان شەخسىي ئۇچۇرىڭىز بار."
+          messages_capped: "راستمۇ؟ %{count} ئوقۇلمىغان شەخسىي ئۇچۇرىڭىز بار."
         dismiss: "پەرۋا قىلما"
         cancel: "ۋاز كەچ"
       group_message_summary:
@@ -3518,6 +3555,7 @@ ug:
       view_all_bookmarks: "ھەممە خەتكۈچنى كۆرسەت"
       view_all_messages: "ھەممە شەخسىي ئۇچۇرنى كۆرسەت"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "ھەممە ئۇقتۇرۇش"
         replies: "جاۋاب"
         replies_with_unread:
@@ -4374,6 +4412,7 @@ ug:
           one: "يازمىنى راستتىنلا بىرلەشتۈرەمسىز؟"
           other: "%{count} يازمىنى راستتىنلا بىرلەشتۈرەمسىز؟"
       revisions:
+        visibility_label: "كۆرۈنۈشچانلىقى"
         visibility:
           hidden:
             title: "يوشۇرۇن"
@@ -4447,6 +4486,7 @@ ug:
         login_to_set_languages: "تېخىمۇ كۆپ تىلنى تەڭشەش ئۈچۈن تىزىمغا كىرىش كېرەك"
     category:
       none: "(سەھىپە يوق)"
+      read_only_description: "بۇ سەھىپەنى پەقەت ئوقۇشقىلا بولىدۇ شۇڭا ئۇنى بۇ تېمىغا تاللىيالمايسىز"
       all: "ھەممە سەھىپە"
       choose: "سەھىپە…"
       edit: "تەھرىر"
@@ -5027,6 +5067,11 @@ ug:
       selector_no_tags: "بەلگە يوق"
       selector_remove_filter: "سۈزگۈچنى چىقىرىۋەت"
       tags: "بەلگە"
+      tag: "بەلگە"
+      tag_groups_label: "بەلگە گۇرۇپپىسى"
+      tag_count_hidden:
+        one: "%{count} تېما"
+        other: "%{count} تېما"
       choose_for_topic_required:
         one: "ئاز دېگەندە %{count} بەلگە تاللايدۇ…"
         other: "ئاز دېگەندە %{count} بەلگە تاللايدۇ…"
@@ -5168,7 +5213,6 @@ ug:
     mobile_tab_bar:
       new_topic: "يېڭى تېما"
       create: "قۇر"
-      more: "تېخىمۇ كۆپ"
       back: "كەينى"
       topics: "تېما"
       drafts:
@@ -5191,6 +5235,10 @@ ug:
       names:
         newuser: "يېڭى ئىشلەتكۈچى"
         basic: "ئاساسىي ئىشلەتكۈچى"
+        member: "ئەزا"
+        regular: "ئادەتتىكى"
+        leader: "باشلىق"
+      titles:
         member: "ئەزا"
         regular: "ئادەتتىكى"
         leader: "باشلىق"
@@ -5250,6 +5298,7 @@ ug:
         deselect_button_text: "ھەممىنى تاللىما"
         reset_to_defaults: "كۆڭۈلدىكىگە ئەسلىگە قايتۇر"
         filter_dropdown:
+          label: "كۆرسەت"
           all: "ھەممىسى"
           selected: "تاللاندى"
           unselected: "تاللانمىدى"
@@ -5424,6 +5473,8 @@ ug:
       exceeded: "يول قويىدىغان ئەڭ كۆپ ھەرپ سانىدىن ئېشىپ كەتتى."
     form_template_chooser:
       select_template: "قېلىپتىن تاللىنىدۇ"
+    select_form_template:
+      placeholder: "جەدۋەل قېلىپى تاللىنىدۇ"
     form_templates:
       upload_field:
         upload: "يۈكلە"
@@ -5462,6 +5513,12 @@ ug:
     safari_15_warning: "توركۆرگۈڭىز بۇ جامائەت بىلەن تېزلا ماسلاشماسلىقى مۇمكىن. بۇ جامائەتكە قاتنىشىش ئۈچۈن، توركۆرگۈڭىزنى يۈكسەلتىڭ ياكى <a href='%{url}'>مول بىلىم</a>."
     filter:
       placeholder: "تېمىنى سەھىپە، بەلگە ياكى باشقا ئۆلچەم بويىچە سۈزىدۇ"
+      remove_token: "%{token} نى چىقىرىۋەت"
+      category_token:
+        exclude_subcategories: "تارماق سەھىپە سىرتىدا"
+      date_editor:
+        relative: "نىسپىي"
+        apply: "قوللان"
       description:
         yesterday: "تۈنۈگۈن"
         last_week: "ئۆتكەن ھەپتە"
@@ -5533,6 +5590,8 @@ ug:
             bookmarks: "سىز %{category} دا خەتكۈچكە قوشقان بەلگىسىز تېما"
             default: "%{category} دىكى %{filter} بەلگىسىز تېما"
         categories: "ھەممە سەھىپە"
+    language_switcher:
+      label: "تىل"
     command_center:
       clear_input: "ئىزدەشنى تازىلا"
       back_to_parent: "كەينى"
@@ -5551,17 +5610,28 @@ ug:
         search: "ئىزدە"
       scopes:
         admin: "باشقۇرغۇچى"
+        entities: "سەھىپە ۋە بەلگە"
       actions:
         insert_link: "ئۇلانما قىستۇر"
+        enter_fullscreen: "پۈتۈن ئېكرانلىق تەھرىرلىگۈچكە كىر"
+        exit_fullscreen: "پۈتۈن ئېكرانلىق تەھرىرلىگۈچتىن چېكىن"
+        discard_edit: "ئۆزگەرتىشنى تاشلىۋەت"
         upload_file: "ھۆججەت يۈكلە"
         create_topic: "يېڭى تېما"
         color_mode: "رەڭ ھالىتى"
+        set_status: "ئىختىيارى ھالەت تەڭشەك"
+        pause_notifications: "ئۇقتۇرۇشنى ۋاقىتلىق توختات"
         log_out: "تىزىمدىن چىق"
         reply_to_topic: "تېمىغا جاۋاب"
+        move_to_category_placeholder: "سەھىپە سۈزگۈچ..."
+        jump_to_post: "يازمىغا ئاتلا"
         tracking_watching: "كۆزىتىۋاتىدۇ"
         tracking_tracking: "ئىزلاۋاتىدۇ"
         tracking_regular: "ئادەتتىكى"
         tracking_muted: "ئۈنسىزلەندى"
+        defer_topic: "تېمىغا ئوقۇلمىدى بەلگىسى سالىدۇ"
+        slow_mode: "ئاستا ھالەت"
+        topic_moderation_history: "تەستىق تارىخى"
       subtitles:
         category: "سەھىپە"
         tag: "بەلگە"
@@ -6170,6 +6240,7 @@ ug:
         too_many_requests: بۇ مەشغۇلاتنى بەك كۆپ قىلدىڭىز. سەل كۈتۈپ ئاندىن قايتا سىناڭ.
         not_found_error: كەچۈرۈڭ، بۇ دوكلات مەۋجۇت ئەمەس
         custom_date_range: ئىختىيارى چېسلا دائىرىسى
+        retry_section: "قايتا سىنا"
         stable: "مۇقىم"
         sections:
           reports:
@@ -7244,6 +7315,7 @@ ug:
           select_base:
             title: "ئاساسى رەڭ تاختىسى تاللىنىدۇ"
             description: "ئاساسىي رەڭ تاختا:"
+            new_title: "يېڭى رەڭ تاختا"
           light: "يورۇق"
           dark: "قاراڭغۇ"
           title: "رەڭ"

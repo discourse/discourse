@@ -16,6 +16,44 @@ hy:
         context_menu:
           actions:
             delete: "Ջնջել"
+        select_comparison:
+          value: "Արժեք:"
+          actions: "Գործողություններ"
+          families:
+            all: "Բոլոր"
+            tags: "պիտակներ"
+            categories: "կատեգորիաներ"
+            notifications: "Ծանուցումներ"
+            time: "Ժամ"
+            appearance: "Արտաքին տեսք"
+        select:
+          title: "ընտրել"
+          recipes:
+            domains:
+              all: "Բոլոր"
+              categories: "կատեգորիաներ"
+              tags: "պիտակներ"
+              notifications: "Ծանուցումներ"
+              time: "Ժամ"
+              access: "Հասանելիություն"
+          groups:
+            appearance:
+              title: "Արտաքին տեսք"
+          none_label: "Ոչ մի"
+          disabled_example: "Անջատված"
+          topic_visibility:
+            public: "Հանրային"
+            private: "Մասնավոր"
+          sort_orders:
+            latest: "Վերջինը"
+            top: "Ամենահայտնի"
+          content:
+            picker_selected:
+              one: "%{count} ընտրված"
+              other: "%{count} ընտրված"
+          showcases:
+            trails:
+              closed: "Փակված է"
         reorderable_list:
           policies_pinned: "Ամրակցված"
           policies_required: "Պարտադիր"

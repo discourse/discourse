@@ -27,6 +27,8 @@ el:
       assigned_to: "Ανατέθηκε σε"
       reassign:
         title: "Επεξεργασία"
+      command_center:
+        group_subtitle: "Ομάδα"
       assign_modal:
         note_label: Σημείωση
         optional_label: "(προεραιτικό)"
@@ -67,6 +69,7 @@ el:
           assigns:
             one: "Σίγουρα; Έχετε %{count} αδιάβασταση ειδοποίηση ανάθεσης."
             other: "Σίγουρα; Έχετε %{count} αδιάβαστες ειδοποιήσεις ανάθεσης."
+          assigns_capped: "Σίγουρα; Έχετε %{count} αδιάβαστες ειδοποιήσεις ανάθεσης."
     edit_assignments_modal:
       topic: "Θέμα"
       post: "Ανάρτηση"

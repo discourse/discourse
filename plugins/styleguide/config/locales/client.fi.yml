@@ -38,6 +38,51 @@ fi:
             delete: "Poista"
         multi_select:
           title: "Monivalinta"
+        select_comparison:
+          value: "Arvo:"
+          actions: "Toiminnot"
+          families:
+            all: "Kaikki"
+            tags: "tunnisteet"
+            categories: "alueet"
+            content: "Sisältö"
+            notifications: "Ilmoitukset"
+            time: "Aika"
+            appearance: "Ulkoasu"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "valitse"
+          recipes:
+            domains:
+              all: "Kaikki"
+              categories: "alueet"
+              tags: "tunnisteet"
+              content: "Sisältö"
+              notifications: "Ilmoitukset"
+              time: "Aika"
+              access: "Käyttöoikeudet"
+          groups:
+            appearance:
+              title: "Ulkoasu"
+          none_label: "Ei valittu"
+          disabled_example: "Pois käytöstä"
+          form_kit_locale: "Kieli"
+          list_clear: "Tyhjennä kaikki"
+          topic_visibility:
+            public: "Julkinen"
+            private: "Yksityinen"
+          sort_orders:
+            latest: "Tuoreimmat"
+            top: "Suositut"
+          content:
+            error_retry: "Yritä uudelleen"
+            picker_selected:
+              one: "%{count} valittu"
+              other: "%{count} valittu"
+          showcases:
+            trails:
+              closed: "Suljettu"
         reorderable_list:
           policies_pinned: "Kiinnitetty"
           policies_required: "Pakollinen"

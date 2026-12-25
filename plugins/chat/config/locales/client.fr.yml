@@ -119,6 +119,7 @@ fr:
           one: "Vous déplacez <strong>%{count}</strong> message. Sélectionnez un canal de destination. Un message d'espace réservé sera créé dans le canal <strong>%{channelTitle}</strong> pour indiquer que ce message a été déplacé. Notez que les chaînes de réponses ne seront pas conservées dans le nouveau canal et que les messages de l'ancien canal ne seront plus affichés comme réponses aux messages déplacés."
           other: "Vous déplacez <strong>%{count}</strong> messages. Sélectionnez un canal de destination. Un message d'espace réservé sera créé dans le canal <strong>%{channelTitle}</strong> pour indiquer que ce message a été déplacé. Notez que les chaînes de réponses ne seront pas conservées dans le nouveau canal et que les messages de l'ancien canal ne seront plus affichés comme réponses aux messages déplacés."
         confirm_move: "Déplacer les messages"
+        destination: "Canal de destination"
       delete_messages:
         confirm:
           one: "Voulez-vous vraiment supprimer ce message ?"
@@ -655,6 +656,7 @@ fr:
         aria_label: "Passer à la recherche dans le chat"
         channel_aria_label: "Rechercher dans ce canal"
         no_results: "Aucun résultat trouvé"
+        sort_label: "Trier par"
         sort:
           relevance: "Pertinence"
           latest: "Récents"
@@ -697,6 +699,8 @@ fr:
         empty:
           filtered: "Aucun canal ne correspond à ce filtre."
           show_all: "Afficher tous les canaux"
+      channel_select:
+        placeholder: "Sélectionnez un canal"
       incoming_webhooks:
         back: "Retour"
         channel_placeholder: "Sélectionnez un canal"
@@ -833,8 +837,21 @@ fr:
         group: "Discussion"
         channel_subtitle: "Canal de discussion"
         dm_subtitle: "Message direct"
+        message_subtitle: "Message de discussion"
         new_message: "Nouveau message de discussion"
         toggle_drawer: "Afficher ou masquer le volet du chat"
+        mark_all_read: "Marquer tous les canaux comme lus"
+        next_unread: "Aller au canal non lu suivant"
+        prev_unread: "Aller au canal non lu précédent"
+        browse_channels: "Parcourir les canaux de chat"
+        create_channel: "Créer un canal de chat"
+        search_in_channel: "Rechercher dans le canal actuel"
+        search_in_channel_placeholder: "Rechercher des messages dans %{channel}…"
+        search_chat_for: 'Rechercher « %{query} » dans le chat'
+        channel_threads: "Afficher les fils de discussion du canal"
+        channel_pins: "Afficher les messages épinglés"
+        channel_settings: "Paramètres du canal"
+        channel_members: "Afficher les membres du canal"
         chat_with_user: "Discuter avec @%{username}"
         chat_with_group: "Discuter avec %{group}"
         user_cannot_chat: "Le chat n'est pas disponible pour @%{username}."

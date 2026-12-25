@@ -275,6 +275,10 @@ gl:
     max_of_count:
       one: "máx. de %{count}"
       other: "máx. de %{count}"
+    select_period:
+      custom_range_apply: "Aplicar"
+      custom_range_start: "De"
+      custom_range_end: "A"
     related_messages:
       title: "Mensaxes relacionadas"
       pill: "Mensaxes relacionadas"
@@ -876,6 +880,7 @@ gl:
         other: "+%{count} máis"
       view_all: "ver todos"
       category: "Categoría"
+      categories: "categorías"
       category_list: "Amosar a lista de categorías"
       reorder:
         title: "Reordenar as categorías"
@@ -1810,6 +1815,10 @@ gl:
       topic_count:
         one: "%{count} tema nesta categoría"
         other: "%{count} temas nesta categoría"
+    color_palette_picker:
+      active: "Activo"
+      light: "Claro"
+      dark: "Escuro"
     select_kit:
       delete_item: "Eliminar %{name}"
       filter_by: "Filtrado por: %{name}"
@@ -1854,6 +1863,33 @@ gl:
     filter_controls:
       reset: "Restabelecer"
       sort_label: "Ordenar por"
+    select_user:
+      user: "Usuario"
+      users: "Usuarios"
+      group_type: "Grupo"
+      email_type: "Enderezo de correo"
+    select_group:
+      group: "Grupo"
+      groups: "Grupos"
+    select_locale:
+      language: "Idioma"
+    select_topic:
+      topic: "Tema"
+      topics: "Temas"
+      message: "Mensaxe"
+      messages: "Mensaxes"
+      unresolved: "Tema #%{id}"
+    d_select:
+      no_results: "Non se atoparon resultados"
+      aria_label: "Opcións"
+      footer_label: "Accións"
+      minimum:
+        one: "Seleccione como mínimo %{count} elemento."
+        other: "Seleccione como mínimo %{count} elementos."
+      option_removed: "Retirou ao %{item} o"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ningunha"
     shared_drafts:
       title: "Borradores compartidos"
       notice: "Este tema só é visíbel para aqueles que poden ver a categoría <b>%{category}</b>."
@@ -1988,6 +2024,7 @@ gl:
         regular:
           one: "%{count} notificación pendente"
           other: "%{count} notificacións pendentes"
+        regular_capped: "%{count} notificacións pendentes"
         message:
           one: "%{count} mensaxe pendente"
           other: "%{count} mensaxes pendentes"
@@ -2000,37 +2037,15 @@ gl:
       post_approved: "A súa publicación foi aprobada"
       reviewable_items: "elementos que requiren revisión"
       watching_first_post_label: "Novo tema"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         one: "gustoulles %{count} das súas publicacións"
         other: "gustáronlles %{count} das súas publicacións"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> aceptou o seu convite"
-      moved_post: "<span>%{username}</span> moveu %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Gañou «%{description}»"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Novo tema</span> %{description}"
       membership_request_accepted: "Aceptouse a súa incorporación a «%{group_name}»"
       membership_request_consolidated:
         one: "%{count} solicitudes de adhesión abertas en «%{group_name}»"
         other: "%{count} solicitudes de adhesión abertas en «%{group_name}»"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       admin_problems: "Novo consello no seu panel de sitio"
       dismiss_confirmation:
         dismiss: "Desbotar"
@@ -2178,6 +2193,7 @@ gl:
     view_all: "ver todas %{tab}"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Réplicas"
         mentions: "Mencións"
         likes: "Gústame"
@@ -2779,6 +2795,7 @@ gl:
           one: "Confirma a eliminación desta publicación?"
           other: "Confirma a eliminación destas %{count} publicacións?"
       revisions:
+        visibility_label: "Visibilidade"
         visibility:
           hidden:
             title: "Agochado"
@@ -3231,6 +3248,11 @@ gl:
       selector_no_tags: "sen etiquetas"
       selector_remove_filter: "eliminar filtro"
       tags: "Etiquetas"
+      tag: "Etiqueta"
+      tag_group_label: "Grupo de etiquetas"
+      tag_count_hidden:
+        one: "%{count} tema"
+        other: "%{count} temas"
       default_info: "Esta etiqueta non se restrinxe a ningunha categoría e non ten sinónimos."
       category_restricted: "Esta etiqueta restrínxese ás categorías ás que non ten permiso para acceder."
       synonyms: "Sinónimos"
@@ -3340,7 +3362,6 @@ gl:
     mobile_tab_bar:
       new_topic: "Novo tema"
       create: "Crear"
-      more: "Máis"
       back: "Volver"
       topics: "Temas"
     safe_mode:
@@ -3360,6 +3381,10 @@ gl:
         member: "membro"
         regular: "habitual"
         leader: "líder"
+      titles:
+        member: "Membro"
+        regular: "Normal"
+        leader: "Líder"
     sidebar:
       unread_count:
         one: "%{count} pendente de lectura"
@@ -3371,6 +3396,7 @@ gl:
       all_categories: "Todas as categorías"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Amosar"
           all: "Todas"
       sections:
         custom:
@@ -3444,6 +3470,9 @@ gl:
           default: "Introduza un valor correcto."
           email: "Introduza un enderezo de correo electrónico correcto."
     filter:
+      date_editor:
+        relative: "Relativo"
+        apply: "Aplicar"
       description:
         yesterday: "Onte"
     discovery:
@@ -3451,6 +3480,8 @@ gl:
         multi_tag:
           default: "Temas etiquetados %{tags}"
         categories: "Todas as categorías"
+    language_switcher:
+      label: "Idioma"
     command_center:
       back_to_parent: "Volver"
       groups:

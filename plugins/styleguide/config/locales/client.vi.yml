@@ -39,6 +39,50 @@ vi:
             delete: "Xóa"
         multi_select:
           title: "Chọn nhiều mục"
+        select_comparison:
+          value: "Giá trị:"
+          actions: "Hành động"
+          families:
+            all: "Tất cả"
+            tags: "Thẻ"
+            categories: "Danh mục"
+            content: "Nội dung"
+            notifications: "Thông báo"
+            time: "Thời gian"
+            appearance: "Ngoại hình"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "chọn"
+          recipes:
+            domains:
+              all: "Tất cả"
+              categories: "Danh mục"
+              tags: "Thẻ"
+              content: "Nội dung"
+              notifications: "Thông báo"
+              time: "Thời gian"
+              access: "Truy cập"
+          groups:
+            appearance:
+              title: "Ngoại hình"
+          none_label: "Không"
+          disabled_example: "Vô hiệu hóa"
+          form_kit_locale: "Ngôn ngữ"
+          list_clear: "Xóa hết"
+          topic_visibility:
+            public: "Công khai"
+            private: "Riêng tư"
+          sort_orders:
+            latest: "Gần đây"
+            top: "Top"
+          content:
+            error_retry: "Thử lại"
+            picker_selected:
+              other: "%{count} được chọn"
+          showcases:
+            trails:
+              closed: "Đã đóng"
         reorderable_list:
           policies_pinned: "Đã ghim"
           policies_required: "Bắt buộc"

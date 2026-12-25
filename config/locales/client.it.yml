@@ -445,6 +445,13 @@ it:
       other: "massimo %{count}"
     period_chooser:
       aria_label: "Filtra per periodo"
+    select_period:
+      aria_label: "Filtra per periodo"
+      custom_range: "Personalizzato…"
+      custom_range_title: "Data e ora personalizzate"
+      custom_range_apply: "Applica"
+      custom_range_start: "Da"
+      custom_range_end: "A"
     related_messages:
       title: "Messaggi correlati"
       pill: "Messaggi correlati"
@@ -1293,6 +1300,7 @@ it:
         other: "+altri %{count}"
       view_all: "vedi tutto"
       category: "Categoria"
+      categories: "categorie"
       category_list: "Visualizza l'elenco delle categorie"
       reorder:
         title: "Riordina Categorie"
@@ -2697,8 +2705,18 @@ it:
         one: "%{count} argomento in questa categoria"
         other: "%{count} argomenti in questa categoria"
       read_only: "sola lettura"
+    color_palette_picker:
+      active: "Attivi"
+      label: "Schema di colori"
+      light: "Chiaro"
+      dark: "Scuro"
+    font_picker:
+      label: "Carattere"
     timezone_input:
       ambiguous_ist: "IST è ambiguo, seleziona un fuso orario specifico (ad esempio: Asia/Kolkata)"
+      regions:
+        antarctica: "Antartide"
+        australia: "Australia"
     select_kit:
       delete_item: "Cancella %{name}"
       filter_by: "Filtra per: %{name}"
@@ -2759,6 +2777,48 @@ it:
     filter_controls:
       reset: "Reimposta"
       sort_label: "Ordina per"
+    select_user:
+      user: "Utente"
+      users: "Utenti"
+      group_type: "Gruppo"
+      email_type: "E-mail"
+    select_group:
+      group: "Gruppo"
+      groups: "Gruppi"
+    select_locale:
+      language: "Lingua"
+    select_notification_level:
+      level: "Livello di notifica"
+    select_topic:
+      topic: "Argomento"
+      topics: "Argomenti"
+      message: "Messaggio"
+      messages: "Messaggi"
+      unresolved: "Argomento #%{id}"
+    d_select:
+      placeholder: "Seleziona…"
+      add_placeholder: "Aggiungi…"
+      search_placeholder: "Cerca…"
+      no_results: "Nessun risultato trovato"
+      aria_label: "Opzioni"
+      footer_label: "Azioni"
+      clear_all: "Deseleziona tutto"
+      minimum:
+        one: "Seleziona almeno %{count} elemento."
+        other: "Seleziona almeno %{count} elementi."
+      selected_count:
+        one: "%{count} selezionato"
+        other: "%{count} selezionato"
+      option_added: "Aggiunto %{item}"
+      option_removed: "Rimosso %{item}"
+      retry: "Riprova"
+      results_count:
+        one: "%{count} risultato"
+        other: "%{count} risultati"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nessuna"
+      loading_label: "Caricamento…"
     shared_drafts:
       title: "Bozze condivise"
       notice: "Questo argomento è visibile solo a coloro che possono pubblicare bozze condivise."
@@ -2979,6 +3039,7 @@ it:
         regular:
           one: "%{count} notifica non visualizzata"
           other: "%{count} notifiche non visualizzate"
+        regular_capped: "%{count} notifiche non visualizzate"
         message:
           one: "%{count} messaggio non letto"
           other: "%{count} messaggi non letti"
@@ -2999,19 +3060,6 @@ it:
       reviewable_items: "elementi in attesa di revisione"
       watching_first_post_label: "Nuovo Argomento"
       user_moved_post: "Utente %{username} spostato"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} e %{count} altro</span> %{description}"
-        other: "<span class='multi-user'>%{username} e altri %{count}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} e %{count} altro"
@@ -3019,27 +3067,15 @@ it:
       liked_consolidated_description:
         one: "ha messo \"mi piace\" a %{count} dei tuoi messaggi"
         other: "ha messo \"mi piace\" a %{count} dei tuoi messaggi"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "ha creato un collegamento a %{count} dei tuoi messaggi"
         other: "ha creato un collegamento a %{count} dei tuoi messaggi"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> ha accettato il tuo invito"
       invitee_accepted_your_invitation: "ha accettato il tuo invito"
-      moved_post: "<span>%{username}</span> ha spostato %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ha guadagnato '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nuovo Argomento</span> %{description}"
       membership_request_accepted: "Iscrizione accettata in '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} richiesta di iscrizione aperta per '%{group_name}'"
         other: "%{count} richieste di iscrizione aperte per '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nuove funzionalità disponibili!"
       admin_problems: "Nuovo avviso sul dashboard del tuo sito"
       dismiss_confirmation:
@@ -3047,12 +3083,15 @@ it:
           default:
             one: "Vuoi procedere? Hai %{count} notifica importante."
             other: "Vuoi procedere? Hai %{count} notifiche importanti."
+          default_capped: "Vuoi procedere? Hai %{count} notifiche importanti."
           bookmarks:
             one: "Procedere? Hai %{count} promemoria per segnalibri non letto."
             other: "Sei sicuro? Hai %{count} promemoria per segnalibri non letti."
+          bookmarks_capped: "Sei sicuro? Hai %{count} promemoria per segnalibri non letti."
           messages:
             one: "Vuoi procedere? Hai %{count} messaggio personale non letto."
             other: "Vuoi procedere? Hai %{count} messaggi personali non letti."
+          messages_capped: "Vuoi procedere? Hai %{count} messaggi personali non letti."
         dismiss: "Ignora"
         cancel: "Annulla"
       group_message_summary:
@@ -3247,6 +3286,7 @@ it:
       view_all_bookmarks: "visualizza tutti i segnalibri"
       view_all_messages: "visualizza tutti i messaggi personali"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Tutte le notifiche"
         replies: "Risposte"
         replies_with_unread:
@@ -4071,6 +4111,7 @@ it:
           one: "Vuoi unire questi messaggi?"
           other: "Vuoi unire questi %{count} messaggi?"
       revisions:
+        visibility_label: "Visibilità"
         visibility:
           hidden:
             title: "Nascosto"
@@ -4683,6 +4724,11 @@ it:
       selector_no_tags: "nessuna etichetta"
       selector_remove_filter: "rimuovi filtro"
       tags: "Etichette"
+      tag: "Etichetta"
+      tag_group_label: "Gruppo di Etichette"
+      tag_count_hidden:
+        one: "%{count} argomento"
+        other: "%{count} argomenti"
       choose_for_topic_required:
         one: "seleziona almeno %{count} etichetta…"
         other: "seleziona almeno %{count} etichette…"
@@ -4817,7 +4863,6 @@ it:
     mobile_tab_bar:
       new_topic: "Nuovo argomento"
       create: "Crea"
-      more: "Altro"
       back: "Indietro"
       topics: "Argomenti"
       drafts:
@@ -4842,6 +4887,10 @@ it:
         member: "membro"
         regular: "esperto"
         leader: "veterano"
+      titles:
+        member: "Membro"
+        regular: "Abituale"
+        leader: "Veterano"
       detailed_name: "%{level} - %{name}"
     pick_files_button:
       unsupported_file_picked: "Hai scelto un file non supportato. Tipi di file supportati: %{types}."
@@ -4898,6 +4947,7 @@ it:
         deselect_button_text: "Deseleziona tutto"
         reset_to_defaults: "Ripristina le impostazioni predefinite"
         filter_dropdown:
+          label: "Mostra"
           all: "Tutte"
           selected: "Selezionato"
           unselected: "Deselezionato"
@@ -5056,6 +5106,8 @@ it:
       exceeded: "È stato superato il numero massimo di caratteri consentiti."
     form_template_chooser:
       select_template: "Seleziona i modelli di modulo"
+    select_form_template:
+      placeholder: "Seleziona i modelli di modulo"
     form_templates:
       upload_field:
         upload: "Carica"
@@ -5094,6 +5146,11 @@ it:
     safari_15_warning: "Il tuo browser sarà presto incompatibile con questa community. Per continuare a partecipare, aggiorna il tuo browser o scopri di più <a href='%{url}'></a>."
     filter:
       placeholder: "Filtra gli argomenti per categoria, etichetta o altri criteri"
+      category_token:
+        exclude_subcategories: "Escludi sottocategorie"
+      date_editor:
+        relative: "Relativo"
+        apply: "Applica"
       description:
         yesterday: "Ieri"
         last_week: "Ultima settimana"
@@ -5165,6 +5222,8 @@ it:
             bookmarks: "Argomenti in %{category} senza etichette che hai aggiunto ai segnalibri"
             default: "Argomenti %{filter} in %{category} senza etichette"
         categories: "Tutte le categorie"
+    language_switcher:
+      label: "Lingua"
     command_center:
       clear_input: "Annulla ricerca"
       back_to_parent: "Indietro"
@@ -5183,16 +5242,24 @@ it:
         search: "Cerca"
       scopes:
         admin: "Amministrazione"
+        entities: "Categorie ed etichette"
       actions:
         insert_link: "Inserisci link"
+        discard_edit: "Annulla modifiche"
         upload_file: "Carica file"
         create_topic: "Nuovo Argomento"
+        set_status: "Imposta stato personalizzato"
+        pause_notifications: "Metti in pausa le notifiche"
         log_out: "Disconnetti"
         reply_to_topic: "Rispondi all'argomento"
+        move_to_category_placeholder: "Filtra le categorie..."
+        jump_to_post: "Vai al messaggio"
         tracking_watching: "In osservazione"
         tracking_tracking: "Contenuto seguito"
         tracking_regular: "Abituale"
         tracking_muted: "Silenziate"
+        post_number_by_user: "Messaggio n°%{number} di @%{username}"
+        defer_topic: "Contrassegna argomento come non letto"
       subtitles:
         category: "Categoria"
         tag: "Etichetta"
@@ -5759,6 +5826,7 @@ it:
         too_many_requests: Hai eseguito questa operazione troppe volte. Attendi prima di riprovare.
         not_found_error: Spiacenti, questo rapporto non esiste
         custom_date_range: Data e ora personalizzate
+        retry_section: "Riprova"
         sections:
           reports:
             title: "Report"
@@ -6826,6 +6894,7 @@ it:
           select_base:
             title: "Seleziona la tavolozza dei colori di base"
             description: "Tavolozza di base:"
+            new_title: "Nuovo schema di colori"
           light: "chiaro"
           dark: "scuro"
           title: "Colori"

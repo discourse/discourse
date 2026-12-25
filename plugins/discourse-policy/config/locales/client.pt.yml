@@ -13,6 +13,9 @@ pt:
           label: Grupos
         version:
           label: Versão
+        reminder:
+          daily: Diariamente
+          weekly: Semanalmente
         accept:
           label: Aceitar
         revoke:

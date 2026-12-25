@@ -31,6 +31,47 @@ da:
           actions:
             duplicate: "Dupliker"
             delete: "Slet"
+        select_comparison:
+          value: "værdi:"
+          empty: "tom"
+          actions: "Handlinger"
+          families:
+            all: "Alle"
+            tags: "tags"
+            categories: "kategorier"
+            notifications: "Notifikationer"
+            time: "Tidspunkt"
+            appearance: "Udseende"
+        select:
+          title: "vælg"
+          recipes:
+            domains:
+              all: "Alle"
+              categories: "kategorier"
+              tags: "tags"
+              notifications: "Notifikationer"
+              time: "Tidspunkt"
+              access: "Adgang"
+          groups:
+            appearance:
+              title: "Udseende"
+          none_label: "Ingen"
+          disabled_example: "Deaktiveret"
+          form_kit_locale: "Sprog"
+          list_clear: "Ryd alle"
+          topic_visibility:
+            public: "Offentlig"
+            private: "Privat"
+          sort_orders:
+            latest: "Seneste"
+            top: "Top"
+          content:
+            picker_selected:
+              one: "%{count} valgt"
+              other: "%{count} valgt"
+          showcases:
+            trails:
+              closed: "Lukket"
         reorderable_list:
           policies_pinned: "Fastgjort"
           policies_required: "Obligatoriske"

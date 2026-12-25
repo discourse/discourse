@@ -3343,6 +3343,9 @@ gl:
         one: "A etiqueta que seleccionou non pode ser utilizada"
         other: "Ningunha das etiquetas que seleccionou pode ser utilizada"
       has_synonyms: '"%{tag_name}" non se pode utilizar porque ten sinónimos.'
+    required_tags_from_group_without_names:
+      one: "Debe incluír polo menos %{count} etiqueta en %{tag_group_name}."
+      other: "Debe incluír polo menos %{count} etiquetas en %{tag_group_name}."
     invalid_target_tag: "non pode ser o sinónimo dun sinónimo"
     synonyms_exist: "non está permitido mentres existan sinónimos"
   rss_by_tag: "Temas etiquetados %{tag}"

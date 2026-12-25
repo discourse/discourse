@@ -328,6 +328,11 @@ sl:
       other: "največ od %{count}"
     period_chooser:
       aria_label: "Filtriraj po obdobju"
+    select_period:
+      aria_label: "Filtriraj po obdobju"
+      custom_range_apply: "Uporabi"
+      custom_range_start: "Od"
+      custom_range_end: "Do"
     related_messages:
       title: "Povezana sporočila"
       pill: "Povezana sporočila"
@@ -1009,6 +1014,7 @@ sl:
         other: "+%{count} več"
       view_all: "prikaži vse"
       category: "Kategorija"
+      categories: "kategorije"
       category_list: "Prikaži seznam kategorij"
       reorder:
         title: "Razvrsti kategorije"
@@ -2025,6 +2031,11 @@ sl:
       loading: Nalagam...
     category_row:
       subcategories: "+ Pod Kategorija"
+    color_palette_picker:
+      active: "Aktivni"
+    timezone_input:
+      regions:
+        australia: "Avstralija"
     select_kit:
       delete_item: "Izbriši %{name}"
       filter_by: "Filtriraj po: %{name}"
@@ -2071,6 +2082,42 @@ sl:
     filter_controls:
       reset: "Ponastavi"
       sort_label: "Uredi po"
+    select_user:
+      user: "Uporabnik"
+      users: "Uporabniki"
+      group_type: "Skupina"
+      email_type: "E-naslov"
+    select_group:
+      group: "Skupina"
+      groups: "Skupine"
+    select_locale:
+      language: "Jezik"
+    select_topic:
+      topic: "Tema"
+      topics: "Tem"
+      message: "Opozorilo"
+      messages: "Zasebna sporočila"
+      unresolved: "Tema #%{id}"
+    d_select:
+      add_placeholder: "Dodaj..."
+      no_results: "Iskanje nima zadetkov"
+      aria_label: "Možnosti"
+      footer_label: "Akcije"
+      minimum:
+        one: "Izberite vsaj %{count} stvar."
+        two: "Izberite vsaj %{count} stvari."
+        few: "Izberite vsaj %{count} stvari."
+        other: "Izberite vsaj %{count} stvari."
+      option_removed: "Je odstranil %{item}"
+      results_count:
+        one: "%{count} zadetek"
+        two: "%{count} zadetka"
+        few: "%{count} zadetki"
+        other: "%{count} zadetkov"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Brez"
+      loading_label: "Nalagam..."
     shared_drafts:
       title: "Skupni osnutki"
       destination_category: "Ciljna kategorija"
@@ -2213,6 +2260,7 @@ sl:
           two: "%{count} neprebrani obvestili"
           few: "%{count} neprebrana obvestila"
           other: "%{count} neprebranih obvestil"
+        regular_capped: "%{count} neprebranih obvestil"
         message:
           one: "%{count} neprebrano sporočilo"
           two: "%{count} neprebrani sporočili"
@@ -2224,36 +2272,14 @@ sl:
       post_approved: "Vaš prispevek je bil odobren"
       reviewable_items: "čakajo na pregled"
       watching_first_post_label: "Nova tema"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         one: "je všečkal %{count} vaš prispevek"
         two: "je všečkal %{count} vaša prispevka"
         few: "je všečkal %{count} vaše prispevke"
         other: "je všečkal %{count} vaših prispevkov"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> je sprejel tvoje povabilo."
-      moved_post: "<span>%{username}</span> premaknil %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Prislužili '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nova tema</span> %{description}"
       membership_request_accepted: "Sprejeti v članstvo v '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       admin_problems: "Nov nasvet na vaši nadzorni plošči"
       dismiss_confirmation:
         dismiss: "Opusti"
@@ -2401,6 +2427,7 @@ sl:
     current_user: "pojdi na svojo uporabniško stran"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Vsa obvestila"
         replies: "Odgovori"
         mentions: "Omembe"
@@ -3069,6 +3096,7 @@ sl:
           few: "Ali ste prepričani da hočete izbrisati te %{count} prispevke?"
           other: "Ali ste prepričani da hočete izbrisati teh %{count} prispevkov?"
       revisions:
+        visibility_label: "Vidljivost"
         visibility:
           hidden:
             title: "Skrito"
@@ -3541,6 +3569,11 @@ sl:
       selector_no_tags: "brez oznak"
       selector_remove_filter: "odstrani filter"
       tags: "Oznake"
+      tag_count_hidden:
+        one: "%{count} tema"
+        two: "%{count} temi"
+        few: "%{count} teme"
+        other: "%{count} tem"
       default_info: "Ta oznaka ni omejena na nobeno kategorijo in nima sopomenk."
       category_restricted: "Ta oznaka je omejena na kategorije, do katerih nimate dovoljenja za dostop."
       synonyms: "Sopomenke"
@@ -3658,7 +3691,6 @@ sl:
     mobile_tab_bar:
       new_topic: "Nova tema"
       create: "Ustvari"
-      more: "Več"
       back: "Nazaj"
       topics: "Tem"
       drafts:
@@ -3683,6 +3715,10 @@ sl:
         member: "član"
         regular: "redni uporabnik"
         leader: "vodja"
+      titles:
+        member: "Polnopraven član"
+        regular: "Običajne"
+        leader: "Vodja"
     fullscreen_table:
       view_table: "Ogled tabele"
     sidebar:
@@ -3702,6 +3738,7 @@ sl:
         show_more: "Več"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Prikaži"
           all: "Vse"
       sections:
         custom:
@@ -3788,11 +3825,15 @@ sl:
           few: "Vnos mora biti večji od %{count}."
           other: "Vnos mora biti večji od %{count}."
     filter:
+      date_editor:
+        apply: "Uporabi"
       description:
         yesterday: "Včeraj"
     discovery:
       headings:
         categories: "Vse kategorije"
+    language_switcher:
+      label: "Jezik"
     command_center:
       clear_input: "Počisti iskanje"
       back_to_parent: "Nazaj"
@@ -3812,6 +3853,7 @@ sl:
         admin: "Admin"
       actions:
         create_topic: "Nova tema"
+        set_status: "Nastavite stanje po meri"
         log_out: "Odjava"
         reply_to_topic: "Odgovori v temi"
         tracking_watching: "Opazujem"

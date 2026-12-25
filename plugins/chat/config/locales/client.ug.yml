@@ -511,6 +511,7 @@ ug:
         title: سۆھبەت ئىزدە
         aria_label: "سۆھبەت ئىزدەشكە يۆتكەل"
         no_results: "ھېچقانداق نەتىجە تېپىلمىدى"
+        sort_label: "تەرتىپى"
         sort:
           relevance: "مۇناسىۋىتى"
           latest: "ئاخىرقى"
@@ -533,6 +534,8 @@ ug:
         filter:
           all: "بارلىق قانالل"
           mentions: "ئاتاش"
+      channel_select:
+        placeholder: "قانال تاللىنىدۇ"
       incoming_webhooks:
         back: "كەينى"
         channel_placeholder: "قانال تاللىنىدۇ"
@@ -658,7 +661,9 @@ ug:
           custom: "ئىختىيارى ئىنكاس"
       command_center:
         group: "سۆھبەت"
+        message_subtitle: "سۆھبەت ئۇچۇرى"
         new_message: "يېڭى سۆھبەت ئۇچۇرى"
+        channel_settings: "قانال تەڭشىكى"
         chat_with_group: "%{group} بىلەن سۆھبەت"
     notifications:
       chat_invitation: "سۆھبەت قانىلىغا تەكلىپ قىلىندىڭىز"

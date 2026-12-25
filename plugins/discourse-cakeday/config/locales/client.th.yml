@@ -6,6 +6,9 @@
 
 th:
   js:
+    user:
+      date_of_birth:
+        month: "เดือน"
     cakeday:
       today: "วันนี้"
       tomorrow: "พรุ่งนี้"

@@ -547,6 +547,13 @@ he:
       other: "%{count} לכל היותר"
     period_chooser:
       aria_label: "סינון לפי תקופה"
+    select_period:
+      aria_label: "סינון לפי תקופה"
+      custom_range: "התאמה אישית…"
+      custom_range_title: "טווח תאריכים מותאם אישית"
+      custom_range_apply: "החלה"
+      custom_range_start: "מאת"
+      custom_range_end: "אל"
     related_messages:
       title: "הודעות קשורות"
       pill: "הודעות קשורות"
@@ -1527,6 +1534,7 @@ he:
         other: "+עוד %{count}"
       view_all: "להציג הכול"
       category: "קטגוריה"
+      categories: "קטגוריות"
       category_list: "הצגת רשימת קטגוריות"
       reorder:
         title: "שינוי סדר קטגוריות"
@@ -3047,8 +3055,18 @@ he:
         other: "%{count} נושאים בקטגוריה הזו"
       read_only: "לקריאה בלבד"
       read_only_description: "הקטגוריה הזאת היא לקריאה בלבד כך שלא ניתן לבחור אותה לנושא הזה"
+    color_palette_picker:
+      active: "פעיל"
+      label: "ערכת צבעים"
+      light: "בהיר"
+      dark: "כהה"
+    font_picker:
+      label: "גופן"
     timezone_input:
       ambiguous_ist: "IST אינו חד־משמעי, נא לבחור אזור זמן מסוים (למשל: אסיה/קולקטה)"
+      regions:
+        antarctica: "אנטארקטיקה"
+        australia: "אוסטרליה"
     select_kit:
       delete_item: "למחוק את %{name}"
       filter_by: "סינון לפי: %{name}"
@@ -3120,6 +3138,49 @@ he:
       favorites: "מועדפים"
       selected_icon: "סמל נבחר: %{iconName}"
       clear: "פינוי סמל"
+    select_user:
+      user: "משתמש"
+      users: "משתמשים"
+      group_type: "קבוצה"
+      email_type: "דוא״ל"
+    select_group:
+      group: "קבוצה"
+      groups: "קבוצות"
+    select_locale:
+      language: "שפה"
+    select_topic:
+      topic: "נושא"
+      topics: "נושאים"
+      message: "הודעה"
+      messages: "הודעות"
+      unresolved: "נושא #%{id}"
+    d_select:
+      placeholder: "בחירה…"
+      add_placeholder: "הוספה…"
+      search_placeholder: "חיפוש…"
+      no_results: "לא נמצאו תוצאות"
+      aria_label: "אפשרויות"
+      footer_label: "פעולות"
+      clear_all: "לפנות הכול"
+      minimum:
+        one: "נא לבחור בפריט אחד לפחות."
+        two: "נא לבחור ב־%{count} פריטים לפחות."
+        other: "נא לבחור ב־%{count} פריטים לפחות."
+      remove_selected: "הסרת %{item}"
+      selected_count:
+        one: "%{count} נבחרו"
+        two: "%{count} נבחרו"
+        other: "%{count} נבחרו"
+      option_added: "נוספו %{item}"
+      option_removed: "הוסרו %{item}"
+      results_count:
+        one: "תוצאה %{count}"
+        two: "%{count} תוצאות"
+        other: "%{count} תוצאות"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "ללא"
+      loading_label: "בטעינה…"
     shared_drafts:
       title: "טיוטות משותפות"
       notice: "הנושא הזה זמין לצפייה לאלו שיכולים לפרסם טיוטות שיתופיות."
@@ -3386,6 +3447,7 @@ he:
           one: "התראה שלא נצפתה"
           two: "שתי התראות שלא נצפו"
           other: "%{count} התראות שלא נצפו"
+        regular_capped: "שתי התראות שלא נצפו"
         message:
           one: "הודעה אחת שלא נקראה"
           two: "%{count} הודעות שלא נקראו"
@@ -3410,20 +3472,6 @@ he:
       reviewable_items: "פריטים שדורשים סקירה"
       watching_first_post_label: "נושא חדש"
       user_moved_post: "%{username} הועבר"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} ועוד %{count}</span> %{description}"
-        two: "<span class='multi-user'>%{username} ועוד %{count}</span> %{description}"
-        other: "<span class='multi-user'>%{username} ועוד %{count}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} ועוד %{count}"
@@ -3433,29 +3481,17 @@ he:
         one: "אהבו פוסט %{count} שלך"
         two: "אהבו %{count} מהפוסטים שלך"
         other: "אהבו %{count} מהפוסטים שלך"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "הודעה שלך קושרה"
         two: "שתי הודעות שלך קושרו"
         other: "%{count} הודעות שלך קושרו"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> אישר/ה את ההזמנה שלך"
       invitee_accepted_your_invitation: "הזמנתך התקבלה"
-      moved_post: "<span>%{username}</span> עבר %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "הרווחת את ‚%{description}’"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>נושא חדש</span> %{description}"
       membership_request_accepted: "התקבלת לחברות בקבוצה ‚%{group_name}’"
       membership_request_consolidated:
         one: "בקשת חברות %{count} לקבוצה ‚%{group_name}’ ממתינה"
         two: "%{count} בקשות חברות לקבוצה ‚%{group_name}’ ממתינות"
         other: "%{count} בקשות חברות לקבוצה ‚%{group_name}’ ממתינות"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "יכולות חדשות זמינות!"
       admin_problems: "עצה חדשה בלוח המחוונים של האתר שלך"
       upcoming_changes:
@@ -3475,14 +3511,17 @@ he:
             one: "בוודאות? יש לך התראה %{count} חשובה."
             two: "בוודאות? יש לך %{count} התראות חשובות."
             other: "בוודאות? יש לך %{count} התראות חשובות."
+          default_capped: "בוודאות? יש לך %{count} התראות חשובות."
           bookmarks:
             one: "להמשיך? יש לך תזכורת סימנייה %{count} שלא נקראה."
             two: "להמשיך? יש לך %{count} תזכורות סימנייה שלא נקראו."
             other: "להמשיך? יש לך %{count} תזכורות סימנייה שלא נקראו."
+          bookmarks_capped: "להמשיך? יש לך %{count} תזכורות סימנייה שלא נקראו."
           messages:
             one: "להמשיך? יש לך הודעה פרטית %{count} שלא נקראה."
             two: "להמשיך? יש לך %{count} הודעות פרטיות שלא נקראו."
             other: "להמשיך? יש לך %{count} הודעות פרטיות שלא נקראו."
+          messages_capped: "להמשיך? יש לך %{count} הודעות פרטיות שלא נקראו."
         dismiss: "התעלמות"
         cancel: "ביטול"
       group_message_summary:
@@ -3683,6 +3722,7 @@ he:
       view_all_bookmarks: "הצגת כל הסימניות"
       view_all_messages: "הצגת כל ההודעות האישיות"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "כל ההתראות"
         replies: "תשובות"
         replies_with_unread:
@@ -4674,6 +4714,7 @@ he:
           two: "למזג את %{count} הפוסטים האלו?"
           other: "למזג את %{count} הפוסטים האלו?"
       revisions:
+        visibility_label: "חשיפה"
         visibility:
           hidden:
             title: "מוסתר"
@@ -4747,6 +4788,7 @@ he:
         login_to_set_languages: "יש להיכנס כדי להגדיר שפות נוספות"
     category:
       none: "(ללא קטגוריה)"
+      read_only_description: "הקטגוריה הזאת היא לקריאה בלבד כך שלא ניתן לבחור אותה לנושא הזה"
       all: "כל הקטגוריות"
       choose: "קטגוריה…"
       edit: "עריכה"
@@ -5375,6 +5417,13 @@ he:
       selector_no_tags: "ללא תגיות"
       selector_remove_filter: "הסרת הסינון"
       tags: "תגיות"
+      tag: "תגית"
+      tag_groups_label: "קבוצות תגיות"
+      tag_group_label: "קבוצת תגיות"
+      tag_count_hidden:
+        one: "נושא"
+        two: "שני נושאים"
+        other: "שני נושאים"
       choose_for_topic_required:
         one: "נא לבחור תגית %{count} לפחות…"
         two: "נא לבחור %{count} תגיות לפחות…"
@@ -5545,7 +5594,6 @@ he:
     mobile_tab_bar:
       new_topic: "נושא חדש"
       create: "יצירה"
-      more: "עוד"
       back: "חזרה"
       topics: "נושאים"
       drafts:
@@ -5572,6 +5620,10 @@ he:
         member: "חבר"
         regular: "רגיל"
         leader: "מוביל"
+      titles:
+        member: "חברים"
+        regular: "רגילה"
+        leader: "מובילים"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "בחרת קובץ שאינו נתמך. סוגי קבצים נתמכים - %{types}."
@@ -5631,6 +5683,7 @@ he:
         deselect_button_text: "ביטול בחירה בהכול"
         reset_to_defaults: "איפוס לברירות מחדל"
         filter_dropdown:
+          label: "הצגה"
           all: "הכול"
           selected: "נבחרים"
           unselected: "לא נבחרו"
@@ -5800,6 +5853,9 @@ he:
       exceeded: "חרגת ממספר התווים המרבי המותר."
     form_template_chooser:
       select_template: "בחירת תבניות טופס"
+    select_form_template:
+      label_multiple: "תבניות טפסים"
+      placeholder: "בחירת תבניות טופס"
     form_templates:
       upload_field:
         upload: "העלאה"
@@ -5842,6 +5898,12 @@ he:
     safari_15_warning: "בקרוב הדפדפן שלך לא יהיה תואם לקהילה הזו. כדי להמשיך להשתתף כאן, נא לשדרג את הדפדפן שלך או <a href='%{url}'>לקרוא על כך עוד</a>."
     filter:
       placeholder: "סינון נושאים לפי קטגוריה, תגית או תנאים אחרים"
+      remove_token: "הסרת %{token}"
+      category_token:
+        exclude_subcategories: "להחריג תת־קטגוריות"
+      date_editor:
+        relative: "יחסי"
+        apply: "החלה"
       description:
         yesterday: "אתמול"
         last_week: "בשבוע שעבר"
@@ -5914,6 +5976,7 @@ he:
             default: "%{filter} נושאים ב%{category} בלי תגיות"
         categories: "כל הקטגוריות"
     language_switcher:
+      label: "שפה"
       title: "החלפת שפת האתר"
     command_center:
       clear_input: "פינוי החיפוש"
@@ -5933,14 +5996,23 @@ he:
         search: "חיפוש"
       scopes:
         admin: "הנהלה"
+        entities: "קטגוריות ותגיות"
       actions:
         insert_link: "הוספת קישור"
+        enter_fullscreen: "כניסה לעריכה במסך מלא"
+        exit_fullscreen: "יציאה מעריכה במסך מלא"
+        discard_edit: "התעלמות מהשינויים"
         upload_file: "העלאת קובץ"
         create_topic: "נושא חדש"
         edit_category: "עריכת קטגוריה"
+        edit_tag: "עריכת תגית"
         color_mode: "מצב צבע"
+        set_status: "הגדרת מצב משלך"
+        pause_notifications: "השהיית התראות"
         log_out: "התנתקות"
         reply_to_topic: "הגב לנושא"
+        move_to_category_placeholder: "סינון קטגוריות..."
+        jump_to_post: "קפיצה לפוסט"
         bookmark_topic: "סימון נושא"
         edit_topic_bookmark: "עריכת סימניית נושא"
         share_topic: "שיתוף נושא"
@@ -5948,6 +6020,10 @@ he:
         tracking_tracking: "מעקב"
         tracking_regular: "רגילה"
         tracking_muted: "בהשתקה"
+        post_number_by_user: "פוסט מס׳ %{number} מאת ‎@%{username}"
+        defer_topic: "סימון הנושא כלא נקרא"
+        slow_mode: "מצב איטי"
+        topic_moderation_history: "היסטוריית פיקוח"
       subtitles:
         category: "קטגוריה"
         tag: "תגית"
@@ -7745,6 +7821,7 @@ he:
           select_base:
             title: "בחירת לוח צבעים בסיסי"
             description: "לוח בסיסי:"
+            new_title: "לוח צבעים חדש"
           non_default_theme_warning: "<a href='%{link}'>ההעדפות האישיות</a> שלך לערכת העיצוב שונות מברירת המחדל. השינויים שיבוצעו כאן עלולים שלא לחול עליך אך יחולו על כל משתמשי הגדרות ברירת המחדל (%{themeName})."
           light: "בהיר"
           dark: "כהה"

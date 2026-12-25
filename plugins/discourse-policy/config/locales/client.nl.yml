@@ -40,6 +40,8 @@ nl:
           label: Herinnering
           description: Hoe vaak een herinneringsmelding moet worden gestuurd om het beleid te accepteren
           no_reminder: (Geen herinnering)
+          daily: Dagelijks
+          weekly: Wekelijks
         accept:
           label: Accepteren
           description: Tekst op de accepteerknop

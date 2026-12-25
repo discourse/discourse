@@ -1471,6 +1471,8 @@ tr_TR:
           related_discussions: "İlgili konular"
       user_preferences:
         empty: "Şu anda ilgili bir ayar bulunmuyor"
+      command_center:
+        group: "YZ"
     review:
       statuses:
         approved_tool_action:

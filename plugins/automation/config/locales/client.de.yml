@@ -48,6 +48,9 @@ de:
       destroy_automation:
         confirm: "Bist du sicher, dass du `%{name}` löschen willst?"
       fields:
+        text_list:
+          placeholder: "Gib einen Wert ein, um ihn hinzuzufügen"
+          add_more_placeholder: "Weiteren hinzufügen …"
         key_value:
           label_without_count: "Konfigurieren"
           label_with_count:

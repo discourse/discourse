@@ -316,6 +316,13 @@ te:
       other: "%{count} గరిష్టం"
     period_chooser:
       aria_label: "కాలపరిమితి ప్రకారం ఫిల్టర్ చేయండి"
+    select_period:
+      aria_label: "కాలపరిమితి ప్రకారం ఫిల్టర్ చేయండి"
+      custom_range: "అనుకూల…"
+      custom_range_title: "అనుకూల తేదీ పరిధి"
+      custom_range_apply: "దరఖాస్తు చేసుకోండి"
+      custom_range_start: "నుండి"
+      custom_range_end: "కు"
     related_messages:
       title: "సంబంధిత సందేశాలు"
       pill: "సంబంధిత సందేశాలు"
@@ -1004,6 +1011,7 @@ te:
         other: "+%{count} మరిన్ని"
       view_all: "అన్ని చూడండి"
       category: "వర్గం"
+      categories: "వర్గాలు"
       category_list: "వర్గం జాబితాను ప్రదర్శించండి"
       reorder:
         title: "వర్గాల క్రమాన్ని మార్చండి"
@@ -2164,6 +2172,10 @@ te:
         one: "ఈ వర్గంలో %{count} విషయం"
         other: "ఈ వర్గంలోని %{count} విషయాలు"
       read_only: "చదవడానికి మాత్రమే"
+    color_palette_picker:
+      active: "క్రియాశీల"
+      light: "లేత"
+      dark: "డార్క్"
     select_kit:
       delete_item: "%{name} ని తొలగించండి"
       filter_by: "దీని ద్వారా ఫిల్టర్ చేయండి: %{name}"
@@ -2221,6 +2233,43 @@ te:
     filter_controls:
       reset: "రీసెట్ చేయండి"
       sort_label: "క్రమబద్ధీకరించండి"
+    select_user:
+      user: "సభ్యుడు"
+      users: "సభ్యులు"
+      group_type: "సమూహం"
+      email_type: "ఈమెయిల్"
+    select_group:
+      group: "సమూహం"
+      groups: "సమూహాలు"
+    select_locale:
+      language: "భాష"
+    select_topic:
+      topic: "విషయం"
+      topics: "విషయాలు"
+      message: "సందేశం పంపించండి"
+      messages: "సందేశాలు"
+      unresolved: "విషయం #%{id}"
+    d_select:
+      placeholder: "ఎంచుకోండి…"
+      add_placeholder: "జోడించండి…"
+      search_placeholder: "శోధించండి…"
+      aria_label: "ఎంపికలు"
+      footer_label: "చర్యలు"
+      minimum:
+        one: "కనీసం %{count} అంశాన్ని ఎంచుకోండి."
+        other: "కనీసం %{count} అంశాలను ఎంచుకోండి."
+      selected_count:
+        one: "%{count} ఎంచుకోబడింది"
+        other: "%{count} ఎంచుకోబడింది"
+      option_added: "%{item} జోడించబడింది"
+      option_removed: "తీసివేయబడింది %{item}"
+      results_count:
+        one: "%{count} ఫలితం"
+        other: "%{count} ఫలితాలు"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "ఏదీ లేదు"
+      loading_label: "లోడ్ అవుతోంది…"
     shared_drafts:
       title: "షేర్ చేసిన చిత్తుప్రతులు"
       notice: "షేర్ చేయబడిన చిత్తుప్రతులను ప్రచురించగల వారికి మాత్రమే ఈ విషయం కనిపిస్తుంది."
@@ -2395,6 +2444,7 @@ te:
         regular:
           one: "%{count} చూడని నోటిఫికేషన్"
           other: "%{count} చూడని నోటిఫికేషన్‌లు"
+        regular_capped: "%{count} చూడని నోటిఫికేషన్‌లు"
         message:
           one: "%{count} చదవని సందేశం"
           other: "%{count} చదవని సందేశాలు"
@@ -2414,19 +2464,6 @@ te:
       reviewable_items: "సమీక్ష అవసరం అంశాలు"
       watching_first_post_label: "కొత్త విషయం"
       user_moved_post: "%{username} తరలించారు"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} మరియు %{count} ఇతర</span> %{description}"
-        other: "<span class='multi-user'>%{username} మరియు %{count} ఇతరులు</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} మరియు %{count} ఇతర"
@@ -2434,24 +2471,12 @@ te:
       liked_consolidated_description:
         one: "మీ పోస్ట్‌లలో %{count} ని ఇష్టపడ్డారు"
         other: "మీ పోస్ట్‌లలో %{count} ని ఇష్టపడ్డారు"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> మీ ఆహ్వానాన్ని అంగీకరించారు"
       invitee_accepted_your_invitation: "మీ ఆహ్వానాన్ని అంగీకరించారు"
-      moved_post: "<span>%{username}</span> తరలించారు %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "బ్యాడ్జి సంపాదించారు: '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>కొత్త విషయం</span> %{description}"
       membership_request_accepted: "'%{group_name}'లో సభ్యత్వం ఆమోదించబడింది"
       membership_request_consolidated:
         one: "%{count} '%{group_name}' కోసం సభ్యత్వ అభ్యర్థన పెండింగ్‌లో ఉంది"
         other: "%{count} '%{group_name}' కోసం సభ్యత్వ అభ్యర్థనలు పెండింగ్‌లో ఉంన్నాయి"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "కొత్త ఫీచర్లు అందుబాటులో ఉన్నాయి!"
       admin_problems: "మీ సైట్ డ్యాష్‌బోర్డ్‌లో కొత్త సలహా"
       dismiss_confirmation:
@@ -2459,12 +2484,15 @@ te:
           default:
             one: "ఖచ్చితమేనా? మీకు %{count} ముఖ్యమైన నోటిఫికేషన్ ఉంది."
             other: "ఖచ్చితమేనా? మీకు %{count} ముఖ్యమైన నోటిఫికేషన్‌లు ఉన్నాయి."
+          default_capped: "ఖచ్చితమేనా? మీకు %{count} ముఖ్యమైన నోటిఫికేషన్‌లు ఉన్నాయి."
           bookmarks:
             one: "ఖచ్చితమేనా? మీకు %{count} చదవని బుక్మార్క్ రిమైండర్ ఉంది."
             other: "ఖచ్చితమేనా? మీకు %{count} చదవని బుక్మార్క్ రిమైండర్లు ఉన్నాయి."
+          bookmarks_capped: "ఖచ్చితమేనా? మీకు %{count} చదవని బుక్మార్క్ రిమైండర్లు ఉన్నాయి."
           messages:
             one: "ఖచ్చితమేనా? మీకు %{count} చదవని వ్యక్తిగత సందేశం ఉంది."
             other: "ఖచ్చితమేనా? మీకు %{count} చదవని వ్యక్తిగత సందేశాలు ఉన్నాయి."
+          messages_capped: "ఖచ్చితమేనా? మీకు %{count} చదవని వ్యక్తిగత సందేశాలు ఉన్నాయి."
         dismiss: "తీసివేయండి"
         cancel: "రద్దు చేయండి"
       group_message_summary:
@@ -2645,6 +2673,7 @@ te:
       view_all_bookmarks: "అన్ని బుక్‌మార్క్‌లను వీక్షించండి"
       view_all_messages: "అన్ని వ్యక్తిగత సందేశాలను వీక్షించండి"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "అన్ని నోటిఫికేషన్‌లు"
         replies: "ప్రత్యుత్తరాలు"
         replies_with_unread:
@@ -3397,6 +3426,7 @@ te:
           one: "మీరు ఖచ్చితంగా ఈ పోస్ట్‌లను విలీనం చేయాలనుకుంటున్నారా?"
           other: "మీరు ఖచ్చితంగా ఈ %{count} పోస్ట్‌లను విలీనం చేయాలనుకుంటున్నారా?"
       revisions:
+        visibility_label: "దృశ్యమానత"
         controls:
           first: "మొదటి పునర్విమర్శ"
           previous: "మునుపటి పునర్విమర్శ"
@@ -3929,6 +3959,10 @@ te:
       selector_no_tags: "ట్యాగ్‌లు లేవు"
       selector_remove_filter: "ఫిల్టర్‌ని తీసివేయండి"
       tags: "ట్యాగులు"
+      tag: "ట్యాగ్"
+      tag_count_hidden:
+        one: "%{count} విషయం"
+        other: "%{count} విషయాలు"
       choose_for_topic_required:
         one: "కనీసం %{count} ట్యాగ్ ని ఎంచుకోండి…"
         other: "కనీసం %{count} ట్యాగ్‌లను ఎంచుకోండి…"
@@ -4056,7 +4090,6 @@ te:
     mobile_tab_bar:
       new_topic: "కొత్త విషయం"
       create: "సృష్టించండి"
-      more: "ఇంకా"
       back: "వెనుకకు"
       topics: "విషయాలు"
       drafts:
@@ -4081,6 +4114,10 @@ te:
         member: "మెంబరు"
         regular: "రెగ్యులర్"
         leader: "లీడర్"
+      titles:
+        member: "సభ్యుడు"
+        regular: "రెగ్యులరు"
+        leader: "లీడరు"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "మీరు మద్దతు లేని ఫైల్‌ని ఎంచుకున్నారు. మద్దతు ఉన్న ఫైల్ రకాలు – %{types}."
@@ -4137,6 +4174,7 @@ te:
         deselect_button_text: "అన్నీ ఎంపికలను తీసివేయండి"
         reset_to_defaults: "రీసెట్ చేయండి"
         filter_dropdown:
+          label: "చూపండి"
           all: "అన్ని"
           selected: "ఎంపిక చేయబడినవి"
           unselected: "ఎంపిక చేయబడలేదు"
@@ -4268,6 +4306,8 @@ te:
       exceeded: "అనుమతించబడిన అక్షరాల గరిష్ట సంఖ్య మించిపోయింది."
     form_template_chooser:
       select_template: "ఫారమ్ టెంప్లేట్‌లను ఎంచుకోండి"
+    select_form_template:
+      placeholder: "ఫారమ్ టెంప్లేట్‌లను ఎంచుకోండి"
     form_templates:
       upload_field:
         upload: "అప్‌లోడ్ చేయండి"
@@ -4303,11 +4343,16 @@ te:
         pattern_mismatch: "దయచేసి అభ్యర్థించిన ఆకృతిని సరిపోల్చండి."
         bad_input: "దయచేసి చెల్లుబాటు అయ్యే ఇన్‌పుట్‌ను నమోదు చేయండి."
     filter:
+      date_editor:
+        relative: "సాపేక్ష"
+        apply: "దరఖాస్తు చేసుకోండి"
       description:
         yesterday: "నిన్న"
     discovery:
       headings:
         categories: "అన్ని వర్గాలు"
+    language_switcher:
+      label: "భాష"
     command_center:
       clear_input: "శోధనను క్లియర్ చేయండి"
       back_to_parent: "వెనుకకు"
@@ -4328,6 +4373,8 @@ te:
       actions:
         upload_file: "ఫైల్‌ని అప్‌లోడ్ చేయండి"
         create_topic: "కొత్త విషయం"
+        set_status: "అనుకూల స్థితిని సెట్ చేయండి"
+        pause_notifications: "నోటిఫికేషన్‌లను పాజ్ చేయండి"
         log_out: "లాగవుట్"
         reply_to_topic: "విషయానికి ప్రత్యుత్తరం ఇవ్వండి"
         tracking_watching: "అనుసరిస్తున్నారు"

@@ -8,4 +8,6 @@ hr:
   js:
     user_notes:
       title: "Napomene o korisniku"
+      command_center:
+        view_notes: "Napomene o korisniku"
       delete_confirm: "Jeste li sigurni da želite izbrisati tu napomenu o korisniku?"

@@ -506,6 +506,13 @@ tr_TR:
       other: "maksimum %{count}"
     period_chooser:
       aria_label: "Döneme göre filtrele"
+    select_period:
+      aria_label: "Döneme göre filtrele"
+      custom_range: "Özel…"
+      custom_range_title: "Özel tarih aralığı"
+      custom_range_apply: "Uygula"
+      custom_range_start: "Başlangıç:"
+      custom_range_end: "Kime"
     related_messages:
       title: "İlgili Mesajlar"
       pill: "İlgili Mesajlar"
@@ -1438,6 +1445,7 @@ tr_TR:
         other: "+%{count} tane daha"
       view_all: "tümünü görüntüle"
       category: "Kategori"
+      categories: "kategoriler"
       category_list: "Kategori listesini göster"
       reorder:
         title: "Kategorileri Yeniden Sırala"
@@ -2893,8 +2901,18 @@ tr_TR:
         other: "bu kategorideki %{count} konu"
       read_only: "salt okunur"
       read_only_description: "Bu kategori salt okunur olduğundan, bu konu için seçemezsiniz."
+    color_palette_picker:
+      active: "Aktif"
+      label: "Renk paleti"
+      light: "Açık"
+      dark: "Koyu"
+    font_picker:
+      label: "Yazı tipi"
     timezone_input:
       ambiguous_ist: "IST belirsiz, lütfen belirli bir saat dilimi seçin (ör.: Asya/Kalküta)"
+      regions:
+        antarctica: "Antarktika"
+        australia: "Avustralya"
     select_kit:
       delete_item: "Şunu sil: %{name}"
       filter_by: "Şuna göre filtrele: %{name}"
@@ -2973,6 +2991,49 @@ tr_TR:
       favorites: "Favoriler"
       selected_icon: "Seçilen simge: %{iconName}"
       clear: "Simgeyi temizle"
+    select_user:
+      user: "Kullanıcı"
+      users: "Kullanıcılar"
+      group_type: "Grup"
+      email_type: "E-posta"
+    select_group:
+      group: "Grup"
+      groups: "Gruplar"
+    select_locale:
+      language: "Dil"
+    select_notification_level:
+      level: "Bildirim seviyesi"
+    select_topic:
+      topic: "Konu"
+      topics: "Konular"
+      message: "Mesaj"
+      messages: "İletiler"
+      unresolved: "Konu #%{id}"
+    d_select:
+      placeholder: "Seç…"
+      add_placeholder: "Ekle…"
+      search_placeholder: "Ara…"
+      no_results: "Sonuç bulunamadı"
+      aria_label: "Seçenekler"
+      footer_label: "Eylemler"
+      clear_all: "Tümünü temizle"
+      minimum:
+        one: "En az %{count} öge seçin."
+        other: "En az %{count} öge seçin."
+      remove_selected: "%{item} öğesini kaldır"
+      selected_count:
+        one: "%{count} tane seçildi"
+        other: "%{count} tane seçildi"
+      option_added: "%{item} eklendi"
+      option_removed: "%{item} kaldırıldı"
+      retry: "Tekrar Dene"
+      results_count:
+        one: "%{count} sonuç"
+        other: "%{count} sonuç"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Hiçbiri"
+      loading_label: "Yükleniyor…"
     shared_drafts:
       title: "Paylaşılan Taslaklar"
       notice: "Bu konuyu yalnızca paylaşılan taslaklar yayınlayabilenler görebilir."
@@ -3246,6 +3307,7 @@ tr_TR:
         regular:
           one: "%{count} görülmemiş bildirim"
           other: "%{count} görülmemiş bildirim"
+        regular_capped: "%{count} görülmemiş bildirim"
         message:
           one: "%{count} okunmamış mesaj"
           other: "%{count} okunmamış mesaj"
@@ -3266,19 +3328,6 @@ tr_TR:
       reviewable_items: "inceleme gerektiren ögeler"
       watching_first_post_label: "Yeni Konu"
       user_moved_post: "%{username} taşındı"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} ve %{count} </span> %{description} daha"
-        other: "<span class='multi-user'>%{username} ve %{count} </span> %{description} daha"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} ve %{count} kişi daha"
@@ -3286,27 +3335,15 @@ tr_TR:
       liked_consolidated_description:
         one: "gönderilerinizden %{count} tanesini beğendi"
         other: "gönderilerinizden %{count} tanesini beğendi"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "gönderilerinizin %{count} tanesine bağlantı verdi"
         other: "gönderilerinizin %{count} tanesine bağlantı verdi"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> davetinizi kabul etti"
       invitee_accepted_your_invitation: "davetinizi kabul etti"
-      moved_post: "<span>%{username}</span> %{description} ögesini taşıdı"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "\"%{description}\" kazanıldı"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Yeni Konu</span> %{description}"
       membership_request_accepted: "\"%{group_name}\" üyeliği kabul edildi"
       membership_request_consolidated:
         one: "\"%{group_name}\" için %{count} açık üyelik talebi"
         other: "\"%{group_name}\" için %{count} açık üyelik isteği"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Yeni özellikler mevcut!"
       admin_problems: "Sitenizin kontrol panelinde yeni öneriler mevcut"
       upcoming_changes:
@@ -3325,12 +3362,15 @@ tr_TR:
           default:
             one: "Emin misiniz? %{count} önemli bildiriminiz var."
             other: "Emin misiniz? %{count} önemli bildiriminiz var."
+          default_capped: "Emin misiniz? %{count} önemli bildiriminiz var."
           bookmarks:
             one: "Emin misiniz? %{count} okunmamış yer imi anımsatıcınız var."
             other: "Emin misiniz? %{count} okunmamış yer imi anımsatıcınız var."
+          bookmarks_capped: "Emin misiniz? %{count} okunmamış yer imi anımsatıcınız var."
           messages:
             one: "Emin misiniz? %{count} okunmamış kişisel mesajınız var."
             other: "Emin misiniz? %{count} okunmamış kişisel mesajınız var."
+          messages_capped: "Emin misiniz? %{count} okunmamış kişisel mesajınız var."
         dismiss: "Kapat"
         cancel: "İptal et"
       group_message_summary:
@@ -3534,6 +3574,7 @@ tr_TR:
       view_all_bookmarks: "tüm yer imlerini görüntüle"
       view_all_messages: "tüm kişisel mesajları görüntüle"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Tüm bildirimler"
         replies: "Yanıtlar"
         replies_with_unread:
@@ -4519,6 +4560,7 @@ tr_TR:
           one: "Bu gönderileri birleştirmek istediğinizden emin misiniz?"
           other: "Bu %{count} gönderiyi birleştirmek istediğinizden emin misiniz?"
       revisions:
+        visibility_label: "Görünürlük"
         visibility:
           hidden:
             title: "Gizli"
@@ -4589,6 +4631,7 @@ tr_TR:
       ai_translation_disclaimer: "AI tarafından üretilen çeviriler yanlış olabilir."
     category:
       none: "(kategori yok)"
+      read_only_description: "Bu kategori salt okunur olduğundan, bu konu için seçemezsiniz."
       all: "Tüm kategoriler"
       choose: "Kategori…"
       edit: "Düzenle"
@@ -5210,6 +5253,12 @@ tr_TR:
       selector_no_tags: "etiket yok"
       selector_remove_filter: "filtreyi kaldır"
       tags: "Etiketler"
+      tag: "Etiket"
+      tag_groups_label: "Etiket grupları"
+      tag_group_label: "Etiket grubu"
+      tag_count_hidden:
+        one: "%{count} konu"
+        other: "%{count} konu"
       choose_for_topic_required:
         one: "en az %{count} etiket seç…"
         other: "en az %{count} etiket seç…"
@@ -5375,7 +5424,6 @@ tr_TR:
     mobile_tab_bar:
       new_topic: "Yeni konu"
       create: "Oluştur"
-      more: "Daha fazla"
       back: "Geri"
       topics: "Konular"
       drafts:
@@ -5401,6 +5449,10 @@ tr_TR:
         member: "üye"
         regular: "müdavim"
         leader: "lider"
+      titles:
+        member: "Üye"
+        regular: "Normal"
+        leader: "Lider"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Desteklenmeyen bir dosya seçtiniz. Desteklenen dosya türleri şunlardır: %{types}."
@@ -5458,6 +5510,7 @@ tr_TR:
         deselect_button_text: "Tümünün seçimini kaldır"
         reset_to_defaults: "Varsayılanlara dön"
         filter_dropdown:
+          label: "Göster"
           all: "Tümü"
           selected: "Seçili"
           unselected: "Seçilmemiş"
@@ -5621,6 +5674,9 @@ tr_TR:
       exceeded: "İzin verilen maksimum karakter sayısı aşıldı."
     form_template_chooser:
       select_template: "Form şablonlarını seçin"
+    select_form_template:
+      label_multiple: "Form şablonları"
+      placeholder: "Form şablonları seçin"
     form_templates:
       upload_field:
         upload: "Yükle"
@@ -5659,6 +5715,12 @@ tr_TR:
     safari_15_warning: "Tarayıcınız yakında bu toplulukla uyumsuz hâle gelecek. Burada katılımınızı sürdürmek için lütfen tarayıcınızı yükseltin veya <a href='%{url}'>daha fazla bilgi edinin</a>."
     filter:
       placeholder: "Konuları kategoriye, etikete veya diğer ölçütlere göre filtreleyin"
+      remove_token: "%{token} öğesini kaldır"
+      category_token:
+        exclude_subcategories: "Alt kategorileri hariç tut"
+      date_editor:
+        relative: "Görece"
+        apply: "Uygula"
       description:
         yesterday: "Dün"
         last_week: "Geçen hafta"
@@ -5731,6 +5793,7 @@ tr_TR:
             default: "%{category} kategorisindeki etiketsiz %{filter} konuları"
         categories: "Tüm kategoriler"
     language_switcher:
+      label: "Dil"
       title: "Site dilini değiştir"
     command_center:
       clear_input: "Aramayı temizle"
@@ -5750,20 +5813,34 @@ tr_TR:
         search: "Ara"
       scopes:
         admin: "Yönetici"
+        entities: "Kategoriler ve etiketler"
       actions:
         insert_link: "Bağlantı ekle"
+        enter_fullscreen: "Tam ekran besteci moduna gir"
+        exit_fullscreen: "Tam ekran besteci modundan çık"
+        discard_edit: "Değişiklikleri sil"
         upload_file: "Dosya yükle"
         create_topic: "Yeni Konu"
         edit_category: "Kategoriyi düzenle"
+        edit_tag: "Etiketi düzenle"
         color_mode: "Renk modu"
+        set_status: "Özel durum ayarla"
+        pause_notifications: "Bildirimleri duraklat"
         log_out: "Çıkış Yap"
         reply_to_topic: "Konuyu yanıtla"
+        move_to_category_placeholder: "Kategorileri filtrele..."
+        jump_to_post: "Gönderiye atla"
         bookmark_topic: "Konuyu yer imlerine ekle"
         edit_topic_bookmark: "Konu yer imini düzenle"
         tracking_watching: "İzleniyor"
         tracking_tracking: "İzleniyor"
         tracking_regular: "Normal"
         tracking_muted: "Sessize alındı"
+        defer_topic: "Konuyu okunmamış olarak işaretle"
+        set_topic_timer: "Konu zamanlayıcısını ayarla"
+        slow_mode: "Yavaş mod"
+        delete_topic: "Konuyu sil"
+        topic_moderation_history: "Moderasyon geçmişi"
         close_topic: "Konuyu kapat"
       subtitles:
         category: "Kategori"
@@ -6461,6 +6538,7 @@ tr_TR:
         too_many_requests: Bu eylemi birçok kez gerçekleştirdiniz. Tekrar denemeden önce lütfen bekleyin.
         not_found_error: Üzgünüz, bu rapor mevcut değil
         custom_date_range: Özel tarih aralığı
+        retry_section: "Tekrar Dene"
         stable: "stabil"
         sections:
           reports:
@@ -7565,6 +7643,7 @@ tr_TR:
           select_base:
             title: "Temel renk paletini seçin"
             description: "Temel palet:"
+            new_title: "Yeni renk paleti"
           non_default_theme_warning: "Tema için <a href='%{link}'>kişisel tercihleriniz</a> varsayılanlardan farklıdır. Burada yaptığınız değişiklikler size uygulanmayabilir, ancak varsayılanı (%{themeName}) kullanan herkese uygulanacaktır."
           custom_schemes_warning: "%{colorModes} renk paleti için <a href='%{link}'>kişisel tercihleriniz</a> varsayılan ayarlardan farklıdır. %{colorModes} paletinde yapılan değişiklikler sizin için geçerli olmayabilir, ancak varsayılan ayarları kullanan herkes için geçerli olacaktır."
           light: "açık"

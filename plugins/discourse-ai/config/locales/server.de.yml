@@ -85,7 +85,7 @@ de:
     ai_ask_ai_report_agent: "Agent, der verwendet wird, um die Fragen der Benutzer in Ask-AI-Dashboard-Berichten zu gruppieren."
     ai_ask_ai_report_exclude_groups: "Schließt Fragen von Mitgliedern dieser Gruppen aus neuen Ask-AI-Berichten aus. Leer lassen, um alle einzubeziehen."
     ai_ask_ai_report_max_asks: "Maximale Anzahl an Fragen, die pro Bericht analysiert werden. Es werden alle Fragen im ausgewählten Zeitraum oder die neuesten Fragen bis zu diesem Limit verwendet, je nachdem, was weniger ist. Größere Berichte benötigen mehr Modellkontext und können höhere Kosten verursachen."
-    ai_ask_ai_report_recipient_groups: "Gruppen, die automatische wöchentliche Bericht-PNs erhalten und in manuelle Bericht-PNs aufgenommen werden können. Berichte enthalten Fragen von Benutzern. Leer lassen, damit automatische Berichte nur im Dashboard verfügbar sind."
+    ai_ask_ai_report_recipient_groups: "Gruppen, die automatische wöchentliche Bericht-PN erhalten und in manuelle Bericht-PN aufgenommen werden können. Berichte enthalten Fragen von Benutzern. Leer lassen, damit automatische Berichte nur im Dashboard verfügbar sind."
     discourse_ai_enabled: "Aktiviere das Discourse-KI-Plug-in."
     ai_default_llm_model: "Das Standard-Sprachmodell für KI-Funktionen und Agenten, die kein eigenes festlegen"
     ai_artifact_security: "Das KI-Artefaktsystem generiert IFRAMEs mit ausführbarem Code. Der strikte Modus erfordert einen zusätzlichen Klick zum Ausführen des Codes. Der laxe Modus führt Code sofort aus. Im Hybridmodus kann der Benutzer data-ai-artifact-autorun angeben, um den Code sofort anzuzeigen. Der deaktivierte Modus deaktiviert das Artefaktsystem."
@@ -275,7 +275,7 @@ de:
       description: "Dieser Bericht enthält eine Stimmungsanalyse für Beiträge, gruppiert nach Kategorie, mit positiven, negativen und neutralen Bewertungen für jeden Beitrag und jede Kategorie."
     overall_sentiment:
       title: "Allgemeine Stimmung"
-      description: "Das Diagramm zeigt die Anzahl positiver Beiträge abzüglich der Anzahl negativer Beiträge pro Tag. Beiträge zählen als positiv oder negativ, wenn ihr jeweiliger Wert den Schwellenwert überschreitet. Neutrale Beiträge und persönliche Nachrichten (PNs) werden ausgeschlossen. Die Werte stammen vom ausgewählten Backend für die Stimmungsklassifizierung."
+      description: "Das Diagramm zeigt die Anzahl positiver Beiträge abzüglich der Anzahl negativer Beiträge pro Tag. Beiträge zählen als positiv oder negativ, wenn ihr jeweiliger Wert den Schwellenwert überschreitet. Neutrale Beiträge und persönliche Nachrichten (PN) werden ausgeschlossen. Die Werte stammen vom ausgewählten Backend für die Stimmungsklassifizierung."
       xaxis: "Positiv (%)"
       yaxis: "Datum"
     emotion_admiration:
@@ -444,21 +444,37 @@ de:
       catalog_names:
         change_topic_category: "Themenkategorie ändern"
         change_topic_tags: "Themen-Schlagwörter ändern"
+        search_tag_groups: "Schlagwortgruppen durchsuchen"
+        list_tag_groups: "Schlagwortgruppen auflisten"
+        get_tag_group: "Schlagwortgruppe abrufen"
         create_category: "Kategorie erstellen"
         create_tag: "Schlagwort erstellen"
         delete_category: "Kategorie löschen"
         get_review_queue_count: "Einträge in der Warteschlange zur Überprüfung zählen"
         get_reviewable: "Eintrag aus der Warteschlange zur Überprüfung abrufen"
+        list_reviewable_topics: "Themen in der Warteschlange zur Überprüfung auflisten"
         get_post_revision: "Beitragsüberarbeitung abrufen"
         get_user_moderation_summary: "Moderationszusammenfassung des Benutzers abrufen"
         edit_category: "Kategorie aktualisieren"
         edit_tag: "Schlagwort aktualisieren"
         find_category: "Kategorien finden"
+        list_groups: "Gruppen auflisten"
+        get_group: "Gruppe abrufen"
+        list_group_members: "Gruppenmitglieder auflisten"
+        list_group_membership_requests: "Mitgliedschaftsanfragen für Gruppen auflisten"
+        list_group_posts: "Gruppenbeiträge auflisten"
         get_category: "Kategorie-Einstellungen abrufen"
+        get_current_user: "Aktuellen Benutzer abrufen"
+        list_bookmarks: "Lesezeichen auflisten"
+        list_notifications: "Benachrichtigungen auflisten"
+        get_draft: "Entwurf abrufen"
         get_user: "Benutzer abrufen"
         get_user_summary: "Benutzerzusammenfassung abrufen"
         list_user_posts: "Beiträge eines Benutzers auflisten"
+        list_user_actions: "Benutzeraktivität auflisten"
+        list_directory_items: "Benutzerverzeichnis auflisten"
         get_setup_guide: "Einrichtungsleitfaden für die Website abrufen"
+        list_reports: "Berichte auflisten"
         get_source_version: "Quellversion abrufen"
         read_source: "Quelle lesen"
         search_source: "Quelle durchsuchen"
@@ -1053,6 +1069,22 @@ de:
           max_invocations:
             name: "Maximale Aufrufe"
             description: "Maximale Anzahl, wie oft dieses Tool während eines Agent-Durchgangs ausgeführt werden kann; leer lassen für unbegrenzt"
+        discourse_list_groups:
+          read_private:
+            name: "Privat lesen"
+            description: "Schließt Gruppen ein, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_get_group:
+          read_private:
+            name: "Privat lesen"
+            description: "Schließt Gruppen ein, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_list_group_members:
+          read_private:
+            name: "Privat lesen"
+            description: "Schließt Gruppenmitglieder ein, für die der Anfragende eine Berechtigung zum Ansehen hat. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_list_group_posts:
+          read_private:
+            name: "Privat lesen"
+            description: "Schließt Beiträge ein, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
         discourse_get_post_replies:
           read_private:
             name: "Privat lesen"
@@ -1069,10 +1101,22 @@ de:
           read_private:
             name: "Privat lesen"
             description: "Beiträge einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_list_user_actions:
+          read_private:
+            name: "Privat lesen"
+            description: "Aktivitäten einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_list_directory_items:
+          read_private:
+            name: "Privat lesen"
+            description: "Das Verzeichnis so auflisten, wie der Anfragende es sieht. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
         discourse_get_topic_view_stats:
           read_private:
             name: "Privat lesen"
             description: "Beziehe die Aufrufzahlen für Themen ein, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_search_tag_groups:
+          read_private:
+            name: "Privat lesen"
+            description: "Schlagwortgruppen und Schlagwörter einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
         discourse_list_latest_posts:
           read_private:
             name: "Privat lesen"
@@ -1151,6 +1195,9 @@ de:
         delete_topic: "Thema löschen"
         edit_post: "Beitrag bearbeiten"
         change_topic_tags: "Themen-Schlagwörter bearbeiten"
+        discourse_search_tag_groups: "Schlagwortgruppen durchsuchen"
+        discourse_list_tag_groups: "Schlagwortgruppen auflisten"
+        discourse_get_tag_group: "Schlagwortgruppe abrufen"
         create_tag: "Schlagwort erstellen"
         edit_tag: "Schlagwort bearbeiten"
         create_category: "Kategorie erstellen"
@@ -1162,17 +1209,29 @@ de:
         set_slow_mode: "Langsamen Modus aktivieren"
         move_posts: "Beiträge verschieben"
         grant_badge: "Abzeichen verleihen"
+        discourse_current_user_get: "Aktuellen Benutzer abrufen"
         discourse_get_user: "Benutzer abrufen"
         discourse_get_user_summary: "Benutzerzusammenfassung abrufen"
         discourse_list_user_posts: "Beiträge eines Benutzers auflisten"
+        discourse_list_user_actions: "Benutzeraktivität auflisten"
+        discourse_list_directory_items: "Benutzerverzeichnis auflisten"
         list_reviewables: "Warteschlange zur Überprüfung auflisten"
         discourse_get_review_queue_count: "Warteschlange zur Überprüfung zählen"
         discourse_get_reviewable: "Eintrag in der Warteschlange zur Überprüfung abrufen"
+        discourse_list_reviewable_topics: "Themen in der Warteschlange zur Überprüfung auflisten"
         discourse_get_post_revision: "Beitragsüberarbeitung abrufen"
         discourse_get_user_moderation_summary: "Moderationszusammenfassung des Benutzers abrufen"
         perform_reviewable_action: "Aktion der Warteschlange zur Überprüfung"
         add_reviewable_note: "Notiz zur Warteschlange zur Überprüfung hinzufügen"
         assign: "Thema zuordnen"
+        discourse_list_groups: "Gruppen auflisten"
+        discourse_get_group: "Gruppe abrufen"
+        discourse_list_group_members: "Gruppenmitglieder auflisten"
+        discourse_list_group_membership_requests: "Mitgliedschaftsanfragen für Gruppen auflisten"
+        discourse_list_group_posts: "Gruppenbeiträge auflisten"
+        discourse_bookmark_list: "Lesezeichen auflisten"
+        discourse_notification_list: "Benachrichtigungen auflisten"
+        discourse_get_draft: "Entwurf abrufen"
         mark_as_solved: "Als gelöst markieren"
         search: "Suche"
         tags: "Schlagwörter auflisten"
@@ -1195,6 +1254,7 @@ de:
         list_upcoming_changes: "Bevorstehende Änderungen auflisten"
         list_mcp_activity: "Deine KI-Agent-Aktivität auflisten"
         discourse_get_setup_guide: "Einrichtungsanleitung der Website abrufen"
+        discourse_list_reports: "Berichte auflisten"
         discourse_source_version: "Quellversion abrufen"
         discourse_read_source: "Quellcode lesen"
         discourse_search_source: "Quellcode durchsuchen"
@@ -1250,6 +1310,9 @@ de:
         delete_topic: "Ein Thema löschen"
         edit_post: "Den Inhalt eines Beitrags bearbeiten"
         change_topic_tags: "Die Schlagwörter eines Themas bearbeiten"
+        discourse_search_tag_groups: "Schlagwortgruppen nach Namen finden, mit ihren sichtbaren Schlagwörtern"
+        discourse_list_tag_groups: "Schlagwortgruppen mit ihren Schlagwörtern und Berechtigungen auflisten"
+        discourse_get_tag_group: "Schlagwörter und Berechtigungen einer Schlagwortgruppe lesen"
         create_tag: "Ein neues Schlagwort erstellen"
         edit_tag: "Ein Schlagwort umbenennen oder dessen Beschreibung ändern"
         create_category: "Eine neue Kategorie erstellen"
@@ -1261,17 +1324,29 @@ de:
         set_slow_mode: "Den Langsam-Modus für ein Thema aktivieren oder deaktivieren, optional mit Einschränkung, wer antworten darf, und mit Anzeige eines Hinweises"
         move_posts: "Beiträge in ein neues oder vorhandenes Thema verschieben"
         grant_badge: "Einem Benutzer ein Abzeichen verleihen"
+        discourse_current_user_get: "Den Benutzer ermitteln, dem der Agent hilft"
         discourse_get_user: "Profil eines Benutzers lesen"
         discourse_get_user_summary: "Aktivitätszusammenfassung eines Benutzers lesen"
         discourse_list_user_posts: "Themen und Antworten eines Benutzers auflisten"
+        discourse_list_user_actions: "Die Aktivität eines Benutzers auflisten, z. B. „Gefällt mir“-Angaben, Antworten und Erwähnungen"
+        discourse_list_directory_items: "Benutzer aus dem Benutzerverzeichnis mit ihren Statistiken auflisten"
         list_reviewables: "Ausstehende Einträge der Warteschlange zur Überprüfung mit optionaler Filterung auflisten"
         discourse_get_review_queue_count: "Die ausstehenden Einträge in der Warteschlange zur Überprüfung zählen"
         discourse_get_reviewable: "Einen Eintrag in der Warteschlange zur Überprüfung lesen"
+        discourse_list_reviewable_topics: "Die Themen mit ausstehenden Elementen in der Warteschlange zur Überprüfung auflisten"
         discourse_get_post_revision: "Eine Überarbeitung eines Beitrags lesen"
         discourse_get_user_moderation_summary: "Den Moderationsverlauf eines Benutzers lesen"
         perform_reviewable_action: "Eine Aktion für einen Eintrag in der Warteschlange zur Überprüfung ausführen"
         add_reviewable_note: "Notiz zu einem Eintrag in der Warteschlange zur Überprüfung hinzufügen"
         assign: "Einem Benutzer oder einer Gruppe ein Thema zuweisen oder die Zuweisung aufheben"
+        discourse_list_groups: "Gruppen der Website auflisten"
+        discourse_get_group: "Details einer Gruppe abrufen"
+        discourse_list_group_members: "Mitglieder einer Gruppe auflisten"
+        discourse_list_group_membership_requests: "Die ausstehenden Beitrittsanfragen für eine Gruppe auflisten, die du verwaltest"
+        discourse_list_group_posts: "Aktuelle Beiträge der Mitglieder einer Gruppe auflisten"
+        discourse_bookmark_list: "Deine eigenen Lesezeichen auflisten"
+        discourse_notification_list: "Deine eigenen Benachrichtigungen auflisten"
+        discourse_get_draft: "Einen deiner eigenen gespeicherten Entwürfe lesen"
         mark_as_solved: "Einen Beitrag als akzeptierte Lösung markieren oder die Markierung aufheben"
         search: "Alle öffentlichen Themen im Forum durchsuchen"
         tags: "Alle Schlagwörter im Forum auflisten"
@@ -1296,6 +1371,7 @@ de:
         list_upcoming_changes: "Verfügbare bevorstehende Änderungen und ihren Rollout-Status auflisten"
         list_mcp_activity: "Die über MCP verbundenen KI-Agenten und ihre letzten Aktionen auflisten"
         discourse_get_setup_guide: "Die Anleitung zur Einrichtung dieser Website mit ihren aktuellen Einstellungen abrufen"
+        discourse_list_reports: "Die Administrator-Berichte auflisten, die du öffnen kannst"
         discourse_source_version: "Discourse-Version und Git-Revision dieser Website melden"
         discourse_read_source: "Eine Quelldatei im Discourse-Checkout dieser Website lesen"
         discourse_search_source: "Text in den Discourse-Quelldateien dieser Website finden"
@@ -1340,6 +1416,9 @@ de:
         delete_topic: "Löschen des Themas %{topic_id} (gelöscht: %{deleted})"
         edit_post: "Bearbeiten des Beitrags %{post_id}"
         change_topic_tags: "Bearbeiten der Schlagwörter des Themas %{topic_id}: %{tags}"
+        discourse_search_tag_groups: "Schlagwortgruppen durchsucht"
+        discourse_list_tag_groups: "Schlagwortgruppen aufgelistet"
+        discourse_get_tag_group: "Schlagwortgruppe %{tag_group_id} gelesen"
         create_tag: "Schlagwort „%{name}“ wird erstellt"
         edit_tag: "Schlagwort „%{name}“ wird bearbeitet (%{fields})"
         create_category: "Kategorie „%{name}“ wird erstellt"
@@ -1351,17 +1430,29 @@ de:
         set_slow_mode: "Einstellen des langsamen Modus des Themas %{topic_id} (%{slow_mode_seconds} Sek.)"
         move_posts: "Verschieben von Beiträgen %{post_ids} vom Thema %{topic_id}"
         grant_badge: "Vergabe des Abzeichens '%{badge_name}' an %{username}"
+        discourse_current_user_get: "Benutzer ermittelt, dem der Agent hilft"
         discourse_get_user: "Profil von %{username} gelesen"
         discourse_get_user_summary: "Aktivitätszusammenfassung von %{username} gelesen"
         discourse_list_user_posts: "Beiträge von %{username} aufgelistet"
+        discourse_list_user_actions: "Aktivität von %{username} aufgelistet"
+        discourse_list_directory_items: "Benutzerverzeichnis aufgelistet"
         list_reviewables: "Auflistung der Einträge der Warteschlange zur Überprüfung (Typ: %{type})"
         discourse_get_review_queue_count: "Warteschlange zur Überprüfung gezählt"
         discourse_get_reviewable: "Eintrag %{reviewable_id} in der Warteschlange zur Überprüfung gelesen"
+        discourse_list_reviewable_topics: "Themen in der Warteschlange zur Überprüfung aufgelistet"
         discourse_get_post_revision: "Eine Überarbeitung des Beitrags %{post_id} gelesen"
         discourse_get_user_moderation_summary: "Moderationsverlauf des Benutzers %{username} gelesen"
         perform_reviewable_action: "Durchführen von %{action} auf zu überprüfendem %{reviewable_id}"
         add_reviewable_note: "Notiz wird zu prüfenden Eintrag %{reviewable_id} hinzugefügt"
         assign: "Zuweisung des Themas %{topic_id} (zugewiesen: %{assigned})"
+        discourse_list_groups: "Gruppen aufgelistet"
+        discourse_get_group: "Gruppe abgerufen"
+        discourse_list_group_members: "Mitglieder der Gruppe %{name} aufgelistet"
+        discourse_list_group_membership_requests: "Beitrittsanfragen für %{name} aufgelistet"
+        discourse_list_group_posts: "Beiträge von Mitgliedern der Gruppe %{name} aufgelistet"
+        discourse_bookmark_list: "Deine Lesezeichen aufgelistet"
+        discourse_notification_list: "Deine Benachrichtigungen aufgelistet"
+        discourse_get_draft: "Lies deinen Entwurf %{draft_key}"
         mark_as_solved: "Markieren des Beitrags %{post_id} als gelöst (gelöst: %{solved})"
         read: "Wird gelesen: <a href='%{url}'>%{title}</a>"
         read_post: "Beitrag wird gelesen: <a href='%{url}'>%{title}</a>"
@@ -1414,6 +1505,7 @@ de:
           other: "%{count} Ziele gefunden"
         read_site_setting: "Website-Einstellung %{setting_name} lesen"
         discourse_get_setup_guide: "Einrichtungsanleitung der Website gelesen"
+        discourse_list_reports: "Administrator-Berichte aufgelistet"
         discourse_source_version: "Discourse-Version der Website überprüft"
         discourse_read_source: "Quelldatei %{path} gelesen"
         discourse_search_source: "Quellcode nach „%{query}“ durchsucht"
@@ -1684,12 +1776,22 @@ de:
           not_allowed: "Nur Administratoren können die Aktivität von KI-Agenten einsehen."
       mcp_tool:
         invalid_arguments: "Die Tool-Argumente sind ungültig: %{problems}"
+        private_conversation_required: "Dieses Tool kann nur in einer privaten Unterhaltung mit dem Assistenten verwendet werden."
       get_setup_guide:
         errors:
           not_allowed: "Nur Administratoren können die Einrichtungsanleitung der Website lesen."
       get_source_version:
         errors:
           not_allowed: "Nur Administratoren können die Quellcode-Version der Website überprüfen."
+      get_current_user:
+        errors:
+          not_allowed: "Es ist kein angemeldeter Benutzer vorhanden, der ermittelt werden kann."
+      get_draft:
+        errors:
+          private_message_draft: "Entwürfe persönlicher Nachrichten sind für den Assistenten nicht verfügbar."
+      list_reports:
+        errors:
+          not_allowed: "Nur das Team kann die Berichte der Website auflisten."
       source:
         errors:
           not_allowed: "Nur Administratoren können den Quellcode der Website lesen."
@@ -1702,6 +1804,16 @@ de:
       themes:
         errors:
           not_allowed: "Nur Administratoren können die Themes der Website lesen."
+      tag_groups:
+        errors:
+          not_allowed: "Nur das Team kann die Einstellungen von Schlagwortgruppen lesen."
+          unavailable: "Schlagwörter sind auf dieser Website deaktiviert."
+      groups:
+        errors:
+          not_allowed: "Diese Gruppeninformationen sind für den Agenten nicht verfügbar."
+      list_group_membership_requests:
+        errors:
+          not_allowed: "Nur Benutzer, die diese Gruppe verwalten können, können ihre Mitgliedschaftsanfragen sehen."
       list_upcoming_changes:
         errors:
           not_allowed: "Nur Administratoren können bevorstehende Änderungen aufrufen."

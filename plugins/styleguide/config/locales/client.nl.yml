@@ -38,6 +38,52 @@ nl:
             delete: "Verwijderen"
         multi_select:
           title: "Meervoudige selectie"
+        select_comparison:
+          value: "Waarde:"
+          empty: "leeg"
+          actions: "Acties"
+          families:
+            all: "Alles"
+            tags: "tags"
+            categories: "categorieën"
+            content: "Content"
+            notifications: "Meldingen"
+            time: "Tijd"
+            appearance: "Vormgeving"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "selecteren"
+          recipes:
+            domains:
+              all: "Alles"
+              categories: "categorieën"
+              tags: "tags"
+              content: "Content"
+              notifications: "Meldingen"
+              time: "Tijd"
+              access: "Toegang"
+          groups:
+            appearance:
+              title: "Vormgeving"
+          none_label: "Geen"
+          disabled_example: "Uitgeschakeld"
+          form_kit_locale: "Taal"
+          list_clear: "Alles wissen"
+          topic_visibility:
+            public: "Openbaar"
+            private: "Privé"
+          sort_orders:
+            latest: "Recent"
+            top: "Top"
+          content:
+            error_retry: "Opnieuw proberen"
+            picker_selected:
+              one: "%{count} geselecteerd"
+              other: "%{count} geselecteerd"
+          showcases:
+            trails:
+              closed: "Gesloten"
         reorderable_list:
           policies_pinned: "Vastgemaakt"
           policies_required: "Vereist"

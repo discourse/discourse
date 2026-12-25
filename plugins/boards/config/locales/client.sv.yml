@@ -44,6 +44,9 @@ sv:
         board_id_placeholder: "Alla tavlor"
     boards:
       filter_boards: "Filtrera tavlor"
+      command_center:
+        group: "Tavlor"
+        board_subtitle: "Tavla"
       filter_boards_no_results: "Inga tavlor matchar sökningen"
       status:
         all: "Alla"

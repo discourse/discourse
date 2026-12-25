@@ -41,6 +41,8 @@ vi:
           label: Tần suất nhắc nhở
           description: Tần suất gửi thông báo nhắc nhở thành viên chấp thuận chính sách
           no_reminder: (Không nhắc nhở)
+          daily: Theo ngày
+          weekly: Theo tuần
         accept:
           label: Đồng ý
           description: Nhãn hiển thị trên nút chấp thuận

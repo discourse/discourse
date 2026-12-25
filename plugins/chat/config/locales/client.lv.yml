@@ -124,6 +124,7 @@ lv:
       search:
         short_title: Meklēt
         no_results: "Nekas nav atrasts"
+        sort_label: "Kārtot pēc"
         sort:
           relevance: "Nozīmīgums"
           latest: "Pēdējais"

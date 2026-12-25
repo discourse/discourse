@@ -220,6 +220,7 @@ vi:
         short_title: Tìm kiếm
         title: Tìm chat
         no_results: "Không tìm thấy kết quả"
+        sort_label: "Sắp xếp theo"
         sort:
           relevance: "Độ phù hợp"
           latest: "Gần đây"

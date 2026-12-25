@@ -8,6 +8,8 @@ ar:
   js:
     user_notes:
       title: "ملاحظات المستخدمين"
+      command_center:
+        view_notes: "ملاحظات المستخدمين"
       attach: "إضافة ملاحظة للمستخدم"
       attach_note_description: "إضافة ملاحظة حول هذا المستخدم تقتصر رؤيتها على فريق العمل"
       remove: "إزالة ملاحظة المستخدم"

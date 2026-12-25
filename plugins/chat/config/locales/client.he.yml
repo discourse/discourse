@@ -542,6 +542,7 @@ he:
         title: חיפוש בצ׳אט
         aria_label: "מעבר לחיפוש בצ׳אט"
         no_results: "לא נמצאו תוצאות"
+        sort_label: "מיון לפי"
         sort:
           relevance: "רלוונטיות"
           latest: "אחרונות"

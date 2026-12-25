@@ -183,6 +183,7 @@ sl:
       search:
         short_title: Išči
         no_results: "Iskanje nima zadetkov"
+        sort_label: "Uredi po"
         sort:
           relevance: "Pomembnosti"
           latest: "Najnovejše"

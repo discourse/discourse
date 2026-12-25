@@ -11,6 +11,8 @@ it:
         user_title: "Oggi è il tuo compleanno!"
         title: "Oggi è il mio compleanno!"
         label: "Data di nascita"
+        month: "Mese"
+        day: "Giorno"
       anniversary:
         user_title: "Oggi è l'anniversario della tua iscrizione a questa community!"
         title: "Oggi è l'anniversario della mia iscrizione a questa community!"

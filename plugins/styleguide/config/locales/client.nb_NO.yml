@@ -25,6 +25,44 @@ nb_NO:
         context_menu:
           actions:
             delete: "Slett"
+        select_comparison:
+          value: "Verdi:"
+          actions: "Handlinger"
+          families:
+            all: "Alle"
+            tags: "stikkord"
+            categories: "kategorier"
+            notifications: "Varsler"
+            time: "Tid"
+            appearance: "Utseende"
+        select:
+          title: "velg"
+          recipes:
+            domains:
+              all: "Alle"
+              categories: "kategorier"
+              tags: "stikkord"
+              notifications: "Varsler"
+              time: "Tid"
+              access: "Tilgang"
+          groups:
+            appearance:
+              title: "Utseende"
+          none_label: "Ingen"
+          disabled_example: "Deaktivert"
+          topic_visibility:
+            public: "Offentlig"
+            private: "Privat"
+          sort_orders:
+            latest: "Siste"
+            top: "Aktive"
+          content:
+            picker_selected:
+              one: "%{count} valgte"
+              other: "%{count} valgte"
+          showcases:
+            trails:
+              closed: "Lukket"
         reorderable_list:
           policies_pinned: "Fastsatt"
           policies_required: "Påkrevd"

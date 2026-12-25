@@ -444,6 +444,11 @@ pt:
       other: "máximo de %{count}"
     period_chooser:
       aria_label: "Filtrar por período"
+    select_period:
+      aria_label: "Filtrar por período"
+      custom_range_apply: "Aplicar"
+      custom_range_start: "De"
+      custom_range_end: "Para"
     related_messages:
       title: "Mensagens Relacionadas"
       pill: "Mensagens Relacionadas"
@@ -1290,6 +1295,7 @@ pt:
         other: "+%{count} mais"
       view_all: "ver tudo"
       category: "Categoria"
+      categories: "categorias"
       category_list: "Exibir lista de categorias"
       reorder:
         title: "Re-organizar Categorias"
@@ -2701,6 +2707,10 @@ pt:
         other: "%{count} tópicos nesta categoria"
       read_only: "apenas leitura"
       read_only_description: "Esta categoria é de leitura apenas, pelo que não pode escolhê-la para este tópico"
+    color_palette_picker:
+      active: "Ativo"
+      light: "Claro"
+      dark: "Escuro"
     timezone_input:
       ambiguous_ist: "IST é ambíguo, por favor seleciona um fuso horário específico (por exemplo: Ásia/Kolkata)"
     select_kit:
@@ -2759,6 +2769,45 @@ pt:
     filter_controls:
       reset: "Repor"
       sort_label: "Ordenar por"
+    select_user:
+      user: "Utilizador"
+      users: "Utilizadores"
+      group_type: "Grupo"
+      email_type: "E-mail"
+    select_group:
+      group: "Grupo"
+      groups: "Grupos"
+    select_topic:
+      topic: "Tópico"
+      topics: "Tópicos"
+      message: "Mensagem"
+      messages: "Mensagens"
+      unresolved: "Tópico #%{id}"
+    d_select:
+      placeholder: "Selecionar…"
+      add_placeholder: "Adicionar…"
+      search_placeholder: "Pesquisar…"
+      no_results: "Não foi encontrado nenhum resultado"
+      aria_label: "Opções"
+      footer_label: "Ações"
+      clear_all: "Limpar tudo"
+      minimum:
+        one: "Selecione pelo menos %{count} item."
+        other: "Selecione pelo menos %{count} itens."
+      remove_selected: "Remover %{item}"
+      selected_count:
+        one: "%{count} selecionado"
+        other: "%{count} selecionados"
+      option_added: "Adicionado em %{item}"
+      option_removed: "Removeu %{item}"
+      retry: "Tentar novamente"
+      results_count:
+        one: "%{count} resultado"
+        other: "%{count} resultados"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nenhuma"
+      loading_label: "A carregar..."
     shared_drafts:
       title: "Rascunhos Partilhados"
       notice: "Este tópico é visível apenas para quem pode publicar rascunhos partilhados."
@@ -2960,6 +3009,7 @@ pt:
         regular:
           one: "Uma notificação não visualizada"
           other: "%{count} notificações não visualizadas"
+        regular_capped: "%{count} notificações não visualizadas"
         message:
           one: "Uma mensagem não lida"
           other: "%{count} mensagens não lidas"
@@ -2977,16 +3027,6 @@ pt:
       reviewable_items: "itens que requerem revisão"
       watching_first_post_label: "Novo Tópico"
       user_moved_post: "%{username} movido"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span>%{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} e %{count} outro"
@@ -2994,27 +3034,15 @@ pt:
       liked_consolidated_description:
         one: "gostou de %{count} das suas publicações"
         other: "gostou de %{count} das suas publicações"
-      liked_consolidated: "<span>%{username}</span>%{description}"
       linked_consolidated_description:
         one: "associou %{count} das suas publicações"
         other: "associou %{count} das suas publicações"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> aceitou o seu convite"
       invitee_accepted_your_invitation: "aceitou o seu convite"
-      moved_post: "<span>%{username}</span> movido %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ganhou '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Novo Tópico</span> %{description}"
       membership_request_accepted: "Adesão aceite em '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} solicitação de adesão aberta para '%{group_name}'"
         other: "%{count} solicitações de adesão abertas para '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Disponíveis novas funcionalidades!"
       admin_problems: "Novo conselho no seu painel do ''site''"
       dismiss_confirmation:
@@ -3022,6 +3050,7 @@ pt:
           default:
             one: "Tem a certeza? Tem %{count} notificação importante."
             other: "Tem a certeza? Tem %{count} notificações importantes."
+          default_capped: "Tem a certeza? Tem %{count} notificações importantes."
         dismiss: "Marcar como visto"
         cancel: "Cancelar"
       group_message_summary:
@@ -3204,6 +3233,7 @@ pt:
     view_all: "ver todos %{tab}"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Respostas"
         mentions: "Menções"
         likes: "Gostos Dados"
@@ -3888,6 +3918,7 @@ pt:
           notify_moderators: "Sinalizou isto para moderação"
           notify_user: "Enviou uma mensagem para este utilizador"
       revisions:
+        visibility_label: "Visibilidade"
         visibility:
           hidden:
             title: "Escondido"
@@ -3950,6 +3981,7 @@ pt:
         show_all: "Mostrar tudo"
     category:
       none: "(sem categoria)"
+      read_only_description: "Esta categoria é de leitura apenas, pelo que não pode escolhê-la para este tópico"
       all: "Todas as categorias"
       choose: "Categoria…"
       edit: "Editar"
@@ -4371,6 +4403,11 @@ pt:
       selector_no_tags: "sem etiquetas"
       selector_remove_filter: "remover filtro"
       tags: "Etiquetas"
+      tag: "Etiqueta"
+      tag_group_label: "Grupo de tags"
+      tag_count_hidden:
+        one: "%{count} tópico"
+        other: "%{count} tópicos"
       category_restricted: "Esta tag é restrita a categorias que você não tem permissão para acessar."
       synonyms: "Sinônimos"
       add_synonyms_label: "Adicionar sinônimos:"
@@ -4479,7 +4516,6 @@ pt:
     mobile_tab_bar:
       new_topic: "Novo tópico"
       create: "Criar"
-      more: "Mais"
       back: "Anterior"
       topics: "Tópicos"
       drafts:
@@ -4503,6 +4539,10 @@ pt:
         member: "membro"
         regular: "habitual"
         leader: "líder"
+      titles:
+        member: "Membro"
+        regular: "Habitual"
+        leader: "Líder"
       detailed_name: "%{level}: %{name}"
     sidebar:
       title: "Barra Lateral"
@@ -4518,6 +4558,7 @@ pt:
         show_more: "Mostrar mais"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Mostrar"
           all: "Tudo"
       sections:
         custom:
@@ -4587,6 +4628,10 @@ pt:
           email: "Por favor introduza um endereço de email válido."
     powered_by_discourse: "Alimentado pelo Discourse"
     filter:
+      remove_token: "Remover %{token}"
+      date_editor:
+        relative: "Relativo"
+        apply: "Aplicar"
       description:
         yesterday: "Ontem"
     discovery:
@@ -4613,13 +4658,20 @@ pt:
         admin: "Administração"
       actions:
         insert_link: "Inserir hiperligação"
+        enter_fullscreen: "Entrar no modo de ecrã completo do compositor"
+        exit_fullscreen: "Sair do modo de ecrã completo do compositor"
         create_topic: "Novo Tópico"
+        set_status: "Definir status customizado"
+        pause_notifications: "Pausar notificações"
         log_out: "Sair"
         reply_to_topic: "Responder ao tópico"
+        jump_to_post: "Ir para publicação"
         tracking_watching: "A vigiar"
         tracking_tracking: "A Seguir"
         tracking_regular: "Habitual"
         tracking_muted: "Silenciado"
+        post_number_by_user: "Publicação #%{number} de @%{username}"
+        defer_topic: "Marcar tópico como não lido"
       subtitles:
         category: "Categoria"
         tag: "Etiqueta"
@@ -4974,6 +5026,7 @@ pt:
         exception_error: Desculpe, ocorreu um erro ao executar a consulta
         too_many_requests: Você executou esta ação muitas vezes. Aguarde antes de tentar novamente.
         not_found_error: Desculpe, este relatório não existe
+        retry_section: "Tentar novamente"
         sections:
           reports:
             title: "Relatórios"

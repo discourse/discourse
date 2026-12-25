@@ -11,6 +11,8 @@ et:
         user_title: "Täna on sinu sünnipäev!"
         title: "Täna on minu sünnipäev!"
         label: "Sünnipäev"
+        month: "Kuu"
+        day: "Päev"
     cakeday:
       title: Koogipäev
       today: "Täna"

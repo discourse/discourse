@@ -1189,6 +1189,8 @@ he:
           related_discussions: "נושאים קשורים"
       user_preferences:
         empty: "אין הגדרות תואמות זמינות בשלב זה"
+      command_center:
+        group: "בינה מלאכותית"
     review:
       types:
         reviewable_ai_post:

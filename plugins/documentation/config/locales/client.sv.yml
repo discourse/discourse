@@ -20,6 +20,7 @@ sv:
         destination: "Mål"
         position: "Position"
       simple_mode:
+        more_editors: "+%{count} till"
         updated: "Uppdaterade"
       category_settings:
         sidebar_structure_editor:

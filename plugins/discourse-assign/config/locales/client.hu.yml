@@ -46,6 +46,8 @@ hu:
         title: "Szerkesztés"
         to_self: "Átvétel"
         to_self_help: "Téma átvétele"
+      command_center:
+        group_subtitle: "Csoport"
       reassign_modal:
         title: "Téma átadása"
       topic_level_menu:

@@ -68,6 +68,13 @@ fr:
         to_self: "Réattribuer à moi"
         to_self_help: "Me réattribuer le sujet"
         help: "Modifier les détails de l'attribution"
+      command_center:
+        assign_to: "Attribuer le sujet à…"
+        assign_to_placeholder: "Rechercher un utilisateur ou un groupe…"
+        assign_to_me: "M'attribuer le sujet"
+        unassign: "Annuler l'attribution du sujet"
+        view_assigned: "Afficher les sujets attribués"
+        group_subtitle: "Groupe"
       reassign_modal:
         title: "Réattribuer le sujet"
       topic_level_menu:
@@ -198,6 +205,7 @@ fr:
           assigns:
             one: "Vous avez %{count} notification d'attribution non lue. Voulez-vous continuer ?"
             other: "Vous avez %{count} notifications d'attribution non lues. Voulez-vous continuer ?"
+          assigns_capped: "Vous avez %{count} notifications d'attribution non lues. Voulez-vous continuer ?"
     user_menu:
       view_all_assigned: "voir toutes les attributions"
       tabs:

@@ -72,6 +72,61 @@ zh_CN:
           footer_scroll_title: "页脚包含长长的结果列表"
           footer_scroll_description: "结果列表的滚动与页脚操作无关。"
           footer_scroll_try_this: "打开菜单并滚动浏览结果。页脚保持不变。"
+        select_comparison:
+          value: "值:"
+          empty: "空的"
+          actions: "操作"
+          families:
+            all: "所有"
+            tags: "标签"
+            categories: "类别"
+            content: "内容"
+            notifications: "通知"
+            time: "时间"
+            appearance: "外观"
+          fruits:
+            apple: "Apple"
+            banana: "香蕉"
+            cherry: "樱桃"
+        select:
+          title: "选择"
+          recipes:
+            domains:
+              all: "所有"
+              categories: "类别"
+              tags: "标签"
+              content: "内容"
+              notifications: "通知"
+              time: "时间"
+              access: "访问权限"
+          groups:
+            start:
+              title: "从这里开始"
+            appearance:
+              title: "外观"
+          none_label: "无"
+          icon_only_align_left: "左对齐"
+          icon_only_align_center: "居中"
+          icon_only_align_right: "右对齐"
+          disabled_example: "已禁用"
+          form_kit_locale: "语言"
+          open_behaviour_button: "按钮"
+          list_clear: "全部清除"
+          topic_visibility:
+            public: "公开"
+            unlisted: "未列出"
+            private: "不公开"
+          sort_orders:
+            latest: "最新"
+            top: "热门"
+            likes: "赞最多"
+          content:
+            error_retry: "重试"
+            picker_selected:
+              other: "已选择 %{count} 个"
+          showcases:
+            trails:
+              closed: "已关闭"
         reorderable_list:
           title: "可重新排序列表"
           groups:

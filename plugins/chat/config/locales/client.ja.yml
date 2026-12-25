@@ -495,6 +495,7 @@ ja:
         title: チャットを検索
         aria_label: "チャット検索に切り替える"
         no_results: "何も見つかりませんでした"
+        sort_label: "並べ替え"
         sort:
           relevance: "関連性の高い項目"
           latest: "最新"
@@ -519,6 +520,8 @@ ja:
           mentions: "メンション"
         sort:
           priority: "優先度"
+      channel_select:
+        placeholder: "チャンネルを選択する"
       incoming_webhooks:
         back: "戻る"
         channel_placeholder: "チャンネルを選択する"
@@ -637,7 +640,9 @@ ja:
           custom: "カスタムリアクション"
       command_center:
         group: "チャット"
+        message_subtitle: "チャットメッセージ"
         new_message: "新しいチャットメッセージ"
+        channel_settings: "チャンネルの設定"
         chat_with_group: "%{group} とチャット"
     notifications:
       chat_invitation: "があなたをチャットチャンネルに招待しました"

@@ -14,6 +14,9 @@ da:
           label: Grupper
         version:
           label: Version
+        reminder:
+          daily: Dagligt
+          weekly: Ugentligt
         accept:
           label: Acceptér
         revoke:

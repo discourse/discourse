@@ -39,6 +39,8 @@ fi:
           label: Muistutus
           description: Kuinka usein muistutus käytännön hyväksymisestä tulisi lähettää
           no_reminder: (Ei muistutusta)
+          daily: Päivittäin
+          weekly: Viikoittain
         accept:
           label: Hyväksy
           description: Hyväksymispainikkeessa käytettävä teksti

@@ -374,7 +374,6 @@ zh_CN:
         out_of_sequence: "迁移 '%{name}' 顺序错误。此主题的最后一个迁移的版本号为 %{current}，高于新迁移的版本"
         syntax_error: "无法运行迁移 '%{name}'，因为它有语法错误：%{error}"
         exceeded_memory_limit: "迁移 '%{name}' 失败，因为它超出了内存限制"
-        timed_out: "迁移 '%{name}' 超时"
         no_exported_function: "迁移 '%{name}' 没有导出执行迁移的函数"
         default_export_not_a_function: "迁移 '%{name}' 的默认导出不是函数。默认导出必须是执行迁移的函数"
         no_returned_value: "迁移 '%{name}' 未返回任何值（或者返回 null 或未定义）。它必须返回 Map 对象"
@@ -2010,10 +2009,7 @@ zh_CN:
     set_locale_from_cookie: "允许通过 'locale' 浏览器 Cookie 设置匿名用户的区域设置"
     set_locale_from_param: "允许通过 'tl' URL 参数设置匿名用户的语言区域，例如 ?tl=es"
     support_mixed_text_direction: "支持从左到右和从右到左混合的文本方向"
-    min_post_length: "允许的帖子的最小长度，以字符为单位（不包括个人消息）"
-    min_first_post_length: "允许的第一个帖子（即话题正文）的最小长度（不包括个人消息）"
     prevent_uploads_only_posts: "检查最小帖子长度时，不计入上传的 Markdown 代码"
-    min_personal_message_post_length: "消息的最小允许帖子长度（包括第一个帖子和回复），以字符为单位"
     max_post_length: "允许的最大帖子长度（以字符为单位）"
     topic_featured_link_enabled: "允许用户将功能链接与其话题关联。开启后，话题可以附加一个高亮显示的链接，该链接公开可见，如果用户有足够的权限，还可以对其进行编辑。功能链接可以提供相关的附加内容，从而增强话题的可理解性。"
     show_topic_featured_link_in_digest: "在摘要电子邮件中显示话题精选链接。"
@@ -3037,6 +3033,7 @@ zh_CN:
       about_page_extra_groups_initial_members: "展开成员"
       about_page_extra_groups_order: "排序顺序"
       about_page_extra_groups_show_description: "包括描述"
+      allowed_user_locales: "允许用户选择语言"
       clean_up_inactive_users_after_days: "已停用|闲置|未激活"
       company_url: "网站"
       content_localization_crawler_param: "让搜索引擎索引翻译"
@@ -3302,6 +3299,7 @@ zh_CN:
     auto_deleted_by_timer: "已由定时器自动删除。"
     auto_deleted_by_merge: "通过合并自动删除。"
   login:
+    second_factor_external_login_required: "为确认您的身份以进行双因素身份验证，请先注销并重新登录。"
     invalid_second_factor_method: "所选双重身份验证方法无效。"
     not_enabled_second_factor_method: "您的帐户未启用所选双重身份验证方法。"
     security_key_description: "当您准备好实物安全密钥后，请按下面的“使用安全密钥进行身份验证”按钮。"
@@ -3565,6 +3563,9 @@ zh_CN:
       抱歉，此备份下载链接已被使用或已过期。
   bot_roles:
     timeframes:
+      day: "1 天"
+      week: "1周"
+      month: "1 个月"
       forever: "永远"
     confirm:
       grant: "授予管理员权限"
@@ -3747,7 +3748,7 @@ zh_CN:
       text_body_template: |
         您好，
 
-        这是来自 %{site_name} 的自动消息，通知您[您的帖子](%{base_url}%{url}已被隐藏。
+        这是来自 %{site_name} 的自动消息，通知您[您的帖子](%{base_url}%{url})已被隐藏。
 
         您的帖子将保持隐藏状态，直到工作人员审核为止。
 
@@ -5501,6 +5502,8 @@ zh_CN:
         other: '“%{category}”类别不允许使用“%{tags}”标签。请将其移除。'
     required_tags_from_group:
       other: "您必须至少包含 %{count} 个%{tag_group_name}标签。此组中的标签包括：%{tags}。"
+    required_tags_from_group_without_names:
+      other: "你必须选择至少%{count}个%{tag_group_name}标签。"
     limited_to_one_tag_from_group: "标签 %{tags} 不能同时使用。请仅包含其中一个标签。"
     invalid_target_tag: "不能是同义词的同义词"
     synonyms_exist: "存在同义词时不允许"

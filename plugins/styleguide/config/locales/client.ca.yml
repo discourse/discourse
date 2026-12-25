@@ -16,6 +16,40 @@ ca:
         context_menu:
           actions:
             delete: "Suprimeix"
+        select_comparison:
+          value: "Valor:"
+          actions: "Accions"
+          families:
+            all: "Tots"
+            tags: "etiquetes"
+            categories: "categories"
+            notifications: "Notificacions"
+            time: "Hora"
+            appearance: "Aparença"
+        select:
+          title: "selecciona"
+          recipes:
+            domains:
+              all: "Tots"
+              categories: "categories"
+              tags: "etiquetes"
+              notifications: "Notificacions"
+              time: "Hora"
+              access: "Accés"
+          groups:
+            appearance:
+              title: "Aparença"
+          none_label: "Cap"
+          disabled_example: "Desactivat"
+          topic_visibility:
+            public: "Públic"
+            private: "Privat"
+          sort_orders:
+            latest: "Més recents"
+            top: "Principals"
+          showcases:
+            trails:
+              closed: "Tancat"
         reorderable_list:
           policies_pinned: "Afixat"
           policies_required: "Necessari"

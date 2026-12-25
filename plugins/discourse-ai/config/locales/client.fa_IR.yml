@@ -541,3 +541,5 @@ fa_IR:
         search_all_topics: "همه موضوعات"
         search_messages: "پیام‌ها"
         ask_ai: "هوش مصنوعی"
+      command_center:
+        group: "هوش مصنوعی"

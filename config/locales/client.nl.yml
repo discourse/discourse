@@ -493,6 +493,13 @@ nl:
       other: "max. %{count}"
     period_chooser:
       aria_label: "Filteren op periode"
+    select_period:
+      aria_label: "Filteren op periode"
+      custom_range: "Aangepast…"
+      custom_range_title: "Aangepast datumbereik"
+      custom_range_apply: "Toepassen"
+      custom_range_start: "Van"
+      custom_range_end: "Aan"
     related_messages:
       title: "Gerelateerde berichten"
       pill: "Gerelateerde berichten"
@@ -1425,6 +1432,7 @@ nl:
         other: "+ nog %{count}"
       view_all: "alles weergeven"
       category: "Categorie"
+      categories: "categorieën"
       category_list: "Categorieënlijst weergeven"
       reorder:
         title: "Categorieën herordenen"
@@ -2879,8 +2887,18 @@ nl:
         other: "%{count} topics in deze categorie"
       read_only: "alleen-lezen"
       read_only_description: "Deze categorie is alleen-lezen, dus je kunt deze niet kiezen voor dit topic"
+    color_palette_picker:
+      active: "Actief"
+      label: "Kleurenpalet"
+      light: "Licht"
+      dark: "Donker"
+    font_picker:
+      label: "Lettertype"
     timezone_input:
       ambiguous_ist: "IST is ambigu, selecteer een specifieke tijdzone (bijvoorbeeld Azië/Kolkata)"
+      regions:
+        antarctica: "Antarctica"
+        australia: "Australië"
     select_kit:
       delete_item: "%{name} verwijderen"
       filter_by: "Filteren op: %{name}"
@@ -2959,6 +2977,49 @@ nl:
       favorites: "Favorieten"
       selected_icon: "Geselecteerd pictogram: %{iconName}"
       clear: "Pictogram wissen"
+    select_user:
+      user: "Gebruiker"
+      users: "Gebruikers"
+      group_type: "Groep"
+      email_type: "E-mailadres"
+    select_group:
+      group: "Groep"
+      groups: "Groepen"
+    select_locale:
+      language: "Taal"
+    select_notification_level:
+      level: "Meldingsniveau"
+    select_topic:
+      topic: "Topic"
+      topics: "Topics"
+      message: "Bericht"
+      messages: "Berichten"
+      unresolved: "Topic #%{id}"
+    d_select:
+      placeholder: "Selecteren…"
+      add_placeholder: "Toevoegen…"
+      search_placeholder: "Zoeken…"
+      no_results: "Geen resultaten gevonden"
+      aria_label: "Opties"
+      footer_label: "Acties"
+      clear_all: "Alles wissen"
+      minimum:
+        one: "Selecteer minimaal %{count} item."
+        other: "Selecteer minimaal %{count} items."
+      remove_selected: "%{item} verwijderen"
+      selected_count:
+        one: "%{count} geselecteerd"
+        other: "%{count} geselecteerd"
+      option_added: "%{item} toegevoegd"
+      option_removed: "%{item} verwijderd"
+      retry: "Opnieuw proberen"
+      results_count:
+        one: "%{count} resultaat"
+        other: "%{count} resultaten"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Geen"
+      loading_label: "Laden…"
     shared_drafts:
       title: "Gedeelde concepten"
       notice: "Dit topic is alleen zichtbaar voor degenen die gedeelde concepten kunnen publiceren."
@@ -3223,6 +3284,7 @@ nl:
         regular:
           one: "%{count} ongeziene melding"
           other: "%{count} ongeziene meldingen"
+        regular_capped: "%{count} ongeziene meldingen"
         message:
           one: "%{count} ongelezen bericht"
           other: "%{count} ongelezen berichten"
@@ -3243,19 +3305,6 @@ nl:
       reviewable_items: "items die moeten worden beoordeeld"
       watching_first_post_label: "Nieuw topic"
       user_moved_post: "%{username} verplaatst"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} en %{count} ander</span> %{description}"
-        other: "<span class='multi-user'>%{username} en %{count} anderen</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} en %{count} ander"
@@ -3263,27 +3312,15 @@ nl:
       liked_consolidated_description:
         one: "heeft %{count} van je berichten geliket"
         other: "heeft %{count} van je berichten geliket"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "heeft %{count} van je berichten gelinkt"
         other: "heeft %{count} van je berichten gelinkt"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> heeft je uitnodiging geaccepteerd"
       invitee_accepted_your_invitation: "heeft je uitnodiging geaccepteerd"
-      moved_post: "<span>%{username}</span> heeft %{description} verplaatst"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "'%{description}' verdiend"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nieuw topic</span> %{description}"
       membership_request_accepted: "Lidmaatschap geaccepteerd voor '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} openstaand lidmaatschapsverzoek voor '%{group_name}'"
         other: "%{count} openstaande lidmaatschapsverzoeken voor '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nieuwe functies beschikbaar!"
       admin_problems: "Nieuw advies op je websitedashboard"
       upcoming_changes:
@@ -3302,12 +3339,15 @@ nl:
           default:
             one: "Weet je het zeker? Je hebt %{count} belangrijke melding."
             other: "Weet je het zeker? Je hebt %{count} belangrijke meldingen."
+          default_capped: "Weet je het zeker? Je hebt %{count} belangrijke meldingen."
           bookmarks:
             one: "Weet je het zeker? Je hebt %{count} ongelezen bladwijzerherinnering."
             other: "Weet je het zeker? Je hebt %{count} ongelezen bladwijzerherinneringen."
+          bookmarks_capped: "Weet je het zeker? Je hebt %{count} ongelezen bladwijzerherinneringen."
           messages:
             one: "Weet je het zeker? Je hebt %{count} ongelezen persoonlijk bericht."
             other: "Weet je het zeker? Je hebt %{count} ongelezen persoonlijke berichten."
+          messages_capped: "Weet je het zeker? Je hebt %{count} ongelezen persoonlijke berichten."
         dismiss: "Negeren"
         cancel: "Annuleren"
       group_message_summary:
@@ -3511,6 +3551,7 @@ nl:
       view_all_bookmarks: "alle bladwijzers weergeven"
       view_all_messages: "alle persoonlijke berichten weergeven"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Alle meldingen"
         replies: "Antwoorden"
         replies_with_unread:
@@ -4493,6 +4534,7 @@ nl:
           one: "Weet je zeker dat je deze berichten wilt samenvoegen?"
           other: "Weet je zeker dat je deze %{count} berichten wilt samenvoegen?"
       revisions:
+        visibility_label: "Zichtbaarheid"
         visibility:
           hidden:
             title: "Verborgen"
@@ -4563,6 +4605,7 @@ nl:
       ai_translation_disclaimer: "Door AI gegenereerde vertalingen kunnen onnauwkeurig zijn."
     category:
       none: "(geen categorie)"
+      read_only_description: "Deze categorie is alleen-lezen, dus je kunt deze niet kiezen voor dit topic"
       all: "Alle categorieën"
       choose: "Categorie…"
       edit: "Bewerken"
@@ -5184,6 +5227,12 @@ nl:
       selector_no_tags: "geen tags"
       selector_remove_filter: "filter verwijderen"
       tags: "Tags"
+      tag: "Taggen"
+      tag_groups_label: "Taggroepen"
+      tag_group_label: "Taggroep"
+      tag_count_hidden:
+        one: "%{count} topic"
+        other: "%{count} topics"
       choose_for_topic_required:
         one: "selecteer minimaal %{count} tag…"
         other: "selecteer minimaal %{count} tags…"
@@ -5349,7 +5398,6 @@ nl:
     mobile_tab_bar:
       new_topic: "Nieuw topic"
       create: "Maken"
-      more: "Meer"
       back: "Terug"
       topics: "Topics"
       drafts:
@@ -5375,6 +5423,10 @@ nl:
         member: "lid"
         regular: "vaste gebruiker"
         leader: "leider"
+      titles:
+        member: "Lid"
+        regular: "Normaal"
+        leader: "Leider"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Je hebt een bestand gekozen dat niet wordt ondersteund. Ondersteunde bestandstypen: %{types}."
@@ -5432,6 +5484,7 @@ nl:
         deselect_button_text: "Alles deselecteren"
         reset_to_defaults: "Standaardwaarden herstellen"
         filter_dropdown:
+          label: "Weergeven"
           all: "Alles"
           selected: "Geselecteerd"
           unselected: "Niet geselecteerd"
@@ -5595,6 +5648,9 @@ nl:
       exceeded: "Het maximaal toegestane aantal tekens is overschreden."
     form_template_chooser:
       select_template: "Selecteer formuliersjablonen"
+    select_form_template:
+      label_multiple: "Formuliersjablonen"
+      placeholder: "Selecteer formuliersjablonen"
     form_templates:
       upload_field:
         upload: "Uploaden"
@@ -5633,6 +5689,12 @@ nl:
     safari_15_warning: "Je browser is binnenkort niet meer compatibel met deze community. Om eraan te blijven deelnemen, kun je je browser bijwerken of <a href='%{url}'>meer informatie vinden</a>."
     filter:
       placeholder: "Filter topics op categorie, tag of andere criteria"
+      remove_token: "%{token} verwijderen"
+      category_token:
+        exclude_subcategories: "Subcategorieën uitsluiten"
+      date_editor:
+        relative: "Relatief"
+        apply: "Toepassen"
       description:
         yesterday: "Gisteren"
         last_week: "Vorige week"
@@ -5705,6 +5767,7 @@ nl:
             default: "%{filter} topics in %{category} zonder tags"
         categories: "Alle categorieën"
     language_switcher:
+      label: "Taal"
       title: "Sitetaal wijzigen"
     command_center:
       clear_input: "Zoekopdracht wissen"
@@ -5724,20 +5787,35 @@ nl:
         search: "Zoeken"
       scopes:
         admin: "Beheerder"
+        entities: "Categorieën en tags"
       actions:
         insert_link: "Link invoegen"
+        enter_fullscreen: "Editor openen in volledig scherm"
+        exit_fullscreen: "Editor in volledig scherm afsluiten"
+        discard_edit: "Wijzigingen negeren"
         upload_file: "Bestand uploaden"
         create_topic: "Nieuw topic"
         edit_category: "Categorie bewerken"
+        edit_tag: "Tag bewerken"
         color_mode: "Kleurmodus"
+        set_status: "Aangepaste status instellen"
+        pause_notifications: "Meldingen pauzeren"
         log_out: "Afmelden"
         reply_to_topic: "Antwoorden op topic"
+        move_to_category_placeholder: "Filter categorieën..."
+        jump_to_post: "Naar bericht"
         bookmark_topic: "Topic aan bladwijzers toevoegen"
         edit_topic_bookmark: "Bladwijzer topic bewerken"
         tracking_watching: "Geobserveerd"
         tracking_tracking: "Tracking"
         tracking_regular: "Normaal"
         tracking_muted: "Gedempt"
+        post_number_by_user: "Bericht %{number} van @%{username}"
+        defer_topic: "Topic markeren als ongelezen"
+        set_topic_timer: "Topictimer instellen"
+        slow_mode: "Langzame modus"
+        delete_topic: "Topic verwijderen"
+        topic_moderation_history: "Moderatiegeschiedenis"
         close_topic: "Topic sluiten"
       subtitles:
         category: "Categorie"
@@ -6435,6 +6513,7 @@ nl:
         too_many_requests: Je hebt deze actie te vaak uitgevoerd. Wacht voordat je het opnieuw probeert.
         not_found_error: Dit rapport bestaat niet
         custom_date_range: Aangepast datumbereik
+        retry_section: "Opnieuw proberen"
         stable: "stabiel"
         sections:
           reports:
@@ -7539,6 +7618,7 @@ nl:
           select_base:
             title: "Basiskleurenpalet selecteren"
             description: "Basispalet"
+            new_title: "Nieuw kleurenpalet"
           non_default_theme_warning: "Je <a href='%{link}'>persoonlijke voorkeuren</a> voor het thema wijken af van de standaardinstellingen. Wijzigingen die je hier aanbrengt gelden niet voor jou, maar wel voor iedereen die de standaard (%{themeName}) gebruikt."
           custom_schemes_warning: "Je <a href='%{link}'>persoonlijke voorkeuren</a> voor het kleurenpalet %{colorModes} wijken af van de standaardinstelling. Wijzigingen in het palet %{colorModes} gelden misschien niet voor jou, maar wel voor iedereen die de standaardinstelling gebruikt."
           light: "licht"

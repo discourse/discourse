@@ -8,4 +8,6 @@ id:
   js:
     user_notes:
       title: "Catatan pengguna"
+      command_center:
+        view_notes: "Catatan pengguna"
       delete_confirm: "Apakah Anda yakin ingin menghapus catatan pengguna tersebut?"

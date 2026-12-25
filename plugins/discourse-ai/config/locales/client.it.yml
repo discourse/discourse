@@ -1118,6 +1118,8 @@ it:
           related_discussions: "Argomenti correlati"
       user_preferences:
         empty: "Al momento non sono disponibili impostazioni rilevanti"
+      command_center:
+        group: "IA"
     review:
       types:
         reviewable_ai_post:

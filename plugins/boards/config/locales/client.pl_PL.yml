@@ -44,6 +44,16 @@ pl_PL:
         board_id_placeholder: "Wszystkie tablice"
     boards:
       filter_boards: "Filtruj tablice"
+      command_center:
+        group: "Tablice"
+        all_boards: "Zobacz wszystkie tablice"
+        board_subtitle: "Tablica"
+        on_board: "Temat jest na tym forum"
+        add_topic_to_board: "Dodaj temat do tablicy…"
+        select_board_placeholder: "Wybierz tablicę…"
+        add_to_column: "Dodaj temat do kolumny"
+        remove_from_column: "Usuń z kolumny"
+        configure_board: "Skonfiguruj tablicę"
       filter_boards_no_results: "Brak tablic odpowiadających wyszukiwaniu"
       status:
         all: "Wszystkie"

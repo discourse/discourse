@@ -434,6 +434,13 @@ ja:
       other: "最大 %{count}"
     period_chooser:
       aria_label: "期間でフィルタ"
+    select_period:
+      aria_label: "期間でフィルタ"
+      custom_range: "カスタム…"
+      custom_range_title: "カスタムの日付範囲"
+      custom_range_apply: "適用"
+      custom_range_start: "開始"
+      custom_range_end: "終了"
     related_messages:
       title: "関連メッセージ"
       pill: "関連メッセージ"
@@ -1295,6 +1302,7 @@ ja:
         other: "他 %{count}"
       view_all: "すべて表示"
       category: "カテゴリ"
+      categories: "カテゴリ"
       category_list: "カテゴリリストを表示"
       reorder:
         title: "カテゴリの並べ替え"
@@ -2665,8 +2673,18 @@ ja:
         other: "このカテゴリの %{count} 件のトピック"
       read_only: "読み取り専用"
       read_only_description: "このカテゴリは読み取り専用であるため、このトピックでは選択できません"
+    color_palette_picker:
+      active: "アクティブ"
+      label: "色パレット"
+      light: "ライト"
+      dark: "ダーク"
+    font_picker:
+      label: "フォント"
     timezone_input:
       ambiguous_ist: "IST はあいまいです。特定のタイムゾーンを選択してください（「アジア/コルカタ」など）"
+      regions:
+        antarctica: "南極大陸"
+        australia: "オーストラリア"
     select_kit:
       delete_item: "%{name} を削除"
       filter_by: "フィルタ: %{name}"
@@ -2725,6 +2743,46 @@ ja:
       reset: "リセット"
       toggle: "ドロップダウンのフィルタを切り替える"
       sort_label: "並べ替え"
+    select_user:
+      user: "ユーザー"
+      users: "ユーザー"
+      group_type: "グループ"
+      email_type: "メールアドレス"
+    select_group:
+      group: "グループ"
+      groups: "グループ"
+    select_locale:
+      language: "言語"
+    select_notification_level:
+      level: "通知レベル"
+    select_topic:
+      topic: "トピック"
+      topics: "トピック"
+      message: "メッセージ"
+      messages: "メッセージ"
+      unresolved: "トピック #%{id}"
+    d_select:
+      placeholder: "選択…"
+      add_placeholder: "追加…"
+      search_placeholder: "検索…"
+      no_results: "何も見つかりませんでした"
+      aria_label: "オプション"
+      footer_label: "アクション"
+      clear_all: "すべてクリア"
+      minimum:
+        other: "少なくとも %{count} 項目を選択してください。"
+      remove_selected: "%{item} を削除"
+      selected_count:
+        other: "%{count} 個選択済み"
+      option_added: "%{item} を追加しました"
+      option_removed: "%{item} を削除しました"
+      retry: "再試行"
+      results_count:
+        other: "%{count} 件の結果"
+      compact_count: "%{count} 件"
+      more_chips: "+%{count}"
+      none_label: "なし"
+      loading_label: "読み込み中…"
     shared_drafts:
       title: "共有の下書き"
       notice: "このトピックは、共有の下書きを公開できるユーザーのみに表示されます。"
@@ -2972,6 +3030,7 @@ ja:
       tooltip:
         regular:
           other: "%{count} 件の未読通知"
+        regular_capped: "%{count} 件の未読通知"
         message:
           other: "%{count} 件の未読メッセージ"
         high_priority:
@@ -2988,42 +3047,18 @@ ja:
       reviewable_items: "レビューが必要な項目"
       watching_first_post_label: "新規トピック"
       user_moved_post: "%{username} が移動しました"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}、%{username2}</span> %{description}"
-      liked_many:
-        other: "<span class='multi-user'>%{username}、他 %{count} 人</span> %{description}"
       liked_by_2_users: "%{username}、%{username2}"
       liked_by_multiple_users:
         other: "%{username} および他 %{count} 人"
       liked_consolidated_description:
         other: "はあなたの %{count} 件の投稿に「いいね！」しました"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         other: "%{count} 件の投稿をリンクしました"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> があなたの招待を承諾しました"
       invitee_accepted_your_invitation: "があなたの招待を承諾しました"
-      moved_post: "<span>%{username}</span> が %{description} を移動しました"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "「%{description}」をゲット！"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>新規トピック</span> %{description}"
       membership_request_accepted: "'%{group_name}' のメンバーシップが承認されました"
       membership_request_consolidated:
         other: "'%{group_name}' の %{count} 件のオープンメンバーシップリクエスト"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}、%{username2}</span> %{description}"
       new_features: "新機能が公開されました！"
       admin_problems: "サイトダッシュボードに関する新しいアドバイス"
       upcoming_changes:
@@ -3037,10 +3072,13 @@ ja:
         body:
           default:
             other: "本当によろしいですか？重要な通知が %{count} 件あります。"
+          default_capped: "本当によろしいですか？重要な通知が %{count} 件あります。"
           bookmarks:
             other: "本当によろしいですか？未読のブックマークリマインダーが %{count} 件あります。"
+          bookmarks_capped: "本当によろしいですか？未読のブックマークリマインダーが %{count} 件あります。"
           messages:
             other: "本当によろしいですか？未読の個人メッセージが %{count} 件あります。"
+          messages_capped: "本当によろしいですか？未読の個人メッセージが %{count} 件あります。"
         dismiss: "閉じる"
         cancel: "キャンセル"
       group_message_summary:
@@ -3235,6 +3273,7 @@ ja:
       view_all_bookmarks: "すべてのブックマークを表示"
       view_all_messages: "すべての個人メッセージを表示"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "すべての通知"
         replies: "返信"
         replies_with_unread:
@@ -4025,6 +4064,7 @@ ja:
         confirm:
           other: "これらの %{count} 件の投稿をマージしてよろしいですか？"
       revisions:
+        visibility_label: "表示状態"
         visibility:
           hidden:
             title: "非表示"
@@ -4100,6 +4140,7 @@ ja:
       ai_translation_disclaimer: "AIによる翻訳は正確でない場合があります。"
     category:
       none: "(カテゴリなし)"
+      read_only_description: "このカテゴリは読み取り専用であるため、このトピックでは選択できません"
       all: "すべてのカテゴリ"
       choose: "カテゴリ…"
       edit: "編集"
@@ -4666,6 +4707,11 @@ ja:
       selector_no_tags: "タグなし"
       selector_remove_filter: "フィルタを削除"
       tags: "タグ"
+      tag: "タグ"
+      tag_groups_label: "タググループ"
+      tag_group_label: "タググループ"
+      tag_count_hidden:
+        other: "%{count}トピック"
       choose_for_topic_required:
         other: "少なくとも %{count} 個のタグを選択してください…"
       choose_for_topic_required_group:
@@ -4805,7 +4851,6 @@ ja:
     mobile_tab_bar:
       new_topic: "新規トピック"
       create: "作成"
-      more: "もっと"
       back: "戻る"
       topics: "トピック"
       drafts:
@@ -4827,6 +4872,10 @@ ja:
       names:
         newuser: "新規ユーザー"
         basic: "基本ユーザー"
+        member: "メンバー"
+        regular: "レギュラー"
+        leader: "リーダー"
+      titles:
         member: "メンバー"
         regular: "レギュラー"
         leader: "リーダー"
@@ -4885,6 +4934,7 @@ ja:
         deselect_button_text: "すべて選択解除"
         reset_to_defaults: "デフォルトにリセットする"
         filter_dropdown:
+          label: "表示"
           all: "すべて"
           selected: "選択済み"
           unselected: "未選択"
@@ -5042,6 +5092,8 @@ ja:
       exceeded: "許容文字数の上限を超えました。"
     form_template_chooser:
       select_template: "フォームテンプレートを選択する"
+    select_form_template:
+      placeholder: "フォームテンプレートを選択する"
     form_templates:
       upload_field:
         upload: "アップロード"
@@ -5076,6 +5128,12 @@ ja:
     safari_15_warning: "お使いのブラウザはまもなくこのコミュニティーに対応しなくなります。引き続き参加するには、ブラウザをアップグレードするか、<a href='%{url}'>詳細</a>をご確認ください。"
     filter:
       placeholder: "カテゴリ、タグ、その他の基準でトピックを絞り込む"
+      remove_token: "%{token} を削除"
+      category_token:
+        exclude_subcategories: "サブカテゴリを除外"
+      date_editor:
+        relative: "相対"
+        apply: "適用"
       description:
         yesterday: "昨日"
         last_week: "先週"
@@ -5148,6 +5206,7 @@ ja:
             default: "タグのない %{category} の%{filter}トピック"
         categories: "すべてのカテゴリ"
     language_switcher:
+      label: "言語"
       title: "サイト言語の変更"
     command_center:
       clear_input: "検索をクリア"
@@ -5167,17 +5226,28 @@ ja:
         search: "検索"
       scopes:
         admin: "管理"
+        entities: "カテゴリとタグ"
       actions:
         insert_link: "リンクの挿入"
+        enter_fullscreen: "作成ツールの全画面表示を開始する"
+        exit_fullscreen: "作成ツールの全画面表示を終了する"
+        discard_edit: "変更を破棄"
         upload_file: "ファイルのアップロード"
         create_topic: "新規トピック"
         color_mode: "カラーモード"
+        set_status: "カスタムステータスを設定する"
+        pause_notifications: "通知を停止する"
         log_out: "ログアウト"
         reply_to_topic: "トピックへ返信"
+        move_to_category_placeholder: "カテゴリをフィルタする..."
+        jump_to_post: "投稿にジャンプ"
         tracking_watching: "ウォッチ中"
         tracking_tracking: "追跡中"
         tracking_regular: "レギュラー"
         tracking_muted: "ミュート"
+        defer_topic: "トピックを未読としてマーク"
+        slow_mode: "低速モード"
+        topic_moderation_history: "モデレーション履歴"
       subtitles:
         category: "カテゴリ"
         tag: "タグ"
@@ -5835,6 +5905,7 @@ ja:
         too_many_requests: この操作の実行回数が多すぎます。しばらくしてからもう一度お試しください。
         not_found_error: このレポートは存在しません
         custom_date_range: カスタムの日付範囲
+        retry_section: "再試行"
         stable: "安定"
         sections:
           reports:
@@ -6904,6 +6975,7 @@ ja:
           select_base:
             title: "基本色パレットを選択してください"
             description: "基本パレット:"
+            new_title: "新しい色パレット"
           non_default_theme_warning: "あなたが使用するテーマの<a href='%{link}'>個人設定</a>はデフォルトとは異なるため、ここで行った変更はあなたには適用されない可能性がありますが、デフォルト (%{themeName}) を使用するすべてのユーザーに適用されます。"
           custom_schemes_warning: "%{colorModes} 色パレットのあなたの<a href='%{link}'>個人設定</a>はデフォルトと異なるため、%{colorModes} パレットへの変更はあなたには適用されない可能性がありますが、デフォルトを使用しているすべてのユーザーに適用されます。"
           light: "ライト"

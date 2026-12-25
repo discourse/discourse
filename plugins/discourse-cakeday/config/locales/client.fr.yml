@@ -11,6 +11,8 @@ fr:
         user_title: "C'est votre anniversaire aujourd'hui !"
         title: "C'est mon anniversaire aujourd'hui !"
         label: "Date de naissance"
+        month: "Mois"
+        day: "Jour"
       anniversary:
         user_title: "Aujourd'hui est l'anniversaire de votre arrivée dans notre communauté !"
         title: "Aujourd'hui est l'anniversaire de mon arrivée dans cette communauté !"

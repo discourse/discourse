@@ -563,6 +563,7 @@ sk:
           export_has_started: "Export sa začal. Keď bude hotový, budeme Vás informovať cez súkromnú správu."
       search:
         short_title: Hľadať
+        sort_label: "Zoradiť podľa"
         sort:
           relevance: "Relevancia"
           latest: "Najnovšie"
@@ -587,6 +588,8 @@ sk:
           mentions: "Zmienky"
         sort:
           priority: "Priorita"
+      channel_select:
+        placeholder: "Vyberte kanál"
       incoming_webhooks:
         back: "Späť"
         channel_placeholder: "Vyberte kanál"
@@ -726,7 +729,9 @@ sk:
           custom: "Vlastné reakcie"
       command_center:
         group: "Chat"
+        message_subtitle: "Chatová správa"
         new_message: "Nová správa v chate"
+        channel_settings: "Nastavenia kanála"
         chat_with_group: "Chatovať s %{group}"
     notifications:
       chat_invitation: "vás pozval do chatového kanála"

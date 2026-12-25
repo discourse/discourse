@@ -18,6 +18,10 @@ es:
           calendar_event_updated: "Se ha actualizado el evento en el calendario"
           calendar_event_destroyed: "Se ha destruido el evento en el calendario"
   js:
+    filter:
+      token_label:
+        event_after_date: "Eventos desde el %{date}"
+        event_before_date: "Eventos antes del %{date}"
     notifications:
       titles:
         event_reminder: "recordatorio de evento"

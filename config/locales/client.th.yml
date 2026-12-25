@@ -321,6 +321,11 @@ th:
       other: "สูงสุดของ %{count}"
     period_chooser:
       aria_label: "กรองตามช่วงเวลา"
+    select_period:
+      aria_label: "กรองตามช่วงเวลา"
+      custom_range_apply: "นำไปใช้"
+      custom_range_start: "จาก"
+      custom_range_end: "ถึง"
     related_messages:
       title: "ข้อความที่เกี่ยวข้อง"
       pill: "ข้อความที่เกี่ยวข้อง"
@@ -776,6 +781,7 @@ th:
         other: "อีก+%{count}"
       view_all: "ดูทั้งหมด"
       category: "หมวดหมู่"
+      categories: "หมวดหมู่"
       category_list: "แสดงรายชื่อหมวดหมู่"
       reorder:
         title: "เรียงหมวดหมู่ใหม่"
@@ -1469,6 +1475,8 @@ th:
       subcategories: "+ หมวดหมู่ย่อย"
       topic_count:
         other: "%{count}กระทู้ในหมวดหมู่นี้"
+    color_palette_picker:
+      active: "ใช้งานอยู่"
     select_kit:
       delete_item: "ลบ %{name}"
       no_content: ไม่พบผลลัพธ์ที่ตรงกัน
@@ -1506,6 +1514,26 @@ th:
       default: อีโมจิที่กำหนดเอง
     filter_controls:
       sort_label: "เรียงโดย"
+    select_user:
+      user: "ผู้ใช้"
+      users: "ผู้ใช้"
+      group_type: "กลุ่ม"
+      email_type: "อีเมล"
+    select_group:
+      group: "กลุ่ม"
+      groups: "กลุ่ม"
+    select_topic:
+      topic: "หัวข้อ"
+      topics: "หัวข้อ"
+      message: "ข้อความ"
+      messages: "ข้อความ"
+    d_select:
+      aria_label: "ตัวเลือก"
+      footer_label: "การกระทำ"
+      minimum:
+        other: "เลือกอย่างน้อย %{count} รายการ"
+      option_removed: "ลบ %{item}"
+      none_label: "ไม่มี"
     shared_drafts:
       title: "แบบร่างที่ถูกแบ่งปัน"
       publish: "เผยแพร่แบบร่างที่ถูกแบ่งปัน"
@@ -1607,6 +1635,7 @@ th:
       tooltip:
         regular:
           other: "%{count} การแจ้งเตือนที่ยังไม่เห็น"
+        regular_capped: "%{count} การแจ้งเตือนที่ยังไม่เห็น"
         message:
           other: "%{count} ข้อความที่ยังไม่ได้อ่าน"
         high_priority:
@@ -1616,31 +1645,9 @@ th:
       empty: "ไม่พบการแจ้งเตือน"
       post_approved: "โพสต์ของคุณได้รับการอนุมัติ"
       watching_first_post_label: "กระทู้ใหม่"
-      mentioned: "<span>%{username}</span>%{description}"
-      group_mentioned: "<span>%{username}</span>%{description}"
-      quoted: "<span>%{username}</span>%{description}"
-      bookmark_reminder: "<span>%{username}</span>%{description}"
-      replied: "<span>%{username}</span>%{description}"
-      posted: "<span>%{username}</span>%{description}"
-      watching_category_or_tag: "<span>%{username}</span>%{description}"
-      edited: "<span>%{username}</span>%{description}"
-      liked: "<span>%{username}</span>%{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span>%{description}"
       liked_consolidated_description:
         other: "ถูกใจ %{count} ครั้งต่อโพสต์ของคุณ"
-      liked_consolidated: "<span>%{username}</span>%{description}"
-      linked_consolidated: "<span>%{username}</span>%{description}"
-      private_message: "<span>%{username}</span>%{description}"
-      invited_to_private_message: "<p><span>%{username}</span>%{description}"
-      invited_to_topic: "<span>%{username}</span>%{description}"
-      invitee_accepted: "<span>%{username}</span>ยอมรับคำเชิญของคุณ"
-      moved_post: "<span>%{username}</span>ได้ลบ%{description}"
-      linked: "<span>%{username}</span>%{description}"
-      topic_reminder: "<span>%{username}</span>%{description}"
-      watching_first_post: "<span>กระทู้ใหม่</span>%{description}"
       membership_request_accepted: "ถูกรับเป็นสมาชิกในกลุ่ม '%{group_name}'"
-      reaction: "<span>%{username}</span>%{description}"
-      reaction_2: "<span>%{username}, %{username2}</span>%{description}"
       dismiss_confirmation:
         dismiss: "ซ่อน"
         cancel: "ยกเลิก"
@@ -1756,6 +1763,7 @@ th:
     current_user: "ไปยังหน้าผู้ใช้ของคุณ"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "ตอบ"
         mentions: "กล่าวถึง"
         likes: "ถูกใจ"
@@ -2524,6 +2532,8 @@ th:
       selector_no_tags: "ไม่มีแท็ก"
       selector_remove_filter: "เอาตัวกรองออก"
       tags: "แท็ก"
+      tag_count_hidden:
+        other: "%{count}กระทู้"
       add_synonyms: "เพิ่ม"
       delete_tag: "ลบแท็ก"
       delete_confirm_no_topics: "คุณแน่ใจหรือว่าต้องการลบแท็กนี้"
@@ -2589,11 +2599,13 @@ th:
     mobile_tab_bar:
       new_topic: "กระทู้ใหม่"
       create: "สร้าง"
-      more: "อื่น"
       back: "กลับ"
       topics: "หัวข้อ"
     trust_levels:
       names:
+        member: "สมาชิก"
+        regular: "ทั่วไป"
+      titles:
         member: "สมาชิก"
         regular: "ทั่วไป"
     sidebar:
@@ -2605,6 +2617,7 @@ th:
       all_categories: "หมวดหมู่ทั้งหมด"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "แสดง"
           all: "ทั้งหมด"
       sections:
         custom:
@@ -2673,6 +2686,8 @@ th:
           default: "กรอกค่าที่ถูกต้อง"
           email: "กรุณาใส่อีเมลที่ถูกต้อง."
     filter:
+      date_editor:
+        apply: "นำไปใช้"
       description:
         yesterday: "เมื่อวาน"
     discovery:
@@ -2700,6 +2715,7 @@ th:
         tracking_tracking: "ติดตาม"
         tracking_regular: "ทั่วไป"
         tracking_muted: "ปิดการแจ้งเตือน"
+        post_number_by_user: "โพสต์ #%{number} โดย @%{username}"
       subtitles:
         category: "หมวดหมู่"
         user: "ผู้ใช้"

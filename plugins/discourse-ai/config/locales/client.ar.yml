@@ -1759,6 +1759,8 @@ ar:
           related_discussions: "الموضوعات ذات الصلة"
       user_preferences:
         empty: "ليست هناك أي إعدادات متاحة ذات صلة في الوقت الحالي"
+      command_center:
+        group: "الذكاء الاصطناعي"
     review:
       statuses:
         approved_tool_action:

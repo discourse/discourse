@@ -128,6 +128,7 @@ hy:
         members_label: "Անդամներ"
       search:
         short_title: Որոնում
+        sort_label: "Դասավորել ըստ"
         sort:
           relevance: "Համապատասխանության"
           latest: "Վերջինը"

@@ -13,6 +13,9 @@ ca:
           label: Grups
         version:
           label: Versió
+        reminder:
+          daily: Diàriament
+          weekly: Setmanalment
         accept:
           label: Accepta
         revoke:

@@ -11,6 +11,36 @@ th:
         context_menu:
           actions:
             delete: "ลบ"
+        select_comparison:
+          value: "ค่า:"
+          actions: "การกระทำ"
+          families:
+            all: "ทั้งหมด"
+            tags: "ป้าย"
+            categories: "หมวดหมู่"
+            notifications: "การแจ้งเตือน"
+            time: "เวลา"
+        select:
+          title: "เลือก"
+          recipes:
+            domains:
+              all: "ทั้งหมด"
+              categories: "หมวดหมู่"
+              tags: "ป้าย"
+              notifications: "การแจ้งเตือน"
+              time: "เวลา"
+              access: "การเข้าถึง"
+          none_label: "ไม่มี"
+          disabled_example: "ปิดใช้งานแล้ว"
+          topic_visibility:
+            public: "สาธารณะ"
+            private: "ส่วนตัว"
+          sort_orders:
+            latest: "ล่าสุด"
+            top: "บน"
+          showcases:
+            trails:
+              closed: "ปิด"
         reorderable_list:
           policies_pinned: "ปักหมุดแล้ว"
           policies_required: "ต้องการ"

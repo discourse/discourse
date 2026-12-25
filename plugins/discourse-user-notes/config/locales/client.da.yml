@@ -8,4 +8,6 @@ da:
   js:
     user_notes:
       title: "bruger noter"
+      command_center:
+        view_notes: "bruger noter"
       delete_confirm: "Er du sikker på, at du vil slette bruger noten?"

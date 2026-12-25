@@ -436,6 +436,12 @@ da:
       other: "maks af %{count}"
     period_chooser:
       aria_label: "Filtrer efter periode"
+    select_period:
+      aria_label: "Filtrer efter periode"
+      custom_range: "Brugerdefineret…"
+      custom_range_apply: "Anvend"
+      custom_range_start: "Fra"
+      custom_range_end: "Til"
     related_messages:
       title: "Relaterede beskeder"
       pill: "Relaterede beskeder"
@@ -1214,6 +1220,7 @@ da:
         other: "+%{count} mere"
       view_all: "vis alle"
       category: "Kategori"
+      categories: "kategorier"
       category_list: "Vis liste over kategorier"
       reorder:
         title: "Ret kategoriernes rækkefølge"
@@ -2363,6 +2370,13 @@ da:
         one: "%{count} emne i denne kategori"
         other: "%{count} emner i denne kategori"
       read_only: "læs kun"
+    color_palette_picker:
+      active: "Aktiv"
+      light: "Lys"
+      dark: "Mørk"
+    timezone_input:
+      regions:
+        australia: "Australien"
     select_kit:
       delete_item: "Slet %{name}"
       filter_by: "Filtrer efter: %{name}"
@@ -2417,6 +2431,45 @@ da:
     filter_controls:
       reset: "Nulstil"
       sort_label: "Sorter efter"
+    select_user:
+      user: "Bruger"
+      users: "Brugere"
+      group_type: "Gruppe"
+      email_type: "E-mail"
+    select_group:
+      group: "Gruppe"
+      groups: "Grupper"
+    select_locale:
+      language: "Sprog"
+    select_topic:
+      topic: "Emne"
+      topics: "Emner"
+      message: "Meddelelse"
+      messages: "Beskeder"
+      unresolved: "Emne #%{id}"
+    d_select:
+      placeholder: "Vælg…"
+      add_placeholder: "Tilføj…"
+      search_placeholder: "Søg…"
+      no_results: "Ingen resultater fundet"
+      aria_label: "Indstillinger"
+      footer_label: "Handlinger"
+      clear_all: "Ryd alle"
+      minimum:
+        one: "Vælg mindst %{count} punkt."
+        other: "Vælg mindst %{count} punkter."
+      selected_count:
+        one: "%{count} valgt"
+        other: "%{count} valgt"
+      option_added: "Tilføjet %{item}"
+      option_removed: "Fjernede %{item}"
+      results_count:
+        one: "%{count} resultat"
+        other: "%{count} resultater"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ingen"
+      loading_label: "Indlæser…"
     shared_drafts:
       title: "Delte kladder"
       notice: "Dette emne er kun synligt for dem, der kan udgive delte kladder."
@@ -2600,6 +2653,7 @@ da:
         regular:
           one: "%{count} uset notifikation"
           other: "%{count} usete notifikationer"
+        regular_capped: "%{count} usete notifikationer"
         message:
           one: "%{count} ulæst meddelelse"
           other: "%{count} ulæste meddelelser"
@@ -2614,16 +2668,6 @@ da:
       reviewable_items: "elementer, der kræver gennemgang"
       watching_first_post_label: "Nyt Emne"
       user_moved_post: "%{username} flyttede"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} og %{count} anden"
@@ -2631,24 +2675,12 @@ da:
       liked_consolidated_description:
         one: "syntes godt om %{count} af dine indlæg"
         other: "syntes godt om %{count} af dine indlæg"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> accepterede din invitation"
       invitee_accepted_your_invitation: "accepterede din invitation"
-      moved_post: "<span>%{username}</span> flyttede %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Belønnet med '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nyt emne</span> %{description}"
       membership_request_accepted: "Medlemskab accepteret i '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} åben ansøgning om medlemskab i '%{group_name}“"
         other: "%{count} åbne ansøgninger om medlemskab i '%{group_name}“"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nye funktioner tilgængelige!"
       dismiss_confirmation:
         dismiss: "Ignorer Alle"
@@ -2823,6 +2855,7 @@ da:
     view_all: "vis alle %{tab}"
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Svar"
         mentions: "Omtaler"
         likes: "Syntes godt om"
@@ -3502,6 +3535,7 @@ da:
           one: "Er du sikker på, at du vil slette dette indlæg?"
           other: "Er du sikker på, at du vil slette disse %{count}indlæg?"
       revisions:
+        visibility_label: "Synlighed"
         visibility:
           hidden:
             title: "Skjult"
@@ -4022,6 +4056,11 @@ da:
       selector_no_tags: "ingen tags"
       selector_remove_filter: "fjern filter"
       tags: "Tags"
+      tag: "Mærke"
+      tag_group_label: "Mærkegruppe"
+      tag_count_hidden:
+        one: "%{count} emne"
+        other: "%{count} emner"
       choose_for_topic_required:
         one: "vælg mindst %{count} mærke…"
         other: "vælg mindst %{count} tags…"
@@ -4147,7 +4186,6 @@ da:
     mobile_tab_bar:
       new_topic: "Nyt emne"
       create: "Opret"
-      more: "Flere"
       back: "Tilbage"
       topics: "Emner"
       drafts:
@@ -4172,6 +4210,10 @@ da:
         member: "bruger"
         regular: "Trofast"
         leader: "Veteran"
+      titles:
+        member: "Bruger"
+        regular: "Almindelig"
+        leader: "Leder"
       detailed_name: "%{level}: %{name}"
     pick_files_button:
       unsupported_file_picked: "Du har valgt en fil, der ikke understøttes. Understøttede filtyper - %{types}."
@@ -4214,6 +4256,7 @@ da:
         deselect_button_text: "Fravælg alle"
         reset_to_defaults: "Nulstil til standardindstillinger"
         filter_dropdown:
+          label: "Vis"
           all: "Alle"
           selected: "Valgt"
           unselected: "Ikke valgt"
@@ -4352,6 +4395,9 @@ da:
           url: "Indtast venligst en gyldig URL."
     powered_by_discourse: "Drevet af Discourse"
     filter:
+      date_editor:
+        relative: "Relativ"
+        apply: "Anvend"
       description:
         yesterday: "I går"
         last_week: "Sidste uge"
@@ -4366,6 +4412,8 @@ da:
         multi_tag:
           default: "Emner tagget %{tags}"
         categories: "Alle kategorier"
+    language_switcher:
+      label: "Sprog"
     command_center:
       clear_input: "Ryd søgning"
       back_to_parent: "Tilbage"
@@ -4387,12 +4435,18 @@ da:
         insert_link: "Indsæt link"
         upload_file: "Overfør en fil"
         create_topic: "Nyt emne"
+        set_status: "Indstil brugerdefineret status"
+        pause_notifications: "Sæt notifikationer på pause"
         log_out: "Log ud"
         reply_to_topic: "Besvar emne"
+        move_to_category_placeholder: "Filtrer kategorier..."
+        jump_to_post: "Hop til indlæg"
         tracking_watching: "Overvåger"
         tracking_tracking: "Følger"
         tracking_regular: "Almindelig"
         tracking_muted: "Stille!"
+        post_number_by_user: "Indlæg #%{number} af @%{username}"
+        defer_topic: "Markér emne som ulæst"
       subtitles:
         category: "Kategori"
         tag: "Mærke"
@@ -5550,6 +5604,7 @@ da:
           select_base:
             title: "Vælg basisfarvepalet"
             description: "Basispalet:"
+            new_title: "Ny farvepalet"
           light: "lys"
           dark: "mørk"
           title: "Farver"

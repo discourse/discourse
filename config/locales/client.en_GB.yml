@@ -50,6 +50,7 @@ en_GB:
       flair_color_placeholder: "(Optional) Hex colour value"
     categories:
       categories_label: "categories"
+      categories: "categories"
       reorder:
         title_long: "Reorganise the category list"
     ip_lookup:

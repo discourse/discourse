@@ -12,6 +12,9 @@ be:
           label: групы
         version:
           label: версія
+        reminder:
+          daily: Штодня
+          weekly: Штотыдзень
         revoke:
           label: адклікаць
         private:

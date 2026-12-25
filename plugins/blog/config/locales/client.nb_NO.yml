@@ -26,6 +26,7 @@ nb_NO:
           custom: Egendefinert
         themes: Drakter
         theme_name: Navn på tema
+        theme_description: Beskrivelse
         edit: Rediger
         preview: Forhåndsvis
         import: Importer

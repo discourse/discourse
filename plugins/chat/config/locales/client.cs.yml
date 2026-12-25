@@ -582,6 +582,7 @@ cs:
         title: Hledat v chatu
         aria_label: "Přepnout na vyhledávání v chatu"
         no_results: "Nenalezeny žádné výsledky"
+        sort_label: "Řadit podle"
         sort:
           relevance: "Relevance"
           latest: "Nejnovější"
@@ -604,6 +605,8 @@ cs:
         filter:
           all: "Všechny kanály"
           mentions: "Zmínky"
+      channel_select:
+        placeholder: "Vyberte kanál"
       incoming_webhooks:
         back: "Zpět"
         channel_placeholder: "Vyberte kanál"
@@ -750,7 +753,9 @@ cs:
           custom: "Vlastní reakce"
       command_center:
         group: "Konverzace"
+        message_subtitle: "Zpráva chatu"
         new_message: "Nová zpráva chatu"
+        channel_settings: "Nastavení kanálu"
         chat_with_group: "Pište si s %{group}"
     notifications:
       chat_invitation: "vás pozval/a, abyste se připojili ke kanálu chatu"

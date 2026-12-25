@@ -457,6 +457,7 @@ es:
             trial: Días del período de prueba
             trial_help: Las suscripciones a este plan comenzarán automáticamente con una prueba gratuita de esta duración
             group: Grupo de usuarios
+            no_group: Ningún grupo
             group_help: Este es el grupo de usuarios en Discourse al que se añadirá el cliente cuando se cree la suscripción.
             active: Activo
             created_at: Creado

@@ -314,6 +314,11 @@ bg:
       other: "максимално от %{count}"
     period_chooser:
       aria_label: "Филтриране по период"
+    select_period:
+      aria_label: "Филтриране по период"
+      custom_range_apply: "Приложи"
+      custom_range_start: "От"
+      custom_range_end: "До"
     related_messages:
       title: "Свързани съобщения"
       pill: "Свързани съобщения"
@@ -998,6 +1003,7 @@ bg:
         one: "+още %{count}"
         other: "+още %{count}"
       category: "Категории"
+      categories: "категории"
       category_list: "Покажи списък с категориите"
       reorder:
         title: "Пренареждане на категориите"
@@ -2124,6 +2130,11 @@ bg:
       topic_count:
         one: "%{count} тема в тази категория"
         other: "%{count} теми в тази категория"
+    color_palette_picker:
+      active: "Активен"
+      label: "Цветова палитра"
+      light: "Светла"
+      dark: "Тъмна"
     select_kit:
       delete_item: "Изтрий %{name}"
       filter_by: "Филтриране по: %{name}"
@@ -2175,6 +2186,38 @@ bg:
       reset: "Нулиране"
       sort_label: "Подреждане по"
       sort_trigger_label: "Подреждане по: %{sort}"
+    select_user:
+      user: "Потребител"
+      users: "Потребители"
+      group_type: "Група"
+      email_type: "Имейл"
+    select_group:
+      group: "Група"
+      groups: "Групи"
+    select_locale:
+      languages: "Езици"
+    select_topic:
+      topic: "Тема"
+      topics: "Теми"
+      message: "Съобщение"
+      messages: "Съобщения"
+    d_select:
+      placeholder: "Изберете…"
+      search_placeholder: "Търсене…"
+      aria_label: "Опции"
+      footer_label: "Действия"
+      minimum:
+        one: "Изберете поне %{count} елемент."
+        other: "Изберете поне %{count} елемента."
+      option_added: "Добавен %{item}"
+      option_removed: "Премахнат %{item}"
+      results_count:
+        one: "%{count} резултат"
+        other: "%{count} резултата"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Без"
+      loading_label: "Зареждане…"
     shared_drafts:
       title: "Споделени чернови"
       notice: "Тази тема е видима само за тези, които могат да публикуват споделени чернови."
@@ -2312,34 +2355,13 @@ bg:
       empty: "Няма намерени известия."
       reviewable_items: "точки, изискващи преглед"
       watching_first_post_label: "Нова тема"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> прие поканата ви"
       invitee_accepted_your_invitation: "прие поканата ви"
-      moved_post: "<span>%{username}</span> преместен %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Спечелихте „%{description}“"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Нова тема</span> %{description}"
       membership_request_accepted: "Прието членство в '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} отворена заявка за членство в „%{group_name}“"
         other: "%{count} отворени заявки за членство в '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Налични са нови функции!"
       upcoming_changes:
         available:
@@ -2351,12 +2373,15 @@ bg:
           default:
             one: "Сигурни ли сте? Имате %{count} важно известие."
             other: "Сигурни ли сте? Имате %{count} важни известия."
+          default_capped: "Сигурни ли сте? Имате %{count} важни известия."
           bookmarks:
             one: "Сигурни ли си? Имате %{count} непрочетено напомняне за отметки."
             other: "Сигурни ли сте? Имате %{count} непрочетени напомняния за отметки."
+          bookmarks_capped: "Сигурни ли сте? Имате %{count} непрочетени напомняния за отметки."
           messages:
             one: "Сигурен ли си? Имате %{count} непрочетено лично съобщение."
             other: "Сигурни ли си? Имате %{count} непрочетени лични съобщения."
+          messages_capped: "Сигурни ли си? Имате %{count} непрочетени лични съобщения."
         dismiss: "Отмени"
         cancel: "Отмени"
       group_message_summary:
@@ -2507,6 +2532,7 @@ bg:
     current_user: "Отиди към потребителската страница "
     user_menu:
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         replies: "Отговори"
         mentions: "Споменавания"
         likes: "Дадени харесвания"
@@ -3084,6 +3110,7 @@ bg:
           notify_moderators: "Маркирахте това за модерация"
           notify_user: "Изпратихте лично съобщение на този потребител"
       revisions:
+        visibility_label: "Видимост"
         visibility:
           hidden:
             title: "Скрит"
@@ -3487,6 +3514,9 @@ bg:
       selector_no_tags: "Без етикети"
       selector_remove_filter: "премахни филтъра"
       tags: "Етикети"
+      tag_count_hidden:
+        one: "%{count} тема"
+        other: "%{count} теми"
       choose_for_topic: "Етикети по желание…"
       synonyms: "Синоними"
       add_synonyms: "Добави"
@@ -3549,7 +3579,6 @@ bg:
     mobile_tab_bar:
       new_topic: "Нова тема"
       create: "Създай"
-      more: "Още"
       back: "Назад"
       topics: "Теми"
       drafts:
@@ -3568,6 +3597,10 @@ bg:
         member: "потребител"
         regular: "редовен"
         leader: "лидер"
+      titles:
+        member: "Член"
+        regular: "Редовен"
+        leader: "Лидер"
     sidebar:
       title: "Странична лента"
       unread_count:
@@ -3583,6 +3616,7 @@ bg:
         show_more: "Покажи повече"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Показване"
           all: "Всички"
       sections:
         custom:
@@ -3660,6 +3694,8 @@ bg:
           auto: "Автоматично"
     form_template_chooser:
       select_template: "Изберете шаблони за формуляри"
+    select_form_template:
+      placeholder: "Изберете шаблони за формуляри"
     form_templates:
       upload_field:
         upload: "Качи"
@@ -3670,6 +3706,9 @@ bg:
           email: "Моля, въведете валиден имейл адрес."
     powered_by_discourse: "Технология от Discourse"
     filter:
+      date_editor:
+        relative: "Относителна"
+        apply: "Приложи"
       description:
         yesterday: "Вчера"
     discovery:
@@ -3698,15 +3737,21 @@ bg:
         search: "Търсене"
       scopes:
         admin: "Администратор"
+        entities: "Категории и етикети"
       actions:
         create_topic: "Нова тема"
         message_user: "Съобщение до @%{username}"
+        message_group: "Съобщение до %{group}"
+        set_status: "Задаване на персонализиран статус"
+        pause_notifications: "Пауза на известията"
         log_out: "Излизане"
         reply_to_topic: "Отговорете на тема"
+        jump_to_post: "Премини към публикацията"
         tracking_watching: "Наблюдавай"
         tracking_tracking: "Следене"
         tracking_regular: "Редовен"
         tracking_muted: "Заглуши"
+        post_number_by_user: "Публикация #%{number} от @%{username}"
       subtitles:
         category: "Категория"
         user: "Потребител"

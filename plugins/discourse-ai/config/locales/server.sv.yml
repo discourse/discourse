@@ -984,6 +984,18 @@ sv:
           max_invocations:
             name: "Högsta antal anrop"
             description: "Högsta antal gånger verktyget får köras under en och samma körning. Lämna tomt för obegränsat antal"
+        discourse_list_groups:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_get_group:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_list_group_members:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_list_group_posts:
+          read_private:
+            name: "Läs privata inlägg"
         discourse_get_post_replies:
           read_private:
             name: "Läs privata inlägg"
@@ -996,7 +1008,16 @@ sv:
         discourse_list_user_posts:
           read_private:
             name: "Läs privata inlägg"
+        discourse_list_user_actions:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_list_directory_items:
+          read_private:
+            name: "Läs privata inlägg"
         discourse_get_topic_view_stats:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_search_tag_groups:
           read_private:
             name: "Läs privata inlägg"
         discourse_list_latest_posts:

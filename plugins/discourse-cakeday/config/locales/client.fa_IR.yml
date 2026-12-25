@@ -10,6 +10,8 @@ fa_IR:
       date_of_birth:
         user_title: "امروز روز تولد شماست!"
         title: "امروز روز تولد من است!"
+        month: "ماه"
+        day: "روز"
     cakeday:
       today: "امروز"
       tomorrow: "فردا"

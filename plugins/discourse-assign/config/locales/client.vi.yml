@@ -28,6 +28,8 @@ vi:
         help: "Gán chủ đề cho Thành viên"
       reassign:
         title: "Sửa"
+      command_center:
+        group_subtitle: "Nhóm"
       assign_modal:
         optional_label: "(tùy chọn)"
         status_label: Trạng thái

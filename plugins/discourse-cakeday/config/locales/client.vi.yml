@@ -11,6 +11,8 @@ vi:
         user_title: "Hôm nay là sinh nhật của bạn! "
         title: "Hôm nay là sinh nhật của tôi!"
         label: "Sinh nhật"
+        month: "Tháng"
+        day: "Ngày"
       anniversary:
         user_title: "Hôm nay là ngày kỷ niệm bạn gia nhập cộng đồng của chúng tôi!"
         title: "Hôm nay là ngày kỷ niệm tôi gia nhập cộng đồng này!"

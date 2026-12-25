@@ -691,6 +691,7 @@ lt:
         title: Ieškoti pokalbyje
         aria_label: "Perjungti į pokalbių paiešką"
         no_results: "Nerasta jokių rezultatų"
+        sort_label: "Rūšiuoti pagal"
         sort:
           relevance: "Tinkamumas"
           latest: "Naujausia"
@@ -732,6 +733,8 @@ lt:
         empty:
           filtered: "Nėra kanalų, atitinkančių šį filtrą."
           show_all: "Rodyti visus kanalus"
+      channel_select:
+        placeholder: "Pasirinkite kanalą"
       incoming_webhooks:
         back: "Atgal"
         channel_placeholder: "Pasirinkite kanalą"
@@ -880,7 +883,9 @@ lt:
           custom: "Individualios reakcijos"
       command_center:
         group: "Pokalbis"
+        message_subtitle: "Pokalbio pranešimas"
         new_message: "Naujas pokalbio pranešimas"
+        channel_settings: "Kanalo nustatymai"
         chat_with_group: "Pokalbis su %{group}"
     notifications:
       chat_invitation: "pakvietė jus prisijungti prie pokalbių kanalo"

@@ -102,6 +102,12 @@ sv:
     livestream_zoom_sdk_secret: "Klienthemlighet för Zoom Meeting SDK."
     livestream_embeddable_chat_allowed_paths: "Tillåtna sökvägar för inbäddad chatt vid livesändningar."
     livestream_enable_modal_chat_on_mobile: "Visa chatten för livesändningen i en dialogruta på mobiler."
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_calendar_event_list:
+          read_private:
+            name: "Läs privata inlägg"
   discourse_events:
     reminder:
       subjects:

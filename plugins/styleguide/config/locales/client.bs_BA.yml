@@ -14,6 +14,40 @@ bs_BA:
         context_menu:
           actions:
             delete: "Delete"
+        select_comparison:
+          value: "Value:"
+          actions: "Akcije"
+          families:
+            all: "Sve"
+            tags: "oznake"
+            categories: "kategorije"
+            notifications: "Obavijest"
+            time: "Vrijeme"
+            appearance: "Izgled"
+        select:
+          title: "označi"
+          recipes:
+            domains:
+              all: "Sve"
+              categories: "kategorije"
+              tags: "oznake"
+              notifications: "Obavijest"
+              time: "Vrijeme"
+              access: "Pristup"
+          groups:
+            appearance:
+              title: "Izgled"
+          none_label: "Ništa"
+          disabled_example: "Neomogućen"
+          topic_visibility:
+            public: "Javno"
+            private: "Privatno"
+          sort_orders:
+            latest: "Zadnje"
+            top: "Top teme"
+          showcases:
+            trails:
+              closed: "Zatvoreno"
         reorderable_list:
           policies_pinned: "Zakačena"
           policies_required: "Required"

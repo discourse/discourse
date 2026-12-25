@@ -72,6 +72,71 @@ pl_PL:
           footer_scroll_title: "Stopka z długą listą wyników"
           footer_scroll_description: "Lista wyników przewija się niezależnie od czynności stopki."
           footer_scroll_try_this: "Otwórz menu i przewiń wyniki. Stopka pozostaje na swoim miejscu."
+        select_comparison:
+          value: "Wartość:"
+          empty: "puste"
+          actions: "Działania"
+          families:
+            all: "Wszystkie"
+            tags: "tagi"
+            categories: "kategorie"
+            content: "Treść"
+            notifications: "Powiadomienia"
+            time: "Czas"
+            appearance: "Wygląd"
+          fruits:
+            apple: "Jabłko"
+            banana: "Banan"
+            cherry: "Wiśnia"
+        select:
+          title: "wybierz"
+          recipes:
+            domains:
+              all: "Wszystkie"
+              categories: "kategorie"
+              tags: "tagi"
+              content: "Treść"
+              notifications: "Powiadomienia"
+              time: "Czas"
+              access: "Dostęp"
+          groups:
+            start:
+              title: "Zacznij tutaj"
+            appearance:
+              title: "Wygląd"
+          none_label: "Brak"
+          icon_only_align_left: "Wyrównaj do lewej"
+          icon_only_align_center: "Środek"
+          icon_only_align_right: "Wyrównaj do prawej"
+          disabled_example: "Wyłączone"
+          pick_events_nothing: "jeszcze nic"
+          form_kit_locale: "Język"
+          open_behaviour_button: "Przycisk"
+          list_clear: "Wyczyść wszystkie"
+          fleet:
+            retired: "Wycofano"
+          topic_visibility:
+            public: "Publiczny"
+            unlisted: "Niewymienione"
+            private: "Prywatny"
+          sort_orders:
+            latest: "Najnowsze"
+            top: "Popularne"
+            likes: "Najczęściej polubione"
+          content:
+            error_retry: "Ponów"
+            picker_selected:
+              one: "%{count} wybrano"
+              few: "%{count} wybrano"
+              many: "%{count} wybrano"
+              other: "%{count} wybrano"
+          showcases:
+            equipment:
+              retired_code: "Wycofano"
+            trails:
+              closed: "Zamknięty"
+            ride_bag:
+              create: "Dodaj „%{item}”"
         reorderable_list:
           title: "Lista z możliwością zmiany kolejności"
           groups:

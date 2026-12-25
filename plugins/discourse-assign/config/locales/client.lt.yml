@@ -16,6 +16,8 @@ lt:
       group_everyone: "Visi"
       reassign:
         title: "Redaguoti"
+      command_center:
+        group_subtitle: "Grupė"
       assign_modal:
         optional_label: "(pasoronktinai)"
         status_label: Statusas

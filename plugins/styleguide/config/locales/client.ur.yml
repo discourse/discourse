@@ -44,6 +44,51 @@ ur:
             delete: "مٹائیں"
         multi_select:
           title: "ملٹی سلیکٹ"
+        select_comparison:
+          value: "وَیلِیو:"
+          actions: "عمل"
+          families:
+            all: "تمام"
+            tags: "ٹیگز"
+            categories: "زمرہ جات"
+            content: "مواد"
+            notifications: "اطلاعات"
+            time: "وقت"
+            appearance: "ظاہری شکل"
+          fruits:
+            apple: "ایپل"
+        select:
+          title: "منتخب"
+          recipes:
+            domains:
+              all: "تمام"
+              categories: "زمرہ جات"
+              tags: "ٹیگز"
+              content: "مواد"
+              notifications: "اطلاعات"
+              time: "وقت"
+              access: "رسائی"
+          groups:
+            appearance:
+              title: "ظاہری شکل"
+          none_label: "کوئی نہیں"
+          disabled_example: "غیر فعال"
+          form_kit_locale: "زبان"
+          list_clear: "سبھی ہٹا دیں"
+          topic_visibility:
+            public: "عوامی"
+            private: "نجی"
+          sort_orders:
+            latest: "تازہ ترین"
+            top: "سرِ فہرست"
+          content:
+            error_retry: "دوبارہ کوشش"
+            picker_selected:
+              one: "%{count} منتخب کیا گیا"
+              other: "%{count} منتخب کیا گیا"
+          showcases:
+            trails:
+              closed: "بند کیا"
         reorderable_list:
           policies_pinned: "پن کیا ہوا"
           policies_required: "درکار"

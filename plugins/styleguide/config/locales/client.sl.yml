@@ -11,6 +11,41 @@ sl:
         context_menu:
           actions:
             delete: "Izbriši"
+        select_comparison:
+          value: "Stanje:"
+          actions: "Akcije"
+          families:
+            all: "Vsi"
+            tags: "oznake"
+            categories: "kategorije"
+            notifications: "Obvestila"
+            time: "Čas"
+            appearance: "Videz"
+        select:
+          title: "izberi"
+          recipes:
+            domains:
+              all: "Vsi"
+              categories: "kategorije"
+              tags: "oznake"
+              notifications: "Obvestila"
+              time: "Čas"
+              access: "Dostopnost"
+          groups:
+            appearance:
+              title: "Videz"
+          none_label: "Brez"
+          disabled_example: "Onemogočeno"
+          form_kit_locale: "Jezik"
+          topic_visibility:
+            public: "Javni"
+            private: "Zasebni"
+          sort_orders:
+            latest: "Najnovejše"
+            top: "Najboljše"
+          showcases:
+            trails:
+              closed: "Zaprta"
         reorderable_list:
           policies_pinned: "Pripeto"
           policies_required: "Zahtevano"

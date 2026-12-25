@@ -44,6 +44,16 @@ pt_BR:
         board_id_placeholder: "Todos os quadros"
     boards:
       filter_boards: "Filtrar quadros"
+      command_center:
+        group: "Quadros"
+        all_boards: "Visualizar todos os quadros"
+        board_subtitle: "Quadro"
+        on_board: "O tópico está neste quadro"
+        add_topic_to_board: "Adicionar tópico ao quadro…"
+        select_board_placeholder: "Selecione um quadro…"
+        add_to_column: "Adicionar tópico à coluna"
+        remove_from_column: "Remover da coluna"
+        configure_board: "Configurar quadro"
       filter_boards_no_results: "Nenhum quadro corresponde à sua pesquisa"
       status:
         all: "Todas"

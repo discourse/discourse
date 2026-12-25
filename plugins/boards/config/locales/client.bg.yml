@@ -24,6 +24,8 @@ bg:
         board_id_placeholder: "Всички табла"
     boards:
       filter_boards: "Филтрирайте табла"
+      command_center:
+        group: "Табла"
       status:
         all: "Всички"
         open: "Отвори"

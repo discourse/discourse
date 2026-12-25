@@ -49,12 +49,33 @@ es:
       index_patch_conflict: "El índice de la documentación ha cambiado durante la edición. Vuelve a leerlo antes de intentarlo de nuevo."
       index_patch_failed: "No se ha podido actualizar el índice de la documentación."
       unindexed_topics_unavailable: "No se han podido enumerar los temas no indexados."
+      unindexed_topics_private_conversation_required: "Los temas no indexados solo se pueden mostrar en una conversación privada con el asistente."
   site_settings:
     documentation_enabled: "Activar el plugin Documentation."
     documentation_simple_mode: "Activar el modo simple para las categorías de documentación. Simplifica las listas de temas y oculta los comentarios tras un interruptor en las páginas de los temas."
     documentation_index_editor: "Activar el editor visual de índices para las categorías de documentación. Permite crear los índices de la barra lateral directamente en lugar de usar un tema."
     documentation_docs_legacy_enabled: "Activar las redirecciones de las URL antiguas del plugin Docs. Este ajuste no tiene efecto si el plugin Docs está instalado y activado"
     documentation_homepage: "Cuando {{setting:documentation_docs_legacy_enabled}} está activado, la antigua página de inicio de Docs redirige a esta dirección."
+  discourse_ai:
+    tools:
+      catalog_names:
+        read_documentation_index: "Leer el índice de documentación"
+        list_unindexed_documentation_topics: "Listar temas de documentación no indexados"
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Leer privados"
+            description: "Leer las barras laterales y los enlaces a temas que puede ver el solicitante. El agente puede usar resultados privados en conversaciones compartidas."
+      tool_summary:
+        discourse_documentation_index_read: "Leer índice de documentación"
+        discourse_documentation_index_list_unindexed_topics: "Listar temas de documentación no indexados"
+      tool_help:
+        discourse_documentation_index_read: "Leer la barra lateral de documentación de una categoría"
+        discourse_documentation_index_list_unindexed_topics: "Listar los temas de una categoría que faltan en su barra lateral de documentación"
+      tool_description:
+        discourse_documentation_index_read: "Leer la barra lateral de documentación de la categoría %{category_id}"
+        discourse_documentation_index_list_unindexed_topics: "Se han listado los temas no indexados de la categoría %{category_id}"
   mcp_tools:
     index_page_structured: "La página del índice de la documentación está en el resultado estructurado."
     errors:

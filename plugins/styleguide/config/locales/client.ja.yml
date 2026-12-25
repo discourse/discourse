@@ -38,6 +38,51 @@ ja:
             delete: "削除"
         multi_select:
           title: "複数選択"
+        select_comparison:
+          value: "値:"
+          empty: "空"
+          actions: "アクション"
+          families:
+            all: "すべて"
+            tags: "タグ"
+            categories: "カテゴリ"
+            content: "コンテンツ"
+            notifications: "通知"
+            time: "時刻"
+            appearance: "外観"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "選択"
+          recipes:
+            domains:
+              all: "すべて"
+              categories: "カテゴリ"
+              tags: "タグ"
+              content: "コンテンツ"
+              notifications: "通知"
+              time: "時刻"
+              access: "アクセス"
+          groups:
+            appearance:
+              title: "外観"
+          none_label: "なし"
+          disabled_example: "無効"
+          form_kit_locale: "言語"
+          list_clear: "すべてクリア"
+          topic_visibility:
+            public: "公開"
+            private: "非公開"
+          sort_orders:
+            latest: "最新"
+            top: "人気"
+          content:
+            error_retry: "再試行"
+            picker_selected:
+              other: "%{count} 個選択済み"
+          showcases:
+            trails:
+              closed: "終了"
         reorderable_list:
           policies_pinned: "固定"
           policies_required: "必須"

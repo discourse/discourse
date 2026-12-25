@@ -363,6 +363,9 @@ sr:
       other: "maksimalno od %{count}"
     period_chooser:
       aria_label: "Filtriraj po periodu"
+    select_period:
+      aria_label: "Filtriraj po periodu"
+      custom_range_apply: "Primeni"
     related_messages:
       title: "Povezane Poruke"
       pill: "Povezane Poruke"
@@ -1116,6 +1119,7 @@ sr:
         few: "+još %{count} člana"
         other: "+još %{count} članova"
       category: "Kategorija"
+      categories: "kategorije"
       reorder:
         title: "Promeni redosled katergorija"
         title_long: "Reorganizuj listu kategorija"
@@ -1809,6 +1813,8 @@ sr:
       home: "Home"
     category_row:
       subcategories: "+ Podkategorije"
+    color_palette_picker:
+      active: "Aktivni"
     select_kit:
       delete_item: "Obriši %{name}"
       default_header_text: Odaberite…
@@ -1826,6 +1832,33 @@ sr:
     filter_controls:
       reset: "Reset"
       sort_label: "Sortiraj po"
+    select_user:
+      user: "Korisnik"
+      users: "Korisnici"
+      group_type: "Grupa"
+      email_type: "E-mail"
+    select_group:
+      group: "Grupa"
+      groups: "Grupe"
+    select_topic:
+      topic: "Tema"
+      topics: "Teme"
+      message: "Privatna poruka"
+      messages: "Poruke"
+    d_select:
+      placeholder: "Odaberite…"
+      search_placeholder: "Pretraži"
+      no_results: "Nema pronađenih rezultata"
+      aria_label: "Opcije"
+      footer_label: "Akcije"
+      selected_count:
+        one: "%{count} selektovano"
+        few: "%{count} selektovane"
+        other: "%{count} selektovano"
+      option_removed: "Уклања групу %{item}"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ništa"
     composer:
       emoji: "Emotikoni :)"
       options: "Opcije"
@@ -2674,6 +2707,10 @@ sr:
     tagging:
       selector_tags: "Tagovi"
       selector_remove_filter: "uklonite filter"
+      tag_count_hidden:
+        one: "%{count} tema"
+        few: "%{count} tema"
+        other: "%{count} tema"
       synonym_hint: "→ %{tag_name}"
       add_synonyms: "Dodaj"
       description: "Opis"
@@ -2721,7 +2758,6 @@ sr:
     mobile_tab_bar:
       new_topic: "Nova Tema"
       create: "Kreiraj"
-      more: "Više"
       back: "Nazad"
       topics: "Teme"
       drafts:
@@ -2735,6 +2771,10 @@ sr:
         member: "član"
         regular: "stalni član"
         leader: "vođa"
+      titles:
+        member: "Član"
+        regular: "Stalni član"
+        leader: "Vođa"
     user_activity:
       no_activity_title: "Još nema aktivnosti"
       no_activity_body: "Dobrodošli u našu zajednicu! Ovdje ste potpuno novi i još niste učestvovali u raspravama. Kao prvi korak, posetite <a href='%{topUrl}'>Top</a> ili <a href='%{categoriesUrl}'>kategorije</a> i samo počnite sa čitanjem! Odaberite %{heartIcon} na objavama koje vam se sviđaju ili o kojima želite saznati više. Dok budete učestovali, vaša će aktivnost biti navedena ovde."
@@ -2760,6 +2800,7 @@ sr:
       all_categories: "Sve kategorije"
       edit_navigation_modal_form:
         filter_dropdown:
+          label: "Pokaži"
           all: "sve"
       sections:
         custom:
@@ -2826,6 +2867,9 @@ sr:
           default: "Molimo unesite validnu vrednost"
           email: "Molimo unesite validnu e-mail adresu."
     filter:
+      date_editor:
+        relative: "Povezano"
+        apply: "Primeni"
       description:
         yesterday: "Juče"
     discovery:
@@ -2853,6 +2897,9 @@ sr:
         tracking_tracking: "Praćeno"
         tracking_regular: "Stalni član"
         tracking_muted: "Utišano"
+        post_number_by_user: "Post #%{number} od @%{username}"
+        defer_topic: "Označi temu kao nepročitanu"
+        print_topic: "Štampaj temu"
       subtitles:
         category: "Kategorija"
         user: "Korisnik"
@@ -3182,7 +3229,6 @@ sr:
             last_3_months: "u odnosu na poslednja 3 meseca"
             previous_period: "u odnosu na prethodni period"
         site_traffic:
-          fetch_error: "Nije moguće učitati saobraćaj sajta. Pokušajte da osvežite stranicu."
           headline:
             last_7_days:
               one: "%{formatted_count} pregled stranice u poslednjih 7 dana"
@@ -3210,11 +3256,9 @@ sr:
           top_countries:
             title: "Najpopularnije zemlje"
             empty: "Nema podataka o zemljama za ovaj period."
-            error: "Nije moguće učitati najpopularnije zemlje. Pokušajte da osvežite stranicu."
           top_referrers:
             title: "Najveći upućivači"
             empty: "Nema podataka o upućivačima za ovaj period."
-            error: "Nije moguće učitati najveće upućivače. Pokušajte da osvežite stranicu."
           series:
             logged_in: "Prijavljen"
             anonymous: "Anonimno"
