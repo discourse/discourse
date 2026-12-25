@@ -65,7 +65,7 @@ RSpec.describe "Workflow Expression Editor" do
     expect(expression_editor).to have_syntax_error
   end
 
-  it "previews expressions, highlights invalid expressions, and shows hover tooltips" do
+  it "previews expressions and plain text, highlights invalid expressions, and shows hover tooltips" do
     expression_editor.type_in_editor("{{ $current_user.username }}")
     expect(expression_editor).to have_expression_preview
     expect(expression_editor).to have_expression_preview_result("valid", text: admin.username)

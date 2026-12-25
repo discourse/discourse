@@ -67,6 +67,13 @@ RSpec.describe "Data explorer query runner" do
       expect(page).to have_css(".query-action-bar__right .btn-danger")
       expect(page).to have_no_css(".btn-edit-query, .btn-save-query, .query-footer-actions")
 
+      PageObjects::Components::CodeEditor.new.set_input("SELECT 2")
+
+      expect(page).to have_css(".query-run-split__primary", text: I18n.t("js.explorer.saverun"))
+
+      find(".query-action-bar__left .btn-discard-query").click
+      expect(page).to have_css(".query-action-bar__left .btn-discard-query[disabled]")
+
       find(".query-run-split__primary").click
 
       expect(page).to have_css(".query-action-bar__right .query-results-modes")
@@ -77,10 +84,6 @@ RSpec.describe "Data explorer query runner" do
       expect(page).to have_css(".query-result-export__results-json")
       expect(page).to have_css(".query-result-export__results-csv")
       expect(page).to have_css(".query-result-export__query-json")
-
-      PageObjects::Components::CodeEditor.new.set_input("SELECT 2")
-
-      expect(page).to have_css(".query-run-split__primary", text: I18n.t("js.explorer.saverun"))
 
       visit("/admin/plugins/discourse-data-explorer/queries/-1")
       expect(page).to have_css(".query-action-bar__left .query-run-split__primary")
