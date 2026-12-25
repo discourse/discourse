@@ -2750,6 +2750,28 @@ vi:
       reset: "Cài lại"
       toggle: "Bật/tắt bộ lọc thả xuống"
       sort_label: "Sắp xếp theo"
+    d_select:
+      placeholder: "Chọn…"
+      add_placeholder: "Thêm…"
+      search_placeholder: "Tìm kiếm…"
+      no_results: "Không tìm thấy kết quả"
+      aria_label: "Tùy chọn"
+      footer_label: "Hành động"
+      clear_all: "Xóa hết"
+      minimum:
+        other: "Chọn ít nhất %{count} mục."
+      remove_selected: "Xóa %{item}"
+      selected_count:
+        other: "%{count} được chọn"
+      option_added: "Đã thêm %{item}"
+      option_removed: "Đã xóa %{item}"
+      retry: "Thử lại"
+      results_count:
+        other: "%{count} kết quả"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Không"
+      loading_label: "Đang tải…"
     shared_drafts:
       title: "Thư nháp được Chia sẻ"
       notice: "Chủ đề này chỉ hiển thị với những người có thể xuất bản các bản nháp được chia sẻ."
@@ -3016,42 +3038,18 @@ vi:
       reviewable_items: "các mục yêu cầu kiểm duyệt"
       watching_first_post_label: "Chủ đề Mới"
       user_moved_post: "%{username} đã di chuyển"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        other: "<span class='multi-user'>%{username} và %{count} người khác</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         other: "%{username} và %{count} khác"
       liked_consolidated_description:
         other: "đã thích %{count} tút của bạn"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         other: "đã liên kết %{count} tút của bạn"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span>%{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> đã chấp nhận lời mời của bạn"
       invitee_accepted_your_invitation: "đã chấp nhận lời mời của bạn"
-      moved_post: "<span>%{username}</span> đã chuyển %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Đã nhận được '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Chủ đề mới</span> %{description}"
       membership_request_accepted: "Thành viên được chấp nhận vào '%{group_name}'"
       membership_request_consolidated:
         other: "%{count} yêu cầu làm thành viên cho '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Các tính năng mới đã có sẵn!"
       admin_problems: "Lời khuyên mới trên bảng điều khiển trang web của bạn"
       upcoming_changes:
@@ -4843,7 +4841,6 @@ vi:
     mobile_tab_bar:
       new_topic: "Chủ đề mới"
       create: "Tạo"
-      more: "Thêm"
       back: "Quay lại"
       topics: "Các chủ đề"
       drafts:

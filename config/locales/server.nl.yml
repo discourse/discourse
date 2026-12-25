@@ -147,7 +147,6 @@ nl:
         out_of_sequence: "Migratie '%{name}' is niet op volgorde. De laatste migratie voor dit thema had versienummer %{current} dat hoger is dan de nieuwe migratie"
         syntax_error: "Migratie '%{name}' is mislukt vanwege een syntaxisfout: %{error}"
         exceeded_memory_limit: "Migratie '%{name}' is mislukt omdat de geheugenlimiet is overschreden"
-        timed_out: "Time-out bij migratie '%{name}'"
         no_exported_function: "Migratie '%{name}' exporteert geen functie om de migratie uit te voeren"
         default_export_not_a_function: "Migratie '%{name}' heeft een standaardexport die geen functie is. De standaardexport moet de functie zijn die de migratie uitvoert"
         no_returned_value: "Migratie '%{name}' retourneerde geen waarde (of retourneerde null of ongedefinieerd). Deze moet een Map-object retourneren"

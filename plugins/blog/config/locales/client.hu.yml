@@ -30,6 +30,7 @@ hu:
         new_theme_short: Új téma
         themes: Témák
         theme_name: A téma neve
+        theme_description: Leírás
         edit: Szerkesztés
         activate: Aktiválás
         preview: Előnézet

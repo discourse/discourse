@@ -185,6 +185,8 @@ pt_BR:
               other: "%{count} tópicos adicionados a \"%{section}\"."
             dismiss: "Descartar"
       sidebar:
+        index: "Índice"
+        index_label: "Índice da documentação"
         empty: "Nenhum link na barra lateral ainda"
         filter:
           no_results:

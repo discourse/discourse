@@ -150,13 +150,13 @@ pt:
           name: "Pesquisar"
         discord:
           name: "Integração do Discord"
-          search: "Procura no Discord"
+          search: "Procura do Discord"
         ai_helper:
           description: "Auxilia os utilizadores na interação com a comunidade, como criar tópicos, escrever artigos, e ler conteúdo"
           proofread: Rever texto
           title_suggestions: "Sugerir títulos"
           explain: "Explicar"
-          illustrate_post: "Ilustrar publicação"
+          illustrate_post: "Ilustrar artigo"
           smart_dates: "Datas inteligentes"
           translate: "Traduzir"
           markdown_tables: "Gerar tabela de Marcação"
@@ -175,8 +175,6 @@ pt:
         spam:
           name: "Lixo Eletrónico"
           inspect_posts: "Inspecionar publicações"
-        automation_reports:
-          name: "Relatórios automatizados"
       modals:
         select_option: "Selecione uma opção..."
       translations:
@@ -541,7 +539,6 @@ pt:
           tooltip:
             actions:
               disable: "Desativar"
-        search_placeholder: "Pesquisar ou perguntar à IA"
         search_type: "IA"
         search_messages: "Mensagens"
         ask_ai: "IA"

@@ -142,7 +142,7 @@ fr:
         default: La mise en page de lecture épurée et sobre intégrée au blog.
         broadsheet: Une mise en page éditoriale façon journal, avec des titres à empattements et une grille d'articles numérotés.
         discourse-blog: Des cartes arrondies sur un fond lavande doux, avec un article principal mis en avant.
-      invalid: "Fournissez un nom (100 caractères maximum), des couleurs hexadécimales à six chiffres, ainsi que du CSS et du JavaScript de 65 536 octets maximum chacun."
+      invalid: "Indiquez un nom (100 caractères maximum), une description de 200 caractères maximum, des couleurs hexadécimales à six chiffres, ainsi que du CSS et du JavaScript de 65 536 octets maximum chacun."
       limit: Vous pouvez enregistrer jusqu'à 30 thèmes de blog. Supprimez d'abord un thème inutilisé.
       stale: Ce thème a été modifié. Rechargez-le et examinez le dernier brouillon avant de continuer.
       active_delete: Activez un autre thème avant de supprimer celui-ci.

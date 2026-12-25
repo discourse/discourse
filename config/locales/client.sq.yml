@@ -2465,6 +2465,28 @@ sq:
     filter_controls:
       reset: "Rivendosni"
       sort_label: "Rendit sipas"
+    d_select:
+      placeholder: "Zgjidhni…"
+      add_placeholder: "Shtoni…"
+      search_placeholder: "Kërkoni…"
+      no_results: "Nuk u gjet asnjë rezultat"
+      aria_label: "Opsione"
+      footer_label: "Veprimet"
+      minimum:
+        one: "Zgjidhni të paktën %{count} artikull."
+        other: "Zgjidh të paktën %{count} artikuj."
+      selected_count:
+        one: "%{count} zgjedhur"
+        other: "%{count} zgjedhur"
+      option_added: "Shtuar %{item}"
+      option_removed: "Hequr %{item}"
+      results_count:
+        one: "%{count} rezultat"
+        other: "%{count} rezultate"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Asnjë"
+      loading_label: "Duke u ngarkuar…"
     shared_drafts:
       title: "Drafte të përbashkëta"
       notice: "Kjo temë është e dukshme vetëm për ata që mund të publikojnë drafte të përbashkëta."
@@ -2666,19 +2688,6 @@ sq:
       reviewable_items: "artikujt që kërkojnë rishikim"
       watching_first_post_label: "Temë e re"
       user_moved_post: "%{username} u zhvendos"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} dhe %{count} tjetër</span> %{description}"
-        other: "<span class='multi-user'>%{username} dhe %{count} të tjerë</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} dhe %{count} tjetër"
@@ -2686,27 +2695,15 @@ sq:
       liked_consolidated_description:
         one: "pëlqeu %{count} nga postimet tuaja"
         other: "pëlqeu %{count} nga postimet tuaja"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "lidhi %{count} prej postimeve tuaja"
         other: "lidhi %{count} prej postimeve tuaja"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> pranoi ftesën tuaj"
       invitee_accepted_your_invitation: "pranoi ftesën tuaj"
-      moved_post: "<span>%{username}</span> zhvendosur %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "U fitua '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Tema e re</span> %{description}"
       membership_request_accepted: "Anëtarësimi pranohet në '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} kërkesë e hapur për anëtarësim për '%{group_name}'"
         other: "%{count} kërkesa të hapura për anëtarësim për '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Karakteristika të reja në dispozicion!"
       admin_problems: "Këshilla të reja në panelin e faqes tuaj"
       dismiss_confirmation:
@@ -3914,7 +3911,6 @@ sq:
     mobile_tab_bar:
       new_topic: "Temë e re"
       create: "Krijo"
-      more: "Më shumë"
       back: "Kthehu mbrapa"
       topics: "Topics"
       drafts:

@@ -25,6 +25,7 @@ ro:
           custom: Personalizat
         new_theme_short: Temă nouă
         themes: Teme
+        theme_description: Descriere
         edit: Editează
         activate: Activează
         preview: Previzualizează

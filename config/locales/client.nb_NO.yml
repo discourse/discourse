@@ -2402,6 +2402,28 @@ nb_NO:
     filter_controls:
       reset: "Tilbakestill"
       sort_label: "Sorter etter"
+    d_select:
+      placeholder: "Velg…"
+      add_placeholder: "Legg til…"
+      search_placeholder: "Søk…"
+      no_results: "Ingen treff funnet"
+      aria_label: "Alternativer"
+      footer_label: "Handlinger"
+      minimum:
+        one: "Velg minst %{count} element."
+        other: "Velg minst %{count} elementer."
+      selected_count:
+        one: "%{count} valgte"
+        other: "%{count} valgte"
+      option_added: "Lagt til %{item}"
+      option_removed: "Fjernet %{item}"
+      results_count:
+        one: "%{count} resultat"
+        other: "%{count} resultater"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ingen"
+      loading_label: "Laster…"
     shared_drafts:
       title: "Delte utkast"
       notice: "Dette emnet er kun synlig for de som kan publisere felles utkast."
@@ -2604,19 +2626,6 @@ nb_NO:
       reviewable_items: "elementer som krever gjennomgang"
       watching_first_post_label: "Nytt emne"
       user_moved_post: "%{username} flyttet"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} og %{count} annen</span> %{description}"
-        other: "<span class='multi-user'>%{username} og %{count} andre</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} og %{count} annen"
@@ -2624,27 +2633,15 @@ nb_NO:
       liked_consolidated_description:
         one: "likte %{count} av dine innlegg"
         other: "likte %{count} av dine innlegg"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "lenket %{count} av innleggene dine"
         other: "lenket %{count} av innleggene dine"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> godtok din invitasjon"
       invitee_accepted_your_invitation: "godtok din invitasjon"
-      moved_post: "<span>%{username}</span> flyttet %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Gjorde seg fortjent til '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nytt emne</span> %{description}"
       membership_request_accepted: "Medlemskap akseptert i '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} åpen forespørsel om medlemskap for '%{group_name}'"
         other: "%{count} åpne forespørsler om medlemskap for '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nye funksjoner tilgjengelige!"
       admin_problems: "Nye råd på dashbordet på nettstedet ditt"
       dismiss_confirmation:
@@ -4219,7 +4216,6 @@ nb_NO:
     mobile_tab_bar:
       new_topic: "Nytt emne"
       create: "Opprett"
-      more: "Mer"
       back: "Forrige"
       topics: "Emner"
       drafts:

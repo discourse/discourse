@@ -49,12 +49,33 @@ fr:
       index_patch_conflict: "L'index de la documentation a été modifié pendant la modification. Relisez-le avant de réessayer."
       index_patch_failed: "Impossible de mettre à jour l'index de la documentation."
       unindexed_topics_unavailable: "Impossible de lister les sujets non indexés."
+      unindexed_topics_private_conversation_required: "Les sujets non indexés ne peuvent être répertoriés que dans une conversation privée avec l'assistant."
   site_settings:
     documentation_enabled: "Activer l'extension Documentation."
     documentation_simple_mode: "Activer le mode simplifié pour les catégories de documentation. Simplifie les listes des sujets et masque les commentaires derrière un bouton à bascule sur les pages des sujets."
     documentation_index_editor: "Activer l'éditeur visuel d'index pour les catégories de documentation. Permet de créer directement les index de la barre latérale au lieu d'utiliser un sujet."
     documentation_docs_legacy_enabled: "Activer les redirections pour les anciennes URL de l'extension Docs. Ce paramètre n'a aucun effet si l'extension Docs est installée et activée"
     documentation_homepage: "Lorsque {{setting:documentation_docs_legacy_enabled}} est activé, l'ancienne page d'accueil de Docs redirige vers cette adresse."
+  discourse_ai:
+    tools:
+      catalog_names:
+        read_documentation_index: "Lire l'index de la documentation"
+        list_unindexed_documentation_topics: "Lister les sujets de documentation non indexés"
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Lire le contenu privé"
+            description: "Lire les barres latérales et les liens de sujets visibles par le demandeur. L'agent peut utiliser des résultats privés dans des conversations partagées."
+      tool_summary:
+        discourse_documentation_index_read: "Lire l'index de la documentation"
+        discourse_documentation_index_list_unindexed_topics: "Lister les sujets de documentation non indexés"
+      tool_help:
+        discourse_documentation_index_read: "Lire la barre latérale de documentation d'une catégorie"
+        discourse_documentation_index_list_unindexed_topics: "Lister les sujets d'une catégorie absents de sa barre latérale de documentation"
+      tool_description:
+        discourse_documentation_index_read: "Lire la barre latérale de documentation de la catégorie %{category_id}"
+        discourse_documentation_index_list_unindexed_topics: "Sujets non indexés répertoriés dans la catégorie %{category_id}"
   mcp_tools:
     index_page_structured: "La page de l'index de la documentation se trouve dans le résultat structuré."
     errors:

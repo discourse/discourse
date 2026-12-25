@@ -28,6 +28,7 @@ fa_IR:
         new_theme_short: پوسته جدید
         themes: قالب‌ها
         theme_name: نام قالب
+        theme_description: توضیح
         edit: ویرایش
         activate: فعال کردن
         preview: پیش‌نمایش

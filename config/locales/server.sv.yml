@@ -420,7 +420,6 @@ sv:
         out_of_sequence: "Migreringen \"%{name}\" är ur sekvens. Den senaste migreringen för detta tema hade versionnumret %{current} som är högre än den nya migreringen"
         syntax_error: "Det gick inte att köra migreringen \"%{name}\" eftersom den har ett syntaxfel: %{error}"
         exceeded_memory_limit: "Migreringen \"%{name}\" misslyckades eftersom den överskred minnesgränsen"
-        timed_out: "Tidsgränsen för migrering '%{name}' har gått ut"
         no_exported_function: "Migreringen '%{name}' exporterar inte en funktion för att utföra migreringen"
         default_export_not_a_function: "Migreringen '%{name}' har en standardexport som inte är en funktion. Standardexporten måste vara den funktion som utför migreringen"
         no_returned_value: "Migreringen '%{name}' returnerade inte något värde (eller returnerade null eller odefinierat). Den måste returnera ett kartobjekt"
@@ -5566,6 +5565,9 @@ sv:
     required_tags_from_group:
       one: "Du måste omfatta minst %{count} %{tag_group_name}-tagg. Taggarna i den här gruppen är: %{tags}."
       other: "Du måste omfatta minst %{count} %{tag_group_name}-taggar. Taggarna i den här gruppen är: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Du måste inkludera åtminstone %{count} %{tag_group_name} tagg."
+      other: "Du måste inkludera åtminstone %{count} %{tag_group_name} taggar."
     limited_to_one_tag_from_group: "Taggarna %{tags} kan inte användas samtidigt. Ta bara med en av dem."
     invalid_target_tag: "kan inte vara en synonym till en synonym"
     synonyms_exist: "tillåts inte medan synonymer finns"

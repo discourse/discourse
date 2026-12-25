@@ -24,6 +24,7 @@ et:
           custom: Individuaalne
         themes: Kujundused
         theme_name: Teema nimi
+        theme_description: Kirjeldus
         edit: Muuda
         preview: Eelvaade
         import: Impordi

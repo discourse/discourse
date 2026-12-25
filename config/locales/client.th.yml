@@ -1506,6 +1506,13 @@ th:
       default: อีโมจิที่กำหนดเอง
     filter_controls:
       sort_label: "เรียงโดย"
+    d_select:
+      aria_label: "ตัวเลือก"
+      footer_label: "การกระทำ"
+      minimum:
+        other: "เลือกอย่างน้อย %{count} รายการ"
+      option_removed: "ลบ %{item}"
+      none_label: "ไม่มี"
     shared_drafts:
       title: "แบบร่างที่ถูกแบ่งปัน"
       publish: "เผยแพร่แบบร่างที่ถูกแบ่งปัน"
@@ -1616,31 +1623,9 @@ th:
       empty: "ไม่พบการแจ้งเตือน"
       post_approved: "โพสต์ของคุณได้รับการอนุมัติ"
       watching_first_post_label: "กระทู้ใหม่"
-      mentioned: "<span>%{username}</span>%{description}"
-      group_mentioned: "<span>%{username}</span>%{description}"
-      quoted: "<span>%{username}</span>%{description}"
-      bookmark_reminder: "<span>%{username}</span>%{description}"
-      replied: "<span>%{username}</span>%{description}"
-      posted: "<span>%{username}</span>%{description}"
-      watching_category_or_tag: "<span>%{username}</span>%{description}"
-      edited: "<span>%{username}</span>%{description}"
-      liked: "<span>%{username}</span>%{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span>%{description}"
       liked_consolidated_description:
         other: "ถูกใจ %{count} ครั้งต่อโพสต์ของคุณ"
-      liked_consolidated: "<span>%{username}</span>%{description}"
-      linked_consolidated: "<span>%{username}</span>%{description}"
-      private_message: "<span>%{username}</span>%{description}"
-      invited_to_private_message: "<p><span>%{username}</span>%{description}"
-      invited_to_topic: "<span>%{username}</span>%{description}"
-      invitee_accepted: "<span>%{username}</span>ยอมรับคำเชิญของคุณ"
-      moved_post: "<span>%{username}</span>ได้ลบ%{description}"
-      linked: "<span>%{username}</span>%{description}"
-      topic_reminder: "<span>%{username}</span>%{description}"
-      watching_first_post: "<span>กระทู้ใหม่</span>%{description}"
       membership_request_accepted: "ถูกรับเป็นสมาชิกในกลุ่ม '%{group_name}'"
-      reaction: "<span>%{username}</span>%{description}"
-      reaction_2: "<span>%{username}, %{username2}</span>%{description}"
       dismiss_confirmation:
         dismiss: "ซ่อน"
         cancel: "ยกเลิก"
@@ -2589,7 +2574,6 @@ th:
     mobile_tab_bar:
       new_topic: "กระทู้ใหม่"
       create: "สร้าง"
-      more: "อื่น"
       back: "กลับ"
       topics: "หัวข้อ"
     trust_levels:

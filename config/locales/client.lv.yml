@@ -1732,6 +1732,12 @@ lv:
     filter_controls:
       reset: "Atlikt"
       sort_label: "Kārtot pēc"
+    d_select:
+      no_results: "Nekas nav atrasts"
+      aria_label: "Opcijas"
+      footer_label: "Darbības"
+      option_removed: "Izdzēsa %{item}"
+      none_label: "Nav"
     shared_drafts:
       title: "Kopīgotie melnraksti"
       notice: "Šī tēma ir redzama tikai tiem, kuri var publicēt koplietotos melnrakstus."
@@ -2834,7 +2840,6 @@ lv:
     mobile_tab_bar:
       new_topic: "Jauna tēma"
       create: "Izveidot"
-      more: "Vairāk"
       back: "Atpakaļ"
       topics: "Tēmas"
       drafts:

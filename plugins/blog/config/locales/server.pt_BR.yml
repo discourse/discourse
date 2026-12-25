@@ -142,7 +142,7 @@ pt_BR:
         default: O layout de leitura limpo e discreto integrado ao blog.
         broadsheet: Um layout editorial de jornal com manchetes em fonte serifada e uma grade numerada de matérias.
         discourse-blog: Cartões arredondados sobre um fundo lavanda suave, com uma matéria principal em destaque.
-      invalid: "Forneça um nome (até 100 caracteres), cores hexadecimais de seis dígitos e CSS/JavaScript de no máximo 65.536 bytes cada."
+      invalid: "Informe um nome (até 100 caracteres), uma descrição de no máximo 200 caracteres, cores hexadecimais de seis dígitos e CSS/JavaScript de no máximo 65.536 bytes cada."
       limit: Você pode salvar até 30 temas de blog. Exclua primeiro um tema não utilizado.
       stale: Este tema foi alterado. Recarregue-o e revise o rascunho mais recente antes de continuar.
       active_delete: Ative outro tema antes de excluir este.

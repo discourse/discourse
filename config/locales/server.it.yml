@@ -138,7 +138,6 @@ it:
         out_of_sequence: "La migrazione \"%{name}\" non è in sequenza. L'ultima migrazione per questo tema aveva la versione numero %{current} che è successiva alla nuova migrazione"
         syntax_error: "Impossibile eseguire la migrazione \"%{name}\" perché contiene un errore di sintassi: %{error}"
         exceeded_memory_limit: "La migrazione \"%{name}\" non è riuscita perché ha superato il limite di memoria"
-        timed_out: "La migrazione \"%{name}\" è scaduta"
         no_exported_function: "La migrazione \"%{name}\" non esporta una funzione per eseguire la migrazione"
         default_export_not_a_function: "La migrazione \"%{name}\" ha un'esportazione predefinita che non è una funzione. L'esportazione predefinita deve essere la funzione che esegue la migrazione"
         no_returned_value: "La migrazione \"%{name}\" non ha restituito alcun valore (o ha restituito null o non definito). Deve restituire un oggetto Map"
@@ -4317,6 +4316,9 @@ it:
     required_tags_from_group:
       one: "Devi includere almeno %{count} etichetta %{tag_group_name}. Le etichette in questo gruppo sono: %{tags}."
       other: "Devi includere almeno %{count} etichette %{tag_group_name}. Le etichette in questo gruppo sono: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Devi includere almeno %{count} %{tag_group_name} etichetta."
+      other: "Devi includere almeno %{count} %{tag_group_name} etichette."
     limited_to_one_tag_from_group: "Le etichette %{tags} non possono essere utilizzate contemporaneamente. Includine solo una."
     invalid_target_tag: "non può essere sinonimo di un sinonimo"
     synonyms_exist: "non è consentito finché esistono sinonimi"

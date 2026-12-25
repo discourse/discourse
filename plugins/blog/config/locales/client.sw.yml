@@ -23,6 +23,7 @@ sw:
         path_formats:
           custom: Binafsi
         themes: Mandhari
+        theme_description: Maelezo
         edit: Hariri
         preview: Kihakiki
         import: Imeingizwa kutoka sehemu nyingine

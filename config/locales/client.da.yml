@@ -2417,6 +2417,29 @@ da:
     filter_controls:
       reset: "Nulstil"
       sort_label: "Sorter efter"
+    d_select:
+      placeholder: "Vælg…"
+      add_placeholder: "Tilføj…"
+      search_placeholder: "Søg…"
+      no_results: "Ingen resultater fundet"
+      aria_label: "Indstillinger"
+      footer_label: "Handlinger"
+      clear_all: "Ryd alle"
+      minimum:
+        one: "Vælg mindst %{count} punkt."
+        other: "Vælg mindst %{count} punkter."
+      selected_count:
+        one: "%{count} valgt"
+        other: "%{count} valgt"
+      option_added: "Tilføjet %{item}"
+      option_removed: "Fjernede %{item}"
+      results_count:
+        one: "%{count} resultat"
+        other: "%{count} resultater"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ingen"
+      loading_label: "Indlæser…"
     shared_drafts:
       title: "Delte kladder"
       notice: "Dette emne er kun synligt for dem, der kan udgive delte kladder."
@@ -2614,16 +2637,6 @@ da:
       reviewable_items: "elementer, der kræver gennemgang"
       watching_first_post_label: "Nyt Emne"
       user_moved_post: "%{username} flyttede"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} og %{count} anden"
@@ -2631,24 +2644,12 @@ da:
       liked_consolidated_description:
         one: "syntes godt om %{count} af dine indlæg"
         other: "syntes godt om %{count} af dine indlæg"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> accepterede din invitation"
       invitee_accepted_your_invitation: "accepterede din invitation"
-      moved_post: "<span>%{username}</span> flyttede %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Belønnet med '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nyt emne</span> %{description}"
       membership_request_accepted: "Medlemskab accepteret i '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} åben ansøgning om medlemskab i '%{group_name}“"
         other: "%{count} åbne ansøgninger om medlemskab i '%{group_name}“"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nye funktioner tilgængelige!"
       dismiss_confirmation:
         dismiss: "Ignorer Alle"
@@ -4147,7 +4148,6 @@ da:
     mobile_tab_bar:
       new_topic: "Nyt emne"
       create: "Opret"
-      more: "Flere"
       back: "Tilbage"
       topics: "Emner"
       drafts:
