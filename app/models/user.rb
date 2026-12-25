@@ -2174,6 +2174,9 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
+    option = association(:user_option).target
+    return if option&.previously_new_record? && option.user_id_in_database == id
+
     UserOption.create!(user_id: id)
   end
 
