@@ -63,9 +63,12 @@ def ci_minify?
 end
 
 def build_info
-  info = { "ember_env" => resolved_ember_env, "core_tree_hash" => core_tree_hash }
-  info["ci_minify"] = true if ci_minify?
-  info
+  @build_info ||=
+    begin
+      info = { "ember_env" => resolved_ember_env, "core_tree_hash" => core_tree_hash }
+      info["ci_minify"] = true if ci_minify?
+      info.freeze
+    end
 end
 
 def existing_core_build_usable?
@@ -133,8 +136,83 @@ ensure
   FileUtils.rm_rf(DOWNLOAD_EXTRACT_DIR) if File.exist?(DOWNLOAD_EXTRACT_DIR)
 end
 
+def terminate_process_group(pgid, wait_leader: true, grace_seconds: 5)
+  Process.kill("INT", -pgid)
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + grace_seconds
+  loop do
+    if wait_leader
+      begin
+        wait_leader = false if Process.waitpid(pgid, Process::WNOHANG)
+      rescue Errno::ECHILD
+        wait_leader = false
+      end
+    end
+
+    begin
+      Process.kill(0, -pgid)
+    rescue Errno::ESRCH
+      return
+    end
+
+    break if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+    sleep(0.05)
+  end
+rescue Errno::ESRCH
+  nil
+ensure
+  begin
+    Process.kill("KILL", -pgid)
+  rescue Errno::ESRCH
+    nil
+  end
+  if wait_leader
+    begin
+      Process.waitpid(pgid)
+    rescue Errno::ECHILD
+      nil
+    end
+  end
+end
+
+def run_parallel_builds(core_env:, core_cmd:, plugin_env:)
+  pending = {}
+  pgids = []
+  core_pid = Process.spawn(core_env, *core_cmd, chdir: EMBER_APP_DIR, pgroup: true)
+  pending[core_pid] = :core
+  pgids << core_pid
+
+  plugin_pid =
+    Process.spawn(plugin_env, "bin/rake", "assets:precompile:build_plugins", pgroup: true)
+  pending[plugin_pid] = :plugins
+  pgids << plugin_pid
+
+  until pending.empty?
+    pid, status = Process.wait2
+    name = pending.delete(pid)
+    next unless name
+
+    if !status.success?
+      label = name == :core ? "Core Ember" : "Plugin JS"
+      raise "#{label} build failed (status: #{status.exitstatus || status.termsig})"
+    end
+
+    File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info)) if name == :core
+  end
+ensure
+  Thread.handle_interrupt(SignalException => :never) do
+    pgids&.each { |pgid| terminate_process_group(pgid, wait_leader: pending&.key?(pgid)) }
+  end
+end
+
 build_cmd = %w[pnpm build]
 build_env = { "CI" => "1", "SKIP_DB_AND_REDIS" => "1" }
+
+build_plugin_env = { "SKIP_DB_AND_REDIS" => "1" }
+
+# Plugin JS usually comes from a prebuilt bundle. When there's no bundle, e.g.
+# in a theme's CI running against a custom core ref, we build it here instead.
+build_plugin_env["LOAD_PLUGINS"] = ENV.fetch("LOAD_PLUGINS", "1")
+should_build_plugins = build_plugin_env["LOAD_PLUGINS"] != "0"
 
 core_build_reusable =
   existing_core_build_usable? ||
@@ -142,19 +220,20 @@ core_build_reusable =
 
 if core_build_reusable
   log "Reusing existing core ember build. All done."
+  if should_build_plugins
+    system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
+  end
+elsif ENV["CI"] && should_build_plugins
+  log "Running full core and plugin builds in parallel..."
+  run_parallel_builds(core_env: build_env, core_cmd: build_cmd, plugin_env: build_plugin_env)
 else
   log "Running full core build..."
   system(build_env, *build_cmd, exception: true, chdir: EMBER_APP_DIR)
   File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info))
+  if should_build_plugins
+    system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
+  end
 end
-
-build_plugin_env = { "SKIP_DB_AND_REDIS" => "1" }
-
-# Plugin JS usually comes from a prebuilt bundle. When there's no bundle, e.g.
-# in a theme's CI running against a custom core ref, we build it here instead.
-build_plugin_env["LOAD_PLUGINS"] = ENV.fetch("LOAD_PLUGINS", "1")
-
-system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
 
 if ARGV.include?("--compress")
   files = [
