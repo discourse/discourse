@@ -211,7 +211,7 @@ export default class SecretValueList extends Component {
           />
         {{/if}}
         <DButton
-          class="add-value-btn btn-small"
+          class="add-value-btn btn-default btn-small"
           @action={{this.addValue}}
           @icon="plus"
         />

@@ -9,7 +9,7 @@ interface RemovePartSignature {
     /** The icon to render, from the list's `@removeIcon`. */
     icon: string;
 
-    /** The button weight, from the list's `removeButtonClass`. */
+    /** The button classes, set where a consumer places the control itself. */
     buttonClass?: string;
 
     /** Reports the row the reader asked to remove. */
@@ -25,12 +25,12 @@ interface RemovePartSignature {
  * label, so an icon-only control still says which row it removes. The visuals
  * are the consumer's, through `@icon` and `@buttonClass`. Reach for
  * `@buttonClass` rather than a `class` attribute: `class` merges with the one
- * set here rather than replacing it, so two competing button weights would
+ * set here rather than replacing it, so two competing button styles would
  * both land on the element.
  */
 const RemovePart: TOC<RemovePartSignature> = <template>
   <DButton
-    class="{{or @buttonClass 'btn-flat'}} d-reorderable-list__remove"
+    class="{{or @buttonClass 'btn-flat btn-small'}} d-reorderable-list__remove"
     ...attributes
     @action={{fn @onRemove @row.key}}
     @icon={{@icon}}
