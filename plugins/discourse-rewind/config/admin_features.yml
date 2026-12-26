@@ -12,4 +12,5 @@ redirects:
   to: /admin/features/anniversaries/rewind
 - from: /admin/plugins/discourse-rewind/settings
   to: /admin/features/anniversaries/rewind
+  settings: true
   note: Rewind's only setting is its upcoming-change switch, which its tab shows.

@@ -87,6 +87,9 @@ RSpec.describe "Plugin admin pages with everything on" do
 
     expect(landings.size).to be > 5
     expect(landings.values.uniq).to eq(%w[settings])
+
+    visit("/admin/plugins/#{landings.keys.first}/settings?filter=x")
+    expect(page).to have_current_path("/admin/all-settings?filter=x")
   end
 
   # parity: everything-on.plugin-pages.crumbs

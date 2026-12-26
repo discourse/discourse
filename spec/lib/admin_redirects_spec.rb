@@ -66,6 +66,15 @@ RSpec.describe AdminRedirects do
     ).to eq("/admin/all-settings?filter=depends_on%3Achat_enabled+title")
   end
 
+  it "sends a link to one setting of an old settings page to All settings" do
+    allow(described_class).to receive(:entries).and_call_original
+
+    expect(described_class.target_for("/admin/config/spam", "filter=x&a=1")).to eq(
+      "/admin/all-settings?filter=x",
+    )
+    expect(described_class.target_for("/admin/config/spam")).to eq("/admin/features/spam/settings")
+  end
+
   it "has no target for other paths" do
     expect(described_class.target_for("/admin/api/keys/12")).to be_nil
     expect(described_class.target_for("/admin/users/list")).to be_nil

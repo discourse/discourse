@@ -20,6 +20,9 @@ describe "Admin Config Login and Authentication OIDC tab" do
     expect(page).to have_no_css(
       PageObjects::Pages::AdminSiteSettings.new.setting_selector("openid_connect_verbose_logging"),
     )
+
+    visit "/admin/config/login-and-authentication/oidc?filter=openid_connect_verbose_logging"
+    expect(page).to have_current_path("/admin/all-settings?filter=openid_connect_verbose_logging")
   end
 
   it "finds the tab via admin search" do

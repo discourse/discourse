@@ -20,6 +20,9 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
     expect(page).to have_no_css(
       PageObjects::Pages::AdminSiteSettings.new.setting_selector("oauth2_debug_auth"),
     )
+
+    visit "/admin/config/login-and-authentication/oauth2?filter=oauth2_debug_auth"
+    expect(page).to have_current_path("/admin/all-settings?filter=oauth2_debug_auth")
   end
 
   it "finds the tab via admin search" do

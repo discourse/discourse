@@ -24,5 +24,7 @@ redirects:
   to: /admin/features/openid-connect/settings
 - from: /admin/plugins/discourse-openid-connect/settings
   to: /admin/features/openid-connect/settings
+  settings: true
 - from: /admin/config/login-and-authentication/oidc
   to: /admin/features/openid-connect/settings
+  settings: true

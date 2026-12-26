@@ -28,3 +28,4 @@ redirects:
   to: /admin/features/amazon-login/settings
 - from: /admin/plugins/discourse-login-with-amazon/settings
   to: /admin/features/amazon-login/settings
+  settings: true

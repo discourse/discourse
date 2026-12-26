@@ -26,3 +26,4 @@ redirects:
   to: /admin/features/microsoft-login/settings
 - from: /admin/plugins/discourse-microsoft-auth/settings
   to: /admin/features/microsoft-login/settings
+  settings: true

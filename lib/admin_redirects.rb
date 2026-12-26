@@ -11,10 +11,14 @@
 # The visited query string carries over and wins over `to`'s. `filter_words`
 # names query params that become words of the target's `filter` instead
 # (`dependsOn: "depends_on:"` turns `?dependsOn=x` into `filter=depends_on:x`).
+# `settings: true` marks an old page of settings: with a `filter`, which names
+# the setting a link is about and which feature tabs don't have, it opens All
+# settings instead of `to`.
 # `admin_only: true` keeps an entry from moderators when its target is an
 # admin-only page: they open the old URL as before (the app sends them Home).
 module AdminRedirects
   CORE_FILE = Rails.root.join("config/admin_redirects.yml")
+  ALL_SETTINGS = "/admin/all-settings"
 
   # Every entry, core first.
   def self.entries
@@ -87,10 +91,14 @@ module AdminRedirects
   end
 
   def self.build(entry, params, query_string)
+    visited = Rack::Utils.parse_query(query_string)
+    if entry["settings"] && visited["filter"].present?
+      return "#{ALL_SETTINGS}?#{Rack::Utils.build_query(filter: visited["filter"])}"
+    end
+
     path, target_query = entry["to"].split("?", 2)
     path = path.split("/").map { |segment| substitute(segment, params) }.join("/")
     query = Rack::Utils.parse_query(target_query).transform_values { substitute(_1, params) }
-    visited = Rack::Utils.parse_query(query_string)
 
     words =
       (entry["filter_words"] || {}).filter_map do |param, prefix|

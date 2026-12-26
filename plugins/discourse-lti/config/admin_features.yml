@@ -25,3 +25,4 @@ redirects:
   to: /admin/features/lti/settings
 - from: /admin/plugins/discourse-lti/settings
   to: /admin/features/lti/settings
+  settings: true

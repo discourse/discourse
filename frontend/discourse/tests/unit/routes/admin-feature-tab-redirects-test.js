@@ -5,6 +5,7 @@ import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { resetAdminRedirects } from "discourse/admin/lib/admin-redirects";
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 import PreloadStore from "discourse/lib/preload-store";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 // Redirects with their own tests below (their URLs carry an id, or they
@@ -174,10 +175,12 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     const route = this.owner.lookup("route:adminPlugins.show.settings");
     const replaceWith = sinon.stub(route.router, "replaceWith");
 
+    const to = routeInfo("adminPlugins.show.settings");
     route.beforeModel({
       intent: { url: "/admin/plugins/automation/settings" },
+      to,
     });
-    route.beforeModel({ intent: { url: "/admin/plugins/chat/settings" } });
+    route.beforeModel({ intent: { url: "/admin/plugins/chat/settings" }, to });
 
     assert.deepEqual(replaceWith.args, [
       ["/admin/features/automation/automations"],
@@ -185,6 +188,32 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     replaceWith.restore();
     PreloadStore.remove("adminFeatures");
     resetAdminRedirects();
+  });
+
+  test("a link to one setting on a plugin's settings page opens All settings, unless no feature shows the page", function (assert) {
+    logIn(this.owner).set("admin", true);
+    addAdminFeature({
+      section: "community",
+      item: { id: "sorted", name: "Sorted", plugin: "sorted" },
+      tabs: [{ id: "settings", name: "Settings" }],
+    });
+    const settingLink = (plugin) => {
+      const name = "adminPlugins.show.settings";
+      const route = this.owner.lookup(`route:${name}`);
+      const replaceWith = sinon.stub(route.router, "replaceWith");
+      const to = { ...routeInfo(name), queryParams: { filter: "x" } };
+      to.parent.params = { plugin_id: plugin };
+      route.beforeModel({
+        intent: { url: `/admin/plugins/${plugin}/settings?filter=x` },
+        to,
+      });
+      const target = replaceWith.firstCall?.args[0];
+      replaceWith.restore();
+      return target;
+    };
+
+    assert.strictEqual(settingLink("sorted"), "/admin/all-settings?filter=x");
+    assert.strictEqual(settingLink("unplaced"), undefined);
   });
 
   test("all categories open the Categories tab; a category type filters it", function (assert) {

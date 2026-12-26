@@ -21,3 +21,4 @@ redirects:
   to: /admin/features/apple-login/settings
 - from: /admin/plugins/discourse-apple-auth/settings
   to: /admin/features/apple-login/settings
+  settings: true

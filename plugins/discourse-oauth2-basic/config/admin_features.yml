@@ -31,5 +31,7 @@ redirects:
   to: /admin/features/oauth2/settings
 - from: /admin/plugins/discourse-oauth2-basic/settings
   to: /admin/features/oauth2/settings
+  settings: true
 - from: /admin/config/login-and-authentication/oauth2
   to: /admin/features/oauth2/settings
+  settings: true

@@ -16,3 +16,4 @@ redirects:
   to: /admin/features/anniversaries/cake-day
 - from: /admin/plugins/discourse-cakeday/settings
   to: /admin/features/anniversaries/cake-day
+  settings: true

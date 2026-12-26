@@ -267,6 +267,17 @@ module("Unit | Lib | admin-redirects", function (hooks) {
     );
   });
 
+  test("a link to one setting of an old settings page opens All settings", function (assert) {
+    assert.strictEqual(
+      adminRedirectTarget("/admin/config/spam?filter=x&a=1"),
+      "/admin/all-settings?filter=x"
+    );
+    assert.strictEqual(
+      adminRedirectTarget("/admin/config/spam"),
+      "/admin/features/spam/settings"
+    );
+  });
+
   test("plugins' entries come with the admin features", function (assert) {
     PreloadStore.store("adminFeatures", {
       redirects: [
