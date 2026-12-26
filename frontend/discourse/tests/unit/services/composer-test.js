@@ -1053,6 +1053,64 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     this.composer.close();
+
+    const delayedPostGets = [];
+    pretender.get(
+      "/posts/1101",
+      (request) => {
+        delayedPostGets.push(request);
+        return response({
+          id: 1101,
+          topic_id: 110,
+          post_number: 1,
+          raw: "Original English post",
+          locale: "en",
+        });
+      },
+      true
+    );
+
+    const openEditDraftPromise = this.composer.open({
+      action: Composer.EDIT,
+      topic,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: post.id,
+        reply: "Delayed edit draft",
+        originalText: "Original English post",
+      }),
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+    await waitUntil(() => delayedPostGets.length === 1);
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "new_topic_99",
+        draftSequence: 0,
+        title: "New topic opened during post fetch",
+        reply: "",
+      })
+    );
+
+    pretender.resolve(delayedPostGets[0]);
+    await openEditDraftPromise;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "new_topic_99",
+      "does not install a delayed loadDraft model over a newer composer"
+    );
+    assert.strictEqual(
+      this.composer.model.title,
+      "New topic opened during post fetch",
+      "preserves the newer composer title when loadDraft settles late"
+    );
+
+    this.composer.close();
   });
 
   test("a rejected save on the same draftKey does not clear an in-flight save from Draft.hasPendingSave", async function (assert) {
@@ -1470,6 +1528,36 @@ module("Unit | Service | composer", function (hooks) {
     assert.true(
       dialogAlertStub.notCalled,
       "does not show an error dialog when a stale nested Draft.get fails"
+    );
+
+    nestedController.topic = topic;
+    pretender.get("/drafts/topic_107.json", () => {
+      return response({
+        draft: JSON.stringify({
+          action: Composer.EDIT,
+          postId: firstPost.id,
+          reply: "Saved edit draft body",
+        }),
+        draft_sequence: 5,
+      });
+    });
+
+    await nestedController.replyToPost(secondPost);
+
+    assert.strictEqual(
+      this.composer.model.action,
+      Composer.REPLY,
+      "opens a reply composer instead of restoring an edit draft on nested reply"
+    );
+    assert.strictEqual(
+      this.composer.model.draftSequence,
+      5,
+      "still adopts the latest draft sequence when an edit draft exists on the server"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "",
+      "does not preload edit draft text into a nested reply composer"
     );
 
     this.composer.close();

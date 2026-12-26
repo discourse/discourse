@@ -492,13 +492,10 @@ export default class NestedController extends Controller {
         } else if (draftData?.draft) {
           const data = JSON.parse(draftData.draft);
           opts.draftSequence = draftData.draft_sequence;
-          opts.whisper = data.whisper;
-          opts.reply = data.reply;
-          opts.locale = data.locale;
-
-          if (Composer.isEditDraft(data)) {
-            opts.draft = { ...data, reply: opts.reply };
-            opts.topic = topic;
+          if (!Composer.isEditDraft(data)) {
+            opts.whisper = data.whisper;
+            opts.reply = data.reply;
+            opts.locale = data.locale;
           }
         } else if (draftData?.draft_sequence !== undefined) {
           opts.draftSequence = draftData.draft_sequence;

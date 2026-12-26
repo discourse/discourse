@@ -1779,6 +1779,7 @@ export default class ComposerService extends Service {
       composerModel = null;
     }
 
+    let staleOpen = false;
     try {
       if (composerModel?.replyDirty) {
         // If we're already open, we don't have to do anything
@@ -1819,12 +1820,16 @@ export default class ComposerService extends Service {
         composerModel.setProperties({ unlistTopic: false, whisper: false });
       }
 
-      await this._setModel(composerModel, opts);
+      staleOpen = (await this._setModel(composerModel, opts)) === false;
 
-      this.#onSaved = opts.onSaved ?? null;
+      if (!staleOpen) {
+        this.#onSaved = opts.onSaved ?? null;
+      }
     } finally {
-      this.skipAutoSave = false;
-      this.appEvents.trigger("composer:open", { model: this.model });
+      if (!staleOpen) {
+        this.skipAutoSave = false;
+        this.appEvents.trigger("composer:open", { model: this.model });
+      }
     }
   }
 
@@ -2127,10 +2132,20 @@ export default class ComposerService extends Service {
 
     let composerModel;
     if (opts.draft) {
+      const initialModel = this.model;
+      const initialDraftKey = initialModel?.draftKey;
       composerModel = await loadDraft(this.store, opts);
 
       if (!composerModel) {
         throw new Error("draft was not found");
+      }
+
+      if (
+        this.isDestroying ||
+        this.model !== initialModel ||
+        this.model?.draftKey !== initialDraftKey
+      ) {
+        return false;
       }
     } else {
       const model =
