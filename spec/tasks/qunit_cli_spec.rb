@@ -333,4 +333,19 @@ describe "bin/qunit" do
       expect(err).to include("Run `mini_capybara_driver install chromium`")
     end
   end
+
+  it "supports --start-server in dry-run mode without running tests" do
+    result = run("--start-server", "--rails-port", "4566", "--target", "plugins")
+
+    expect(result.status).to eq(0)
+    expect(result.out).to include("[dry-run] skipping detached server startup on port 4566")
+    expect(result.args).to be_nil
+  end
+
+  it "rejects combining --start-server with --standalone" do
+    result = run("--start-server", "--standalone")
+
+    expect(result.status).to eq(1)
+    expect(result.err).to include("--start-server cannot be combined with --standalone")
+  end
 end

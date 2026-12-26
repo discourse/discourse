@@ -1351,7 +1351,9 @@ module Discourse
         LetterAvatar.cleanup_old
       end,
       Thread.new { SvgSprite.core_svgs },
-      Thread.new { EmberAssets.script_chunks(exception: false) },
+      Thread.new do
+        EmberAssets.script_chunks(exception: false) unless ENV["SKIP_PRELOAD_EMBER_ASSETS"] == "1"
+      end,
       Thread.new do
         if GlobalSetting.mini_racer_single_threaded
           PrettyText.cook("warm up **pretty text**")
