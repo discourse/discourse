@@ -79,6 +79,7 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
       response({
         staff_action_logs: [
           { ...change, previous_value: "[FILTERED]", new_value: "[FILTERED]" },
+          { ...change, id: 8, previous_value: "[#<Upload id: 1>]" },
         ],
       })
     );
@@ -89,6 +90,9 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     assert
       .dom("[data-change-id='7'] .admin-recent-changes__revert")
       .doesNotExist();
+    assert
+      .dom("[data-change-id='8'] .admin-recent-changes__revert")
+      .doesNotExist("older logs of image lists can't be written back");
   });
 
   test("says so when there are no changes", async function (assert) {
