@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import DiscardDraftModal from "discourse/components/modal/discard-draft";
 import NestedActivityLog from "discourse/components/modal/nested-activity-log";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -491,7 +492,35 @@ export default class NestedController extends Controller {
           opts.draftSequence = this.composer.model.draftSequence;
         } else if (draftData?.draft) {
           const data = JSON.parse(draftData.draft);
-          if (!Composer.isEditDraft(data)) {
+          if (Composer.isEditDraft(data)) {
+            let confirmed = false;
+            await this.modal.show(DiscardDraftModal, {
+              model: {
+                confirmMessageKey: "post.cancel_composer.confirm_edit",
+                discardButtonKey: "post.cancel_composer.discard_edit",
+                onDestroyDraft: async () => {
+                  if (isStale()) {
+                    return;
+                  }
+                  try {
+                    await Draft.clear(opts.draftKey, draftData.draft_sequence);
+                    confirmed = true;
+                  } catch (error) {
+                    if (!isStale()) {
+                      popupAjaxError(error);
+                    }
+                  }
+                },
+                onCancelDiscard: () => {},
+              },
+            });
+
+            if (!confirmed || isStale()) {
+              return;
+            }
+
+            opts.draftSequence = draftData.draft_sequence;
+          } else {
             opts.draftSequence = draftData.draft_sequence;
             opts.whisper = data.whisper;
             opts.reply = data.reply;

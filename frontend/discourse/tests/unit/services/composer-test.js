@@ -1053,6 +1053,23 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     this.composer.close();
+  });
+
+  test("ComposerService#open ignores superseded async opens across loadDraft and ordinary edits", async function (assert) {
+    const store = this.owner.lookup("service:store");
+    const topic = store.createRecord("topic", {
+      id: 110,
+      slug: "topic-110",
+      draft_key: "topic_110",
+      draft_sequence: 2,
+    });
+    const post = store.createRecord("post", {
+      id: 1101,
+      post_number: 1,
+      topic,
+      raw: "Original English post",
+      locale: "en",
+    });
 
     const delayedPostGets = [];
     pretender.get(
@@ -1287,6 +1304,93 @@ module("Unit | Service | composer", function (hooks) {
       this.composer.model.reply,
       "Draft over minimized clean composer",
       "restores draft content after closing a minimized clean composer"
+    );
+
+    this.composer.close();
+
+    const ordinaryEditFirst = this.composer.open({
+      action: Composer.EDIT,
+      post,
+      topic,
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+    await waitUntil(() => overlapPostGetsA.length === 4);
+
+    const draftSecond = this.composer.open({
+      action: Composer.EDIT,
+      topic: topicB,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: postB.id,
+        reply: "Newer draft over ordinary edit",
+        originalText: "Topic B post",
+      }),
+      draftKey: "topic_111",
+      draftSequence: 1,
+    });
+    await waitUntil(() => overlapPostGetsB.length === 3);
+
+    pretender.resolve(overlapPostGetsA[3]);
+    await ordinaryEditFirst;
+    assert.strictEqual(
+      this.composer.model,
+      null,
+      "ignores an older ordinary edit when it resolves before a newer draft open"
+    );
+
+    pretender.resolve(overlapPostGetsB[2]);
+    await draftSecond;
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "topic_111",
+      "installs the newer draft when an older ordinary edit resolves first"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Newer draft over ordinary edit",
+      "restores the newer draft content when an older ordinary edit resolves first"
+    );
+
+    this.composer.close();
+
+    const ordinaryEditSecondOrder = this.composer.open({
+      action: Composer.EDIT,
+      post,
+      topic,
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+    await waitUntil(() => overlapPostGetsA.length === 5);
+
+    const draftSecondOrder = this.composer.open({
+      action: Composer.EDIT,
+      topic: topicB,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: postB.id,
+        reply: "Newer draft resolving first",
+        originalText: "Topic B post",
+      }),
+      draftKey: "topic_111",
+      draftSequence: 1,
+    });
+    await waitUntil(() => overlapPostGetsB.length === 4);
+
+    pretender.resolve(overlapPostGetsB[3]);
+    await draftSecondOrder;
+    pretender.resolve(overlapPostGetsA[4]);
+    await ordinaryEditSecondOrder;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "topic_111",
+      "keeps the newer draft when an older ordinary edit resolves second"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Newer draft resolving first",
+      "keeps the newer draft content when an older ordinary edit resolves second"
     );
 
     this.composer.close();
@@ -1717,58 +1821,121 @@ module("Unit | Service | composer", function (hooks) {
           postId: firstPost.id,
           reply: "Saved edit draft body",
         }),
-        draft_sequence: 5,
+        draft_sequence: 0,
       });
+    });
+
+    const editDeleteParams = [];
+    let failEditDelete = false;
+    pretender.delete("/drafts/topic_107.json", (request) => {
+      editDeleteParams.push(new URLSearchParams(request.requestBody));
+      if (failEditDelete) {
+        return [500, {}, {}];
+      }
+      return response({ success: "OK" });
+    });
+
+    let nextModalAction = "cancel";
+    modalStub.resetHistory();
+    modalStub.callsFake(async (_modal, { model }) => {
+      if (nextModalAction === "confirm") {
+        await model.onDestroyDraft();
+      } else if (nextModalAction === "stale-confirm") {
+        this.composer.set(
+          "model",
+          store.createRecord("composer", {
+            action: Composer.CREATE_TOPIC,
+            composeState: Composer.OPEN,
+            draftKey: "new_topic_during_modal",
+            draftSequence: 0,
+            title: "Opened during modal",
+            reply: "",
+          })
+        );
+        await model.onDestroyDraft();
+      } else {
+        await model.onCancelDiscard();
+      }
     });
 
     await nestedController.replyToPost(secondPost);
 
+    assert.true(
+      modalStub.calledOnce,
+      "prompts before replacing a saved edit draft even when sequences match"
+    );
+    assert.strictEqual(
+      this.composer.model,
+      null,
+      "does not open a reply composer when discarding the saved edit draft is canceled"
+    );
+    assert.strictEqual(
+      editDeleteParams.length,
+      0,
+      "does not delete the saved edit draft when the confirmation is canceled"
+    );
+
+    nextModalAction = "stale-confirm";
+    await nestedController.replyToPost(secondPost);
+
+    assert.strictEqual(
+      editDeleteParams.length,
+      0,
+      "does not delete the saved edit draft if another composer took ownership during confirmation"
+    );
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "new_topic_during_modal",
+      "preserves the composer opened during confirmation"
+    );
+    this.composer.close();
+
+    nextModalAction = "confirm";
+    failEditDelete = true;
+    await nestedController.replyToPost(secondPost);
+
+    assert.strictEqual(
+      editDeleteParams.length,
+      1,
+      "attempts Draft.clear when discarding the saved edit draft is confirmed"
+    );
+    assert.strictEqual(
+      this.composer.model,
+      null,
+      "does not open a reply composer when clearing the saved edit draft fails"
+    );
+    assert.true(
+      dialogAlertStub.calledOnce,
+      "reports a Draft.clear failure with popupAjaxError"
+    );
+
+    failEditDelete = false;
+    await nestedController.replyToPost(secondPost);
+
+    assert.strictEqual(
+      editDeleteParams.length,
+      2,
+      "clears the saved edit draft after confirmation"
+    );
+    assert.strictEqual(
+      editDeleteParams.at(-1).get("sequence"),
+      "0",
+      "clears the saved edit draft with the server draft_sequence"
+    );
     assert.strictEqual(
       this.composer.model.action,
       Composer.REPLY,
-      "opens a reply composer instead of restoring an edit draft on nested reply"
+      "opens the reply composer after confirming discard of the saved edit draft"
     );
     assert.strictEqual(
       this.composer.model.draftSequence,
       0,
-      "keeps the topic's local draft_sequence when an edit draft exists on the server"
+      "uses the cleared draft sequence for the new reply composer"
     );
     assert.strictEqual(
       this.composer.model.reply,
       "",
-      "does not preload edit draft text into a nested reply composer"
-    );
-
-    const editDeleteParams = [];
-    pretender.delete("/drafts/topic_107.json", (request) => {
-      editDeleteParams.push(new URLSearchParams(request.requestBody));
-      return response({ success: "OK" });
-    });
-
-    await this.composer.saveAndCloseComposer();
-    await settled();
-
-    assert.strictEqual(
-      editDeleteParams.at(-1).get("sequence"),
-      "0",
-      "sends the stale local sequence on empty cancel so closing cannot delete the saved edit draft"
-    );
-
-    const editConflictSaves = [];
-    pretender.post("/drafts.json", (request) => {
-      const params = new URLSearchParams(request.requestBody);
-      editConflictSaves.push(params);
-      return response(409, { errors: ["Out of sequence"] });
-    });
-
-    await nestedController.replyToPost(secondPost);
-    this.composer.model.set("reply", "Attempted reply over edit draft");
-    await this.composer.model.saveDraft();
-
-    assert.strictEqual(
-      editConflictSaves.at(-1).get("sequence"),
-      "0",
-      "sends the stale local sequence so autosave cannot silently overwrite the saved edit draft"
+      "opens an empty reply composer after discarding the saved edit draft"
     );
 
     this.composer.close();

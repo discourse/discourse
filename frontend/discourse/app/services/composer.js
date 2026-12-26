@@ -2134,23 +2134,14 @@ export default class ComposerService extends Service {
   async _setModel(optionalComposerModel, opts, openRequestId) {
     this.set("linkLookup", null);
 
+    const initialModel = this.model;
+    const initialDraftKey = initialModel?.draftKey;
     let composerModel;
     if (opts.draft) {
-      const initialModel = this.model;
-      const initialDraftKey = initialModel?.draftKey;
       composerModel = await loadDraft(this.store, opts);
 
       if (!composerModel) {
         throw new Error("draft was not found");
-      }
-
-      if (
-        this.isDestroying ||
-        (openRequestId != null && openRequestId !== this.#openRequestId) ||
-        this.model !== initialModel ||
-        this.model?.draftKey !== initialDraftKey
-      ) {
-        return false;
       }
     } else {
       const model =
@@ -2158,6 +2149,16 @@ export default class ComposerService extends Service {
 
       await model.open(opts);
       composerModel = model;
+    }
+
+    if (
+      this.isDestroying ||
+      (openRequestId != null && openRequestId !== this.#openRequestId) ||
+      this.model !== initialModel ||
+      (composerModel !== initialModel &&
+        this.model?.draftKey !== initialDraftKey)
+    ) {
+      return false;
     }
 
     this.set("model", composerModel);
