@@ -118,3 +118,34 @@ acceptance("Admin | Area settings pages", function (needs) {
     });
   });
 });
+
+acceptance("Admin | Links to one setting", function (needs) {
+  needs.user({ admin: true });
+  needs.pretender((server, helper) => {
+    server.get("/admin/plugins/sorted.json", () =>
+      helper.response({ id: "sorted", name: "sorted", has_settings: true })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({
+        site_settings: ["max_links", "min_words"].map((setting) => ({
+          setting,
+          description: "A setting",
+          type: "string",
+          value: "",
+          default: "",
+          category: "spam",
+        })),
+      })
+    );
+  });
+
+  ["/admin/config/spam", "/admin/plugins/sorted/settings"].forEach((url) => {
+    // parity: settings.setting-link
+    test(`${url} opens with only the setting its filter names`, async function (assert) {
+      await visit(`${url}?filter=max_links`);
+
+      assert.dom("[data-setting]").exists({ count: 1 });
+      assert.dom("[data-setting='max_links']").exists();
+    });
+  });
+});
