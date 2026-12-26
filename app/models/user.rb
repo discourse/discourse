@@ -2168,6 +2168,9 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
+    option = association(:user_option).target
+    return if option&.previously_new_record? && option.user_id_in_database == id
+
     UserOption.create!(user_id: id)
   end
 
@@ -2279,6 +2282,8 @@ class User < ActiveRecord::Base
     # * default_tags_muted
     %w[watching watching_first_post tracking muted].each do |setting|
       tag_names = SiteSetting.get("default_tags_#{setting}").split("|")
+      next if tag_names.empty?
+
       now = Time.zone.now
 
       Tag
