@@ -74,12 +74,13 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     assert.deepEqual(await shownFor(""), ["7", "8"]);
   });
 
-  test("can't revert a secret setting, whose values the log hides", async function (assert) {
+  test("offers no revert that couldn't restore the value", async function (assert) {
     pretender.get("/admin/logs/staff_action_logs.json", () =>
       response({
         staff_action_logs: [
           { ...change, previous_value: "[FILTERED]", new_value: "[FILTERED]" },
           { ...change, id: 8, previous_value: "[#<Upload id: 1>]" },
+          { ...change, id: 9, subject: "removed_setting" },
         ],
       })
     );
@@ -93,6 +94,9 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     assert
       .dom("[data-change-id='8'] .admin-recent-changes__revert")
       .doesNotExist("older logs of image lists can't be written back");
+    assert
+      .dom("[data-change-id='9'] .admin-recent-changes__revert")
+      .doesNotExist("a removed setting can't be changed");
   });
 
   test("says so when there are no changes", async function (assert) {
@@ -111,6 +115,9 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
   test("reverting a feature's setting moves its switch too", async function (assert) {
     const toggles = this.owner.lookup("service:admin-feature-toggles");
     toggles.values = { enable_badges: false };
+    stubSiteSettings([
+      { setting: "enable_badges", humanized_name: "Enable badges" },
+    ]);
     pretender.get("/admin/features/setup.json", ({ queryParams }) => {
       assert.step(queryParams.settings.join());
       return response({ needs_setup: {} });
