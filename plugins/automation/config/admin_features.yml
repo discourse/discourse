@@ -1,0 +1,10 @@
+# Spike: Automation is deliberately left out of the admin navigation (PM
+# 420271 post 213). Its own admin page stays reachable from Advanced › Plugins.
+redirects:
+- from: /admin/features/automation
+  to: /admin/plugins/automation
+  note: Automation has no place in the admin navigation; this is its plugin page.
+  admin_only: true
+- from: /admin/features/automation/:tab
+  to: /admin/plugins/automation
+  admin_only: true

@@ -82,7 +82,7 @@ describe "Admin leaderboards" do
 
       admin_leaderboard_page.click_creator(leaderboard)
       expect(user_card).to be_showing_user(creator.username)
-      find(".discourse-gamification__leaderboards h2").click
+      find(".d-page-header__title").click
       expect(page).to have_no_css(PageObjects::Components::UserCard::USER_CARD_SELECTOR)
 
       admin_leaderboard_page.view_leaderboard(leaderboard)

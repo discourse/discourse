@@ -133,7 +133,7 @@ export default class AdminConfigAreasComponents extends Component {
 
     this.router.transitionTo(
       "adminCustomizeThemes.show.index",
-      "components",
+      "themes",
       component.id
     );
   }
@@ -240,14 +240,7 @@ export default class AdminConfigAreasComponents extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config_areas.themes_and_components.components.description"
-      }}
-      @titleLabel={{i18n
-        "admin.config_areas.themes_and_components.components.title"
-      }}
-    >
+    <DPageSubheader>
       <:actions as |actions|>
         <PluginOutlet
           @name="admin-config-area-components-new-button"

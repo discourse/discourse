@@ -22,7 +22,7 @@ describe "Data Explorer | Manage Reports footer hint" do
   end
 
   it "links to the new-query page from the hint inside Manage Reports" do
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
     dashboard.open_manage_reports_via_cog
 
     expect(hint).to have_hint
@@ -35,7 +35,7 @@ describe "Data Explorer | Manage Reports footer hint" do
   it "does not render the hint when the Data Explorer plugin is disabled" do
     SiteSetting.data_explorer_enabled = false
 
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
     dashboard.open_manage_reports_via_cog
 
     expect(dashboard.manage_reports_modal).to have_open

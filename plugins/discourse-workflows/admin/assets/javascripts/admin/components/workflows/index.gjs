@@ -276,7 +276,7 @@ export default class WorkflowsIndex extends Component {
             class="workflows-index__new-btn"
             @action={{this.createWorkflow}}
             @icon="plus"
-            @label="discourse_workflows.new_workflow"
+            @label="discourse_workflows.add_workflow"
           />
         {{/if}}
       </:actions>

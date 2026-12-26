@@ -14,7 +14,7 @@
 
   &.form-kit__actions {
     align-items: center;
-    flex-direction: row;
+    flex-flow: row wrap;
     gap: 1rem;
 
     .--horizontal & {

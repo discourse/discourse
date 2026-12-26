@@ -1,0 +1,881 @@
+@use "lib/viewport";
+
+// Spike: All features and section pages of the admin navigation.
+
+// Not `.admin-features`: that's also the route class on `.admin-contents`
+// around every feature page.
+.admin-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+
+  &__section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-up-1);
+    margin: 0 0 var(--space-3);
+
+    a {
+      color: var(--primary);
+    }
+  }
+}
+
+.admin-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  gap: var(--space-4);
+}
+
+.admin-feature-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--content-border-color);
+  border-radius: var(--d-border-radius-large);
+  background: var(--secondary);
+  color: var(--primary);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--tertiary);
+  }
+
+  &.--shortcut {
+    border-style: dashed;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__link {
+    &,
+    &:visited,
+    &:hover,
+    &:active {
+      color: inherit;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  &__title {
+    font-size: var(--font-0);
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__shortcut {
+    color: var(--primary-medium);
+  }
+
+  &__description {
+    margin: 0;
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  &__lives-in {
+    margin: auto 0 0;
+    font-size: var(--font-down-2);
+    color: var(--primary-medium);
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: auto 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__tab {
+    // Above the card's link, so each tab opens directly.
+    position: relative;
+    font-size: var(--font-down-2);
+    border-radius: var(--d-border-radius);
+    background: var(--primary-very-low);
+
+    a {
+      display: block;
+      padding: 0.15em var(--space-2);
+      color: var(--primary-high);
+    }
+
+    &:hover {
+      background: var(--tertiary-very-low);
+    }
+  }
+}
+
+// Feature icon on cards and Home's Explore tiles.
+.admin-feature-card__icon,
+.admin-feature-tile__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 2em;
+  border-radius: var(--d-border-radius);
+  background: var(--tertiary-very-low);
+  color: var(--tertiary);
+  flex-shrink: 0;
+}
+
+// Every kind of tab content (description, embedded page, simple form,
+// settings list) sits in this one layout, which owns the spacing around it.
+// Debug: one card per tool, spaced like simple-form cards.
+.admin-feature-debug {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.admin-feature-tab {
+  --admin-feature-tab-spacing: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-feature-tab-spacing);
+  padding-top: var(--admin-feature-tab-spacing);
+
+  // As wide as the simple form's cards below it.
+  &__description {
+    max-width: var(--admin-content-max-width);
+    margin: 0;
+    color: var(--primary-high);
+  }
+
+  &__page {
+    align-self: flex-start;
+  }
+
+  // A purpose-built form is as wide as the simple forms on its sibling tabs.
+  &__page-embed.--form {
+    max-width: var(--admin-content-max-width);
+  }
+
+  // The settings under an embedded page are a card of their own, spaced
+  // like the cards of a simple form.
+  &__page-embed + :has(> .admin-settings-form) {
+    margin-top: calc(var(--space-6) - var(--admin-feature-tab-spacing));
+  }
+
+  // A plugin page a tab opens is also a page of its own and renders its
+  // subheader's title, which the feature's header already shows. Hide the
+  // title, keep the actions and the description (see AdminFeatureShell).
+  &__page-embed.--own-page .d-page-subheader {
+    &__title {
+      display: none;
+    }
+
+    &__title-row {
+      justify-content: flex-end;
+
+      &:not(:has(.d-page-subheader__actions)) {
+        display: none;
+
+        + .d-page-subheader__description {
+          margin-top: 0;
+        }
+      }
+    }
+  }
+
+  // A filter bar that opens an embedded page (Reports, Upcoming changes,
+  // Email templates, Theme site settings), or follows a subheader that shows
+  // nothing (Workflows, Queries), starts where every tab's content does; its
+  // space below stays.
+  &__page-embed .d-filter-controls:first-child,
+  &__page-embed.--own-page
+    .d-page-subheader:not(
+      :has(.d-page-subheader__actions, .d-page-subheader__description)
+    )
+    + .d-filter-controls {
+    margin-top: 0;
+  }
+
+  &__legacy {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+}
+
+// Laid out like the cards: icon and title on one line, text below.
+.admin-feature-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--content-border-color);
+  border-radius: var(--d-border-radius-large);
+  background: var(--secondary);
+  color: var(--primary);
+  overflow-wrap: anywhere;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--tertiary);
+    color: var(--primary);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__title {
+    min-width: 0;
+    font-weight: bold;
+    color: var(--primary);
+  }
+
+  &__meta {
+    font-size: var(--font-down-2);
+    color: var(--primary-medium);
+  }
+
+  &__description {
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+}
+
+.admin-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 60em;
+  margin: var(--space-4) auto var(--space-8);
+
+  &__search {
+    justify-content: flex-start;
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    background: var(--secondary);
+    border: var(--d-input-border);
+    border-radius: var(--d-input-border-radius);
+    color: var(--primary-medium);
+
+    .d-button-label {
+      @include ellipsis;
+    }
+
+    .d-shortcut {
+      margin-left: auto;
+    }
+  }
+
+  &__problems {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: var(--space-2);
+    margin-top: calc(-1 * var(--space-4));
+    padding: var(--space-1) var(--space-3);
+    background: var(--danger-low);
+    border-radius: 1em;
+
+    &,
+    &:visited,
+    &:hover,
+    .d-icon {
+      color: var(--danger);
+    }
+
+    &:hover {
+      background: var(--danger-low-mid);
+    }
+  }
+
+  &__group-title {
+    font-size: var(--font-up-1);
+    margin: 0 0 var(--space-3);
+
+    a,
+    a:visited,
+    a:hover {
+      color: var(--primary);
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// The filter row starts as far below the header's tabs as every tab's content.
+.admin-history__content,
+.admin-recent-changes__content {
+  .d-filter-controls {
+    margin-top: var(--space-4);
+  }
+}
+
+// Not on the block itself, a class that the page around the header has too.
+.admin-history {
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  &__pages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+// A setting's old and new value (Recent changes page and Home's card).
+.admin-setting-diff {
+  del {
+    color: var(--danger);
+  }
+
+  ins {
+    color: var(--success);
+    text-decoration: none;
+  }
+}
+
+.admin-recent-changes {
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  &__place {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  // Long values wrap, and don't squeeze the setting's name. On phones the
+  // cell is a flex row, which would make each value a column.
+  .d-table__cell.admin-recent-changes__values {
+    display: block;
+    overflow-wrap: anywhere;
+
+    @include viewport.from(md) {
+      display: table-cell;
+    }
+  }
+
+  .d-table__cell.--overview {
+    @include viewport.from(md) {
+      min-width: 12em;
+    }
+  }
+}
+
+// While you scroll, a section's title and its open group's title stay on top,
+// one below the other.
+.admin-all-settings__list {
+  --all-settings-title-height: 2.75rem;
+  --all-settings-pinned-height: calc(
+    var(--header-offset, 60px) + 2 * var(--all-settings-title-height)
+  );
+
+  // Keeps what the keyboard or a link goes to out from under the titles.
+  .row.setting,
+  .row.setting :is(a, button, input, select, summary, textarea) {
+    scroll-margin-top: calc(var(--all-settings-pinned-height) + var(--space-4));
+  }
+}
+
+.admin-all-settings__section {
+  margin-top: var(--space-4);
+}
+
+.admin-all-settings__section-title,
+.admin-all-settings__group-toggle {
+  position: sticky;
+  box-sizing: border-box;
+  height: var(--all-settings-title-height);
+  background: var(--d-content-background, var(--secondary));
+}
+
+.admin-all-settings__section-title {
+  @include ellipsis;
+  top: var(--header-offset, 60px);
+  z-index: 3;
+  margin: 0;
+  font-size: var(--font-up-1);
+  line-height: var(--all-settings-title-height);
+}
+
+// A list's group subheadings (tab names) rank below the section and feature
+// headings above them.
+.form-kit__section-title.admin-site-settings-list__subheading {
+  font-size: var(--font-down-1);
+  color: var(--primary-high);
+}
+
+.admin-all-settings__group {
+  border-bottom: 1px solid var(--content-border-color);
+  scroll-margin-top: calc(
+    var(--header-offset, 60px) + var(--all-settings-title-height)
+  );
+
+  &.--open {
+    padding-bottom: var(--space-4);
+  }
+}
+
+.admin-all-settings__group-toggle {
+  // 1px under the section's title, so no setting shows between the two.
+  top: calc(
+    var(--header-offset, 60px) + var(--all-settings-title-height) - 1px
+  );
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: var(--primary);
+  font-size: var(--font-0);
+  text-align: left;
+  cursor: pointer;
+
+  .--open > & {
+    border-bottom: 1px solid var(--content-border-color);
+  }
+}
+
+.admin-all-settings__bulk {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.admin-all-settings__group-name {
+  font-weight: bold;
+}
+
+.admin-all-settings__group-count {
+  color: var(--primary-medium);
+  font-size: var(--font-down-1);
+}
+
+.admin-all-settings__back {
+  margin-bottom: var(--space-2);
+}
+
+// The open tab's actions line up with the header's own.
+.admin-feature-item__tab-actions {
+  display: contents;
+}
+
+.admin-feature-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  // Wide headers space their buttons with this margin, icon-only ones with a
+  // gap.
+  .d-page-header__actions:not(.--icons-only) & {
+    margin-left: var(--space-2);
+  }
+
+  &__state {
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+}
+
+.admin-feature-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+
+  &__switch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  &__name {
+    font-weight: bold;
+  }
+
+  &__missing {
+    margin: 0;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+}
+
+.admin-feature-item > .admin-plugin-config-page {
+  margin-top: var(--space-4);
+}
+
+// A report's page starts as high as its sibling tabs.
+.admin-container:has(> .admin-feature-item) {
+  margin-top: 0;
+}
+
+.admin-badge-groupings {
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  &__grouping {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+    background: var(--secondary);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__name {
+    margin: 0;
+    font-size: var(--font-up-1);
+  }
+
+  &__name-input {
+    margin: 0;
+  }
+
+  &__count {
+    margin-left: auto;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__body.--collapsed {
+    display: none;
+  }
+
+  &__badges {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: 2em;
+    margin-top: var(--space-2);
+    padding-left: var(--space-6);
+  }
+
+  &__badge {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__badge-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__badge-toggle {
+    min-width: 0;
+    padding: var(--space-1);
+
+    .user-badge {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  &__form {
+    margin: 0 0 var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__error {
+    margin-top: var(--space-4);
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+}
+
+// U1: a detail page under a feature tab leads with the feature's breadcrumbs.
+.admin-detail-page__breadcrumbs {
+  margin-bottom: var(--space-4);
+
+  // The phone header names the page, as on the tabs' own pages.
+  html.mobile-tab-bar-titled & {
+    display: none;
+  }
+
+  // Lines up with the breadcrumbs, also where customize pages are inset.
+  + .admin-container {
+    padding-inline: 0;
+  }
+}
+
+.admin-feature-page-stats {
+  // Holds the row's place, so the cards don't jump when it arrives.
+  &.--loading {
+    min-height: 7.875rem;
+
+    // The tiles take two rows here
+    @include viewport.until(sm) {
+      min-height: 14.375rem;
+    }
+  }
+
+  .d-stat-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+}
+
+.admin-feature-overview {
+  &__status {
+    margin-bottom: var(--space-4);
+  }
+
+  &__facts {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+  }
+
+  &__fact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+
+    dt {
+      min-width: 12em;
+      color: var(--primary-medium);
+    }
+
+    dd {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin: 0;
+      min-width: 0;
+    }
+
+    code {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+
+    .admin-config-area-card {
+      margin: 0;
+    }
+  }
+
+  &__checklist,
+  &__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    &.--complete {
+      color: var(--success);
+    }
+  }
+
+  &__list-item {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__list-meta {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+
+  &__view-all {
+    font-size: var(--font-down-1);
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.admin-version-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// A feature's moderator pill sits after its title, at body size.
+.d-page-header__title .admin-feature-moderator-badge {
+  font-size: var(--font-down-2-rem);
+  vertical-align: middle;
+}
+
+// The settings follow at the tab's own gap
+.admin-feature-tag-groups .tag-groups-container {
+  padding-bottom: 0;
+
+  .tag-groups-sidebar ul li:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// On phones the list is narrow only beside a group's form
+.admin-feature-tag-groups .tag-groups-sidebar:only-child {
+  @include viewport.until(md) {
+    grid-area: fullwidth;
+    max-width: none;
+  }
+}
+
+.admin-feature-tag-groups__group .d-button-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+// Before the first tag group, the explanation spans the Tags tab.
+.admin-feature-tag-groups__empty {
+  grid-area: fullwidth;
+}
+
+// Same readable width as today's config pages (e.g. About).
+.admin-settings-form {
+  max-width: var(--admin-content-max-width);
+
+  .setting-override-warning p {
+    margin: var(--space-1) 0 0;
+  }
+
+  &__history {
+    align-self: flex-start;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+}
+
+.admin-feature-watched-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+// Review › Queue: the tab's layout owns the space above the
+// queue, which /review gives its container.
+.reviewable.admin-feature-review-queue {
+  > .reviewable-container {
+    margin-top: 0;
+  }
+
+  // The usual filter row, until there are more filters than it has room for.
+  .reviewable-filters.--collapsed {
+    align-items: center;
+    padding: 0;
+    border: 0;
+
+    // Out of sight, though the dropdowns still take their names from them.
+    .filter-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .reviewable-filter {
+      flex: 0 1 14em;
+
+      @include viewport.until(sm) {
+        flex: 1 1 8rem;
+      }
+    }
+
+    .reviewable-filters-actions {
+      width: auto;
+    }
+  }
+}
+
+// Email logs, the email server's settings and the problem checks list only
+// open in feature tabs, whose layout owns the space above them: no table
+// margin of their own.
+.admin-contents
+  :is(
+    .email-list,
+    .admin-email-server-settings__table,
+    .admin-problem-checks__items
+  ) {
+  margin-top: 0;
+}
+
+.admin-email-server-settings {
+  &__test {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+
+    input {
+      margin: 0;
+    }
+  }
+}

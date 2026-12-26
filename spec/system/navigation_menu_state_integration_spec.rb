@@ -49,7 +49,7 @@ describe "Navigation menu states" do
       it "shows the sidebar on other admin pages" do
         visit "/admin"
         expect(sidebar_navigation).to be_visible
-        visit "/admin/site_settings/category/all_results"
+        visit "/admin/all-settings"
         expect(sidebar_navigation).to be_visible
         visit "/admin/reports"
         expect(sidebar_navigation).to be_visible

@@ -436,6 +436,27 @@ module("Unit | Utility | plugin-api", function (hooks) {
     });
   });
 
+  module("setAdminPluginIcon", function (nestedHooks) {
+    nestedHooks.beforeEach(function () {
+      disableRaiseOnDeprecation();
+      sinon.stub(console, "warn");
+      this.counterStub = sinon.stub(
+        DeprecationCounter.prototype,
+        "incrementCount"
+      );
+    });
+
+    nestedHooks.afterEach(function () {
+      enableRaiseOnDeprecation();
+    });
+
+    test("is deprecated", function (assert) {
+      withPluginApi((api) => api.setAdminPluginIcon("poll", "chart-bar"));
+
+      assert.true(this.counterStub.calledWith("discourse.admin-plugin-icon"));
+    });
+  });
+
   module("select-kit modifyClass deprecation", function (nestedHooks) {
     const ID = "discourse.legacy-select.modify-class";
 

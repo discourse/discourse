@@ -452,6 +452,46 @@ module("Integration | ui-kit | DHorizontalOverflowNav", function (hooks) {
     assert.strictEqual(window.scrollY, pageScroll, "the page does not move");
   });
 
+  test("overflow strip: a later active item is brought into view", async function (assert) {
+    const activeIndex = tracked(7);
+
+    await render(
+      <template>
+        <div style="width: 200px">
+          <DHorizontalOverflowNav @ariaLabel="Active navigation">
+            {{#each ITEMS as |item index|}}
+              <li style="flex: 0 0 80px">
+                <a
+                  class={{if (eq index activeIndex.value) "active"}}
+                  href="#{{item}}"
+                >{{item}}</a>
+              </li>
+            {{/each}}
+          </DHorizontalOverflowNav>
+        </div>
+      </template>
+    );
+    await nextFrame();
+
+    const list = requireList(assert);
+    assert.true(list.scrollLeft > 0, "the strip starts at the active item");
+
+    activeIndex.value = 0;
+    await settled();
+    await nextFrame();
+
+    const listRect = list.getBoundingClientRect();
+    const activeRect = requireActive(assert).getBoundingClientRect();
+    assert.true(
+      activeRect.left >= listRect.left - 1,
+      "the new active item's leading edge is inside the strip"
+    );
+    assert.true(
+      activeRect.right <= listRect.right + 1,
+      "the new active item's trailing edge is inside the strip"
+    );
+  });
+
   test("overflow strip: RTL maps logical start to the physical left button", async function (assert) {
     const matchMediaStub = stubReducedMotion(false);
     document.documentElement.classList.add("rtl");

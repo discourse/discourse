@@ -47,17 +47,17 @@ describe "Admin What's New Page" do
       ],
     )
     visit "/admin"
-    sidebar.toggle_all_sections
-    expect(sidebar.find_section_link("admin_whats_new")).to have_css(
+    expect(sidebar.find_section_link("admin_ia_home")).to have_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
-    sidebar.find_section_link("admin_whats_new").click
-    expect(sidebar.find_section_link("admin_whats_new")).to have_no_css(
+    visit "/admin/features/updates/what-s-new"
+    expect(page).to have_css(".admin-feature-item__tab[data-tab-id='what-s-new'] a.active")
+    expect(sidebar.find_section_link("admin_ia_home")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
   end
 
-  it "displays new features with screenshot taking precedence over emoji" do
+  it "groups new features by month and opens a screenshot with its details" do
     set_new_features_response_json(
       [
         {
@@ -97,16 +97,23 @@ describe "Admin What's New Page" do
     whats_new_page.within_new_feature_group("November 2023") do
       expect(whats_new_page).to have_screenshot
       expect(whats_new_page).to have_learn_more_link
-      expect(whats_new_page).to have_no_emoji
+      expect(whats_new_page).to have_emoji
       expect(whats_new_page).to have_date("November 2023")
     end
 
     whats_new_page.within_new_feature_group("August 2023") do
       expect(whats_new_page).to have_screenshot
       expect(whats_new_page).to have_learn_more_link
-      expect(whats_new_page).to have_no_emoji
+      expect(whats_new_page).to have_emoji
       expect(whats_new_page).to have_date("August 2023")
     end
+
+    whats_new_page.within_new_feature_group("November 2023") { whats_new_page.open_screenshot }
+
+    modal = PageObjects::Modals::Base.new
+    expect(modal).to be_open
+    expect(modal.header).to have_content("New feature")
+    expect(modal.body).to have_content("New feature description")
   end
 
   it "displays new features with emoji when no screenshot" do

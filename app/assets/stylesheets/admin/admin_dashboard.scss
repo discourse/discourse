@@ -76,9 +76,30 @@ $db-bar-height: var(--space-2);
     }
   }
 
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
   &__message {
     overflow-wrap: anywhere;
+
+    pre {
+      white-space: pre-wrap;
+    }
   }
+
+  &__error {
+    margin: 0;
+  }
+}
+
+// The buttons are spaced like the page's other actions.
+.db-actions,
+.d-page-action-wrapped-button:has(> .db-actions) {
+  display: contents;
 }
 
 .db-main {
@@ -466,6 +487,10 @@ $db-bar-height: var(--space-2);
       width: 100%;
       max-width: 300px;
     }
+  }
+
+  &__row-block-title > a {
+    position: relative;
   }
 
   &__row-block-title,

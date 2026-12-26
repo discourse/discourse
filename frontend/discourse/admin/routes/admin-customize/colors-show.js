@@ -7,7 +7,7 @@ export default class AdminCustomizeColorsShowRoute extends Route {
   beforeModel(transition) {
     transition.abort();
     this.router.replaceWith(
-      "adminConfig.colorPalettes.show",
+      "adminColorPalette",
       transition.to.params.scheme_id
     );
   }

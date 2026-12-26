@@ -10,11 +10,11 @@ RSpec.describe "Documentation site settings" do
     visit "/admin/plugins/documentation/settings"
 
     expect(page).to have_css(
-      '[data-setting="documentation_docs_legacy_enabled"]',
+      '[data-name="documentation_docs_legacy_enabled"]',
       text: I18n.t("site_settings.documentation_docs_legacy_enabled"),
     )
     expect(page).to have_css(
-      '[data-setting="documentation_homepage"]',
+      '[data-name="documentation_homepage"]',
       text:
         I18n.t("site_settings.documentation_homepage").sub(
           "{{setting:documentation_docs_legacy_enabled}}",

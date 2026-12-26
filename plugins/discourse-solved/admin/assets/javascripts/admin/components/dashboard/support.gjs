@@ -339,7 +339,7 @@ export default class SupportSection extends Component {
                   <LinkTo
                     @model={{this.resolutionRate.reportType}}
                     @query={{this.resolutionRate.reportQuery}}
-                    @route="adminReports.show"
+                    @route="adminReport"
                   >
                     {{i18n
                       "admin.dashboard.sections.support.kpi.resolution_rate.label"

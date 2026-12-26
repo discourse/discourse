@@ -4,7 +4,7 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
-const ACTION = ".staff-action-logs-action-filter";
+const ACTION = ".d-filter-controls__dropdown";
 
 acceptance(
   "Admin - Staff Action Logs with the new select controls",
@@ -39,13 +39,13 @@ acceptance(
         .dom(action.combobox())
         .hasAttribute(
           "aria-label",
-          i18n("admin.logs.staff_actions.action_filter")
+          i18n("admin.logs.staff_actions.all_actions")
         );
 
       await action.open();
       assert
-        .dom(action.optionElement(""))
-        .hasText(i18n("admin.logs.staff_actions.all"));
+        .dom(action.optionElement("all"))
+        .hasText(i18n("admin.logs.staff_actions.all_actions"));
       assert.strictEqual(
         action.option("change_site_setting").label,
         i18n("admin.logs.staff_actions.actions.change_site_setting")
@@ -57,11 +57,10 @@ acceptance(
         action_name: "change_site_setting",
         action_id: "3",
       });
-      assert.dom(ACTION).doesNotExist("the filter shows as a button instead");
+      assert.dSelect(ACTION).hasValue("change_site_setting");
 
-      await click(".clear-filters");
-      assert.dom(ACTION).exists("clearing brings the select back");
-      assert.dSelect(ACTION).hasNoSelection();
+      await click(".d-filter-controls__reset");
+      assert.dSelect(ACTION).hasValue("all");
     });
   }
 );

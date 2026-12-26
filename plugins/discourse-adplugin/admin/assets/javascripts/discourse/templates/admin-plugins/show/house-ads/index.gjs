@@ -9,6 +9,7 @@ const HouseAdsIndex = <template>
   <div class="discourse-adplugin__house-ads admin-detail">
     <DPageSubheader
       @descriptionLabel={{i18n "admin.adplugin.house_ads.description"}}
+      @hideActions={{not @controller.houseAds.length}}
       @titleLabel={{i18n "admin.adplugin.house_ads.title"}}
     >
       <:actions as |actions|>

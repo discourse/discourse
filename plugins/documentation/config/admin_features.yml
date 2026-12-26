@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: documentation/settings
+features:
+- section: spaces
+  after: events
+  item:
+    id: documentation
+    icon: book
+    plugin: documentation
+    toggle_setting: documentation_enabled
+  tabs:
+  - id: settings

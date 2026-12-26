@@ -1,5 +1,5 @@
 import { trackedObject } from "@ember/reactive/collections";
-import { render, settled, waitFor } from "@ember/test-helpers";
+import { click, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminThemeEditor from "discourse/admin/components/admin-theme-editor";
 import {
@@ -7,6 +7,7 @@ import {
   fillInCodeEditor,
 } from "discourse/tests/helpers/code-editor-helper";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { i18n } from "discourse-i18n";
 
 function createTheme(owner, themeFields) {
   return owner.lookup("service:store").createRecord("theme", {
@@ -83,6 +84,34 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
     await settled();
 
     assert.strictEqual(codeEditorValue(".code-editor"), "a { color: blue; }");
+  });
+
+  // parity: themes.editor.maximize
+  test("maximizes and restores the editor", async function (assert) {
+    const theme = createTheme(this.owner, []);
+    const state = trackedObject({ maximized: false });
+    const setMaximized = (maximized) => (state.maximized = maximized);
+    const button = ".theme-editor-maximize";
+
+    await render(
+      <template>
+        <AdminThemeEditor
+          @currentTargetName="common"
+          @fieldName="scss"
+          @maximized={{state.maximized}}
+          @setMaximized={{setMaximized}}
+          @theme={{theme}}
+        />
+      </template>
+    );
+    await click(button);
+    assert.true(state.maximized);
+    assert
+      .dom(button)
+      .hasAttribute("title", i18n("admin.customize.theme.minimize_editor"));
+
+    await click(button);
+    assert.false(state.maximized);
   });
 
   test("maps the JS starter code to an empty field", async function (assert) {

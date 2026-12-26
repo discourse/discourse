@@ -24,10 +24,6 @@
     }
   }
 
-  .filters input {
-    width: 100%;
-  }
-
   .time {
     width: 50px;
   }
@@ -138,6 +134,13 @@
 .email-preview .inline-form .d-select {
   width: var(--form-kit-large-input);
   max-width: 100%;
+}
+
+// On phones each label sits above its field
+.email-preview .inline-form > label {
+  @include viewport.until(sm) {
+    flex-basis: 100%;
+  }
 }
 
 .email-preview {

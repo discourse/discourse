@@ -1,0 +1,26 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: github/settings
+features:
+- section: integrations
+  after: discord-integration
+  item:
+    id: github
+    icon: fab-github
+    plugin: discourse-github
+    toggle_setting: enable_discourse_github_plugin
+  tabs:
+  - id: settings
+    groups:
+    - id: links
+      settings:
+      - github_linkback_enabled
+      - github_linkback_projects
+      - github_linkback_access_token
+      - github_permalinks_enabled
+      - github_pr_status_enabled
+    - id: badges
+      settings:
+      - github_badges_enabled
+      - github_badges_repos

@@ -1,0 +1,9 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+tabs:
+- section: members
+  item: users
+  after: all-users
+  tab:
+    id: user-notes
+settings_tab: users/user-notes

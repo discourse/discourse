@@ -17,7 +17,7 @@ RSpec.describe "Managing Embeddings configurations" do
 
     visit "/admin/plugins/discourse-ai/ai-models"
 
-    find(".ai-models-list__new-button").click()
+    find(".ai-models-list__new-button, .ai-models-list__empty-new-button").click
     find("[data-model-type='embedding'] button").click()
     find("[data-template-id='text-embedding-3-small'] button").click()
 
@@ -46,7 +46,7 @@ RSpec.describe "Managing Embeddings configurations" do
   it "supports manual config" do
     visit "/admin/plugins/discourse-ai/ai-models"
 
-    find(".ai-models-list__new-button").click()
+    find(".ai-models-list__new-button, .ai-models-list__empty-new-button").click
     find("[data-model-type='embedding'] button").click()
     find("[data-template-id='manual'] button").click()
 

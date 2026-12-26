@@ -11,6 +11,7 @@ discourse_topic_voting:
   topic_voting_show_votes_on_profile:
     default: true
     client: true
+    admin_level: advanced
   topic_voting_alert_votes_left:
     default: 1
     min: 0
@@ -23,6 +24,7 @@ discourse_topic_voting:
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
+    admin_level: advanced
   topic_voting_tl1_vote_limit:
     default: 4
     min: 0
@@ -35,15 +37,18 @@ discourse_topic_voting:
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
+    admin_level: advanced
   topic_voting_tl3_vote_limit:
     default: 8
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
+    admin_level: advanced
   topic_voting_tl4_vote_limit:
     default: 10
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
+    admin_level: advanced

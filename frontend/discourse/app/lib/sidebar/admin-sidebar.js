@@ -1,20 +1,15 @@
-import { cached } from "@glimmer/tracking";
-import { warn } from "@ember/debug";
-import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
-import { adminRouteValid } from "discourse/lib/admin-utilities";
+import { cached, tracked } from "@glimmer/tracking";
+import { waitForPromise } from "@ember/test-waiters";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
-import PreloadStore from "discourse/lib/preload-store";
+import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
 import { getReviewBadgeText } from "discourse/lib/sidebar/helpers/review-badge-helper";
 import { ADMIN_PANEL } from "discourse/lib/sidebar/panels";
-import { applyValueTransformer } from "discourse/lib/transformer";
-import {
-  escapeExpression,
-  stripDiscoursePrefix,
-} from "discourse/lib/utilities";
+import { stripDiscoursePrefix } from "discourse/lib/utilities";
 import I18n, { i18n } from "discourse-i18n";
 
 let additionalAdminSidebarSectionLinks = {};
@@ -22,12 +17,26 @@ let additionalAdminSidebarSectionLinks = {};
 // Section headers can only render links, so anything that is an action rather
 // than a destination is resolved here by the id the nav map declares.
 const SECTION_HEADER_ACTIONS = {
+  add_favorite_page: {
+    available: ({ currentUser }) => currentUser?.staff,
+    // the IA registry is admin-only, so it stays out of the main bundle
+    action: async ({ adminFeaturesFavorites, router }) => {
+      const { currentAdminPage } = await waitForPromise(
+        import("discourse/admin/lib/admin-ia-page")
+      );
+      return adminFeaturesFavorites.add(await currentAdminPage(router));
+    },
+  },
   design_wizard: {
     available: ({ currentUser }) => currentUser?.can_run_design_wizard,
     action: ({ designWizard, router }) =>
       designWizard.launch({ returnUrl: router.currentURL }),
   },
 };
+
+// What's new and Upcoming changes have no sidebar link: staff see them on
+// Home.
+const UPDATES_LINKS = ["admin_ia_home"];
 
 // For testing.
 export function clearAdditionalAdminSidebarSectionLinks() {
@@ -88,7 +97,7 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get prefixType() {
-    return "icon";
+    return this.adminSidebarNavLink.icon ? "icon" : null;
   }
 
   get prefixValue() {
@@ -100,16 +109,8 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get currentWhen() {
-    // This is needed because the setting route is underneath /admin/plugins/:plugin_id,
-    // but is not a child route of the plugin routes themselves. E.g. discourse-ai
-    // for the plugin ID has its own nested routes defined in the plugin.
-    if (this.router.currentRoute.name === "adminPlugins.show.settings") {
-      if (
-        this.adminSidebarNavLink.route?.split(".").last ===
-        this.router.currentRoute.parent.params.plugin_id
-      ) {
-        return this.router.currentRoute.name;
-      }
+    if (typeof this.adminSidebarNavLink.currentWhen === "function") {
+      return this.adminSidebarNavLink.currentWhen();
     }
     if (this.adminSidebarNavLink.currentWhen) {
       return this.adminSidebarNavLink.currentWhen;
@@ -125,7 +126,10 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get badgeText() {
-    if (this.adminSidebarNavLink.name === "admin_review") {
+    if (
+      this.adminSidebarNavLink.name === "admin_review" ||
+      this.adminSidebarNavLink.reviewCount
+    ) {
       return getReviewBadgeText(this.currentUser);
     }
   }
@@ -148,16 +152,32 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
     }
   }
 
+  get hoverType() {
+    return this.adminSidebarNavLink.hoverType;
+  }
+
+  get hoverValue() {
+    return this.adminSidebarNavLink.hoverValue;
+  }
+
+  get hoverTitle() {
+    return this.adminSidebarNavLink.hoverTitle;
+  }
+
+  get hoverAction() {
+    return this.adminSidebarNavLink.hoverAction;
+  }
+
   get #hasUnseenFeatures() {
     return (
-      this.adminSidebarNavLink.name === "admin_whats_new" &&
+      UPDATES_LINKS.includes(this.adminSidebarNavLink.name) &&
       this.currentUser.hasUnseenFeatures
     );
   }
 
   get #hasNewUpcomingChanges() {
     return (
-      this.adminSidebarNavLink.name === "admin_upcoming_changes" &&
+      UPDATES_LINKS.includes(this.adminSidebarNavLink.name) &&
       this.currentUser.hasNewUpcomingChanges
     );
   }
@@ -171,6 +191,10 @@ function defineAdminSection(
   headerActionContext
 ) {
   const AdminNavSection = class extends BaseCustomSidebarSection {
+    moveLink = (...args) => this.adminNavSectionData.onLinkMove?.(...args);
+
+    dropLink = (...args) => this.adminNavSectionData.onLinkDrop?.(...args);
+
     constructor() {
       super(...arguments);
       this.adminNavSectionData = adminNavSectionData;
@@ -212,7 +236,18 @@ function defineAdminSection(
       return true;
     }
 
+    get emptyStateComponent() {
+      return this.adminNavSectionData.emptyStateComponent;
+    }
+
+    get linkDropEnabled() {
+      return Boolean(this.adminNavSectionData.onLinkMove);
+    }
+
     get collapsedByDefault() {
+      if (this.adminNavSectionData.collapsedByDefault !== undefined) {
+        return this.adminNavSectionData.collapsedByDefault;
+      }
       return this.adminNavSectionData.name !== "root";
     }
 
@@ -294,95 +329,29 @@ export function addAdminSidebarSectionLink(sectionName, link) {
   additionalAdminSidebarSectionLinks[sectionName].push(link);
 }
 
-function pluginAdminRouteLinks(router) {
-  const pluginLinks = (PreloadStore.get("visiblePlugins") || [])
-    .filter((plugin) => {
-      if (!plugin.admin_route || !plugin.enabled) {
-        return false;
-      }
-
-      // Check if the admin route is valid, if it is not the whole admin
-      // interface can break because of this. This can be the case for things
-      // like ad blockers stopping plugin JS from loading.
-      if (adminRouteValid(router, plugin.admin_route)) {
-        return true;
-      } else {
-        warn(
-          `[AdminSidebar] Could not find admin route for ${plugin.name}, route was ${plugin.admin_route.full_location}. This could be caused by an ad blocker.`,
-          { id: "discourse.admin-sidebar:plugin-admin-route-links" }
-        );
-        return false;
-      }
-    })
-    .map((plugin) => {
-      const pluginAdminRoute = plugin.admin_route.use_new_show_route
-        ? `adminPlugins.show`
-        : `adminPlugins.${plugin.admin_route.location}`;
-      const pluginConfigNav = configNavForPlugin(plugin.name);
-
-      let pluginNavLinks = [];
-      if (pluginConfigNav) {
-        if (Array.isArray(pluginConfigNav.links)) {
-          pluginNavLinks = [...pluginConfigNav.links];
-        }
-
-        if (pluginNavLinks.length) {
-          pluginNavLinks = pluginNavLinks
-            .map((link) => {
-              if (!link.icon) {
-                link.icon = "gear";
-              }
-              if (link.route !== `${pluginAdminRoute}.${plugin.name}`) {
-                link.routeModels = [plugin.name];
-                return link;
-              } else {
-                return;
-              }
-            })
-            .filter((item) => item != null);
-        }
-      }
-
-      return {
-        name: `admin_plugin_${plugin.admin_route.location}`,
-        route: pluginAdminRoute,
-        routeModels: plugin.admin_route.use_new_show_route
-          ? [plugin.admin_route.location]
-          : [],
-        label: plugin.admin_route.label,
-        text: plugin.humanized_name,
-        icon: applyValueTransformer("admin-plugin-icon", "gear", {
-          pluginId: plugin.name,
-        }),
-        description: plugin.description,
-        links: pluginNavLinks,
-      };
-    });
-
-  return pluginLinks.sort((a, b) => {
-    const aText = stripDiscoursePrefix(
-      a.label ? i18n(a.label, { translatedFallback: a.text }) : a.text
-    );
-    const bText = stripDiscoursePrefix(
-      b.label ? i18n(b.label, { translatedFallback: b.text }) : b.text
-    );
-
-    return aText.localeCompare(bText) || a.name.localeCompare(b.name);
-  });
-}
-
-function installedPluginsLinkKeywords() {
-  return (PreloadStore.get("visiblePlugins") || []).map(
-    (plugin) => plugin.name
-  );
-}
-
 export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
+  // Sections plugins add with addSidebarSection; they outlive navSections'
+  // recomputes.
+  @tracked pluginSections = [];
+
   key = ADMIN_PANEL;
   hidden = true;
   displayHeader = true;
+  canToggleAllSections = false;
   expandActiveSection = true;
   scrollActiveLinkIntoView = true;
+
+  /** @returns {BaseCustomSidebarSection[]} */
+  get sections() {
+    return [...this.navSections, ...this.pluginSections];
+  }
+
+  // addSidebarSection and resetPanelSections assign the whole list.
+  set sections(value) {
+    this.pluginSections = value.filter(
+      (section) => !this.navSections.includes(section)
+    );
+  }
 
   get mobileTab() {
     const currentUser = getOwnerWithFallback(this).lookup(
@@ -402,152 +371,40 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     };
   }
 
+  /** @returns {BaseCustomSidebarSection[]} */
   @cached
-  get sections() {
-    const currentUser = getOwnerWithFallback(this).lookup(
-      "service:current-user"
-    );
-    const siteSettings = getOwnerWithFallback(this).lookup(
-      "service:site-settings"
-    );
-    const site = getOwnerWithFallback(this).lookup("service:site");
-    const router = getOwnerWithFallback(this).lookup("service:router");
-    const session = getOwnerWithFallback(this).lookup("service:session");
-    const designWizard = getOwnerWithFallback(this).lookup(
-      "service:design-wizard"
+  get navSections() {
+    const owner = getOwnerWithFallback(this);
+    const currentUser = owner.lookup("service:current-user");
+    const router = owner.lookup("service:router");
+    const designWizard = owner.lookup("service:design-wizard");
+    const adminFeaturesFavorites = owner.lookup(
+      "service:admin-features-favorites"
     );
 
-    this.adminSidebarStateManager = getOwnerWithFallback(this).lookup(
+    this.adminSidebarStateManager = owner.lookup(
       "service:admin-sidebar-state-manager"
     );
 
-    this.adminNavManager = getOwnerWithFallback(this).lookup(
-      "service:admin-nav-manager"
-    );
-
-    this.adminNavManager.resetNavMap();
-
-    if (!session.get("safe_mode")) {
-      this.adminNavManager.amendLinksToSection(
-        "plugins",
-        pluginAdminRouteLinks(router)
-      );
-
-      this.adminSidebarStateManager.setLinkKeywords(
-        "admin_installed_plugins",
-        installedPluginsLinkKeywords()
-      );
-
-      if (site.admin_config_login_routes) {
-        this.adminNavManager.amendLinksToSubSection(
-          "admin_login",
-          site.admin_config_login_routes.map((routeName) => ({
-            name: `admin_login_${routeName}`,
-            route: `adminConfig.login.plugin-tab`,
-            routeModels: [routeName],
-            icon: "unlock",
-            label: `admin.config.login.sub_pages.${routeName}`,
-            settings_area: routeName,
-          }))
-        );
-      }
+    if (!currentUser?.staff) {
+      return [];
     }
 
-    if (siteSettings.enable_form_templates) {
-      this.adminNavManager.amendLinksToSection("appearance", [
-        {
-          name: "admin_customize_form_templates",
-          route: "adminCustomizeFormTemplates",
-          label: "admin.config.form_templates.title",
-          description: "admin.config.form_templates.header_description",
-          icon: "list",
-        },
-      ]);
-    }
+    // Shown outside /admin too; the sections recompute when the data lands.
+    loadAdminFeatureData().catch(() => {});
 
-    if (siteSettings.enable_gifs) {
-      this.adminNavManager.amendLinksToSection("appearance", [
-        {
-          name: "admin_gifs",
-          route: "adminConfig.gifs.settings",
-          label: "admin.config.gifs.title",
-          description: "admin.config.gifs.header_description",
-          icon: "gif",
-          settings_area: "gifs",
-        },
-      ]);
-    }
-
-    this.adminNavManager.amendLinksToSection("root", [
-      {
-        name: "admin_upcoming_changes",
-        route: "adminConfig.upcomingChanges",
-        label: "admin.config.upcoming_changes.title",
-        description: "admin.config.upcoming_changes.header_description",
-        icon: "flask",
-        keywords: "admin.config.upcoming_changes.keywords",
-      },
-    ]);
-
-    for (const [sectionName, additionalLinks] of Object.entries(
-      additionalAdminSidebarSectionLinks
-    )) {
-      if (additionalLinks.length) {
-        this.adminNavManager.amendLinksToSection(sectionName, additionalLinks);
-      }
-    }
-
-    return this.adminNavManager.filteredNavMap.map((section) => {
-      section.links.forEach((link) => {
-        if (link.keywords) {
-          this.adminSidebarStateManager.setLinkKeywords(
-            link.name,
-            i18n(link.keywords).split("|")
-          );
-        }
-      });
-
-      return defineAdminSection(
+    return newNavigationSections({
+      router,
+      moderator: !currentUser.admin,
+      favorites: adminFeaturesFavorites,
+    }).map((section) =>
+      defineAdminSection(
         section,
         this.adminSidebarStateManager,
         router,
         currentUser,
-        { currentUser, designWizard, router }
-      );
-    });
-  }
-
-  get searchable() {
-    const currentUser = getOwnerWithFallback(this).lookup(
-      "service:current-user"
+        { adminFeaturesFavorites, currentUser, designWizard, router }
+      )
     );
-    return currentUser.admin;
-  }
-
-  get filterable() {
-    const currentUser = getOwnerWithFallback(this).lookup(
-      "service:current-user"
-    );
-    return !currentUser.admin && currentUser.moderator;
-  }
-
-  get onSearchClick() {
-    const owner = getOwnerWithFallback(this);
-    if (owner.lookup("service:site-settings")?.enable_command_center) {
-      owner.lookup("service:command-center").open({ scope: "admin" });
-      return;
-    }
-
-    owner
-      .lookup("service:modal")
-      .show(this.adminSidebarStateManager.modals.adminSearch);
-  }
-
-  filterNoResultsDescription(filter) {
-    const escapedFilter = escapeExpression(filter);
-
-    i18n("sidebar.no_results.description_admin_search", {
-      filter: escapedFilter,
-    });
   }
 }

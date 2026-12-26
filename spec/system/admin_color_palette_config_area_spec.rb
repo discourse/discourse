@@ -17,8 +17,14 @@ describe "Admin Color Palette Config Area Page" do
     Stylesheet::Manager.cache.clear
   end
 
+  # parity: color-palettes.edit
+  # parity: color-palettes.edit.back
   it "lets an admin edit the palette name, user selectable field, and colors" do
     config_area.visit(color_scheme.id)
+    expect(page).to have_link(
+      I18n.t("admin_js.admin.customize.colors.back_to_colors"),
+      href: "/admin/features/color-palettes/color-palettes",
+    )
 
     config_area.edit_name_button.click
     config_area.name_field.fill_in("Changed name 2.0")
@@ -135,7 +141,7 @@ describe "Admin Color Palette Config Area Page" do
 
     config_area.duplicate_button.click
 
-    expect(page).to have_current_path("/admin/config/colors/#{max_id + 1}")
+    expect(page).to have_current_path("/admin/features/color-palettes/color-palettes/#{max_id + 1}")
     expect(config_area).to have_no_unsaved_changes_indicator
     expect(config_area.name_heading.text).to eq(
       I18n.t("admin_js.admin.config_areas.color_palettes.copy_of", name: color_scheme.name),
@@ -153,7 +159,7 @@ describe "Admin Color Palette Config Area Page" do
 
     dialog.click_danger
 
-    expect(page).to have_current_path("/admin/config/colors")
+    expect(page).to have_current_path("/admin/features/color-palettes/color-palettes")
 
     expect(ColorScheme.exists?(color_scheme.id)).to eq(false)
   end
@@ -235,5 +241,18 @@ describe "Admin Color Palette Config Area Page" do
     config_area.visit(color_scheme_2.id)
     config_area.default_light_on_theme_field.have_value?(false)
     config_area.default_dark_on_theme_field.have_value?(false)
+  end
+
+  # parity: color-palettes.pbc.theme-owner-link
+  it "links a palette installed with a theme to that theme" do
+    theme = Fabricate(:theme, name: "Palette Owner")
+    owned = Fabricate(:color_scheme, name: "Owned palette", theme: theme)
+
+    config_area.visit(owned.id)
+
+    expect(page).to have_css(
+      ".admin-config-color-palettes__theme-owner a[href='/admin/features/themes/themes/#{theme.id}']",
+      text: "Palette Owner",
+    )
   end
 end

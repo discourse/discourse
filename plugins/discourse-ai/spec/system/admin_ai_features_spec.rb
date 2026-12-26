@@ -6,6 +6,9 @@ RSpec.describe "Admin AI features configuration" do
   fab!(:group_1, :group)
   fab!(:group_2, :group)
   fab!(:summarization_agent) { Fabricate(:ai_agent, allowed_group_ids: [group_1.id, group_2.id]) }
+  let(:header_switch) do
+    PageObjects::Components::DToggleSwitch.new(".d-page-header .d-toggle-switch__checkbox")
+  end
   let(:page_header) { PageObjects::Components::DPageHeader.new }
   let(:form) { PageObjects::Components::FormKit.new("form") }
   let(:ai_features_page) { PageObjects::Pages::AdminAiFeatures.new }
@@ -16,6 +19,46 @@ RSpec.describe "Admin AI features configuration" do
     SiteSetting.ai_summarization_enabled = true
     SiteSetting.ai_summarization_agent = summarization_agent.id
     sign_in(admin)
+  end
+
+  it "opens a feature's editor from the AI page, in the feature's tabs" do
+    visit "/admin/features/ai"
+    find(".admin-feature-card[data-feature-id='summaries'] .admin-feature-card__link").click
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
+    expect(page).to have_css(
+      ".admin-feature-item[data-feature-id='summaries'] .admin-settings-form",
+    )
+    expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_ai'].active")
+
+    visit "/admin/features/search/ai-search"
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/search/edit")
+    expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .admin-settings-form")
+    expect(page).to have_css(
+      ".sidebar-section-link[data-link-name='admin_ia_section_members'].active",
+    )
+    expect(page).to have_css(
+      ".admin-feature-item__tab.active[data-tab-id='ai-search'] a[href$='/ai-features/search/edit']",
+    )
+  end
+
+  it "hops straight from one module editor to another" do
+    visit "/admin/plugins/discourse-ai/ai-features/summarization/edit"
+    expect(page).to have_css("[data-module-name='summarization'] .admin-settings-form")
+    crumbs = all(".d-breadcrumbs__item").map(&:text)
+
+    %w[embeddings automation_triage summarization].each do |module_name|
+      page.execute_script(<<~JS, module_name)
+        window.Discourse.__container__
+          .lookup("service:router")
+          .transitionTo("adminPlugins.show.discourse-ai-features.edit", arguments[0]);
+      JS
+      expect(page).to have_css(".admin-ai-features-edit[data-module-name='#{module_name}']")
+    end
+
+    expect(page).to have_css("[data-module-name='summarization'] .admin-settings-form")
+    expect(all(".d-breadcrumbs__item").map(&:text)).to eq(crumbs)
   end
 
   it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
@@ -39,9 +82,8 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.show_all_modules
     ai_features_page.click_edit_module("summarization")
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/1/edit")
-    expect(page).to have_css(".ai-feature-editor")
-    expect(page).to have_css(".form-kit__section")
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
+    expect(page).to have_css(".admin-settings-form .admin-settings-form__card")
     expect(page).to have_css(".form-kit__field")
   end
 
@@ -165,11 +207,11 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.click_set_up_module("spam")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-spam")
 
-    click_link href: "/admin/plugins/discourse-ai/ai-features"
+    ai_features_page.visit
     ai_features_page.click_set_up_module("translation")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
 
-    click_link href: "/admin/plugins/discourse-ai/ai-features"
+    ai_features_page.visit
     ai_features_page.expand_module("ai_helper")
 
     find(
@@ -177,7 +219,9 @@ RSpec.describe "Admin AI features configuration" do
     ).click
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-tools")
-    expect(page).to have_css(".ai-tool-list-editor__new-button[aria-expanded='true']")
+    expect(page).to have_css(
+      ".ai-tool-list-editor__new-button[aria-expanded='true'], .ai-tool-list-editor__empty-new-button[aria-expanded='true']",
+    )
     expect(page).to have_content("GPT Image 2.6 Flare")
   end
 
@@ -208,7 +252,7 @@ RSpec.describe "Admin AI features configuration" do
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::BOT_ID}/edit",
     )
 
-    expect(page).to have_css(".ai-feature-editor")
+    expect(page).to have_css(".admin-settings-form")
 
     field = form.field("ai_bot_allowed_groups")
     expect(field.component).to have_css(".list-setting, .d-select")
@@ -227,7 +271,7 @@ RSpec.describe "Admin AI features configuration" do
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::BOT_ID}/edit",
     )
 
-    expect(page).to have_css(".ai-feature-editor")
+    expect(page).to have_css(".admin-settings-form")
 
     field = form.field("ai_bot_enabled_llms")
     expect(field.component).to have_content("Test LLM Alpha")
@@ -239,7 +283,7 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.visit
     ai_features_page.toggle_not_enabled
     ai_features_page.click_set_up_module("review_queue")
-    form.field("ai_reviewable_action_suggestions_enabled").check
+    header_switch.toggle
     form.field("ai_reviewable_action_decision_model").select(model.id.to_s)
     form.field("ai_reviewable_detection_min_confidence").fill_in("0.9")
     form.field("ai_reviewable_action_min_confidence").fill_in("0.75")
@@ -340,10 +384,8 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
 
     ai_features_page.click_edit_module("concepts")
-    expect(page).to have_current_path(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::CONCEPTS_ID}/edit",
-    )
-    expect(page).to have_css(".ai-feature-editor")
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/concepts/edit")
+    expect(page).to have_css(".admin-settings-form")
   end
 
   it "lets admins switch sentiment backends before saving and retain their selections" do
@@ -356,13 +398,14 @@ RSpec.describe "Admin AI features configuration" do
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::SENTIMENT_ID}/edit",
     )
 
-    expect(form.field("ai_sentiment_enabled")).to be_unchecked
+    expect(header_switch).to be_unchecked
     expect(form.field("ai_sentiment_emotion_enabled")).to be_unchecked
+    expect(form).to have_no_field_with_name("ai_sentiment_enabled")
     expect(form).to have_no_field_with_name("ai_sentiment_sentiment_classification_strategy")
-    form.field("ai_sentiment_enabled").check
+    header_switch.toggle
     expect(form.field("ai_sentiment_emotion_enabled")).to be_unchecked
     expect(form).to have_no_field_with_name("ai_sentiment_emotion_classification_strategy")
-    expect(ai_features_page).to have_dedicated_configuration_link
+    expect(ai_features_page).to have_dedicated_endpoints_setting
     expect(form).to have_no_field_with_name("ai_sentiment_sentiment_agent")
     expect(form).to have_no_field_with_name("ai_sentiment_sentiment_decision_model")
     expect(form).to have_no_field_with_name("ai_sentiment_model_configs")
@@ -384,7 +427,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
 
     page.refresh
-    expect(form.field("ai_sentiment_enabled")).to be_checked
+    expect(header_switch).to be_checked
     expect(form.field("ai_sentiment_emotion_enabled")).to be_unchecked
     expect(form).to have_no_field_with_name("ai_sentiment_emotion_classification_strategy")
     expect(form.field("ai_sentiment_backfill_maximum_posts_per_hour")).to have_value("120")
@@ -399,14 +442,15 @@ RSpec.describe "Admin AI features configuration" do
     form.field("ai_sentiment_sentiment_classification_strategy").select("agent")
     expect(form.field("ai_sentiment_sentiment_agent")).to have_value(summarization_agent.id.to_s)
 
-    form.field("ai_sentiment_enabled").uncheck
+    header_switch.toggle
+    PageObjects::Components::Dialog.new.click_danger
     form.field("ai_sentiment_emotion_enabled").check
     form.field("ai_sentiment_emotion_classification_strategy").select("decision_model")
     form.submit
     expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
 
     page.refresh
-    expect(form.field("ai_sentiment_enabled")).to be_unchecked
+    expect(header_switch).to be_unchecked
     expect(form.field("ai_sentiment_emotion_enabled")).to be_checked
     expect(form).to have_no_field_with_name("ai_sentiment_sentiment_classification_strategy")
     expect(form.field("ai_sentiment_emotion_decision_model")).to have_value(decision_model.id.to_s)

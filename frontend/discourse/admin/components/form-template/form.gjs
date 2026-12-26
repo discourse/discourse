@@ -261,10 +261,7 @@ export default class FormTemplateForm extends Component {
           set(this.args.model, "name", postData.name);
         } else {
           this.#leaving = true;
-          this.router.transitionTo(
-            "adminCustomizeFormTemplates.edit",
-            form_template.id
-          );
+          this.router.transitionTo("adminFormTemplateEdit", form_template.id);
         }
       })
       .catch((e) => {

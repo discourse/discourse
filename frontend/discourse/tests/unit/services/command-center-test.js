@@ -36,6 +36,7 @@ import {
   sanitizeItem,
 } from "discourse/static/command-center/engine";
 import { MATCH_TIER } from "discourse/static/command-center/fuzzy-match";
+import { preloadAdminFeatureIndex } from "discourse/static/command-center/providers/admin-provider";
 import {
   buildTagUrl,
   sanitizeCommandUrl,
@@ -476,9 +477,11 @@ module("Unit | Service | command-center", function (hooks) {
     );
 
     updateCurrentUser({ id: 101, admin: true, staff: true });
+    const adminContext = buildContext(this.owner);
+    await preloadAdminFeatureIndex(adminContext);
     await executeItem(
       {
-        id: "admin:page:admin_backups",
+        id: "admin:feature:advanced/backups",
         label: "Secret Backups Title",
         subtitle: "Private subtitle",
         url: "/admin/backups",
@@ -508,17 +511,19 @@ module("Unit | Service | command-center", function (hooks) {
 
     const user101Recents = getSyncItems({
       query: "",
-      context: buildContext(this.owner),
+      context: adminContext,
     }).filter((item) => item.group === "recent");
     assert.true(
-      user101Recents.some((item) => item.id === "admin:page:admin_backups"),
+      user101Recents.some(
+        (item) => item.id === "admin:feature:advanced/backups"
+      ),
       "resolves authorized recent item for user 101"
     );
 
     updateCurrentUser({ id: 202, admin: true, staff: true });
     const user202Recents = getSyncItems({
       query: "",
-      context: buildContext(this.owner),
+      context: adminContext,
     }).filter((item) => item.group === "recent");
     assert.strictEqual(
       user202Recents.length,
@@ -533,12 +538,32 @@ module("Unit | Service | command-center", function (hooks) {
       context: buildContext(this.owner),
     }).filter((item) => item.group === "recent");
     assert.false(
-      downgradedRecents.some((item) => item.id === "admin:page:admin_backups"),
+      downgradedRecents.some(
+        (item) => item.id === "admin:feature:advanced/backups"
+      ),
       "drops recent admin item when current user loses permission"
     );
     assert.false(
       downgradedRecents.some((item) => item.id === "category:42"),
       "drops recent category item when category is no longer accessible"
+    );
+  });
+
+  test("a part's heading finds its page of cards before the features under it", async function (assert) {
+    updateCurrentUser({ admin: true, staff: true });
+    const context = buildContext(this.owner);
+    await preloadAdminFeatureIndex(context);
+    const first = (query) =>
+      getSyncItems({ query, scope: "admin", context })[0].id;
+
+    assert.strictEqual(
+      first("Social logins"),
+      "admin:feature:page/login-and-authentication"
+    );
+    assert.strictEqual(first("Writing"), "admin:feature:page/members");
+    assert.true(
+      first("Search").endsWith("/search"),
+      "a feature's name finds the feature"
     );
   });
 

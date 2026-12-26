@@ -1,11 +1,23 @@
 import Service from "@ember/service";
-import { clearRender, click, render, settled } from "@ember/test-helpers";
+import {
+  clearRender,
+  click,
+  findAll,
+  render,
+  settled,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import {
+  disableLoadMoreObserver,
+  enableLoadMoreObserver,
+} from "discourse/ui-kit/d-load-more";
+import { i18n } from "discourse-i18n";
 import AiLogs from "discourse/plugins/discourse-ai/discourse/components/ai-logs";
 import {
   NEW_LOGS_POLL_BACKOFF_STEP_MS,
@@ -345,6 +357,135 @@ module("Integration | Component | AiLogs", function (hooks) {
       .hasText("Truncated", "truncated completions can be filtered");
   });
 
+  module("narrowing down", function (filterHooks) {
+    filterHooks.afterEach(disableLoadMoreObserver);
+
+    filterHooks.beforeEach(function () {
+      enableLoadMoreObserver();
+      this.requests = [];
+      this.answerWith = (answer) =>
+        pretender.get("/admin/plugins/discourse-ai/ai-logs.json", (request) => {
+          this.requests.push(request.queryParams);
+          return response(answer);
+        });
+      pretender.get("/admin/plugins/discourse-ai/ai-logs/new.json", () =>
+        response({ new_logs_count: 0 })
+      );
+      this.answerWith({ logs: [], meta: { has_more: false } });
+      this.observations = stubIntersectionObserver();
+
+      const model = {
+        logs: [LOG],
+        meta: { has_more: true, next_cursor: "after-1" },
+        models: [],
+        features: [],
+      };
+      this.renderLogs = (queryParams) =>
+        render(
+          <template>
+            <AiLogs @model={{model}} @queryParams={{queryParams}} />
+          </template>
+        );
+    });
+
+    // parity: plugin-ai.logs.load-more
+    test("loads older logs below the listed ones", async function (assert) {
+      await this.renderLogs({ feature: "summarize" });
+      this.answerWith({
+        logs: [{ ...LOG, id: 2, username: "user2" }],
+        meta: { has_more: false },
+      });
+
+      await this.observations.at(-1).trigger();
+
+      assert.deepEqual(this.requests, [
+        { feature: "summarize", cursor: "after-1" },
+      ]);
+      assert.dom(".ai-logs__row").exists({ count: 2 });
+    });
+
+    // parity: plugin-ai.logs.filter.toggles
+    test("lists only retried or unattributed requests when asked to", async function (assert) {
+      await this.renderLogs({});
+      const [retried, unattributed] = findAll(".ai-logs__toggles button");
+      const { transitions } = this.owner.lookup("service:router");
+
+      await click(retried);
+      assert.strictEqual(this.requests[0].has_retries, "true");
+      assert.strictEqual(transitions.at(-1).has_retries, "true");
+      assert
+        .dom(".ai-logs__empty")
+        .hasText(i18n("discourse_ai.logs.no_results"));
+
+      await click(unattributed);
+      assert.strictEqual(this.requests[1].unattributed, "true");
+      assert.strictEqual(transitions.at(-1).unattributed, "true");
+    });
+
+    // parity: plugin-ai.logs.filter.custom-dates
+    test("lists the requests of custom dates once they're applied", async function (assert) {
+      await this.renderLogs({
+        period: "custom",
+        start_date: "2026-01-01",
+        end_date: "2026-01-31",
+      });
+
+      const day = (label) =>
+        `.d-date-range-picker__day[aria-label="${label}"]:not(.--muted)`;
+      await click(".db-date-range__trigger");
+      await click(day("January 5, 2026"));
+      await click(day("January 20, 2026"));
+      this.requests.length = 0;
+      await click(".d-date-range-picker__apply");
+
+      assert.strictEqual(this.requests.length, 1);
+      assert.strictEqual(this.requests[0].start_date, "2026-01-05");
+      assert.strictEqual(this.requests[0].end_date, "2026-01-20");
+      assert.strictEqual(this.requests[0].timezone, "Australia/Brisbane");
+      assert.strictEqual(
+        this.owner.lookup("service:router").transitions.at(-1).start_date,
+        "2026-01-05"
+      );
+    });
+
+    test("a period's own days can be picked in full", async function (assert) {
+      await this.renderLogs({ period: "hour" });
+      const today = moment().format("YYYY-MM-DD");
+      const day = `.d-date-range-picker__day[aria-label="${moment().format("LL")}"]:not(.--muted)`;
+
+      await click(".db-date-range__trigger");
+      await click(day);
+      await click(day);
+      this.requests.length = 0;
+      await click(".d-date-range-picker__apply");
+
+      assert.strictEqual(this.requests.length, 1);
+      assert.strictEqual(this.requests[0].start_date, today);
+      assert.strictEqual(this.requests[0].end_date, today);
+    });
+
+    test("goes back to the requests of all time", async function (assert) {
+      await this.renderLogs({ period: "hour" });
+      assert
+        .dom(".db-date-range__trigger")
+        .hasText(i18n("discourse_ai.logs.periods.hour"));
+
+      this.requests.length = 0;
+      await click(".db-date-range__trigger");
+      await click(".d-date-range-picker__preset");
+
+      assert
+        .dom(".db-date-range__trigger")
+        .hasText(i18n("discourse_ai.logs.periods.all_time"));
+      assert.strictEqual(this.requests.length, 1);
+      assert.false("start_date" in this.requests[0], "no dates are sent");
+      assert.strictEqual(
+        this.owner.lookup("service:router").transitions.at(-1).period,
+        null
+      );
+    });
+  });
+
   test("filters by a listed or a typed feature with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     const asked = [];
@@ -486,7 +627,8 @@ module("Integration | Component | ai-logs filter URL", function (hooks) {
       </template>
     );
 
-    document.querySelectorAll(".ai-logs__periods .btn")[1].click();
+    await click(".db-date-range__trigger");
+    document.querySelectorAll(".d-date-range-picker__preset")[2].click();
     const input = document.querySelector(".d-filter-controls__input");
     input.value = "abc";
     input.dispatchEvent(new Event("input", { bubbles: true }));

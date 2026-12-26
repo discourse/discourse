@@ -207,7 +207,7 @@ export default class ActivityByCategory extends Component {
         <LinkTo
           class="db-section__row-block-title --label"
           @model="activity_by_category"
-          @route="adminReports.show"
+          @route="adminReport"
         >
           {{i18n
             "admin.dashboard.sections.engagement.activity_by_category.title"

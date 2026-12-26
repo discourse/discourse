@@ -591,6 +591,9 @@ en:
         us_west_2: "US West (Oregon)"
 
     clear_input: "Clear input"
+    collapse_toggle:
+      expand: "Expand %{name}"
+      collapse: "Collapse %{name}"
     edit: "Edit"
     edit_topic: "edit the title and category of this topic"
     expand: "Expand"
@@ -703,7 +706,7 @@ en:
       save: "Save and finish"
       back: "Back"
       next: "Next"
-      launch: "Design wizard"
+      launch: "Open design wizard"
       launch_description: "Walk through your site's theme, colors, fonts, and layout again."
       close:
         message: "You have already saved some changes to your site's design. Do you want to keep them?"
@@ -7431,12 +7434,12 @@ en:
       clear_input: "Clear search"
       clear_scope: "Remove scope"
       back_to_parent: "Back"
-      no_results: "No matching results for \"%{query}\""
+      no_results: 'No matching results for "%{query}"'
       no_items: "Start typing to search or run a command"
       results_count:
         one: "%{count} result available"
         other: "%{count} results available"
-      search_all: "Search all for \"%{query}\""
+      search_all: 'Search all for "%{query}"'
       copied_link: "Topic link copied to clipboard"
       copied_category_link: "Category link copied to clipboard"
       copied_tag_link: "Tag link copied to clipboard"
@@ -7612,6 +7615,14 @@ en:
         group_content: "Content & Health"
         group_moderation_and_security: "Moderation & Security"
         group_other: "Other"
+        name: "Name"
+        filter_by_group: "Show only this group's reports"
+        dashboard:
+          add: "Add to dashboard"
+          remove: "Remove from dashboard"
+          added: "Report added to dashboard"
+          removed: "Report removed from dashboard"
+          unmountable: "This report can't be shown on the dashboard"
         legacy_warning: "This is a legacy report. It will be retired soon. If you need help finding the replacement, contact support."
         chart:
           total: "Total: %{count}"
@@ -7753,36 +7764,8 @@ en:
           header_description: "Developer settings to control safe mode and other advanced features"
         mcp:
           title: "MCP server"
-          header_description: "Configure MCP access, primitives, OAuth clients, authorizations, and activity."
           settings:
             description: "Site settings that control the MCP server and OAuth security."
-          tabs:
-            overview: "Overview"
-            access: "Access"
-            capabilities: "Capabilities"
-            clients: "OAuth clients"
-            authorizations: "Authorizations"
-            activity: "Activity"
-          overview:
-            title: "MCP server overview"
-            description: "Review the server status, endpoint, exposed primitives, and setup checklist."
-            endpoint_title: "Server endpoint"
-            protocol: "Protocol version"
-            server_version: "Server version"
-            status: "Status"
-            catalog_title: "Exposed primitives"
-            tools: "Tools"
-            resources: "Resources"
-            prompts: "Prompts"
-            schema_size: "Estimated schema size"
-            schema_size_value: "%{bytes} bytes"
-            activity_title: "Current usage"
-            approved_oauth_clients: "Approved OAuth clients"
-            authorizations: "Authorizations"
-            tokens: "Active tokens"
-            errors: "Recent errors"
-            setup_title: "Setup checklist"
-            warnings_title: "Security warnings"
           access:
             title: "Access"
             description: "Control who can connect to this server and which scopes apply."
@@ -7814,9 +7797,9 @@ en:
             search_placeholder: "Search primitives"
             group_by: "Group by"
             group_by_options:
-              scope: "Scope"
-              provider: "Provider"
-              kind: "Type"
+              scope: "Group by scope"
+              provider: "Group by provider"
+              kind: "Group by type"
             groups_label: "Primitive groups"
             all_primitives: "All primitives"
             group_count: "%{enabled} of %{total} enabled"
@@ -7906,6 +7889,7 @@ en:
             status: "Status"
             actions: "Actions"
             empty: "No MCP authorizations match this filter."
+            none: "No one has authorized an MCP client yet."
           activity:
             title: "Activity and diagnostics"
             description: "Review MCP activity."
@@ -7923,10 +7907,8 @@ en:
             duration_value: "%{milliseconds} ms"
             request_id: "Request ID"
             empty: "No activity matches this filter."
+            none: "No MCP activity in this period."
           values:
-            server_status:
-              available: "Available"
-              disabled: "Disabled"
             client_trust:
               approved: "Approved"
               pending: "Pending approval"
@@ -7945,7 +7927,7 @@ en:
               consent_required: "Re-authorization required"
               revoked: "Revoked"
             activity_outcome:
-              all: "All Outcomes"
+              all: "All outcomes"
               success: "Success"
               error: "Error"
               rate_limited: "Rate limited"
@@ -7989,8 +7971,6 @@ en:
           confirm_revoke_authorization: "Revoke the authorization for %{name}? Existing access and refresh tokens will stop working."
           saved: "MCP server configuration saved."
           primitives_saved: "MCP primitives saved."
-          copy_endpoint: "Copy server endpoint"
-          endpoint_copied: "MCP server endpoint copied to clipboard."
         experimental:
           title: "Experimental"
           header_description: "Toggle experimental features on or off for your site, most of these can be controlled on a group basis"
@@ -8172,6 +8152,8 @@ en:
               options:
                 above_topic_content: "Above topic content"
                 below_site_header: "Below site header"
+            display_section:
+              title: "Display"
             text_section:
               title: "Customizable text"
               locale_label: "Language"
@@ -8258,8 +8240,6 @@ en:
               title: "Logs"
               header_description: "View and manage logs for backups, restores, and uploads"
         problem_checks:
-          title: "Problem checks"
-          header_description: "View all registered problem checks and their current status."
           identifier: "Check"
           target: "Target"
           priority: "Priority"
@@ -8306,6 +8286,9 @@ en:
           header_description: "Review category types, hierarchy, and the categories currently assigned to each type."
           keywords: "categories|category types|discussion|category management"
           create_category: "Create category"
+          type_filter: "Category type"
+          all_types: "All types"
+          filter_by_type: "Show only this type"
           tabs:
             settings: "Settings"
           types:
@@ -8315,6 +8298,8 @@ en:
               description: "All categories across every configured category type."
           filter_placeholder: "Filter categories"
           no_results: "No %{type} categories found."
+          no_categories: "No categories found."
+          edit: "Edit"
           open_settings: "Open settings"
           table:
             category: "Category"
@@ -8446,10 +8431,10 @@ en:
         overridden_value: "Overridden value: %{value}"
         select_setting: "Select a site setting to see current theme values"
         add: "Go to theme site settings"
-        help: "The theme you are currently using is <a href='%{basePath}/admin/customize/themes/%{currentThemeId}'>%{currentTheme}</a>. Go to the <a href='%{basePath}/admin/customize/themes/%{currentThemeId}'>theme config page</a> to alter theme site settings, or click on a linked theme in the table below to edit its settings."
+        help: "The theme you are currently using is <a href='%{basePath}/admin/features/themes/themes/%{currentThemeId}'>%{currentTheme}</a>. Go to the <a href='%{basePath}/admin/features/themes/themes/%{currentThemeId}'>theme config page</a> to alter theme site settings, or click on a linked theme in the table below to edit its settings."
         filter: "Filter theme site settings by setting name, description, or theme name..."
         filter_no_results: "No theme site settings match your filter"
-        site_setting_warning: 'This setting is managed by the default theme for your site (%{defaultThemeName}). You can modify it from <a href="%{basePath}/admin/customize/themes/%{defaultThemeId}">the theme''s edit page</a>.'
+        site_setting_warning: 'This setting is managed by the default theme for your site (%{defaultThemeName}). You can modify it from <a href="%{basePath}/admin/features/themes/themes/%{defaultThemeId}">the theme''s edit page</a>.'
 
       search:
         modal_title: "Search everything in admin"
@@ -8460,6 +8445,823 @@ en:
         result_count:
           one: '%{count} result for "%{filter}"'
           other: '%{count} results for "%{filter}"'
+
+      new_navigation:
+        sidebar:
+          favorites: "Favorites"
+          features: "Features"
+          home: "Home"
+          dashboard: "Dashboard"
+          review: "Review"
+          account: "Account"
+          users: "Users"
+          headings:
+            customize: "Customize"
+            manage: "Manage"
+        features:
+          title: "All features"
+          filter_placeholder: "Filter features or tabs"
+          no_results: "No features match."
+          empty_section: "Nothing here yet"
+          empty_section_body: "The features in this group come from plugins, and none of them are installed."
+        card:
+          new: "New"
+          ai: "AI"
+          moderator: "Moderators"
+          moderator_title: "Moderators can use this too"
+          lives_in: "Lives in %{section}"
+        settings_form:
+          groups:
+            about: "About"
+            access: "Access"
+            accounts: "Accounts"
+            api_keys: "API keys"
+            colors: "Colors"
+            composer: "Composer"
+            contact: "Contact information"
+            credentials: "Credentials"
+            daily_limits: "Daily limits"
+            digests: "Digests"
+            discourse_connect_client: "Log in through another site"
+            discourse_connect_provider: "Let other sites log in through this one"
+            discourse_updates: "Discourse updates"
+            email: "Email"
+            email_domains: "Email domains"
+            embedded_topics: "Embedded topics"
+            first_day: "First day"
+            flagged_posts: "Flagged posts"
+            flags: "Flags"
+            google_analytics: "Google Analytics and Tag Manager"
+            homepage: "Homepage"
+            hosted_domain: "Google Workspace domain"
+            how_people_log_in: "How people log in"
+            icons: "Icons"
+            illegal_content: "Illegal content"
+            images: "Images"
+            indexing: "Indexing"
+            installed_app: "Installed app"
+            interface: "Interface"
+            links: "Links"
+            logging: "Logging"
+            logo: "Logo"
+            logos: "Logos"
+            member_languages: "Members' languages"
+            mentions_and_edits: "Mentions and edits"
+            mobile_footer: "Mobile footer"
+            moderators: "What moderators can do"
+            new_accounts: "New accounts"
+            policy_pages: "Policy pages"
+            posts: "Posts"
+            privacy: "Privacy"
+            profiles: "Profiles"
+            promotion_messages: "Promotion messages"
+            promotion_requirements: "Requirements to move up"
+            provider: "Provider"
+            push_notifications: "Push notifications"
+            reading: "Reading"
+            restore: "Restore"
+            results: "Results"
+            rich_content: "Rich content"
+            schedule: "Schedule"
+            sender: "Sender"
+            sending: "Sending"
+            settings: "Settings"
+            sharing: "Sharing"
+            sharing_with_discourse: "Sharing with Discourse"
+            sidebar: "Sidebar"
+            site_notice: "Site notice"
+            site_security: "Site security"
+            sizes_and_types: "Sizes and file types"
+            starting_level: "Starting trust level"
+            setup: "Set up"
+            storage: "Storage"
+            tags: "Tags"
+            team: "Team"
+            text_formatting: "Text formatting"
+            topics: "Topics"
+            translated_content: "Translated content"
+            usernames: "Usernames"
+            usernames_and_names: "Usernames and names"
+            wait_between_posts: "Time between posts"
+            webhook_events: "Webhook events"
+            who_can_join: "Who can join"
+            who_can_search: "Who can search"
+            who_can_use: "Who can use it"
+            your_organization: "Your organization"
+        debug:
+          safe_mode:
+            title: "Safe mode"
+            description: "Load the site without themes, theme components or plugins, to see whether one of them causes a problem."
+            open: "Enter safe mode"
+          background_jobs:
+            title: "Background jobs"
+            description: "Sidekiq's queues, retries and failed jobs."
+            open: "Open background jobs"
+          error_logs:
+            title: "Error logs"
+            description: "Errors and warnings logged by the server and browsers."
+            open: "Open error logs"
+        tab:
+          manage: "Manage %{name}"
+          coming_soon: "Coming soon"
+          coming_soon_body: "This page is planned for the new admin but isn't built yet."
+          setup_name: "Set up"
+          advanced_name: "Advanced"
+          legacy_hidden:
+            one: "%{count} legacy setting is hidden. Search All settings to find it."
+            other: "%{count} legacy settings are hidden. Search All settings to find them."
+        toggle:
+          label: "Turn %{name} on or off"
+          state_on: "On"
+          state_off: "Off"
+          needs_setup: "Needs setup"
+          open_feature: "Open %{name}"
+          fill_in_first: "Fill in and save the fields above to turn this on."
+          turn_off: "Turn off"
+          confirm_off: "Turn off %{name}? It stops working for everyone until you turn it back on."
+          confirm_off_with_dependents: "Turn off %{name}? It stops working for everyone until you turn it back on. %{dependents}"
+        upcoming_change:
+          learn_more: "Learn more"
+        favorite:
+          add: "Favorite"
+          added: "Favorited"
+          add_this_page: "Add this page to Favorites"
+          empty: "Star the page you're on, or drag an admin link here."
+          remove: "Remove from Favorites"
+        home:
+          title: "Home"
+          problems:
+            one: "%{count} problem"
+            other: "%{count} problems"
+          recent: "Recent"
+          explore: "Explore"
+          search: "Search admin or run an action…"
+          view_all: "View all"
+          support: "Support"
+          support_hosted: "Get help from the Discourse team"
+          support_community: "Ask the Discourse community on Meta"
+          whats_new:
+            title: "What's new"
+            description: "New features and changes in recent Discourse releases."
+          upcoming_changes:
+            title: "Upcoming changes"
+            description: "Changes coming to your site, and when."
+        recent_activity:
+          title: "Recent activity"
+          description: "Admin pages you've viewed lately, and the latest setting changes."
+          views: "Recent views"
+          changes: "Recent changes"
+        load_error:
+          title: "This page couldn't load"
+          retry: "Try again"
+        overview:
+          copy: "Copy"
+          copied: "Copied to clipboard."
+          setup: "Setup checklist"
+          activity: "Recent activity"
+        actions:
+          turn_on: "Turn on %{name}"
+          turn_off: "Turn off %{name}"
+          search_all_settings: 'Search all settings for "%{term}"'
+          add_category: "Add category"
+          add_form_template: "Add form template"
+          add_group: "Add group"
+          add_tag_group: "Add tag group"
+        manage_account:
+          plan_description: "Placeholder: on a hosted site, your plan, what it includes and your usage show here."
+          billing_description: "Placeholder: on a hosted site, your invoices and payment method show here."
+          see_plans: "See plans"
+        setup_wizard:
+          description: "Answer a few questions about your site's name, audience and look. Your current settings are filled in, so you only change what you want."
+          open: "Open setup wizard"
+        history:
+          title: "History"
+          page_meta:
+            one: "%{count} visit · %{last}"
+            other: "%{count} visits · %{last}"
+          description: "The admin pages you use most, over the last 30 days. Only you can see this."
+          filter_placeholder: "Filter history"
+          clear: "Clear history"
+          empty: "No pages yet. Pages you open in the admin show up here for 30 days, only for you."
+          no_match: "No pages match."
+        recent_changes:
+          title: "Recent changes"
+          description: "Site setting changes from the staff action log. Revert writes the previous value back and logs it."
+          filter_placeholder: "Filter by setting"
+          setting: "Setting"
+          change: "Change"
+          by: "By"
+          when: "When"
+          revert: "Revert"
+          reverted: "Reverted %{setting}"
+          empty: "No setting changes found."
+        all_settings:
+          title: "All settings"
+          description: "Every site setting, grouped by where it lives."
+          for_tab: "Showing the settings of %{name}."
+          show_all: "Show all settings"
+          back_to_tab: "Back to %{name}"
+          no_other_home: "No other home"
+          legacy: "Legacy"
+          outside_features: "Other"
+          expand_all: "Expand all"
+          collapse_all: "Collapse all"
+          setting_count:
+            one: "%{count} setting"
+            other: "%{count} settings"
+        heat:
+          title: "Topic heat thresholds"
+          description: "When view and like counts on topic lists get highlighted. Pick a level to set the topic heat settings in this list, or Custom to set them yourself."
+          automatic: "Automatic (adjusts to your traffic)"
+          quiet: "Quiet (small or new community)"
+          average: "Average (most communities)"
+          busy: "Busy (lots of daily activity)"
+          custom: "Custom"
+        badge_groupings:
+          add: "Add grouping"
+          rename: "Rename %{name}"
+          done: "Done renaming"
+          empty: "No badges. Drag one here."
+          saved: "Groupings saved"
+          save: "Save groupings"
+        problems:
+          empty: "Nothing needs your attention right now."
+          no_checks: "No checks have run yet."
+        registry:
+          headings:
+            channels: "Channels"
+            features: "Features"
+            site_access: "Site access"
+            themes: "Themes"
+            users: "Users"
+          sections:
+            appearance:
+              name: "Appearance"
+              description: "How your site looks: themes, branding, layout and navigation."
+            branding:
+              name: "Branding"
+              description: "Your logo, fonts and color palettes."
+            interface_and_layout:
+              name: "Interface and layout"
+              description: "Homepage, header, navigation and welcome banner."
+            moderation:
+              name: "Moderation"
+              description: "Keep your community healthy: review, logs, flags, trust levels and spam."
+            login_and_authentication:
+              name: "Login & authentication"
+              description: "How members sign up and log in."
+            social_logins:
+              name: "Social logins"
+              description: "Let members log in with an account they already have elsewhere."
+            single_sign_on:
+              name: "Single sign-on"
+              description: "Log members in through your own identity provider."
+            community:
+              name: "Community"
+              description: "The channels where members talk, and the features they use there."
+            spaces:
+              name: "Community features"
+              description: "What members can do beyond talking: tags, events, blogs, solutions and votes."
+            writing:
+              name: "Writing"
+              description: "How members write posts: the composer, emoji and reactions, uploads and link previews."
+            engagement:
+              name: "Engagement"
+              description: "What keeps members coming back: search, notifications, presence, badges and anniversaries."
+            members:
+              name: "Member experience"
+              description: "Who your members are, and how they join, take part and write."
+            site:
+              name: "Site details"
+              description: "Your site's name, contact details, policies, domain and languages."
+            monetization:
+              name: "Monetization"
+              description: "Earn from your community with ads, affiliate links and paid memberships."
+            analytics:
+              name: "Analytics"
+              description: "See how your community is doing and dig into the numbers."
+            ai:
+              name: "AI"
+              description: "Summaries, smarter search, writing helpers and AI agents across your site."
+            integrations:
+              name: "Integrations"
+              description: "Connect Discourse to the products your team already uses."
+            developers:
+              name: "Developer"
+              description: "Build on Discourse: API keys, webhooks, the MCP server, embedding, developer tools and rate limits."
+            advanced:
+              name: "Advanced"
+              description: "Every setting, plugins, security, backups, email, tracking, SEO and site health."
+          items:
+            themes:
+              name: "Themes"
+              description: "Install, switch and edit the themes that set your site's look."
+            components:
+              name: "Components"
+              description: "Install and edit the components that extend your themes."
+            setup_wizard:
+              name: "Setup wizard"
+              description: "Walk through the basics of setting up your site again."
+            logo:
+              name: "Logo"
+              description: "Your logos and icons for the site, mobile, email and social sharing."
+            fonts:
+              name: "Fonts"
+              description: "The fonts and default text size your site uses."
+            color_palettes:
+              name: "Color palettes"
+              description: "Create and edit the color palettes your themes use."
+            homepage:
+              name: "Homepage"
+              description: "What members land on and which topic lists the top menu offers."
+            headers_and_colors:
+              name: "Headers and colors"
+              description: "Your site's short title, the color mode selector and the welcome banner switch."
+            navigation:
+              name: "Navigation"
+              description: "Sidebar, header and navigation menu defaults."
+            welcome_banner:
+              name: "Welcome banner"
+              description: "Greet visitors at the top of the homepage."
+            interface_advanced:
+              name: "Advanced"
+              description: "More interface and layout settings."
+            review:
+              name: "Review"
+              description: "One queue for flagged posts, new users and anything waiting on approval."
+            logs_and_screening:
+              name: "Logs & screening"
+              description: "Staff action logs, and emails, IPs and URLs you've screened out."
+            flags_and_moderation:
+              name: "Flags & penalties"
+              description: "Flags, silencing, suspensions and who can moderate."
+            watched_words:
+              name: "Watched words"
+              description: "Block, censor, flag or replace words automatically."
+            trust_levels:
+              name: "Trust levels"
+              description: "Give members more abilities as they take part."
+            spam:
+              name: "Spam"
+              description: "Keep spam out, with settings and AI spam detection."
+            sign_up_and_login:
+              name: "Sign-up & login"
+              description: "Who can sign up, how members log in, and approvals."
+            discourse_id:
+              name: "Discourse ID"
+              description: "Let members log in with a Discourse ID account."
+            discord_login:
+              name: "Discord"
+              description: "Let members log in with their Discord account."
+            facebook_login:
+              name: "Facebook"
+              description: "Let members log in with their Facebook account."
+            github_login:
+              name: "GitHub"
+              description: "Let members log in with their GitHub account."
+            google_login:
+              name: "Google"
+              description: "Let members log in with their Google account, optionally limited to your Google Workspace domain."
+            linkedin_login:
+              name: "LinkedIn"
+              description: "Let members log in with their LinkedIn account."
+            twitter_login:
+              name: "Twitter"
+              description: "Let members log in with their X (Twitter) account."
+            discourseconnect:
+              name: "DiscourseConnect"
+              description: "Use your own site's accounts with DiscourseConnect, or make this site a DiscourseConnect provider."
+            posting:
+              name: "Posting"
+              description: "Posting rules and limits, mentions, edits and sharing."
+            categories:
+              name: "Discussions"
+              description: "Create, arrange and secure the categories members post in."
+            tags:
+              name: "Tags"
+              description: "Tag topics, set up tag groups and decide who can tag."
+            composer:
+              name: "Composer"
+              description: "What members can do when they write: formatting extras, polls and templates."
+            emoji_and_reactions:
+              name: "Emoji & reactions"
+              description: "Emoji, GIFs and reactions: the ways members express themselves."
+            uploads_and_previews:
+              name: "Uploads & previews"
+              description: "File uploads and the rich previews shown for pasted links."
+            users:
+              name: "Users"
+              description: "Browse, search and manage member accounts."
+            groups:
+              name: "Groups"
+              description: "Organize members into groups and grant access together."
+            invites:
+              name: "Invites"
+              description: "Invite people to join and keep track of the invites you've sent."
+            user_fields:
+              name: "User fields"
+              description: "Extra profile fields members fill in when they sign up or edit their profile."
+            badges:
+              name: "Badges"
+              description: "Recognize members when they reach milestones or help others."
+            about_your_site:
+              name: "About your site"
+              description: "Name, description, contact details and the About page."
+            domain:
+              name: "Domain"
+              description: "Your site's address and custom domain."
+            tracking_and_seo:
+              name: "Tracking & SEO"
+              description: "Analytics tags, search engine indexing, crawlers, robots.txt and redirects for old URLs."
+            user_defaults:
+              name: "User defaults"
+              description: "The preferences new members start with, like notifications and interface options."
+            notifications:
+              name: "Notifications"
+              description: "Default notification, digest and summary behavior for members."
+            localization:
+              name: "Localization"
+              description: "Default language, translations and every piece of text on your site."
+            search:
+              name: "Search"
+              description: "How search ranks, tokenizes and shows results."
+            security:
+              name: "Security"
+              description: "Passwords, two-factor, sessions, CORS and other protections."
+            email_settings:
+              name: "Email settings"
+              description: "Sending, incoming mail and how emails look."
+            updates:
+              name: "Updates"
+              description: "What's new in Discourse, what's coming, and when your site gets it."
+            manage_account:
+              name: "Manage account"
+              description: "Your plan, billing and hosting account."
+            support:
+              name: "Support"
+              description: "Get help from the Discourse team."
+            dashboard:
+              name: "Dashboard"
+              description: "Key numbers and trends for your site at a glance."
+            reports:
+              name: "Reports"
+              description: "Detailed reports on members, content, engagement and moderation."
+            api_keys:
+              name: "API keys"
+              description: "Let your own scripts and services talk to Discourse."
+            webhooks:
+              name: "Webhooks"
+              description: "Send events to other services as they happen."
+            mcp_server:
+              name: "MCP server"
+              description: "Let AI tools like Claude and ChatGPT read and act on your site."
+            embed_on_your_site:
+              name: "Embed on your site"
+              description: "Show topics and comments on your blog or website."
+            debug:
+              name: "Debug"
+              description: "Safe mode, background jobs and error logs, for finding out what's wrong."
+            rate_limits:
+              name: "Rate limits"
+              description: "How often people and bots can do things."
+            all_settings:
+              name: "All settings"
+              description: "Every site setting in one searchable list."
+            plugins:
+              name: "Plugins"
+              description: "Everything installed on your site, including what isn't on this page yet."
+            backups:
+              name: "Backups"
+              description: "Back up and restore your site."
+            email_logs:
+              name: "Email logs"
+              description: "Every email sent, skipped, bounced or received."
+            problem_checks:
+              name: "Problem checks"
+              description: "Things on your site that need attention."
+          tabs:
+            themes:
+              themes:
+                name: "Themes"
+              theme_site_settings:
+                name: "Theme site settings"
+            manage_account:
+              plan:
+                name: "Plan"
+              billing:
+                name: "Billing"
+            components:
+              components:
+                name: "Components"
+            setup_wizard:
+              setup_wizard:
+                name: "Setup wizard"
+              design_wizard:
+                name: "Design wizard"
+            logo:
+              logo:
+                name: "Logo"
+              mobile:
+                name: "Mobile"
+              email_and_social:
+                name: "Email & social"
+            fonts:
+              fonts:
+                name: "Fonts"
+            color_palettes:
+              color_palettes:
+                name: "Color palettes"
+            homepage:
+              settings:
+                name: "Settings"
+            headers_and_colors:
+              settings:
+                name: "Settings"
+            navigation:
+              navigation:
+                name: "Navigation"
+                description: "Sidebar, header and navigation menu defaults."
+            welcome_banner:
+              welcome_banner:
+                name: "Welcome banner"
+                description: "Greet visitors at the top of the homepage."
+            interface_advanced:
+              settings:
+                name: "Settings"
+            review:
+              queue:
+                name: "Queue"
+              settings:
+                name: "Settings"
+            logs_and_screening:
+              staff_actions:
+                name: "Staff actions"
+              screened_emails:
+                name: "Screened emails"
+              screened_ips:
+                name: "Screened IPs"
+              screened_urls:
+                name: "Screened URLs"
+              search_logs:
+                name: "Search logs"
+            flags_and_moderation:
+              flags:
+                name: "Flags"
+              settings:
+                name: "Settings"
+            watched_words:
+              block:
+                name: "Block"
+              censor:
+                name: "Censor"
+              require_approval:
+                name: "Require approval"
+              flag:
+                name: "Flag"
+              replace:
+                name: "Replace"
+              link:
+                name: "Link"
+              tag:
+                name: "Tag"
+              silence:
+                name: "Silence"
+            trust_levels:
+              settings:
+                name: "Settings"
+            spam:
+              settings:
+                name: "Settings"
+            sign_up_and_login:
+              settings:
+                name: "Settings"
+            discourse_id:
+              settings:
+                name: "Settings"
+            discord_login:
+              settings:
+                name: "Settings"
+            facebook_login:
+              settings:
+                name: "Settings"
+            github_login:
+              settings:
+                name: "Settings"
+            google_login:
+              settings:
+                name: "Settings"
+            linkedin_login:
+              settings:
+                name: "Settings"
+            twitter_login:
+              settings:
+                name: "Settings"
+            discourseconnect:
+              settings:
+                name: "Settings"
+            posting:
+              posting:
+                name: "Posting"
+                description: "Posting rules and limits, mentions, edits and sharing."
+            categories:
+              categories:
+                name: "Categories"
+              settings:
+                name: "Settings"
+            tags:
+              tags:
+                name: "Tags"
+                description: "Tag topics, set up tag groups and decide who can tag."
+            composer:
+              formatting:
+                name: "Formatting"
+                description: "Extras for the composer: math, footnotes, spoilers, checklists, details, local dates and more."
+              form_templates:
+                name: "Form templates"
+                description: "Structured forms for new topics."
+            emoji_and_reactions:
+              emoji:
+                name: "Emoji"
+                description: "Emoji sets and custom emoji."
+              gifs:
+                name: "GIFs"
+                description: "Search and insert GIFs from the composer."
+            uploads_and_previews:
+              files:
+                name: "Files"
+                description: "Uploads, attachments and file types."
+              onebox:
+                name: "Onebox"
+                description: "Rich previews for pasted links."
+            users:
+              all_users:
+                name: "All users"
+                description: "Browse, search and manage member accounts."
+              settings:
+                name: "Settings"
+            groups:
+              all_groups:
+                name: "All groups"
+                description: "Organize members into groups and grant access together."
+              group_permissions:
+                name: "Group permissions"
+                description: "See what each group can see, create and reply to across your categories."
+              settings:
+                name: "Settings"
+            invites:
+              invites:
+                name: "Invites"
+            user_fields:
+              user_fields:
+                name: "User fields"
+            badges:
+              badges:
+                name: "Badges"
+              settings:
+                name: "Settings"
+            about_your_site:
+              community:
+                name: "Community"
+              organization:
+                name: "Organization"
+              legal:
+                name: "Legal"
+              site_admin:
+                name: "Site admin"
+              advanced:
+                name: "Advanced"
+            domain:
+              domain:
+                name: "Domain"
+            tracking_and_seo:
+              analytics:
+                name: "Analytics"
+              search_engines:
+                name: "Search engines"
+              crawlers:
+                name: "Crawlers"
+              permalinks:
+                name: "Permalinks"
+              robots_txt:
+                name: "Robots.txt"
+            user_defaults:
+              settings:
+                name: "Settings"
+            notifications:
+              settings:
+                name: "Settings"
+            localization:
+              languages:
+                name: "Languages"
+              site_texts:
+                name: "Site texts"
+            search:
+              settings:
+                name: "Settings"
+            security:
+              settings:
+                name: "Settings"
+            email_settings:
+              settings:
+                name: "Settings"
+              server:
+                name: "Server"
+              incoming:
+                name: "Incoming"
+              appearance:
+                name: "Appearance"
+              templates:
+                name: "Templates"
+              preview:
+                name: "Preview"
+              advanced_test:
+                name: "Advanced test"
+            updates:
+              what_s_new:
+                name: "What's new"
+              upcoming_changes:
+                name: "Upcoming changes"
+              experimental:
+                name: "Experimental"
+            dashboard:
+              highlights:
+                name: "Highlights"
+            reports:
+              reports:
+                name: "Reports"
+            api_keys:
+              api_keys:
+                name: "API keys"
+              user_api_keys:
+                name: "User API keys"
+              settings:
+                name: "Settings"
+            webhooks:
+              settings:
+                name: "Settings"
+            mcp_server:
+              overview:
+                name: "Overview"
+              capabilities:
+                name: "Capabilities"
+              access:
+                name: "Access"
+              oauth_clients:
+                name: "OAuth clients"
+              authorizations:
+                name: "Authorizations"
+              activity:
+                name: "Activity"
+              settings:
+                name: "Settings"
+            embed_on_your_site:
+              hosts:
+                name: "Hosts"
+              posts_and_topics:
+                name: "Posts & topics"
+              crawlers:
+                name: "Crawlers"
+              settings:
+                name: "Settings"
+            debug:
+              debug:
+                name: "Debug"
+            rate_limits:
+              settings:
+                name: "Settings"
+            all_settings:
+              settings:
+                name: "Settings"
+            plugins:
+              settings:
+                name: "Settings"
+            backups:
+              overview:
+                name: "Overview"
+              backups:
+                name: "Backups"
+              logs:
+                name: "Logs"
+              settings:
+                name: "Settings"
+            email_logs:
+              sent:
+                name: "Sent"
+              skipped:
+                name: "Skipped"
+              bounced:
+                name: "Bounced"
+              received:
+                name: "Received"
+              rejected:
+                name: "Rejected"
+            problem_checks:
+              overview:
+                name: "Overview"
+              problems:
+                name: "Problems"
+              checks:
+                name: "Checks"
 
       new_features:
         title: "What's new?"
@@ -8579,7 +9381,8 @@ en:
           subtitle: "We are releasing new features and improvements all the time. This page covers the highlights, but you can click 'Learn more' to see extensive release notes."
           no_new_features_found: "There are no items in the feed or your selected filter returned no results. You can see previous new feature announcements on <a href='%{url}' target='_blank'>the Discourse Releases site</a>."
           no_new_features_error: "There was an error loading the feed. You can see previous new feature announcements on <a href='%{url}' target='_blank'>the Discourse Releases site</a>."
-          learn_more: "Learn more..."
+          learn_more: "Learn more"
+          view_screenshot: "View screenshot: %{title}"
 
         refresh_problems: "Refresh"
         space_used: "%{usedSize} used"
@@ -8590,7 +9393,6 @@ en:
           one: "%{count} backup on %{location}"
           other: "%{count} backups on %{location}"
         lastest_backup: "Latest: %{date}"
-        whats_new_in_discourse: What’s new in Discourse?
         report_filter_any: "any"
         disabled: Disabled
         timeout_error: Sorry, query is taking too long, please pick a shorter interval
@@ -8816,7 +9618,6 @@ en:
           system:
             title: "System"
             storage: "Storage"
-            status: "Status"
             fetch_error: "Couldn't load system information. Try refreshing the page."
             commits:
               one: "+%{count} commit"
@@ -8831,6 +9632,7 @@ en:
             uploads_size: "%{size} uploads"
             latest_backup: "Latest backup %{date}"
             manage_backups: "Manage backups"
+            version_in_updates: "See the version and updates in Updates"
             discourse_updated: "Discourse updated"
         reports_section:
           header_action: "Manage"
@@ -9014,8 +9816,15 @@ en:
           move_up: "Move up"
           move_down: "Move down"
       groups:
+        list:
+          name: "Name"
+          members: "Members"
+          manage: "Manage"
+          join_requests: "Join requests"
+          search_placeholder: "Search groups"
+          filter_by_type: "Show only groups of this type"
         new:
-          title: "New Group"
+          title: "New group"
           create: "Create"
           name:
             too_short: "Group name is too short"
@@ -9428,7 +10237,6 @@ en:
           timestamp: "Created"
           completion: "Completion Time"
           actions: "Actions"
-          filter_by_status: "Filter by status"
           filter_status:
             all: "All Events"
             successful: "Delivered"
@@ -9504,7 +10312,10 @@ en:
 
       config_areas:
         about:
-          general_settings: "General settings"
+          team: "Team"
+          team_description: "Groups listed on the About page, and staff it leaves out."
+          hidden_groups: "Hidden groups"
+          hidden_groups_description: "Admins and moderators in these groups aren't listed on the About page."
           community_name: "Community name"
           community_name_placeholder: "Example Community"
           community_summary: "Community summary"
@@ -9540,8 +10351,6 @@ en:
           company_url: "Website"
           company_url_placeholder: "https://example-co.com"
           extra_groups:
-            heading: "Group listing"
-            description: "Extra groups to show on the About page."
             groups: "Groups"
             order: "Sort order"
             initial_members: "Expanded members"
@@ -9553,10 +10362,7 @@ en:
           optional: "(optional)"
           update: "Update"
           toasts:
-            general_settings_saved: "General settings saved"
-            contact_information_saved: "Contact information saved"
-            your_organization_saved: "Your organization saved"
-            extra_groups_saved: "Group listing saved"
+            saved: "About page saved"
           saved: "saved!"
         flags:
           edit_header: "Edit Flag"
@@ -9842,6 +10648,7 @@ en:
           body: "Body"
           revert: "Revert Changes"
           revert_confirm: "Are you sure you want to revert your changes?"
+          all_templates: "All templates"
           search_templates: "Filter by template name..."
           no_templates_found: "No templates match your filters."
           edit: "Edit"
@@ -10163,6 +10970,7 @@ en:
             title: "Default dark color palette"
           system_palette: "This is a built-in color palette, it cannot be edited or deleted."
           back_to_colors: "Back to color palettes"
+          add: "Add color palette"
           long_title: "Color palettes"
           about: "Modify the colors used by your themes. Create a new color palette to start."
           new_name: "New color palette"
@@ -10328,20 +11136,14 @@ en:
             subject: "Subject"
             body: "Body"
             rejection_message: "Rejection mail"
-          filters:
-            from_placeholder: "from@example.com"
-            to_placeholder: "to@example.com"
-            cc_placeholder: "cc@example.com"
-            subject_placeholder: "Subject…"
-            error_placeholder: "Error"
         logs:
           none: "No logs found."
-          filters:
-            title: "Filter"
-            user_placeholder: "username"
-            address_placeholder: "name@example.com"
-            type_placeholder: "digest, signup…"
-            reply_key_placeholder: "reply key"
+          search:
+            sent: "Search by user, address, email type or reply key"
+            skipped: "Search by user, address or email type"
+            bounced: "Search by user, address or email type"
+            received: "Search by address or subject"
+            rejected: "Search by address, subject or error"
             smtp_transaction_response_placeholder: "SMTP ID"
           email_addresses:
             see_more: "[See more...]"
@@ -10378,11 +11180,10 @@ en:
           block: "block"
           do_nothing: "do nothing"
         staff_actions:
-          all: "all"
-          filter: "Filter:"
-          action_filter: "Filter by action"
+          all_actions: "All actions"
+          search_placeholder: "Search by user, subject or details"
+          search_placeholder_moderator: "Search by user or subject"
           title: "Staff actions"
-          clear_filters: "Show everything"
           active_filter: "%{label}: %{value}"
           staff_user: "User"
           target_user: "Target user"
@@ -10576,10 +11377,10 @@ en:
             do_nothing: "Allow"
             allow_admin: "Allow admin"
           form:
-            label: "New:"
             ip_address: "IP address"
             add: "Add"
-            filter: "Search"
+            add_title: "Add an IP address"
+            filter: "Search IP addresses"
           roll_up:
             text: "Roll up"
             title: "Creates new subnet ban entries if there are at least 'min_ban_entries_for_roll_up' entries."
@@ -10603,8 +11404,7 @@ en:
       watched_words:
         title: "Watched words"
         description: "Watched words are moderation tools that can perform multiple different actions including blocking, censoring, linking, or flagging posts containing certain words"
-        search: "search"
-        clear_filter: "Clear"
+        search: "Search words"
         show_words:
           one: "show %{count} word"
           other: "show %{count} words"
@@ -10669,7 +11469,7 @@ en:
           one: "This change removes %{count} translation (%{languages}). Translations of removed fields and removed choices cannot be kept. Save anyway?"
           other: "This change removes %{count} translations (%{languages}). Translations of removed fields and removed choices cannot be kept. Save anyway?"
         help: "Create a form template structure that can be used to create new topics."
-        new_template: "New Template"
+        new_template: "New template"
         list_table:
           headings:
             name: "Name"
@@ -10918,6 +11718,7 @@ en:
               user_delete_failed: "[%{position}/%{total}] Failed to delete @%{username} - %{error}"
               bulk_delete_finished: "Bulk delete operation completed."
               failed_to_delete_users: "The following users failed to be deleted:"
+        list_label: "Type of user"
         nav:
           new: "New"
           active: "Active"
@@ -11423,6 +12224,7 @@ en:
           dismiss: "Dismiss"
 
       settings: # used by theme and site settings
+        filter_all: "All settings"
         show_overriden: "Only show overridden"
         history: "View change history"
         reset: "reset"
@@ -11441,6 +12243,15 @@ en:
         depends_on_values_notice:
           one: "This setting only applies when %{dependencyLinks} is set to a compatible value."
           other: "This setting only applies when %{dependencyLinks} are set to compatible values."
+        depends_on_unmet_notice:
+          one: "Not in effect: needs %{dependencyLinks}, which is off."
+          other: "Not in effect: needs %{dependencyLinks}, which are off."
+        depends_on_values_unmet_notice:
+          one: "Not in effect: needs a compatible value for %{dependencyLinks}."
+          other: "Not in effect: needs compatible values for %{dependencyLinks}."
+        dependents_notice:
+          one: "%{dependentLinks} won't apply until this is back on. Its value is kept."
+          other: "%{dependentLinks} won't apply until this is back on. Their values are kept."
         discard:
           one: "Discard change"
           other: "Discard changes"
@@ -11501,10 +12312,6 @@ en:
           users:
             one: "user"
             other: "users"
-        more_site_setting_results:
-          one: "There is more than %{count} result. Please refine your search or select a category."
-          other: "There are more than %{count} results. Please refine your search or select a category."
-        clear_filter: "Clear"
         add_url: "Add URL"
         add_host: "Add host"
         add_group: "Add group"
@@ -11585,7 +12392,7 @@ en:
         ip_address_list:
           count: "%{count} / %{max}"
           invalid_empty: "IP address cannot be blank."
-          invalid_entry: '“%{entry}” is not an IP address or CIDR range.'
+          invalid_entry: "“%{entry}” is not an IP address or CIDR range."
           list_label: "Allowed IP addresses"
           placeholder: "IP or CIDR, e.g. 192.0.2.1 or 2001:db8::/32"
           remove_entry: "Remove %{entry}"
@@ -11656,7 +12463,7 @@ en:
         title: Badges
         page_description: Badges reward users for their activities, contributions, and achievements to recognize, validate, and encourage positive behavior and engagement within the community.
         new_badge: New Badge
-        new: New
+        new: Add
         name: Name
         badge: Badge
         display_name: Display Name
@@ -11737,9 +12544,6 @@ en:
             with_post: <span class="username">%{username}</span> for post in %{link}
             with_post_time: <span class="username">%{username}</span> for post in %{link} at <span class="time">%{time}</span>
             with_time: <span class="username">%{username}</span> at <span class="time">%{time}</span>
-        badge_intro:
-          title: "Choose a badge or create a new one"
-          description: "Start by selecting an existing badge to customize, or create a brand new badge"
         mass_award:
           title: Bulk award
           description: Award the same badge to many users at once.
@@ -11827,6 +12631,8 @@ en:
         posts_and_topics: "Posts & topics configuration"
         crawlers: "Crawlers configuration"
         crawlers_description: "When Discourse creates topics for your posts, if no RSS/ATOM feed is present it will attempt to parse your content out of your HTML. Sometimes it can be challenging to extract your content, so we provide the ability to specify CSS rules to make extraction easier."
+        imported_topics: "Imported topics"
+        content_extraction: "Content extraction"
 
         embed_by_username: "Username for topic creation"
         embed_post_limit: "Maximum number of posts to embed"
@@ -11836,6 +12642,13 @@ en:
         allowed_embed_selectors: "CSS selector for elements that are allowed in embeds"
         blocked_embed_selectors: "CSS selector for elements that are removed from embeds"
         allowed_embed_classnames: "Allowed CSS class names"
+        embed_by_username_description: "Topics created for embedded pages are posted as this user."
+        embed_post_limit_description: "How many replies the embed shows below the page."
+        embed_title_scrubber_description: "The first match of this regular expression is removed from imported page titles."
+        embed_truncate_description: "Topics show only the first paragraph of the imported page."
+        allowed_embed_selectors_description: "Comma-separated CSS selectors. When set, only matching elements are imported."
+        blocked_embed_selectors_description: "Comma-separated CSS selectors for elements left out of the import."
+        allowed_embed_classnames_description: "Class names kept on imported elements, separated by commas or spaces. All other classes are removed."
         save: "Save"
         posts_and_topics_settings_saved: "Posts & topics settings saved"
         crawler_settings_saved: "Crawler settings saved"

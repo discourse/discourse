@@ -301,6 +301,7 @@ describe "Viewing reviewable item" do
     end
   end
 
+  # parity: review.queue.actions.approve
   it "lets staff approve an already-published post" do
     SiteSetting.review_queue_consistent_answers = true
     reviewable = ReviewablePost.queue_for_review(Fabricate(:post))
@@ -370,6 +371,7 @@ describe "Viewing reviewable item" do
       user.activate
     end
 
+    # parity: review.pbc.scrub-user-modal
     it "Allow to delete and scrub user" do
       reviewable = ReviewableUser.find_by_target_id(user.id)
 

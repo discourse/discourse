@@ -15,7 +15,7 @@ export default class ChatRetentionReminderText extends Component {
   get #chatSettingsLink() {
     const label = i18n("chat.retention_reminders.chat_settings");
     if (this.currentUser?.admin) {
-      const url = getURL("/admin/site_settings/category/chat");
+      const url = getURL("/admin/features/chat/settings");
       return `<a href="${url}">${label}</a>`;
     }
     return label;

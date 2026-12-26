@@ -71,6 +71,19 @@ RSpec.describe Admin::SearchLogsController do
           [["anonymous-search", 1], ["member-search", 1]],
         )
       end
+
+      it "takes both days of a date range, and rejects ones that aren't dates" do
+        %w[2026-01-04 2026-01-05 2026-01-06 2026-01-07].each do |day|
+          Fabricate(:search_log, term: day, created_at: "#{day} 12:00")
+        end
+        range = { start_date: "2026-01-05", end_date: "2026-01-06" }
+
+        get "/admin/logs/search_logs.json", params: range
+        expect(response.parsed_body.map { it["term"] }).to contain_exactly(*range.values)
+
+        get "/admin/logs/search_logs.json", params: { **range, end_date: "soon" }
+        expect(response.status).to eq(400)
+      end
     end
 
     context "when logged in as a moderator" do

@@ -54,6 +54,7 @@ export default class SidebarEditNavigationMenuModal extends Component {
       class="sidebar__edit-navigation-menu__modal --large"
       ...attributes
       @closeModal={{@closeModal}}
+      @inline={{@inline}}
       @title={{i18n @title}}
     >
       <:belowModalTitle>

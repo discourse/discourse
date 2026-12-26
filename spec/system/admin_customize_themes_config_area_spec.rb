@@ -35,7 +35,7 @@ describe "Admin Customize Themes Config Area Page" do
 
     install_modal.close
 
-    expect(page).to have_current_path("/admin/config/customize/themes")
+    expect(page).to have_current_path("/admin/features/themes/themes")
   end
 
   it "allows to delete not system and not default theme" do
@@ -80,25 +80,25 @@ describe "Admin Customize Themes Config Area Page" do
       I18n.t("admin_js.admin.customize.theme.install_success", theme: "some new theme"),
     )
 
-    expect(page).to have_current_path(%r{/admin/customize/themes/\d+})
+    expect(page).to have_current_path(%r{/admin/features/themes/themes/\d+})
   end
 
   it "allows to edit and delete theme" do
     config_area.visit
     config_area.click_edit(theme)
-    expect(page).to have_current_path("/admin/customize/themes/#{theme.id}")
+    expect(page).to have_current_path("/admin/features/themes/themes/#{theme.id}")
 
     admin_customize_themes_page.click_delete
     admin_customize_themes_page.confirm_delete
-    expect(page).to have_current_path("/admin/config/customize/themes")
+    expect(page).to have_current_path("/admin/features/themes/themes")
   end
 
   it "has new look when edit theme is visited directly and can go back to themes" do
-    visit("/admin/customize/themes/#{theme.id}")
+    visit("/admin/features/themes/themes/#{theme.id}")
 
     admin_customize_themes_page.click_back_to_themes
 
-    expect(page).to have_current_path("/admin/config/customize/themes")
+    expect(page).to have_current_path("/admin/features/themes/themes")
     expect(page).to have_content(
       I18n.t("admin_js.admin.config_areas.themes_and_components.themes.title"),
     )

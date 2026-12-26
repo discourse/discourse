@@ -22,9 +22,7 @@ module PageObjects
         end
 
         def click_add_variable
-          find(
-            ".workflows-empty-state .btn-primary, .workflows-admin-table__toolbar .btn-primary",
-          ).click
+          find(".workflows-empty-state .btn-primary, .d-page-subheader__actions .btn-primary").click
           self
         end
 

@@ -75,6 +75,35 @@ module("Integration | ui-kit | DPageActionButton", function (hooks) {
     );
   });
 
+  test("@disabled disables every button and list item", async function (assert) {
+    await render(
+      <template>
+        <PrimaryButton @disabled={{true}} />
+        <DefaultButton @disabled={{true}} />
+        <DangerButton @disabled={{true}} />
+        <DefaultActionListItem @disabled={{true}} />
+        <DangerActionListItem @disabled={{true}} />
+      </template>
+    );
+
+    assert.dom(".d-page-action-button").exists({ count: 5 });
+    assert.dom(".d-page-action-button:not([disabled])").doesNotExist();
+  });
+
+  test("@href makes the buttons and list items links", async function (assert) {
+    await render(
+      <template>
+        <DefaultButton class="button-link" @href="/download" />
+        <ul>
+          <DefaultActionListItem class="item-link" @href="/download" />
+        </ul>
+      </template>
+    );
+
+    assert.dom("a.button-link").hasAttribute("href", "/download");
+    assert.dom("li a.item-link").hasAttribute("href", "/download");
+  });
+
   test("the variants add their style", async function (assert) {
     await render(
       <template>

@@ -2,6 +2,7 @@
 
 RSpec.describe ReviewablesController do
   context "when anonymous" do
+    # parity: review.queue.access.anonymous
     it "denies listing" do
       get "/review.json"
       expect(response.code).to eq("403")
@@ -31,8 +32,28 @@ RSpec.describe ReviewablesController do
   context "when regular user" do
     before { sign_in(Fabricate(:user)) }
 
+    # parity: review.queue.access.non-staff
+    it "does not allow listing" do
+      get "/review.json"
+      expect(response.code).to eq("403")
+    end
+
+    # parity: review.settings.access.non-admin
     it "does not allow settings" do
       get "/review/settings.json"
+      expect(response.code).to eq("403")
+    end
+  end
+
+  context "when moderator" do
+    before { sign_in(Fabricate(:moderator)) }
+
+    # parity: review.settings.access.moderator
+    it "does not allow viewing or updating settings" do
+      get "/review/settings.json"
+      expect(response.code).to eq("403")
+
+      put "/review/settings.json", params: { reviewable_priorities: { 8 => 10 } }
       expect(response.code).to eq("403")
     end
   end
@@ -134,6 +155,7 @@ RSpec.describe ReviewablesController do
         expect(loaded_one_by_one).to eq([])
       end
 
+      # parity: review.queue.list
       it "returns JSON with reviewable content" do
         reviewable = Fabricate(:reviewable_flagged_post)
 
@@ -323,6 +345,7 @@ RSpec.describe ReviewablesController do
         expect(json["reviewables"]).to be_blank
       end
 
+      # parity: review.queue.filters.type
       it "supports filtering by type" do
         Fabricate(:reviewable)
         get "/review.json?type=ReviewableUser"
@@ -336,6 +359,7 @@ RSpec.describe ReviewablesController do
         expect(response.code).to eq("400")
       end
 
+      # parity: review.queue.filters.status
       it "supports filtering by status" do
         Fabricate(:reviewable, status: Reviewable.statuses[:approved])
 
@@ -380,6 +404,7 @@ RSpec.describe ReviewablesController do
         ).to contain_exactly([rejected_post.id, true], [agreed_flag.id, false])
       end
 
+      # parity: review.queue.filters.category
       it "supports filtering by category_id" do
         other_category = Fabricate(:category)
         r = Fabricate(:reviewable)

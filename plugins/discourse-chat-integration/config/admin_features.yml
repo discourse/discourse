@@ -1,0 +1,19 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: chat-integrations/providers
+features:
+- section: integrations
+  item:
+    id: chat-integrations
+    icon: comments
+    plugin: discourse-chat-integration
+    toggle_setting: chat_integration_enabled
+  tabs:
+  - id: providers
+    route: adminPlugins.show.discourse-chat-integration-providers
+    route_models:
+    - discourse-chat-integration
+    settings_page: true
+    plugin: discourse-chat-integration
+  - id: settings

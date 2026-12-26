@@ -164,31 +164,6 @@
   }
 }
 
-.reviewable-settings {
-  h4 {
-    margin-top: 1em;
-    margin-bottom: 1em;
-  }
-
-  .saved {
-    margin-left: 0.5em;
-  }
-
-  .reviewable-score-type {
-    display: flex;
-    margin-bottom: 0.5em;
-
-    .select-kit,
-    .d-select {
-      min-width: 10em;
-    }
-
-    .title {
-      width: 30%;
-    }
-  }
-}
-
 .reviewable-user-info {
   max-width: 100%;
   margin: 0.5em 0;

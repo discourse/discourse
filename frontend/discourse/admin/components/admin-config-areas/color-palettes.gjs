@@ -1,0 +1,83 @@
+import { trustHTML } from "@ember/template";
+import ColorPaletteListItem from "discourse/admin/components/color-palette-list-item";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
+import getUrl from "discourse/lib/get-url";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import { i18n } from "discourse-i18n";
+
+const FILTER_MINIMUM = 8;
+
+// Today's color palettes list. `@palettes` is its state (ColorPalettesList);
+// the new-button outlet still passes it as `controller`, as today.
+const ColorPalettes = <template>
+  <DPageSubheader>
+    <:actions as |actions|>
+      <PluginOutlet
+        @name="admin-customize-colors-new-button"
+        @outletArgs={{lazyHash actions=actions controller=@palettes}}
+      >
+        <actions.Primary
+          class="create-new-palette"
+          @action={{@palettes.newColorScheme}}
+          @icon="plus"
+          @label="admin.customize.colors.add"
+        />
+      </PluginOutlet>
+    </:actions>
+  </DPageSubheader>
+
+  {{#if @palettes.preferencesWarningMessage}}
+    <p class="color-palette__warning">
+      {{#if @palettes.preferencesWarningMessage.usingNonDefaultTheme}}
+        {{trustHTML
+          (i18n
+            "admin.customize.colors.non_default_theme_warning"
+            themeName=@palettes.preferencesWarningMessage.themeName
+            link=(getUrl "/my/preferences/interface")
+          )
+        }}
+      {{else}}
+        {{trustHTML
+          (i18n
+            "admin.customize.colors.custom_schemes_warning"
+            colorModes=@palettes.preferencesWarningMessage.colorModes
+            link=(getUrl "/my/preferences/interface")
+          )
+        }}
+      {{/if}}
+    </p>
+  {{/if}}
+
+  <DFilterControls
+    @array={{@palettes.displayedPalettes}}
+    @dropdownFilterQueryParam="type"
+    @dropdownOptions={{@palettes.dropdownOptions}}
+    @inputPlaceholder={{i18n
+      "admin.customize.colors.filters.search_placeholder"
+    }}
+    @minItemsForFilter={{FILTER_MINIMUM}}
+    @noResultsMessage={{i18n "admin.customize.colors.filters.no_results"}}
+    @searchableProps={{@palettes.searchableProps}}
+    @textFilterQueryParam="filter"
+  >
+    <:content as |schemes|>
+      <ul class="color-palette__list">
+        {{#each schemes as |scheme|}}
+          <ColorPaletteListItem
+            @defaultTheme={{@palettes.defaultTheme}}
+            @deleteColorScheme={{@palettes.deleteColorScheme}}
+            @isDefaultThemeDarkColorScheme={{@palettes.isDefaultThemeDarkColorScheme}}
+            @isDefaultThemeLightColorScheme={{@palettes.isDefaultThemeLightColorScheme}}
+            @scheme={{scheme}}
+            @setAsDefaultThemePalette={{@palettes.setAsDefaultThemePalette}}
+            @toggleUserSelectable={{@palettes.toggleUserSelectable}}
+          />
+        {{/each}}
+      </ul>
+    </:content>
+  </DFilterControls>
+</template>;
+
+export default ColorPalettes;

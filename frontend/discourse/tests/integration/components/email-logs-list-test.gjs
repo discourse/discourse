@@ -1,12 +1,27 @@
-/* eslint-disable qunit/no-conditional-assertions */
+import { get } from "@ember/object";
 import Service from "@ember/service";
-import { fillIn, render, waitFor } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  render,
+  settled,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import EmailLogsList from "discourse/admin/components/email-logs-list";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import {
+  disableLoadMoreObserver,
+  enableLoadMoreObserver,
+} from "discourse/ui-kit/d-load-more";
+import { i18n } from "discourse-i18n";
+
+const SEARCH = ".d-filter-controls__input";
 
 const EMAIL_LOGS = [
   {
@@ -58,24 +73,11 @@ module("Integration | Component | EmailLogsList", function (hooks) {
     { key: "admin.email.email_type" },
   ];
 
-  const mockFilters = [
-    {
-      property: "filterUser",
-      name: "user",
-      placeholder: "admin.email.logs.filters.user_placeholder",
-    },
-    {
-      property: "filterAddress",
-      name: "address",
-      placeholder: "admin.email.logs.filters.address_placeholder",
-    },
-  ];
-
   test("renders email log table", async function (assert) {
     await render(
       <template>
         <EmailLogsList
-          @filters={{mockFilters}}
+          @filterPlaceholder="admin.email.logs.search.sent"
           @headers={{mockHeaders}}
           @status="sent"
         >
@@ -92,17 +94,16 @@ module("Integration | Component | EmailLogsList", function (hooks) {
     assert
       .dom("thead th")
       .exists({ count: 4 }, "renders headers + sent_at column");
-    assert.dom("tr.filters").exists("renders filter row");
     assert
-      .dom("tr.filters input")
-      .exists({ count: 2 }, "renders filter inputs");
+      .dom(SEARCH)
+      .hasAttribute("placeholder", i18n("admin.email.logs.search.sent"));
   });
 
   test("renders email log data", async function (assert) {
     await render(
       <template>
         <EmailLogsList
-          @filters={{mockFilters}}
+          @filterPlaceholder="admin.email.logs.search.sent"
           @headers={{mockHeaders}}
           @status="sent"
         >
@@ -125,26 +126,6 @@ module("Integration | Component | EmailLogsList", function (hooks) {
     assert.dom(".test-type").includesText("signup", "yields email type");
   });
 
-  test("filter inputs update component", async function (assert) {
-    await render(
-      <template>
-        <EmailLogsList
-          @filters={{mockFilters}}
-          @headers={{mockHeaders}}
-          @status="sent"
-        >
-          <:default>
-            <tr><td>test</td></tr>
-          </:default>
-        </EmailLogsList>
-      </template>
-    );
-
-    await waitFor("tr.filters input");
-
-    assert.dom("tr.filters input").exists({ count: 2 }, "filter inputs exist");
-  });
-
   test("filters actually filter the data", async function (assert) {
     let requestCount = 0;
 
@@ -153,12 +134,7 @@ module("Integration | Component | EmailLogsList", function (hooks) {
 
       const filteredData = [EMAIL_LOGS[0]];
 
-      if (request.queryParams.address === "test@example.com") {
-        assert.strictEqual(
-          request.queryParams.address,
-          "test@example.com",
-          "value matches"
-        );
+      if (request.queryParams.filter === "test@example.com") {
         return response(filteredData);
       } else {
         return response(EMAIL_LOGS);
@@ -168,7 +144,7 @@ module("Integration | Component | EmailLogsList", function (hooks) {
     await render(
       <template>
         <EmailLogsList
-          @filters={{mockFilters}}
+          @filterPlaceholder="admin.email.logs.search.sent"
           @headers={{mockHeaders}}
           @status="sent"
         >
@@ -185,8 +161,7 @@ module("Integration | Component | EmailLogsList", function (hooks) {
 
     assert.dom(".email-row").exists({ count: 2 }, "initially shows all emails");
 
-    const addressInput = "tr.filters td:nth-child(3) input";
-    await fillIn(addressInput, "test@example.com");
+    await fillIn(SEARCH, " test@example.com ");
 
     await waitFor(".email-row[data-id='1']");
 
@@ -198,7 +173,7 @@ module("Integration | Component | EmailLogsList", function (hooks) {
       .dom(".email-address")
       .hasText("test@example.com", "shows the correctly filtered email");
 
-    await fillIn(addressInput, "");
+    await click(".d-filter-controls__reset");
 
     await waitFor(".email-row[data-id='2']");
 
@@ -212,7 +187,7 @@ module("Integration | Component | EmailLogsList", function (hooks) {
       .exists({ count: 2 }, "shows all emails again after clearing filter");
   });
 
-  test("seeds filters from the URL and writes changes back", async function (assert) {
+  test("an older link's field fills the search, and a new search replaces it", async function (assert) {
     let lastQuery;
     pretender.get("/admin/email-logs/sent.json", (request) => {
       lastQuery = request.queryParams;
@@ -226,7 +201,7 @@ module("Integration | Component | EmailLogsList", function (hooks) {
     await render(
       <template>
         <EmailLogsList
-          @filters={{mockFilters}}
+          @filterPlaceholder="admin.email.logs.search.sent"
           @headers={{mockHeaders}}
           @status="sent"
         >
@@ -239,22 +214,124 @@ module("Integration | Component | EmailLogsList", function (hooks) {
 
     await waitFor(".email-row");
 
-    assert
-      .dom("tr.filters td:nth-child(2) input")
-      .hasValue("testuser", "seeds the user filter from the URL");
+    assert.dom(SEARCH).hasValue("testuser", "seeds the search from the URL");
     assert.strictEqual(
-      lastQuery.user,
+      lastQuery.filter,
       "testuser",
       "applies the URL filter to the initial request"
     );
 
-    await fillIn("tr.filters td:nth-child(3) input", "test@example.com");
+    await fillIn(SEARCH, "test@example.com");
 
     assert.true(
-      replaceState.calledWith(
-        "/admin/email-logs?user=testuser&address=test%40example.com"
-      ),
-      "writes all active filters to the URL"
+      replaceState.calledWith("/admin/email-logs?filter=test%40example.com"),
+      "writes the search to the URL"
     );
+  });
+
+  test("ignores a slower answer to an earlier search", async function (assert) {
+    const answers = {};
+    pretender.get(
+      "/admin/email-logs/sent.json",
+      ({ queryParams: { filter } }) =>
+        filter
+          ? new Promise((resolve) => (answers[filter] = resolve))
+          : response(EMAIL_LOGS)
+    );
+
+    await render(
+      <template>
+        <EmailLogsList
+          @filterPlaceholder="admin.email.logs.search.sent"
+          @headers={{mockHeaders}}
+          @status="sent"
+        >
+          <:default as |emailLog|>
+            <tr class="email-row"><td>{{emailLog.to_address}}</td></tr>
+          </:default>
+        </EmailLogsList>
+      </template>
+    );
+
+    fillIn(SEARCH, "test");
+    await waitUntil(() => answers.test);
+    fillIn(SEARCH, "user2");
+    await waitUntil(() => answers.user2);
+    answers.user2(response([EMAIL_LOGS[1]]));
+    answers.test(response([EMAIL_LOGS[0]]));
+    await settled();
+
+    assert.dom(".email-row").exists({ count: 1 });
+    assert.dom(".email-row").hasText("user2@example.com");
+  });
+
+  // parity: email.logs.load-more
+  test("loads more only after a full page", async function (assert) {
+    const page = (length, from = 0) =>
+      Array.from({ length }, (_, index) => ({
+        ...EMAIL_LOGS[0],
+        id: from + index,
+      }));
+    const offsets = [];
+    pretender.get("/admin/email-logs/sent.json", ({ queryParams }) => {
+      offsets.push(queryParams.offset);
+      return response(+queryParams.offset ? page(1, 50) : page(50));
+    });
+    enableLoadMoreObserver();
+    const observations = stubIntersectionObserver();
+    const scrollToBottom = () =>
+      observations
+        .findLast(({ element }) => element.matches(".load-more-sentinel"))
+        .trigger();
+
+    try {
+      await render(
+        <template>
+          <EmailLogsList
+            @filterPlaceholder="admin.email.logs.search.sent"
+            @headers={{mockHeaders}}
+            @status="sent"
+          >
+            <:default as |emailLog|>
+              <tr class="email-row"><td>{{emailLog.id}}</td></tr>
+            </:default>
+          </EmailLogsList>
+        </template>
+      );
+      assert.dom(".email-row").exists({ count: 50 });
+
+      await scrollToBottom();
+      assert.dom(".email-row").exists({ count: 51 });
+
+      await scrollToBottom();
+      assert.strictEqual(offsets.at(-1), "50");
+      assert.strictEqual(offsets.length, 2);
+    } finally {
+      disableLoadMoreObserver();
+    }
+  });
+
+  // parity: email.logs.matching-cc-first
+  test("the CC address searched for comes first", async function (assert) {
+    await render(
+      <template>
+        <EmailLogsList
+          @filterPlaceholder="admin.email.logs.search.sent"
+          @headers={{mockHeaders}}
+          @status="sent"
+        >
+          <:default as |emailLog threshold sortAddresses|>
+            <tr class="email-row"><td>{{get
+                  (sortAddresses emailLog.cc_addresses)
+                  "0"
+                }}</td></tr>
+          </:default>
+        </EmailLogsList>
+      </template>
+    );
+    assert.dom(".email-row").hasText("cc1@example.com");
+
+    await fillIn(SEARCH, "cc3");
+    assert.dom(".email-row").hasText("cc3@example.com");
   });
 });

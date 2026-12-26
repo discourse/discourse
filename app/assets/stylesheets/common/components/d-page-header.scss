@@ -7,6 +7,7 @@ $mobile-breakpoint: 700px;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: stretch;
+    column-gap: var(--space-2);
     margin-bottom: var(--space-2);
 
     // Keyed on the title classes as well as the tags: a subheader nested under
@@ -26,8 +27,15 @@ $mobile-breakpoint: 700px;
     .d-page-header__actions,
     .d-page-subheader__actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: flex-end;
+      max-width: 100%;
+
+      // Actions without a title still sit at the end of the row.
+      &:only-child {
+        margin-left: auto;
+      }
 
       @media (max-width: $mobile-breakpoint) {
         flex-direction: column;
@@ -35,13 +43,46 @@ $mobile-breakpoint: 700px;
 
       button,
       a.btn {
+        max-width: 100%;
         margin-left: var(--space-2);
+        white-space: normal;
 
         @media (max-width: $mobile-breakpoint) {
           width: 100%;
           margin-bottom: var(--space-2);
           margin-left: 0;
         }
+      }
+    }
+
+    .d-page-action-wrapped-button > .d-combo-button.--has-menu {
+      margin-left: var(--space-2);
+
+      button {
+        margin-left: 0;
+      }
+    }
+
+    // Icon-only actions, and a subheader's shown among them, sit in a row and
+    // wrap when they don't fit.
+    .d-page-header__actions.--icons-only,
+    .d-page-header__actions.--icons-only .d-page-subheader__actions {
+      flex-direction: row;
+      gap: var(--space-2);
+
+      button,
+      a.btn {
+        width: auto;
+        margin: 0;
+      }
+    }
+
+    // Below the title they start where it does, on one row or more.
+    .d-page-header__actions.--icons-only:not(:only-child) {
+      justify-content: flex-start;
+
+      .d-page-subheader__actions {
+        margin-left: 0;
       }
     }
   }
@@ -100,6 +141,10 @@ $mobile-breakpoint: 700px;
       flex-direction: row;
       align-items: center;
     }
+  }
+
+  &__description {
+    overflow-wrap: anywhere;
   }
 }
 

@@ -447,4 +447,31 @@ module("Integration | Component | AiFeaturesFeatureRow", function (hooks) {
       }
     });
   }
+  // parity: plugin-ai.pbc.settings-jumps
+  test("links the classification model to Sentiment's settings, which edit it", async function (assert) {
+    const feature = {
+      name: "sentiment",
+      enabled: true,
+      backend: "classification_model",
+      ready: true,
+      classification_model: { model_name: "dedicated/sentiment" },
+    };
+
+    await render(
+      <template>
+        <table>
+          <tbody>
+            <AiFeaturesFeatureRow @feature={{feature}} @name="Sentiment" />
+          </tbody>
+        </table>
+      </template>
+    );
+
+    assert
+      .dom(".ai-features-feature-row__classification-model-link")
+      .hasAttribute(
+        "href",
+        "/admin/plugins/discourse-ai/ai-features/sentiment/edit"
+      );
+  });
 });

@@ -12,7 +12,9 @@ describe "Admin Email Templates Page" do
 
     email_templates_page.template("user_notifications.account_exists").edit_button.click
 
-    expect(page).to have_current_path("/admin/email/templates/user_notifications.account_exists")
+    expect(page).to have_current_path(
+      "/admin/features/email-settings/templates/user_notifications.account_exists",
+    )
   end
 
   it "navigates to the email template edit page when clicking the template name" do
@@ -20,7 +22,9 @@ describe "Admin Email Templates Page" do
 
     email_templates_page.template("user_notifications.account_exists").name_cell.click
 
-    expect(page).to have_current_path("/admin/email/templates/user_notifications.account_exists")
+    expect(page).to have_current_path(
+      "/admin/features/email-settings/templates/user_notifications.account_exists",
+    )
   end
 
   describe "filter controls" do
@@ -55,9 +59,7 @@ describe "Admin Email Templates Page" do
       )
       email_templates_page.visit
 
-      expect(email_templates_page.only_overridden_checkbox.checked?).to be_falsey
-
-      email_templates_page.only_overridden_checkbox.click
+      email_templates_page.filter_controls.select_dropdown_value("true")
 
       expect(email_templates_page).to have_exact_count_templates_shown(1)
       expect(email_templates_page.template("user_notifications.user_replied_pm")).to be_overridden

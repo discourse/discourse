@@ -56,9 +56,9 @@ describe "Admin Permalinks Page" do
     end
   end
 
-  it "allows admin to go to permalink settings page" do
+  it "shows permalink settings below the list" do
     admin_permalinks_page.visit
-    admin_permalinks_page.click_tab("settings")
-    expect(admin_permalinks_page).to have_active_tab("settings")
+    expect(admin_permalinks_page).to have_active_tab("permalinks")
+    expect(PageObjects::Pages::AdminSiteSettings.new).to have_setting("permalink_normalizations")
   end
 end

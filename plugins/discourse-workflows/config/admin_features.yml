@@ -1,0 +1,90 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: workflows/advanced
+features:
+- section: developers
+  item:
+    id: workflows
+    icon: code-branch
+    is_new: true
+    plugin: discourse-workflows
+    upcoming_change: enable_discourse_workflows
+    stats: true
+    tiles:
+    - heading: build
+      tabs: [workflows, templates]
+    - heading: monitor
+      tabs: [executions]
+    - heading: configure
+      tabs: [variables, data-tables, credentials, advanced]
+  tabs:
+  - id: workflows
+    icon: code-branch
+    route: adminPlugins.show.discourse-workflows
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: variables
+    icon: code
+    route: adminPlugins.show.discourse-workflows-variables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: data-tables
+    icon: table
+    route: adminPlugins.show.discourse-workflows-data-tables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: credentials
+    icon: key
+    route: adminPlugins.show.discourse-workflows-credentials
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: templates
+    icon: copy
+    route: adminPlugins.show.discourse-workflows-templates
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: executions
+    icon: clock-rotate-left
+    route: adminPlugins.show.discourse-workflows-executions
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: advanced
+    icon: gear
+    advanced: true
+# Its tabs were features of their own.
+redirects:
+- from: /admin/features/workflow-list
+  to: /admin/features/workflows/workflows
+- from: /admin/features/workflow-list/:tab
+  to: /admin/features/workflows/workflows
+- from: /admin/features/workflow-variables
+  to: /admin/features/workflows/variables
+- from: /admin/features/workflow-variables/:tab
+  to: /admin/features/workflows/variables
+- from: /admin/features/workflow-data-tables
+  to: /admin/features/workflows/data-tables
+- from: /admin/features/workflow-data-tables/:tab
+  to: /admin/features/workflows/data-tables
+- from: /admin/features/workflow-credentials
+  to: /admin/features/workflows/credentials
+- from: /admin/features/workflow-credentials/:tab
+  to: /admin/features/workflows/credentials
+- from: /admin/features/workflow-templates
+  to: /admin/features/workflows/templates
+- from: /admin/features/workflow-templates/:tab
+  to: /admin/features/workflows/templates
+- from: /admin/features/workflow-executions
+  to: /admin/features/workflows/executions
+- from: /admin/features/workflow-executions/:tab
+  to: /admin/features/workflows/executions
+- from: /admin/features/workflow-settings
+  to: /admin/features/workflows/advanced
+- from: /admin/features/workflow-settings/:tab
+  to: /admin/features/workflows/advanced

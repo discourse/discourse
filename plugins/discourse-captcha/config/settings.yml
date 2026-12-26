@@ -38,3 +38,4 @@ discourse_captcha:
     min: 0.0
     max: 1.0
     client: false
+    admin_level: advanced

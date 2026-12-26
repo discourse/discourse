@@ -6,11 +6,13 @@ RSpec.describe Admin::UsersController do
   fab!(:user)
 
   describe "#new_bot" do
-    it "serves a directly loaded HTML form for admins" do
+    it "serves a directly loaded HTML form for admins under the Users tab" do
       sign_in(admin)
 
       get "/admin/users/bots/new"
+      expect(response).to redirect_permanently_to("/admin/features/users/all-users/bots/new")
 
+      get "/admin/features/users/all-users/bots/new"
       expect(response.status).to eq(200)
       expect(response.media_type).to eq("text/html")
     end
@@ -71,7 +73,7 @@ RSpec.describe Admin::UsersController do
     it "rejects moderators" do
       sign_in(moderator)
 
-      get "/admin/users/bots/new"
+      get "/admin/users/bots/new.json"
 
       expect(response.status).to be_in([403, 404])
     end
@@ -691,6 +693,26 @@ RSpec.describe Admin::UsersController do
             post "/admin/users/bots.json", params: { bot: bot_params, key: "a-key" }
           end.not_to change(User, :count)
           expect(response.status).to eq(400)
+        end
+
+        # parity: users.bots.create.not-found.key-target
+        it "returns 404 and rolls back the bot when the key target cannot be found" do
+          ApiKey.stubs(:with_authorized_target!).raises(Discourse::NotFound)
+
+          expect do
+            post "/admin/users/bots.json", params: { bot: bot_params, key: key_params }, as: :json
+          end.to not_change(User, :count).and not_change(ApiKey, :count)
+          expect(response.status).to eq(404)
+        end
+
+        # parity: users.bots.create.not-found
+        it "returns 404 without a key when the bot user cannot be built" do
+          User.stubs(:create).returns(nil)
+
+          expect do
+            post "/admin/users/bots.json", params: { bot: bot_params, key: key_params }, as: :json
+          end.not_to change(ApiKey, :count)
+          expect(response.status).to eq(404)
         end
       end
     end

@@ -52,7 +52,7 @@ export default class GroupList extends Component {
 
     <section class="container groups-index">
       <div class="groups-header">
-        {{#if this.currentUser.can_create_group}}
+        {{#if (and this.currentUser.can_create_group (not @hideNew))}}
           <DButton
             class="btn-default groups-header-new pull-right"
             @action={{this.new}}

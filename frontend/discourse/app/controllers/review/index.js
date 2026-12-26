@@ -137,8 +137,9 @@ export default class ReviewIndexController extends Controller {
     return this.unknownReviewableTypes?.length > 0 && this.currentUser.admin;
   }
 
-  setRange(range) {
-    this.setProperties(range);
+  @action
+  setRange({ from, to }) {
+    this.setProperties({ filterFromDate: from, filterToDate: to });
   }
 
   refreshModel() {

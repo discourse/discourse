@@ -5,8 +5,9 @@ import sinon from "sinon";
 import AboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
 import AdminConfigAreasApiKeysNew from "discourse/admin/components/admin-config-areas/api-keys-new";
+import EmbeddingPostsAndTopics from "discourse/admin/components/admin-config-areas/embedding-posts-and-topics";
 import AdminEmbeddingHostForm from "discourse/admin/components/admin-embedding-host-form";
-import EmbeddingPostsAndTopics from "discourse/admin/templates/admin-embedding/posts-and-topics";
+import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import ComposerUserSelector from "discourse/components/composer-user-selector";
 import InvitePanel from "discourse/components/invite-panel";
 import ChangeOwnerModal from "discourse/components/modal/change-owner";
@@ -27,6 +28,8 @@ import pretender, {
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
+
+const SAVE = ".d-floating-control-bar .btn-primary";
 
 const USERS = [
   { username: "bob", name: "Bob Ross", avatar_template: "/a/bob/{size}.png" },
@@ -73,6 +76,37 @@ async function showModal(owner, modal, model) {
   await render(<template><ModalContainer /></template>);
   owner.lookup("service:modal").show(modal, { model });
   await settled();
+}
+
+/** Renders `settings` in a card of `component`'s own fields. Returns what gets saved, by name. */
+async function renderSettingsCard(component, settings) {
+  const saved = new Map();
+  pretender.get("/admin/config/site_settings.json", () =>
+    response({ site_settings: settings })
+  );
+  pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+    const params = new URLSearchParams(request.requestBody);
+    for (const { setting } of settings) {
+      saved.set(setting, params.get(`settings[${setting}][value]`));
+    }
+    return response({});
+  });
+  const names = settings.map(({ setting }) => setting);
+  const groups = [
+    {
+      id: "about",
+      heading: "admin.new_navigation.settings_form.groups.about",
+      settings: names,
+      component,
+    },
+  ];
+
+  await render(
+    <template>
+      <AdminSettingsForm @groups={{groups}} @names={{names}} />
+    </template>
+  );
+  return saved;
 }
 
 /** Opens `select`, types `term` and picks the row whose value is `value`. */
@@ -508,17 +542,16 @@ module(
     });
 
     module("admin embedding", function () {
-      test("the default author is stored as a one-item list", async function (assert) {
+      test("the default author is saved as a username", async function (assert) {
         stubUserSearch();
-        const controller = {
-          siteSettings: this.siteSettings,
-          formData: { embed_by_username: ["alice"] },
-          save: sinon.spy(),
+        const embedding = {
+          embed_by_username: "alice",
+          update: sinon.stub().resolves(),
         };
 
         await render(
           <template>
-            <EmbeddingPostsAndTopics @controller={{controller}} />
+            <EmbeddingPostsAndTopics @embedding={{embedding}} />
           </template>
         );
         const picker =
@@ -528,9 +561,10 @@ module(
         await pick(dSelect(picker), "bo", "bob");
         await formKit().submit();
 
-        assert.deepEqual(controller.save.lastCall.args[0].embed_by_username, [
-          "bob",
-        ]);
+        assert.strictEqual(
+          embedding.update.lastCall.args[0].embed_by_username,
+          "bob"
+        );
       });
 
       test("a host's post author is saved as a username", async function (assert) {
@@ -581,107 +615,57 @@ module(
       });
     });
 
-    module("admin about page", function () {
-      test("the contact user and group are saved as single values", async function (assert) {
-        stubUserSearch();
+    module("admin about page", function (nestedHooks) {
+      nestedHooks.beforeEach(function () {
         this.owner.lookup("service:site").groups = [
           { id: 10, name: "support" },
           { id: 11, name: "design" },
         ];
-        let data;
-        pretender.put("/admin/config/about.json", (request) => {
-          data = parsePostData(request.requestBody);
-          return response({});
-        });
-        const setting = (value) => ({ value });
-        const contactInformation = {
-          communityOwner: setting(""),
-          contactEmail: setting(""),
-          contactURL: setting(""),
-          contactGroupName: setting(""),
-          contactUsername: setting(""),
-        };
-        const noop = () => {};
+      });
 
-        await render(
-          <template>
-            <AboutContactInformation
-              @contactInformation={{contactInformation}}
-              @isDefaultLocale={{true}}
-              @setGlobalSavingStatus={{noop}}
-            />
-          </template>
-        );
+      test("the contact user and group are saved as single values", async function (assert) {
+        stubUserSearch();
+        const saved = await renderSettingsCard(AboutContactInformation, [
+          { setting: "site_contact_username", type: "username", value: "" },
+          { setting: "site_contact_group_name", type: "group", value: "" },
+        ]);
         const [user, group] = findAll(".form-kit__field-custom .d-select");
         await pick(dSelect(user), "bo", "bob");
         await dSelect(group).select(11);
-        await formKit().submit();
+        await click(SAVE);
 
-        assert.strictEqual(data.contact_information.contact_username, "bob");
-        assert.strictEqual(data.contact_information.contact_group_name, "11");
+        assert.strictEqual(saved.get("site_contact_username"), "bob");
+        assert.strictEqual(saved.get("site_contact_group_name"), "11");
       });
 
-      test("extra groups are saved as a list of ids, from a held group or none", async function (assert) {
-        this.owner.lookup("service:site").groups = [
-          { id: 10, name: "support" },
-          { id: 11, name: "design" },
-        ];
-        let data;
-        pretender.put("/admin/config/about.json", (request) => {
-          data = parsePostData(request.requestBody);
-          return response({});
-        });
-        const setting = (value) => ({ value });
-        const noop = () => {};
-
-        for (const variant of [
-          {
-            name: "a held group",
-            value: "10",
-            chips: ["support"],
-            saved: "10|11",
-          },
-          { name: "no groups", value: "", chips: [], saved: "11" },
-        ]) {
-          data = undefined;
-          const extraGroups = {
-            aboutPageExtraGroups: setting(variant.value),
-            aboutPageExtraGroupsInitialMembers: setting(4),
-            aboutPageExtraGroupsOrder: {
-              value: "order_of_creation",
-              choices: [],
-            },
-            aboutPageExtraGroupsShowDescription: setting("false"),
-          };
-
-          await render(
-            <template>
-              <AboutExtraGroups
-                @extraGroups={{extraGroups}}
-                @setGlobalSavingStatus={{noop}}
-              />
-            </template>
+      for (const { name, value, chips, result } of [
+        {
+          name: "a held group",
+          value: "10",
+          chips: ["support"],
+          result: "10|11",
+        },
+        { name: "no groups", value: "", chips: [], result: "11" },
+      ]) {
+        test(`extra groups are saved as a list of ids, from ${name}`, async function (assert) {
+          const saved = await renderSettingsCard(AboutExtraGroups, [
+            { setting: "about_page_extra_groups", type: "group_list", value },
+          ]);
+          const select = dSelect(
+            "[data-name='about_page_extra_groups'] .d-select"
           );
-          const select = dSelect(".form-kit__field-custom .d-select");
-          const chips = select.chips().map((chip) => chip.label);
-          // A chip reads as its group's name when its text includes it.
-          assert.deepEqual(
-            chips.map((text, index) =>
-              text.includes(variant.chips[index]) ? variant.chips[index] : text
-            ),
-            variant.chips,
-            `${variant.name}: shows a chip for each held group`
+          const labels = select.chips().map((chip) => chip.label);
+          assert.strictEqual(labels.length, chips.length);
+          chips.forEach((chip, index) =>
+            assert.true(labels[index].includes(chip), `shows ${chip}`)
           );
+
           await select.select(11);
-          await formKit().submit();
+          await click(SAVE);
 
-          assert.strictEqual(
-            data.extra_groups.groups,
-            variant.saved,
-            `${variant.name}: saves ${variant.saved}`
-          );
-        }
-      });
+          assert.strictEqual(saved.get("about_page_extra_groups"), result);
+        });
+      }
     });
   }
 );

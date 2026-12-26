@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class AdminUsers < AdminBase
+      LISTS_SELECTOR = ".admin-feature-users__lists"
+
       class UserRow
         attr_reader :element
 
@@ -23,7 +25,7 @@ module PageObjects
         end
 
         def username
-          element.find("a[href^='/admin/users']")
+          element.find("a[href^='/admin/features/users/all-users/']")
         end
       end
 
@@ -57,7 +59,11 @@ module PageObjects
 
       def has_correct_breadcrumbs?
         expect(all(".d-breadcrumbs__item").map(&:text)).to eq(
-          [I18n.t("js.admin_title"), I18n.t("admin_js.admin.users.title")],
+          [
+            I18n.t("js.admin_title"),
+            I18n.t("admin_js.admin.new_navigation.registry.sections.members.name"),
+            I18n.t("admin_js.admin.new_navigation.registry.items.users.name"),
+          ],
         )
       end
 
@@ -97,7 +103,20 @@ module PageObjects
         has_css?(".directory-table__column-header--email")
       end
 
+      def click_list(list)
+        if SiteSetting.enable_new_select_controls
+          lists_select.select(list)
+        else
+          PageObjects::Components::DNativeSelect.new(find(LISTS_SELECTOR)).select(list)
+        end
+      end
+
+      def has_active_list?(list)
+        has_css?(LISTS_SELECTOR) { |select| (select["data-value"] || select.value) == list }
+      end
+
       def click_show_emails
+        find(".d-page-actions__more").click
         find(".admin-users__subheader-show-emails").click
       end
 
@@ -107,6 +126,12 @@ module PageObjects
 
       def click_export
         find(".admin-users__header-export-users").click
+      end
+
+      private
+
+      def lists_select
+        PageObjects::Components::UiKit::DSelect.at("#{LISTS_SELECTOR}.d-select")
       end
     end
   end

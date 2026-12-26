@@ -18,10 +18,7 @@ module("Integration | Component | DashboardSiteAdvice", function (hooks) {
 
   test("rewrites setting links in problem messages via the modifier", async function (assert) {
     const rewrittenURL =
-      "/admin/config/onebox?filter=github_onebox_access_tokens";
-    const dataSource = this.owner.lookup("service:admin-search-data-source");
-    dataSource.urlForSetting = ({ setting }) =>
-      setting === "github_onebox_access_tokens" ? rewrittenURL : null;
+      "/admin/all-settings?filter=github_onebox_access_tokens";
 
     const problems = [
       {

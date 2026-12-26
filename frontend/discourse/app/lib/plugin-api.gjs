@@ -45,6 +45,7 @@ import { registerCustomUserNavMessagesDropdownRow } from "discourse/controllers/
 import { addUsernameSelectorDecorator } from "discourse/helpers/decorate-username-selector";
 import { registerReviewableStatusName } from "discourse/helpers/reviewable-status";
 import { addBeforeAuthCompleteCallback } from "discourse/instance-initializers/auth-complete";
+import { registerAdminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
 import { registerAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { registerPluginHeaderActionComponent } from "discourse/lib/admin-plugin-header-actions";
 import { registerReportModeComponent } from "discourse/lib/admin-report-additional-modes";
@@ -2948,6 +2949,9 @@ class _PluginApi {
    * This is intended to replace the admin-menu plugin outlet from
    * the old admin horizontal nav.
    *
+   * The admin navigation doesn't list these links: a plugin's pages appear
+   * there once it places them in config/admin_features.yml.
+   *
    * ```javascript
    * api.addAdminSidebarSectionLink("root", {
    *   name: "unique_link_name",
@@ -3472,33 +3476,48 @@ class _PluginApi {
   }
 
   /**
-   * Sets the icon for a plugin in the admin sidebar.
+   * Renders a purpose-built component in a tab of an admin feature. The tab
+   * itself is declared in the plugin's config/admin_features.yml; settings-only
+   * tabs need no component (`groups:` there makes them a simple form).
    *
-   * @param {string} pluginId - The plugin identifier (must match the plugin name)
-   * @param {string} icon - The icon name (FontAwesome icon without 'd-icon-' prefix)
-   *
-   * Example:
-   *
-   * ```javascript
-   * api.setAdminPluginIcon("discourse-calendar", "calendar-days");
    * ```
+   * api.registerAdminFeatureTabComponent("foo/reports", FooReports, {
+   *   embedsPage: true,
+   * });
+   * ```
+   *
+   * @param {string} key - `<item id>/<tab id>`
+   * @param {Component} component
+   * @param {Object} [flags]
+   * @param {boolean} [flags.embedsPage] - renders in the tab's body, in place
+   *   of the "Manage" button to the tab's page
+   * @param {boolean} [flags.ownsSettings] - shows the tab's settings itself,
+   *   so the tab doesn't list them
+   * @param {boolean} [flags.isForm] - is a form, as wide as a simple form
+   * @param {boolean} [flags.simpleForm] - the tab's settings still follow it
+   *   as a simple form (a form otherwise keeps them as a list)
    */
+  registerAdminFeatureTabComponent(key, component, flags) {
+    registerAdminFeatureTabComponent(key, component, flags);
+  }
+
+  /**
+   * Deprecated: nothing shows a plugin's icon any more. A plugin's features
+   * take theirs from `icon:` in its config/admin_features.yml.
+   *
+   * @deprecated
+   * @param {string} pluginId - The plugin identifier
+   * @param {string} icon - The icon name
+   */
+  // eslint-disable-next-line no-unused-vars
   setAdminPluginIcon(pluginId, icon) {
-    if (!pluginId) {
-      // eslint-disable-next-line no-console
-      console.warn(consolePrefix(), "A pluginId must be provided!");
-      return;
-    }
-
-    if (!icon) {
-      // eslint-disable-next-line no-console
-      console.warn(consolePrefix(), "An icon must be provided!");
-      return;
-    }
-
-    this.registerValueTransformer("admin-plugin-icon", ({ value, context }) => {
-      return context.pluginId === pluginId ? icon : value;
-    });
+    deprecated(
+      "`api.setAdminPluginIcon` is deprecated and does nothing: set `icon:` on the plugin's features in its config/admin_features.yml instead.",
+      {
+        id: "discourse.admin-plugin-icon",
+        since: "2026.12",
+      }
+    );
   }
 
   /**

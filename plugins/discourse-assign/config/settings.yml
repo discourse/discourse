@@ -2,24 +2,40 @@ discourse_assign:
   assign_enabled:
     default: false
     client: true
-  assigns_by_staff_mention: false
-  unassign_creates_tracking_post: true
+  assigns_by_staff_mention:
+    default: false
+    admin_level: advanced
+  unassign_creates_tracking_post:
+    default: true
+    admin_level: advanced
   assigns_public:
     default: false
     client: true
-  assign_self_regex: ""
-  assign_other_regex: ""
-  unassign_on_close: false
-  unassign_on_group_archive: false
-  reassign_on_open: false
-  invite_on_assign: false
+  assign_self_regex:
+    default: ""
+    admin_level: advanced
+  assign_other_regex:
+    default: ""
+    admin_level: advanced
+  unassign_on_close:
+    default: false
+  unassign_on_group_archive:
+    default: false
+    admin_level: advanced
+  reassign_on_open:
+    default: false
+  invite_on_assign:
+    default: false
+    admin_level: advanced
   assigns_user_url_path:
     client: true
     default: "/u/{username}/activity/assigned"
+    admin_level: advanced
   assign_mailer:
     client: true
     default: "never"
     enum: "AssignMailerSiteSettings"
+    admin_level: advanced
   remind_assigns_frequency:
     client: true
     enum: "RemindAssignsFrequencySiteSettings"
@@ -28,6 +44,7 @@ discourse_assign:
     client: true
     default: 2
     min: 1
+    admin_level: advanced
   max_assigned_topics:
     client: true
     default: 10
@@ -50,9 +67,12 @@ discourse_assign:
     validator: AssignStatusesValidator
   ignore_solved_topics_in_assigned_reminder:
     default: false
+    admin_level: advanced
   assignment_status_on_solve:
     type: string
     default: ""
+    admin_level: advanced
   assignment_status_on_unsolve:
     type: string
     default: ""
+    admin_level: advanced

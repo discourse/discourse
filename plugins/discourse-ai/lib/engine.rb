@@ -74,6 +74,11 @@ module DiscourseAi
     setting_name = "#{module_name}_#{feature}_agent"
 
     define_setting = -> do
+      # Spike: the agent picker sits beside the setting that turns the feature on, on its admin
+      # tab and level (a purpose-built form doesn't know the picker, so "form" becomes "common").
+      placement = enabled_by_setting && SiteSetting.admin_placements[enabled_by_setting.to_sym]
+      level = placement && (placement[:level] == "form" ? "common" : placement[:level])
+
       SiteSetting.send(
         :setting,
         setting_name.to_sym,
@@ -83,6 +88,8 @@ module DiscourseAi
         depends_on: ["discourse_ai_enabled", enabled_by_setting].compact,
         depends_behavior: "hidden",
         area: area,
+        admin_tab: placement&.dig(:tab),
+        admin_level: level,
       )
 
       if enabled_by_setting.present?

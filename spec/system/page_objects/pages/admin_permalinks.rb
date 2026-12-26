@@ -15,7 +15,7 @@ module PageObjects
       end
 
       def click_add_permalink
-        find(".admin-permalinks__header-add-permalink").click
+        find(".admin-permalinks__header-add-permalink, .admin-permalinks__add-permalink").click
         self
       end
 

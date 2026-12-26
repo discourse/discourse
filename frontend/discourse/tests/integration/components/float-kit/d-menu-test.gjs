@@ -1187,6 +1187,23 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu__trigger").isFocused();
   });
 
+  test("Tab enters the menu at the first control that can take focus", async function (assert) {
+    await render(
+      <template>
+        <DMenu @inline={{true}}>
+          <label>Upload <input style="visibility: hidden" type="file" /></label>
+          <button disabled type="button">Restore</button>
+          <button class="first" type="button">Back up</button>
+        </DMenu>
+      </template>
+    );
+
+    await open();
+    await triggerKeyEvent(".fk-d-menu__trigger", "keydown", "Tab");
+
+    assert.dom(".first").isFocused();
+  });
+
   test("focusTrigger=false still rescues focus the menu was holding", async function (assert) {
     this.api = null;
     this.onRegisterApi = (api) => (this.api = api);

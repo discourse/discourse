@@ -4,6 +4,14 @@
   margin-block: var(--space-4) var(--space-8);
 }
 
+// These pages open in feature tabs, whose layout owns the space above them:
+// the AI features list's default LLM box, and a module's list, whose title
+// is the tab's.
+.ai-features > .ai-configure-default-llm:first-child,
+.admin-ai-features-edit > .ai-features-list:first-child {
+  margin-top: 0;
+}
+
 .ai-features-module-row {
   scroll-margin-block-start: calc(var(--header-offset, 0px) + var(--space-3));
 
@@ -20,6 +28,10 @@
     font-weight: bold;
     color: var(--primary);
     text-align: left;
+
+    .d-button-label {
+      white-space: normal;
+    }
 
     .d-icon {
       color: var(--primary-medium);
@@ -239,34 +251,6 @@
   .setting-controls__undo {
     font-size: var(--font-down-1-rem);
     margin-top: var(--space-2);
-  }
-}
-
-.ai-features__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-
-  .filter-input-container {
-    flex: 1 1 20em;
-  }
-}
-
-.ai-features__no-results {
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  justify-content: center;
-  padding: var(--space-6);
-  gap: var(--space-2);
-
-  h3 {
-    font-weight: normal;
-  }
-
-  .btn {
-    align-self: center;
   }
 }
 

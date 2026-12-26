@@ -6,6 +6,7 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
+import AdminFilterSelect from "discourse/admin/components/admin-filter-select";
 import AdminSectionLandingItem from "discourse/admin/components/admin-section-landing-item";
 import AdminSectionLandingWrapper from "discourse/admin/components/admin-section-landing-wrapper";
 import DashboardDateRange from "discourse/admin/components/dashboard/date-range";
@@ -22,17 +23,17 @@ import { AUTO_GROUPS } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import legacyPickOne from "discourse/lib/legacy-pick-one";
-import { clipboardCopy, escapeExpression } from "discourse/lib/utilities";
+import { escapeExpression } from "discourse/lib/utilities";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
@@ -128,19 +129,7 @@ export default class AdminMcp extends Component {
   @tracked accessFormData;
   @tracked editingAccessRule;
 
-  primitiveFilterFormData = {
-    primitiveFilter: "",
-    primitiveGroupBy: "scope",
-    primitiveRisk: "all",
-    primitiveState: "all",
-  };
   primitiveFormData;
-  clientFilterFormData = { clientFilter: "" };
-  authorizationFilterFormData = { authorizationFilter: "" };
-  activityFilterFormData = {
-    activityFilter: "",
-    activityOutcome: "all",
-  };
   clientPresetIds = Object.keys(CLIENT_PRESETS);
   clientRequestId = 0;
   authorizationRequestId = 0;
@@ -213,10 +202,6 @@ export default class AdminMcp extends Component {
     return this.primitiveRecords || this.model.primitives || [];
   }
 
-  get catalog() {
-    return this.model.catalog || {};
-  }
-
   get metrics() {
     return this.activityMetrics || this.model.metrics || {};
   }
@@ -238,18 +223,6 @@ export default class AdminMcp extends Component {
 
   get hasP95Latency() {
     return Number.isFinite(this.metrics.p95_latency_ms);
-  }
-
-  get setupChecklist() {
-    return this.model.setup_checklist || [];
-  }
-
-  get showSetupChecklist() {
-    return this.setupChecklist.some((item) => !item.complete);
-  }
-
-  get warnings() {
-    return this.model.warnings || [];
   }
 
   get client() {
@@ -458,11 +431,20 @@ export default class AdminMcp extends Component {
     return Boolean(this.authorizationNextCursor);
   }
 
+  // The period is always set; only a search or an outcome narrows it.
+  get isActivityFiltered() {
+    return Boolean(this.activityFilter) || this.activityOutcome !== "all";
+  }
+
   get activityOutcomeOptions() {
-    return ["all", "success", "error", "rate_limited"].map((id) => ({
-      id,
-      name: mcpValue("activity_outcome", id),
+    return ["all", "success", "error", "rate_limited"].map((value) => ({
+      value,
+      label: mcpValue("activity_outcome", value),
     }));
+  }
+
+  get hasPrimitiveFilters() {
+    return this.primitiveRisk !== "all" || this.primitiveState !== "all";
   }
 
   get canLoadMoreActivity() {
@@ -568,6 +550,25 @@ export default class AdminMcp extends Component {
         discourseDebounce(this, this.reloadActivity, 0);
         break;
     }
+  }
+
+  @action
+  updateTextFilter(name, event) {
+    this.updateFilter(name, event.target.value);
+  }
+
+  // The grouping stays, as it isn't a filter.
+  @action
+  resetPrimitiveFilters() {
+    this.primitiveRisk = "all";
+    this.primitiveState = "all";
+    this.updateFilter("primitiveFilter", "");
+  }
+
+  @action
+  resetActivityFilters() {
+    this.updateFilter("activityOutcome", "all");
+    this.updateFilter("activityFilter", "");
   }
 
   @action
@@ -723,16 +724,6 @@ export default class AdminMcp extends Component {
   }
 
   @action
-  copyEndpoint() {
-    if (clipboardCopy(this.model.endpoint)) {
-      this.toasts.success({
-        duration: "short",
-        data: { message: i18n("admin.config.mcp.endpoint_copied") },
-      });
-    }
-  }
-
-  @action
   async createClient(data) {
     this.saving = true;
     try {
@@ -750,10 +741,7 @@ export default class AdminMcp extends Component {
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.created") },
       });
-      this.router.transitionTo(
-        "adminConfig.mcp.clients.show",
-        result.client.id
-      );
+      this.router.transitionTo("adminMcpClient", result.client.id);
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -763,7 +751,7 @@ export default class AdminMcp extends Component {
 
   @action
   cancelClientEdit() {
-    this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+    this.router.transitionTo("adminMcpClient", this.client.id);
   }
 
   @action
@@ -793,7 +781,7 @@ export default class AdminMcp extends Component {
         });
       }
       this.#clientFormApi.commit();
-      this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+      this.router.transitionTo("adminMcpClient", this.client.id);
       this.toasts.success({
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.updated") },
@@ -1093,118 +1081,13 @@ export default class AdminMcp extends Component {
   }
 
   <template>
-    {{#if (eq @section "overview")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.overview.description"}}
-        @titleLabel={{i18n "admin.config.mcp.overview.title"}}
-      />
-      <div class="admin-mcp__overview-grid">
-        <AdminConfigAreaCard
-          class="admin-mcp__endpoint-card"
-          @heading="admin.config.mcp.overview.endpoint_title"
-        >
-          <:content>
-            <div class="admin-mcp__endpoint">
-              <code>{{@model.endpoint}}</code>
-              <DButton
-                class="btn-transparent"
-                @action={{this.copyEndpoint}}
-                @icon="copy"
-                @title="admin.config.mcp.copy_endpoint"
-              />
-            </div>
-            <dl class="admin-mcp__summary-list">
-              <div><dt>{{i18n "admin.config.mcp.overview.protocol"}}</dt><dd
-                >{{@model.protocol_version}}</dd></div>
-              <div><dt>{{i18n
-                    "admin.config.mcp.overview.server_version"
-                  }}</dt><dd>{{@model.server_version}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.status"}}</dt><dd
-                >{{mcpValue "server_status" @model.status}}</dd></div>
-            </dl>
-          </:content>
-        </AdminConfigAreaCard>
-
-        <AdminConfigAreaCard @heading="admin.config.mcp.overview.catalog_title">
-          <:content>
-            <dl class="admin-mcp__metric-grid">
-              <div><dt>{{i18n "admin.config.mcp.overview.tools"}}</dt><dd
-                >{{this.catalog.tools}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.resources"}}</dt><dd
-                >{{this.catalog.resources}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.prompts"}}</dt><dd
-                >{{this.catalog.prompts}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.schema_size"}}</dt><dd
-                >{{i18n
-                    "admin.config.mcp.overview.schema_size_value"
-                    bytes=this.catalog.schema_bytes
-                  }}</dd></div>
-            </dl>
-          </:content>
-        </AdminConfigAreaCard>
-
-        <AdminConfigAreaCard
-          class="admin-mcp__usage"
-          @heading="admin.config.mcp.overview.activity_title"
-        >
-          <:content>
-            <dl class="admin-mcp__metric-grid">
-              <div><dt>{{i18n
-                    "admin.config.mcp.overview.approved_oauth_clients"
-                  }}</dt><dd>{{this.metrics.approved_oauth_clients}}</dd></div>
-              <div><dt>{{i18n
-                    "admin.config.mcp.overview.authorizations"
-                  }}</dt><dd>{{this.metrics.authorizations}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.tokens"}}</dt><dd
-                >{{this.metrics.tokens}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.errors"}}</dt><dd
-                >{{this.metrics.errors}}</dd></div>
-            </dl>
-          </:content>
-        </AdminConfigAreaCard>
-
-        {{#if this.showSetupChecklist}}
-          <AdminConfigAreaCard
-            class="admin-mcp__setup"
-            @heading="admin.config.mcp.overview.setup_title"
-          >
-            <:content>
-              <ol class="admin-mcp__checklist">
-                {{#each this.setupChecklist as |item|}}
-                  <li class={{if item.complete "is-complete"}}>
-                    {{dIcon (if item.complete "circle-check" "circle")}}
-                    <span>{{item.label}}</span>
-                  </li>
-                {{/each}}
-              </ol>
-            </:content>
-          </AdminConfigAreaCard>
-        {{/if}}
-      </div>
-
-      {{#if this.warnings.length}}
-        <section
-          aria-labelledby="mcp-warnings-title"
-          class="admin-mcp__warnings"
-        >
-          <h2 id="mcp-warnings-title">{{i18n
-              "admin.config.mcp.overview.warnings_title"
-            }}</h2>
-          <ul>
-            {{#each this.warnings as |warning|}}<li>{{warning}}</li>{{/each}}
-          </ul>
-        </section>
-      {{/if}}
-    {{else if (eq @section "access")}}
+    {{#if (eq @section "access")}}
       <section class="admin-mcp__access-section">
-        <DPageSubheader
-          @descriptionLabel={{i18n "admin.config.mcp.access.description"}}
-          @titleLabel={{i18n "admin.config.mcp.access.title"}}
-        >
+        <DPageSubheader>
           <:actions as |actions|>
             <actions.Primary
               @label="admin.config.mcp.access.add"
-              @route="adminConfig.mcp.access.new"
+              @route="adminMcpAccessNew"
             />
           </:actions>
         </DPageSubheader>
@@ -1256,7 +1139,7 @@ export default class AdminMcp extends Component {
                     class="btn-small admin-mcp__edit-access-rule"
                     @icon="pencil"
                     @label="admin.config.mcp.access.edit"
-                    @route="adminConfig.mcp.access.edit"
+                    @route="adminMcpAccessEdit"
                     @routeModels={{array rule.group_id}}
                   />
                 </td>
@@ -1377,10 +1260,6 @@ export default class AdminMcp extends Component {
       </AdminConfigAreaCard>
 
     {{else if (eq @section "primitives")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.capabilities.description"}}
-        @titleLabel={{i18n "admin.config.mcp.capabilities.title"}}
-      />
       <div
         class="admin-mcp__primitives-section"
         {{dOnResize this.positionPrimitiveActions}}
@@ -1388,78 +1267,40 @@ export default class AdminMcp extends Component {
         <p class="admin-mcp__primitives-description">{{i18n
             "admin.config.mcp.primitives.picker_description"
           }}</p>
-        <Form
-          class="admin-mcp__primitive-filters"
-          @data={{this.primitiveFilterFormData}}
-          @onSet={{this.updateFilter}}
-          as |form|
+        <DFilterControls
+          @additionalFiltersActive={{this.hasPrimitiveFilters}}
+          @inputPlaceholder={{i18n
+            "admin.config.mcp.primitives.search_placeholder"
+          }}
+          @onResetFilters={{this.resetPrimitiveFilters}}
+          @onTextFilterChange={{fn this.updateTextFilter "primitiveFilter"}}
+          @showNoResults={{false}}
         >
-          <form.Field
-            class="admin-mcp__filter-search"
-            @format="full"
-            @name="primitiveFilter"
-            @showOptional={{false}}
-            @showTitle={{false}}
-            @title={{i18n "admin.config.mcp.primitives.search_placeholder"}}
-            @type="input"
-            as |field|
-          >
-            <field.Control
-              placeholder={{i18n
-                "admin.config.mcp.primitives.search_placeholder"
-              }}
-            />
-          </form.Field>
-          <form.Field
-            @format="full"
-            @name="primitiveGroupBy"
-            @showOptional={{false}}
-            @showTitle={{false}}
-            @title={{i18n "admin.config.mcp.primitives.group_by"}}
-            @type="select"
-            as |field|
-          >
-            <field.Control
-              aria-label={{i18n "admin.config.mcp.primitives.group_by"}}
-              @includeNone={{false}}
+          <:inlineFilters>
+            <AdminFilterSelect
+              @label={{i18n "admin.config.mcp.primitives.group_by"}}
+              @onChange={{fn this.updateFilter "primitiveGroupBy"}}
               @options={{this.primitiveGroupByOptions}}
-              @variant="static"
+              @value={{this.primitiveGroupBy}}
             />
-          </form.Field>
-          <form.Field
-            class="admin-mcp__filter-impact"
-            @format="full"
-            @name="primitiveRisk"
-            @showOptional={{false}}
-            @showTitle={{false}}
-            @title={{i18n "admin.config.mcp.primitives.risk"}}
-            @type="select"
-            as |field|
-          >
-            <field.Control
-              aria-label={{i18n "admin.config.mcp.primitives.risk"}}
-              @includeNone={{false}}
+            <AdminFilterSelect
+              class="admin-mcp__filter-impact"
+              @active={{not (eq this.primitiveRisk "all")}}
+              @label={{i18n "admin.config.mcp.primitives.risk"}}
+              @onChange={{fn this.updateFilter "primitiveRisk"}}
               @options={{this.primitiveRiskOptions}}
-              @variant="static"
+              @value={{this.primitiveRisk}}
             />
-          </form.Field>
-          <form.Field
-            @format="full"
-            @name="primitiveState"
-            @showOptional={{false}}
-            @showTitle={{false}}
-            @title={{i18n "admin.config.mcp.primitives.state"}}
-            @type="select"
-            as |field|
-          >
-            <field.Control
-              aria-label={{i18n "admin.config.mcp.primitives.state"}}
-              @includeNone={{false}}
+            <AdminFilterSelect
+              class="admin-mcp__filter-state"
+              @active={{not (eq this.primitiveState "all")}}
+              @label={{i18n "admin.config.mcp.primitives.state"}}
+              @onChange={{fn this.updateFilter "primitiveState"}}
               @options={{this.primitiveStateOptions}}
-              @variant="static"
+              @value={{this.primitiveState}}
             />
-          </form.Field>
-        </Form>
+          </:inlineFilters>
+        </DFilterControls>
         <Form
           class={{dConcatClass
             "admin-mcp__primitive-selection-form"
@@ -1618,38 +1459,23 @@ export default class AdminMcp extends Component {
         </Form>
       </div>
     {{else if (eq @section "clients")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.clients.description"}}
-        @learnMoreUrl="https://meta.discourse.org/t/connecting-your-apps-to-discourse-mcp-server/411637#p-2033870-connecting-apps-via-oauth-2"
-        @titleLabel={{i18n "admin.config.mcp.clients.title"}}
-      >
+      <DPageSubheader @hideActions={{not this.hasClients}}>
         <:actions as |actions|>
           <actions.Primary
             @label="admin.config.mcp.clients.add"
-            @route="adminConfig.mcp.clients.new"
+            @route="adminMcpClientNew"
           />
         </:actions>
       </DPageSubheader>
       {{#if this.hasClients}}
-        <Form
-          class="admin-mcp__table-filter"
-          @data={{this.clientFilterFormData}}
-          @onSet={{this.updateFilter}}
-          as |form|
-        >
-          <form.Field
-            @name="clientFilter"
-            @showOptional={{false}}
-            @showTitle={{false}}
-            @title={{i18n "admin.config.mcp.clients.search_placeholder"}}
-            @type="input"
-            as |field|
-          >
-            <field.Control
-              placeholder={{i18n "admin.config.mcp.clients.search_placeholder"}}
-            />
-          </form.Field>
-        </Form>
+        <DFilterControls
+          @inputPlaceholder={{i18n
+            "admin.config.mcp.clients.search_placeholder"
+          }}
+          @onResetFilters={{fn this.updateFilter "clientFilter" ""}}
+          @onTextFilterChange={{fn this.updateTextFilter "clientFilter"}}
+          @showNoResults={{false}}
+        />
         <DLoadMore
           class="admin-mcp__load-more"
           @action={{this.loadMoreClients}}
@@ -1677,7 +1503,7 @@ export default class AdminMcp extends Component {
                   <td class="d-table__cell --overview"><LinkTo
                       class="d-table__overview-link"
                       @model={{client.id}}
-                      @route="adminConfig.mcp.clients.show"
+                      @route="adminMcpClient"
                     ><span
                         class="d-table__overview-name"
                       >{{client.name}}</span><small
@@ -1736,7 +1562,7 @@ export default class AdminMcp extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaLabel="admin.config.mcp.clients.add"
-          @ctaRoute="adminConfig.mcp.clients.new"
+          @ctaRoute="adminMcpClientNew"
           @emptyLabel="admin.config.mcp.clients.empty"
         />
       {{/if}}
@@ -1836,10 +1662,7 @@ export default class AdminMcp extends Component {
         </section>
       {{/if}}
     {{else if (eq @section "client-edit")}}
-      <BackButton
-        @model={{this.client.id}}
-        @route="adminConfig.mcp.clients.show"
-      />
+      <BackButton @model={{this.client.id}} @route="adminMcpClient" />
       <AdminConfigAreaCard @heading="admin.config.mcp.clients.edit">
         <:content>
           <p>{{i18n this.clientManagementDescription}}</p>
@@ -1895,7 +1718,7 @@ export default class AdminMcp extends Component {
           <actions.Default
             class="admin-mcp__edit-client"
             @label="admin.config.mcp.clients.edit"
-            @route="adminConfig.mcp.clients.edit"
+            @route="adminMcpClientEdit"
             @routeModels={{array this.client.id}}
           />
           <actions.Default
@@ -1956,31 +1779,14 @@ export default class AdminMcp extends Component {
         </:content>
       </AdminConfigAreaCard>
     {{else if (eq @section "authorizations")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.authorizations.description"}}
-        @titleLabel={{i18n "admin.config.mcp.authorizations.title"}}
+      <DFilterControls
+        @inputPlaceholder={{i18n
+          "admin.config.mcp.authorizations.search_placeholder"
+        }}
+        @onResetFilters={{fn this.updateFilter "authorizationFilter" ""}}
+        @onTextFilterChange={{fn this.updateTextFilter "authorizationFilter"}}
+        @showNoResults={{false}}
       />
-      <Form
-        class="admin-mcp__table-filter"
-        @data={{this.authorizationFilterFormData}}
-        @onSet={{this.updateFilter}}
-        as |form|
-      >
-        <form.Field
-          @name="authorizationFilter"
-          @showOptional={{false}}
-          @showTitle={{false}}
-          @title={{i18n "admin.config.mcp.authorizations.search_placeholder"}}
-          @type="input"
-          as |field|
-        >
-          <field.Control
-            placeholder={{i18n
-              "admin.config.mcp.authorizations.search_placeholder"
-            }}
-          />
-        </form.Field>
-      </Form>
       <DLoadMore
         class="admin-mcp__load-more"
         @action={{this.loadMoreAuthorizations}}
@@ -2056,61 +1862,42 @@ export default class AdminMcp extends Component {
               <tr class="d-table__row"><td
                   class="d-table__cell"
                   colspan="6"
-                >{{i18n "admin.config.mcp.authorizations.empty"}}</td></tr>
+                >{{if
+                    this.authorizationFilter
+                    (i18n "admin.config.mcp.authorizations.empty")
+                    (i18n "admin.config.mcp.authorizations.none")
+                  }}</td></tr>
             {{/each}}
           </tbody>
         </table>
       </DLoadMore>
       <DConditionalLoadingSpinner @condition={{this.authorizationLoading}} />
     {{else if (eq @section "activity")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.activity.description"}}
-        @titleLabel={{i18n "admin.config.mcp.activity.title"}}
+      <DPageSubheader @mobile="buttons">
+        <:actions as |actions|>
+          <actions.Wrapped>
+            <DashboardDateRange
+              @compact={{true}}
+              @endDate={{this.activityEndDate}}
+              @period={{this.activityPeriod}}
+              @setCustomDateRange={{this.setActivityCustomDateRange}}
+              @setPeriod={{this.setActivityPeriod}}
+              @startDate={{this.activityStartDate}}
+            />
+          </actions.Wrapped>
+        </:actions>
+      </DPageSubheader>
+      <DFilterControls
+        @dropdownOptions={{this.activityOutcomeOptions}}
+        @dropdownValue={{this.activityOutcome}}
+        @inputPlaceholder={{i18n
+          "admin.config.mcp.activity.search_placeholder"
+        }}
+        @onDropdownFilterChange={{fn this.updateFilter "activityOutcome"}}
+        @onResetFilters={{this.resetActivityFilters}}
+        @onTextFilterChange={{fn this.updateTextFilter "activityFilter"}}
+        @showNoResults={{false}}
       />
-      <Form
-        class="admin-mcp__activity-filters"
-        @data={{this.activityFilterFormData}}
-        @onSet={{this.updateFilter}}
-        as |form|
-      >
-        <form.Field
-          class="admin-mcp__filter-search"
-          @format="full"
-          @name="activityFilter"
-          @showOptional={{false}}
-          @showTitle={{false}}
-          @title={{i18n "admin.config.mcp.activity.search_placeholder"}}
-          @type="input"
-          as |field|
-        >
-          <field.Control
-            placeholder={{i18n "admin.config.mcp.activity.search_placeholder"}}
-          />
-        </form.Field>
-        <DashboardDateRange
-          @endDate={{this.activityEndDate}}
-          @period={{this.activityPeriod}}
-          @setCustomDateRange={{this.setActivityCustomDateRange}}
-          @setPeriod={{this.setActivityPeriod}}
-          @startDate={{this.activityStartDate}}
-        />
-        <form.Field
-          class="admin-mcp__activity-outcome"
-          @name="activityOutcome"
-          @showOptional={{false}}
-          @showTitle={{false}}
-          @title={{i18n "admin.config.mcp.activity.outcome"}}
-          @type="select"
-          as |field|
-        >
-          <field.Control
-            aria-label={{i18n "admin.config.mcp.activity.outcome"}}
-            @includeNone={{false}}
-            @options={{this.activityOutcomeOptions}}
-            @variant="static"
-          />
-        </form.Field>
-      </Form>
       {{#if this.hasActivity}}
         <div class="admin-mcp__activity-metrics">
           <dl class="admin-mcp__metric-grid">
@@ -2183,8 +1970,10 @@ export default class AdminMcp extends Component {
                   >{{i18n "admin.config.mcp.activity.request_id"}}</div><code
                   >{{event.request_id}}</code></td></tr>{{else}}<tr
                 class="d-table__row"
-              ><td class="d-table__cell" colspan="6">{{i18n
-                    "admin.config.mcp.activity.empty"
+              ><td class="d-table__cell" colspan="6">{{if
+                    this.isActivityFiltered
+                    (i18n "admin.config.mcp.activity.empty")
+                    (i18n "admin.config.mcp.activity.none")
                   }}</td></tr>{{/each}}</tbody>
         </table>
       </DLoadMore>

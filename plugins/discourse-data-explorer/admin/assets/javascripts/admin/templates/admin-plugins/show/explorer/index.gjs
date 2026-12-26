@@ -1,10 +1,10 @@
 import { LinkTo } from "@ember/routing";
+import AdminList from "discourse/admin/components/admin-list";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
-import DLoadMore from "discourse/ui-kit/d-load-more";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
@@ -19,11 +19,6 @@ export default <template>
   <div class="admin-detail">
     <DPageSubheader @titleLabel={{i18n "explorer.queries"}}>
       <:actions as |actions|>
-        <actions.Primary
-          @icon="plus"
-          @label="explorer.new_query"
-          @route="adminPlugins.show.explorer.new"
-        />
         <actions.Wrapped>
           <DPickFilesButton
             class="d-page-action-button btn-small"
@@ -34,6 +29,11 @@ export default <template>
             @showButton="true"
           />
         </actions.Wrapped>
+        <actions.Primary
+          @icon="plus"
+          @label="explorer.add_query"
+          @route="adminPlugins.show.explorer.new"
+        />
       </:actions>
     </DPageSubheader>
 
@@ -64,207 +64,189 @@ export default <template>
         {{#if @controller.queries.length}}
           <DConditionalLoadingSpinner @condition={{@controller.loading}} />
 
-          <DLoadMore
-            @action={{@controller.loadMore}}
-            @enabled={{@controller.canLoadMore}}
-            @isLoading={{@controller.loadingMore}}
-          >
-            <div class="container discourse-data-explorer-query-list">
-              <table class="d-table recent-queries">
-                <thead class="d-table__header">
-                  <tr class="d-table__row">
-                    <th class="d-table__header-cell">
-                      <DTableHeaderToggle
-                        @asc={{not @controller.sortDescending}}
-                        @automatic={{true}}
-                        @field="name"
-                        @labelKey="explorer.name"
-                        @onToggle={{@controller.updateSortProperty}}
-                        @order={{@controller.sortByProperty}}
-                      />
-                    </th>
-                    <th class="d-table__header-cell query-created-by">
-                      <DTableHeaderToggle
-                        @asc={{not @controller.sortDescending}}
-                        @automatic={{true}}
-                        @field="username"
-                        @labelKey="explorer.query_user"
-                        @onToggle={{@controller.updateSortProperty}}
-                        @order={{@controller.sortByProperty}}
-                      />
-                    </th>
-                    <th class="d-table__header-cell query-group-names">
-                      {{i18n "explorer.query_groups"}}
-                    </th>
-                    <th class="d-table__header-cell query-created-at">
-                      <DTableHeaderToggle
-                        @asc={{not @controller.sortDescending}}
-                        @automatic={{true}}
-                        @field="last_run_at"
-                        @labelKey="explorer.query_time"
-                        @onToggle={{@controller.updateSortProperty}}
-                        @order={{@controller.sortByProperty}}
-                      />
-                    </th>
-                    <th class="d-table__header-cell"></th>
-                  </tr>
-                </thead>
-                <tbody class="d-table__body">
-                  {{#each filteredQueries as |query|}}
-                    <tr class="d-table__row query-row">
-                      <td class="d-table__cell --overview">
-                        <LinkTo
-                          class="d-table__overview-link"
-                          @model={{query.id}}
-                          @route="adminPlugins.show.explorer.edit"
-                        >
-                          <div
-                            class="d-table__overview-name query-name"
-                          >{{query.name}}</div>
-                          <div
-                            class="query-desc"
-                            title={{query.description}}
-                          >{{query.description}}</div>
-                        </LinkTo>
-                        {{#if query.tags.length}}
-                          <div class="d-table__badges query-tags">
-                            {{#each query.tags as |tag|}}
-                              <a
-                                class="d-table-badge"
-                                href={{@controller.tagFilterHref tag}}
-                                title={{i18n "explorer.filter_by_this_tag"}}
-                                {{on "click" (fn @controller.addTagFilter tag)}}
-                              >
-                                <span
-                                  class="d-table-badge__content"
-                                >{{tag}}</span>
-                              </a>
-                            {{/each}}
-                          </div>
-                        {{/if}}
-                      </td>
-                      <td class="d-table__cell --detail query-created-by">
-                        <div class="d-table__mobile-label">
-                          {{i18n "explorer.query_user"}}
-                        </div>
-                        {{#if query.user}}
-                          <DUserLink
-                            class="query-created-by__link"
-                            @username={{query.user.username}}
-                          >
-                            {{dBoundAvatarTemplate
-                              query.user.avatarTemplate
-                              "tiny"
-                              (hash title=query.user.username)
+          <div class="discourse-data-explorer-query-list">
+            <AdminList
+              class="recent-queries"
+              @canLoadMore={{@controller.canLoadMore}}
+              @itemKey="id"
+              @items={{filteredQueries}}
+              @loadingMore={{@controller.loadingMore}}
+              @loadMore={{@controller.loadMore}}
+              @rowClass="query-row"
+            >
+              <:head as |Th|>
+                <Th>
+                  <DTableHeaderToggle
+                    @asc={{not @controller.sortDescending}}
+                    @automatic={{true}}
+                    @field="name"
+                    @labelKey="explorer.name"
+                    @onToggle={{@controller.updateSortProperty}}
+                    @order={{@controller.sortByProperty}}
+                  />
+                </Th>
+                <Th class="query-created-by">
+                  <DTableHeaderToggle
+                    @asc={{not @controller.sortDescending}}
+                    @automatic={{true}}
+                    @field="username"
+                    @labelKey="explorer.query_user"
+                    @onToggle={{@controller.updateSortProperty}}
+                    @order={{@controller.sortByProperty}}
+                  />
+                </Th>
+                <Th class="query-group-names">
+                  {{i18n "explorer.query_groups"}}
+                </Th>
+                <Th class="query-created-at">
+                  <DTableHeaderToggle
+                    @asc={{not @controller.sortDescending}}
+                    @automatic={{true}}
+                    @field="last_run_at"
+                    @labelKey="explorer.query_time"
+                    @onToggle={{@controller.updateSortProperty}}
+                    @order={{@controller.sortByProperty}}
+                  />
+                </Th>
+                <Th />
+              </:head>
+              <:row as |query cell|>
+                <cell.Overview
+                  @model={{query.id}}
+                  @name={{query.name}}
+                  @route="adminPlugins.show.explorer.edit"
+                >
+                  <:default>
+                    <div
+                      class="query-desc"
+                      title={{query.description}}
+                    >{{query.description}}</div>
+                  </:default>
+                  <:badges>
+                    {{#each query.tags as |tag|}}
+                      <cell.Badge
+                        title={{i18n "explorer.filter_by_this_tag"}}
+                        @href={{@controller.tagFilterHref tag}}
+                        {{on "click" (fn @controller.addTagFilter tag)}}
+                      >{{tag}}</cell.Badge>
+                    {{/each}}
+                  </:badges>
+                </cell.Overview>
+                <cell.Detail
+                  class="query-created-by"
+                  @label={{i18n "explorer.query_user"}}
+                >
+                  {{#if query.user}}
+                    <DUserLink
+                      class="query-created-by__link"
+                      @username={{query.user.username}}
+                    >
+                      {{dBoundAvatarTemplate
+                        query.user.avatarTemplate
+                        "tiny"
+                        (hash title=query.user.username)
+                      }}
+                      <span>{{query.user.username}}</span>
+                    </DUserLink>
+                  {{/if}}
+                </cell.Detail>
+                <cell.Detail
+                  class="query-group-names"
+                  @label={{i18n "explorer.query_groups"}}
+                >
+                  <div class="group-names">
+                    <QueryGroups @query={{query}} />
+                  </div>
+                </cell.Detail>
+                <cell.Detail
+                  class="query-created-at"
+                  @label={{i18n "explorer.query_time"}}
+                >
+                  {{#if query.lastRunAt}}
+                    <span>
+                      {{dAgeWithTooltip query.lastRunAt format="medium"}}
+                    </span>
+                  {{else}}
+                    -
+                  {{/if}}
+                </cell.Detail>
+                <cell.Controls>
+                  <LinkTo
+                    class="btn btn-text btn-default btn-small query-row__edit"
+                    @model={{query.id}}
+                    @route="adminPlugins.show.explorer.edit"
+                    {{on "click" @controller.scrollTop}}
+                  >
+                    {{#if query.isDefault}}
+                      {{i18n "explorer.view_query"}}
+                    {{else}}
+                      {{i18n "edit"}}
+                    {{/if}}
+                  </LinkTo>
+
+                  <DMenu
+                    @icon="ellipsis-vertical"
+                    @identifier="query-row-menu"
+                    @placement="bottom-end"
+                    @title={{i18n "more_options"}}
+                    @triggerClass="btn-default btn-small query-row__menu-trigger"
+                  >
+                    <:content as |menu|>
+                      <DDropdownMenu as |dropdown|>
+                        <dropdown.item>
+                          <DButton
+                            class="btn-transparent query-row__dashboard-toggle"
+                            @action={{fn
+                              @controller.toggleDashboard
+                              query
+                              menu.close
                             }}
-                            <span>{{query.user.username}}</span>
-                          </DUserLink>
-                        {{/if}}
-                      </td>
-                      <td class="d-table__cell --detail query-group-names">
-                        <div class="d-table__mobile-label">
-                          {{i18n "explorer.query_groups"}}
-                        </div>
-                        <div class="group-names">
-                          <QueryGroups @query={{query}} />
-                        </div>
-                      </td>
-                      <td class="d-table__cell --detail query-created-at">
-                        <div class="d-table__mobile-label">
-                          {{i18n "explorer.query_time"}}
-                        </div>
-                        {{#if query.lastRunAt}}
-                          <span>
-                            {{dAgeWithTooltip query.lastRunAt format="medium"}}
-                          </span>
-                        {{else}}
-                          -
-                        {{/if}}
-                      </td>
-                      <td class="d-table__cell --controls">
-                        <div class="d-table__cell-actions">
-                          <LinkTo
-                            class="btn btn-text btn-default btn-small query-row__edit"
-                            @model={{query.id}}
-                            @route="adminPlugins.show.explorer.edit"
-                            {{on "click" @controller.scrollTop}}
-                          >
-                            {{#if query.isDefault}}
-                              {{i18n "explorer.view_query"}}
-                            {{else}}
-                              {{i18n "edit"}}
-                            {{/if}}
-                          </LinkTo>
-
-                          <DMenu
-                            @icon="ellipsis-vertical"
-                            @identifier="query-row-menu"
-                            @placement="bottom-end"
-                            @title={{i18n "more_options"}}
-                            @triggerClass="btn-default btn-small query-row__menu-trigger"
-                          >
-                            <:content as |menu|>
-                              <DDropdownMenu as |dropdown|>
-                                <dropdown.item>
-                                  <DButton
-                                    class="btn-transparent query-row__dashboard-toggle"
-                                    @action={{fn
-                                      @controller.toggleDashboard
-                                      query
-                                      menu.close
-                                    }}
-                                    @disabled={{and
-                                      (not query.dashboardMounted)
-                                      (not query.dashboardMountable)
-                                    }}
-                                    @icon={{if
-                                      query.dashboardMounted
-                                      "thumbtack-slash"
-                                      "thumbtack"
-                                    }}
-                                    @label={{if
-                                      query.dashboardMounted
-                                      "explorer.dashboard.remove"
-                                      "explorer.dashboard.add"
-                                    }}
-                                    @translatedTitle={{if
-                                      (not
-                                        (or
-                                          query.dashboardMounted
-                                          query.dashboardMountable
-                                        )
-                                      )
-                                      (i18n "explorer.dashboard.unmountable")
-                                    }}
-                                  />
-                                </dropdown.item>
-                                {{#unless query.isDefault}}
-                                  <dropdown.item>
-                                    <DButton
-                                      class="btn-transparent --danger query-row__delete"
-                                      @action={{fn
-                                        @controller.deleteQuery
-                                        query
-                                        menu.close
-                                      }}
-                                      @icon="trash-can"
-                                      @label="explorer.delete"
-                                    />
-                                  </dropdown.item>
-                                {{/unless}}
-                              </DDropdownMenu>
-                            </:content>
-                          </DMenu>
-                        </div>
-                      </td>
-                    </tr>
-                  {{/each}}
-                </tbody>
-              </table>
-            </div>
-          </DLoadMore>
-
-          <DConditionalLoadingSpinner @condition={{@controller.loadingMore}} />
+                            @disabled={{and
+                              (not query.dashboardMounted)
+                              (not query.dashboardMountable)
+                            }}
+                            @icon={{if
+                              query.dashboardMounted
+                              "thumbtack-slash"
+                              "thumbtack"
+                            }}
+                            @label={{if
+                              query.dashboardMounted
+                              "explorer.dashboard.remove"
+                              "explorer.dashboard.add"
+                            }}
+                            @translatedTitle={{if
+                              (not
+                                (or
+                                  query.dashboardMounted
+                                  query.dashboardMountable
+                                )
+                              )
+                              (i18n "explorer.dashboard.unmountable")
+                            }}
+                          />
+                        </dropdown.item>
+                        {{#unless query.isDefault}}
+                          <dropdown.item>
+                            <DButton
+                              class="btn-transparent --danger query-row__delete"
+                              @action={{fn
+                                @controller.deleteQuery
+                                query
+                                menu.close
+                              }}
+                              @icon="trash-can"
+                              @label="explorer.delete"
+                            />
+                          </dropdown.item>
+                        {{/unless}}
+                      </DDropdownMenu>
+                    </:content>
+                  </DMenu>
+                </cell.Controls>
+              </:row>
+            </AdminList>
+          </div>
         {{/if}}
       </:content>
     </DFilterControls>

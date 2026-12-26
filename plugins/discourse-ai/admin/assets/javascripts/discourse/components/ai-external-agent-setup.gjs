@@ -346,9 +346,8 @@ export default class AiExternalAgentSetup extends Component {
             <:actions>
               <LinkTo
                 class="btn btn-default"
-                @model="all_results"
-                @query={{hash filter="ai_bot_allowed_groups"}}
-                @route="adminSiteSettingsCategory"
+                @models={{array "discourse-ai" "bot"}}
+                @route="adminPlugins.show.discourse-ai-features.edit"
               >
                 {{t "setup.site_setting"}}
               </LinkTo>

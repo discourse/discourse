@@ -1,0 +1,30 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: events/settings
+features:
+- section: spaces
+  item:
+    id: events
+    icon: calendar-days
+    plugin: discourse-events
+    toggle_setting: discourse_events_enabled
+  tabs:
+  - id: holidays
+    route: adminPlugins.show.discourse-events-holidays
+    route_models:
+    - discourse-events
+    plugin: discourse-events
+  - id: settings
+    groups:
+    - id: events
+      settings:
+      - discourse_post_event_enabled
+      - discourse_post_event_allowed_on_groups
+    - id: calendar
+      settings:
+      - calendar_categories
+      - events_calendar_categories
+      - holiday_calendar_topic_id
+      - calendar_first_day_of_week
+      - sidebar_show_upcoming_events

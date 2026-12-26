@@ -1,0 +1,9 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+tabs:
+- section: writing
+  item: composer
+  after: polls
+  tab:
+    id: templates
+settings_tab: composer/templates

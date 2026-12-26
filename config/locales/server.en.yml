@@ -1261,6 +1261,52 @@ en:
       > If you need help or have a suggestion, feel free to ask in %{feedback_category} or [contact the admins](%{base_path}/about).
 
   admin_quick_start_title: "Admin Guide: Getting Started"
+  admin_favorite_pages:
+    too_many: "You can star up to %{count} admin pages."
+
+  admin_feature_summaries:
+    mcp_server:
+      endpoint: "Server endpoint"
+      protocol: "Protocol version"
+      server_version: "Server version"
+      catalog: "Exposed primitives"
+      tools: "Tools"
+      resources: "Resources"
+      prompts: "Prompts"
+      schema_size: "Estimated schema size"
+      schema_size_value: "%{bytes} bytes"
+      usage: "Current usage"
+      approved_oauth_clients: "Approved OAuth clients"
+      authorizations: "Authorizations"
+      tokens: "Active tokens"
+      errors: "Errors in the last 24 hours"
+    backups:
+      status:
+        "off": "Backups are turned off"
+        running: "A backup or restore is running"
+        automatic:
+          one: "Automatic backups every day"
+          other: "Automatic backups every %{count} days"
+        manual: "Manual backups only"
+        storage_error: "Couldn't read the backups: %{message}"
+      location: "Stored in"
+      locations:
+        local: "Local storage"
+        s3: "Amazon S3"
+      storage: "Storage"
+      count: "Backups"
+      used: "Space used"
+      free: "Free space"
+      settings: "Backup settings"
+    problem_checks:
+      status:
+        clear: "All clear"
+        problems:
+          one: "%{count} problem needs attention"
+          other: "%{count} problems need attention"
+      problems: "Problems"
+      high: "High priority"
+      low: "Low priority"
 
   topic_view_stats:
     invalid_date: "Date is in an invalid format, use YYYY-MM-DD"
@@ -2547,6 +2593,7 @@ en:
     auto_approve_email_domains: "Users with email addresses from this list of domains will be automatically approved. Subdomains are automatically handled for the specified domains. Wildcard symbols * and ? are not supported."
     hide_email_address_taken: "Don't inform users that an account exists with a given email address during signup or during forgot password flow. Require full email for 'forgotten password' requests."
     log_out_strict: "When logging out, log out ALL sessions for the user on all devices"
+    admin_spike_hosted: "Spike: act like a hosted site in the new admin (Manage account shows its placeholder pages)."
     version_checks: "Ping the Discourse Hub for version updates and show new version messages on the <a href='%{base_path}/admin' target='_blank'>/admin</a> dashboard"
     new_version_emails: "Send an email to the {{setting:contact_email}} address when a new version of Discourse is available."
     include_in_discourse_discover: "Let CDCK, Inc. (“Discourse”) feature this community on the <a href='https://discover.discourse.org' target='_blank'>Discover page</a> and in Discourse marketing materials. By doing so, you will share the data required for your site to be included in the service. Please note that the promotion of communities is at Discourse’s discretion."

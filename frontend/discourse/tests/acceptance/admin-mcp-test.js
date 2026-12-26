@@ -2,12 +2,14 @@ import {
   click,
   currentURL,
   fillIn,
+  find,
   findAll,
   select,
   visit,
   waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
@@ -20,6 +22,8 @@ import { i18n } from "discourse-i18n";
 
 const refreshedClientName = "Updated client";
 const invalidRedirectUri = "https://";
+const GROUP_BY = `select[aria-label="${i18n("admin.config.mcp.primitives.group_by")}"]`;
+const refused = () => response(422, { errors: ["Not allowed"] });
 
 acceptance("Admin - MCP", function (needs) {
   let savedAccessRule;
@@ -109,25 +113,22 @@ acceptance("Admin - MCP", function (needs) {
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
-    server.get("/admin/mcp/overview.json", () =>
+    server.get("/admin/feature-summaries/mcp-server.json", () =>
       helper.response({
-        enabled: false,
-        endpoint: "https://forum.example.com/mcp",
-        protocol_version: "2026-07-28",
-        server_version: "test",
-        status: "disabled",
-        catalog: { tools: 0, resources: 0, prompts: 0, schema_bytes: 0 },
-        metrics: {
-          approved_oauth_clients: 0,
-          authorizations: 0,
-          tokens: 0,
-          errors: 0,
-        },
-        setup_checklist: [
+        status: { state: "off", label: "Turned off" },
+        facts: [
+          { label: "Server endpoint", value: "https://forum.example.com/mcp" },
+        ],
+        numbers: [
+          {
+            heading: "Current usage",
+            items: [{ label: "Approved OAuth clients", value: 0 }],
+          },
+        ],
+        checklist: [
           { label: "Enable server", complete: setupComplete },
           { label: "Register client", complete: true },
         ],
-        warnings: [],
       })
     );
     const capabilitiesResponse = () =>
@@ -446,31 +447,22 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/settings",
-      "the settings route renders"
+      "/admin/features/mcp-server/settings",
+      "the settings tab renders"
     );
 
-    await click(".admin-mcp-tabs__overview a");
+    await click(".admin-feature-item__tab[data-tab-id='overview'] a");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp",
-      "the overview route is entered"
+      "/admin/features/mcp-server/overview",
+      "the overview tab is entered"
     );
     assert
-      .dom("h2")
-      .hasText(
-        i18n("admin.config.mcp.overview.title"),
-        "the overview content renders"
-      );
+      .dom(".admin-feature-overview__numbers")
+      .includesText("Approved OAuth clients", "the overview renders");
     assert
-      .dom(".admin-mcp__usage")
-      .includesText(
-        i18n("admin.config.mcp.overview.approved_oauth_clients"),
-        "the overview names approved OAuth clients"
-      );
-    assert
-      .dom(".admin-mcp__setup")
+      .dom(".admin-feature-overview__setup")
       .doesNotExist("the completed setup checklist is hidden");
   });
 
@@ -480,7 +472,7 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp");
 
     assert
-      .dom(".admin-mcp__setup")
+      .dom(".admin-feature-overview__setup")
       .exists("the incomplete setup checklist is visible");
   });
 
@@ -489,11 +481,11 @@ acceptance("Admin - MCP", function (needs) {
       ...editableClient.redirect_uris,
       "https://client.example.com/callback/one,two",
     ];
-    await visit("/admin/config/mcp/clients/8");
+    await visit("/admin/features/mcp-server/oauth-clients/8");
     await click(".admin-mcp__edit-client");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8/edit",
+      "/admin/features/mcp-server/oauth-clients/8/edit",
       "editing has its own URL"
     );
     assert
@@ -515,7 +507,7 @@ acceptance("Admin - MCP", function (needs) {
     await form(".admin-mcp__edit-client-form").submit();
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8",
+      "/admin/features/mcp-server/oauth-clients/8",
       "saving returns to client details"
     );
 
@@ -544,7 +536,7 @@ acceptance("Admin - MCP", function (needs) {
     await click(".dialog-footer .btn-primary");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8",
+      "/admin/features/mcp-server/oauth-clients/8",
       "cancel returns to client details"
     );
     assert.strictEqual(
@@ -557,7 +549,7 @@ acceptance("Admin - MCP", function (needs) {
   test("a name-only edit preserves redirects refreshed while the editor is open", async function (assert) {
     editableClient.registration_type = "cimd";
     editableClient.admin_managed = false;
-    await visit("/admin/config/mcp/clients/8/edit");
+    await visit("/admin/features/mcp-server/oauth-clients/8/edit");
     editableClient.redirect_uris = ["https://client.example.com/refreshed"];
 
     const clientForm = form(".admin-mcp__edit-client-form");
@@ -584,7 +576,7 @@ acceptance("Admin - MCP", function (needs) {
   });
 
   test("a rejected client edit still warns before discarding changes", async function (assert) {
-    await visit("/admin/config/mcp/clients/8/edit");
+    await visit("/admin/features/mcp-server/oauth-clients/8/edit");
     const clientForm = form(".admin-mcp__edit-client-form");
     await clientForm.field("name").fillIn("Unsaved name");
     await clientForm.field("redirect_uris").fillIn(invalidRedirectUri);
@@ -599,13 +591,13 @@ acceptance("Admin - MCP", function (needs) {
       .exists("discarding the rejected changes requires confirmation");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8/edit",
+      "/admin/features/mcp-server/oauth-clients/8/edit",
       "the editor stays open"
     );
   });
 
   test("loads the OAuth client editor directly", async function (assert) {
-    await visit("/admin/config/mcp/clients/8/edit");
+    await visit("/admin/features/mcp-server/oauth-clients/8/edit");
     assert
       .dom(".admin-mcp__edit-client-form")
       .exists("the edit form loads directly");
@@ -625,7 +617,7 @@ acceptance("Admin - MCP", function (needs) {
       "https://client.example.com/callback/one,two",
       "https://client.example.com/callback?audience=one,two",
     ];
-    await visit("/admin/config/mcp/clients/new");
+    await visit("/admin/features/mcp-server/oauth-clients/new");
     await click('[data-client-preset-id="custom"] button');
     const clientForm = form(".admin-mcp__client-form form");
     await clientForm.field("name").fillIn("Comma client");
@@ -649,13 +641,16 @@ acceptance("Admin - MCP", function (needs) {
     const redirectUri = "https://client.example.com/new";
     editableClient.registration_type = "cimd";
     editableClient.admin_managed = false;
-    await visit("/admin/config/mcp/clients/8");
+    await visit("/admin/features/mcp-server/oauth-clients/8");
     await click(".admin-mcp__edit-client");
     assert.dom(".admin-mcp__edit-client-form").exists();
     const clientForm = form(".admin-mcp__edit-client-form");
     await clientForm.field("redirect_uris").fillIn(redirectUri);
     await clientForm.submit();
-    assert.strictEqual(currentURL(), "/admin/config/mcp/clients/8");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/mcp-server/oauth-clients/8"
+    );
     assert
       .dom(".admin-mcp__uri-list")
       .includesText("https://client.example.com/new");
@@ -665,7 +660,7 @@ acceptance("Admin - MCP", function (needs) {
     editableClient.registration_type = "dcr";
     editableClient.admin_managed = false;
 
-    await visit("/admin/config/mcp/clients/8");
+    await visit("/admin/features/mcp-server/oauth-clients/8");
 
     assert
       .dom(".admin-mcp__detail-list")
@@ -685,7 +680,7 @@ acceptance("Admin - MCP", function (needs) {
   });
 
   test("prefills known OAuth client applications", async function (assert) {
-    await visit("/admin/config/mcp/clients/new");
+    await visit("/admin/features/mcp-server/oauth-clients/new");
 
     assert
       .dom(".admin-mcp__client-presets")
@@ -789,11 +784,11 @@ acceptance("Admin - MCP", function (needs) {
 
   test("adds group access on a dedicated page", async function (assert) {
     await visit("/admin/config/mcp/access");
-    await click(".admin-mcp__access-section .btn-primary");
+    await click(".d-page-subheader__actions .btn-primary");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access/new",
+      "/admin/features/mcp-server/access/new",
       "the add action opens a dedicated route"
     );
     assert
@@ -815,26 +810,17 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access",
+      "/admin/features/mcp-server/access",
       "the access route loads directly"
     );
     assert
-      .dom(".admin-mcp-tabs__access")
-      .hasText(
-        i18n("admin.config.mcp.tabs.access"),
-        "the access tab is selected"
-      );
-    assert
-      .dom(".admin-mcp__access-section > .d-page-subheader h2")
-      .hasText(
-        i18n("admin.config.mcp.access.title"),
-        "the page has one access heading"
-      );
+      .dom(".admin-mcp__access-section .d-page-subheader__title")
+      .doesNotExist("the feature's header and tab name the page");
     await click('[data-group-id="42"] .admin-mcp__edit-access-rule');
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access/42/edit",
+      "/admin/features/mcp-server/access/42/edit",
       "the edit action opens a dedicated route"
     );
 
@@ -949,18 +935,6 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/authorizations");
 
     assert
-      .dom(".admin-mcp-tabs__authorizations")
-      .hasText(
-        i18n("admin.config.mcp.tabs.authorizations"),
-        "the tab names the OAuth records"
-      );
-    assert
-      .dom(".admin-mcp h2")
-      .hasText(
-        i18n("admin.config.mcp.authorizations.title"),
-        "the page heading matches the tab"
-      );
-    assert
       .dom(".admin-mcp__authorizations-table th:nth-child(3)")
       .hasText(
         i18n("admin.config.mcp.authorizations.scopes"),
@@ -980,13 +954,6 @@ acceptance("Admin - MCP", function (needs) {
   test("shows client actions in the expected order and refreshes metadata", async function (assert) {
     await visit("/admin/config/mcp/clients");
 
-    assert
-      .dom(".d-page-subheader__learn-more a")
-      .hasAttribute(
-        "href",
-        "https://meta.discourse.org/t/connecting-your-apps-to-discourse-mcp-server/411637#p-2033870-connecting-apps-via-oauth-2",
-        "the OAuth clients documentation is linked"
-      );
     assert
       .dom(".admin-mcp__table th:last-child .sr-only")
       .hasText(
@@ -1069,7 +1036,7 @@ acceptance("Admin - MCP", function (needs) {
 
   test("filters clients and authorizations on the server", async function (assert) {
     await visit("/admin/config/mcp/clients");
-    await fillIn(".admin-mcp__table-filter input", "older");
+    await fillIn(".d-filter-controls__input", "older");
     await waitUntil(() =>
       clientRequests.some((request) => request.filter === "older")
     );
@@ -1082,7 +1049,7 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("Older client", "the matching client is shown");
 
     await visit("/admin/config/mcp/authorizations");
-    await fillIn(".admin-mcp__table-filter input", "former");
+    await fillIn(".d-filter-controls__input", "former");
     await waitUntil(() =>
       authorizationRequests.some((request) => request.filter === "former")
     );
@@ -1105,7 +1072,7 @@ acceptance("Admin - MCP", function (needs) {
     try {
       await visit("/admin/config/mcp/clients");
       await observations
-        .find(({ element }) => element.closest(".admin-mcp__load-more"))
+        .findLast(({ element }) => element.closest(".admin-mcp__load-more"))
         .trigger();
       await waitUntil(() =>
         clientRequests.some((request) => request.cursor === "7")
@@ -1135,7 +1102,7 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/activity");
 
     assert
-      .dom(".admin-mcp__activity-outcome select option:first-child")
+      .dom(".d-filter-controls__dropdown option:first-child")
       .hasText(
         i18n("admin.config.mcp.values.activity_outcome.all"),
         "the unfiltered option names the outcome filter"
@@ -1190,9 +1157,20 @@ acceptance("Admin - MCP", function (needs) {
     assert
       .dom(".admin-mcp__activity-table")
       .includesText(
-        i18n("admin.config.mcp.activity.empty"),
-        "the empty state is shown"
+        i18n("admin.config.mcp.activity.none"),
+        "the empty state doesn't blame a filter nobody set"
       );
+
+    await fillIn(".d-filter-controls__input", "nothing");
+
+    await waitUntil(() =>
+      document
+        .querySelector(".admin-mcp__activity-table")
+        ?.textContent.includes(i18n("admin.config.mcp.activity.empty"))
+    );
+    assert
+      .dom(".admin-mcp__activity-table")
+      .includesText(i18n("admin.config.mcp.activity.empty"), "a search does");
   });
 
   test("filters on the server and automatically loads the next filtered page", async function (assert) {
@@ -1201,11 +1179,11 @@ acceptance("Admin - MCP", function (needs) {
 
     try {
       await visit("/admin/config/mcp/activity");
-      await fillIn(".admin-mcp__activity-filters input", "search");
+      await fillIn(".d-filter-controls__input", "search");
       await waitUntil(() =>
         activityRequests.some((request) => request.filter === "search")
       );
-      await select(".admin-mcp__activity-outcome select", "error");
+      await select(".d-filter-controls__dropdown", "error");
       await waitUntil(() =>
         activityRequests.some(
           (request) =>
@@ -1247,7 +1225,7 @@ acceptance("Admin - MCP", function (needs) {
         .exists("automatic loading is enabled while a cursor is present");
 
       await observations
-        .find(({ element }) => element.closest(".admin-mcp__load-more"))
+        .findLast(({ element }) => element.closest(".admin-mcp__load-more"))
         .trigger();
 
       await waitUntil(() =>
@@ -1378,29 +1356,6 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/capabilities");
 
     assert
-      .dom(".admin-mcp-tabs__capabilities")
-      .hasText(
-        i18n("admin.config.mcp.tabs.capabilities"),
-        "the capabilities tab uses the MCP term"
-      );
-    assert
-      .dom(".admin-mcp h2")
-      .hasText(
-        i18n("admin.config.mcp.capabilities.title"),
-        "the page heading uses the MCP term"
-      );
-    assert
-      .dom(
-        ".admin-mcp > .d-page-subheader:first-child .d-page-subheader__description"
-      )
-      .hasText(
-        i18n("admin.config.mcp.capabilities.description"),
-        "the page explains how primitives relate to capabilities"
-      );
-    assert
-      .dom(".admin-mcp__primitive-filters.form-kit")
-      .exists("the primitive filters use FormKit");
-    assert
       .dom(".admin-mcp__primitives-description")
       .hasText(
         i18n("admin.config.mcp.primitives.picker_description"),
@@ -1413,7 +1368,7 @@ acceptance("Admin - MCP", function (needs) {
       .dom(".admin-mcp__primitive")
       .exists({ count: 4 }, "all primitives initially render");
     assert
-      .dom('[name="primitiveGroupBy"]')
+      .dom(GROUP_BY)
       .hasValue("scope", "primitives are grouped by scope by default");
     assert
       .dom(
@@ -1445,7 +1400,7 @@ acceptance("Admin - MCP", function (needs) {
         "the primitive requiring that scope remains"
       );
 
-    await select('[name="primitiveGroupBy"]', "provider");
+    await select(GROUP_BY, "provider");
     await click('.admin-mcp__primitive-group[data-primitive-group-id="chat"]');
 
     assert
@@ -1455,7 +1410,7 @@ acceptance("Admin - MCP", function (needs) {
       .dom(".admin-mcp__primitive")
       .includesText("Chat channel", "the provider primitive remains");
 
-    await select('[name="primitiveGroupBy"]', "kind");
+    await select(GROUP_BY, "kind");
     await click(
       '.admin-mcp__primitive-group[data-primitive-group-id="resource_template"]'
     );
@@ -1467,7 +1422,7 @@ acceptance("Admin - MCP", function (needs) {
       .dom(".admin-mcp__primitive")
       .includesText("Chat channel", "the resource template remains");
 
-    await fillIn('[name="primitiveFilter"]', "vote");
+    await fillIn(".d-filter-controls__input", "vote");
 
     assert
       .dom(".admin-mcp__primitive")
@@ -1479,13 +1434,13 @@ acceptance("Admin - MCP", function (needs) {
       .dom('.admin-mcp__primitive-group[data-primitive-group-id="all"]')
       .hasClass("is-selected", "search returns to all primitives");
 
-    await fillIn('[name="primitiveFilter"]', "");
+    await fillIn(".d-filter-controls__input", "");
 
     assert
       .dom(".admin-mcp__primitive")
       .exists({ count: 4 }, "clearing search restores the full primitive set");
 
-    await fillIn('[name="primitiveFilter"]', "chat");
+    await fillIn(".d-filter-controls__input", "chat");
 
     assert
       .dom(".admin-mcp__primitive")
@@ -1495,6 +1450,33 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("Chat channel", "the replacement match is visible");
   });
 
+  // parity: mcp.capabilities.filter-impact
+  // parity: mcp.capabilities.filter-state
+  test("filters primitives by impact and by state", async function (assert) {
+    const impact = ".admin-mcp__filter-impact";
+    const state = ".admin-mcp__filter-state";
+    const shows = (shown, hidden) =>
+      assert
+        .dom(".admin-mcp__primitive-list")
+        .includesText(shown)
+        .doesNotIncludeText(hidden);
+    await visit("/admin/config/mcp/capabilities");
+
+    await select(impact, "write");
+    shows("Create topic", "Search Discourse");
+    await select(impact, "all");
+
+    await select(state, "enabled");
+    shows("Search Discourse", "Create topic");
+    await select(state, "disabled");
+    shows("Create topic", "Search Discourse");
+
+    await click(".d-filter-controls__reset");
+    assert.dom(state).hasValue("all");
+    assert.dom(".d-filter-controls__reset").isDisabled();
+  });
+
+  // parity: mcp.capabilities.unsaved-save
   test("floats the save action while primitive changes are unsaved", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 
@@ -1544,6 +1526,29 @@ acceptance("Admin - MCP", function (needs) {
       .doesNotExist("restoring the newly saved value clears the change");
   });
 
+  // parity: mcp.capabilities.enable-visible
+  test("enables or disables only the primitives in view", async function (assert) {
+    const button = (number) =>
+      `.admin-mcp__primitive-group-actions .btn:nth-child(${number})`;
+    const save =
+      ".admin-mcp__primitive-selection-form .form-kit__actions .btn-primary";
+
+    await visit("/admin/config/mcp/capabilities");
+    await fillIn(".d-filter-controls__input", "vote");
+    const { primitiveId } = find(".admin-mcp__primitive").dataset;
+    await click(button(1));
+    await click(save);
+    assert.deepEqual(
+      savedPrimitiveIds,
+      ["tool:discourse_search", primitiveId],
+      "the ones filtered out keep their state"
+    );
+
+    await click(button(2));
+    await click(save);
+    assert.deepEqual(savedPrimitiveIds, ["tool:discourse_search"]);
+  });
+
   test("clears a primitive change when its saved value is restored", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 
@@ -1558,14 +1563,181 @@ acceptance("Admin - MCP", function (needs) {
         "the save action stops floating after the change is undone"
       );
 
-    await click(".admin-mcp-tabs__access a");
+    await click('a[href="/admin/features/mcp-server/access"]');
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access",
+      "/admin/features/mcp-server/access",
       "restoring the saved value allows navigation without a dirty-form warning"
     );
   });
+
+  // parity: mcp.access.delete.confirm
+  test("removes a group's access after a confirmation", async function (assert) {
+    pretender.delete("/admin/mcp/access/42.json", () => response({}));
+
+    await visit("/admin/config/mcp/access");
+    await click(".admin-mcp__delete-access-rule");
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n("admin.config.mcp.access.confirm_delete", { group: "writers" })
+      );
+
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".admin-mcp__access-table").doesNotIncludeText("writers");
+  });
+
+  // parity: mcp.clients.block.confirm
+  test("blocking a client asks first, unblocking doesn't", async function (assert) {
+    pretender.put("/admin/mcp/clients/7/block.json", ({ requestBody }) => {
+      assert.step(requestBody);
+      return response({});
+    });
+    const button =
+      ".admin-mcp__table tbody tr:first-child .admin-mcp__toggle-client-block";
+
+    await visit("/admin/config/mcp/clients");
+    await click(button);
+    assert.dom(".dialog-body").exists();
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["blocked=true"]);
+    assert.dom(button).hasText(i18n("admin.config.mcp.clients.unblock"));
+
+    await click(button);
+    assert.verifySteps(["blocked=false"]);
+    assert.dom(button).hasText(i18n("admin.config.mcp.clients.block"));
+  });
+
+  // parity: mcp.authorizations.revoke.confirm
+  test("revokes an authorization after a confirmation", async function (assert) {
+    pretender.delete("/admin/mcp/authorizations/:id", () => {
+      assert.step("revoked");
+      return response({});
+    });
+
+    await visit("/admin/config/mcp/authorizations");
+    await click(".admin-mcp__authorizations-table .btn-danger");
+    assert.dom(".dialog-body").exists();
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["revoked"]);
+    assert
+      .dom(".admin-mcp__authorizations-table tbody tr:first-child")
+      .includesText(
+        i18n("admin.config.mcp.values.authorization_status.revoked")
+      );
+  });
+
+  // parity: mcp.access.save.refused
+  test("a refused access rule stays on its form", async function (assert) {
+    pretender.put("/admin/mcp/access/42.json", () => refused());
+
+    await visit("/admin/features/mcp-server/access/42/edit");
+    await click(".admin-mcp__access-form .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/mcp-server/access/42/edit"
+    );
+  });
+
+  // parity: mcp.access.delete.refused
+  test("a group keeps the access that couldn't be removed", async function (assert) {
+    pretender.delete("/admin/mcp/access/42.json", () => refused());
+
+    await visit("/admin/features/mcp-server/access");
+    await click(".admin-mcp__delete-access-rule");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.dom(".admin-mcp__access-table").includesText("writers");
+  });
+
+  // parity: mcp.capabilities.save.refused
+  test("refused primitive changes stay unsaved", async function (assert) {
+    pretender.put("/admin/mcp/capabilities.json", () => refused());
+    const actions = ".admin-mcp__primitive-selection-form .form-kit__actions";
+
+    await visit("/admin/features/mcp-server/capabilities");
+    await click('[name="primitive_create_topic"]');
+    await click(`${actions} .btn-primary`);
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.dom('[name="primitive_create_topic"]').isChecked();
+    assert.dom(`${actions}.is-floating`).exists();
+  });
+
+  // parity: mcp.clients.create.refused
+  test("a refused client stays on its form", async function (assert) {
+    pretender.post("/admin/mcp/clients.json", () => refused());
+
+    await visit("/admin/features/mcp-server/oauth-clients/new");
+    await click('[data-client-preset-id="custom"] button');
+    const clientForm = form(".admin-mcp__client-form form");
+    await clientForm.field("name").fillIn("My client");
+    await clientForm.field("client_id").fillIn("my-client");
+    await clientForm
+      .field("redirect_uris")
+      .fillIn(editableClient.redirect_uris[0]);
+    await clientForm.submit();
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/mcp-server/oauth-clients/new"
+    );
+    assert.dom('[name="name"]').hasValue("My client");
+  });
+
+  // parity: mcp.clients.refresh.refused
+  test("a client keeps its metadata when refreshing fails", async function (assert) {
+    pretender.post("/admin/mcp/clients/7/refresh.json", () => refused());
+    const name = ".admin-mcp__table tbody .d-table__overview-name";
+
+    await visit("/admin/features/mcp-server/oauth-clients");
+    const before = find(name).textContent.trim();
+    await click(".admin-mcp__refresh-client");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert.dom(name).hasText(before);
+  });
+
+  // parity: mcp.authorizations.revoke.refused
+  test("an authorization that couldn't be revoked keeps its status", async function (assert) {
+    pretender.delete("/admin/mcp/authorizations/:id", () => refused());
+
+    await visit("/admin/features/mcp-server/authorizations");
+    await click(".admin-mcp__authorizations-table .btn-danger");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Not allowed");
+    assert
+      .dom(".admin-mcp__authorizations-table tbody tr:first-child")
+      .doesNotIncludeText(
+        i18n("admin.config.mcp.values.authorization_status.revoked")
+      );
+  });
+
+  // parity: mcp.records.load.refused
+  for (const [page, table] of [
+    ["clients", ".admin-mcp__table"],
+    ["authorizations", ".admin-mcp__authorizations-table"],
+  ]) {
+    test(`${page} stay listed when a search fails`, async function (assert) {
+      await visit(`/admin/config/mcp/${page}`);
+      const listed = findAll(`${table} tbody tr`).length;
+      pretender.get(`/admin/mcp/${page}.json`, () => refused());
+      await fillIn(".d-filter-controls__input", "older");
+
+      assert.dom(".dialog-body").includesText("Not allowed");
+      assert.dom(`${table} tbody tr`).exists({ count: listed });
+    });
+  }
 
   test("adds group access for a picked group with the new controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;

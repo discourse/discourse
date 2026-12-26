@@ -28,7 +28,7 @@ const state = (report) => {
     return trustHTML(
       i18n("admin.dashboard.ask_ai.reports.failed", {
         max_asks_url: getURL(
-          "/admin/site_settings/category/all_results?filter=ai_ask_ai_report_max_asks"
+          "/admin/plugins/discourse-ai/ai-features/search/edit"
         ),
       })
     );
@@ -36,8 +36,9 @@ const state = (report) => {
   return copy(report.report_status);
 };
 
+// The report settings live on AI search's settings (Site › Search › AI search).
 const reportSettingsURL = getURL(
-  "/admin/site_settings/category/all_results?filter=ai_ask_ai_report_"
+  "/admin/plugins/discourse-ai/ai-features/search/edit"
 );
 
 export default class AskAiReports extends Component {

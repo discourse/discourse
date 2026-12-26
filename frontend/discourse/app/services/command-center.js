@@ -13,6 +13,16 @@ export default class CommandCenter extends Service {
   #opening = false;
   #runtimePromise = null;
 
+  // Admin search lives in the command center, so it's always on for staff.
+  get enabled() {
+    const turnedOn =
+      this.siteSettings.enable_command_center || this.currentUser?.staff;
+
+    return Boolean(
+      turnedOn && (this.currentUser || !this.siteSettings.login_required)
+    );
+  }
+
   get isOpen() {
     return (
       Boolean(this.#modalComponent) &&
@@ -36,11 +46,7 @@ export default class CommandCenter extends Service {
   }
 
   async open({ scope = null, initialQuery = "" } = {}) {
-    if (
-      !this.siteSettings.enable_command_center ||
-      (!this.currentUser && this.siteSettings.login_required) ||
-      this.#opening
-    ) {
+    if (!this.enabled || this.#opening) {
       return null;
     }
 

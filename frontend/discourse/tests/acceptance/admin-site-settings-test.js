@@ -2,6 +2,8 @@ import {
   click,
   currentURL,
   fillIn,
+  select,
+  settled,
   triggerKeyEvent,
   visit,
 } from "@ember/test-helpers";
@@ -9,9 +11,10 @@ import { test } from "qunit";
 import siteSettingFixture from "discourse/tests/fixtures/site-settings";
 import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
 
-acceptance("Admin - Site Settings", function (needs) {
+const GROUP = ".admin-all-settings__group";
+
+acceptance("Admin - All settings", function (needs) {
   let updatedTitle;
 
   needs.user();
@@ -20,7 +23,7 @@ acceptance("Admin - Site Settings", function (needs) {
       updatedTitle = body.requestBody.split("=")[1];
       return helper.response({ success: "OK" });
     });
-    server.get("/admin/site_settings", () => {
+    server.get("/admin/site_settings.json", () => {
       const fixtures = siteSettingFixture["/admin/site_settings"].site_settings;
       const titleSetting = { ...fixtures[0] };
 
@@ -38,7 +41,7 @@ acceptance("Admin - Site Settings", function (needs) {
   });
 
   test("upload site setting", async function (assert) {
-    await visit("/admin/site_settings");
+    await visit("/admin/all-settings?filter=logo");
 
     assert
       .dom(".row.setting.upload .file-uploader")
@@ -48,10 +51,29 @@ acceptance("Admin - Site Settings", function (needs) {
   });
 
   test("links to staff action log", async function (assert) {
-    await visit("/admin/site_settings");
+    pretender.get("/admin/site_settings.json", () => [
+      200,
+      { "Content-Type": "application/json" },
+      JSON.stringify({
+        site_settings: [
+          {
+            setting: "title",
+            humanized_name: "Title",
+            description: "The name of this site.",
+            default: "",
+            value: "My site",
+            category: "required",
+            type: "string",
+            has_history: true,
+          },
+        ],
+      }),
+    ]);
+
+    await visit("/admin/all-settings?filter=title");
 
     assert
-      .dom(".row.setting .setting-label h3 a")
+      .dom(".row.setting .staff-action-log-link")
       .hasAttribute(
         "href",
         "/admin/logs/staff_action_logs?filters=%7B%22subject%22%3A%22title%22%2C%22action_name%22%3A%22change_site_setting%22%7D&force_refresh=true",
@@ -60,8 +82,11 @@ acceptance("Admin - Site Settings", function (needs) {
   });
 
   test("changing value updates dirty state", async function (assert) {
-    await visit("/admin/site_settings");
-    await fillIn("#setting-filter", " title ");
+    await visit("/admin/all-settings");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      " title "
+    );
     assert
       .dom(".row.setting")
       .exists({ count: 1 }, "filter returns 1 site setting");
@@ -98,42 +123,60 @@ acceptance("Admin - Site Settings", function (needs) {
       .doesNotExist("setting isn't marked as overridden after undo");
   });
 
-  test("always shows filtered site settings if a filter is set", async function (assert) {
-    await visit("/admin/site_settings");
-    await fillIn("#setting-filter", "title");
-    assert.dom(".row.setting").exists({ count: 1 });
-
-    // navigate away to the "Dashboard" page
-    await click(".sidebar-section-link-wrapper:nth-child(1) a");
-    assert.dom(".row.setting").exists({ count: 0 });
-
-    // navigate back to the "Settings" page, the title filter
-    // has been removed from navigation
-    await click(".sidebar-section-link-wrapper:nth-child(4) a");
-    assert.dom(".row.setting").exists({ count: 6 });
-  });
-
   test("filtering overridden settings", async function (assert) {
-    await visit("/admin/site_settings");
-    assert.dom(".row.setting").exists({ count: 4 });
-
-    await click(".toggle-overridden");
+    await visit("/admin/all-settings");
+    await select(".d-filter-controls__dropdown", "overridden");
     assert.dom(".row.setting").exists({ count: 2 });
   });
 
-  test("filter settings by plugin name", async function (assert) {
-    await visit("/admin/site_settings");
+  // parity: all-settings.depends-on-url
+  test("shows the settings that depend on the one in the URL", async function (assert) {
+    const setting = (name, extra = {}) => ({
+      setting: name,
+      description: name,
+      default: "",
+      value: "",
+      category: "required",
+      type: "string",
+      ...extra,
+    });
+    pretender.get("/admin/site_settings.json", () => [
+      200,
+      { "Content-Type": "application/json" },
+      JSON.stringify({
+        site_settings: [
+          setting("parent_setting"),
+          setting("child_setting", { depends_on: ["parent_setting"] }),
+          setting("other_setting"),
+        ],
+      }),
+    ]);
 
-    await fillIn("#setting-filter", "plugin:discourse-logo");
+    await visit("/admin/site_settings?dependsOn=parent_setting");
+
+    assert.dom(".row.setting").exists({ count: 1 });
+    assert.dom(".row.setting").hasAttribute("data-setting", "child_setting");
+  });
+
+  test("filter settings by plugin name", async function (assert) {
+    await visit("/admin/all-settings");
+
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "plugin:discourse-logo"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
 
     // inexistent plugin
-    await fillIn("#setting-filter", "plugin:discourse-plugin");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "plugin:discourse-plugin"
+    );
     assert.dom(".row.setting").exists({ count: 0 });
   });
 
   test("renders inline dependent site settings under their parent setting", async function (assert) {
-    pretender.get("/admin/site_settings", () => {
+    pretender.get("/admin/site_settings.json", () => {
       return [
         200,
         { "Content-Type": "application/json" },
@@ -173,7 +216,7 @@ acceptance("Admin - Site Settings", function (needs) {
       ];
     });
 
-    await visit("/admin/site_settings");
+    await visit("/admin/all-settings?filter=highlight");
 
     assert
       .dom(
@@ -181,7 +224,7 @@ acceptance("Admin - Site Settings", function (needs) {
       )
       .exists("dependent setting is rendered inside its parent setting");
     assert
-      .dom('section.settings > [data-setting="highlight_categories"]')
+      .dom(`${GROUP} > [data-setting="highlight_categories"]`)
       .doesNotExist(
         "dependent setting is not rendered as a separate top-level row"
       );
@@ -192,12 +235,12 @@ acceptance("Admin - Site Settings", function (needs) {
       .doesNotExist("dependent setting does not render its own controls");
     assert
       .dom(
-        '[data-setting="highlight_scope"] > .setting-controls .setting-controls__undo'
+        '[data-setting="highlight_scope"] .form-kit__actions .setting-controls .setting-controls__undo'
       )
       .exists("parent setting renders controls for an overridden dependent");
 
     await click(
-      '[data-setting="highlight_scope"] > .setting-controls .setting-controls__undo'
+      '[data-setting="highlight_scope"] .form-kit__actions .setting-controls .setting-controls__undo'
     );
 
     assert
@@ -209,7 +252,7 @@ acceptance("Admin - Site Settings", function (needs) {
   });
 
   test("filtering by an inline dependent site setting shows its parent setting", async function (assert) {
-    pretender.get("/admin/site_settings", () => {
+    pretender.get("/admin/site_settings.json", () => {
       return [
         200,
         { "Content-Type": "application/json" },
@@ -249,10 +292,14 @@ acceptance("Admin - Site Settings", function (needs) {
       ];
     });
 
-    await visit("/admin/site_settings?filter=highlight_categories");
+    await visit("/admin/all-settings");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "highlight_categories"
+    );
 
     assert
-      .dom('section.settings > [data-setting="highlight_scope"]')
+      .dom(`${GROUP} > [data-setting="highlight_scope"]`)
       .exists("the parent setting is rendered as the top-level row");
     assert
       .dom(
@@ -260,14 +307,14 @@ acceptance("Admin - Site Settings", function (needs) {
       )
       .exists("the matched dependent setting is rendered inline");
     assert
-      .dom('section.settings > [data-setting="highlight_categories"]')
+      .dom(`${GROUP} > [data-setting="highlight_categories"]`)
       .doesNotExist("the dependent setting is not rendered as its own row");
   });
 
   test("inline dependent site settings use their parent setting controls", async function (assert) {
     const updatedSettings = [];
 
-    pretender.get("/admin/site_settings", () => {
+    pretender.get("/admin/site_settings.json", () => {
       return [
         200,
         { "Content-Type": "application/json" },
@@ -342,7 +389,7 @@ acceptance("Admin - Site Settings", function (needs) {
       return [204, {}, ""];
     });
 
-    await visit("/admin/site_settings");
+    await visit("/admin/all-settings?filter=category:required");
 
     await fillIn(
       '[data-setting="highlight_scope"] .form-kit__control-input',
@@ -358,7 +405,7 @@ acceptance("Admin - Site Settings", function (needs) {
     );
 
     await click(
-      '[data-setting="highlight_scope"] > .setting-controls .btn-success'
+      '[data-setting="highlight_scope"] .form-kit__actions .setting-controls .btn-success'
     );
 
     assert.deepEqual(
@@ -368,108 +415,14 @@ acceptance("Admin - Site Settings", function (needs) {
     );
   });
 
-  test("category name is preserved", async function (assert) {
-    await visit("/admin/site_settings/category/basic?filter=menu");
-    assert.strictEqual(
-      currentURL(),
-      "/admin/site_settings/category/basic?filter=menu"
-    );
-  });
-
-  test("labels the MCP settings category and client policies", async function (assert) {
-    pretender.get("/admin/site_settings", () => {
-      return [
-        200,
-        { "Content-Type": "application/json" },
-        JSON.stringify({
-          site_settings: [
-            {
-              setting: "mcp_oauth_client_id_metadata_policy",
-              humanized_name: "MCP OAuth Client ID metadata policy",
-              description:
-                "Choose how OAuth clients can register with this site. Users must still approve the access requested by each client.",
-              default: "any_domain",
-              value: "any_domain",
-              category: "mcp",
-              preview: null,
-              secret: false,
-              type: "enum",
-              valid_values: [
-                {
-                  name: "mcp_oauth_client_id_metadata_policy.disabled",
-                  value: "disabled",
-                },
-                {
-                  name: "mcp_oauth_client_id_metadata_policy.approved_domains",
-                  value: "approved_domains",
-                },
-                {
-                  name: "mcp_oauth_client_id_metadata_policy.any_domain",
-                  value: "any_domain",
-                },
-              ],
-              translate_names: true,
-            },
-          ],
-        }),
-      ];
-    });
-
-    await visit("/admin/site_settings?filter=mcp%20client%20id%20metadata");
-
-    assert
-      .dom(".admin-site-settings-category-nav__item.mcp a")
-      .hasAttribute(
-        "title",
-        i18n("admin.site_settings.categories.mcp"),
-        "the MCP category has a translated label"
-      );
-    assert
-      .dom(
-        '[data-setting="mcp_oauth_client_id_metadata_policy"] .form-kit__control-select'
-      )
-      .hasValue("any_domain", "CIMD from any domain is selected by default");
-    assert
-      .dom(
-        '[data-setting="mcp_oauth_client_id_metadata_policy"] option[value="disabled"]'
-      )
-      .hasText(i18n("mcp_oauth_client_id_metadata_policy.disabled"));
-    assert
-      .dom(
-        '[data-setting="mcp_oauth_client_id_metadata_policy"] option[value="approved_domains"]'
-      )
-      .hasText(i18n("mcp_oauth_client_id_metadata_policy.approved_domains"));
-    assert
-      .dom(
-        '[data-setting="mcp_oauth_client_id_metadata_policy"] option[value="any_domain"]'
-      )
-      .hasText(i18n("mcp_oauth_client_id_metadata_policy.any_domain"));
-  });
-
-  test("shows all_results if current category has none", async function (assert) {
-    await visit("/admin/site_settings");
-
-    await click(".admin-nav .basic a");
-    assert.strictEqual(currentURL(), "/admin/site_settings/category/basic");
-
-    await fillIn("#setting-filter", "menu");
-    assert.strictEqual(
-      currentURL(),
-      "/admin/site_settings/category/basic?filter=menu"
-    );
-
-    await fillIn("#setting-filter", "contact");
-    assert.strictEqual(
-      currentURL(),
-      "/admin/site_settings/category/all_results?filter=contact"
-    );
-  });
-
   test("filters * and ? for domain lists", async (assert) => {
     pretender.put("/admin/site_settings/blocked_onebox_domains", () => [200]);
 
-    await visit("/admin/site_settings");
-    await fillIn("#setting-filter", "domains");
+    await visit("/admin/all-settings");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "domains"
+    );
 
     await click(".select-kit-header.multi-select-header");
 
@@ -491,45 +444,85 @@ acceptance("Admin - Site Settings", function (needs) {
     );
   });
 
-  test("nav menu items have titles", async (assert) => {
-    await visit("/admin/site_settings");
-
-    const navItems = [
-      ...document.querySelectorAll(".admin-nav .nav-stacked li a"),
-    ];
-    for (const item of navItems) {
-      assert
-        .dom(item)
-        .hasAttribute(
-          "title",
-          item.innerText,
-          "menu item has title, and the title is equal to menu item's label"
-        );
-    }
-  });
-
   test("can perform fuzzy search", async function (assert) {
-    await visit("/admin/site_settings");
+    await visit("/admin/all-settings");
 
-    await fillIn("#setting-filter", "top_menu");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "top_menu"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
 
-    await fillIn("#setting-filter", "tmenu");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "tmenu"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
 
     // ensures fuzzy search limiter is in place
-    await fillIn("#setting-filter", "obo");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "obo"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
     assert.dom(".row.setting").hasText(/onebox/);
 
     // ensures fuzzy search limiter doesn't limit too much
-    await fillIn("#setting-filter", "blocked_onebox_domains");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "blocked_onebox_domains"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
     assert.dom(".row.setting").hasText(/onebox/);
 
     // ensures keyword search is working
-    await fillIn("#setting-filter", "blah");
+    await fillIn(
+      ".admin-site-settings-filter-controls .d-filter-controls__input",
+      "blah"
+    );
     assert.dom(".row.setting").exists({ count: 1 });
     assert.dom(".row.setting").hasText(/username/);
+  });
+});
+
+acceptance("Admin - Site settings redirect", function (needs) {
+  needs.user();
+
+  test("today's site settings URLs open All settings", async function (assert) {
+    await visit("/admin/site_settings");
+    assert.strictEqual(currentURL(), "/admin/all-settings");
+
+    await visit("/admin/site_settings/category/required");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/all-settings?filter=category%3Arequired",
+      "the category becomes a filter word"
+    );
+
+    await visit("/admin/site_settings/category/plugins?filter=chat_enabled");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/all-settings?filter=chat_enabled",
+      "a filter is carried, without the category"
+    );
+
+    await visit("/admin/site_settings?dependsOn=chat_enabled");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/all-settings?filter=depends_on%3Achat_enabled"
+    );
+
+    await this.owner
+      .lookup("service:router")
+      .transitionTo("adminSiteSettingsCategory", "branding", {
+        queryParams: { filter: "logo" },
+      })
+      .followRedirects();
+    await settled();
+    assert.strictEqual(
+      currentURL(),
+      "/admin/all-settings?filter=logo",
+      "links by route name redirect too"
+    );
   });
 });

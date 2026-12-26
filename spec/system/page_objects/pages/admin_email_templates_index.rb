@@ -34,10 +34,6 @@ module PageObjects
         PageObjects::Components::DFilterControls.new(".d-filter-controls")
       end
 
-      def only_overridden_checkbox
-        find("#toggle-overridden")
-      end
-
       def has_exact_count_templates_shown?(count)
         has_css?("tr[data-template-id]", count:)
       end

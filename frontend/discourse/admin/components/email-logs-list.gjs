@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -15,16 +14,31 @@ import DiscourseURL, {
   searchParamsFromPath,
 } from "discourse/lib/url";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
-import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
+
+const FILTER_PARAM = "filter";
+
+// Links from before there was one search, by field. They fill it in.
+const FIELD_PARAMS = [
+  "user",
+  "address",
+  "type",
+  "reply_key",
+  "from",
+  "to",
+  "subject",
+  "error",
+];
 
 export default class EmailLogsList extends Component {
   @service router;
 
   @tracked allLoaded = false;
   @tracked loading = false;
-  @tracked filterValues = {};
+  @tracked filter = "";
+  @tracked initialFilter = "";
   @tracked initialized = false;
   @tracked loadMoreEnabled = false;
   @autoTrackedArray model;
@@ -33,7 +47,7 @@ export default class EmailLogsList extends Component {
     if (!Array.isArray(addresses) || addresses.length === 0) {
       return [];
     }
-    const targetEmail = this.filterValues.filterAddress;
+    const targetEmail = this.filter;
 
     if (!targetEmail) {
       return addresses;
@@ -50,20 +64,17 @@ export default class EmailLogsList extends Component {
     });
   };
 
+  #sequence = 0;
+
   get sourceModel() {
     return this.args.sourceModel || EmailLog;
   }
 
   get filterArgs() {
     const args = { status: this.args.status };
-
-    this.args.filters?.forEach(({ property, name }) => {
-      const value = this.filterValues[property];
-      if (value) {
-        args[name] = value;
-      }
-    });
-
+    if (this.filter) {
+      args.filter = this.filter;
+    }
     return args;
   }
 
@@ -90,11 +101,10 @@ export default class EmailLogsList extends Component {
       // test environment's mock location
       const params = searchParamsFromPath(this.router.currentURL);
 
-      const initialValues = {};
-      this.args.filters?.forEach((filter) => {
-        initialValues[filter.property] = params.get(filter.name) || "";
-      });
-      this.filterValues = initialValues;
+      this.initialFilter = [FILTER_PARAM, ...FIELD_PARAMS]
+        .map((name) => params.get(name))
+        .find(Boolean);
+      this.filter = this.initialFilter?.trim() ?? "";
 
       this.loadLogs();
     }
@@ -106,6 +116,7 @@ export default class EmailLogsList extends Component {
       return;
     }
 
+    const sequence = ++this.#sequence;
     this.loading = true;
 
     if (!loadMore && this.model) {
@@ -117,6 +128,11 @@ export default class EmailLogsList extends Component {
         this.filterArgs,
         loadMore ? this.model?.length : null
       );
+
+      // A slower, earlier search would replace the latest one's results.
+      if (sequence !== this.#sequence) {
+        return;
+      }
 
       if (this.model && loadMore) {
         addUniqueValuesToArray(this.model, logs);
@@ -130,21 +146,24 @@ export default class EmailLogsList extends Component {
         this.loadMoreEnabled = true;
       }
     } finally {
-      this.loading = false;
+      if (sequence === this.#sequence) {
+        this.loading = false;
+      }
     }
   }
 
   @action
-  updateFilter(filterName, event) {
-    const filterConfig = this.args.filters.find((f) => f.name === filterName);
-    if (filterConfig) {
-      this.filterValues = {
-        ...this.filterValues,
-        [filterConfig.property]: event.target.value,
-      };
-      this.loadMoreEnabled = false;
-      discourseDebounce(this, this.applyFilters, INPUT_DELAY);
-    }
+  updateFilter(event) {
+    this.filter = event.target.value.trim();
+    this.loadMoreEnabled = false;
+    discourseDebounce(this, this.applyFilters, INPUT_DELAY);
+  }
+
+  @action
+  resetFilter() {
+    this.filter = "";
+    this.loadMoreEnabled = false;
+    discourseDebounce(this, this.applyFilters, INPUT_DELAY);
   }
 
   applyFilters() {
@@ -158,10 +177,10 @@ export default class EmailLogsList extends Component {
       return;
     }
 
-    const updates = {};
-    this.args.filters?.forEach(({ property, name }) => {
-      updates[name] = this.filterValues[property];
-    });
+    const updates = Object.fromEntries(
+      FIELD_PARAMS.map((name) => [name, null])
+    );
+    updates[FILTER_PARAM] = this.filter || null;
 
     DiscourseURL.replaceState(
       applyQueryParams(this.router.currentURL, updates)
@@ -182,6 +201,14 @@ export default class EmailLogsList extends Component {
   }
 
   <template>
+    <DFilterControls
+      @initialTextFilter={{this.initialFilter}}
+      @inputPlaceholder={{i18n @filterPlaceholder}}
+      @onResetFilters={{this.resetFilter}}
+      @onTextFilterChange={{this.updateFilter}}
+      @showNoResults={{false}}
+    />
+
     <DLoadMore
       @action={{this.loadMore}}
       @enabled={{this.canLoadMore}}
@@ -199,24 +226,6 @@ export default class EmailLogsList extends Component {
             </tr>
           </thead>
           <tbody>
-            <tr class="filters">
-              <td><span class="sr-only">
-                  {{i18n "admin.email.logs.filters.title"}}</span>
-              </td>
-              {{#each @filters as |filter|}}
-                <td>
-                  <DTextField
-                    @placeholderKey={{filter.placeholder}}
-                    @value={{get this.filterValues filter.property}}
-                    {{on "input" (fn this.updateFilter filter.name)}}
-                  />
-                </td>
-              {{/each}}
-              {{#each @extraFilterCells as |cell|}}
-                <td>{{#if cell.content}}{{cell.content}}{{/if}}</td>
-              {{/each}}
-            </tr>
-
             {{#each this.model as |emailLog|}}
               {{yield
                 emailLog

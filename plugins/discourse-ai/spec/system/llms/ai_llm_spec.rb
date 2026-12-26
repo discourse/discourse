@@ -64,7 +64,7 @@ RSpec.describe "Managing LLM configurations" do
 
     expect(page_header).to be_visible
 
-    find(".ai-models-list__new-button").click()
+    find(".ai-models-list__new-button, .ai-models-list__empty-new-button").click
     expect(page_header).to be_hidden
 
     find("[data-model-type='llm'] button").click()

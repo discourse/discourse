@@ -8,7 +8,7 @@ acceptance("Admin - Search Log Term", function (needs) {
   test("show search log term details", async function (assert) {
     await visit("/admin/logs/search_logs/term?term=ruby");
 
-    assert.dom(".search-logs-filter").exists("has the search type filter");
+    assert.dom(".search-logs-filters").exists("has the search type filter");
     assert.dom("canvas").exists("has graph canvas");
     assert.dom("div.header-search-results").exists("has header search results");
   });

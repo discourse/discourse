@@ -1,22 +1,32 @@
 # frozen_string_literal: true
 
-describe "Admin Search Plugin Pages" do
+describe "Admin search for chat pages" do
   fab!(:current_user, :admin)
-  let(:search_modal) { PageObjects::Modals::AdminSearch.new }
-  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
+  let(:command_center) { PageObjects::Modals::CommandCenter.new }
 
-  before { sign_in(current_user) }
+  before do
+    chat_system_bootstrap
+    sign_in(current_user)
+  end
 
-  it "can find admin plugin pages in admin search" do
+  it "finds the incoming webhooks tab" do
     visit "/admin"
-    sidebar.click_search_input
-    search_modal.search("incoming webhooks")
+    expect(page).to have_css(".admin-home")
+    send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "/"])
+    command_center.fill_query("incoming webhooks")
 
-    expect(search_modal.find_result("page", 0)).to have_content(
-      I18n.t("js.chat.incoming_webhooks.title"),
-    )
-    expect(search_modal.find_result("page", 0)).to have_content(
-      I18n.t("js.chat.incoming_webhooks.header_description"),
-    )
+    expect(command_center).to have_item("admin:feature:community/chat/incoming-webhooks")
+  end
+
+  it "has Cmd/Ctrl+K in the admin, and the channel selector has it elsewhere" do
+    visit "/admin"
+    expect(page).to have_css(".admin-home")
+    send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "k"])
+    expect(page).to have_css(".command-center__scope-label")
+
+    visit "/latest"
+    expect(page).to have_css("#main-outlet .topic-list, #main-outlet .empty-state, #list-area")
+    send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "k"])
+    expect(page).to have_css(".chat-modal-new-message")
   end
 end

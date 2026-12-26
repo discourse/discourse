@@ -32,6 +32,11 @@ export default class AdminConfigAreasEmojisList extends Component {
     );
   };
 
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.adminEmojis.cancelSelecting();
+  }
+
   get emojis() {
     return this.adminEmojis.emojis;
   }
@@ -184,7 +189,7 @@ export default class AdminConfigAreasEmojisList extends Component {
       <AdminConfigAreaEmptyList
         @ctaClass="admin-emoji__add-emoji"
         @ctaLabel="admin.emoji.add"
-        @ctaRoute="adminEmojis.new"
+        @ctaRoute="adminEmojiNew"
         @emptyLabel="admin.emoji.no_emoji"
       />
     {{/if}}

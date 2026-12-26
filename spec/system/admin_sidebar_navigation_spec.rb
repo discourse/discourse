@@ -1,14 +1,20 @@
 # frozen_string_literal: true
 
 describe "Admin | Sidebar Navigation" do
-  UNFILTERED_LINK_COUNT = 42
-
   fab!(:admin)
   fab!(:moderator)
 
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
   let(:sidebar_dropdown) { PageObjects::Components::SidebarHeaderDropdown.new }
-  let(:filter) { PageObjects::Components::Filter.new }
+
+  def link_names(section)
+    expect(page).to have_css(".sidebar-section[data-section-name='admin-#{section}'] a")
+    page
+      .all(".sidebar-section[data-section-name='admin-#{section}'] .sidebar-section-link-wrapper")
+      .map { |link| link["data-list-item-name"] }
+  end
+
+  def active_link(name) = ".sidebar-section-link[data-link-name='#{name}'].active"
 
   before do
     SiteSetting.navigation_menu = "sidebar"
@@ -50,50 +56,46 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "shows a panel header and lets the admin toggle sections that start collapsed" do
+  it "shows a panel header, the pinned links and the sections, which can be collapsed" do
+    Discourse.plugins_by_name["discourse-workflows"]&.stubs(enabled?: false)
     visit("/admin")
     expect(sidebar).to have_panel_header
 
-    links = page.all(".sidebar-section-link-content-text")
-    expect(links.map(&:text)).to eq(
-      [
-        I18n.t("admin_js.admin.dashboard.title"),
-        I18n.t("admin_js.admin.config.users.title"),
-        I18n.t("admin_js.admin.config.groups.title"),
-        I18n.t("admin_js.admin.config.site_settings.title"),
-        I18n.t("js.sidebar.sections.community.links.review.content"),
-        I18n.t("admin_js.admin.config.whats_new.title"),
-        I18n.t("admin_js.admin.config.upcoming_changes.title"),
+    expect(link_names("root")).to eq(%w[admin_ia_home])
+    expect(link_names("favorites")).to eq(
+      %w[
+        admin_ia_favorite_/admin/features/dashboard/highlights
+        admin_ia_favorite_/admin/features/review/queue
       ],
     )
-
-    sidebar.toggle_all_sections
-    expect(page).to have_selector(
-      ".sidebar-section-link-content-text",
-      minimum: UNFILTERED_LINK_COUNT,
+    expect(link_names("customize")).to eq(
+      %w[
+        admin_ia_section_site
+        admin_ia_section_appearance
+        admin_ia_section_community
+        admin_ia_section_login-and-authentication
+        admin_ia_section_members
+      ],
     )
-
-    sidebar.toggle_all_sections
-    expected_links = [
-      I18n.t("admin_js.admin.dashboard.title"),
-      I18n.t("admin_js.admin.config.users.title"),
-      I18n.t("admin_js.admin.config.groups.title"),
-      I18n.t("admin_js.admin.config.site_settings.title"),
-      I18n.t("js.sidebar.sections.community.links.review.content"),
-      I18n.t("admin_js.admin.config.whats_new.title"),
-      I18n.t("admin_js.admin.config.upcoming_changes.title"),
-    ]
-    expect(page).to have_selector(
-      ".sidebar-section-link-content-text",
-      count: expected_links.length,
+    expect(link_names("manage")).to include(
+      "admin_ia_section_analytics",
+      "admin_ia_section_moderation",
+      "admin_ia_section_developers",
+      "admin_ia_section_advanced",
     )
-    expect(all(".sidebar-section-link-content-text").map(&:text)).to eq(expected_links)
-
-    sidebar.toggle_all_sections
-    expect(page).to have_selector(
-      ".sidebar-section-link-content-text",
-      minimum: UNFILTERED_LINK_COUNT,
+    expect(page).to have_no_css(
+      ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-link-prefix",
     )
+    expect(sidebar).to have_section_expanded("admin-customize")
+
+    expect(page).to have_no_css(".sidebar-toggle-all-sections")
+
+    customize = ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-header"
+    find(customize).click
+    expect(sidebar).to have_section_collapsed("admin-customize")
+
+    find(customize).click
+    expect(sidebar).to have_section_expanded("admin-customize")
   end
 
   context "when on mobile" do
@@ -116,36 +118,22 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "highlights the 'Themes and components' link when either the themes, themes components or theme site settings admin page is visited" do
-    visit("/admin/config/customize/themes")
+  it "highlights Appearance on the Themes and Components pages" do
+    {
+      "themes" => "themes/themes",
+      "components" => "components/components",
+      "theme-site-settings" => "themes/theme-site-settings",
+    }.each do |page_name, path|
+      visit("/admin/config/customize/#{page_name}")
 
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-
-    click_link("Components")
-
-    expect(page).to have_current_path("/admin/config/customize/components")
-
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
-
-    click_link("Theme site settings")
-
-    expect(page).to have_current_path("/admin/config/customize/theme-site-settings")
-
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
-    )
+      expect(page).to have_current_path("/admin/features/#{path}")
+      expect(page).to have_css(active_link("admin_ia_section_appearance"))
+    end
   end
 
-  it "highlights the 'All site settings' link on the all settings page" do
-    visit("/admin/site_settings/category/all_results")
-
-    expect(page).to have_css(
-      '.sidebar-section-link-wrapper[data-list-item-name="admin_all_site_settings"] a.active',
-    )
+  it "highlights Advanced on All settings" do
+    visit("/admin/all-settings")
+    expect(page).to have_css(active_link("admin_ia_section_advanced"))
   end
 
   it "does not show the button to customize sidebar sections, that is only supported in the main panel" do
@@ -159,27 +147,15 @@ describe "Admin | Sidebar Navigation" do
     sign_in(moderator)
     visit("/admin")
 
-    sidebar.toggle_all_sections
-
-    expect(page).to have_no_css(".sidebar-section--collapsed")
-
-    links = page.all(".sidebar-section-link-content-text")
-    expect(links.map(&:text)).to eq(
-      [
-        I18n.t("admin_js.admin.dashboard.title"),
-        I18n.t("admin_js.admin.config.users.title"),
-        I18n.t("admin_js.admin.config.groups.title"),
-        I18n.t("js.sidebar.sections.community.links.review.content"),
-        I18n.t("admin_js.admin.config.whats_new.title"),
-        I18n.t("admin_js.admin.config.reports.title"),
-        I18n.t("admin_js.admin.config.watched_words.title"),
-        I18n.t("admin_js.admin.config.staff_action_logs.title"),
-      ],
+    expect(link_names("root")).to eq(
+      %w[admin_ia_home admin_ia_dashboard admin_review admin_ia_users],
     )
-
-    filter.filter("watched")
-    links = page.all(".sidebar-section-link-content-text")
-    expect(links.count).to eq(1)
-    expect(links.map(&:text)).to eq(["Watched words"])
+    expect(link_names("features")).to include(
+      "admin_ia_feature_watched-words",
+      "admin_ia_feature_logs-and-screening",
+      "admin_ia_feature_groups",
+      "admin_ia_feature_reports",
+    )
+    expect(link_names("features")).not_to include("admin_ia_section_appearance")
   end
 end

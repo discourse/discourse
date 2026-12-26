@@ -94,6 +94,11 @@ acceptance("Data Explorer | Command center", function (needs) {
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
     await visit("/admin");
     await triggerKeyEvent(document, "keydown", "/", metaModifier);
+    assert.notStrictEqual(
+      find('[data-group="admin"] .command-center__item').dataset.commandId,
+      "data-explorer:new-query",
+      "leaves the top of the admin's search to its own pages"
+    );
     await fillIn(".command-center__input", "T");
 
     await waitUntil(() => querySearchParams.length === 2);

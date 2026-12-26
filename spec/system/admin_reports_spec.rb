@@ -11,8 +11,8 @@ describe "Admin Reports" do
     before { SiteSetting.use_legacy_pageviews = true }
 
     it "redirects from site_traffic to consolidated_page_views" do
-      visit "/admin/reports/site_traffic"
-      expect(page).to have_current_path("/admin/reports/consolidated_page_views")
+      visit "/admin/features/reports/reports/site_traffic"
+      expect(page).to have_current_path("/admin/features/reports/reports/consolidated_page_views")
     end
   end
 
@@ -20,33 +20,45 @@ describe "Admin Reports" do
     before { SiteSetting.use_legacy_pageviews = false }
 
     it "does not redirect site_traffic to consolidated_page_views" do
-      visit "/admin/reports/site_traffic"
-      expect(page).to have_current_path("/admin/reports/site_traffic")
+      visit "/admin/features/reports/reports/site_traffic"
+      expect(page).to have_current_path("/admin/features/reports/reports/site_traffic")
     end
   end
 
-  it "groups reports under headings, hides legacy reports from the index, and warns on direct access" do
-    visit "/admin/reports"
+  it "tags reports with their group, hides legacy reports from the index, and warns on direct access" do
+    reports_page.visit_index
 
-    within(".admin-reports-group", text: "Engagement") do
-      expect(page).to have_css(
-        ".admin-section-landing-item__title",
-        text: I18n.t("reports.signups.title"),
-      )
-    end
-    expect(page).to have_css(".admin-reports-group__title", text: "Traffic")
-    expect(page).to have_no_css(
-      ".admin-section-landing-item__title",
-      text: I18n.t("reports.bookmarks.title"),
+    expect(reports_page.row("signups")).to have_css(
+      ".admin-reports-list__group",
+      text: "Engagement",
     )
+    expect(reports_page).to have_group("Traffic")
+    expect(reports_page).to have_no_report(I18n.t("reports.bookmarks.title"))
 
-    visit "/admin/reports/bookmarks"
+    visit "/admin/features/reports/reports/bookmarks"
 
     expect(page).to have_css(".admin-report")
     expect(page).to have_css(
       ".alert.alert-info",
       text: I18n.t("admin_js.admin.reports.legacy_warning"),
     )
+  end
+
+  it "adds a report to the dashboard from the list and removes it from the report" do
+    add = I18n.t("admin_js.admin.reports.dashboard.add")
+    remove = I18n.t("admin_js.admin.reports.dashboard.remove")
+
+    reports_page.visit_index.click_dashboard_toggle("signups")
+
+    expect(reports_page).to have_dashboard_toggle(remove, "signups")
+    expect(AdminDashboardReport.exists?(source: "core_report", identifier: "signups")).to eq(true)
+
+    reports_page.visit_report("signups")
+    expect(reports_page).to have_dashboard_toggle(remove)
+    reports_page.click_dashboard_toggle
+
+    expect(reports_page).to have_dashboard_toggle(add)
+    expect(AdminDashboardReport.exists?(source: "core_report", identifier: "signups")).to eq(false)
   end
 
   it "lets admins pick multiple categories to filter a report" do

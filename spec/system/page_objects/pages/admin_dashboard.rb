@@ -4,18 +4,21 @@ module PageObjects
   module Pages
     class AdminDashboard < PageObjects::Pages::Base
       def visit
-        page.visit("/admin")
+        page.visit("/admin/dashboard")
         has_css?(".db-main [data-section-id], .db-main__empty, .nav-pills")
         self
       end
 
       # A normal visit waits for all requests, including ones paused by the test.
       def visit_with_pending_requests
-        page.execute_script("window.location.assign(arguments[0])", "#{page.server.base_url}/admin")
+        page.execute_script(
+          "window.location.assign(arguments[0])",
+          "#{page.server.base_url}/admin/dashboard",
+        )
       end
 
       def visit_with_query(params)
-        page.visit("/admin?#{params.to_query}")
+        page.visit("/admin/dashboard?#{params.to_query}")
         has_css?(".db-main [data-section-id], .db-main__empty, .nav-pills")
         self
       end
@@ -25,7 +28,9 @@ module PageObjects
       end
 
       def has_custom_range?(from:, to:)
-        page.has_current_path?("/admin?#{custom_range_params(from: from, to: to).to_query}")
+        page.has_current_path?(
+          "/admin/features/dashboard/highlights?#{custom_range_params(from: from, to: to).to_query}",
+        )
       end
 
       def has_admin_notice?(message)
@@ -38,60 +43,6 @@ module PageObjects
 
       def dismiss_notice(message)
         find(".dashboard-problem", text: message).find(".btn").click
-      end
-
-      def has_site_advice?
-        has_css?(".db-site-advice")
-      end
-
-      def has_site_advice_at_top?
-        has_css?(".db-main > .db-site-advice:first-child")
-      end
-
-      def has_no_site_advice?
-        has_no_css?(".db-site-advice")
-      end
-
-      def has_site_advice_title?(text)
-        has_css?(".db-site-advice__header h3", exact_text: text)
-      end
-
-      def has_site_advice_problem?(message)
-        has_css?(".db-site-advice [data-test-site-advice-problem]", text: message)
-      end
-
-      def has_no_site_advice_problem?(message)
-        has_no_css?(".db-site-advice [data-test-site-advice-problem]", text: message)
-      end
-
-      def has_first_site_advice_problem?(message)
-        has_css?(".db-site-advice [data-test-site-advice-problem]:first-child", text: message)
-      end
-
-      def has_ignore_button_for?(message)
-        within(".db-site-advice [data-test-site-advice-problem]", text: message) do
-          has_css?("[data-test-site-advice-ignore]")
-        end
-      end
-
-      def has_no_ignore_buttons?
-        has_no_css?(".db-site-advice [data-test-site-advice-ignore]")
-      end
-
-      def has_site_advice_refresh_button?
-        has_css?(".db-site-advice [data-test-site-advice-refresh]")
-      end
-
-      def ignore_site_advice_problem(message)
-        within(".db-site-advice [data-test-site-advice-problem]", text: message) do
-          find("[data-test-site-advice-ignore]").click
-        end
-        self
-      end
-
-      def refresh_site_advice
-        find(".db-site-advice [data-test-site-advice-refresh]").click
-        self
       end
 
       def has_redesigned_toolbar?

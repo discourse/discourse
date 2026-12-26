@@ -10,6 +10,7 @@ import categoryColorVariable from "discourse/helpers/category-color-variable";
 import discourseDebounce from "discourse/lib/debounce";
 import discourseLater from "discourse/lib/later";
 import { emojiUnescape } from "discourse/lib/text";
+import { manuallyTrack } from "discourse/lib/tracked-tools";
 import { escapeExpression } from "discourse/lib/utilities";
 import {
   buildContext,
@@ -368,6 +369,7 @@ export default class CommandCenter extends Component {
   @tracked asyncItems = [];
   @tracked subMenuItems = [];
   @tracked isLoading = false;
+  @tracked providersPreloaded = false;
 
   context;
   #asyncItemsByProvider = new Map();
@@ -388,7 +390,11 @@ export default class CommandCenter extends Component {
     this.args.registerBeforeClose?.(() => this.#handleEscapeBeforeClose());
 
     if (!this.activeSubMenu) {
-      preloadProviders(this.context);
+      preloadProviders(this.context).then(() => {
+        if (!this.isDestroying) {
+          this.providersPreloaded = true;
+        }
+      });
     }
 
     if (this.scope === "admin" || this.query.trim()) {
@@ -471,6 +477,8 @@ export default class CommandCenter extends Component {
       return matched;
     }
 
+    // Some providers' items (like admin pages) arrive with their preload.
+    manuallyTrack(this.providersPreloaded);
     return getSyncItems({
       query: this.query,
       scope: this.scope,

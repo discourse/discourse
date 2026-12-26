@@ -300,6 +300,13 @@ RSpec.describe StaffActionLogger do
       expect(log_record.new_value).to eq("false")
     end
 
+    it "logs a list of images as their URLs" do
+      images = Fabricate.times(2, :image_upload)
+      log_record = logger.log_site_setting_change("selectable_avatars", images, [])
+      expect(log_record.previous_value).to eq(images.map(&:url).join("|"))
+      expect(log_record.new_value).to eq("")
+    end
+
     it "logs nil values" do
       log_record = logger.log_site_setting_change("title", nil, nil)
       expect(log_record.previous_value).to be_nil

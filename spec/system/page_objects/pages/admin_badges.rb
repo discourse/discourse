@@ -7,8 +7,10 @@ module PageObjects
         path = "/admin/badges"
         path += "/#{badge_id}" if badge_id
         page.visit path
-        expect(page).to have_current_path(path)
-        expect(page).to have_css(".admin-badge-list")
+        # The list opens in the Badges feature tab.
+        tab = "/admin/features/badges/badges"
+        expect(page).to have_current_path(badge_id ? "#{tab}/#{badge_id}" : tab)
+        expect(page).to have_css(badge_id ? ".admin-badge-list" : ".admin-badge-groupings")
         self
       end
 
@@ -27,11 +29,11 @@ module PageObjects
       end
 
       def has_badge_in_list?(name)
-        page.has_css?(".admin-badge-list-item .badge-display-name", text: name)
+        page.has_css?(".admin-badge-groupings__badge .badge-display-name", text: name)
       end
 
       def has_no_badge_in_list?(name)
-        page.has_no_css?(".admin-badge-list-item .badge-display-name", text: name)
+        page.has_no_css?(".admin-badge-groupings__badge .badge-display-name", text: name)
       end
 
       def has_no_badges_found_message?
@@ -72,11 +74,6 @@ module PageObjects
 
         expect(form.field("image_url")).to have_css(".btn-danger")
 
-        self
-      end
-
-      def edit_groupings
-        page.find(".edit-groupings-btn").click
         self
       end
 

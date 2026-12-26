@@ -1,0 +1,21 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+tabs:
+- section: writing
+  item: emoji-and-reactions
+  after: gifs
+  tab:
+    id: reactions
+    groups:
+    - id: reactions
+      settings:
+      - discourse_reactions_enabled
+      - discourse_reactions_enabled_reactions
+      - discourse_reactions_allow_any_emoji
+      - discourse_reactions_excluded_from_like
+    - id: like_button
+      settings:
+      - discourse_reactions_like_icon
+      - discourse_reactions_reaction_for_like
+      - discourse_reactions_desaturated_reaction_panel
+settings_tab: emoji-and-reactions/reactions

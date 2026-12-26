@@ -8,6 +8,7 @@ import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import UpcomingChangeBadges from "discourse/admin/components/admin-config-areas/upcoming-change-badges";
 import UpcomingChangeGroupControl from "discourse/admin/components/admin-config-areas/upcoming-change-group-control";
+import { saveChange } from "discourse/admin/lib/upcoming-change-switch";
 import AdminSiteSetting from "discourse/admin/models/site-setting";
 import linkifySettingLinks from "discourse/admin/modifiers/linkify-setting-links";
 import { ajax } from "discourse/lib/ajax";
@@ -29,7 +30,7 @@ const ROLE_GROUPS = {
 };
 
 export default class UpcomingChangeItem extends Component {
-  @service adminSiteSettingStore;
+  @service adminFeatureToggles;
   @service site;
   @service toasts;
   @service siteSettingChangeTracker;
@@ -181,7 +182,7 @@ export default class UpcomingChangeItem extends Component {
           this.args.change.depends_on_humanized_names?.[index] ||
             name.replaceAll("_", " ")
         );
-        return `<a href="${path}/admin/site_settings/category/all_results?filter=${encodeURIComponent(name)}">${label}</a>`;
+        return `<a href="${path}/admin/all-settings?filter=${encodeURIComponent(name)}">${label}</a>`;
       })
       .join(", ");
 
@@ -212,6 +213,10 @@ export default class UpcomingChangeItem extends Component {
       this.showDependentSettingsLink ||
       this.showDefaultOverrideSettingLink
     );
+  }
+
+  get dependentSettingsFilter() {
+    return `depends_on:${this.args.change.setting}`;
   }
 
   get defaultOverrideSettingFilter() {
@@ -358,17 +363,13 @@ export default class UpcomingChangeItem extends Component {
     this.bufferedEnabledFor = this.#enabledFor(enabled, persistedGroups);
 
     try {
-      await ajax("/admin/config/upcoming-changes/toggle", {
-        type: "PUT",
-        contentType: "application/json",
-        data: JSON.stringify({
-          enabled,
-          setting_name: this.args.change.setting,
-          ...(groupNames === undefined ? {} : { group_names: persistedGroups }),
-        }),
-      });
+      await saveChange(
+        this.args.change.setting,
+        enabled,
+        groupNames === undefined ? undefined : persistedGroups
+      );
 
-      this.adminSiteSettingStore.invalidateCache();
+      this.adminFeatureToggles.saved({ [this.args.change.setting]: enabled });
       this.enableAfterSelection = false;
       if (groupNames !== undefined) {
         this.bufferedGroups = persistedGroups;
@@ -492,8 +493,8 @@ export default class UpcomingChangeItem extends Component {
             {{#if this.showDependentSettingsLink}}
               <span class="upcoming-change__link upcoming-change__dependents">
                 <LinkTo
-                  @query={{hash filter="all_results" dependsOn=@change.setting}}
-                  @route="adminSiteSettings"
+                  @query={{hash filter=this.dependentSettingsFilter}}
+                  @route="adminAllSettings"
                 >
                   {{dIcon "gear"}}
                   {{i18n "admin.upcoming_changes.settings"}}
@@ -507,7 +508,7 @@ export default class UpcomingChangeItem extends Component {
               >
                 <LinkTo
                   @query={{hash filter=this.defaultOverrideSettingFilter}}
-                  @route="adminSiteSettings"
+                  @route="adminAllSettings"
                 >
                   {{dIcon "gear"}}
                   {{i18n "admin.upcoming_changes.settings"}}

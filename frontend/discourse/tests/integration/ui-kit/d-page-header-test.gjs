@@ -252,7 +252,7 @@ module("Integration | ui-kit | DPageHeader | Mobile", function (hooks) {
 
   setupRenderingTest(hooks);
 
-  test("action buttons become a dropdown on mobile", async function (assert) {
+  test("action buttons show only their icons on mobile", async function (assert) {
     await render(
       <template>
         <DPageHeader>
@@ -264,10 +264,8 @@ module("Integration | ui-kit | DPageHeader | Mobile", function (hooks) {
               @route="adminBadges.show"
               @routeModels="new"
             />
-
             <actions.Default
               class="award-badge"
-              @icon="upload"
               @label="admin.badges.mass_award.title"
               @route="adminBadges.award"
               @routeModels="new"
@@ -277,16 +275,19 @@ module("Integration | ui-kit | DPageHeader | Mobile", function (hooks) {
       </template>
     );
 
+    assert.dom(".d-page-header-mobile-actions-trigger").doesNotExist();
     assert
-      .dom(
-        ".d-page-header__actions .fk-d-menu__trigger.d-page-header-mobile-actions-trigger"
-      )
-      .exists();
-
-    await click(".d-page-header-mobile-actions-trigger");
-
+      .dom(".d-page-header__actions .new-badge .d-button-label")
+      .doesNotExist();
     assert
-      .dom(".dropdown-menu.d-page-header__mobile-actions .new-badge")
-      .exists();
+      .dom(".d-page-header__actions .new-badge")
+      .hasAttribute("aria-label", i18n("admin.badges.new"))
+      .hasAttribute("title", i18n("admin.badges.new"));
+    assert
+      .dom(".d-page-header__actions .award-badge")
+      .hasText(
+        i18n("admin.badges.mass_award.title"),
+        "a button without an icon keeps its label"
+      );
   });
 });

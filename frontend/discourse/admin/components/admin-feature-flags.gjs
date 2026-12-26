@@ -1,0 +1,32 @@
+import Component from "@glimmer/component";
+import { service } from "@ember/service";
+import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+
+// Spike: Flags is today's flags list, with its Add action.
+export default class AdminFeatureFlags extends Component {
+  @service site;
+  @service siteSettings;
+
+  get addFlagDisabled() {
+    return (
+      this.site.flagTypes.filter((flag) => !flag.system).length >=
+      this.siteSettings.custom_flags_limit
+    );
+  }
+
+  <template>
+    <DPageSubheader>
+      <:actions as |actions|>
+        <actions.Primary
+          class="admin-flags__header-add-flag"
+          @disabled={{this.addFlagDisabled}}
+          @label="admin.config_areas.flags.add"
+          @route="adminFlagNew"
+          @title="admin.config_areas.flags.add"
+        />
+      </:actions>
+    </DPageSubheader>
+    <FlagsSwitch />
+  </template>
+}

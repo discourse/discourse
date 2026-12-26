@@ -1,0 +1,26 @@
+// AdminList (admin-list.gjs), the table Reports, Groups, Categories and Data
+// Explorer share.
+.admin-list .d-table__header-cell {
+  // DTableHeaderToggle carries directory-table header styles that don't suit d-table
+  .directory-table__column-header.sortable {
+    display: inline-flex;
+    justify-content: flex-start;
+    padding: 0;
+    border-bottom: none;
+    color: inherit;
+
+    &:hover,
+    &:focus {
+      background-color: transparent;
+    }
+
+    .header-contents {
+      text-align: left;
+    }
+  }
+}
+
+// A row without badges (a query without tags) has no badges line.
+.admin-list__badges:not(:has(*)) {
+  display: none;
+}

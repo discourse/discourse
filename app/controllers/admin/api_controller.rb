@@ -295,15 +295,15 @@ class Admin::ApiController < Admin::AdminController
         },
         username: key.user&.username,
         expires_at: key.expires_at,
-        redirect_url: path("/admin/api/keys/new"),
+        redirect_url: path("/admin/features/api-keys/api-keys/new"),
       },
     )
   end
 
   def confirm_key_restore!(key, actor)
-    redirect_url = path("/admin/api/keys/#{key.id}")
+    redirect_url = path("/admin/features/api-keys/api-keys/#{key.id}")
     if params[:return_to] == "list"
-      redirect_url = path("/admin/api/keys")
+      redirect_url = path("/admin/features/api-keys/api-keys")
       if params[:filters].is_a?(ActionController::Parameters)
         filters = normalized_key_filters(params[:filters])
         audit_conditions(filters)

@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: topic-voting/settings
+features:
+- section: spaces
+  after: boards
+  item:
+    id: topic-voting
+    icon: check-to-slot
+    plugin: discourse-topic-voting
+    toggle_setting: topic_voting_enabled
+  tabs:
+  - id: settings

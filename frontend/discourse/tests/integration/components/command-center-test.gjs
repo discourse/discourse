@@ -27,6 +27,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
     pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
   });
 
+  // parity: search.component.results (admin results render like any other)
   test("filters results with fuzzy matching, has no space after highlight, and escapes HTML safely", async function (assert) {
     registerCommandCenterProvider({
       id: "test-items",
@@ -85,6 +86,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .doesNotExist("does not inject unescaped HTML tags");
   });
 
+  // parity: search.component.keyboard-nav (admin results render like any other)
   test("navigates with arrow keys, handles nested sub-menus, and dismisses on Escape", async function (assert) {
     const childSpy = sinon.spy();
     const closeSpy = sinon.spy();
@@ -508,6 +510,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
     );
   });
 
+  // parity: search.no-results (admin results render like any other)
   test("ignores IME composition keydown events and announces empty async results with accessible labels", async function (assert) {
     const performSpy = sinon.spy();
     const a11y = this.owner.lookup("service:a11y");

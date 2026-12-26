@@ -10,7 +10,8 @@ module PageObjects
       end
 
       def select_period(label)
-        find(".ai-logs__periods .btn", text: label).click
+        find(".db-date-range__trigger").click
+        PageObjects::Components::AdminDashboardDateRangePicker.new.select_preset(label)
         self
       end
 
@@ -85,10 +86,8 @@ module PageObjects
       end
 
       def open_retention
-        find(
-          ".ai-logs .btn-primary",
-          text: I18n.t("js.discourse_ai.logs.retention.configure"),
-        ).click
+        find(".d-page-actions__more").click
+        find(".dropdown-menu .btn", text: I18n.t("js.discourse_ai.logs.retention.configure")).click
         self
       end
 

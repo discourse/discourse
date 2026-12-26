@@ -47,6 +47,32 @@
 
   &__content {
     margin-top: 0.5rem;
+
+    // The card's padding ends it; a table's trailing page space would add to it.
+    > .d-table:last-child {
+      margin-bottom: 0;
+    }
+
+    // The card frames an empty list; it doesn't need a frame of its own.
+    > .admin-config-area-empty-list {
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  // Cards that group the fields of one form: full width, FormKit's spacing.
+  .form-kit > & {
+    align-self: stretch;
+  }
+
+  .form-kit &__content:has(> .form-kit__field, > .form-kit__object) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5em;
+
+    > .admin-config-area-card__description {
+      margin: 0;
+    }
   }
 }
 
@@ -121,10 +147,6 @@
   }
 }
 
-.admin-site-settings-filter-controls {
-  border-bottom: 1px solid var(--content-border-color);
-}
-
 .admin-config-area-empty-list,
 .admin-empty-list {
   padding: 1em;
@@ -142,7 +164,8 @@
   flex-wrap: nowrap;
   gap: var(--space-4);
   flex-direction: column;
-  width: calc(100% - 1em);
+  box-sizing: border-box;
+  width: 100%;
   border: 1px solid var(--content-border-color);
   padding: var(--space-4);
   border-radius: var(--d-border-radius);
@@ -181,6 +204,13 @@
       padding: 1em;
       width: calc(100% - 2em) !important;
       border: 1px solid var(--content-border-color);
+    }
+
+    // The box is narrower than an image field's minimum
+    .form-kit__field-image .form-kit__container-content {
+      @include viewport.until(sm) {
+        min-width: 0;
+      }
     }
   }
 
@@ -362,4 +392,9 @@
       }
     }
   }
+}
+
+// Check identifiers and targets are long snake_case words.
+.admin-problem-checks__items .d-table__cell.--detail {
+  overflow-wrap: anywhere;
 }

@@ -12,20 +12,23 @@ describe "Admin Site Setting Category Bulk Action" do
   it "prompts about unsaved settings when navigating away" do
     page.visit("/admin/config/notifications")
 
-    settings_page.fill_setting("max_mentions_per_post", 2)
+    find(".admin-settings-form input[name='max_mentions_per_post']").fill_in(with: 2)
 
     expect(banner).to be_visible
     expect(banner.element).to have_text("You have 1 unsaved change")
 
-    settings_page.find(".admin-sidebar-nav-link", text: "Login & authentication").click
+    PageObjects::Components::NavigationMenu::Sidebar
+      .new
+      .find_section_link("admin_ia_section_community")
+      .click
 
-    expect(settings_page).to have_current_path("/admin/config/notifications")
+    expect(settings_page).to have_current_path("/admin/features/notifications/settings")
 
     expect(dialog).to be_open
     expect(dialog).to have_content("You have 1 unsaved change")
 
     dialog.click_no
 
-    expect(settings_page).to have_current_path("/admin/config/login-and-authentication")
+    expect(settings_page).to have_current_path("/admin/features/community")
   end
 end

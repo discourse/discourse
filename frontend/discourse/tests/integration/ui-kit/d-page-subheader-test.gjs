@@ -5,6 +5,7 @@ import {
   render,
   rerender,
   resetOnerror,
+  settled,
   setupOnerror,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -24,6 +25,59 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
       .dom(".d-page-subheader__title")
       .exists()
       .hasText(i18n("admin.title"));
+  });
+
+  test("no title row without a title or actions", async function (assert) {
+    await render(
+      <template><DPageSubheader @descriptionLabel="Text" /></template>
+    );
+
+    assert.dom(".d-page-subheader__title-row").doesNotExist();
+    assert.dom(".d-page-subheader__description").hasText("Text");
+  });
+
+  test("actions without a title", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader__title").doesNotExist();
+    assert.dom(".d-page-subheader__title-row .btn-primary").hasText("Add");
+  });
+
+  test("@hideActions keeps the title", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideActions={{true}} @titleLabel="Title">
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader__title").hasText("Title");
+    assert.dom(".d-page-subheader__actions").doesNotExist();
+  });
+
+  test("renders nothing with only hidden actions", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideActions={{true}}>
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader").doesNotExist();
   });
 
   test("the title is an h2 by default", async function (assert) {
@@ -237,6 +291,74 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
     await click(".edit-groupings-btn");
     assert.true(actionCalled);
   });
+
+  test("more actions are in a menu before the others", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Danger class="clear-all" @translatedLabel="Clear all" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-actions__more + .add").exists();
+    assert.dom(".clear-all").doesNotExist();
+
+    await click(".d-page-actions__more");
+    assert.dom(".dropdown-menu .clear-all").exists();
+  });
+
+  test("@hideMoreActions hides the menu", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideMoreActions={{true}}>
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+          <:moreActions></:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader__actions .add").exists();
+    assert.dom(".d-page-actions__more").doesNotExist();
+  });
+
+  test("a page header takes the actions unless they stay in place", async function (assert) {
+    const service = this.owner.lookup("service:page-header-actions");
+
+    await render(
+      <template>
+        <div class="header"></div>
+        <DPageSubheader @descriptionLabel="About">
+          <:actions as |actions|>
+            <actions.Primary class="add" @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+        <DPageSubheader @actionsInPlace={{true}}>
+          <:actions as |actions|>
+            <actions.Default class="view" @translatedLabel="View" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    service.slot = find(".header");
+    await settled();
+
+    assert.dom(".header .add").exists();
+    assert.dom(".add").exists({ count: 1 });
+    assert.dom(".d-page-subheader__description").hasText("About");
+    assert.dom(".d-page-subheader .view").exists();
+
+    service.slot = null;
+    await settled();
+    assert.dom(".d-page-subheader .add").exists();
+  });
 });
 
 module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
@@ -282,5 +404,131 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
     assert
       .dom(".dropdown-menu.d-page-subheader__mobile-actions .new-badge")
       .exists();
+  });
+
+  test("@mobile keeps the buttons", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @mobile="buttons">
+          <:actions as |actions|>
+            <actions.Default class="edit" @label="admin.badges.edit" />
+            <actions.Primary class="add" @label="admin.badges.new" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Default class="export" @label="admin.badges.new" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader-mobile-actions-trigger").doesNotExist();
+    assert.dom(".d-page-subheader__actions .edit").exists();
+    assert.dom(".d-page-subheader__actions .add").exists();
+    assert.dom(".export").doesNotExist("the others stay in their menu");
+  });
+
+  test("the mobile menu closes before its action runs", async function (assert) {
+    const run = () =>
+      assert.step(
+        find(".d-page-subheader__mobile-actions") ? "open" : "closed"
+      );
+
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default @action={{run}} @translatedLabel="Test" />
+            <actions.Danger
+              class="clear-all"
+              @action={{run}}
+              @translatedLabel="Clear all"
+            />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    await click(".d-page-subheader-mobile-actions-trigger");
+    await click(".clear-all");
+
+    assert.verifySteps(["closed"]);
+    assert.dom(".d-page-subheader-mobile-actions-trigger").isFocused();
+  });
+
+  test("the mobile menu ends with the more actions", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+          <:moreActions as |actions|>
+            <actions.Danger @translatedLabel="Clear all" />
+          </:moreActions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-actions__more").doesNotExist("there's one menu");
+    await click(".d-page-subheader-mobile-actions-trigger");
+    assert
+      .dom(".d-page-subheader__mobile-actions .dropdown-menu__item")
+      .exists({ count: 2 });
+    assert
+      .dom(".d-page-subheader__mobile-actions .dropdown-menu__item:last-child")
+      .hasText("Clear all");
+  });
+
+  test("a single action stays a button on mobile", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary class="new-badge" @label="admin.badges.new" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader-mobile-actions-trigger").doesNotExist();
+    assert
+      .dom(".d-page-subheader__actions .new-badge")
+      .hasText(i18n("admin.badges.new"));
+  });
+
+  test("a second action that comes later makes it a menu", async function (assert) {
+    const loaded = tracked(false);
+
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default class="import" @translatedLabel="Import" />
+            {{#if loaded.value}}
+              <actions.Primary class="add" @translatedLabel="Add" />
+            {{/if}}
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+    assert.dom(".d-page-subheader__actions .import").exists();
+
+    loaded.value = true;
+    await settled();
+    await click(".d-page-subheader-mobile-actions-trigger");
+    assert.dom(".d-page-subheader__mobile-actions .add").exists();
+  });
+
+  test("@hideActions skips the dropdown", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideActions={{true}} @titleLabel="Title">
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader-mobile-actions-trigger").doesNotExist();
   });
 });

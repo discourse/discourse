@@ -445,7 +445,7 @@ export default class Report extends EmberObject {
       .format("YYYY-MM-DD");
 
     return getURL(
-      `/admin/reports/${this.type}?start_date=${start_date}&end_date=${end_date}`
+      `/admin/features/reports/reports/${this.type}?start_date=${start_date}&end_date=${end_date}`
     );
   }
 

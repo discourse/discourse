@@ -1,0 +1,52 @@
+// Spike: Moderation is the one place that lists everything moderators can
+// use. Features moderators can use that live in another section (core or
+// plugin) show up there as shortcuts to their home.
+
+import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
+
+export const MODERATION_SECTION = "moderation";
+
+const ADMIN_ONLY_PAGES = ["/admin/all-settings", "/admin/recent-changes"];
+
+// `sections`: [{ id, items: [{ id, moderator, shortcut, canonicalItem }] }].
+// Returns `{ section, item }` for each feature Moderation should point at.
+export function moderatorShortcuts(sections) {
+  const moderation = sections.find((s) => s.id === MODERATION_SECTION);
+  const listed = new Set(
+    (moderation?.items ?? []).map((item) => item.canonicalItem ?? item.id)
+  );
+
+  return sections
+    .filter((section) => section.id !== MODERATION_SECTION)
+    .flatMap((section) =>
+      section.items
+        .filter(
+          (item) => item.moderator && !item.shortcut && !listed.has(item.id)
+        )
+        .map((item) => ({ section, item }))
+    );
+}
+
+// Whether `user` can open a page from their History or Favorites, which can
+// hold pages saved while they were an admin. The server already leaves out
+// other pages only admins can open; feature pages are served to all staff.
+export function canOpenAdminPage(url, user) {
+  if (user?.admin) {
+    return true;
+  }
+  const path = url.split(/[?#]/)[0];
+  if (ADMIN_ONLY_PAGES.includes(path)) {
+    return false;
+  }
+
+  // A section's page or a feature: their ids don't clash.
+  const [, id] = path.match(/^\/admin\/features\/([^/]+)/) ?? [];
+  if (!id) {
+    return true;
+  }
+  return adminIaNavSections().some(
+    (s) =>
+      s.moderator &&
+      (s.id === id || s.items.some((item) => item.id === id && item.moderator))
+  );
+}

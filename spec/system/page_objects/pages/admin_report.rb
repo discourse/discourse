@@ -10,7 +10,7 @@ module PageObjects
 
       def visit_default_dashboard_report
         page.visit(
-          "/admin/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
+          "/admin/features/reports/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
         )
         self
       end
@@ -44,7 +44,7 @@ module PageObjects
         ".admin-report .chart__additional-filters :is(.multiple-categories-selector, .d-select-category)"
 
       def visit_report(type)
-        page.visit("/admin/reports/#{type}")
+        page.visit("/admin/features/reports/reports/#{type}")
         self
       end
 
@@ -85,27 +85,42 @@ module PageObjects
       end
 
       def has_group?(name)
-        page.has_css?(".admin-reports-group__title", text: name)
+        page.has_css?(".admin-reports-list__group", text: name)
       end
 
       def has_no_group?(name)
-        page.has_no_css?(".admin-reports-group__title", text: name)
+        page.has_no_css?(".admin-reports-list__group", text: name)
       end
 
       def has_report?(title)
-        page.has_css?(".admin-section-landing-item__title", text: title)
+        page.has_css?(".admin-reports-list .admin-list__name", text: title)
       end
 
       def has_no_report?(title)
-        page.has_no_css?(".admin-section-landing-item__title", text: title)
+        page.has_no_css?(".admin-reports-list .admin-list__name", text: title)
       end
 
+      def row(type)
+        find(".admin-reports-list__row[data-item-id='#{type}']")
+      end
+
+      def click_dashboard_toggle(type = nil)
+        (type ? row(type) : page).find(".admin-report-dashboard-toggle").click
+        self
+      end
+
+      def has_dashboard_toggle?(label, type = nil)
+        (type ? row(type) : page).has_css?(".admin-report-dashboard-toggle", text: label)
+      end
+
+      REPORTS_TAB = "/admin/features/reports/reports"
+
       def has_current_all_reports_path?
-        page.has_current_path?("/admin/reports")
+        page.has_current_path?(REPORTS_TAB)
       end
 
       def has_current_reports_path?(group: nil)
-        page.has_current_path?("/admin/reports#{group ? "?group=#{group}" : ""}")
+        page.has_current_path?("#{REPORTS_TAB}#{group ? "?group=#{group}" : ""}")
       end
     end
   end

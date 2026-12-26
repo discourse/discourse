@@ -37,4 +37,37 @@ module("Unit | Lib | SiteSettingFilter", function (hooks) {
       ["basic"]
     );
   });
+
+  test("category: and depends_on: narrow the results", function (assert) {
+    const settings = [
+      SiteSetting.create({
+        setting: "title",
+        description: "",
+        category: "required",
+      }),
+      SiteSetting.create({
+        setting: "logo",
+        description: "",
+        category: "branding",
+      }),
+      SiteSetting.create({
+        setting: "logo_small",
+        description: "",
+        category: "branding",
+        depends_on: ["logo"],
+      }),
+    ];
+    const filter = new SiteSettingFilter([
+      { nameKey: "all", siteSettings: settings },
+    ]);
+    const names = (text) =>
+      filter
+        .filterSettings(text, { includeAllCategory: false })
+        .flatMap((category) => category.siteSettings)
+        .map((setting) => setting.setting);
+
+    assert.deepEqual(names("category:branding"), ["logo", "logo_small"]);
+    assert.deepEqual(names("category:branding small"), ["logo_small"]);
+    assert.deepEqual(names("depends_on:logo"), ["logo_small"]);
+  });
 });

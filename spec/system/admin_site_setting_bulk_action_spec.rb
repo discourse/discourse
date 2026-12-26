@@ -10,7 +10,7 @@ describe "Admin Site Setting Bulk Action" do
   before { sign_in(admin) }
 
   it "saves multiple site settings" do
-    settings_page.visit
+    settings_page.visit_category("required")
 
     expect(banner).to be_hidden
 
@@ -79,7 +79,7 @@ describe "Admin Site Setting Bulk Action" do
   end
 
   it "pops up an error when saving invalid settings" do
-    settings_page.visit
+    settings_page.visit_category("required")
     settings_page.fill_setting("title", "The Shell")
     settings_page.fill_setting("contact_email", "Ooops")
 
@@ -98,8 +98,8 @@ describe "Admin Site Setting Bulk Action" do
     expect(banner.element).to have_text("You have 2 unsaved changes")
   end
 
-  it "keeps unsaved settings across categories and asks before leaving the settings page" do
-    settings_page.visit
+  it "keeps unsaved settings across filters and asks before leaving the settings page" do
+    settings_page.visit_category("required")
 
     settings_page.fill_setting("title", "The Shell")
     settings_page.fill_setting("site_description", "A cool place")
@@ -107,28 +107,32 @@ describe "Admin Site Setting Bulk Action" do
     expect(banner).to be_visible
     expect(banner.element).to have_text("You have 2 unsaved changes")
 
-    settings_page.navigate_to_category(:branding)
+    settings_page.clear_search.type_in_search("logo")
 
-    expect(banner).to be_visible
+    expect(settings_page).to have_no_setting("title")
     expect(banner.element).to have_text("You have 2 unsaved changes")
 
-    settings_page.navigate_to_category(:required)
-
-    expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    settings_page.clear_search.type_in_search("category:required")
 
     expect(settings_page).to have_overridden_setting("title", value: "The Shell")
     expect(settings_page).to have_overridden_setting("site_description", value: "A cool place")
 
     settings_page.find(".admin-sidebar-nav-link", text: "Dashboard").click
 
-    expect(settings_page).to have_current_path("/admin/site_settings/category/required")
+    expect(settings_page).to have_current_path("/admin/all-settings", ignore_query: true)
 
     expect(dialog).to be_open
     expect(dialog).to have_content("You have 2 unsaved changes")
 
+    page.send_keys(:escape)
+
+    expect(dialog).to be_closed
+    expect(settings_page).to have_current_path("/admin/all-settings", ignore_query: true)
+    expect(banner.element).to have_text("You have 2 unsaved changes")
+
+    settings_page.find(".admin-sidebar-nav-link", text: "Dashboard").click
     dialog.click_no
 
-    expect(settings_page).to have_current_path("/admin")
+    expect(settings_page).to have_current_path("/admin/features/dashboard/highlights")
   end
 end

@@ -1,0 +1,20 @@
+en:
+  admin_js:
+    admin:
+      foo:
+        banner_description: "Shown above the topic list."
+      new_navigation:
+        registry:
+          items:
+            foo:
+              name: Foo
+              description: Everything Foo.
+          tabs:
+            foo:
+              settings:
+                name: Settings
+              reports:
+                name: Reports
+        settings_form:
+          groups:
+            foo_banner: "Banner"

@@ -1,0 +1,16 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+tabs:
+- section: engagement
+  item: anniversaries
+  after: cake-day
+  tab:
+    id: rewind
+    upcoming_change: discourse_rewind_enabled
+redirects:
+- from: /admin/plugins/discourse-rewind
+  to: /admin/features/anniversaries/rewind
+- from: /admin/plugins/discourse-rewind/settings
+  to: /admin/features/anniversaries/rewind
+  settings: true
+  note: Rewind's only setting is its upcoming-change switch, which its tab shows.

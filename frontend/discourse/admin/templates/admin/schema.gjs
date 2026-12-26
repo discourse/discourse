@@ -4,8 +4,9 @@ import { i18n } from "discourse-i18n";
 
 export default <template>
   <div class="customize-show-schema__header row">
-    <a href={{@model.goBackUrl}}>
-      {{dIcon "arrow-left"}}
+    <a class="btn btn-transparent back-button" href={{@model.goBackUrl}}>
+      {{dIcon "chevron-left"}}
+      {{i18n "back_button"}}
     </a>
     <h2>
       {{i18n "admin.customize.schema.title" (hash name=@model.settingName)}}

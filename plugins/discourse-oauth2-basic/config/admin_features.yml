@@ -1,0 +1,37 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+settings_tab: oauth2/settings
+features:
+- section: single-sign-on
+  after: discourseconnect
+  item:
+    id: oauth2
+    icon: lock
+    plugin: discourse-oauth2-basic
+    toggle_setting: oauth2_enabled
+    setup_settings:
+    - oauth2_client_id
+    - oauth2_authorize_url
+    - oauth2_token_url
+  tabs:
+  - id: settings
+    groups:
+    - id: credentials
+      settings:
+      - oauth2_client_secret
+    - id: provider
+      settings:
+      - oauth2_user_json_url
+      - oauth2_scope
+    - id: login_button
+      settings:
+      - oauth2_button_title
+redirects:
+- from: /admin/plugins/discourse-oauth2-basic
+  to: /admin/features/oauth2/settings
+- from: /admin/plugins/discourse-oauth2-basic/settings
+  to: /admin/features/oauth2/settings
+  settings: true
+- from: /admin/config/login-and-authentication/oauth2
+  to: /admin/features/oauth2/settings
+  settings: true

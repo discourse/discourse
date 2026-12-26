@@ -64,6 +64,13 @@
         height: var(--space-2);
         border-radius: 100%;
         background-color: var(--highlight-high);
+
+        @include viewport.until(sm) {
+          position: static;
+          display: inline-block;
+          margin: 0 var(--space-1) 0 0;
+          vertical-align: middle;
+        }
       }
     }
   }
@@ -118,6 +125,8 @@
   }
 
   &-description {
+    overflow-wrap: anywhere;
+
     .--horizontal & {
       grid-area: description;
     }
@@ -174,6 +183,17 @@
     width: var(--form-kit-small-input);
   }
 
+  // At every size, so a small field's label isn't squeezed on phones.
+  &.--max {
+    max-width: var(--form-kit-max-input);
+    width: 100%;
+  }
+
+  &.--full {
+    width: 100%;
+    min-width: var(--form-kit-small-input);
+  }
+
   @include viewport.from(sm) {
     &.--medium {
       width: var(--form-kit-medium-input);
@@ -181,16 +201,6 @@
 
     &.--large {
       width: var(--form-kit-large-input);
-    }
-
-    &.--max {
-      max-width: var(--form-kit-max-input);
-      width: 100%;
-    }
-
-    &.--full {
-      width: 100%;
-      min-width: var(--form-kit-small-input);
     }
   }
 }

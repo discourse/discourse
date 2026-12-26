@@ -2,17 +2,12 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
-import { service } from "@ember/service";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
-import { currentThemeId, listThemes } from "discourse/lib/theme-selector";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import { i18n } from "discourse-i18n";
 
-/** @typedef {import("discourse/lib/theme-selector").SelectableTheme} SelectableTheme */
 /**
  * @typedef {{
  *   setting: string,
@@ -23,29 +18,11 @@ import { i18n } from "discourse-i18n";
  * } & Record<string, unknown>} ThemeSiteSettingOverrides
  */
 export default class ThemeSiteSettings extends Component {
-  @service site;
-
   /** @type {Record<string, ThemeSiteSettingOverrides> | null} */
   @tracked themesWithSiteSettingOverrides = null;
 
   /** @type {Array<{ name: undefined, value: string }> | null} */
   @tracked themeableSiteSettings = null;
-
-  /** @returns {SelectableTheme[] | null} */
-  get themes() {
-    return listThemes(this.site);
-  }
-
-  get currentThemeIdValue() {
-    return currentThemeId();
-  }
-
-  /** @returns {SelectableTheme | undefined} */
-  get currentTheme() {
-    return this.themes.find((theme) => {
-      return theme.id === this.currentThemeIdValue;
-    });
-  }
 
   @action
   async loadThemeSiteSettings() {
@@ -94,14 +71,6 @@ export default class ThemeSiteSettings extends Component {
 
   <template>
     <div class="theme-site-settings">
-      <DPageSubheader
-        @descriptionLabel={{i18n
-          "admin.theme_site_settings.help"
-          currentTheme=this.currentTheme.name
-          basePath=dBasePath
-          currentThemeId=this.currentThemeIdValue
-        }}
-      />
 
       <DAsyncContent @asyncData={{this.loadThemeSiteSettings}}>
         <:content as |content|>
@@ -140,9 +109,15 @@ export default class ThemeSiteSettings extends Component {
                         >{{fs.description}}</div>
                       </td>
                       <td class="admin-theme-site-settings-row__default">
+                        <div class="d-table__mobile-label">
+                          {{i18n "admin.theme_site_settings.default_value"}}
+                        </div>
                         {{fs.default}}
                       </td>
                       <td class="admin-theme-site-settings-row__overridden">
+                        <div class="d-table__mobile-label">
+                          {{i18n "admin.theme_site_settings.overridden_by"}}
+                        </div>
                         {{#each fs.themes as |theme|}}
                           <DTooltip>
                             <:trigger>

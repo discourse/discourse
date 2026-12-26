@@ -46,23 +46,20 @@ module PageObjects
         log_row(user_history).click_button(I18n.t("admin_js.admin.logs.staff_actions.show"))
       end
 
+      def filters
+        PageObjects::Components::DFilterControls.new("#main-outlet")
+      end
+
       def filter_by_action(action)
-        name = I18n.t("admin_js.admin.logs.staff_actions.actions.#{action}")
-        if find(
-             ".d-select.staff-action-logs-action-filter, .select-kit#staff-action-logs-action-filter",
-           ).matches_css?(".d-select", wait: 0)
-          filter = PageObjects::Components::UiKit::DSelect.at(".staff-action-logs-action-filter")
-          filter.search(name)
-          filter.select(action.to_s)
-        else
-          filter = PageObjects::Components::SelectKit.new("#staff-action-logs-action-filter")
-          filter.search(name)
-          filter.select_row_by_value(action.to_s)
-        end
+        filters.select_dropdown_option(action_name(action))
+      end
+
+      def has_action_filter?(action)
+        filters.has_dropdown_value?(action_name(action))
       end
 
       def clear_filter
-        find(".clear-filters").click
+        filters.click_reset_button
       end
 
       def filter_by_staff_user(user)
@@ -81,15 +78,16 @@ module PageObjects
         find(".export-staff-action-logs").click
       end
 
-      def fill_date_filter_from(date)
-        find(".d-date-time-input.from .d-date-input input").set(date)
-      end
-
-      def fill_date_filter_to(date)
-        find(".d-date-time-input.to .d-date-input input").set(date)
+      def select_dates(from, to)
+        find(".db-date-range__trigger").click
+        PageObjects::Components::AdminDashboardDateRangePicker.new.pick_day(from).pick_day(to).apply
       end
 
       private
+
+      def action_name(action)
+        I18n.t("admin_js.admin.logs.staff_actions.actions.#{action}")
+      end
 
       def staff_user_filter_label(user)
         I18n.t(

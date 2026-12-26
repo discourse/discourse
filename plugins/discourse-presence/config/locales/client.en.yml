@@ -13,3 +13,15 @@ en:
       replying_to_topic:
         one: "replying"
         other: "replying"
+  admin_js:
+    admin:
+      new_navigation:
+        registry:
+          items:
+            presence:
+              name: Presence
+              description: Show who's online and who's replying right now.
+          tabs:
+            presence:
+              settings:
+                name: Settings

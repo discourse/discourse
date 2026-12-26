@@ -12,6 +12,7 @@ import {
 import { test } from "qunit";
 import sinon from "sinon";
 import interceptClick from "discourse/lib/intercept-click";
+import { addAdminFeatureTab } from "discourse/tests/helpers/admin-ia-helpers";
 import {
   codeEditorCompletions,
   codeEditorValue,
@@ -153,6 +154,36 @@ acceptance("Blog themes", function (needs) {
         `${name} retains its label containment`
       );
     }
+  });
+
+  test("lists blog themes in a tab of Themes, and reloads them there", async function (assert) {
+    addAdminFeatureTab({
+      item: "themes",
+      after: "themes",
+      tab: { id: "blog-themes", plugin: "blog" },
+    });
+    pretender.post("/admin/plugins/blog/themes/candidate/activate.json", () => {
+      assert.step("activate");
+      active = draft;
+      return response(draft);
+    });
+    pretender.get("/admin/plugins/blog/themes.json", () => {
+      assert.step("list");
+      return response({ themes: [draft], active });
+    });
+
+    await visit("/admin/features/themes/blog-themes");
+    assert
+      .dom(".admin-feature-tab__page-embed .blog-theme-card")
+      .exists({ count: 1 });
+
+    await click(".blog-theme-card .theme-card__footer-menu");
+    await click(".blog-theme-card__button.activate");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".blog-theme-card").hasClass("--active");
+    assert.strictEqual(currentURL(), "/admin/features/themes/blog-themes");
+    assert.verifySteps(["list", "activate", "list"]);
   });
 
   test("links to the editor and the live blog from the header", async function (assert) {
@@ -1035,6 +1066,46 @@ acceptance("Blog themes", function (needs) {
     assert
       .dom(`.theme-card[data-theme-id="live"] .theme-card__footer-menu`)
       .exists("the menu belongs to the card it was opened from");
+  });
+
+  // parity: plugin-blog.themes.list.delete
+  test("deletes a design from its card once confirmed", async function (assert) {
+    let themes = [active, draft];
+    pretender.get("/admin/plugins/blog/themes.json", () =>
+      response({ themes, active })
+    );
+    pretender.delete("/admin/plugins/blog/themes/candidate.json", (request) => {
+      const values = new URLSearchParams(request.requestBody);
+      assert.step(`delete revision ${values.get("revision")}`);
+      themes = [active];
+      return response({});
+    });
+
+    await visit("/admin/plugins/blog/themes");
+    await click('[data-theme-id="candidate"] .theme-card__footer-menu');
+    await click(".blog-theme-card__button.--danger");
+    assert.dom(".dialog-body").includesText("Candidate");
+    assert.verifySteps([], "waits for the answer");
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["delete revision 1"]);
+    assert.dom('[data-theme-id="candidate"]').doesNotExist();
+    assert.dom('[data-theme-id="live"]').exists();
+  });
+
+  // parity: plugin-blog.themes.list.delete-refused
+  test("keeps a design the server refused to delete", async function (assert) {
+    pretender.delete("/admin/plugins/blog/themes/candidate.json", () =>
+      response(422, { errors: ["Another blog uses this theme"] })
+    );
+
+    await visit("/admin/plugins/blog/themes");
+    await click('[data-theme-id="candidate"] .theme-card__footer-menu');
+    await click(".blog-theme-card__button.--danger");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Another blog uses this theme");
+    assert.dom('[data-theme-id="candidate"]').exists();
   });
 
   test("locks making and changing themes when the site may not use custom themes", async function (assert) {

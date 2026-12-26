@@ -10,6 +10,41 @@ en:
       gtm_taxonomy_placeholder: "e.g. travel/europe/france/paris"
   admin_js:
     admin:
+      new_navigation:
+        settings_form:
+          groups:
+            above_site_header: "Above site header"
+            ad_network_setup: "Setup"
+            ad_slots: "Ad slots"
+            ad_tracking: "Tracking"
+            ads_txt: "ads.txt"
+            house_ads: "House ads"
+            post_bottom: "Between posts"
+            topic_above_post_stream: "Topic above post stream"
+            topic_above_suggested: "Topic above suggested"
+            topic_list_top: "Topic list top"
+            where_ads_hide: "Where ads don't show"
+        registry:
+          items:
+            ads:
+              name: Ads
+              description: Show ads from Google, Carbon and others between topics and posts.
+          tabs:
+            ads:
+              general:
+                name: General
+              house_ads:
+                name: House ads
+              adsense:
+                name: AdSense
+              dfp_gam:
+                name: DFP / GAM
+              amazon:
+                name: Amazon
+              adbutler:
+                name: AdButler
+              carbon_ads:
+                name: Carbon Ads
       site_settings:
         categories:
           ad_plugin: "Ad Plugin"
@@ -33,7 +68,7 @@ en:
       adplugin:
         house_ads:
           title: "House Ads"
-          new: "New"
+          new: "Add house ad"
           settings: "Settings"
           new_name: "New House Ad"
           save: "Save"
@@ -87,6 +122,8 @@ en:
           nav_title: "DFP / GAM"
           description: "Set GAM ad units, targeting keywords, and GTM taxonomies for individual categories. Categories without an entry use the global DFP settings."
           nav_description: "Per-category GAM ad units, keywords and GTM taxonomies."
+          category_targeting_title: "Category targeting"
+          category_targeting_description: "Set GAM ad units, targeting keywords, and GTM taxonomies for individual categories. Categories without an entry use the settings above."
           category: "Category"
           category_description: "Select the category that will use this configuration. Child categories need their own configuration."
           gam_adunit_description: "The full Google Ad Manager ad unit path. Leave blank to use the global ad unit."

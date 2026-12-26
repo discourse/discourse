@@ -1,0 +1,28 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: assign/settings
+features:
+- section: moderation
+  item:
+    id: assign
+    icon: user-tag
+    plugin: discourse-assign
+    toggle_setting: assign_enabled
+  tabs:
+  - id: settings
+    groups:
+    - id: who_can_use
+      settings:
+      - assign_allowed_on_groups
+      - assigns_public
+    - id: assignments
+      settings:
+      - unassign_on_close
+      - reassign_on_open
+      - max_assigned_topics
+      - remind_assigns_frequency
+    - id: statuses
+      settings:
+      - enable_assign_status
+      - assign_statuses

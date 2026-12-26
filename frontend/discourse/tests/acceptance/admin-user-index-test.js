@@ -1,6 +1,7 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { SECOND_FACTOR_METHODS } from "discourse/models/user";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -360,7 +361,7 @@ acceptance("Admin - User Index", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      `/admin/reports/post_edits?filters=${filter}`,
+      `/admin/features/reports/reports/post_edits?filters=${filter}`,
       "it redirects to the right admin report"
     );
   });
@@ -562,6 +563,56 @@ acceptance("Admin - User Index", function (needs) {
         i18n("admin.user.delete_posts_forbidden_because_admin"),
         "moderators don't get the admin-specific message for delete posts"
       );
+  });
+
+  // parity: users.show.delete-posts.too-many
+  test("delete all posts explanation - names the limit when the user has more posts", async function (assert) {
+    this.siteSettings.delete_all_posts_max = 49;
+    await visit("/admin/users/12/moderator_with_posts");
+
+    assert
+      .dom(".delete-all-posts-explanation")
+      .hasText(
+        i18n("admin.user.cant_delete_all_too_many_posts", { count: 49 })
+      );
+  });
+
+  // parity: users.show.bounce-score
+  test("the bounce score is explained against the site's threshold", async function (assert) {
+    this.siteSettings.bounce_score_threshold = 4;
+
+    for (const [bounce_score, explanation] of [
+      [0, "none"],
+      [3.9, "some"],
+      [4, "threshold_reached"],
+    ]) {
+      pretender.get("/admin/users/14.json", () =>
+        response({ id: 14, username: "bouncy", bounce_score })
+      );
+      await visit("/admin");
+      await visit("/admin/users/14/bouncy");
+
+      assert
+        .dom(".bounce-score .controls")
+        .includesText(
+          i18n(`admin.user.bounce_score_explanation.${explanation}`)
+        );
+    }
+  });
+
+  // parity: users.show.email.auth-overrides
+  test("emails that login overrides say so", async function (assert) {
+    await visit("/admin/users/12/moderator_with_posts");
+    assert
+      .dom(".display-row.email .controls")
+      .doesNotIncludeText(i18n("user.email.auth_override_instructions"));
+
+    this.siteSettings.auth_overrides_email = true;
+    await visit("/admin");
+    await visit("/admin/users/12/moderator_with_posts");
+    assert
+      .dom(".display-row.email .controls")
+      .hasText(i18n("user.email.auth_override_instructions"));
   });
 
   test("merge user - the chosen target user is carried to the confirmation", async function (assert) {

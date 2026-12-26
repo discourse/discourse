@@ -1,6 +1,28 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        chat_channels:
+          description: "Managing chat channels from the admin is coming. For now, browse and edit them in chat."
+          open: "Browse chat channels"
+          keywords: "chat rooms|rooms"
+        settings_form:
+          groups:
+            retention: "Retention"
+            who_can_chat: "Who can chat"
+        registry:
+          items:
+            chat:
+              name: Chat
+              description: Real-time channels and direct messages that sit right alongside your topics.
+          tabs:
+            chat:
+              channels:
+                name: Channels
+              settings:
+                name: Settings
+              incoming_webhooks:
+                name: Incoming webhooks
       site_settings:
         categories:
           chat: Chat
@@ -739,7 +761,7 @@ en:
         emoji_instructions: "System avatar will be used if emoji is left blank."
         name: "Name"
         name_placeholder: "name..."
-        new: "New incoming webhook"
+        new: "Add incoming webhook"
         none: "No existing incoming webhooks created."
         no_emoji: "No Emoji selected"
         post_to: "Post to"

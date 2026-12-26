@@ -128,7 +128,7 @@ describe "Admin upcoming changes" do
       )
       expect(change_item.find_item(:show_preview_for_form_templates)).to have_link(
         "Enable form templates",
-        href: "/admin/site_settings/category/all_results?filter=enable_form_templates",
+        href: "/admin/all-settings?filter=enable_form_templates",
       )
       expect(
         upcoming_changes_page.change_item(:enable_upload_debug_mode),
@@ -537,6 +537,7 @@ describe "Admin upcoming changes" do
     sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
 
     Discourse.stubs(:site_creation_date).returns(1.day.ago)
+    DiscourseUpdates.stubs(:has_unseen_features?).returns(false)
 
     UpcomingChangeEvent.create!(
       event_type: :added,
@@ -544,15 +545,14 @@ describe "Admin upcoming changes" do
     )
 
     visit "/admin"
-    sidebar.toggle_all_sections
 
-    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_css(
+    expect(sidebar.find_section_link("admin_ia_home")).to have_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
 
-    sidebar.find_section_link("admin_upcoming_changes").click
+    visit "/admin/features/updates/upcoming-changes"
 
-    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_no_css(
+    expect(sidebar.find_section_link("admin_ia_home")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
   end
@@ -564,9 +564,8 @@ describe "Admin upcoming changes" do
     current_user.save_custom_fields
 
     visit "/admin"
-    sidebar.toggle_all_sections
 
-    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_no_css(
+    expect(sidebar.find_section_link("admin_ia_home")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
   end

@@ -58,6 +58,30 @@ RSpec.describe Admin::EmailLogsController do
         end
       end
 
+      it "searches every field with one filter" do
+        email_log.destroy!
+        author = Fabricate(:user, username: "searchme", email: "author@example.com")
+        by_user = Fabricate(:email_log, user: author, to_address: "a@example.com")
+        by_address = Fabricate(:email_log, to_address: "searchme@example.com")
+        by_cc = Fabricate(:email_log, cc_addresses: "b@example.com;searchme@example.org")
+        by_type = Fabricate(:email_log, email_type: "searchme_digest")
+        by_key = Fabricate(:email_log, post:)
+        reply_key = "2d447423-c625-4fb9-8717-ff04ac60eee8"
+        Fabricate(:post_reply_key, post:, user: by_key.user, reply_key:)
+
+        {
+          " searchme " => [by_user, by_address, by_cc, by_type],
+          reply_key => [by_key],
+          "2d447423c625" => [by_key],
+          "search_e" => [],
+        }.each do |filter, logs|
+          get "/admin/email-logs/sent.json", params: { filter: }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.map { it["id"] }).to match_array(logs.map(&:id))
+        end
+      end
+
       it "filters by smtp_transaction_response" do
         email_log_2 = Fabricate(:email_log, smtp_transaction_response: <<~RESPONSE)
           250 Ok: queued as pYoKuQ1aUG5vdpgh-k2K11qcpF4C1ZQ5qmvmmNW25SM=@mailhog.example
@@ -161,6 +185,15 @@ RSpec.describe Admin::EmailLogsController do
         expect(logs.last["id"]).to eq(log1.id)
       end
 
+      it "searches every field with one filter" do
+        { user.username => [log1.id], "different@" => [log2.id] }.each do |filter, ids|
+          get "/admin/email-logs/skipped.json", params: { filter: }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.map { it["id"] }).to eq(ids)
+        end
+      end
+
       context "when filtered by username" do
         it "returns the matching username response" do
           get "/admin/email-logs/skipped.json", params: { user: user.username }
@@ -211,6 +244,28 @@ RSpec.describe Admin::EmailLogsController do
   describe "#rejected" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
+
+      it "searches every field with one filter, errors only in the rejected list" do
+        fields = { from_address: "a@x.com", to_addresses: "b@x.com", subject: "Hi", error: "Oops" }
+        matching =
+          [
+            { from_address: "findme@x.com" },
+            { to_addresses: "findme@x.com" },
+            { cc_addresses: "findme@x.com" },
+            { subject: "Findme" },
+          ].map { |field| Fabricate(:incoming_email, **fields, **field).id }
+        failed = Fabricate(:incoming_email, **fields, error: "Findme failed").id
+        Fabricate(:incoming_email, **fields)
+
+        get "/admin/email-logs/rejected.json", params: { filter: "findme" }
+        expect(response.parsed_body.map { it["id"] }).to contain_exactly(*matching, failed)
+
+        get "/admin/email-logs/received.json", params: { filter: "findme" }
+        expect(response.parsed_body.map { it["id"] }).to match_array(matching)
+
+        get "/admin/email-logs/received.json", params: { filter: "find_e" }
+        expect(response.parsed_body).to be_empty
+      end
 
       it "provides a string for a blank error" do
         Fabricate(:incoming_email, error: "")

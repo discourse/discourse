@@ -1,11 +1,9 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { inject as controller } from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
-import Permalink from "discourse/admin/models/permalink";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -24,7 +22,6 @@ const TYPE_TO_FIELD_MAP = {
 export default class AdminFlagsForm extends Component {
   @service router;
   @service store;
-  @controller adminPermalinks;
 
   get isUpdate() {
     return this.args.permalink;
@@ -92,12 +89,11 @@ export default class AdminFlagsForm extends Component {
   @bind
   async create(data) {
     try {
-      const result = await this.store.createRecord("permalink").save({
+      await this.store.createRecord("permalink").save({
         url: data.url,
         permalink_type: data.permalinkType,
         permalink_type_value: this.valueForPermalinkType(data),
       });
-      this.adminPermalinks.model.unshift(Permalink.create(result.payload));
       this.router.transitionTo("adminPermalinks");
     } catch (error) {
       popupAjaxError(error);
@@ -107,19 +103,11 @@ export default class AdminFlagsForm extends Component {
   @bind
   async update(data) {
     try {
-      const result = await this.store.update(
-        "permalink",
-        this.args.permalink.id,
-        {
-          url: data.url,
-          permalink_type: data.permalinkType,
-          permalink_type_value: this.valueForPermalinkType(data),
-        }
-      );
-      const index = this.adminPermalinks.model.findIndex(
-        (permalink) => permalink.id === this.args.permalink.id
-      );
-      this.adminPermalinks.model[index] = Permalink.create(result.payload);
+      await this.store.update("permalink", this.args.permalink.id, {
+        url: data.url,
+        permalink_type: data.permalinkType,
+        permalink_type_value: this.valueForPermalinkType(data),
+      });
       this.router.transitionTo("adminPermalinks");
     } catch (error) {
       popupAjaxError(error);

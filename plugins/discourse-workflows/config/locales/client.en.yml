@@ -1,6 +1,39 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          headings:
+            build: Build
+            monitor: Monitor
+            configure: Configure
+          items:
+            workflows:
+              name: Workflows
+              description: Automate your community with visual, event-driven workflows.
+          tabs:
+            workflows:
+              workflows:
+                name: Workflows
+                description: Build, edit and turn on the workflows that run on your community.
+              variables:
+                name: Variables
+                description: Values your workflows share and read by name.
+              data_tables:
+                name: Data tables
+                description: Tables workflows store and look up data in.
+              credentials:
+                name: Credentials
+                description: Keys and secrets workflows use to call other services.
+              templates:
+                name: Templates
+                description: Start a new workflow from a ready-made template.
+              executions:
+                name: Executions
+                description: Every run of your workflows, with what each step did and why one failed.
+              advanced:
+                name: Advanced
+                description: How workflows run on your site.
       logs:
         staff_actions:
           actions:
@@ -141,6 +174,7 @@ en:
         filter: "Filter by name or description"
         no_results: "No templates match your filter"
       new_workflow: "New workflow"
+      add_workflow: "Add workflow"
       default_workflow_name: "My workflow"
       delete: "Delete"
       edit: "Edit"
@@ -1682,7 +1716,7 @@ en:
         delete_confirm: "Are you sure you want to delete the variable \"%{key}\"?"
         empty_title: "%{username}, let's set up a variable"
         empty_description: "Variables can be used to store data that can be referenced easily across multiple workflows"
-        add_first: "Add first variable"
+        add_first: "Add variable"
         usage_syntax: "Usage syntax"
         copy_syntax: "Copy to clipboard"
         copied: "Copied to clipboard"
@@ -1700,7 +1734,7 @@ en:
         delete_confirm: "Are you sure you want to delete the credential \"%{name}\"?"
         empty_title: "%{username}, let's set up a credential"
         empty_description: "Credentials store encrypted authentication data for use in workflows"
-        add_first: "Add first credential"
+        add_first: "Add credential"
         set_up_credential: "Set up credential"
         select_credential: "Select a credential"
         select_type: "Select type"
@@ -1717,7 +1751,7 @@ en:
         no_data_tables: "No data tables yet"
         empty_title: "%{username}, let's set up a data table"
         empty_description: "Data tables can be used to store structured data that your workflows can read and write"
-        add_first: "Add first data table"
+        add_first: "Add data table"
         manage_data_tables: "Manage data tables"
         columns: "Columns"
         size: "Size"

@@ -8,7 +8,6 @@ import DTooltip from "discourse/float-kit/components/d-tooltip";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DButton from "discourse/ui-kit/d-button";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import I18n, { i18n } from "discourse-i18n";
 import AiCreditAllocationStatus from "discourse/plugins/discourse-ai/discourse/components/ai-credit-allocation-status";
@@ -171,132 +170,116 @@ export default class AiModelsList extends Component {
     <section class="ai-models-list admin-detail">
       <DPageSubheader
         @descriptionLabel={{i18n "discourse_ai.models.description"}}
+        @hideActions={{not this.rows.length}}
         @titleLabel={{i18n "discourse_ai.models.short_title"}}
       >
         <:actions as |actions|>
           <actions.Primary
             class="ai-models-list__new-button"
             @icon="plus"
-            @label="discourse_ai.models.new"
+            @label="discourse_ai.models.add"
             @route="adminPlugins.show.discourse-ai-models.new"
           />
         </:actions>
       </DPageSubheader>
 
       {{#if this.rows.length}}
-        <div class="ai-models-list__controls">
-          <DFilterInput
-            class="admin-filter__input"
-            placeholder={{i18n "discourse_ai.models.filters.text"}}
-            @filterAction={{this.onFilterChange}}
-            @icons={{hash left="magnifying-glass"}}
-            @value={{this.filterValue}}
-          />
-
-          <DFilterControls
-            @dropdownOptions={{this.typeOptions}}
-            @dropdownValue={{this.selectedType}}
-            @onDropdownFilterChange={{this.onTypeChange}}
-            @showNoResults={{false}}
-            @showResetButton={{false}}
-            @showTextFilter={{false}}
-          />
-        </div>
-
-        {{#if this.showsDefaultLlmSelector}}
-          <AiDefaultLlmSelector />
-        {{/if}}
-
-        {{#if this.filteredRows.length}}
-          <table class="d-table ai-models-list__table">
-            <thead class="d-table__header">
-              <tr>
-                <th>{{i18n "discourse_ai.models.name"}}</th>
-                <th>{{i18n "discourse_ai.models.type"}}</th>
-                <th>{{i18n "discourse_ai.models.provider"}}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {{#each this.filteredRows key="key" as |row|}}
-                <tr
-                  class="ai-models-list__row d-table__row
-                    {{if (eq row.type 'llm') 'ai-llm-list__row'}}"
-                  data-llm-id={{if row.llm row.dataId}}
-                  data-model-id={{row.dataId}}
-                  data-model-type={{row.type}}
-                >
-                  <td class="d-table__cell --overview">
-                    <div class="ai-models-list__name">
-                      <strong>{{row.name}}</strong>
-                    </div>
-                    {{#if row.description}}
-                      <div class="ai-models-list__description">
-                        {{row.description}}
-                      </div>
-                    {{/if}}
-                    {{#if row.llm}}
-                      <AiLlmUsages @usages={{row.llm.used_by}} />
-                    {{/if}}
-                    {{#if row.creditAllocation}}
-                      <AiCreditAllocationStatus
-                        @allocation={{row.creditAllocation}}
-                      />
-                    {{/if}}
-                  </td>
-                  <td class="d-table__cell --detail ai-models-list__type">
-                    <div class="d-table__mobile-label">
-                      {{i18n "discourse_ai.models.type"}}
-                    </div>
-                    {{i18n (concat "discourse_ai.models.types." row.type)}}
-                  </td>
-                  <td class="d-table__cell --detail">
-                    <div class="d-table__mobile-label">
-                      {{i18n "discourse_ai.models.provider"}}
-                    </div>
-                    {{row.provider}}
-                  </td>
-                  <td class="d-table__cell --controls">
-                    {{#if row.seeded}}
-                      <DTooltip>
-                        <:trigger>
-                          <DButton
-                            class="btn btn-default btn-small disabled"
-                            @label="discourse_ai.models.edit"
-                          />
-                        </:trigger>
-                        <:content>
-                          {{i18n "discourse_ai.models.seeded_warning"}}
-                        </:content>
-                      </DTooltip>
-                    {{else if row.editRoute}}
-                      <DButton
-                        class="btn btn-default btn-small ai-models-list__edit-button"
-                        @label="discourse_ai.models.edit"
-                        @route={{row.editRoute}}
-                        @routeModels={{row.editModel}}
-                      />
-                    {{/if}}
-                  </td>
+        <DFilterControls
+          @array={{this.filteredRows}}
+          @dropdownOptions={{this.typeOptions}}
+          @dropdownValue={{this.selectedType}}
+          @inputPlaceholder={{i18n "discourse_ai.models.filters.text"}}
+          @noResultsMessage={{i18n "discourse_ai.models.filters.no_results"}}
+          @onDropdownFilterChange={{this.onTypeChange}}
+          @onResetFilters={{this.resetFilters}}
+          @onTextFilterChange={{this.onFilterChange}}
+        >
+          <:aboveContent>
+            {{#if this.showsDefaultLlmSelector}}
+              <AiDefaultLlmSelector />
+            {{/if}}
+          </:aboveContent>
+          <:content as |rows|>
+            <table class="d-table ai-models-list__table">
+              <thead class="d-table__header">
+                <tr>
+                  <th>{{i18n "discourse_ai.models.name"}}</th>
+                  <th>{{i18n "discourse_ai.models.type"}}</th>
+                  <th>{{i18n "discourse_ai.models.provider"}}</th>
+                  <th></th>
                 </tr>
-              {{/each}}
-            </tbody>
-          </table>
-        {{else}}
-          <div class="ai-models-list__no-results">
-            <h3>{{i18n "discourse_ai.models.filters.no_results"}}</h3>
-            <DButton
-              class="btn-default"
-              @action={{this.resetFilters}}
-              @icon="arrow-rotate-left"
-              @label="discourse_ai.models.filters.reset"
-            />
-          </div>
-        {{/if}}
+              </thead>
+              <tbody>
+                {{#each rows key="key" as |row|}}
+                  <tr
+                    class="ai-models-list__row d-table__row
+                      {{if (eq row.type 'llm') 'ai-llm-list__row'}}"
+                    data-llm-id={{if row.llm row.dataId}}
+                    data-model-id={{row.dataId}}
+                    data-model-type={{row.type}}
+                  >
+                    <td class="d-table__cell --overview">
+                      <div class="ai-models-list__name">
+                        <strong>{{row.name}}</strong>
+                      </div>
+                      {{#if row.description}}
+                        <div class="ai-models-list__description">
+                          {{row.description}}
+                        </div>
+                      {{/if}}
+                      {{#if row.llm}}
+                        <AiLlmUsages @usages={{row.llm.used_by}} />
+                      {{/if}}
+                      {{#if row.creditAllocation}}
+                        <AiCreditAllocationStatus
+                          @allocation={{row.creditAllocation}}
+                        />
+                      {{/if}}
+                    </td>
+                    <td class="d-table__cell --detail ai-models-list__type">
+                      <div class="d-table__mobile-label">
+                        {{i18n "discourse_ai.models.type"}}
+                      </div>
+                      {{i18n (concat "discourse_ai.models.types." row.type)}}
+                    </td>
+                    <td class="d-table__cell --detail">
+                      <div class="d-table__mobile-label">
+                        {{i18n "discourse_ai.models.provider"}}
+                      </div>
+                      {{row.provider}}
+                    </td>
+                    <td class="d-table__cell --controls">
+                      {{#if row.seeded}}
+                        <DTooltip>
+                          <:trigger>
+                            <DButton
+                              class="btn btn-default btn-small disabled"
+                              @label="discourse_ai.models.edit"
+                            />
+                          </:trigger>
+                          <:content>
+                            {{i18n "discourse_ai.models.seeded_warning"}}
+                          </:content>
+                        </DTooltip>
+                      {{else if row.editRoute}}
+                        <DButton
+                          class="btn btn-default btn-small ai-models-list__edit-button"
+                          @label="discourse_ai.models.edit"
+                          @route={{row.editRoute}}
+                          @routeModels={{row.editModel}}
+                        />
+                      {{/if}}
+                    </td>
+                  </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </:content>
+        </DFilterControls>
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaClass="ai-models-list__empty-new-button"
-          @ctaLabel="discourse_ai.models.new"
+          @ctaLabel="discourse_ai.models.add"
           @ctaRoute="adminPlugins.show.discourse-ai-models.new"
           @emptyLabel="discourse_ai.models.empty"
         />

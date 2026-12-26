@@ -1,4 +1,3 @@
-import { LinkTo } from "@ember/routing";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import ApiKeyItem from "discourse/admin/components/api-key-item";
 import DButton from "discourse/ui-kit/d-button";
@@ -21,20 +20,12 @@ const ApiKeysList = <template>
         {{#if @filters.uses_default}}
           <div>{{i18n "admin.api_keys.filtered_by_uses_default"}}</div>
         {{/if}}
-        <LinkTo
-          class="btn btn-transparent btn-small"
-          @query={{hash
-            created_by_id=null
-            created_from=null
-            created_through=null
-            username=null
-            uses_default=null
-          }}
-          @route="adminApiKeys.index"
-        >
-          {{dIcon "xmark"}}
-          {{i18n "admin.api_keys.show_all"}}
-        </LinkTo>
+        <DButton
+          class="btn-transparent btn-small admin-api_keys__show-all"
+          @action={{@onShowAll}}
+          @icon="xmark"
+          @label="admin.api_keys.show_all"
+        />
       </div>
     {{/if}}
 
@@ -102,7 +93,11 @@ const ApiKeysList = <template>
         </thead>
         <tbody class="d-table__body">
           {{#each @apiKeys.content as |apiKey|}}
-            <ApiKeyItem @apiKey={{apiKey}} @filters={{@filters}} />
+            <ApiKeyItem
+              @apiKey={{apiKey}}
+              @filters={{@filters}}
+              @onRevoked={{@onRevoked}}
+            />
           {{/each}}
         </tbody>
       </table>
@@ -126,7 +121,7 @@ const ApiKeysList = <template>
       <AdminConfigAreaEmptyList
         @ctaClass="admin-api_keys__add-api_key"
         @ctaLabel="admin.api_keys.add"
-        @ctaRoute="adminApiKeys.new"
+        @ctaRoute="adminApiKeyNew"
         @emptyLabel="admin.api_keys.no_api_keys"
       />
     {{/if}}

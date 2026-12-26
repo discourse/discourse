@@ -20,7 +20,8 @@ import {
 import { i18n } from "discourse-i18n";
 
 acceptance("Command Center - Disabled", function (needs) {
-  needs.user();
+  // Staff always have it: admin search lives there.
+  needs.user({ admin: false, moderator: false });
   needs.settings({ enable_command_center: false });
 
   test("does not open on shortcut when upcoming change is disabled", async function (assert) {
@@ -53,13 +54,6 @@ acceptance("Command Center - Disabled", function (needs) {
         "Open command center",
         "command center is hidden from keyboard help modal"
       );
-    await triggerKeyEvent(".keyboard-shortcuts-modal", "keydown", "Escape");
-
-    await visit("/admin");
-    await triggerKeyEvent(document, "keydown", "/", metaModifier);
-    assert
-      .dom(".admin-search-modal")
-      .exists("falls back to legacy Admin Search modal on mod+/ when disabled");
   });
 });
 
@@ -411,10 +405,10 @@ acceptance("Command Center - Enabled", function (needs) {
     await fillIn(".command-center__input", "backup logs");
     assert
       .dom(
-        '[data-group="admin"] [data-command-id="admin:page:admin_backups_logs"]'
+        '[data-group="admin"] [data-command-id="admin:feature:advanced/backups/logs"]'
       )
-      .exists("shows admin sidebar screen for admins")
-      .hasAttribute("href", "/admin/backups/logs");
+      .exists("shows the admin feature tab for admins")
+      .hasAttribute("href", "/admin/features/backups/logs");
 
     await fillIn(".command-center__input", "logins");
     assert
@@ -429,7 +423,7 @@ acceptance("Command Center - Enabled", function (needs) {
         '[data-group="admin_settings"] [data-command-id="admin:setting:title"]'
       )
       .exists("shows matching site setting under Site settings group")
-      .hasAttribute("href", "/admin/config/about?filter=title");
+      .hasAttribute("href", "/admin/all-settings?filter=title");
 
     await fillIn(".command-center__input", "categories");
     await click('[data-command-id="nav:categories"]');
@@ -624,65 +618,6 @@ acceptance("Command Center - Enabled", function (needs) {
       .doesNotExist(
         "does not offer official warning checkbox when messaging a group"
       );
-  });
-
-  test("opens admin-scoped Command Center from sidebar search and mod+/", async function (assert) {
-    await visit("/admin");
-    assert
-      .dom(".sidebar-search__input")
-      .exists("renders admin sidebar search input");
-
-    await click(".sidebar-search__input");
-    assert
-      .dom(".command-center-modal")
-      .exists("opens Command Center instead of legacy Admin Search modal");
-    assert
-      .dom(".command-center__input-group .command-center__input-icon")
-      .exists("renders search icon inside the input wrapper");
-    assert
-      .dom(".admin-search-modal")
-      .doesNotExist("does not open legacy Admin Search modal");
-    assert
-      .dom(".command-center__scope-label")
-      .hasText("Admin", "opens pre-scoped to Admin");
-    assert
-      .dom('[data-group="admin"] [data-command-id="admin:page:admin_home"]')
-      .exists("shows admin sidebar screens immediately in empty admin scope");
-    assert
-      .dom(
-        '[data-group="reports"] [data-command-id="admin:report:admin_logins"]'
-      )
-      .exists("shows admin reports in empty admin scope");
-
-    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
-    assert.dom(".command-center-modal").doesNotExist("closes modal on Escape");
-
-    await triggerKeyEvent(document, "keydown", "/", metaModifier);
-    assert
-      .dom(".command-center-modal")
-      .exists(
-        "opens Command Center instead of legacy Admin Search modal via mod+/"
-      );
-    assert
-      .dom(".admin-search-modal")
-      .doesNotExist("does not open legacy Admin Search modal on mod+/");
-    assert
-      .dom(".command-center__scope-label")
-      .hasText("Admin", "pre-scopes mod+/ Command Center to Admin");
-
-    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
-    await fillIn(".command-center__input", "security");
-
-    const groupKeys = findAll(".command-center__group").map(
-      (element) => element.dataset.group
-    );
-    assert.true(groupKeys.includes("admin"), "includes Admin group");
-    assert.true(groupKeys.includes("user"), "includes Account group");
-    assert.true(
-      groupKeys.indexOf("admin") < groupKeys.indexOf("user"),
-      "places Admin group before Account group when searching on admin routes"
-    );
   });
 
   test("surfaces composer actions and executes popup menu options when composer is open", async function (assert) {

@@ -414,6 +414,19 @@ RSpec.describe Admin::SiteSettingsController do
         expect(SiteSetting.title).to eq("hello")
       end
 
+      # parity: settings-save.archived
+      it "only lets an archived site turn archiving off" do
+        SiteSetting.site_archived = true
+
+        put "/admin/site_settings/title.json", params: { title: "hello" }
+        expect(response.status).to eq(503)
+        expect(SiteSetting.title).not_to eq("hello")
+
+        put "/admin/site_settings/site_archived.json", params: { site_archived: false }
+        expect(response.status).to eq(204)
+        expect(SiteSetting.site_archived).to eq(false)
+      end
+
       it "filters the value of secret settings out of the logged request parameters" do
         secret = "s3cr3t-mandrill-value"
 
@@ -455,6 +468,7 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.request.filtered_parameters["title"]).to eq("loggable-title")
       end
 
+      # parity: settings-save.bulk.updates
       it "bulk updates settings" do
         put "/admin/site_settings/bulk_update.json",
             params: {
@@ -470,6 +484,38 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.status).to eq(204)
         expect(SiteSetting.title).to eq("hello")
         expect(SiteSetting.site_description).to eq("world")
+      end
+
+      it "bulk updates the About page's hidden settings and cooks its description" do
+        put "/admin/site_settings/bulk_update.json",
+            params: {
+              settings: {
+                extended_site_description: {
+                  value: "**bold**",
+                },
+                community_owner: {
+                  value: "Owner",
+                },
+              },
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.community_owner).to eq("Owner")
+        expect(SiteSetting.extended_site_description_cooked).to eq("<p><strong>bold</strong></p>")
+      end
+
+      it "refuses a cooked About description, which only the server derives" do
+        put "/admin/site_settings/bulk_update.json",
+            params: {
+              settings: {
+                extended_site_description_cooked: {
+                  value: "<b>mine</b>",
+                },
+              },
+            }
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.extended_site_description_cooked).to eq("")
       end
 
       it "throws an error for hard deprecated settings" do

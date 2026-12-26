@@ -158,9 +158,8 @@ export default class AiFeaturesFeatureRow extends Component {
           {{else if @feature.classification_model}}
             <LinkTo
               class="ai-features-feature-row__classification-model-link"
-              @model="all_results"
-              @query={{hash filter="ai_sentiment_model_configs"}}
-              @route="adminSiteSettingsCategory"
+              @models={{array "discourse-ai" "sentiment"}}
+              @route="adminPlugins.show.discourse-ai-features.edit"
             >{{@feature.classification_model.model_name}}</LinkTo>
           {{/if}}
           {{#if @feature.backend}}

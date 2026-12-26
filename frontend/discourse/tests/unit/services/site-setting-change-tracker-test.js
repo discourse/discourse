@@ -108,6 +108,66 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     assert.strictEqual(this.tracker.count, 0);
   });
 
+  for (const [userCount, accept] of [
+    [5, true],
+    [5, false],
+    [0, false],
+  ]) {
+    // parity: user-defaults.backfill
+    test(`a default user preference affecting ${userCount} users ${userCount ? (accept ? "is backfilled when accepted" : "is not backfilled when declined") : "saves without asking"}`, async function (assert) {
+      let body;
+      pretender.put(
+        "/admin/site_settings/default_email_digest_frequency/user_count.json",
+        () => response({ user_count: userCount })
+      );
+      pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+        body = new URLSearchParams(request.requestBody);
+        return response({ success: "OK" });
+      });
+      const show = sinon
+        .stub(this.tracker.modal, "show")
+        .callsFake(async (_, { model }) =>
+          model.setUpdateExistingUsers(accept)
+        );
+      const setting = stubHandle({
+        setting: "default_email_digest_frequency",
+        pendingValue: "10080",
+        affectsExistingUsers: true,
+      });
+      setting.setUpdateExistingUsers = (value) =>
+        (setting.updateExistingUsers = value);
+      this.tracker.add(setting);
+
+      await this.tracker.save();
+
+      assert.strictEqual(
+        show.called,
+        userCount > 0,
+        "asks only when users are affected"
+      );
+      assert.strictEqual(
+        body.get("settings[default_email_digest_frequency][backfill]"),
+        String(accept)
+      );
+    });
+  }
+
+  test("a save lets a switch that needed setup turn on", async function (assert) {
+    const toggles = getOwner(this).lookup("service:admin-feature-toggles");
+    toggles.values = { enable_discord_logins: false };
+    toggles.needsSetupReasons = { enable_discord_logins: "Add the secret." };
+    pretender.put("/admin/site_settings/bulk_update.json", () => response({}));
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: {} })
+    );
+
+    this.tracker.add(stubHandle({ setting: "discord_secret" }));
+    await this.tracker.save();
+    await waitUntil(() => !toggles.needsSetup("enable_discord_logins"));
+
+    assert.strictEqual(toggles.needsSetup("enable_discord_logins"), undefined);
+  });
+
   test("a failed bulk update leaves settings dirty and uncommitted", async function (assert) {
     pretender.put("/admin/site_settings/bulk_update.json", () =>
       response(422, { errors: ["nope"] })
@@ -145,6 +205,20 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     );
   });
 
+  test("save announces the saved values", async function (assert) {
+    pretender.put("/admin/site_settings/bulk_update.json", () =>
+      response({ success: "OK" })
+    );
+    const saved = sinon.spy();
+    this.tracker.appEvents.on("site-settings:saved", saved);
+
+    this.tracker.add(stubHandle());
+    await this.tracker.save();
+    this.tracker.appEvents.off("site-settings:saved", saved);
+
+    assert.true(saved.calledOnceWith({ title: "new" }));
+  });
+
   test("discard rolls every dirty setting back", function (assert) {
     const title = stubHandle();
     const description = stubHandle({
@@ -166,6 +240,37 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     );
     assert.strictEqual(this.tracker.count, 0);
   });
+
+  for (const [choice, leaves] of [
+    ["dismiss", false],
+    ["discard", true],
+    ["save", true],
+  ]) {
+    test(`leaving with unsaved changes: ${choice} ${leaves ? "leaves" : "stays"}`, async function (assert) {
+      let writes = 0;
+      pretender.put("/admin/site_settings/bulk_update.json", () => {
+        writes++;
+        return response({ success: "OK" });
+      });
+      const title = stubHandle();
+      this.tracker.add(title);
+
+      const leaving = this.tracker.confirmTransition();
+      const dialog = this.tracker.dialog;
+      await waitUntil(() => dialog.show);
+      if (choice === "dismiss") {
+        dialog.hide();
+      } else {
+        dialog.buttons[choice === "save" ? 0 : 1].action();
+        dialog.cancel();
+      }
+
+      assert.strictEqual(await leaving, leaves);
+      assert.strictEqual(writes, choice === "save" ? 1 : 0);
+      assert.strictEqual(title.rolledBack, choice === "discard");
+      assert.strictEqual(this.tracker.count, choice === "dismiss" ? 1 : 0);
+    });
+  }
 
   test("bulk save validates all changes before the first confirmation", async function (assert) {
     const alert = sinon

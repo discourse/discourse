@@ -91,7 +91,10 @@ export default class AutomationList extends Component {
 
   <template>
     <section class="discourse-automations-table">
-      <DPageSubheader @titleLabel={{i18n "discourse_automation.table_title"}}>
+      <DPageSubheader
+        @hideActions={{not @model.content.length}}
+        @titleLabel={{i18n "discourse_automation.table_title"}}
+      >
         <:actions as |actions|>
           <actions.Primary
             class="discourse-automation__create-btn"

@@ -126,25 +126,26 @@ describe "Admin Flags Page" do
     admin_flags_page.visit
 
     expect(admin_flags_page).to have_tabs(
-      [I18n.t("admin_js.settings"), I18n.t("admin_js.admin.config_areas.flags.flags_tab")],
+      [
+        I18n.t("admin_js.admin.config_areas.flags.flags_tab"),
+        I18n.t("admin_js.settings"),
+        I18n.t("admin_js.admin.new_navigation.tab.advanced_name"),
+      ],
     )
 
     admin_flags_page.click_tab("settings")
-    expect(page.all(".setting-label h3").map(&:text).map(&:downcase)).to eq(
-      [
-        "flag post allowed groups",
-        "allow all users to flag illegal content",
-        "email address to report illegal content",
-        "silence new user sensitivity",
-        "num users to silence new user",
-        "flag sockpuppets",
-        "num flaggers to close topic",
-        "auto respond to flag actions",
-        "high trust flaggers auto hide posts",
-        "max flags per day",
-        "tl2 additional flags per day multiplier",
-        "tl3 additional flags per day multiplier",
-        "tl4 additional flags per day multiplier",
+    expect(
+      page
+        .all(".admin-settings-form .form-kit__field", count: 6)
+        .map { |field| field["data-name"] },
+    ).to eq(
+      %w[
+        flag_post_allowed_groups
+        max_flags_per_day
+        num_flaggers_to_close_topic
+        auto_respond_to_flag_actions
+        allow_all_users_to_flag_illegal_content
+        email_address_to_report_illegal_content
       ],
     )
   end
@@ -192,7 +193,7 @@ describe "Admin Flags Page" do
     admin_flags_page.visit.click_edit_flag("custom_colliding")
     admin_flag_form_page.fill_in_description("edited description").click_save
 
-    expect(page).to have_current_path("/admin/config/flags")
+    expect(page).to have_current_path("/admin/features/flags-and-moderation/flags")
     admin_flags_page.click_delete_flag("custom_colliding").confirm_delete
 
     expect(admin_flags_page).to have_no_flag("custom_colliding")

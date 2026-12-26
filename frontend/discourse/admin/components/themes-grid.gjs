@@ -94,7 +94,7 @@ export default class ThemesGrid extends Component {
                 </div>
                 <div class="theme-card__footer">
                   <DButton
-                    class="btn-primary theme-card__install-button"
+                    class="btn-default theme-card__install-button"
                     @action={{@openInstallModal}}
                     @icon="upload"
                     @label="admin.config_areas.themes_and_components.themes.install"

@@ -58,7 +58,10 @@ export default class LiveRoomList extends Component {
 
   <template>
     <section class="live-rooms-table">
-      <DPageSubheader @titleLabel={{i18n "live.admin.rooms_title"}}>
+      <DPageSubheader
+        @hideActions={{not @rooms.length}}
+        @titleLabel={{i18n "live.admin.rooms_title"}}
+      >
         <:actions as |actions|>
           <actions.Primary
             class="live-admin__create-btn"

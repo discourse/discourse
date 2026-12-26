@@ -1,3 +1,4 @@
-import DiscourseRoute from "discourse/routes/discourse";
+import Route from "@ember/routing/route";
 
-export default class AdminGroupsRoute extends DiscourseRoute {}
+// Without this, the resolver would use the index route (a redirect) here.
+export default class AdminGroupsRoute extends Route {}

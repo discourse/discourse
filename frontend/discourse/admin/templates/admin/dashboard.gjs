@@ -1,21 +1,3 @@
-import RedesignedAdminDashboard from "discourse/admin/components/redesigned-admin-dashboard";
+import AdminHome from "discourse/admin/components/admin-home";
 
-export default <template>
-  <RedesignedAdminDashboard
-    @loadedSections={{@controller.loadedSections}}
-    @loadingSections={{@controller.loadingSections}}
-    @loadSection={{@controller.loadSection}}
-    @onIgnoreProblem={{@controller.ignoreProblem}}
-    @onRefreshProblems={{@controller.refreshSiteAdvice}}
-    @problems={{@controller.problems}}
-    @refreshSection={{@controller.refreshSection}}
-    @reorderSections={{@controller.reorderSections}}
-    @requestedEndDate={{@controller.endDate}}
-    @requestedPeriod={{@controller.safePeriod}}
-    @requestedStartDate={{@controller.startDate}}
-    @sectionsFetchError={{@controller.sectionsFetchError}}
-    @setCustomDateRange={{@controller.setCustomDateRange}}
-    @setPeriod={{@controller.setPeriod}}
-    @toggleSection={{@controller.toggleSection}}
-  />
-</template>
+export default <template><AdminHome /></template>

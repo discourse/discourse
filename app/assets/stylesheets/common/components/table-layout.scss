@@ -24,6 +24,7 @@
     background-color: var(--primary-low);
     padding: var(--space-half) var(--space-2);
     border-radius: var(--d-border-radius);
+    white-space: nowrap;
 
     .status-label-indicator {
       display: inline-block;
@@ -127,6 +128,9 @@
 }
 
 .d-table__cell.--overview {
+  // A long name or URL without spaces wraps instead of widening the table
+  overflow-wrap: anywhere;
+
   @include viewport.until(md) {
     width: auto;
     border-top: 0;
@@ -190,10 +194,45 @@
   }
 }
 
+// On phones the row's buttons sit on top of this cell: its text wraps around
+// a float of about their size (one button, or two; a list whose buttons have
+// longer labels sets its width), with room for longer translations.
+.d-table__row:has(> .d-table__cell.--controls .btn) {
+  @include viewport.until(md) {
+    > .d-table__cell.--overview::before {
+      content: "";
+      float: right;
+      width: var(--d-table-controls-width, 6.5em);
+      height: 1.6em;
+    }
+
+    &:has(.btn ~ .btn) > .d-table__cell.--overview::before {
+      width: var(--d-table-controls-width, 7.25em);
+    }
+
+    // Scripts with tall letters (Arabic, Thai) would make the buttons higher
+    // than the float.
+    > .d-table__cell.--controls .btn {
+      line-height: var(--line-height-medium);
+    }
+  }
+}
+
+// The API keys list lays the cell out as a flex row, which keeps its own room.
+.admin-api_keys__items .d-table__row > .d-table__cell.key::before {
+  display: none;
+}
+
 .d-table__cell.--detail {
   @include viewport.until(md) {
     display: flex;
     justify-content: space-between;
+    column-gap: var(--space-2);
+    overflow-wrap: anywhere;
+
+    .badge-category__wrapper {
+      white-space: normal;
+    }
   }
 }
 
@@ -202,6 +241,7 @@
 
   @include viewport.until(md) {
     display: inline-flex;
+    overflow-wrap: normal;
     color: var(--primary-high);
   }
 }

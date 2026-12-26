@@ -49,13 +49,19 @@ module("Integration | Component | Dashboard | Highlights", function (hooks) {
 
     assert.dom(".db-kpi").exists({ count: 3 });
     assert
-      .dom('a.db-kpi[href*="/admin/reports/signups"] .db-kpi__value')
+      .dom(
+        'a.db-kpi[href*="/admin/features/reports/reports/signups"] .db-kpi__value'
+      )
       .hasText("1,100");
     assert
-      .dom('a.db-kpi[href*="/admin/reports/dau_by_mau"] .db-kpi__value')
+      .dom(
+        'a.db-kpi[href*="/admin/features/reports/reports/dau_by_mau"] .db-kpi__value'
+      )
       .hasText("21.6%");
     assert
-      .dom('a.db-kpi[href*="/admin/reports/new_contributors"] .db-kpi__value')
+      .dom(
+        'a.db-kpi[href*="/admin/features/reports/reports/new_contributors"] .db-kpi__value'
+      )
       .hasText("374");
   });
 
@@ -91,7 +97,9 @@ module("Integration | Component | Dashboard | Highlights", function (hooks) {
 
     assert.dom(".db-kpi").exists({ count: 2 });
     assert
-      .dom('a.db-kpi[href*="/admin/reports/accepted_solutions"]')
+      .dom(
+        'a.db-kpi[href*="/admin/features/reports/reports/accepted_solutions"]'
+      )
       .doesNotExist();
   });
 

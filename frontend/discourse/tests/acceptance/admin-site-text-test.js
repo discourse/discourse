@@ -1,4 +1,12 @@
-import { click, currentURL, fillIn, find, visit } from "@ember/test-helpers";
+import {
+  blur,
+  click,
+  currentURL,
+  fillIn,
+  find,
+  focus,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -13,12 +21,28 @@ acceptance("Admin - Site Texts", function (needs) {
     default_locale: "en",
   });
 
+  // parity: site-texts.edit.breadcrumbs
+  test("the editor shows one breadcrumb trail, ending with its tab", async function (assert) {
+    await visit("/admin/customize/site_texts/site.test?locale=en");
+
+    assert.dom(".d-breadcrumbs").exists({ count: 1 });
+    assert
+      .dom(".d-breadcrumbs__item")
+      .exists({ count: 4 }, "Admin › Site details › Localization › Site texts");
+    assert
+      .dom(".d-breadcrumbs__item:last-child a")
+      .hasAttribute("href", "/admin/features/localization/site-texts");
+  });
+
   test("search for a key", async function (assert) {
     await visit("/admin/customize/site_texts");
 
     await fillIn(".site-text-search", "Test");
 
-    assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/localization/site-texts?q=Test"
+    );
     assert.dom(".site-text").exists();
     assert.dom(".site-text:not(.overridden)").exists();
     assert.dom(".site-text.overridden").exists();
@@ -29,7 +53,7 @@ acceptance("Admin - Site Texts", function (needs) {
     await click(".search-area .filter-options #toggle-overridden");
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts?overridden=true&q=Test"
+      "/admin/features/localization/site-texts?overridden=true&q=Test"
     );
 
     assert.dom(".site-text:not(.overridden)").doesNotExist();
@@ -40,7 +64,7 @@ acceptance("Admin - Site Texts", function (needs) {
     await click(".search-area .filter-options #toggle-outdated");
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts?outdated=true&q=Test"
+      "/admin/features/localization/site-texts?outdated=true&q=Test"
     );
   });
 
@@ -125,7 +149,7 @@ acceptance("Admin - Site Texts", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts/sample.customized?locale=en",
+      "/admin/features/localization/site-texts/sample.customized?locale=en",
       "Edit opens the same string"
     );
   });
@@ -178,6 +202,30 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
       }
       return helper.response({ site_texts: texts, extras: {} });
     });
+  });
+
+  // parity: site-texts.edit.insert-placeholder
+  test("clicking a placeholder puts it where the cursor is", async function (assert) {
+    pretender.get("/admin/customize/site_texts/sample.greeting", () =>
+      response({
+        site_text: {
+          id: "sample.greeting",
+          value: "Hello, welcome",
+          status: "up_to_date",
+          interpolation_keys: ["username"],
+        },
+      })
+    );
+
+    await visit("/admin/customize/site_texts/sample.greeting?locale=en");
+    const textarea = find("textarea.site-text-value");
+    await focus(textarea);
+    textarea.setSelectionRange(5, 5);
+    await blur(textarea);
+    await click("button.interpolation-keys__pill");
+
+    assert.dom(textarea).hasValue("Hello%{username}, welcome");
+    assert.dom(".save-changes").isEnabled();
   });
 
   test("theme locale-file runtime arguments do not show invalid placeholder warnings", async function (assert) {
@@ -359,7 +407,7 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts?locale=fr&q=Test"
+      "/admin/features/localization/site-texts?locale=fr&q=Test"
     );
   });
 
@@ -413,12 +461,15 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
     await select.select(12);
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts?q=Test&theme_id=12"
+      "/admin/features/localization/site-texts?q=Test&theme_id=12"
     );
     assert.strictEqual(requested.at(-1), "12");
 
     await select.selectNone();
-    assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/localization/site-texts?q=Test"
+    );
 
     await visit("/admin/customize/site_texts?theme_id=7");
 

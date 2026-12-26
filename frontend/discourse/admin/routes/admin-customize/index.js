@@ -6,7 +6,7 @@ export default class AdminCustomizeIndexRoute extends Route {
 
   beforeModel() {
     if (this.currentUser.admin) {
-      this.router.transitionTo("adminCustomizeThemes");
+      this.router.transitionTo("adminConfig.customize.themes");
     } else {
       this.router.transitionTo("adminWatchedWords");
     }

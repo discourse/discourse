@@ -1,8 +1,4 @@
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminApiKeysSettingsRoute extends DiscourseRoute {
-  titleToken() {
-    return i18n("settings");
-  }
-}
+// The settings live in the feature tab that covers this page.
+export default class AdminUsersSettingsRoute extends FeatureTabRedirectRoute {}

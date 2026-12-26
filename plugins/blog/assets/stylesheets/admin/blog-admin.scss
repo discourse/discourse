@@ -9,11 +9,15 @@
 
   // Tall enough for the links, so tabs without any start at the same height.
   min-height: var(--space-8);
-  margin-top: var(--space-4);
 }
 
 .blog-admin-intro__description {
   margin: 0;
+}
+
+// Stays on the right when it wraps below the text.
+.blog-admin-intro .d-page-subheader {
+  margin-inline-start: auto;
 }
 
 // The subheader only holds buttons here, so it sits in the row beside the text.
@@ -40,7 +44,6 @@
 }
 
 .empty-state__container.--blog-setup {
-  margin-top: var(--space-4);
   padding: var(--space-8) var(--space-4);
   border: 2px dashed var(--primary-low);
   border-radius: var(--d-border-radius);

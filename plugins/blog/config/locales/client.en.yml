@@ -1,6 +1,23 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            blog:
+              name: Blog
+              description: Publish posts and announcements with discussion built in underneath.
+          tabs:
+            themes:
+              blog_themes:
+                name: Blog themes
+            blog:
+              blogs:
+                name: Blogs
+              themes:
+                name: Themes
+              settings:
+                name: Settings
       logs:
         staff_actions:
           actions:
@@ -141,7 +158,7 @@ en:
         back_to_themes: Back to themes
         editor_description: Edit this theme, save a draft, then preview or activate it.
         preview_short: Preview draft
-        new_theme_short: New theme
+        new_theme_short: Add theme
         git_source: Git source
         theme_assets: Fonts and images
         theme_assets_hint: "These files came with the theme. Use one in the CSS as %{css}, or in a template as %{liquid}, with its path after the assets folder. To change them, import the theme again or pull from Git."

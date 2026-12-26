@@ -9,12 +9,24 @@ describe "AI Tool List Editor Dropdown" do
     sign_in(admin)
   end
 
+  it "opens the image generation presets from a link, with the button in the page header" do
+    Fabricate(:ai_tool)
+
+    visit "/admin/plugins/discourse-ai/ai-tools?presetCategory=image_generation"
+
+    expect(page).to have_css(".d-page-header .ai-tool-list-editor__new-button.-expanded")
+    expect(page).to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
+  end
+
   it "organizes image generation presets by provider and lets the admin return to the main menu" do
     visit "/admin/plugins/discourse-ai/ai-tools"
     expect(page).to have_content("Tools")
 
-    find(".ai-tool-list-editor__new-button").click
-    tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
+    find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button").click
+    tool_menu =
+      PageObjects::Components::DMenu.new(
+        find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button"),
+      )
 
     expect(tool_menu).to have_css(".btn[data-option='browse_web_jina']")
     expect(tool_menu).to have_css(".btn[data-option='exchange_rate']")
@@ -73,14 +85,17 @@ describe "AI Tool List Editor Dropdown" do
   it "resets the menu on close and opens the selected image generation preset" do
     visit "/admin/plugins/discourse-ai/ai-tools"
 
-    find(".ai-tool-list-editor__new-button").click
-    tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
+    find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button").click
+    tool_menu =
+      PageObjects::Components::DMenu.new(
+        find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button"),
+      )
 
     tool_menu.option(".btn[data-option='image_generation_category']").click
 
     expect(page).to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
     page.find("body").click
-    find(".ai-tool-list-editor__new-button").click
+    find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button").click
     expect(tool_menu).to have_css(".btn[data-option='browse_web_jina']")
     expect(page).to have_no_css(".ai-tool-preset-item[data-option='image_generation_openai']")
 
@@ -98,8 +113,11 @@ describe "AI Tool List Editor Dropdown" do
   it "navigates to new tool page when clicking non-category preset" do
     visit "/admin/plugins/discourse-ai/ai-tools"
 
-    find(".ai-tool-list-editor__new-button").click
-    tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
+    find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button").click
+    tool_menu =
+      PageObjects::Components::DMenu.new(
+        find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button"),
+      )
 
     tool_menu.option(".btn[data-option='exchange_rate']").click
 

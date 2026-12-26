@@ -61,7 +61,7 @@ module PageObjects
       end
 
       def add_api_key(description:)
-        page.find(header_actions_selector, text: I18n.t("admin_js.admin.api_keys.add")).click
+        page.find(add_action_selector, text: I18n.t("admin_js.admin.api_keys.add")).click
 
         form = page.find(".form-kit")
         form.find(description_field_selector).fill_in(with: description)
@@ -140,7 +140,12 @@ module PageObjects
       end
 
       def header_actions_selector
-        ".d-page-header__actions"
+        ".d-page-subheader__actions"
+      end
+
+      # An empty list's call to action replaces the header's add action.
+      def add_action_selector
+        "#{header_actions_selector} .btn, .admin-config-area-empty-list__cta-button"
       end
 
       def description_field_selector

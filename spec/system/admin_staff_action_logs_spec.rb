@@ -33,6 +33,21 @@ describe "Admin staff action logs" do
 
   before { sign_in(current_user) }
 
+  it "searches the log" do
+    visit "/admin/logs/staff_action_logs"
+    filters = PageObjects::Components::DFilterControls.new(".d-filter-controls")
+    expect(page).to have_field(
+      placeholder: I18n.t("admin_js.admin.logs.staff_actions.search_placeholder"),
+    )
+
+    filters.type_in_search("flag upd")
+    expect(page).to have_css("[data-user-history-id]", count: 1)
+    expect(staff_action_logs_page.log_row(history_3)).to have_content("flag updated")
+
+    filters.click_reset_button
+    expect(staff_action_logs_page.log_row(history_1)).to have_content("enforce_second_factor")
+  end
+
   it "shows scheduled restrictions alongside their reasons" do
     user = Fabricate(:user, username: "example_user")
     created_at = 3.hours.ago
@@ -150,7 +165,9 @@ describe "Admin staff action logs" do
     staff_action_logs_page.log_row(history).click_link(
       I18n.t("admin_js.admin.user.show_admin_profile_for_user", username: user.username),
     )
-    expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username_lower}")
+    expect(page).to have_current_path(
+      "/admin/features/users/all-users/#{user.id}/#{user.username_lower}",
+    )
   end
 
   it "keeps long log entries within the available width on desktop and mobile" do
@@ -219,10 +236,7 @@ describe "Admin staff action logs" do
 
     staff_action_logs_page.filter_by_action(:change_site_setting)
 
-    expect(page).to have_css(
-      ".staff-action-logs-filters .filter",
-      text: I18n.t("admin_js.admin.logs.staff_actions.actions.change_site_setting"),
-    )
+    expect(staff_action_logs_page).to have_action_filter(:change_site_setting)
 
     expect(staff_action_logs_page).to have_log_row(history_1)
     expect(staff_action_logs_page).to have_no_log_row(history_2)
@@ -261,10 +275,7 @@ describe "Admin staff action logs" do
 
     staff_action_logs_page.filter_by_action(:change_site_setting)
 
-    expect(page).to have_css(
-      ".staff-action-logs-filters .filter",
-      text: I18n.t("admin_js.admin.logs.staff_actions.actions.change_site_setting"),
-    )
+    expect(staff_action_logs_page).to have_action_filter(:change_site_setting)
 
     expect(page).to have_css(".export-staff-action-logs")
 
@@ -306,8 +317,7 @@ describe "Admin staff action logs" do
     it "can filter logs by date and export the results" do
       visit "/admin/logs/staff_action_logs"
 
-      staff_action_logs_page.fill_date_filter_from(7.days.ago)
-      staff_action_logs_page.fill_date_filter_to(2.days.ago)
+      staff_action_logs_page.select_dates(7.days.ago, 3.days.ago)
 
       [1, 2, 8, 9, 10].each do |i|
         expect(staff_action_logs_page).to have_no_log_row(histories[i - 1])

@@ -532,6 +532,18 @@ RSpec.describe SearchLog, type: :model do
       expect(SearchLog.trending(:monthly).to_a.count).to eq(3)
     end
 
+    it "takes a range of days in place of the period, both included" do
+      SearchLog.where(term: "swift").update_all(created_at: Time.utc(2026, 1, 5, 23, 59))
+      SearchLog.where(term: "php").update_all(created_at: Time.utc(2026, 1, 4, 0, 1))
+      SearchLog.where(term: "java").update_all(created_at: Time.utc(2026, 1, 6))
+      range = { start_date: Date.new(2026, 1, 4), end_date: Date.new(2026, 1, 5) }
+
+      expect(SearchLog.trending(:daily, **range).map(&:term)).to eq(%w[php swift])
+      details = SearchLog.term_details("swift", :daily, **range)
+      expect(details).to include(range.merge(period: "custom"))
+      expect(details[:data]).to eq([{ x: Date.new(2026, 1, 5), y: 1 }])
+    end
+
     it "correctly returns trending data" do
       top_trending = SearchLog.trending.first
       expect(top_trending.term).to eq("ruby")

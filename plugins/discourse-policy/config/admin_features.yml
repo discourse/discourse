@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: policies/settings
+features:
+- section: spaces
+  after: post-voting
+  item:
+    id: policies
+    icon: file-signature
+    plugin: discourse-policy
+    toggle_setting: policy_enabled
+  tabs:
+  - id: settings

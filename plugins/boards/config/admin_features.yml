@@ -1,0 +1,15 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: boards/boards
+features:
+- section: spaces
+  after: solved
+  item:
+    id: boards
+    icon: table-columns
+    is_new: true
+    plugin: boards
+    upcoming_change: boards_enabled
+  tabs:
+  - id: boards

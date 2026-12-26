@@ -234,6 +234,16 @@ en:
         move_card_position: "Reorder selected card within a manually sorted column"
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            boards:
+              name: Boards
+              description: Plan work on kanban-style boards with drag-and-drop cards and per-board access.
+          tabs:
+            boards:
+              boards:
+                name: Boards
       site_settings:
         categories:
           boards: "Boards"

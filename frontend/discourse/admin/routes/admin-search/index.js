@@ -1,12 +1,13 @@
+import { service } from "@ember/service";
 import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
 
-export default class AdminApiIndexRoute extends DiscourseRoute {
-  queryParams = {
-    filter: { refreshModel: true },
-  };
+// Today's "Search everything" page: the command center (mod+/) searches
+// pages, and All settings searches settings.
+export default class AdminSearchIndexRoute extends DiscourseRoute {
+  @service router;
 
-  titleToken() {
-    return i18n("admin.search.title");
+  beforeModel(transition) {
+    const { filter } = transition.to.queryParams;
+    this.router.replaceWith("adminAllSettings", { queryParams: { filter } });
   }
 }

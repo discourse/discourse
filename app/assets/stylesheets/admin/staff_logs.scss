@@ -119,59 +119,15 @@
   }
 }
 
-.staff-action-logs-controls {
+// The filters set from a row, below the search and the action's.
+.staff-action-logs-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
-
-  &__filters,
-  &__dates {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  &__filters {
-    flex: 1 1 12em;
-
-    @include viewport.until(sm) {
-      flex-basis: 0;
-    }
-  }
-
-  &__dates {
-    @include viewport.until(lg) {
-      order: 1;
-    }
-
-    @include viewport.until(sm) {
-      flex-basis: 100%;
-
-      .d-date-time-input {
-        flex: 1;
-      }
-    }
-
-    .from {
-      margin-bottom: 0;
-    }
-  }
-
-  // TODO (select-kit-replacement-cleanup): Drop the id with select-kit. The new select
-  // control puts it on its query input, which this sizing must not reach.
-  #staff-action-logs-action-filter.select-kit,
-  .d-select.staff-action-logs-action-filter {
-    width: auto;
-    flex: 1 1 8em;
-    min-width: 0;
-  }
+  margin-block: var(--space-2);
 }
 
-.staff-action-logs-filters .filter {
+.staff-action-logs-filter {
   gap: var(--space-2);
   max-width: 100%;
   text-align: start;
@@ -186,115 +142,24 @@
   display: block;
 }
 
-.screened-ip-controls {
-  display: flex;
-  flex-wrap: wrap;
-
-  .screened-ip-address-form {
-    .d-select,
-    .combobox {
-      width: 140px;
-    }
-
-    @media screen and (width >= 900px) {
-      margin-left: auto;
-    }
-
-    @media screen and (width <= 899px) {
-      margin-top: 1em;
-    }
-  }
-}
-
-table.screened-ip-addresses {
-  td.ip_address {
-    min-width: 150px;
-    overflow-wrap: break-word;
-
-    input {
-      width: 80%;
-    }
-  }
-
-  td.actions {
-    text-align: right;
-  }
-}
-
-@media screen and (width >= 550px) {
-  table.screened-ip-addresses tr {
-    grid-template-columns: repeat(5, 1fr) auto;
-  }
-}
-
-@media screen and (width <= 549px) {
-  table.screened-ip-addresses tr {
-    td.actions {
-      grid-row: 3;
-      grid-column-start: -1;
-      grid-column-end: -4;
-      text-align: right;
-      margin-top: 0.5em;
-    }
-
-    td.created_at {
-      grid-row: 1;
-      grid-column-start: 3;
-      text-align: right;
-    }
-
-    td.last_match_at {
-      grid-row: 2;
-      grid-column-start: 3;
-      text-align: right;
-    }
-
-    td.match_count {
-      grid-row: 2;
-      grid-column-start: 2;
-    }
-  }
-}
-
-// Screened URLs
-
-@include viewport.until(md) {
-  .screened-urls {
-    td.domain {
-      grid-column-start: 1;
-      grid-column-end: 3;
-      overflow-wrap: break-word;
-    }
-  }
-}
-
-// Screened emails
 .screened-emails {
-  td.ip_address {
-    overflow-wrap: break-word;
+  --d-table-controls-width: 7em;
+}
 
-    @include viewport.from(md) {
-      max-width: 20vw;
-    }
-  }
+.screened-ip-addresses {
+  --d-table-controls-width: 9.25em;
+}
 
-  @include viewport.until(md) {
-    td.email {
-      grid-column-start: 1;
-      grid-column-end: 3;
-      overflow-wrap: break-word;
-    }
+.screened-ip-addresses td.ip_address input {
+  width: 100%;
+}
 
-    td.ip_address {
-      grid-row: 2;
-      grid-column-start: 1;
-      grid-column-end: -1;
-    }
-
-    td.action {
-      margin-top: 0.25em;
-    }
-  }
+// Screened lists: long addresses wrap
+.screened-urls td.domain,
+.screened-emails td.email,
+.screened-ip-addresses td.ip_address,
+.screened-emails td.ip_address {
+  overflow-wrap: anywhere;
 }
 
 // Watched words
@@ -344,7 +209,21 @@ table.screened-ip-addresses {
   display: inline-block;
 
   label {
+    // Holds the hidden file input, which would widen the page otherwise.
+    position: relative;
     font-weight: normal;
+  }
+
+  .d-page-subheader__actions & {
+    margin-left: var(--space-2);
+
+    @include viewport.until(sm) {
+      margin-left: 0;
+    }
+  }
+
+  .dropdown-menu__item & {
+    display: block;
   }
 }
 
@@ -370,7 +249,6 @@ table.screened-ip-addresses {
 }
 
 .watched-words-detail {
-  .watched-word-controls,
   .about,
   .watched-word-form {
     margin-bottom: 1em;
@@ -379,11 +257,6 @@ table.screened-ip-addresses {
   .about {
     font-size: var(--font-up-1);
     max-width: 30em;
-  }
-
-  .watched-word-controls .btn {
-    margin-bottom: 0.25em;
-    margin-right: 0.25em;
   }
 }
 
@@ -394,7 +267,7 @@ table.screened-ip-addresses {
 .watched-word-input {
   label {
     display: inline-block;
-    min-width: 150px;
+    min-width: 12em;
     padding-top: 4px;
     vertical-align: top;
   }
@@ -422,40 +295,10 @@ table.screened-ip-addresses {
 }
 
 // Search logs
-table.search-logs-list {
-  td.term {
+.search-logs-list td.term {
+  overflow-wrap: anywhere;
+
+  @include viewport.from(md) {
     width: 60%;
-    overflow-wrap: break-word;
-
-    @media screen and (width <= 767px) {
-      width: 100%;
-    }
-  }
-
-  th:not(.term),
-  td:not(.term) {
-    text-align: center;
-  }
-
-  @media screen and (width >= 550px) {
-    tr {
-      td.term {
-        grid-column-start: span 3;
-      }
-    }
-  }
-
-  @include viewport.until(sm) {
-    tr {
-      td.term {
-        grid-column-start: 1;
-        grid-column-end: 4;
-      }
-
-      th:not(.term),
-      td:not(.term) {
-        text-align: left;
-      }
-    }
   }
 }

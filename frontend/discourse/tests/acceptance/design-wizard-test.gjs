@@ -18,9 +18,10 @@ import { CONCORD_THEME_ID } from "discourse/lib/theme-selector";
 import DiscourseURL from "discourse/lib/url";
 import DesignWizardService from "discourse/services/design-wizard";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
-const APPEARANCE_LAUNCH_BUTTON =
-  ".sidebar-section[data-section-name='admin-appearance'] .sidebar-section-header-button";
+const THEMES_URL = "/admin/features/themes/themes";
+const LAUNCH_BUTTON = ".admin-design-wizard-launch";
 
 const designWizardData = () => ({
   themes: [
@@ -89,6 +90,10 @@ acceptance("Design wizard - admin launch", function (needs) {
   });
 
   needs.pretender((server, helper) => {
+    server.get("/admin/config/customize/themes", () =>
+      helper.response(200, { themes: [] })
+    );
+
     server.get("/admin/config/design-wizard.json", () =>
       helper.response(200, wizardData)
     );
@@ -120,8 +125,8 @@ acceptance("Design wizard - admin launch", function (needs) {
   test("minimizing preserves the preview and selections while browsing", async function (assert) {
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
     await click(".design-wizard__palette-card[data-pair-key='default']");
 
@@ -205,9 +210,21 @@ acceptance("Design wizard - admin launch", function (needs) {
     await click(".dialog-footer .btn-primary");
   });
 
+  // parity: appearance.pbc.design-wizard-launch
+  test("Setup wizard's Design wizard tab starts the wizard in place", async function (assert) {
+    await visit("/admin/features/setup-wizard/design-wizard");
+    assert
+      .dom(".admin-feature-link-card .admin-config-area-card__description")
+      .hasText(i18n("design_wizard.launch_description"));
+    await click(LAUNCH_BUTTON);
+
+    assert.dom(".design-wizard__theme-card").exists();
+    await click(".design-wizard__close");
+  });
+
   test("the wizard can be minimized and a new run opens expanded", async function (assert) {
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__minimize");
 
     assert
@@ -220,8 +237,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     await click(".design-wizard__restore");
     assert.dom(".design-wizard__theme-card").exists("restores the first step");
     await click(".design-wizard__close");
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
 
     assert
       .dom(".design-wizard")
@@ -235,8 +252,8 @@ acceptance("Design wizard - admin launch", function (needs) {
   test("docks beside the page and collapses to a rail on wide screens", async function (assert) {
     docked = true;
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
 
     assert
       .dom(document.documentElement)
@@ -318,8 +335,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     });
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
     await click(".design-wizard__palette-modes input[value='dark']");
     await click('[data-pair-key="dracula"]');
@@ -361,8 +378,8 @@ acceptance("Design wizard - admin launch", function (needs) {
   });
 
   test("each step has its own title and description", async function (assert) {
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
 
     assert
       .dom(".design-wizard")
@@ -424,8 +441,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     const MODE = (value) =>
       `.design-wizard__palette-modes input[value='${value}']`;
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
 
     assert.dom(MODE("both")).isChecked("starts with both modes");
@@ -512,8 +529,8 @@ acceptance("Design wizard - admin launch", function (needs) {
       },
     });
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
 
     assert
@@ -530,8 +547,8 @@ acceptance("Design wizard - admin launch", function (needs) {
   test("a theme without a dark palette is light only", async function (assert) {
     wizardData.themes[0].dark_color_scheme_id = null;
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
 
     assert
@@ -573,8 +590,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     document.head.prepend(lightLink, darkLink);
 
     try {
-      await visit("/admin");
-      await click(APPEARANCE_LAUNCH_BUTTON);
+      await visit(THEMES_URL);
+      await click(LAUNCH_BUTTON);
       await click(".design-wizard__next");
 
       assert
@@ -617,8 +634,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     ];
     const redirect = sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click('[data-theme-id="-3"] input');
 
     assert.true(
@@ -685,8 +702,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     wizardData.homepage = "categories";
     const redirect = sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click('[data-theme-id="-1"] input');
 
     assert.true(
@@ -741,8 +758,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     wizardData.homepage = "categories";
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click('[data-theme-id="42"] input');
 
     const wizard = this.owner.lookup("service:design-wizard");
@@ -791,8 +808,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     ];
     const redirect = sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
     await click(".design-wizard__next");
     assert
@@ -836,8 +853,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     this.siteSettings.logo = "";
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
 
     assert
@@ -876,8 +893,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     this.siteSettings.site_logo_url = "/uploads/original-logo.png";
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
     await click(".design-wizard__next");
 
@@ -901,8 +918,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     wizardData.homepage = "new";
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
     await click(".design-wizard__next");
     assert.false(
@@ -928,8 +945,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     wizardData.restorable_homepages = ["latest", "categories", "new", "hot"];
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
     await click(".design-wizard__next");
     await click('[data-homepage="categories"]');
@@ -951,8 +968,8 @@ acceptance("Design wizard - admin launch", function (needs) {
   test("saves a change back from a homepage saved earlier in the run", async function (assert) {
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await click(".design-wizard__next");
     await click(".design-wizard__next");
     await click('[data-homepage="categories"]');
@@ -983,8 +1000,8 @@ acceptance("Design wizard - admin launch", function (needs) {
       ];
       sinon.stub(DiscourseURL, "redirectTo");
 
-      await visit("/admin");
-      await click(APPEARANCE_LAUNCH_BUTTON);
+      await visit(THEMES_URL);
+      await click(LAUNCH_BUTTON);
       await click(".design-wizard__next");
       assert.strictEqual(
         savedPayloads.at(-1).homepage_settings,
@@ -1036,8 +1053,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     ];
     sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
 
     wizardData.additional_homepages = [];
     wizardData.homepage_settings = {};
@@ -1086,8 +1103,8 @@ acceptance("Design wizard - admin launch", function (needs) {
         ];
         sinon.stub(DiscourseURL, "redirectTo");
 
-        await visit("/admin");
-        await click(APPEARANCE_LAUNCH_BUTTON);
+        await visit(THEMES_URL);
+        await click(LAUNCH_BUTTON);
         await click(".design-wizard__next");
         await click(".design-wizard__next");
         await click('[data-homepage="chat"]');
@@ -1124,13 +1141,13 @@ acceptance("Design wizard - admin launch", function (needs) {
   });
 
   test("the appearance section launches the wizard on the forum", async function (assert) {
-    await visit("/admin");
+    await visit(THEMES_URL);
 
     assert
-      .dom(APPEARANCE_LAUNCH_BUTTON)
+      .dom(LAUNCH_BUTTON)
       .exists("the appearance section offers a launcher");
 
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await click(LAUNCH_BUTTON);
     await waitFor(".design-wizard");
 
     assert.dom(".design-wizard").exists("the sheet slides in");
@@ -1152,8 +1169,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     // leaving is a full page load, which is a no-op under test
     const redirect = sinon.stub(DiscourseURL, "redirectTo");
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await waitFor(".design-wizard__theme-card");
     assert.dom(".design-wizard__theme-card").exists("the first step is shown");
 
@@ -1184,7 +1201,7 @@ acceptance("Design wizard - admin launch", function (needs) {
       "reverts the fonts the site started with"
     );
     assert.true(
-      redirect.calledWith("/admin"),
+      redirect.calledWith(THEMES_URL),
       "returns to the admin page the wizard was launched from"
     );
   });
@@ -1203,8 +1220,8 @@ acceptance("Design wizard - admin launch", function (needs) {
       })
     );
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await waitFor(".design-wizard");
 
     assert
@@ -1219,8 +1236,8 @@ acceptance("Design wizard - admin launch", function (needs) {
   });
 
   test("a run that saved nothing closes without asking", async function (assert) {
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
+    await visit(THEMES_URL);
+    await click(LAUNCH_BUTTON);
     await waitFor(".design-wizard__close");
 
     await click(".design-wizard__close");
@@ -1236,12 +1253,7 @@ acceptance("Design wizard - moderators", function (needs) {
   test("moderators are not offered the wizard", async function (assert) {
     await visit("/admin");
 
-    assert
-      .dom(".sidebar-section[data-section-name='admin-appearance']")
-      .doesNotExist("the appearance section is admin-only to begin with");
-    assert
-      .dom(APPEARANCE_LAUNCH_BUTTON)
-      .doesNotExist("so the launcher cannot be reached");
+    assert.dom(LAUNCH_BUTTON).doesNotExist("the launcher cannot be reached");
   });
 });
 
@@ -1258,16 +1270,19 @@ acceptance("Design wizard - customized site", function (needs) {
     server.get("/admin/config/site_settings.json", () =>
       helper.response(200, { site_settings: [] })
     );
+    server.get("/admin/config/customize/themes", () =>
+      helper.response(200, { themes: [] })
+    );
   });
 
   test("the launcher is not offered", async function (assert) {
-    await visit("/admin");
+    await visit(THEMES_URL);
 
     assert
-      .dom(".sidebar-section[data-section-name='admin-appearance']")
-      .exists("the appearance section is still there");
+      .dom(".admin-feature-tab[data-tab-id='themes']")
+      .exists("the themes page is still there");
     assert
-      .dom(APPEARANCE_LAUNCH_BUTTON)
+      .dom(LAUNCH_BUTTON)
       .doesNotExist("but the wizard is not offered any more");
   });
 });

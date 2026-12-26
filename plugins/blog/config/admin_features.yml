@@ -1,0 +1,32 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: blog/settings
+features:
+- section: spaces
+  after: documentation
+  item:
+    id: blog
+    icon: newspaper
+    plugin: blog
+  tabs:
+  - id: blogs
+    route: adminPlugins.show.discourse-blog-blogs
+    route_models:
+    - blog
+    plugin: blog
+  - id: themes
+    route: adminPlugins.show.discourse-blog-themes
+    route_models:
+    - blog
+    plugin: blog
+  - id: settings
+tabs:
+# The themes list again, beside the site's own themes (PM 420271 post 264).
+- section: appearance
+  item: themes
+  after: themes
+  tab:
+    id: blog-themes
+    requires_setting: blog_enabled
+    plugin: blog

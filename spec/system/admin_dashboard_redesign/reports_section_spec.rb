@@ -28,7 +28,7 @@ describe "Admin Dashboard Redesign | Reports section" do
   it "shows reorder handles only once more than one report is enabled" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
     dashboard.open_manage_reports_via_cog
     expect(modal).to have_open
     expect(modal).to have_no_reorderable_handles
@@ -47,7 +47,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
       AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
 
-      page.visit("/admin")
+      page.visit("/admin/dashboard")
       dashboard.open_manage_reports_via_cog
       expect(modal).to have_open
 
@@ -69,7 +69,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
       AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
 
-      page.visit("/admin")
+      page.visit("/admin/dashboard")
       dashboard.open_manage_reports_via_cog
       expect(modal).to have_open
 
@@ -94,7 +94,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       Fabricate(:tall_admin_dashboard_report, position: 0)
       Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
 
-      page.visit("/admin")
+      page.visit("/admin/dashboard")
       dashboard.open_manage_reports_via_cog
       expect(modal).to have_open
       modal.toggle("core_report:admin_logins")
@@ -116,7 +116,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
     AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
 
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
     expect(dashboard).to have_section
     expect(dashboard.card_identifiers).to eq(%w[core_report:signups core_report:topics])
 
@@ -164,7 +164,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     Fabricate(:tall_admin_dashboard_report, position: 0)
     Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
 
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
     dashboard.open_manage_reports_via_cog
     expect(modal).to have_open
     modal.toggle("core_report:admin_logins")
@@ -196,7 +196,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       end,
     )
 
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
     expect(dashboard.card_identifiers.size).to eq(AdminDashboardReport::VISIBLE_CAP)
     expect(dashboard).to have_no_add_tile
   end
@@ -204,7 +204,7 @@ describe "Admin Dashboard Redesign | Reports section" do
   it "does not render a label pill for standard reports" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
     expect(dashboard).to have_card("core_report:signups")
     expect(dashboard).to have_no_label_for("core_report:signups")
   end
@@ -213,7 +213,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
     sign_in(Fabricate(:moderator))
-    page.visit("/admin")
+    page.visit("/admin/dashboard")
 
     expect(dashboard).to have_card("core_report:signups")
     expect(dashboard).to have_no_cog
