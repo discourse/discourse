@@ -281,6 +281,7 @@ class Stylesheet::Manager::Builder
         digest_string += "-#{cdn_url}"
       end
     end
+    digest_string += "-refreshed-state-colors" if UpcomingChanges.enabled?(:refresh_state_colors)
     Digest::SHA1.hexdigest digest_string
   end
 

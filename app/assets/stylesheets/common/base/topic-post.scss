@@ -186,12 +186,12 @@
   }
 
   ins {
-    background-color: var(--success-low);
+    background-color: var(--highlight-success);
     text-decoration: underline;
   }
 
   del {
-    background-color: var(--danger-low);
+    background-color: var(--highlight-danger);
     text-decoration: line-through;
   }
 
