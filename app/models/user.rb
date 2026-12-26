@@ -1803,7 +1803,10 @@ class User < ActiveRecord::Base
   end
 
   def create_user_profile
-    UserProfile.create!(user_id: id)
+    profile = UserProfile.new(user_id: id)
+    profile.association(:user).target = self
+    profile.save!
+    profile
   end
 
   def set_random_avatar
@@ -2164,7 +2167,10 @@ class User < ActiveRecord::Base
   end
 
   def create_user_stat
-    UserStat.create!(new_since: Time.zone.now, user_id: id)
+    stat = UserStat.new(new_since: Time.zone.now, user_id: id)
+    stat.association(:user).target = self
+    stat.save!
+    stat
   end
 
   def create_user_option
