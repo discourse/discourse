@@ -117,4 +117,27 @@ module("Integration | Lib | lazy-component", function (hooks) {
     assert.dom(".greeting").hasText("Hello Sam");
     assert.strictEqual(deferred.calls, 1, "calls the loader once");
   });
+
+  test("retries on the next render after a failed load", async function (assert) {
+    let calls = 0;
+    const LazyGreeting = lazyComponent(() =>
+      ++calls === 1
+        ? Promise.reject(new Error("failed"))
+        : Promise.resolve({ default: Greeting })
+    );
+
+    const show = tracked(true);
+
+    await render(
+      <template>{{#if show.value}}<LazyGreeting @name="Sam" />{{/if}}</template>
+    );
+    assert.dom(".alert-error").exists();
+
+    show.value = false;
+    await rerender();
+    show.value = true;
+    await rerender();
+
+    assert.dom(".greeting").hasText("Hello Sam");
+  });
 });

@@ -17,6 +17,18 @@ const LEGACY_OPTS = new Set([
   "panels",
 ]);
 
+class ActiveModal {
+  @tracked component;
+  @tracked loadError;
+  @tracked placeholderShown = false;
+
+  constructor(component, opts, resolveShowPromise) {
+    this.component = component;
+    this.opts = opts;
+    this.resolveShowPromise = resolveShowPromise;
+  }
+}
+
 @disableImplicitInjections
 export default class ModalService extends Service {
   @service site;
@@ -39,56 +51,52 @@ export default class ModalService extends Service {
    * Render a modal
    *
    * To keep a modal's code out of the bundle that loads up front, pass a function that imports
-   * it, such as `() => import("./my-modal")`. The modal opens straight away and renders the
-   * component once its code has loaded, with a loading state if that takes a moment.
+   * it, such as `() => import("./my-modal")`. The modal renders once its code has loaded. If that
+   * takes more than a moment, a loading modal is shown first. If it fails, an error is shown.
    *
    * @param {Component | () => Promise<{ default: Component }>} modal - the component class for the modal, or a function that imports it
    * @param {Object} [options] - options
    * @param {string} [options.model] - An object which will be passed as the `@model` argument on the component
    *
-   * @returns {Promise} A promise that resolves when the modal is closed, with any data passed to closeModal. It rejects if the modal's code fails to load.
+   * @returns {Promise} A promise that resolves when the modal is closed, with any data passed to closeModal
    */
   async show(modal, opts) {
     const trigger = document.activeElement;
 
     this.close({ initiatedBy: CLOSE_INITIATED_BY_MODAL_SHOW });
 
+    // Settles without rejecting, so a failure during the keyboard wait isn't unhandled.
     const loading = isLoader(modal)
-      ? waitForPromise(modal().then((module) => module.default))
+      ? waitForPromise(
+          modal().then(
+            (module) => ({ component: module.default }),
+            (error) => ({ error })
+          )
+        )
       : null;
 
     await waitForClosedKeyboard(this.site, this.capabilities);
 
-    let resolveShowPromise, rejectShowPromise;
-    const promise = new Promise((resolve, reject) => {
+    let resolveShowPromise;
+    const promise = new Promise((resolve) => {
       resolveShowPromise = resolve;
-      rejectShowPromise = reject;
     });
 
     this.opts = opts ??= {};
-    const activeModal = {
-      component: loading ? null : modal,
+    const activeModal = new ActiveModal(
+      loading ? null : modal,
       opts,
-      resolveShowPromise,
-    };
+      resolveShowPromise
+    );
     this.activeModal = activeModal;
     this.triggerElement = trigger;
 
-    loading?.then(
-      (component) => {
-        if (this.activeModal === activeModal) {
-          this.activeModal = { ...activeModal, component };
-        }
-      },
-      (error) => {
-        if (this.activeModal?.resolveShowPromise === resolveShowPromise) {
-          this.activeModal = null;
-          this.opts = {};
-          this.triggerElement = null;
-        }
-        rejectShowPromise(error);
+    loading?.then(({ component, error }) => {
+      if (this.activeModal === activeModal) {
+        activeModal.component = component;
+        activeModal.loadError = error;
       }
-    );
+    });
 
     const unsupportedOpts = Object.keys(opts).filter((key) =>
       LEGACY_OPTS.has(key)

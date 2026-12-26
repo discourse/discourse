@@ -279,6 +279,9 @@ acceptance("Modal service: component-based API", function () {
 
     assert.dom(".d-modal--loading").doesNotExist();
     assert.dom(".d-modal .d-modal__body").hasText("Modal content is loaded");
+    assert
+      .dom(".modal-container")
+      .hasClass("--replaces-placeholder", "skips the second entrance");
   });
 
   test("ignores a modal that loads after it was closed", async function (assert) {
@@ -305,17 +308,22 @@ acceptance("Modal service: component-based API", function () {
     assert.dom(".d-modal").doesNotExist();
   });
 
-  test("rejects when the modal fails to load", async function (assert) {
+  test("shows an error when the modal fails to load", async function (assert) {
     await visit("/");
 
     const modalService = getOwner(this).lookup("service:modal");
-    const error = new Error("failed to load");
 
-    const promise = modalService.show(() => Promise.reject(error));
-
-    await assert.rejects(promise, error);
+    const promise = modalService.show(() =>
+      Promise.reject(new Error("failed to load"))
+    );
     await settled();
-    assert.dom(".d-modal").doesNotExist();
+
+    assert.dom(".d-modal--load-error .alert-error").exists();
+
+    await click(".d-modal--load-error .modal-close");
+    assert.deepEqual(await promise, {
+      initiatedBy: CLOSE_INITIATED_BY_BUTTON,
+    });
   });
 
   // (See also, `tests/integration/component/d-modal-test.js`)
