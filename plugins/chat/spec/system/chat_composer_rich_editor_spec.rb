@@ -354,6 +354,7 @@ RSpec.describe "Chat composer rich editor" do
     find(".autocomplete.ac-user", text: other_user.username).click
 
     expect(channel_page.composer).to have_value(":grimacing: @#{other_user.username} ")
+    expect(page).to have_css(".chat-composer.is-focused")
   end
 
   it "keeps focus in the composer after tapping autocomplete results", mobile: true do
@@ -370,6 +371,7 @@ RSpec.describe "Chat composer rich editor" do
     find(".autocomplete.ac-user", text: other_user.username).click
     expect(channel_page.composer).to have_value(":grimacing: @#{other_user.username} ")
     expect(page).to have_css(".chat-composer__input:focus")
+    expect(page).to have_css(".chat-composer.is-focused")
   end
 
   it "completes mentions before the online users are known" do

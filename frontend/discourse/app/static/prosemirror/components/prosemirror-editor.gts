@@ -6,7 +6,7 @@ import { trackedArray } from "@ember/reactive/collections";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { next } from "@ember/runloop";
+import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import "../extensions/register-default.ts";
 import type { ComponentLike } from "@glint/template";
@@ -366,6 +366,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
     const state = EditorState.create({ schema: this.schema, plugins });
 
     let pendingEdit: ProsemirrorState.Transaction | undefined;
+    let pendingFocusOut: ReturnType<typeof next> | undefined;
     this.view = new EditorView(container, {
       state,
       nodeViews: extractNodeViews(this.extensions, params),
@@ -400,6 +401,8 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       },
       handleDOMEvents: {
         focus: (view) => {
+          cancel(pendingFocusOut);
+
           if (this.capabilities.isIOS) {
             // prevents ios to attempt to scroll
             focusOffScreen(view.dom);
@@ -409,7 +412,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
           return false;
         },
         blur: () => {
-          next(() => this.args.focusOut?.());
+          pendingFocusOut = next(() => this.args.focusOut?.());
           return false;
         },
         paste: (view, event) => {
