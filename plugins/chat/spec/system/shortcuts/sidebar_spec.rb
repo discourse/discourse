@@ -18,36 +18,27 @@ RSpec.describe "Shortcuts | sidebar" do
 
     before { channel_1.add(current_user) }
 
-    context "when on homepage" do
-      it "does nothing" do
-        visit("/")
-        expect(sidebar_page).to have_channel(channel_1)
-        expect(sidebar_page).to have_channel(dm_channel_1)
+    it "does nothing on homepage and navigates through channels on chat page" do
+      visit("/")
+      expect(sidebar_page).to have_channel(channel_1)
+      expect(sidebar_page).to have_channel(dm_channel_1)
 
-        find("body").send_keys(%i[alt down])
+      find("body").send_keys(%i[alt down])
 
-        expect(sidebar_page).to have_no_active_channel(channel_1)
-        expect(sidebar_page).to have_no_active_channel(dm_channel_1)
-      end
-    end
+      expect(sidebar_page).to have_no_active_channel(channel_1)
+      expect(sidebar_page).to have_no_active_channel(dm_channel_1)
 
-    context "when on chat page" do
-      it "navigates through the channels" do
-        chat.visit_channel(channel_1)
-        expect(sidebar_page).to have_active_channel(channel_1)
+      chat.visit_channel(channel_1)
+      expect(sidebar_page).to have_active_channel(channel_1)
 
-        find("body").send_keys(%i[alt down])
+      find("body").send_keys(%i[alt down])
+      expect(sidebar_page).to have_active_channel(dm_channel_1)
 
-        expect(sidebar_page).to have_active_channel(dm_channel_1)
+      find("body").send_keys(%i[alt down])
+      expect(sidebar_page).to have_active_channel(channel_1)
 
-        find("body").send_keys(%i[alt down])
-
-        expect(sidebar_page).to have_active_channel(channel_1)
-
-        find("body").send_keys(%i[alt up])
-
-        expect(sidebar_page).to have_active_channel(dm_channel_1)
-      end
+      find("body").send_keys(%i[alt up])
+      expect(sidebar_page).to have_active_channel(dm_channel_1)
     end
 
     context "when there are starred channels" do
@@ -63,7 +54,7 @@ RSpec.describe "Shortcuts | sidebar" do
         beta_channel.add(current_user)
       end
 
-      it "navigates through starred, then public, then DMs in sidebar order" do
+      it "navigates through starred, then public, then DMs in sidebar order for starred DMs and public channels" do
         # Star a DM channel - this should appear in the starred section (before public channels)
         dm_channel_1.membership_for(current_user).update!(starred: true)
 
@@ -89,10 +80,9 @@ RSpec.describe "Shortcuts | sidebar" do
         # Alt+Up: starred DM -> wrap to last unstarred DM
         find("body").send_keys(%i[alt up])
         expect(sidebar_page).to have_active_channel(dm_channel_2)
-      end
 
-      it "navigates correctly when a public channel is starred" do
         # Star alpha_channel - it should appear in the starred section
+        dm_channel_1.membership_for(current_user).update!(starred: false)
         alpha_channel.membership_for(current_user).update!(starred: true)
 
         chat.visit_channel(alpha_channel)
@@ -131,120 +121,104 @@ RSpec.describe "Shortcuts | sidebar" do
     fab!(:membership_3) { channel_3.add(current_user) }
     fab!(:membership_4) { channel_4.add(current_user) }
 
-    context "when on homepage" do
-      it "does nothing" do
-        visit("/")
-        expect(sidebar_page).to have_channel(channel_1)
-        expect(sidebar_page).to have_channel(channel_2)
-        expect(sidebar_page).to have_channel(dm_channel_1)
-        expect(sidebar_page).to have_channel(dm_channel_2)
+    it "does nothing on homepage and cycles through unread channels, tracking current position and quick presses" do
+      visit("/")
+      expect(sidebar_page).to have_channel(channel_1)
+      expect(sidebar_page).to have_channel(channel_2)
+      expect(sidebar_page).to have_channel(dm_channel_1)
+      expect(sidebar_page).to have_channel(dm_channel_2)
 
-        find("body").send_keys(%i[alt shift down])
+      find("body").send_keys(%i[alt shift down])
 
-        expect(sidebar_page).to have_no_active_channel(channel_1)
-        expect(sidebar_page).to have_no_active_channel(channel_2)
-        expect(sidebar_page).to have_no_active_channel(dm_channel_1)
-        expect(sidebar_page).to have_no_active_channel(dm_channel_2)
-      end
-    end
+      expect(sidebar_page).to have_no_active_channel(channel_1)
+      expect(sidebar_page).to have_no_active_channel(channel_2)
+      expect(sidebar_page).to have_no_active_channel(dm_channel_1)
+      expect(sidebar_page).to have_no_active_channel(dm_channel_2)
 
-    context "when on chat page" do
-      it "stays put without activity and cycles through unread public channels and DMs" do
-        chat.visit_channel(channel_1)
-        expect(sidebar_page).to have_active_channel(channel_1)
+      chat.visit_channel(channel_1)
+      expect(sidebar_page).to have_active_channel(channel_1)
 
-        find("body").send_keys(%i[alt shift down])
+      find("body").send_keys(%i[alt shift down])
+      expect(sidebar_page).to have_active_channel(channel_1)
 
-        expect(sidebar_page).to have_active_channel(channel_1)
+      find("body").send_keys(%i[alt shift down])
+      expect(sidebar_page).to have_active_channel(channel_1)
 
-        find("body").send_keys(%i[alt shift down])
+      find("body").send_keys(%i[alt shift up])
+      expect(sidebar_page).to have_active_channel(channel_1)
 
-        expect(sidebar_page).to have_active_channel(channel_1)
+      Fabricate(:chat_message, chat_channel: channel_2, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_2)
 
-        find("body").send_keys(%i[alt shift up])
+      Fabricate(:chat_message, chat_channel: dm_channel_2, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(dm_channel_2)
 
-        expect(sidebar_page).to have_active_channel(channel_1)
+      find("body").send_keys(%i[alt shift down])
+      expect(sidebar_page).to have_active_channel(channel_2)
+      expect(sidebar_page).to have_no_unread_channel(channel_2)
 
-        Fabricate(:chat_message, chat_channel: channel_2, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_2)
+      find("body").send_keys(%i[alt shift down])
+      expect(sidebar_page).to have_active_channel(dm_channel_2)
+      expect(sidebar_page).to have_no_unread_channel(dm_channel_2)
 
-        Fabricate(:chat_message, chat_channel: dm_channel_2, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(dm_channel_2)
+      Fabricate(:chat_message, chat_channel: channel_1, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_1)
 
-        find("body").send_keys(%i[alt shift down])
+      find("body").send_keys(%i[alt shift up])
+      expect(sidebar_page).to have_active_channel(channel_1)
+      expect(sidebar_page).to have_no_unread_channel(channel_1)
 
-        expect(sidebar_page).to have_active_channel(channel_2)
-        expect(sidebar_page).to have_no_unread_channel(channel_2)
+      Fabricate(:chat_message, chat_channel: dm_channel_1, message: "bye now!", use_service: true)
+      expect(sidebar_page).to have_unread_channel(dm_channel_1)
 
-        find("body").send_keys(%i[alt shift down])
+      find("body").send_keys(%i[alt shift up])
+      expect(sidebar_page).to have_active_channel(dm_channel_1)
+      expect(sidebar_page).to have_no_unread_channel(dm_channel_1)
 
-        expect(sidebar_page).to have_active_channel(dm_channel_2)
-        expect(sidebar_page).to have_no_unread_channel(dm_channel_2)
+      chat.visit_channel(channel_3)
+      expect(sidebar_page).to have_active_channel(channel_3)
 
-        Fabricate(:chat_message, chat_channel: channel_1, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_1)
+      Fabricate(:chat_message, chat_channel: channel_2, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_2)
 
-        find("body").send_keys(%i[alt shift up])
+      Fabricate(:chat_message, chat_channel: channel_4, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_4)
 
-        expect(sidebar_page).to have_active_channel(channel_1)
-        expect(sidebar_page).to have_no_unread_channel(channel_1)
+      find("body").send_keys(%i[alt shift down])
+      expect(sidebar_page).to have_active_channel(channel_4)
+      expect(sidebar_page).to have_no_unread_channel(channel_4)
 
-        Fabricate(:chat_message, chat_channel: dm_channel_1, message: "bye now!", use_service: true)
-        expect(sidebar_page).to have_unread_channel(dm_channel_1)
+      Fabricate(:chat_message, chat_channel: channel_3, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_3)
 
-        find("body").send_keys(%i[alt shift up])
+      find("body").send_keys(%i[alt shift up])
+      expect(sidebar_page).to have_active_channel(channel_3)
+      expect(sidebar_page).to have_no_unread_channel(channel_3)
 
-        expect(sidebar_page).to have_active_channel(dm_channel_1)
-        expect(sidebar_page).to have_no_unread_channel(dm_channel_1)
-      end
+      Fabricate(:chat_message, chat_channel: channel_4, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_4)
 
-      it "remembers where the current channel is, even if that channel is unread" do
-        chat.visit_channel(channel_3)
-        expect(sidebar_page).to have_active_channel(channel_3)
+      find("body").send_keys(%i[alt shift up])
+      expect(sidebar_page).to have_active_channel(channel_2)
+      expect(sidebar_page).to have_no_unread_channel(channel_2)
 
-        Fabricate(:chat_message, chat_channel: channel_2, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_2)
+      chat.visit_channel(channel_4)
+      expect(sidebar_page).to have_active_channel(channel_4)
+      expect(sidebar_page).to have_no_unread_channel(channel_4)
 
-        Fabricate(:chat_message, chat_channel: channel_4, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_4)
+      chat.visit_channel(channel_2)
+      expect(sidebar_page).to have_active_channel(channel_2)
 
-        find("body").send_keys(%i[alt shift down])
+      Fabricate(:chat_message, chat_channel: channel_1, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_1)
 
-        expect(sidebar_page).to have_active_channel(channel_4)
-        expect(sidebar_page).to have_no_unread_channel(channel_4)
+      Fabricate(:chat_message, chat_channel: channel_4, user: other_user, use_service: true)
+      expect(sidebar_page).to have_unread_channel(channel_4)
 
-        Fabricate(:chat_message, chat_channel: channel_3, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_3)
+      find("body").send_keys(%i[alt shift up])
+      find("body").send_keys(%i[alt shift down])
 
-        find("body").send_keys(%i[alt shift up])
-
-        expect(sidebar_page).to have_active_channel(channel_3)
-        expect(sidebar_page).to have_no_unread_channel(channel_3)
-
-        Fabricate(:chat_message, chat_channel: channel_4, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_4)
-
-        find("body").send_keys(%i[alt shift up])
-
-        expect(sidebar_page).to have_active_channel(channel_2)
-        expect(sidebar_page).to have_no_unread_channel(channel_2)
-      end
-
-      it "handles the shortcut being pressed quickly" do
-        chat.visit_channel(channel_2)
-        expect(sidebar_page).to have_active_channel(channel_2)
-
-        Fabricate(:chat_message, chat_channel: channel_1, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_1)
-
-        Fabricate(:chat_message, chat_channel: channel_4, user: other_user, use_service: true)
-        expect(sidebar_page).to have_unread_channel(channel_4)
-
-        find("body").send_keys(%i[alt shift up])
-        find("body").send_keys(%i[alt shift down])
-
-        expect(sidebar_page).to have_active_channel(channel_4)
-      end
+      expect(sidebar_page).to have_active_channel(channel_4)
     end
   end
 end

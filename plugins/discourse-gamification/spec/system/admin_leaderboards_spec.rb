@@ -48,30 +48,20 @@ describe "Admin leaderboards" do
   context "when there is an existing leaderboard" do
     fab!(:leaderboard) { Fabricate(:gamification_leaderboard, name: "Coolest duders") }
 
-    it "opens the same edit form from the name and edit button and saves a rename" do
-      visit("/admin/plugins/discourse-gamification")
+    it "loads directly, redirects the old URL, shows creator and public views, renames, preserves score overrides, and deletes" do
+      creator = User.find(leaderboard.created_by_id)
+      user_card = PageObjects::Components::UserCard.new
 
-      admin_leaderboard_page.click_leaderboard_name(leaderboard)
+      visit("/admin/plugins/discourse-gamification/leaderboards/new")
+      expect(admin_leaderboard_page.new_form.field("name")).to be_present
 
+      visit("/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit")
+      expect(admin_leaderboard_page.full_form.field("name").value).to eq("Coolest duders")
+
+      visit("/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}")
       expect(page).to have_current_path(
         "/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit",
       )
-      expect(admin_leaderboard_page.full_form.field("name").value).to eq("Coolest duders")
-
-      page.go_back
-
-      admin_leaderboard_page.edit_leaderboard(leaderboard)
-      admin_leaderboard_page.full_form.field("name").fill_in("Coolest dudettes")
-      admin_leaderboard_page.full_form.submit
-
-      expect(page).to have_content(I18n.t("js.gamification.leaderboard.save_success"))
-
-      expect(leaderboard.reload.name).to eq("Coolest dudettes")
-    end
-
-    it "shows the creator card and opens the public leaderboard from the row menu" do
-      creator = User.find(leaderboard.created_by_id)
-      user_card = PageObjects::Components::UserCard.new
 
       visit("/admin/plugins/discourse-gamification")
 
@@ -86,38 +76,34 @@ describe "Admin leaderboards" do
       expect(page).to have_no_css(PageObjects::Components::UserCard::USER_CARD_SELECTOR)
 
       admin_leaderboard_page.view_leaderboard(leaderboard)
-
       expect(page).to have_current_path("/leaderboard/#{leaderboard.id}")
-    end
 
-    it "loads the new and edit pages directly" do
-      visit("/admin/plugins/discourse-gamification/leaderboards/new")
-      expect(admin_leaderboard_page.new_form.field("name")).to be_present
+      visit("/admin/plugins/discourse-gamification")
 
-      visit("/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit")
-      expect(admin_leaderboard_page.full_form.field("name").value).to eq("Coolest duders")
-    end
-
-    it "redirects the old edit URL" do
-      visit("/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}")
-
+      admin_leaderboard_page.click_leaderboard_name(leaderboard)
       expect(page).to have_current_path(
         "/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit",
       )
-    end
+      expect(admin_leaderboard_page.full_form.field("name").value).to eq("Coolest duders")
 
-    it "keeps score overrides when saving with the scoring section collapsed" do
-      leaderboard.update!(score_overrides: { "like_given" => 5 })
+      page.go_back
 
-      visit("/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit")
+      admin_leaderboard_page.edit_leaderboard(leaderboard)
       admin_leaderboard_page.full_form.field("name").fill_in("Coolest dudettes")
       admin_leaderboard_page.full_form.submit
 
       expect(page).to have_content(I18n.t("js.gamification.leaderboard.save_success"))
-      expect(leaderboard.reload.score_overrides).to eq({ "like_given" => 5 })
-    end
+      expect(leaderboard.reload.name).to eq("Coolest dudettes")
 
-    it "can delete a leaderboard" do
+      leaderboard.update!(score_overrides: { "like_given" => 5 })
+
+      visit("/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit")
+      admin_leaderboard_page.full_form.field("name").fill_in("Coolest champions")
+      admin_leaderboard_page.full_form.submit
+
+      expect(page).to have_content(I18n.t("js.gamification.leaderboard.save_success"))
+      expect(leaderboard.reload.score_overrides).to eq({ "like_given" => 5 })
+
       visit("/admin/plugins/discourse-gamification")
 
       admin_leaderboard_page.delete_leaderboard(leaderboard)
@@ -125,7 +111,6 @@ describe "Admin leaderboards" do
 
       dialog.click_danger
       expect(page).to have_content(I18n.t("js.gamification.leaderboard.delete_success"))
-
       expect(DiscourseGamification::GamificationLeaderboard.exists?(leaderboard.id)).to eq(false)
     end
   end
