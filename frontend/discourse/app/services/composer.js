@@ -167,6 +167,7 @@ export default class ComposerService extends Service {
   #renderingForm = false;
 
   #onSaved = null;
+  #openRequestId = 0;
   #textManipulation = null;
 
   /** @type {boolean | null} */
@@ -1820,7 +1821,9 @@ export default class ComposerService extends Service {
         composerModel.setProperties({ unlistTopic: false, whisper: false });
       }
 
-      staleOpen = (await this._setModel(composerModel, opts)) === false;
+      const openRequestId = ++this.#openRequestId;
+      staleOpen =
+        (await this._setModel(composerModel, opts, openRequestId)) === false;
 
       if (!staleOpen) {
         this.#onSaved = opts.onSaved ?? null;
@@ -2045,6 +2048,7 @@ export default class ComposerService extends Service {
     this.composerActionState.clear();
 
     this.#onSaved = null;
+    ++this.#openRequestId;
   }
 
   clearLastValidatedAt() {
@@ -2127,7 +2131,7 @@ export default class ComposerService extends Service {
   }
 
   // Given a potential instance and options, set the model for this composer.
-  async _setModel(optionalComposerModel, opts) {
+  async _setModel(optionalComposerModel, opts, openRequestId) {
     this.set("linkLookup", null);
 
     let composerModel;
@@ -2142,6 +2146,7 @@ export default class ComposerService extends Service {
 
       if (
         this.isDestroying ||
+        (openRequestId != null && openRequestId !== this.#openRequestId) ||
         this.model !== initialModel ||
         this.model?.draftKey !== initialDraftKey
       ) {

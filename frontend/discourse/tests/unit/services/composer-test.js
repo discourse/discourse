@@ -1111,6 +1111,185 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     this.composer.close();
+
+    const topicB = store.createRecord("topic", {
+      id: 111,
+      slug: "topic-111",
+      draft_key: "topic_111",
+      draft_sequence: 1,
+    });
+    const postB = store.createRecord("post", {
+      id: 1111,
+      post_number: 1,
+      topic: topicB,
+      raw: "Topic B post",
+    });
+
+    const overlapPostGetsA = [];
+    const overlapPostGetsB = [];
+    pretender.get(
+      "/posts/1101",
+      (request) => {
+        overlapPostGetsA.push(request);
+        return response({
+          id: 1101,
+          topic_id: 110,
+          post_number: 1,
+          raw: "Original English post",
+          locale: "en",
+        });
+      },
+      true
+    );
+    pretender.get(
+      "/posts/1111",
+      (request) => {
+        overlapPostGetsB.push(request);
+        return response({
+          id: 1111,
+          topic_id: 111,
+          post_number: 1,
+          raw: "Topic B post",
+        });
+      },
+      true
+    );
+
+    const openAFirst = this.composer.open({
+      action: Composer.EDIT,
+      topic,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: post.id,
+        reply: "Draft A",
+        originalText: "Original English post",
+      }),
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+    await waitUntil(() => overlapPostGetsA.length === 1);
+
+    const openBSecond = this.composer.open({
+      action: Composer.EDIT,
+      topic: topicB,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: postB.id,
+        reply: "Draft B",
+        originalText: "Topic B post",
+      }),
+      draftKey: "topic_111",
+      draftSequence: 1,
+    });
+    await waitUntil(() => overlapPostGetsB.length === 1);
+
+    pretender.resolve(overlapPostGetsA[0]);
+    await openAFirst;
+    assert.strictEqual(
+      this.composer.model,
+      null,
+      "ignores older overlapping loadDraft when it resolves before the newer open"
+    );
+
+    pretender.resolve(overlapPostGetsB[0]);
+    await openBSecond;
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "topic_111",
+      "installs the newer overlapping loadDraft when older resolves first"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Draft B",
+      "restores the newer draft content when older resolves first"
+    );
+
+    this.composer.close();
+
+    const openASecondOrder = this.composer.open({
+      action: Composer.EDIT,
+      topic,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: post.id,
+        reply: "Draft A",
+        originalText: "Original English post",
+      }),
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+    await waitUntil(() => overlapPostGetsA.length === 2);
+
+    const openBSecondOrder = this.composer.open({
+      action: Composer.EDIT,
+      topic: topicB,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: postB.id,
+        reply: "Draft B",
+        originalText: "Topic B post",
+      }),
+      draftKey: "topic_111",
+      draftSequence: 1,
+    });
+    await waitUntil(() => overlapPostGetsB.length === 2);
+
+    pretender.resolve(overlapPostGetsB[1]);
+    await openBSecondOrder;
+    pretender.resolve(overlapPostGetsA[1]);
+    await openASecondOrder;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "topic_111",
+      "keeps the newer overlapping loadDraft when newer resolves first"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Draft B",
+      "keeps the newer draft content when newer resolves first"
+    );
+
+    this.composer.close();
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.DRAFT,
+        draftKey: "new_topic_minimized",
+        draftSequence: 0,
+        reply: "",
+      })
+    );
+    const openOverMinimized = this.composer.open({
+      action: Composer.EDIT,
+      topic,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: post.id,
+        reply: "Draft over minimized clean composer",
+        originalText: "Original English post",
+      }),
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+    await waitUntil(() => overlapPostGetsA.length === 3);
+    pretender.resolve(overlapPostGetsA[2]);
+    await openOverMinimized;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "topic_110",
+      "opens a draft after closing a minimized clean composer for another draft key"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Draft over minimized clean composer",
+      "restores draft content after closing a minimized clean composer"
+    );
+
+    this.composer.close();
   });
 
   test("a rejected save on the same draftKey does not clear an in-flight save from Draft.hasPendingSave", async function (assert) {
@@ -1551,13 +1730,45 @@ module("Unit | Service | composer", function (hooks) {
     );
     assert.strictEqual(
       this.composer.model.draftSequence,
-      5,
-      "still adopts the latest draft sequence when an edit draft exists on the server"
+      0,
+      "keeps the topic's local draft_sequence when an edit draft exists on the server"
     );
     assert.strictEqual(
       this.composer.model.reply,
       "",
       "does not preload edit draft text into a nested reply composer"
+    );
+
+    const editDeleteParams = [];
+    pretender.delete("/drafts/topic_107.json", (request) => {
+      editDeleteParams.push(new URLSearchParams(request.requestBody));
+      return response({ success: "OK" });
+    });
+
+    await this.composer.saveAndCloseComposer();
+    await settled();
+
+    assert.strictEqual(
+      editDeleteParams.at(-1).get("sequence"),
+      "0",
+      "sends the stale local sequence on empty cancel so closing cannot delete the saved edit draft"
+    );
+
+    const editConflictSaves = [];
+    pretender.post("/drafts.json", (request) => {
+      const params = new URLSearchParams(request.requestBody);
+      editConflictSaves.push(params);
+      return response(409, { errors: ["Out of sequence"] });
+    });
+
+    await nestedController.replyToPost(secondPost);
+    this.composer.model.set("reply", "Attempted reply over edit draft");
+    await this.composer.model.saveDraft();
+
+    assert.strictEqual(
+      editConflictSaves.at(-1).get("sequence"),
+      "0",
+      "sends the stale local sequence so autosave cannot silently overwrite the saved edit draft"
     );
 
     this.composer.close();

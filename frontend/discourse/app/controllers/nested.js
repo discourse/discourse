@@ -491,8 +491,8 @@ export default class NestedController extends Controller {
           opts.draftSequence = this.composer.model.draftSequence;
         } else if (draftData?.draft) {
           const data = JSON.parse(draftData.draft);
-          opts.draftSequence = draftData.draft_sequence;
           if (!Composer.isEditDraft(data)) {
+            opts.draftSequence = draftData.draft_sequence;
             opts.whisper = data.whisper;
             opts.reply = data.reply;
             opts.locale = data.locale;
