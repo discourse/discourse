@@ -190,9 +190,22 @@ describe "Admin API Keys Page" do
     end
   end
 
-  it "prefills and creates a key for the account from the URL" do
-    visit "/admin/api/keys/new?username=#{bot.username}"
+  it "prefills existing users and requires a user when the URL username does not exist" do
+    visit "/admin/api/keys/new?username=missing-account"
     form = PageObjects::Components::FormKit.new(".form-kit")
+
+    expect(form.field("user_mode")).to have_value("single")
+    expect(form.field("user").component).to have_no_css(
+      ".select-kit-header[data-value]:not([data-value=''])",
+    )
+
+    form.field("description").fill_in("Must be single user")
+    form.submit
+
+    expect(form.field("user")).to have_errors(I18n.t("js.form_kit.errors.required"))
+    expect(ApiKey.exists?(description: "Must be single user")).to eq(false)
+
+    visit "/admin/api/keys/new?username=#{bot.username}"
 
     expect(form.field("user_mode")).to have_value("single")
     expect(form.field("user").component).to have_css(
@@ -251,50 +264,27 @@ describe "Admin API Keys Page" do
     expect(ApiKey.find_by!(description: "No expiry").expires_at).to be_nil
   end
 
-  it "marks expired keys in the list" do
+  it "marks expired keys, displays granular scopes, and shows only API key settings on the Settings tab" do
     key = Fabricate(:api_key, description: "Old token")
     key.update_columns(expires_at: 1.day.ago)
-
-    api_keys_page.visit_page
-
-    expect(api_keys_page).to have_expired_api_key_listed("Old token")
-    expect(api_keys_page).to have_no_expired_api_key_listed("Integration")
-  end
-
-  it "requires a user when the username from the URL does not exist" do
-    visit "/admin/api/keys/new?username=missing-account"
-    form = PageObjects::Components::FormKit.new(".form-kit")
-
-    expect(form.field("user_mode")).to have_value("single")
-    expect(form.field("user").component).to have_no_css(
-      ".select-kit-header[data-value]:not([data-value=''])",
-    )
-
-    form.field("description").fill_in("Must be single user")
-    form.submit
-
-    expect(form.field("user")).to have_errors(I18n.t("js.form_kit.errors.required"))
-    expect(ApiKey.exists?(description: "Must be single user")).to eq(false)
-  end
-
-  it "displays scopes when viewing a granular API key from the list" do
     Fabricate(
       :api_key,
       description: "Granular Key",
       api_key_scopes: [Fabricate.build(:api_key_scope, resource: "topics", action: "read")],
     )
+    settings_page = PageObjects::Pages::AdminSiteSettings.new
 
     api_keys_page.visit_page
+
+    expect(api_keys_page).to have_expired_api_key_listed("Old token")
+    expect(api_keys_page).to have_no_expired_api_key_listed("Integration")
+
     api_keys_page.click_edit("Granular Key")
 
     expect(api_keys_page).to have_scopes_displayed
     expect(api_keys_page).to have_scope(resource: "topics", action: "read")
-  end
 
-  it "shows only admin API key settings on the Settings tab" do
-    settings_page = PageObjects::Pages::AdminSiteSettings.new
-
-    api_keys_page.visit_page
+    api_keys_page.click_back
     find(".admin-api-keys-tabs__settings").click
 
     expect(page).to have_current_path("/admin/api/keys/settings")

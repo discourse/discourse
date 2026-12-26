@@ -80,10 +80,15 @@ RSpec.describe "AI Bot docked composer" do
     sign_in(user)
   end
 
-  it "shows the docked reply controls, lets the user reveal the toolbar, and clears a sent reply" do
+  it "renders only on bot PMs, supports toolbar toggle, replying, editing, and cleans up on navigation" do
+    topic_page.visit_topic(regular_topic)
+    expect(page).to have_css("#topic-footer-buttons .create")
+    expect(page).to have_no_css(".ai-bot-docked-composer")
+
     topic_page.visit_topic(pm)
 
     expect(page).to have_css(".ai-bot-docked-composer")
+    expect(page).to have_css("body.has-ai-bot-docked-composer")
     expect(page).to have_css(".ai-bot-docked-composer .d-editor-input")
     expect(page).to have_no_css(".ai-bot-docked-composer .agent-llm-selector")
     # The docked composer replaces the topic footer entirely, so it is not
@@ -107,7 +112,28 @@ RSpec.describe "AI Bot docked composer" do
       within(".ai-bot-docked-composer") do
         expect(page).to have_field(class: "d-editor-input", with: "")
       end
+      expect(page).to have_css(".cooked", text: "Bot reply to docked message")
+      expect(page).to have_css(".docked-composer__submit-btn .d-icon-paper-plane")
     end
+
+    find("#post_1 button.edit").click
+
+    expect(page).to have_css(".ai-bot-docked-composer__editing")
+    expect(page).to have_no_css("#reply-control.composer-action-edit")
+    expect(find(".ai-bot-docked-composer .d-editor-input").value).to eq("Hello bot")
+
+    find(".ai-bot-docked-composer .d-editor-input").fill_in(with: "Edited bot message")
+    find(".ai-bot-docked-composer .docked-composer__submit-btn").click
+
+    expect(page).to have_no_css(".ai-bot-docked-composer__editing")
+    expect(page).to have_css("#post_1", text: "Edited bot message")
+
+    find("#post_2 .cooked").click_link("Read this forum topic")
+
+    expect(topic_page).to have_topic_title(regular_topic.title)
+    expect(page).to have_css("#topic-footer-buttons .create")
+    expect(page).to have_no_css(".ai-bot-docked-composer")
+    expect(page).to have_no_css("body.has-ai-bot-docked-composer")
   end
 
   shared_examples "a keyboard-anchored draft" do |mode, width, height|
@@ -256,12 +282,17 @@ RSpec.describe "AI Bot docked composer" do
     expect(stream).to have_css(".ai-bot-reply-placeholder__username", obscured: false)
   end
 
-  it "scrolls the formatting toolbar and sends a reply on a narrow screen", mobile: true do
+  it "scrolls the formatting toolbar, inserts newlines on mobile, and sends the draft with the send button",
+     mobile: true do
     page.current_window.resize_to(390, 844)
     topic_page.visit_topic(pm)
     editor = find(".ai-bot-docked-composer")
     editor.find(".ai-bot-docked-composer__toolbar-toggle").click
-    editor.find("textarea.d-editor-input").fill_in(with: "Reply with the toolbar open")
+    input = editor.find("textarea.d-editor-input")
+    input.fill_in(with: "First line")
+    input.send_keys(:enter, "Second line")
+
+    expect(input.value).to eq("First line\nSecond line")
 
     editor.find(".d-overflow-controls__btn.--right").click
     editor.find(".d-overflow-controls__btn.--left").click
@@ -269,25 +300,11 @@ RSpec.describe "AI Bot docked composer" do
 
     DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply"]) do
       editor.find(".docked-composer__submit-btn").click
-      expect(page).to have_css(".cooked", text: "Reply with the toolbar open")
-    end
-  end
-
-  it "inserts a newline on mobile and sends the draft with the send button", mobile: true do
-    topic_page.visit_topic(pm)
-    editor = find(".ai-bot-docked-composer")
-    input = editor.find("textarea.d-editor-input")
-    input.fill_in(with: "First line")
-    input.send_keys(:enter, "Second line")
-
-    expect(input.value).to eq("First line\nSecond line")
-    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply"]) do
-      editor.find(".docked-composer__submit-btn").click
       expect(page).to have_css(".cooked", text: "First line\nSecond line")
     end
   end
 
-  it "honors the modified Enter preference on desktop" do
+  it "honors the modified Enter preference and opens the new-topic composer from a /new-topic link" do
     user.user_option.update!(send_shortcut: "meta_enter")
     topic_page.visit_topic(pm)
     input = find(".ai-bot-docked-composer textarea.d-editor-input")
@@ -299,47 +316,6 @@ RSpec.describe "AI Bot docked composer" do
       input.send_keys(%i[control enter])
       expect(page).to have_css(".cooked", text: "Desktop reply")
     end
-  end
-
-  it "does not render the docked composer on regular topics" do
-    topic_page.visit_topic(regular_topic)
-
-    expect(page).to have_css("#topic-footer-buttons .create")
-    expect(page).to have_no_css(".ai-bot-docked-composer")
-  end
-
-  it "cleans up when navigating from a bot PM to a regular topic" do
-    topic_page.visit_topic(pm)
-    expect(page).to have_css(".ai-bot-docked-composer")
-    expect(page).to have_css("body.has-ai-bot-docked-composer")
-
-    find("#post_2 .cooked").click_link("Read this forum topic")
-
-    expect(topic_page).to have_topic_title(regular_topic.title)
-    expect(page).to have_css("#topic-footer-buttons .create")
-    expect(page).to have_no_css(".ai-bot-docked-composer")
-    expect(page).to have_no_css("body.has-ai-bot-docked-composer")
-  end
-
-  it "edits a post through the docked composer" do
-    topic_page.visit_topic(pm)
-
-    find("#post_1 button.edit").click
-
-    expect(page).to have_css(".ai-bot-docked-composer__editing")
-    expect(page).to have_no_css("#reply-control.composer-action-edit")
-    expect(find(".ai-bot-docked-composer .d-editor-input").value).to eq("Hello bot")
-
-    find(".ai-bot-docked-composer .d-editor-input").fill_in(with: "Edited bot message")
-    find(".ai-bot-docked-composer .docked-composer__submit-btn").click
-
-    expect(page).to have_no_css(".ai-bot-docked-composer__editing")
-    expect(page).to have_css("#post_1", text: "Edited bot message")
-  end
-
-  it "navigates away to the homepage and opens the new-topic composer when a /new-topic link is clicked" do
-    topic_page.visit_topic(pm)
-    expect(page).to have_css(".ai-bot-docked-composer")
 
     find(
       "article[data-post-id='#{bot_post_with_new_topic_link.id}'] .cooked a[href='/new-topic']",
