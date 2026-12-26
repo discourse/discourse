@@ -407,6 +407,7 @@ class QunitRunner
 
     ensure_pnpm_installed!
     install_node_dependencies!
+    sync_core_themes_for_test_env!
 
     @rails_port = next_available_port(4_566)
     server_env = build_server_environment(@rails_port)
@@ -456,6 +457,38 @@ class QunitRunner
       end
 
     system("pnpm", "install", exception: true) if node_modules_outdated
+  end
+
+  def sync_core_themes_for_test_env!
+    return if @dry_run || @qunit_path != "/theme-qunit" || @rails_env != "test"
+
+    theme_name = @theme_name.to_s
+    theme_ids = [@theme_id, ENV["THEME_IDS"]].compact.flat_map { |v| v.to_s.split("|") }
+    matching_name =
+      !theme_name.empty? &&
+        Dir.children(File.join(rails_root, "themes")).any? { |dir| dir.casecmp?(theme_name) }
+    matching_id = theme_ids.any? { |id| id.to_i < 0 }
+    return unless matching_name || matching_id
+
+    sync_script = <<~RUBY
+      theme_name, *raw_ids = ARGV
+      requested_ids = raw_ids.map(&:to_i)
+      Theme::CORE_THEMES.each do |name, id|
+        matches = (!theme_name.empty? && name.casecmp?(theme_name)) || requested_ids.include?(id)
+        SystemThemesManager.sync_theme!(name) if matches
+      end
+    RUBY
+
+    system(
+      { "RAILS_ENV" => "test" },
+      File.join(rails_root, "bin", "rails"),
+      "runner",
+      sync_script,
+      theme_name,
+      *theme_ids,
+      chdir: rails_root,
+      exception: true,
+    )
   end
 
   def browser

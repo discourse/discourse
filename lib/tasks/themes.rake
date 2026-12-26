@@ -457,22 +457,27 @@ desc "Clones all official themes"
 task "themes:clone_all_official" do |task, args|
   require "theme_metadata"
   FileUtils.rm_rf("tmp/themes")
+  FileUtils.mkdir_p("tmp/themes")
 
-  ThemeMetadata::OFFICIAL_THEMES.each do |theme_name|
-    repo = "https://github.com/discourse/#{theme_name}"
-    path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+  promises =
+    ThemeMetadata::OFFICIAL_THEMES.map do |theme_name|
+      Concurrent::Promise.execute do
+        repo = "https://github.com/discourse/#{theme_name}"
+        path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+        attempts = 0
 
-    attempts = 0
-
-    begin
-      attempts += 1
-      system("git clone #{repo} #{path}", exception: true)
-    rescue StandardError
-      abort("Failed to clone #{repo}") if attempts >= 3
-      STDERR.puts "Failed to clone #{repo}... trying again..."
-      retry
+        begin
+          attempts += 1
+          system("git clone --depth 1 --no-single-branch --quiet #{repo} #{path}", exception: true)
+        rescue StandardError
+          abort("Failed to clone #{repo}") if attempts >= 3
+          STDERR.puts "Failed to clone #{repo}... trying again..."
+          retry
+        end
+      end
     end
-  end
+
+  Concurrent::Promise.zip(*promises).value!
 end
 
 desc "pull compatible theme versions for all themes"
@@ -525,6 +530,7 @@ task "themes:qunit_all_official" => :environment do |task, args|
     path = Rails.root.join("themes/#{theme_name}").to_s
 
     if Dir.glob("#{File.join(path, "test")}/**/*.{js,gjs,ts,gts}").any?
+      SystemThemesManager.sync_theme!(theme_name) if ENV["QUNIT_RAILS_ENV"] != "test"
       core_theme_ids_with_qunit_tests << theme_id
     else
       puts "Skipping #{theme_name} as no QUnit tests have been detected"
