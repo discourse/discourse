@@ -85,15 +85,54 @@ class Search
     end
   end
 
+  # Letters that Arabic and Persian writers use interchangeably, and their search form.
+  # `unaccent` does not cover any of these.
+  ARABIC_LETTER_VARIANTS = {
+    "\u0622" => "\u0627", # alef with madda => alef
+    "\u0623" => "\u0627", # alef with hamza above => alef
+    "\u0625" => "\u0627", # alef with hamza below => alef
+    "\u0671" => "\u0627", # alef wasla => alef
+    "\u0624" => "\u0648", # waw with hamza => waw
+    "\u0626" => "\u064A", # yeh with hamza => yeh
+    "\u0649" => "\u064A", # alef maksura => yeh
+    "\u06CC" => "\u064A", # Farsi yeh => yeh
+    "\u06A9" => "\u0643", # keheh => kaf
+    "\u0629" => "\u0647", # teh marbuta => heh
+    "\u06C0" => "\u0647", # heh with yeh above => heh
+    **("\u0660".."\u0669").zip("0".."9").to_h, # Arabic-Indic digits
+    **("\u06F0".."\u06F9").zip("0".."9").to_h, # Extended Arabic-Indic digits
+  }.freeze
+
+  # Vowel marks, Quranic marks and the elongation character
+  ARABIC_IGNORED_CHARACTERS = [
+    *("\u0610".."\u061A"),
+    "\u0640",
+    *("\u064B".."\u065F"),
+    "\u0670",
+    *("\u06D6".."\u06DC"),
+    *("\u06DF".."\u06E8"),
+    *("\u06EA".."\u06ED"),
+  ].freeze
+
+  # TRANSLATE deletes the characters that have no counterpart in its last argument
+  ARABIC_TRANSLATE_ARGUMENTS =
+    [
+      (ARABIC_LETTER_VARIANTS.keys + ARABIC_IGNORED_CHARACTERS).join,
+      ARABIC_LETTER_VARIANTS.values.join,
+    ].map { |characters| "'#{characters}'" }.join(", ").freeze
+
+  private_constant :ARABIC_LETTER_VARIANTS, :ARABIC_IGNORED_CHARACTERS, :ARABIC_TRANSLATE_ARGUMENTS
+
   def self.unaccent(str)
-    if SiteSetting.search_ignore_accents
-      DB.query("SELECT unaccent(:str)", str: str)[0].unaccent
-    else
-      str
-    end
+    normalized_sql = wrap_unaccent(":str")
+    return str if normalized_sql == ":str"
+
+    DB.query_single("SELECT #{normalized_sql}", str: str)[0]
   end
 
   def self.wrap_unaccent(expr)
+    expr =
+      "translate(#{expr}, #{ARABIC_TRANSLATE_ARGUMENTS})" if SiteSetting.search_normalize_arabic
     SiteSetting.search_ignore_accents ? "unaccent(#{expr})" : expr
   end
 
@@ -1011,9 +1050,9 @@ class Search
 
     name_sql = Search.wrap_unaccent("lower(tags.name)")
     normalized_names =
-      if SiteSetting.search_ignore_accents
+      if SiteSetting.search_ignore_accents || SiteSetting.search_normalize_arabic
         DB.query_single(
-          "SELECT unaccent(lower(name)) FROM unnest(ARRAY[:names]::text[]) AS name",
+          "SELECT #{Search.wrap_unaccent("lower(name)")} FROM unnest(ARRAY[:names]::text[]) AS name",
           names: requested_names,
         ).uniq
       else
