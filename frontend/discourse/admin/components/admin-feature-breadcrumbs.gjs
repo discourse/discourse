@@ -7,6 +7,7 @@ import {
 import { tabUrl } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import getURL from "discourse/lib/get-url";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import { i18n } from "discourse-i18n";
 
@@ -20,12 +21,21 @@ function tabCrumbs({ item, tab }, router) {
   return label ? [{ label, path: tabUrl(item, tab, router) }] : [];
 }
 
+// A page that fails to load (deleted since) becomes the current route without
+// ever showing; the page still open is the one at the current URL.
+function shownRoute(router) {
+  const { currentRoute, currentRouteName, currentURL } = router;
+  return currentURL && currentRoute?.name !== currentRouteName
+    ? router.recognize(getURL(currentURL))
+    : currentRoute;
+}
+
 /**
  * The feature trail for today's admin page at the current route, or nothing
  * when the page has its own (feature pages) or no feature owns it.
  */
 export function currentFeatureTrail({ currentUser, router }) {
-  const route = router.currentRoute;
+  const route = shownRoute(router);
   if (
     !currentUser?.staff ||
     !route ||

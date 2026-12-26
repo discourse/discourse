@@ -63,6 +63,13 @@ acceptance("Admin | Form templates | pages", function (needs) {
     server.get(`${API}/1.json`, () =>
       helper.response({ form_template: templates[0] })
     );
+    server.get(`${API}/2.json`, () => [404, {}, ""]);
+    server.get("/permalink-check.json", () =>
+      helper.response({
+        found: false,
+        html: "<div class='page-not-found'>not found</div>",
+      })
+    );
     server.delete(`${API}/1.json`, () => {
       deleted.push("template");
       templates = [];
@@ -117,6 +124,18 @@ acceptance("Admin | Form templates | pages", function (needs) {
 
     assert.deepEqual(deleted, ["template"]);
     assert.strictEqual(currentURL(), LIST);
+  });
+
+  test("a deleted template's page leaves the app working", async function (assert) {
+    await visit(LIST);
+    await visit(`${API}/2`);
+
+    assert.dom(".page-not-found").exists();
+
+    await visit(LIST);
+
+    assert.dom(".page-not-found").doesNotExist();
+    assert.dom(".btn-delete-template").exists();
   });
 
   // parity: form-templates.edit.unsaved-changes

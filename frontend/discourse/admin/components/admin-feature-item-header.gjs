@@ -135,13 +135,15 @@ const AdminFeatureItemHeader = <template>
             @route="adminFeatures.item.tab"
           />
         {{else}}
+          {{! With all the route's models too: one left out would come from the
+            current route, which may already be another page's }}
           <DNavItem
             class="admin-feature-item__tab"
             data-tab-id={{tab.id}}
             @i18nLabel={{tab.name}}
+            @models={{array @item.id tab.id}}
             @query={{tabQuery @item tab}}
             @route="adminFeatures.item.tab"
-            @routeParam={{tab.id}}
           />
         {{/if}}
       {{/each}}
