@@ -98,6 +98,8 @@ class WebHook < ActiveRecord::Base
 
   def self.enqueue_object_hooks(type, object, event, serializer = nil, opts = {})
     if active_web_hooks(event).exists?
+      object = object.call if object.is_a?(Proc)
+      opts = opts.call if opts.is_a?(Proc)
       payload = WebHook.generate_payload(type, object, serializer)
 
       WebHook.enqueue_hooks(type, event, opts.merge(id: object.id, payload: payload))
