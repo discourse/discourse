@@ -2184,7 +2184,7 @@ Discourse::Application.routes.draw do
     end
 
     namespace :api do
-      resources :groups, only: :show
+      resources :groups, only: %i[index show]
     end
 
     # This catch-all route should always be last
