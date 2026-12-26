@@ -9,6 +9,7 @@ import GoogleIcon from "discourse/components/google-icon";
 import ForgotPassword from "discourse/components/modal/forgot-password";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
+import { isTesting } from "discourse/lib/environment";
 import escape from "discourse/lib/escape";
 import getURL from "discourse/lib/get-url";
 import discourseLater from "discourse/lib/later";
@@ -478,7 +479,7 @@ export default class ConfirmSession extends Component {
 
     this.#cooldownTimer = discourseLater(() => {
       if (!this.isDestroying) {
-        this.resendCooldown -= 1;
+        this.resendCooldown = isTesting() ? 0 : this.resendCooldown - 1;
         this.#tickCooldown();
       }
     }, 1000);

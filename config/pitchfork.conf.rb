@@ -56,7 +56,7 @@ before_fork do |server|
   Discourse.redis.close
 
   throttle_time = Float(ENV["APP_SERVER_FORK_THROTTLE"], exception: false) || 1
-  sleep(throttle_time) if !Rails.env.development?
+  sleep(throttle_time) if Rails.env.production?
 end
 
 after_mold_fork do |server, mold|

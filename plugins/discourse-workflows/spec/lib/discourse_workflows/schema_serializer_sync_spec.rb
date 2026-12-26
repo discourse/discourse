@@ -12,6 +12,7 @@ RSpec.describe DiscourseWorkflows::Schema do
       archetype
       bookmarked
       bumped
+      can_have_answer
       can_vote
       excerpt
       featured_link

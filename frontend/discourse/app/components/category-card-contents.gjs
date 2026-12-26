@@ -1,6 +1,6 @@
 import { concat } from "@ember/helper";
 import { action, computed } from "@ember/object";
-import { cancel, later } from "@ember/runloop";
+import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
@@ -15,6 +15,7 @@ import categoryStyleType from "discourse/lib/category-style-type";
 import { bind } from "discourse/lib/decorators";
 import { number } from "discourse/lib/formatter";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
+import discourseLater from "discourse/lib/later";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
@@ -287,7 +288,7 @@ export default class CategoryCardContents extends CardContentsBase {
 
     cancel(this.#hoverTimer);
     if (this.cardTarget !== target) {
-      this.#hoverTimer = later(
+      this.#hoverTimer = discourseLater(
         () => this._show(target.dataset.id, target),
         300
       );
@@ -313,7 +314,7 @@ export default class CategoryCardContents extends CardContentsBase {
     }
 
     cancel(this.#hoverTimer);
-    this.#hoverTimer = later(() => this._close(), 300);
+    this.#hoverTimer = discourseLater(() => this._close(), 300);
   }
 
   _close() {

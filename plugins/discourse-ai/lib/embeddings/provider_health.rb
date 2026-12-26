@@ -2,12 +2,6 @@
 
 module DiscourseAi
   module Embeddings
-    class ProviderPausedError < StandardError
-      def initialize
-        super("Embedding provider is temporarily paused")
-      end
-    end
-
     class ProviderHealth
       PAUSE_BACKOFFS = [30.seconds, 3.minutes, 20.minutes, 1.hour, 6.hours].freeze
       BACKOFF_STATE_TTL = 1.day
