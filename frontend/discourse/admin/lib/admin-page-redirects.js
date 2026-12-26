@@ -1,9 +1,13 @@
 import { showsInPlace } from "discourse/admin/lib/admin-ia-destination";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
-import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
+import {
+  findAdminIaFeature,
+  visibleAdminIaSections,
+} from "discourse/admin/lib/admin-ia-registry";
 import {
   adminRedirectEntry,
   adminRedirectTarget,
+  allSettingsFor,
 } from "discourse/admin/lib/admin-redirects";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 
@@ -17,23 +21,28 @@ const PLUGIN_SETTINGS_PAGE = /^\/admin\/plugins\/([^/]+)\/settings$/;
 // AdminRedirects.page_target_for has it on the server: the feature tab the
 // map names, only while that tab shows its settings or a page in place, one
 // of that tab's detail pages the router serves, All settings for the site
-// settings pages, or a plugin's tab opening the page that edits the settings
-// of the plugin's settings page. Other tabs open today's page (following
-// them would bounce back), other detail pages under tabs have no route yet,
-// a target whose query the tab doesn't read would lose the old page's
-// filter, and the admin search page waits for its own replacement. An old URL another route
-// captures (a dynamic segment) is left to that route the same way: only a
-// registered tab that shows in place is followed. Without a `router`, detail
-// pages are left alone.
+// settings pages and links to one setting, or a plugin's tab opening the page
+// that edits the settings of the plugin's settings page. Other tabs open
+// today's page (following them would bounce back), other detail pages under
+// tabs have no route yet, a target whose query the tab doesn't read would
+// lose the old page's filter, and the admin search page waits for its own
+// replacement. An old URL another route captures (a dynamic segment) is left
+// to that route the same way: only a registered tab that shows in place is
+// followed. Without a `router`, detail pages are left alone.
 export function adminPageRedirectTarget(url, user, router) {
-  const entry = adminRedirectEntry(url.split("?")[0]);
+  const [path, query] = url.split("?");
+  const entry = adminRedirectEntry(path);
   if (!entry) {
-    return null;
+    const filter = new URLSearchParams(query).get("filter");
+    return filter && user?.admin && showsPluginSettings(path, user)
+      ? allSettingsFor(filter)
+      : null;
   }
   const target = adminRedirectTarget(url);
   const targetPath = target.split("?")[0];
   if (targetPath === ALL_SETTINGS) {
-    return user?.admin && entry.from.startsWith("/admin/site_settings")
+    return user?.admin &&
+      (entry.settings || entry.from.startsWith("/admin/site_settings"))
       ? target
       : null;
   }
@@ -64,6 +73,23 @@ export function isUnderHiddenTab(url, user) {
   return (
     Boolean(detail) &&
     !findAdminIaFeature(itemId, user)?.tabs.some((tab) => tab.id === tabId)
+  );
+}
+
+// A plugin's settings page that shows in its feature, without a filter. A
+// plugin with no feature keeps its page as it is, filter included.
+function showsPluginSettings(path, user) {
+  const [, plugin] = path.match(PLUGIN_SETTINGS_PAGE) ?? [];
+  return (
+    Boolean(plugin) &&
+    visibleAdminIaSections(user).some(({ items }) =>
+      items.some(
+        (item) =>
+          item.tabs?.length &&
+          (item.plugin === plugin ||
+            item.tabs.some((tab) => tab.plugin === plugin))
+      )
+    )
   );
 }
 

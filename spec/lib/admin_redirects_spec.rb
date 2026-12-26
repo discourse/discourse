@@ -213,6 +213,17 @@ RSpec.describe AdminRedirects do
       expect(described_class.page_target_for("/admin/search")).to be_nil
     end
 
+    it "sends a link to one setting of an old settings page to All settings" do
+      allow(described_class).to receive(:entries).and_call_original
+
+      expect(described_class.page_target_for("/admin/config/spam", "filter=x&a=1")).to eq(
+        "/admin/all-settings?filter=x",
+      )
+      expect(described_class.page_target_for("/admin/config/spam")).to eq(
+        "/admin/features/moderation/spam/settings",
+      )
+    end
+
     it "has none for a tab whose own page edits its settings" do
       allow(described_class).to receive(:settings_page_tabs).and_return(["branding/logo"])
 

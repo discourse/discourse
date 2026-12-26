@@ -387,6 +387,32 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     );
   });
 
+  test("follows a link to one setting of an old settings page to All settings", function (assert) {
+    const targets = {
+      "/admin/config/spam?filter=x&a=1": "/admin/all-settings?filter=x",
+      "/admin/config/spam": "/admin/features/moderation/spam/settings",
+      "/admin/plugins/sorted/settings?filter=x": "/admin/all-settings?filter=x",
+      "/admin/plugins/sorted/settings": null,
+      "/admin/plugins/without-feature/settings?filter=x": null,
+    };
+    addAdminFeature({
+      section: "community",
+      item: { id: "sorted", name: "Sorted", plugin: "sorted" },
+      tabs: [{ id: "settings", name: "Settings" }],
+    });
+
+    Object.entries(targets).forEach(([url, target]) =>
+      assert.strictEqual(adminPageRedirectTarget(url, admin), target, url)
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/plugins/sorted/settings?filter=x", {
+        moderator: true,
+      }),
+      null,
+      "only admins have All settings"
+    );
+  });
+
   test("leaves other old URLs to today's routes", function (assert) {
     // A detail page under a tab.
     assert.strictEqual(

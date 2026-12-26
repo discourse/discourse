@@ -2259,7 +2259,8 @@
     },
     {
       "from": "/admin/api/keys/settings",
-      "to": "/admin/features/developers/api-keys/settings"
+      "to": "/admin/features/developers/api-keys/settings",
+      "settings": true
     },
     {
       "from": "/admin/api/web_hooks",
@@ -2295,7 +2296,8 @@
     },
     {
       "from": "/admin/backups/settings",
-      "to": "/admin/features/advanced/backups/settings"
+      "to": "/admin/features/advanced/backups/settings",
+      "settings": true
     },
     {
       "from": "/admin/badges",
@@ -2303,7 +2305,8 @@
     },
     {
       "from": "/admin/badges/settings",
-      "to": "/admin/features/members/badges/settings"
+      "to": "/admin/features/members/badges/settings",
+      "settings": true
     },
     {
       "from": "/admin/badges/award/:badge_id",
@@ -2315,11 +2318,13 @@
     },
     {
       "from": "/admin/config/about",
-      "to": "/admin/features/site/about-your-site/community"
+      "to": "/admin/features/site/about-your-site/community",
+      "settings": true
     },
     {
       "from": "/admin/config/analytics-and-seo",
-      "to": "/admin/features/site/tracking-and-seo/analytics"
+      "to": "/admin/features/site/tracking-and-seo/analytics",
+      "settings": true
     },
     {
       "from": "/admin/config/category-management",
@@ -2327,7 +2332,8 @@
     },
     {
       "from": "/admin/config/category-management/settings",
-      "to": "/admin/features/spaces/discussion/category-settings"
+      "to": "/admin/features/spaces/discussion/category-settings",
+      "settings": true
     },
     {
       "from": "/admin/config/category-management/:category_type_id",
@@ -2344,23 +2350,28 @@
     },
     {
       "from": "/admin/config/content",
-      "to": "/admin/features/spaces/discussion/category-settings"
+      "to": "/admin/features/spaces/discussion/category-settings",
+      "settings": true
     },
     {
       "from": "/admin/config/content/posts-and-topics",
-      "to": "/admin/features/spaces/discussion/posting"
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
     },
     {
       "from": "/admin/config/content/settings",
-      "to": "/admin/features/spaces/discussion/posting"
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
     },
     {
       "from": "/admin/config/content/sharing",
-      "to": "/admin/features/spaces/discussion/posting"
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
     },
     {
       "from": "/admin/config/content/stats-and-thresholds",
-      "to": "/admin/features/spaces/discussion/posting"
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
     },
     {
       "from": "/admin/config/customize",
@@ -2380,7 +2391,8 @@
     },
     {
       "from": "/admin/config/developer",
-      "to": "/admin/features/developers/debug/debug"
+      "to": "/admin/features/developers/debug/debug",
+      "settings": true
     },
     {
       "from": "/admin/features/developers/developer",
@@ -2402,7 +2414,8 @@
     },
     {
       "from": "/admin/config/emoji/settings",
-      "to": "/admin/features/community/emoji-and-reactions/emoji"
+      "to": "/admin/features/community/emoji-and-reactions/emoji",
+      "settings": true
     },
     {
       "from": "/admin/config/emoji/new",
@@ -2414,11 +2427,13 @@
     },
     {
       "from": "/admin/config/experimental",
-      "to": "/admin/features/site/updates/experimental"
+      "to": "/admin/features/site/updates/experimental",
+      "settings": true
     },
     {
       "from": "/admin/config/files",
-      "to": "/admin/features/community/uploads-and-previews/files"
+      "to": "/admin/features/community/uploads-and-previews/files",
+      "settings": true
     },
     {
       "from": "/admin/config/flags",
@@ -2426,7 +2441,8 @@
     },
     {
       "from": "/admin/config/flags/settings",
-      "to": "/admin/features/moderation/moderation/settings"
+      "to": "/admin/features/moderation/moderation/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/flags/new",
@@ -2442,27 +2458,33 @@
     },
     {
       "from": "/admin/config/gifs",
-      "to": "/admin/features/community/emoji-and-reactions/gifs"
+      "to": "/admin/features/community/emoji-and-reactions/gifs",
+      "settings": true
     },
     {
       "from": "/admin/config/group-permissions",
-      "to": "/admin/features/members/groups/group-permissions"
+      "to": "/admin/features/members/groups/group-permissions",
+      "settings": true
     },
     {
       "from": "/admin/config/interface",
-      "to": "/admin/features/appearance/interface-and-layout/settings"
+      "to": "/admin/features/appearance/interface-and-layout/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/legal",
-      "to": "/admin/features/site/about-your-site/legal"
+      "to": "/admin/features/site/about-your-site/legal",
+      "settings": true
     },
     {
       "from": "/admin/config/localization",
-      "to": "/admin/features/site/localization/languages"
+      "to": "/admin/features/site/localization/languages",
+      "settings": true
     },
     {
       "from": "/admin/config/login-and-authentication",
-      "to": "/admin/features/login-and-authentication/sign-up-and-login/settings"
+      "to": "/admin/features/login-and-authentication/sign-up-and-login/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/login-and-authentication/authenticators",
@@ -2474,7 +2496,8 @@
     },
     {
       "from": "/admin/config/login-and-authentication/discourseconnect",
-      "to": "/admin/features/login-and-authentication/single-sign-on/discourseconnect"
+      "to": "/admin/features/login-and-authentication/single-sign-on/discourseconnect",
+      "settings": true
     },
     {
       "from": "/admin/config/logo",
@@ -2506,7 +2529,8 @@
     },
     {
       "from": "/admin/config/mcp/settings",
-      "to": "/admin/features/developers/mcp-server/settings"
+      "to": "/admin/features/developers/mcp-server/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/mcp/access/new",
@@ -2530,15 +2554,18 @@
     },
     {
       "from": "/admin/config/navigation",
-      "to": "/admin/features/appearance/interface-and-layout/navigation"
+      "to": "/admin/features/appearance/interface-and-layout/navigation",
+      "settings": true
     },
     {
       "from": "/admin/config/notifications",
-      "to": "/admin/features/site/notifications/settings"
+      "to": "/admin/features/site/notifications/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/onebox",
-      "to": "/admin/features/community/uploads-and-previews/onebox"
+      "to": "/admin/features/community/uploads-and-previews/onebox",
+      "settings": true
     },
     {
       "from": "/admin/config/permalinks",
@@ -2546,7 +2573,8 @@
     },
     {
       "from": "/admin/config/permalinks/settings",
-      "to": "/admin/features/site/tracking-and-seo/permalinks"
+      "to": "/admin/features/site/tracking-and-seo/permalinks",
+      "settings": true
     },
     {
       "from": "/admin/config/permalinks/new",
@@ -2558,27 +2586,33 @@
     },
     {
       "from": "/admin/config/rate-limits",
-      "to": "/admin/features/developers/rate-limits/settings"
+      "to": "/admin/features/developers/rate-limits/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/search",
-      "to": "/admin/features/site/search/settings"
+      "to": "/admin/features/site/search/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/security",
-      "to": "/admin/features/site/security/settings"
+      "to": "/admin/features/site/security/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/site-admin",
-      "to": "/admin/features/site/about-your-site/site-admin"
+      "to": "/admin/features/site/about-your-site/site-admin",
+      "settings": true
     },
     {
       "from": "/admin/config/spam",
-      "to": "/admin/features/moderation/spam/settings"
+      "to": "/admin/features/moderation/spam/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/trust-levels",
-      "to": "/admin/features/moderation/trust-levels/settings"
+      "to": "/admin/features/moderation/trust-levels/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/upcoming-changes",
@@ -2586,7 +2620,8 @@
     },
     {
       "from": "/admin/config/user-defaults",
-      "to": "/admin/features/site/user-defaults/settings"
+      "to": "/admin/features/site/user-defaults/settings",
+      "settings": true
     },
     {
       "from": "/admin/config/user-fields",
@@ -2634,7 +2669,8 @@
     },
     {
       "from": "/admin/customize/embedding/settings",
-      "to": "/admin/features/developers/embed-on-your-site/settings"
+      "to": "/admin/features/developers/embed-on-your-site/settings",
+      "settings": true
     },
     {
       "from": "/admin/customize/embedding/new",
@@ -2682,7 +2718,8 @@
     },
     {
       "from": "/admin/email",
-      "to": "/admin/features/site/email-settings/settings"
+      "to": "/admin/features/site/email-settings/settings",
+      "settings": true
     },
     {
       "from": "/admin/email-logs",
@@ -2734,7 +2771,8 @@
     },
     {
       "from": "/admin/groups/settings",
-      "to": "/admin/features/members/groups/settings"
+      "to": "/admin/features/members/groups/settings",
+      "settings": true
     },
     {
       "from": "/admin/logs",
@@ -2774,7 +2812,8 @@
     },
     {
       "from": "/admin/reports/dashboard-settings",
-      "to": "/admin/features/analytics/reports/advanced"
+      "to": "/admin/features/analytics/reports/advanced",
+      "settings": true
     },
     {
       "from": "/admin/features/analytics/reports/settings",
@@ -2794,7 +2833,8 @@
     },
     {
       "from": "/admin/users/settings",
-      "to": "/admin/features/members/users/settings"
+      "to": "/admin/features/members/users/settings",
+      "settings": true
     },
     {
       "from": "/admin/whats-new",

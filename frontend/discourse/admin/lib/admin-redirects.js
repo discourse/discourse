@@ -65,13 +65,22 @@ function substitute(value, params) {
   );
 }
 
+// All settings, filtered as a link to an old page of settings asked.
+export function allSettingsFor(filter) {
+  return `/admin/all-settings?${new URLSearchParams({ filter })}`;
+}
+
 function build(entry, params, queryString) {
+  const visited = new URLSearchParams(queryString);
+  if (entry.settings && visited.get("filter")) {
+    return allSettingsFor(visited.get("filter"));
+  }
+
   const [path, targetQuery] = entry.to.split("?");
   const query = new URLSearchParams(targetQuery);
   for (const [key, value] of [...query]) {
     query.set(key, substitute(value, params));
   }
-  const visited = new URLSearchParams(queryString);
 
   const words = [];
   for (const [param, prefix] of Object.entries(entry.filter_words ?? {})) {

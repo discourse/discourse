@@ -11,6 +11,9 @@
 # The visited query string carries over and wins over `to`'s. `filter_words`
 # names query params that become words of the target's `filter` instead
 # (`dependsOn: "depends_on:"` turns `?dependsOn=x` into `filter=depends_on:x`).
+# `settings: true` marks an old page of settings: with a `filter`, which names
+# the setting a link is about and which feature tabs don't have, it opens All
+# settings instead of `to`.
 module AdminRedirects
   CORE_FILE = Rails.root.join("config/admin_redirects.yml")
 
@@ -85,10 +88,14 @@ module AdminRedirects
   end
 
   def self.build(entry, params, query_string)
+    visited = Rack::Utils.parse_query(query_string)
+    if entry["settings"] && visited["filter"].present?
+      return "#{ALL_SETTINGS}?#{Rack::Utils.build_query(filter: visited["filter"])}"
+    end
+
     path, target_query = entry["to"].split("?", 2)
     path = path.split("/").map { |segment| substitute(segment, params) }.join("/")
     query = Rack::Utils.parse_query(target_query).transform_values { substitute(_1, params) }
-    visited = Rack::Utils.parse_query(query_string)
 
     words =
       (entry["filter_words"] || {}).filter_map do |param, prefix|
@@ -261,19 +268,19 @@ module AdminRedirects
   # The new page an old URL now opens, only while that page is the old page's
   # home: a feature tab that shows its settings or a page in place, a detail
   # page the app serves under such a tab, All settings for the site settings
-  # pages, or a plugin's tab opening the page that edits the settings of the
-  # plugin's settings page. Other feature tabs open today's page, which a
-  # redirect would bounce straight back to; other detail pages under tabs are
-  # not served yet, and a target whose query the tab doesn't read (`?list=`)
-  # would lose the old page's filter. The admin search page waits for its own
-  # replacement.
+  # pages and links to one setting, or a plugin's tab opening the page that
+  # edits the settings of the plugin's settings page. Other feature tabs open
+  # today's page, which a redirect would bounce straight back to; other detail
+  # pages under tabs are not served yet, and a target whose query the tab
+  # doesn't read (`?list=`) would lose the old page's filter. The admin search
+  # page waits for its own replacement.
   def self.page_target_for(path, query_string = nil)
     entry, params = entry_for(path)
     return if !entry
     target = build(entry, params, query_string)
     target_path = target.split("?", 2).first
     if target_path == ALL_SETTINGS
-      target if entry["from"].start_with?("/admin/site_settings")
+      target if entry["settings"] || entry["from"].start_with?("/admin/site_settings")
     elsif renders_in_place?(target_path) && reads_query?(target_path, entry["to"])
       target
     elsif opens_plugin_settings_page?(entry["from"], target_path)
