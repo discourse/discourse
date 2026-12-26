@@ -169,7 +169,7 @@ class GroupManager
   end
 
   def build_user_removed_webhook_payloads(group_users_relation)
-    return unless WebHook.active_web_hooks(:group_user)
+    return unless WebHook.active_web_hooks(:user_removed_from_group).exists?
 
     payloads = []
     group_users_relation.find_each do |group_user|

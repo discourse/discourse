@@ -294,7 +294,7 @@ class Auth::DefaultCurrentUserProvider
     # it could be an anonymous path, this would add cost
     return if is_api? || !@env.key?(CURRENT_USER_KEY)
 
-    if !is_user_api? && @user_token && @user_token.user == user
+    if !is_user_api? && @user_token
       rotated_at = @user_token.rotated_at
 
       needs_rotation =
@@ -306,7 +306,7 @@ class Auth::DefaultCurrentUserProvider
           end
         )
 
-      if needs_rotation
+      if needs_rotation && @user_token.user == user
         if @user_token.rotate!(
              user_agent: @env["HTTP_USER_AGENT"],
              client_ip: @request.ip,
@@ -452,7 +452,8 @@ class Auth::DefaultCurrentUserProvider
   # DISCOURSE_DEVELOPER_EMAILS for self-hosters.
   def make_developer_admin(user)
     # Not every caller checks the admin IP allowlist before logging a user on.
-    if user.active? && !user.admin && Developer.configured_email?(user.email) &&
+    if user.active? && !user.admin && Developer.configured_emails? &&
+         Developer.configured_email?(user.email) &&
          !ScreenedIpAddress.block_admin_login?(user, @request.ip)
       user.admin = true
       user.save

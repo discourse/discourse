@@ -64,8 +64,12 @@ end
 end
 
 DiscourseEvent.on(:user_badge_granted) do |badge_id, user_id|
-  ub = UserBadge.find_by(badge_id: badge_id, user_id: user_id)
-  WebHook.enqueue_object_hooks(:user_badge, ub, :user_badge_granted, UserBadgeSerializer)
+  WebHook.enqueue_object_hooks(
+    :user_badge,
+    -> { UserBadge.find_by(badge_id: badge_id, user_id: user_id) },
+    :user_badge_granted,
+    UserBadgeSerializer,
+  )
 end
 
 DiscourseEvent.on(:user_badge_revoked) do |args|
@@ -79,31 +83,23 @@ end
 
 %i[reviewable_created reviewable_score_updated].each do |event|
   DiscourseEvent.on(event) do |reviewable|
-    category_id = reviewable.category_id
-    tag_ids = reviewable.topic&.tag_ids
-
     WebHook.enqueue_object_hooks(
       :reviewable,
       reviewable,
       event,
       reviewable.serializer,
-      category_id:,
-      tag_ids:,
+      -> { { category_id: reviewable.category_id, tag_ids: reviewable.topic&.tag_ids } },
     )
   end
 end
 
 DiscourseEvent.on(:reviewable_transitioned_to) do |status, reviewable|
-  category_id = reviewable.category_id
-  tag_ids = reviewable.topic&.tag_ids
-
   WebHook.enqueue_object_hooks(
     :reviewable,
     reviewable,
     :reviewable_transitioned_to,
     reviewable.serializer,
-    category_id:,
-    tag_ids:,
+    -> { { category_id: reviewable.category_id, tag_ids: reviewable.topic&.tag_ids } },
   )
 end
 
@@ -117,10 +113,9 @@ DiscourseEvent.on(:notification_created) do |notification|
 end
 
 DiscourseEvent.on(:user_added_to_group) do |user, group, options|
-  group_user = GroupUser.find_by(user: user, group: group)
   WebHook.enqueue_object_hooks(
     :group_user,
-    group_user,
+    -> { GroupUser.find_by(user: user, group: group) },
     :user_added_to_group,
     WebHookGroupUserSerializer,
     group_ids: [group.id],
@@ -133,24 +128,27 @@ DiscourseEvent.on(:user_promoted) do |payload|
 
   next if new_trust_level < old_trust_level
 
-  user = User.find(user_id)
-  WebHook.enqueue_object_hooks(:user_promoted, user, :user_promoted, UserSerializer)
+  WebHook.enqueue_object_hooks(
+    :user_promoted,
+    -> { User.find(user_id) },
+    :user_promoted,
+    UserSerializer,
+  )
 end
 
 DiscourseEvent.on(:like_created) do |post_action|
-  user = post_action.user
-  group_ids = user.groups.map(&:id)
-  topic = Topic.includes(:tags).joins(:posts).find_by(posts: { id: post_action.post_id })
-  category_id = topic&.category_id
-  tag_ids = topic&.tag_ids
-
   WebHook.enqueue_object_hooks(
     :like,
     post_action,
     :post_liked,
     WebHookLikeSerializer,
-    group_ids: group_ids,
-    category_id: category_id,
-    tag_ids: tag_ids,
+    -> do
+      topic = Topic.includes(:tags).joins(:posts).find_by(posts: { id: post_action.post_id })
+      {
+        group_ids: post_action.user.groups.map(&:id),
+        category_id: topic&.category_id,
+        tag_ids: topic&.tag_ids,
+      }
+    end,
   )
 end

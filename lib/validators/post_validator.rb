@@ -210,7 +210,7 @@ class PostValidator < ActiveModel::Validator
     return if SiteSetting.max_consecutive_replies == 0
 
     topic = post.topic
-    return if topic&.ordered_posts&.first&.user == post.user
+    return if post.user_id && topic&.ordered_posts&.pick(:user_id) == post.user_id
 
     guardian = Guardian.new(post.acting_user)
     return if guardian.is_category_group_moderator?(post.topic&.category)

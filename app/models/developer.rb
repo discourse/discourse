@@ -6,9 +6,13 @@ class Developer < ActiveRecord::Base
   after_destroy :rebuild_cache
   after_save :rebuild_cache
 
-  def self.configured_email?(value)
+  def self.configured_emails?
     Rails.configuration.respond_to?(:developer_emails) &&
-      Rails.configuration.developer_emails.include?(value&.strip&.downcase)
+      Rails.configuration.developer_emails.present?
+  end
+
+  def self.configured_email?(value)
+    configured_emails? && Rails.configuration.developer_emails.include?(value&.strip&.downcase)
   end
 
   def self.id_cache

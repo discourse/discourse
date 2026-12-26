@@ -178,7 +178,7 @@ module Chat
         Chat::DuplicateMessageValidator.new(self).validate
       end
 
-      if uploads.empty? && message_too_short?
+      if message_too_short? && uploads.empty?
         errors.add(
           :base,
           I18n.t(
@@ -452,8 +452,14 @@ module Chat
     end
 
     def upsert_mentions
-      upsert_user_mentions
-      upsert_group_mentions
+      if parsed_mentions.empty? && !chat_mentions.exists?
+        association(:all_mention).loaded!
+        association(:here_mention).loaded!
+      else
+        upsert_user_mentions
+        upsert_group_mentions
+      end
+
       create_or_delete_all_mention
       create_or_delete_here_mention
     end
