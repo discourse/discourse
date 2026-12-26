@@ -11,6 +11,7 @@ const IMAGE_RECORDS = "[#<Upload";
  * Site setting changes from the staff action log, newest first. Each names its
  * setting as admins see it (`settingName`) and where it lives (`settingPlace`,
  * e.g. "Discussion › Posting"); the key stays `subject`.
+ * A removed or hidden setting can't be changed (`settingEditable`).
  */
 export async function loadSettingChanges() {
   const result = await ajax("/admin/logs/staff_action_logs.json", {
@@ -26,6 +27,7 @@ export async function loadSettingChanges() {
  */
 export function canRevert(change) {
   return (
+    change.settingEditable &&
     change.previous_value !== FILTERED &&
     !change.previous_value?.startsWith(IMAGE_RECORDS)
   );
@@ -33,7 +35,7 @@ export function canRevert(change) {
 
 async function withSettingNames(changes) {
   const names = [...new Set(changes.map((change) => change.subject))];
-  let humanized = {};
+  let humanized;
   if (names.length) {
     try {
       const { site_settings } = await ajax("/admin/config/site_settings.json", {
@@ -49,7 +51,8 @@ async function withSettingNames(changes) {
   const homes = settingHomes();
   return changes.map((change) => ({
     ...change,
-    settingName: humanized[change.subject] ?? change.subject,
+    settingName: humanized?.[change.subject] ?? change.subject,
+    settingEditable: !humanized || change.subject in humanized,
     settingPlace: homes.get(change.subject)?.label,
   }));
 }

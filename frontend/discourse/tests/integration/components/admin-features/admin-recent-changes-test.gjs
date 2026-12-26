@@ -36,6 +36,8 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
           { setting: "shiny_title", humanized_name: "Shiny title" },
           { setting: "contact_email", humanized_name: "Contact email" },
           { setting: "github_secret", humanized_name: "Github secret" },
+          { setting: "selectable_avatars", humanized_name: "Avatars" },
+          { setting: "enable_badges", humanized_name: "Enable badges" },
         ],
       })
     );
@@ -104,12 +106,13 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
       .hasText(i18n("admin.new_navigation.recent_changes.empty"));
   });
 
-  test("can't revert a secret setting, whose values the log hides", async function (assert) {
+  test("offers no revert that couldn't restore the value", async function (assert) {
     pretender.get("/admin/logs/staff_action_logs.json", () =>
       response({
         staff_action_logs: [
           change(3, "github_secret", "[FILTERED]", "[FILTERED]"),
           change(5, "selectable_avatars", "[#<Upload id: 1, url: …>]", ""),
+          change(9, "removed_setting", "true", "false"),
         ],
       })
     );
@@ -123,6 +126,9 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     assert
       .dom("[data-change-id='5'] .admin-recent-changes__revert")
       .doesNotExist("older logs of image lists can't be written back");
+    assert
+      .dom("[data-change-id='9'] .admin-recent-changes__revert")
+      .doesNotExist("a removed setting can't be changed");
   });
 
   test("keeps the key when setting names can't load", async function (assert) {
