@@ -1453,11 +1453,49 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     this.composer.close();
+  });
+
+  test("ComposerService#open preserves edits, layout, options, and autosave across abandoned, failed, and reused opens", async function (assert) {
+    const store = this.owner.lookup("service:store");
+    const appEvents = this.owner.lookup("service:app-events");
+    const topic = store.createRecord("topic", {
+      id: 115,
+      slug: "topic-115",
+      draft_key: "topic_115",
+      draft_sequence: 2,
+    });
+    const post = store.createRecord("post", {
+      id: 1151,
+      post_number: 1,
+      topic,
+      raw: "Original English post",
+      locale: "en",
+    });
+
+    const postGets = [];
+    let failNextPostGet = false;
+    pretender.get(
+      "/posts/1151",
+      (request) => {
+        postGets.push(request);
+        if (failNextPostGet) {
+          return [500, {}, {}];
+        }
+        return response({
+          id: 1151,
+          topic_id: 115,
+          post_number: 1,
+          raw: "Original English post",
+          locale: "en",
+        });
+      },
+      true
+    );
 
     const abandonedAutoSaves = [];
     pretender.post("/drafts.json", (request) => {
       abandonedAutoSaves.push(new URLSearchParams(request.requestBody));
-      return response({ draft_sequence: 1 });
+      return response({ draft_sequence: abandonedAutoSaves.length });
     });
 
     this.composer.selectedTranslationLocale = "ja";
@@ -1477,13 +1515,13 @@ module("Unit | Service | composer", function (hooks) {
       action: Composer.EDIT,
       post,
       topic,
-      draftKey: "topic_110",
+      draftKey: "topic_115",
       draftSequence: 3,
     });
-    await waitUntil(() => overlapPostGetsA.length === 7);
+    await waitUntil(() => postGets.length === 1);
 
     this.composer.model.set("reply", "Typed while edit was loading");
-    pretender.resolve(overlapPostGetsA[6]);
+    pretender.resolve(postGets[0]);
     await editDuringTyping;
 
     assert.strictEqual(
@@ -1520,6 +1558,148 @@ module("Unit | Service | composer", function (hooks) {
       JSON.parse(abandonedAutoSaves[0].get("data")).reply,
       "Typed while edit was loading",
       "autosaves the text typed while the abandoned async edit was loading"
+    );
+
+    this.composer.close();
+
+    let composerOpenEvents = 0;
+    const onComposerOpen = () => {
+      composerOpenEvents += 1;
+    };
+    appEvents.on("composer:open", onComposerOpen);
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_failed_edit_reply",
+        draftSequence: 0,
+        reply: "",
+      })
+    );
+
+    failNextPostGet = true;
+    const failedEditPromise = this.composer.open({
+      action: Composer.EDIT,
+      post,
+      topic,
+      draftKey: "topic_115",
+      draftSequence: 3,
+    });
+    await waitUntil(() => postGets.length === 2);
+
+    this.composer.model.set("reply", "Typed before edit request failed");
+    pretender.resolve(postGets[1]);
+    await assert.rejects(
+      failedEditPromise,
+      "propagates post fetch failure from composer.open"
+    );
+    failNextPostGet = false;
+
+    assert.strictEqual(
+      composerOpenEvents,
+      0,
+      "does not emit composer:open when the post request fails"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Typed before edit request failed",
+      "retains text typed before the edit request failed"
+    );
+    assert.false(
+      this.composer.skipAutoSave,
+      "restores skipAutoSave when the post request fails"
+    );
+
+    await waitUntil(() => abandonedAutoSaves.length === 2, { timeout: 4000 });
+    assert.strictEqual(
+      abandonedAutoSaves[1].get("draft_key"),
+      "topic_failed_edit_reply",
+      "schedules autosave for text typed before an async edit fails"
+    );
+
+    appEvents.off("composer:open", onComposerOpen);
+    this.composer.close();
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_layout_open",
+        draftSequence: 0,
+        reply: "",
+      })
+    );
+    this.composer.model.composeStateChanged();
+    assert.true(
+      document.documentElement.classList.contains("composer-open"),
+      "setup confirms document has composer-open class"
+    );
+
+    const abandonedDraftLoad = this.composer.open({
+      action: Composer.EDIT,
+      topic,
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: post.id,
+        reply: "Loaded draft body",
+        originalText: "Original English post",
+      }),
+      draftKey: "topic_115",
+      draftSequence: 3,
+    });
+    await waitUntil(() => postGets.length === 3);
+
+    assert.true(
+      document.documentElement.classList.contains("composer-open"),
+      "preserves composer-open layout class while a replacement draft loads"
+    );
+
+    this.composer.model.set("reply", "Typed during draft load");
+    pretender.resolve(postGets[2]);
+    await abandonedDraftLoad;
+
+    assert.true(
+      document.documentElement.classList.contains("composer-open"),
+      "retains composer-open layout class after abandoning a draft load"
+    );
+    this.composer.close();
+
+    const reusedReply = store.createRecord("composer", {
+      action: Composer.REPLY,
+      composeState: Composer.OPEN,
+      draftKey: "topic_115",
+      draftSequence: 0,
+      reply: "",
+    });
+    this.composer.set("model", reusedReply);
+
+    let localeObservedDuringOpen = null;
+    const originalOpen = reusedReply.open.bind(reusedReply);
+    reusedReply.open = (opts) => {
+      localeObservedDuringOpen = this.composer.selectedTranslationLocale;
+      return originalOpen(opts);
+    };
+
+    await this.composer.open({
+      action: Composer.ADD_TRANSLATION,
+      draftKey: "translation",
+      post,
+      topic,
+      selectedTranslationLocale: "fr",
+    });
+
+    assert.strictEqual(
+      localeObservedDuringOpen,
+      "fr",
+      "applies selectedTranslationLocale synchronously before model.open when reusing a clean composer"
+    );
+    assert.strictEqual(
+      this.composer.selectedTranslationLocale,
+      "fr",
+      "keeps selectedTranslationLocale set after opening translation composer"
     );
 
     this.composer.close();
@@ -2233,6 +2413,55 @@ module("Unit | Service | composer", function (hooks) {
       this.composer.model.title,
       "Title typed on existing composer",
       "preserves a title typed into an existing clean composer during nested Draft.get"
+    );
+    this.composer.close();
+
+    const postGetsForRace = [];
+    pretender.get(
+      `/posts/${firstPost.id}`,
+      (request) => {
+        postGetsForRace.push(request);
+        return response({
+          id: firstPost.id,
+          topic_id: topic.id,
+          post_number: 1,
+          raw: "First post body",
+        });
+      },
+      true
+    );
+
+    const olderNestedReplyPromise = nestedController.replyToPost(secondPost);
+    await waitUntil(() => delayedEditGets.length === 3);
+
+    const newerEditPromise = this.composer.open({
+      action: Composer.EDIT,
+      post: firstPost,
+      topic,
+      draftKey: "topic_112",
+      draftSequence: 0,
+    });
+    await waitUntil(() => postGetsForRace.length === 1);
+
+    pretender.resolve(delayedEditGets[2]);
+    await olderNestedReplyPromise;
+    assert.strictEqual(
+      this.composer.model,
+      null,
+      "ignores an older nested reply whose Draft.get resolves after a newer edit open started"
+    );
+
+    pretender.resolve(postGetsForRace[0]);
+    await newerEditPromise;
+    assert.strictEqual(
+      this.composer.model.action,
+      Composer.EDIT,
+      "installs the newer edit after rejecting the older nested reply"
+    );
+    assert.strictEqual(
+      this.composer.model.post.id,
+      firstPost.id,
+      "opens the newer edit target post instead of the older nested reply"
     );
     this.composer.close();
 

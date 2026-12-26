@@ -1746,7 +1746,7 @@ export default class ComposerService extends Service {
       composerModel = null;
     }
 
-    let staleOpen = false;
+    let openSucceeded = false;
     let openRequestId;
     try {
       if (composerModel?.replyDirty) {
@@ -1756,6 +1756,7 @@ export default class ComposerService extends Service {
           composerModel.draftKey === opts.draftKey &&
           !opts.action
         ) {
+          openSucceeded = true;
           return;
         }
 
@@ -1773,6 +1774,7 @@ export default class ComposerService extends Service {
           );
 
           if (!opts.action) {
+            openSucceeded = true;
             return;
           }
         }
@@ -1785,54 +1787,19 @@ export default class ComposerService extends Service {
       }
 
       openRequestId = ++this.#openRequestId;
-      staleOpen =
-        (await this._setModel(composerModel, opts, openRequestId)) === false;
-
-      if (!staleOpen) {
-        this.setProperties({
-          showEditReason: false,
-          editReason: null,
-          scopedCategoryId: null,
-          prioritizedCategoryId: null,
-          readOnlyCategoryId: null,
-          skipJumpOnSave: !!opts.skipJumpOnSave,
-          skipFormTemplate: !!opts.skipFormTemplate,
-        });
-
-        if (opts.hijackPreview) {
-          this.set("hijackPreview", opts.hijackPreview);
-        }
-
-        this.selectedTranslationLocale = opts.selectedTranslationLocale ?? null;
-
-        // Scope the categories drop down to the category we opened the composer with.
-        if (opts.categoryId && !opts.disableScopedCategory) {
-          const category = Category.findById(opts.categoryId);
-          if (category) {
-            this.set("scopedCategoryId", opts.categoryId);
-          }
-        }
-
-        if (opts.prioritizedCategoryId) {
-          const category = Category.findById(opts.prioritizedCategoryId);
-
-          if (category) {
-            this.set("prioritizedCategoryId", opts.prioritizedCategoryId);
-          }
-        }
-
-        if (opts.readOnlyCategoryId) {
-          this.set("readOnlyCategoryId", opts.readOnlyCategoryId);
-        }
-
+      if (
+        (await this._setModel(composerModel, opts, openRequestId)) !== false
+      ) {
         this.#onSaved = opts.onSaved ?? null;
+        openSucceeded = true;
       }
     } finally {
-      if (!staleOpen) {
+      if (openSucceeded) {
         this.skipAutoSave = false;
         this.appEvents.trigger("composer:open", { model: this.model });
       } else if (openRequestId === this.#openRequestId) {
         this.skipAutoSave = false;
+        this.model?.composeStateChanged();
         if (this.model?.anyDirty) {
           this._shouldSaveDraft();
         }
@@ -2065,6 +2032,7 @@ export default class ComposerService extends Service {
     return {
       model,
       draftKey: model?.draftKey,
+      openRequestId: this.#openRequestId,
       wasDirty: Boolean(model?.anyDirty),
       reply: model?.reply,
       title: model?.title,
@@ -2073,7 +2041,11 @@ export default class ComposerService extends Service {
 
   hasOpenStateChanged(snapshot, { allowDraftKey = null } = {}) {
     const model = this.model;
-    if (model !== snapshot.model || model?.draftKey !== snapshot.draftKey) {
+    if (
+      snapshot.openRequestId !== this.#openRequestId ||
+      model !== snapshot.model ||
+      model?.draftKey !== snapshot.draftKey
+    ) {
       if (
         allowDraftKey &&
         model &&
@@ -2170,12 +2142,53 @@ export default class ComposerService extends Service {
     }
   }
 
+  _applyOpenOptions(opts) {
+    this.setProperties({
+      showEditReason: false,
+      editReason: null,
+      scopedCategoryId: null,
+      prioritizedCategoryId: null,
+      readOnlyCategoryId: null,
+      skipJumpOnSave: !!opts.skipJumpOnSave,
+      skipFormTemplate: !!opts.skipFormTemplate,
+    });
+
+    if (opts.hijackPreview) {
+      this.set("hijackPreview", opts.hijackPreview);
+    }
+
+    this.selectedTranslationLocale = opts.selectedTranslationLocale ?? null;
+
+    // Scope the categories drop down to the category we opened the composer with.
+    if (opts.categoryId && !opts.disableScopedCategory) {
+      const category = Category.findById(opts.categoryId);
+      if (category) {
+        this.set("scopedCategoryId", opts.categoryId);
+      }
+    }
+
+    if (opts.prioritizedCategoryId) {
+      const category = Category.findById(opts.prioritizedCategoryId);
+
+      if (category) {
+        this.set("prioritizedCategoryId", opts.prioritizedCategoryId);
+      }
+    }
+
+    if (opts.readOnlyCategoryId) {
+      this.set("readOnlyCategoryId", opts.readOnlyCategoryId);
+    }
+  }
+
   // Given a potential instance and options, set the model for this composer.
   async _setModel(optionalComposerModel, opts, openRequestId) {
     const initialState = this.snapshotOpenState();
     let composerModel;
+    let appliedOptions = false;
     if (opts.draft) {
-      composerModel = await loadDraft(this.store, opts);
+      const draftPromise = loadDraft(this.store, opts);
+      this.model?.composeStateChanged();
+      composerModel = await draftPromise;
 
       if (!composerModel) {
         throw new Error("draft was not found");
@@ -2187,12 +2200,20 @@ export default class ComposerService extends Service {
         Boolean(opts.postId) ||
         (Boolean(opts.post) && !opts.topic && !opts.post.topic);
       const reuseModel = !willFetchAsync && optionalComposerModel;
-      if (reuseModel && reuseModel.action !== opts.action) {
-        reuseModel.setProperties({ unlistTopic: false, whisper: false });
+      if (reuseModel) {
+        if (reuseModel.action !== opts.action) {
+          reuseModel.setProperties({ unlistTopic: false, whisper: false });
+        }
+        this._applyOpenOptions(opts);
+        appliedOptions = true;
       }
       const model = reuseModel || this.store.createRecord("composer");
 
-      await model.open(opts);
+      const openPromise = model.open(opts);
+      if (!reuseModel) {
+        this.model?.composeStateChanged();
+      }
+      await openPromise;
       composerModel = model;
     }
 
@@ -2207,6 +2228,10 @@ export default class ComposerService extends Service {
       initialModelChanged
     ) {
       return false;
+    }
+
+    if (!appliedOptions) {
+      this._applyOpenOptions(opts);
     }
 
     this.set("linkLookup", null);
