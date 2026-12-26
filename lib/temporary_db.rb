@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "open3"
 require "securerandom"
+require "socket"
 require "tmpdir"
 
 class TemporaryDb

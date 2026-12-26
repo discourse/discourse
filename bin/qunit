@@ -385,7 +385,7 @@ class QunitRunner
     http.read_timeout = 5
 
     begin
-      response = http.get("/")
+      response = http.get("/srv/status")
       if response.is_a?(Net::HTTPSuccess) || response.is_a?(Net::HTTPRedirection)
         puts "? #{name} server responding on :#{port}" if @verbose
         true
@@ -496,7 +496,8 @@ class QunitRunner
       "DISCOURSE_SKIP_CSS_WATCHER" => "1",
       "UNICORN_LISTENER" => "127.0.0.1:#{server_port}",
       "LOGSTASH_UNICORN_URI" => nil,
-      "UNICORN_WORKERS" => "1",
+      "UNICORN_WORKERS" => @parallel.to_i.clamp(1, 4).to_s,
+      "APP_SERVER_FORK_THROTTLE" => ENV.fetch("APP_SERVER_FORK_THROTTLE", "0"),
       "UNICORN_TIMEOUT" => "90",
     }
 
@@ -522,7 +523,7 @@ class QunitRunner
            Net::HTTPBadResponse,
            EOFError
       if Time.now <= deadline
-        sleep 1
+        sleep 0.1
         retry
       end
 
