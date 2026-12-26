@@ -8,7 +8,7 @@ describe "User preferences | Account" do
   before { sign_in(user) }
 
   describe "avatar-selector modal" do
-    it "saves custom picture and system assigned pictures" do
+    it "saves custom and system pictures, respects gravatar setting, and hides editor when authentication controls avatars" do
       user_account_preferences_page.open_avatar_selector_modal(user)
       expect(avatar_selector_modal).to be_open
       expect(avatar_selector_modal).to have_avatar_options("system", "gravatar", "upload")
@@ -41,17 +41,13 @@ describe "User preferences | Account" do
       avatar_selector_modal.click_primary_button
       expect(avatar_selector_modal).to be_closed
       expect(user_account_preferences_page).to have_system_avatar_image
-    end
 
-    it "hides uploads when an admin edits a user outside uploaded_avatars_allowed_groups" do
-      SiteSetting.uploaded_avatars_allowed_groups = Group::AUTO_GROUPS[:admins]
-      sign_in(Fabricate(:admin, refresh_auto_groups: true))
+      SiteSetting.gravatar_enabled = false
       user_account_preferences_page.open_avatar_selector_modal(user)
       expect(avatar_selector_modal).to be_open
-      expect(avatar_selector_modal).to have_no_avatar_upload_button
-    end
+      expect(avatar_selector_modal).to have_avatar_options("system", "upload")
 
-    it "hides avatar editing when authentication controls the picture" do
+      SiteSetting.gravatar_enabled = true
       %i[auth_overrides_avatar discourse_connect_overrides_avatar].each do |setting|
         SiteSetting.public_send("#{setting}=", true)
 
@@ -62,18 +58,20 @@ describe "User preferences | Account" do
       end
     end
 
-    it "does not show Gravatar option when gravatars are not enabled" do
-      SiteSetting.gravatar_enabled = false
-
+    it "hides uploads when an admin edits a user outside uploaded_avatars_allowed_groups" do
+      SiteSetting.uploaded_avatars_allowed_groups = Group::AUTO_GROUPS[:admins]
+      sign_in(Fabricate(:admin, refresh_auto_groups: true))
       user_account_preferences_page.open_avatar_selector_modal(user)
       expect(avatar_selector_modal).to be_open
-      expect(avatar_selector_modal).to have_avatar_options("system", "upload")
+      expect(avatar_selector_modal).to have_no_avatar_upload_button
     end
   end
 
-  describe "overridden provider attributes" do
-    before do
-      authenticator =
+  describe "associated accounts" do
+    after { DiscoursePluginRegistry.reset! }
+
+    it "shows overridden provider attributes and external login provider links" do
+      overridden_authenticator =
         Class
           .new(Auth::ManagedAuthenticator) do
             def name
@@ -86,9 +84,9 @@ describe "User preferences | Account" do
           end
           .new
 
-      provider =
+      overridden_provider =
         Auth::AuthProvider.new(
-          authenticator:,
+          authenticator: overridden_authenticator,
           icon: "flash",
           icon_setting: :test_icon,
           pretty_name: "old pretty name",
@@ -96,31 +94,29 @@ describe "User preferences | Account" do
           title: "old_title",
           title_setting: :test_title,
         )
-      DiscoursePluginRegistry.register_auth_provider(provider)
+      DiscoursePluginRegistry.register_auth_provider(overridden_provider)
 
       allow(SiteSetting).to receive(:get).and_call_original
       allow(SiteSetting).to receive(:get).with(:test_icon).and_return("bullseye")
       allow(SiteSetting).to receive(:get).with(:test_pretty_name).and_return("new pretty name")
       allow(SiteSetting).to receive(:get).with(:test_title).and_return("new_title")
-    end
 
-    after { DiscoursePluginRegistry.reset! }
+      no_url_authenticator =
+        Class
+          .new(Auth::ManagedAuthenticator) do
+            def name
+              "test_no_url"
+            end
 
-    it "shows the provider's overridden name and icon" do
-      user_account_preferences_page.visit(user)
-      name = find(".pref-associated-accounts table tr.test-auth .associated-account__name")
-      expect(name).not_to have_text("old pretty name")
-      expect(name).to have_text("new pretty name")
+            def enabled?
+              true
+            end
+          end
+          .new
 
-      icon_classes =
-        find(".pref-associated-accounts table tr.test-auth .associated-account__icon svg")[:class]
-      expect(icon_classes).not_to have_content("d-icon-flash")
-      expect(icon_classes).to have_content("d-icon-bullseye")
-    end
-  end
+      no_url_provider = Auth::AuthProvider.new(authenticator: no_url_authenticator, icon: "flash")
+      DiscoursePluginRegistry.register_auth_provider(no_url_provider)
 
-  describe "external login provider URLs" do
-    it "shows provider URLs as links when available" do
       enable_auth_provider(:discord)
       enable_auth_provider(:facebook)
       enable_auth_provider(:github)
@@ -138,42 +134,31 @@ describe "User preferences | Account" do
 
       user_account_preferences_page.visit(user)
 
-      name = find(".pref-associated-accounts table tr.discord .associated-account__name")
-      expect(name).to have_link("Discord", href: "https://discord.com")
+      overridden_name =
+        find(".pref-associated-accounts table tr.test-auth .associated-account__name")
+      expect(overridden_name).not_to have_text("old pretty name")
+      expect(overridden_name).to have_text("new pretty name")
 
-      name = find(".pref-associated-accounts table tr.facebook .associated-account__name")
-      expect(name).to have_link("Facebook", href: "https://www.facebook.com")
+      icon_classes =
+        find(".pref-associated-accounts table tr.test-auth .associated-account__icon svg")[:class]
+      expect(icon_classes).not_to have_content("d-icon-flash")
+      expect(icon_classes).to have_content("d-icon-bullseye")
 
-      name = find(".pref-associated-accounts table tr.github .associated-account__name")
-      expect(name).to have_link("GitHub", href: "https://github.com")
+      expect(
+        find(".pref-associated-accounts table tr.discord .associated-account__name"),
+      ).to have_link("Discord", href: "https://discord.com")
+      expect(
+        find(".pref-associated-accounts table tr.facebook .associated-account__name"),
+      ).to have_link("Facebook", href: "https://www.facebook.com")
+      expect(
+        find(".pref-associated-accounts table tr.github .associated-account__name"),
+      ).to have_link("GitHub", href: "https://github.com")
+      expect(
+        find(".pref-associated-accounts table tr.google-oauth2 .associated-account__name"),
+      ).to have_link("Google", href: "https://accounts.google.com")
 
-      name = find(".pref-associated-accounts table tr.google-oauth2 .associated-account__name")
-      expect(name).to have_link("Google", href: "https://accounts.google.com")
-    end
-
-    it "shows provider names without links when provider_url is not implemented" do
-      authenticator =
-        Class
-          .new(Auth::ManagedAuthenticator) do
-            def name
-              "test_no_url"
-            end
-
-            def enabled?
-              true
-            end
-          end
-          .new
-
-      provider = Auth::AuthProvider.new(authenticator:, icon: "flash")
-      DiscoursePluginRegistry.register_auth_provider(provider)
-
-      user_account_preferences_page.visit(user)
-
-      name = find(".pref-associated-accounts table tr.test-no-url .associated-account__name")
-      expect(name).not_to have_css("a")
-    ensure
-      DiscoursePluginRegistry.reset!
+      no_url_name = find(".pref-associated-accounts table tr.test-no-url .associated-account__name")
+      expect(no_url_name).not_to have_css("a")
     end
   end
 end
