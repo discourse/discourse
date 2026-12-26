@@ -1,6 +1,16 @@
 import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import getURL from "discourse/lib/get-url";
+
+// A page that fails to load (deleted since) becomes the current route without
+// ever showing; the page still open is the one at the current URL.
+function shownRoute(router) {
+  const { currentRoute, currentRouteName, currentURL } = router;
+  return currentURL && currentRoute?.name !== currentRouteName
+    ? router.recognize(getURL(currentURL))
+    : currentRoute;
+}
 
 /**
  * The feature owning today's admin page at the current route, with its
@@ -8,7 +18,7 @@ import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
  * feature pages (they have their own) or when no feature owns the page.
  */
 export function currentFeatureTrail({ currentUser, router, siteSettings }) {
-  const route = router.currentRoute;
+  const route = shownRoute(router);
   if (
     !siteSettings.admin_new_navigation ||
     !currentUser?.staff ||

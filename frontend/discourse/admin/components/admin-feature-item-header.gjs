@@ -59,8 +59,8 @@ function tabModels(section, item, tab) {
   return [...featureRouteModels(item.id, section.id), tab.id];
 }
 
-// Outside the feature's own route (`@section` given: the header frames a page
-// a tab opens), `@activeTabId` marks the tab owning the framed page.
+// Outside the feature's own route (the header frames a page a tab opens),
+// `@activeTabId` marks the tab owning the framed page.
 // `@takesTabActions` (the framed page is a tab's own) shows the tab's actions
 // here, after the ones every tab has, and ends the breadcrumbs with the
 // feature, as on core tabs. AdminFeatureShell registers them itself, without
@@ -117,24 +117,17 @@ const AdminFeatureItemHeader = <template>
             @path={{tab.href}}
             @route={{unless tab.href tab.route}}
           />
-        {{else if @section}}
+        {{else}}
+          {{! With all the route's models too: the ones left out would come from
+            the current route, which may already be another page's }}
           <DNavItem
             class="admin-feature-item__tab"
             data-tab-id={{tab.id}}
-            @currentWhen={{eq tab.id @activeTabId}}
+            @currentWhen={{if @activeTabId (eq tab.id @activeTabId)}}
             @i18nLabel={{tab.name}}
             @models={{tabModels @section @item tab}}
             @query={{tabQuery @item tab}}
             @route="adminFeatures.item.tab"
-          />
-        {{else}}
-          <DNavItem
-            class="admin-feature-item__tab"
-            data-tab-id={{tab.id}}
-            @i18nLabel={{tab.name}}
-            @query={{tabQuery @item tab}}
-            @route="adminFeatures.item.tab"
-            @routeParam={{tab.id}}
           />
         {{/if}}
       {{/each}}

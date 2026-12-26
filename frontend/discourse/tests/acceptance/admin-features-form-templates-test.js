@@ -26,6 +26,7 @@ function formTemplates(needs) {
         },
       })
     );
+    server.get("/admin/customize/form-templates/2.json", () => [404, {}, ""]);
     server.get("/permalink-check.json", () =>
       helper.response({
         found: false,
@@ -153,6 +154,18 @@ acceptance(
         currentURL(),
         "/admin/features/community/composer/form-templates"
       );
+    });
+
+    test("a deleted template's page leaves the app working", async function (assert) {
+      await visit("/admin/features/community/composer/form-templates");
+      await visit("/admin/customize/form-templates/2");
+
+      assert.dom(".page-not-found").exists();
+
+      await visit("/admin/features/community/composer/form-templates");
+
+      assert.dom(".page-not-found").doesNotExist();
+      assert.dom(".form-templates__table").exists();
     });
 
     test("a new template opens under the tab", async function (assert) {
