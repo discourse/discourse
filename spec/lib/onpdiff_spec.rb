@@ -50,33 +50,91 @@ RSpec.describe ONPDiff do
       )
     end
 
-    it "pairs as many elements as possible" do
+    it "leaves dissimilar blocks as whole deletes and adds" do
       expect(ONPDiff.new("abcd", "abef").paragraph_diff).to eq(
-        [["a", :common], ["b", :common], ["e", :add], ["c", :delete], ["f", :add], ["d", :delete]],
-      )
-
-      expect(ONPDiff.new("abcde", "abfg").paragraph_diff).to eq(
-        [
-          ["a", :common],
-          ["b", :common],
-          ["c", :delete],
-          ["d", :delete],
-          ["f", :add],
-          ["e", :delete],
-          ["g", :add],
-        ],
+        [["a", :common], ["b", :common], ["c", :delete], ["d", :delete], ["e", :add], ["f", :add]],
       )
 
       expect(ONPDiff.new("abcd", "abefg").paragraph_diff).to eq(
         [
           ["a", :common],
           ["b", :common],
+          ["c", :delete],
+          ["d", :delete],
           ["e", :add],
           ["f", :add],
-          ["c", :delete],
           ["g", :add],
-          ["d", :delete],
         ],
+      )
+    end
+
+    it "pairs modified paragraphs by similarity over positional order" do
+      scope = "<p>Scope. Read the policy before changing anything at all.</p>"
+      old = "<p>Passwords must not be reused. Devices need a unique password.</p>"
+      edited = "<p>Passwords must not be reused. Devices need a unique passcode.</p>"
+      removed = "<p>Passwords must be 15 characters. Include one symbol.</p>"
+      mfa = "<p>MFA is mandatory on every account.</p>"
+
+      # An extra deleted paragraph used to be positionally paired with the
+      # edit, word-diffing two unrelated paragraphs. The edit must pair with
+      # its own replacement instead.
+      expect(ONPDiff.new([scope, old, removed, mfa], [scope, edited, mfa]).paragraph_diff).to eq(
+        [[scope, :common], [[old, edited], :mod], [removed, :delete], [mfa, :common]],
+      )
+    end
+
+    it "keeps unrelated inserted paragraphs as whole adds" do
+      scope = "<p>Scope. Read the policy before changing anything at all.</p>"
+      old = "<p>Passwords must not be reused. Devices need a unique password.</p>"
+      edited = "<p>Passwords must not be reused. Devices need a unique passcode.</p>"
+      inserted = "<p>Unrelated inserted paragraph about backups and encryption.</p>"
+      mfa = "<p>MFA is mandatory on every account.</p>"
+
+      expect(ONPDiff.new([scope, old, mfa], [scope, edited, inserted, mfa]).paragraph_diff).to eq(
+        [[scope, :common], [[old, edited], :mod], [inserted, :add], [mfa, :common]],
+      )
+    end
+
+    it "never drops or reorders paragraphs" do
+      sides = ->(ses) do
+        before = ses.flat_map { |block, op| op == :mod ? [block[0]] : op == :add ? [] : [block] }
+        after = ses.flat_map { |block, op| op == :mod ? [block[1]] : op == :delete ? [] : [block] }
+        [before, after]
+      end
+      intro = "<p>Intro words for the policy here.</p>"
+      intro_edited = "<p>Intro words for the policy today.</p>"
+      joined = "<p>Alpha beta gamma delta. Epsilon zeta eta theta.</p>"
+      first_half = "<p>Alpha beta gamma delta.</p>"
+      second_half = "<p>Epsilon zeta eta theta.</p>"
+      unrelated = "<p>Unrelated inserted paragraph about backups and encryption.</p>"
+
+      [
+        [[unrelated], [first_half, second_half]],
+        [[intro, joined], [intro_edited, first_half, second_half]],
+        [[intro, first_half, second_half], [joined, unrelated]],
+      ].each do |before, after|
+        expect(sides.(ONPDiff.new(before, after).paragraph_diff)).to eq([before, after])
+      end
+    end
+
+    it "pairs a split paragraph with its first half" do
+      joined = "<p>Alpha beta gamma delta. Epsilon zeta eta theta.</p>"
+      first_half = "<p>Alpha beta gamma delta.</p>"
+      second_half = "<p>Epsilon zeta eta theta.</p>"
+
+      expect(ONPDiff.new([joined], [first_half, second_half]).paragraph_diff).to eq(
+        [[[joined, first_half], :mod], [second_half, :add]],
+      )
+    end
+
+    it "pairs edited paragraphs in scripts written without spaces" do
+      today = "<p>今日は良い天気なので散歩に行きましょう</p>"
+      today_edited = "<p>今日は良い天気なので公園に行きましょう</p>"
+      tomorrow = "<p>明日は雨が降るので傘を持って行ってください</p>"
+      tomorrow_edited = "<p>明日は雪が降るので傘を持って行ってください</p>"
+
+      expect(ONPDiff.new([today, tomorrow], [today_edited, tomorrow_edited]).paragraph_diff).to eq(
+        [[[today, today_edited], :mod], [[tomorrow, tomorrow_edited], :mod]],
       )
     end
   end
@@ -97,12 +155,7 @@ RSpec.describe ONPDiff do
       left = %w[<p>one</p> <p>two</p> <p>three</p>]
       right = %w[<p>one</p> <p>updated</p> <p>three</p>]
       expect(ONPDiff.new(left, right).paragraph_diff).to eq(
-        [
-          ["<p>one</p>", :common],
-          ["<p>updated</p>", :add],
-          ["<p>two</p>", :delete],
-          ["<p>three</p>", :common],
-        ],
+        [["<p>one</p>", :common], [%w[<p>two</p> <p>updated</p>], :mod], ["<p>three</p>", :common]],
       )
     end
   end

@@ -10,81 +10,41 @@ class DiscourseDiff
   end
 
   def inline_html
-    i = 0
     inline = []
-    while i < block_by_block_diff.size
-      op_code = block_by_block_diff[i][1]
-      if op_code == :common
-        inline << block_by_block_diff[i][0]
-      else
-        if op_code == :delete
-          opposite_op_code = :add
-          klass = "del"
-          first = i
-          second = i + 1
-        else
-          opposite_op_code = :delete
-          klass = "ins"
-          first = i + 1
-          second = i
-        end
-
-        if i + 1 < block_by_block_diff.size && block_by_block_diff[i + 1][1] == opposite_op_code
-          diff =
-            ONPDiff.new(
-              tokenize_html(block_by_block_diff[first][0]),
-              tokenize_html(block_by_block_diff[second][0]),
-            ).diff
-          inline << generate_inline_html(diff)
-          i += 1
-        else
-          inline << add_class_or_wrap_in_tags(block_by_block_diff[i][0], klass)
-        end
+    block_by_block_diff.each do |block, op_code|
+      case op_code
+      when :common
+        inline << block
+      when :add
+        inline << add_class_or_wrap_in_tags(block, "ins")
+      when :delete
+        inline << add_class_or_wrap_in_tags(block, "del")
+      when :mod
+        diff = ONPDiff.new(tokenize_html(block[0]), tokenize_html(block[1])).diff
+        inline << generate_inline_html(diff)
       end
-      i += 1
     end
 
     "<div class=\"inline-diff\">#{inline.join}</div>"
   end
 
   def side_by_side_html
-    i = 0
     left, right = [], []
-    while i < block_by_block_diff.size
-      op_code = block_by_block_diff[i][1]
-      if op_code == :common
-        left << block_by_block_diff[i][0]
-        right << block_by_block_diff[i][0]
-      else
-        if op_code == :delete
-          opposite_op_code = :add
-          side = left
-          klass = "del"
-          first = i
-          second = i + 1
-        else
-          opposite_op_code = :delete
-          side = right
-          klass = "ins"
-          first = i + 1
-          second = i
-        end
-
-        if i + 1 < block_by_block_diff.size && block_by_block_diff[i + 1][1] == opposite_op_code
-          diff =
-            ONPDiff.new(
-              tokenize_html(block_by_block_diff[first][0]),
-              tokenize_html(block_by_block_diff[second][0]),
-            ).diff
-          deleted, inserted = generate_side_by_side_html(diff)
-          left << deleted
-          right << inserted
-          i += 1
-        else
-          side << add_class_or_wrap_in_tags(block_by_block_diff[i][0], klass)
-        end
+    block_by_block_diff.each do |block, op_code|
+      case op_code
+      when :common
+        left << block
+        right << block
+      when :add
+        right << add_class_or_wrap_in_tags(block, "ins")
+      when :delete
+        left << add_class_or_wrap_in_tags(block, "del")
+      when :mod
+        diff = ONPDiff.new(tokenize_html(block[0]), tokenize_html(block[1])).diff
+        deleted, inserted = generate_side_by_side_html(diff)
+        left << deleted
+        right << inserted
       end
-      i += 1
     end
 
     "<div class=\"revision-content --previous\">#{left.join}</div><div class=\"revision-content --current\">#{right.join}</div>"
