@@ -267,178 +267,189 @@ RSpec.describe DiscourseAi::AiBot::ArtifactSharesController do
           "<div class='ai-artifact' data-ai-artifact-id='#{second_artifact.id}'></div>",
     )
 
-    conversation = SharedAiConversation.share_conversation(owner, topic)
-    sign_in(owner)
-    post "#{base_path}/#{artifact.id}.json", params: { version: 0 }
-    key = response.parsed_body["share_key"]
-    20.times do |index|
-      extra_artifact =
-        Fabricate(:ai_artifact, user: owner, post: source_post, name: "Extra #{index}")
-      AiArtifactShare.new(ai_artifact: extra_artifact, user: owner).pin!(version_number: 0)
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+      conversation = SharedAiConversation.share_conversation(owner, topic)
+      sign_in(owner)
+      post "#{base_path}/#{artifact.id}.json", params: { version: 0 }
+      key = response.parsed_body["share_key"]
+      3.times do |index|
+        extra_artifact =
+          Fabricate(:ai_artifact, user: owner, post: source_post, name: "Extra #{index}")
+        AiArtifactShare.new(ai_artifact: extra_artifact, user: owner).pin!(version_number: 0)
+      end
+      get "#{base_path}.json"
+      expect(response.parsed_body["items"].length).to eq(3)
+      expect(response.parsed_body["has_more"]).to eq(true)
+      cursor = response.parsed_body["next_cursor"]
+      get "#{base_path}.json", params: { cursor: cursor.to_json }
+      expect(response.parsed_body["items"].map { |item| item["name"] }).to contain_exactly(
+        artifact.name,
+        second_artifact.name,
+        artifact.name,
+      )
+      expect(response.parsed_body["items"].map { |item| item["type"] }).to contain_exactly(
+        "standalone",
+        "conversation",
+        "conversation",
+      )
+      expect(response.parsed_body["has_more"]).to eq(false)
+
+      delete "#{base_path}/#{key}.json"
+      expect(response.status).to eq(204)
+      get conversation.url
+      expect(response.status).to eq(200)
+
+      post "#{base_path}/#{artifact.id}.json", params: { version: 0 }
+      key = response.parsed_body["share_key"]
+      delete "/discourse-ai/ai-bot/shared-ai-conversations/#{conversation.share_key}.json"
+      expect(response.status).to eq(200)
+      get "#{base_path}.json"
+      expect(response.parsed_body["items"].map { |item| item["type"] }).to all(eq("standalone"))
+      sign_out
+      get "#{base_path}/#{key}"
+      expect(response.status).to eq(200)
+      get artifact.url
+      expect(response.status).to eq(404)
     end
-    get "#{base_path}.json"
-    expect(response.parsed_body["items"].length).to eq(20)
-    expect(response.parsed_body["has_more"]).to eq(true)
-    cursor = response.parsed_body["next_cursor"]
-    get "#{base_path}.json", params: { cursor: cursor.to_json }
-    expect(response.parsed_body["items"].map { |item| item["name"] }).to contain_exactly(
-      artifact.name,
-      second_artifact.name,
-      artifact.name,
-    )
-    expect(response.parsed_body["items"].map { |item| item["type"] }).to contain_exactly(
-      "standalone",
-      "conversation",
-      "conversation",
-    )
-    expect(response.parsed_body["has_more"]).to eq(false)
-
-    delete "#{base_path}/#{key}.json"
-    expect(response.status).to eq(204)
-    get conversation.url
-    expect(response.status).to eq(200)
-
-    post "#{base_path}/#{artifact.id}.json", params: { version: 0 }
-    key = response.parsed_body["share_key"]
-    delete "/discourse-ai/ai-bot/shared-ai-conversations/#{conversation.share_key}.json"
-    expect(response.status).to eq(200)
-    get "#{base_path}.json"
-    expect(response.parsed_body["items"].map { |item| item["type"] }).to all(eq("standalone"))
-    sign_out
-    get "#{base_path}/#{key}"
-    expect(response.status).to eq(200)
-    get artifact.url
-    expect(response.status).to eq(404)
   end
 
   it "paginates the owner's standalone links and rejects access after losing post visibility" do
-    sign_in(owner)
-    21.times do |index|
-      extra_artifact =
-        Fabricate(:ai_artifact, user: owner, post: source_post, name: "Artifact #{index}")
-      AiArtifactShare.new(ai_artifact: extra_artifact, user: owner).pin!(version_number: 0)
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+      sign_in(owner)
+      4.times do |index|
+        extra_artifact =
+          Fabricate(:ai_artifact, user: owner, post: source_post, name: "Artifact #{index}")
+        AiArtifactShare.new(ai_artifact: extra_artifact, user: owner).pin!(version_number: 0)
+      end
+
+      get "#{base_path}.json"
+      first_page = response.parsed_body
+      expect(first_page["items"].length).to eq(3)
+      expect(first_page["has_more"]).to eq(true)
+      expect(first_page["items"].map { |item| item["id"] }.uniq.length).to eq(3)
+      get "#{base_path}.json", params: { cursor: first_page["next_cursor"].to_json }
+      expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(["Artifact 0"])
+      expect(response.parsed_body["has_more"]).to eq(false)
+      expect(response.parsed_body["next_cursor"]).to be_nil
+      get "#{base_path}.json", params: { order: "oldest" }
+      expect(response.parsed_body["items"].first["name"]).to eq("Artifact 0")
+      get "#{base_path}.json", params: { order: "newest" }
+      expect(response.parsed_body["items"].first["name"]).to eq("Artifact 3")
+
+      topic.topic_allowed_users.where(user_id: owner.id).delete_all
+      topic.trash!
+      get "#{base_path}/eligibility/#{artifact.id}.json"
+      expect(response.parsed_body["can_share"]).to eq(false)
     end
-
-    get "#{base_path}.json"
-    first_page = response.parsed_body
-    expect(first_page["items"].length).to eq(20)
-    expect(first_page["has_more"]).to eq(true)
-    expect(first_page["items"].map { |item| item["id"] }.uniq.length).to eq(20)
-    get "#{base_path}.json", params: { cursor: first_page["next_cursor"].to_json }
-    expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(["Artifact 0"])
-    expect(response.parsed_body["has_more"]).to eq(false)
-    expect(response.parsed_body["next_cursor"]).to be_nil
-    get "#{base_path}.json", params: { order: "oldest" }
-    expect(response.parsed_body["items"].first["name"]).to eq("Artifact 0")
-    get "#{base_path}.json", params: { order: "newest" }
-    expect(response.parsed_body["items"].first["name"]).to eq("Artifact 20")
-
-    topic.topic_allowed_users.where(user_id: owner.id).delete_all
-    topic.trash!
-    get "#{base_path}/eligibility/#{artifact.id}.json"
-    expect(response.parsed_body["can_share"]).to eq(false)
   end
 
   it "paginates conversations by conversation rather than by the number of artifact cards" do
-    21.times do |index|
-      conversation_topic = Fabricate(:private_message_topic, user: owner, recipient: bot_user)
-      conversation_post = Fabricate(:post, topic: conversation_topic, user: owner)
-      conversation_artifact =
-        Fabricate(:ai_artifact, post: conversation_post, user: owner, name: "Card #{index}")
-      conversation_post.update_columns(
-        cooked: "<div class='ai-artifact' data-ai-artifact-id='#{conversation_artifact.id}'></div>",
-      )
-      SharedAiConversation.share_conversation(owner, conversation_topic)
-    end
-    sign_in(owner)
-
-    queries = track_sql_queries { get "#{base_path}.json", params: { type: "conversation" } }
-    expect(queries.size).to be <= 210
-    first_page = response.parsed_body
-    expect(first_page["items"].length).to eq(20)
-    expect(first_page["has_more"]).to eq(true)
-    expect(first_page["items"].first["name"]).to eq("Card 20")
-    get "#{base_path}.json",
-        params: {
-          type: "conversation",
-          cursor: first_page["next_cursor"].to_json,
-        }
-    expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(["Card 0"])
-    expect(response.parsed_body["has_more"]).to eq(false)
-    get "#{base_path}.json", params: { type: "conversation", order: "oldest" }
-    expect(response.parsed_body["items"].first["name"]).to eq("Card 0")
-
-    oldest_conversation = SharedAiConversation.where(user: owner).order(:created_at, :id).first
-    original_context = oldest_conversation.context
-    oldest_conversation.update_columns(
-      context: [{ "id" => original_context.first["id"], "cooked" => "No artifact" }],
-    )
-    get "#{base_path}.json", params: { type: "conversation" }
-    expect(response.parsed_body["items"].length).to eq(20)
-    expect(response.parsed_body["has_more"]).to eq(true)
-    get "#{base_path}.json",
-        params: {
-          type: "conversation",
-          cursor: response.parsed_body["next_cursor"].to_json,
-        }
-    expect(response.parsed_body["items"]).to eq([])
-    expect(response.parsed_body["has_more"]).to eq(false)
-    oldest_conversation.update_columns(context: original_context)
-
-    SharedAiConversation
-      .where(user: owner)
-      .order(created_at: :desc, id: :desc)
-      .limit(20)
-      .each do |conversation|
-        conversation.update_columns(
-          context: [{ "id" => conversation.context.first["id"], "cooked" => "No artifact" }],
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+      4.times do |index|
+        conversation_topic = Fabricate(:private_message_topic, user: owner, recipient: bot_user)
+        conversation_post = Fabricate(:post, topic: conversation_topic, user: owner)
+        conversation_artifact =
+          Fabricate(:ai_artifact, post: conversation_post, user: owner, name: "Card #{index}")
+        conversation_post.update_columns(
+          cooked:
+            "<div class='ai-artifact' data-ai-artifact-id='#{conversation_artifact.id}'></div>",
         )
+        SharedAiConversation.share_conversation(owner, conversation_topic)
       end
-    get "#{base_path}.json", params: { type: "conversation" }
-    expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(["Card 0"])
-    expect(response.parsed_body["has_more"]).to eq(false)
+      sign_in(owner)
+
+      queries = track_sql_queries { get "#{base_path}.json", params: { type: "conversation" } }
+      expect(queries.size).to be <= 51
+      first_page = response.parsed_body
+      expect(first_page["items"].length).to eq(3)
+      expect(first_page["has_more"]).to eq(true)
+      expect(first_page["items"].first["name"]).to eq("Card 3")
+      get "#{base_path}.json",
+          params: {
+            type: "conversation",
+            cursor: first_page["next_cursor"].to_json,
+          }
+      expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(["Card 0"])
+      expect(response.parsed_body["has_more"]).to eq(false)
+      get "#{base_path}.json", params: { type: "conversation", order: "oldest" }
+      expect(response.parsed_body["items"].first["name"]).to eq("Card 0")
+
+      oldest_conversation = SharedAiConversation.where(user: owner).order(:created_at, :id).first
+      original_context = oldest_conversation.context
+      oldest_conversation.update_columns(
+        context: [{ "id" => original_context.first["id"], "cooked" => "No artifact" }],
+      )
+      get "#{base_path}.json", params: { type: "conversation" }
+      expect(response.parsed_body["items"].length).to eq(3)
+      expect(response.parsed_body["has_more"]).to eq(true)
+      get "#{base_path}.json",
+          params: {
+            type: "conversation",
+            cursor: response.parsed_body["next_cursor"].to_json,
+          }
+      expect(response.parsed_body["items"]).to eq([])
+      expect(response.parsed_body["has_more"]).to eq(false)
+      oldest_conversation.update_columns(context: original_context)
+
+      SharedAiConversation
+        .where(user: owner)
+        .order(created_at: :desc, id: :desc)
+        .limit(3)
+        .each do |conversation|
+          conversation.update_columns(
+            context: [{ "id" => conversation.context.first["id"], "cooked" => "No artifact" }],
+          )
+        end
+      get "#{base_path}.json", params: { type: "conversation" }
+      expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(["Card 0"])
+      expect(response.parsed_body["has_more"]).to eq(false)
+    end
   end
 
   it "bounds scans of empty conversation snapshots while providing a cursor to later cards" do
-    101.times do |index|
-      empty_topic = Fabricate(:private_message_topic, user: owner, recipient: bot_user)
-      empty_post = Fabricate(:post, topic: empty_topic, user: owner)
-      empty_post.update_columns(cooked: "No artifact #{index}")
-      SharedAiConversation.create!(
-        user: owner,
-        target: empty_topic,
-        title: empty_topic.title,
-        llm_name: "Bot",
-        excerpt: "No artifact",
-        context: [{ id: empty_post.id, cooked: empty_post.cooked }],
-      )
-    end
-    source_post.update_columns(
-      cooked: "<div class='ai-artifact' data-ai-artifact-id='#{artifact.id}'></div>",
-    )
-    SharedAiConversation.share_conversation(owner, topic)
-    sign_in(owner)
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+      stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :MAX_CONVERSATION_SCAN, 4) do
+        5.times do |index|
+          empty_topic = Fabricate(:private_message_topic, user: owner, recipient: bot_user)
+          empty_post = Fabricate(:post, topic: empty_topic, user: owner)
+          empty_post.update_columns(cooked: "No artifact #{index}")
+          SharedAiConversation.create!(
+            user: owner,
+            target: empty_topic,
+            title: empty_topic.title,
+            llm_name: "Bot",
+            excerpt: "No artifact",
+            context: [{ id: empty_post.id, cooked: empty_post.cooked }],
+          )
+        end
+        source_post.update_columns(
+          cooked: "<div class='ai-artifact' data-ai-artifact-id='#{artifact.id}'></div>",
+        )
+        SharedAiConversation.share_conversation(owner, topic)
+        sign_in(owner)
 
-    queries =
-      track_sql_queries do
-        get "#{base_path}.json", params: { type: "conversation", order: "oldest" }
+        queries =
+          track_sql_queries do
+            get "#{base_path}.json", params: { type: "conversation", order: "oldest" }
+          end
+        expect(queries.size).to be <= 22
+        first_page = response.parsed_body
+        expect(first_page["items"]).to eq([])
+        expect(first_page["has_more"]).to eq(true)
+        expect(first_page["next_cursor"]["id"]).to eq(
+          SharedAiConversation.where(user: owner).order(:created_at, :id).limit(4).last.id,
+        )
+
+        get "#{base_path}.json",
+            params: {
+              type: "conversation",
+              order: "oldest",
+              cursor: first_page["next_cursor"].to_json,
+            }
+        expect(response.parsed_body["items"].map { |card| card["name"] }).to eq([artifact.name])
+        expect(response.parsed_body["has_more"]).to eq(false)
       end
-    expect(queries.size).to be <= 40
-    first_page = response.parsed_body
-    expect(first_page["items"]).to eq([])
-    expect(first_page["has_more"]).to eq(true)
-    expect(first_page["next_cursor"]["id"]).to eq(
-      SharedAiConversation.where(user: owner).order(:created_at, :id).limit(100).last.id,
-    )
-
-    get "#{base_path}.json",
-        params: {
-          type: "conversation",
-          order: "oldest",
-          cursor: first_page["next_cursor"].to_json,
-        }
-    expect(response.parsed_body["items"].map { |card| card["name"] }).to eq([artifact.name])
-    expect(response.parsed_body["has_more"]).to eq(false)
+    end
   end
 
   it "lists artifact cards from multiple posts in one conversation" do
@@ -866,36 +877,38 @@ RSpec.describe DiscourseAi::AiBot::ArtifactSharesController do
   end
 
   it "continues across tied timestamps and deleted records without skipping a conversation event" do
-    source_post.update_columns(cooked: "<div data-ai-artifact-id='#{artifact.id}'></div>")
-    conversation = SharedAiConversation.share_conversation(owner, topic)
-    shares =
-      20.times.map do |index|
-        extra = Fabricate(:ai_artifact, post: source_post, user: owner, name: "Extra #{index}")
-        AiArtifactShare
-          .new(ai_artifact: extra, user: owner)
-          .tap { |share| share.pin!(version_number: 0) }
-      end
-    timestamp = Time.utc(2025, 1, 1, 12, 0, 0, 654_321)
-    (shares + [conversation]).each { |record| record.update_column(:created_at, timestamp) }
-    sign_in(owner)
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+      source_post.update_columns(cooked: "<div data-ai-artifact-id='#{artifact.id}'></div>")
+      conversation = SharedAiConversation.share_conversation(owner, topic)
+      shares =
+        3.times.map do |index|
+          extra = Fabricate(:ai_artifact, post: source_post, user: owner, name: "Extra #{index}")
+          AiArtifactShare
+            .new(ai_artifact: extra, user: owner)
+            .tap { |share| share.pin!(version_number: 0) }
+        end
+      timestamp = Time.utc(2025, 1, 1, 12, 0, 0, 654_321)
+      (shares + [conversation]).each { |record| record.update_column(:created_at, timestamp) }
+      sign_in(owner)
 
-    get "#{base_path}.json"
-    first_page = response.parsed_body
-    expect(first_page["items"].length).to eq(20)
-    expect(first_page["has_more"]).to eq(true)
-    seen_ids = first_page["items"].map { |item| item["id"] }
-    share_to_delete = shares.find { |share| seen_ids.include?("standalone-#{share.id}") }
-    share_to_delete.destroy!
+      get "#{base_path}.json"
+      first_page = response.parsed_body
+      expect(first_page["items"].length).to eq(3)
+      expect(first_page["has_more"]).to eq(true)
+      seen_ids = first_page["items"].map { |item| item["id"] }
+      share_to_delete = shares.find { |share| seen_ids.include?("standalone-#{share.id}") }
+      share_to_delete.destroy!
 
-    get "#{base_path}.json", params: { cursor: first_page["next_cursor"].to_json }
-    remaining_ids = response.parsed_body["items"].map { |item| item["id"] }
-    expect((seen_ids + remaining_ids).sort).to eq(
-      (
-        shares.map { |share| "standalone-#{share.id}" } +
-          ["conversation-#{conversation.id}-#{artifact.id}"]
-      ).sort,
-    )
-    expect(response.parsed_body["has_more"]).to eq(false)
+      get "#{base_path}.json", params: { cursor: first_page["next_cursor"].to_json }
+      remaining_ids = response.parsed_body["items"].map { |item| item["id"] }
+      expect((seen_ids + remaining_ids).sort).to eq(
+        (
+          shares.map { |share| "standalone-#{share.id}" } +
+            ["conversation-#{conversation.id}-#{artifact.id}"]
+        ).sort,
+      )
+      expect(response.parsed_body["has_more"]).to eq(false)
+    end
   end
 
   it "rejects invalid feed filters, orders, and cursors" do
@@ -936,20 +949,22 @@ RSpec.describe DiscourseAi::AiBot::ArtifactSharesController do
     expect(response.status).to eq(400)
   end
 
-  it "does not split a conversation with more than twenty artifact cards" do
-    artifacts = [artifact]
-    20.times do |index|
-      artifacts << Fabricate(:ai_artifact, post: source_post, user: owner, name: "Card #{index}")
-    end
-    source_post.update_columns(
-      cooked: artifacts.map { |item| "<div data-ai-artifact-id='#{item.id}'></div>" }.join,
-    )
-    SharedAiConversation.share_conversation(owner, topic)
-    sign_in(owner)
+  it "does not split a conversation with more than a page of artifact cards" do
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+      artifacts = [artifact]
+      3.times do |index|
+        artifacts << Fabricate(:ai_artifact, post: source_post, user: owner, name: "Card #{index}")
+      end
+      source_post.update_columns(
+        cooked: artifacts.map { |item| "<div data-ai-artifact-id='#{item.id}'></div>" }.join,
+      )
+      SharedAiConversation.share_conversation(owner, topic)
+      sign_in(owner)
 
-    get "#{base_path}.json", params: { type: "conversation" }
-    expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(artifacts.map(&:name))
-    expect(response.parsed_body["has_more"]).to eq(false)
+      get "#{base_path}.json", params: { type: "conversation" }
+      expect(response.parsed_body["items"].map { |item| item["name"] }).to eq(artifacts.map(&:name))
+      expect(response.parsed_body["has_more"]).to eq(false)
+    end
   end
 
   it "limits updates as well as creates" do

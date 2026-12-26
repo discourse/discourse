@@ -151,10 +151,12 @@ RSpec.describe ::Documentation::IndexesController do
           Fabricate(
             :topic,
             category: category,
+            user: admin,
             title: "Indexed guide #{position.to_s.rjust(3, "0")}",
           )
         end
-      missing_topic = Fabricate(:topic, category: category, title: "Zebra migration guide")
+      missing_topic =
+        Fabricate(:topic, category: category, user: admin, title: "Zebra migration guide")
       sign_in(admin)
 
       post "/documentation/indexes/#{category.id}/unindexed_topics.json",
