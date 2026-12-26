@@ -419,6 +419,41 @@ ALTER SEQUENCE public.admin_dashboard_sections_id_seq OWNED BY public.admin_dash
 
 
 --
+-- Name: admin_favorite_pages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.admin_favorite_pages (
+    id bigint NOT NULL,
+    user_id integer NOT NULL,
+    url character varying(1000) NOT NULL,
+    title character varying(200) NOT NULL,
+    icon character varying(50) DEFAULT ''::character varying NOT NULL,
+    "position" integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: admin_favorite_pages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.admin_favorite_pages_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: admin_favorite_pages_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.admin_favorite_pages_id_seq OWNED BY public.admin_favorite_pages.id;
+
+
+--
 -- Name: admin_notices; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -450,6 +485,40 @@ CREATE SEQUENCE public.admin_notices_id_seq
 --
 
 ALTER SEQUENCE public.admin_notices_id_seq OWNED BY public.admin_notices.id;
+
+
+--
+-- Name: admin_page_visits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.admin_page_visits (
+    id bigint NOT NULL,
+    user_id integer NOT NULL,
+    url character varying(1000) NOT NULL,
+    title character varying(200) NOT NULL,
+    icon character varying(50) DEFAULT ''::character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: admin_page_visits_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.admin_page_visits_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: admin_page_visits_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.admin_page_visits_id_seq OWNED BY public.admin_page_visits.id;
 
 
 --
@@ -14917,10 +14986,24 @@ ALTER TABLE ONLY public.admin_dashboard_sections ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: admin_favorite_pages id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_favorite_pages ALTER COLUMN id SET DEFAULT nextval('public.admin_favorite_pages_id_seq'::regclass);
+
+
+--
 -- Name: admin_notices id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.admin_notices ALTER COLUMN id SET DEFAULT nextval('public.admin_notices_id_seq'::regclass);
+
+
+--
+-- Name: admin_page_visits id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_page_visits ALTER COLUMN id SET DEFAULT nextval('public.admin_page_visits_id_seq'::regclass);
 
 
 --
@@ -17576,11 +17659,27 @@ ALTER TABLE ONLY public.admin_dashboard_sections
 
 
 --
+-- Name: admin_favorite_pages admin_favorite_pages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_favorite_pages
+    ADD CONSTRAINT admin_favorite_pages_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: admin_notices admin_notices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.admin_notices
     ADD CONSTRAINT admin_notices_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: admin_page_visits admin_page_visits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_page_visits
+    ADD CONSTRAINT admin_page_visits_pkey PRIMARY KEY (id);
 
 
 --
@@ -22073,6 +22172,13 @@ CREATE UNIQUE INDEX index_admin_dashboard_sections_on_section_id ON public.admin
 
 
 --
+-- Name: index_admin_favorite_pages_on_user_id_and_url; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_admin_favorite_pages_on_user_id_and_url ON public.admin_favorite_pages USING btree (user_id, url);
+
+
+--
 -- Name: index_admin_notices_on_identifier; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -22084,6 +22190,13 @@ CREATE INDEX index_admin_notices_on_identifier ON public.admin_notices USING btr
 --
 
 CREATE INDEX index_admin_notices_on_subject ON public.admin_notices USING btree (subject);
+
+
+--
+-- Name: index_admin_page_visits_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_admin_page_visits_on_user_id_and_created_at ON public.admin_page_visits USING btree (user_id, created_at);
 
 
 --
@@ -27642,6 +27755,8 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261221081900'),
 ('20261221064616'),
 ('20261221064612'),
+('20261219094312'),
+('20261219094309'),
 ('20261218021026'),
 ('20261217174640'),
 ('20261217162113'),

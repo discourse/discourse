@@ -16,6 +16,7 @@ describe "Admin API Keys Page" do
     sign_in(current_user)
   end
 
+  # parity: api-keys.happy-path
   it "lets an admin list, create, edit, revoke, restore and delete API keys" do
     api_keys_page.visit_page
 
@@ -67,6 +68,7 @@ describe "Admin API Keys Page" do
     )
   end
 
+  # parity: api-keys.new.2fa-returns-to-key
   it "returns to the new key screen with the one-time key after two-factor verification" do
     factor = Fabricate(:user_second_factor_totp, user: current_user)
     description = "Verified integration"
@@ -95,6 +97,7 @@ describe "Admin API Keys Page" do
     expect(api_keys_page).to have_no_generated_api_key
   end
 
+  # parity: api-keys.restore.2fa-returns-to-edit
   it "returns to the key's edit screen after restoring it with 2FA without showing a secret" do
     factor = Fabricate(:user_second_factor_totp, user: current_user)
     key =
@@ -119,6 +122,7 @@ describe "Admin API Keys Page" do
     expect(api_keys_page).to have_unrevoked_api_key_listed(key.description)
   end
 
+  # parity: api-keys.restore.2fa-returns-to-list
   it "returns to the filtered key list after restoring a key with 2FA without showing a secret" do
     factor = Fabricate(:user_second_factor_totp, user: current_user)
     key =
@@ -161,6 +165,7 @@ describe "Admin API Keys Page" do
     expect(page).to have_no_css(".admin-api_keys__filter")
   end
 
+  # parity: api-keys.list.user-filter
   it "keeps the username filter when loading more keys and lets the admin clear it" do
     first_key = Fabricate(:api_key, user: bot, description: "First bot key")
     second_key = Fabricate(:api_key, user: bot, description: "Second bot key")
@@ -190,6 +195,7 @@ describe "Admin API Keys Page" do
     end
   end
 
+  # parity: api-keys.new.prefill-from-url
   it "prefills and creates a key for the account from the URL" do
     visit "/admin/api/keys/new?username=#{bot.username}"
     form = PageObjects::Components::FormKit.new(".form-kit")
@@ -215,6 +221,7 @@ describe "Admin API Keys Page" do
     expect(form.field("user_mode")).to have_value("single")
   end
 
+  # parity: api-keys.new.default-expiry
   it "expires new keys after six months unless the admin picks another expiry" do
     form = PageObjects::Components::FormKit.new(".form-kit")
 
@@ -251,6 +258,7 @@ describe "Admin API Keys Page" do
     expect(ApiKey.find_by!(description: "No expiry").expires_at).to be_nil
   end
 
+  # parity: api-keys.list.expired
   it "marks expired keys in the list" do
     key = Fabricate(:api_key, description: "Old token")
     key.update_columns(expires_at: 1.day.ago)
@@ -261,6 +269,7 @@ describe "Admin API Keys Page" do
     expect(api_keys_page).to have_no_expired_api_key_listed("Integration")
   end
 
+  # parity: api-keys.new.unknown-user
   it "requires a user when the username from the URL does not exist" do
     visit "/admin/api/keys/new?username=missing-account"
     form = PageObjects::Components::FormKit.new(".form-kit")
@@ -277,6 +286,7 @@ describe "Admin API Keys Page" do
     expect(ApiKey.exists?(description: "Must be single user")).to eq(false)
   end
 
+  # parity: api-keys.show.scopes
   it "displays scopes when viewing a granular API key from the list" do
     Fabricate(
       :api_key,
@@ -291,6 +301,7 @@ describe "Admin API Keys Page" do
     expect(api_keys_page).to have_scope(resource: "topics", action: "read")
   end
 
+  # parity: api-keys.settings.only-api-key-settings
   it "shows only admin API key settings on the Settings tab" do
     settings_page = PageObjects::Pages::AdminSiteSettings.new
 
@@ -310,6 +321,8 @@ describe "Admin API Keys Page" do
     expect(settings_page).to have_n_results(2)
   end
 
+  # parity: api-keys.list.sort
+  # parity: api-keys.sort-in-url
   it "sorts keys by Created and Last used" do
     ApiKey.delete_all
 

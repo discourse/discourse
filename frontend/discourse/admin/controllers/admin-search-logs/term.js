@@ -1,6 +1,10 @@
 import Controller from "@ember/controller";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { DEFAULT_PERIOD } from "discourse/admin/controllers/admin-search-logs/index";
+import {
+  DEFAULT_PERIOD,
+  DEFAULT_SEARCH_TYPE,
+} from "discourse/admin/lib/search-logs";
 import { i18n } from "discourse-i18n";
 
 export default class AdminSearchLogsTermController extends Controller {
@@ -11,7 +15,13 @@ export default class AdminSearchLogsTermController extends Controller {
   /** @type {string | null} */
   term = null;
   period = DEFAULT_PERIOD;
-  searchType = "all";
+
+  /** @type {string | null} */
+  startDate = null;
+
+  /** @type {string | null} */
+  endDate = null;
+  searchType = DEFAULT_SEARCH_TYPE;
 
   get searchTypeOptions() {
     return [
@@ -77,5 +87,15 @@ export default class AdminSearchLogsTermController extends Controller {
         },
       },
     };
+  }
+
+  @action
+  changeDates({ period, startDate, endDate }) {
+    this.setProperties({ period, startDate, endDate });
+  }
+
+  @action
+  changeSearchType(searchType) {
+    this.set("searchType", searchType);
   }
 }

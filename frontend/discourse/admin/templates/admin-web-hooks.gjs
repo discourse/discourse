@@ -1,5 +1,5 @@
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
 
@@ -11,10 +11,10 @@ export default <template>
       @titleLabel={{i18n "admin.config.webhooks.title"}}
     >
       <:breadcrumbs>
-        <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem
+        <AdminPageBreadcrumbs
           @label={{i18n "admin.config.webhooks.title"}}
           @path="/admin/api/web_hooks"
+          @route="adminWebHooks"
         />
       </:breadcrumbs>
       <:actions as |actions|>
@@ -26,7 +26,13 @@ export default <template>
     </DPageHeader>
 
     <div class="admin-container admin-config-page__main-area">
-      <PluginOutlet @name="admin-web-hooks">
+      <PluginOutlet
+        @deprecated={{hash
+          since="2026.12.0"
+          message="The admin-web-hooks outlet will be removed when webhooks move to the Developers › Webhooks feature of the new admin navigation."
+        }}
+        @name="admin-web-hooks"
+      >
         {{outlet}}
       </PluginOutlet>
     </div>

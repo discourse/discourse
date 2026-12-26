@@ -51,6 +51,7 @@ function llmDescription(llm, presets) {
 export default class AiModelsList extends Component {
   @service adminPluginNavManager;
   @service router;
+  @service siteSettings;
 
   @tracked filterValue = "";
 
@@ -171,37 +172,55 @@ export default class AiModelsList extends Component {
     <section class="ai-models-list admin-detail">
       <DPageSubheader
         @descriptionLabel={{i18n "discourse_ai.models.description"}}
+        @hideHeaderActions={{not this.rows.length}}
         @titleLabel={{i18n "discourse_ai.models.short_title"}}
       >
         <:actions as |actions|>
           <actions.Primary
             class="ai-models-list__new-button"
             @icon="plus"
-            @label="discourse_ai.models.new"
+            @label={{if
+              this.siteSettings.admin_new_navigation
+              "discourse_ai.models.add"
+              "discourse_ai.models.new"
+            }}
             @route="adminPlugins.show.discourse-ai-models.new"
           />
         </:actions>
       </DPageSubheader>
 
       {{#if this.rows.length}}
-        <div class="ai-models-list__controls">
-          <DFilterInput
-            class="admin-filter__input"
-            placeholder={{i18n "discourse_ai.models.filters.text"}}
-            @filterAction={{this.onFilterChange}}
-            @icons={{hash left="magnifying-glass"}}
-            @value={{this.filterValue}}
-          />
-
+        {{#if this.siteSettings.admin_new_navigation}}
           <DFilterControls
+            @array={{this.filteredRows}}
             @dropdownOptions={{this.typeOptions}}
             @dropdownValue={{this.selectedType}}
+            @inputPlaceholder={{i18n "discourse_ai.models.filters.text"}}
+            @noResultsMessage={{i18n "discourse_ai.models.filters.no_results"}}
             @onDropdownFilterChange={{this.onTypeChange}}
-            @showNoResults={{false}}
-            @showResetButton={{false}}
-            @showTextFilter={{false}}
+            @onResetFilters={{this.resetFilters}}
+            @onTextFilterChange={{this.onFilterChange}}
           />
-        </div>
+        {{else}}
+          <div class="ai-models-list__controls">
+            <DFilterInput
+              class="admin-filter__input"
+              placeholder={{i18n "discourse_ai.models.filters.text"}}
+              @filterAction={{this.onFilterChange}}
+              @icons={{hash left="magnifying-glass"}}
+              @value={{this.filterValue}}
+            />
+
+            <DFilterControls
+              @dropdownOptions={{this.typeOptions}}
+              @dropdownValue={{this.selectedType}}
+              @onDropdownFilterChange={{this.onTypeChange}}
+              @showNoResults={{false}}
+              @showResetButton={{false}}
+              @showTextFilter={{false}}
+            />
+          </div>
+        {{/if}}
 
         {{#if this.showsDefaultLlmSelector}}
           <AiDefaultLlmSelector />
@@ -282,7 +301,7 @@ export default class AiModelsList extends Component {
               {{/each}}
             </tbody>
           </table>
-        {{else}}
+        {{else if (not this.siteSettings.admin_new_navigation)}}
           <div class="ai-models-list__no-results">
             <h3>{{i18n "discourse_ai.models.filters.no_results"}}</h3>
             <DButton
@@ -296,7 +315,11 @@ export default class AiModelsList extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaClass="ai-models-list__empty-new-button"
-          @ctaLabel="discourse_ai.models.new"
+          @ctaLabel={{if
+            this.siteSettings.admin_new_navigation
+            "discourse_ai.models.add"
+            "discourse_ai.models.new"
+          }}
           @ctaRoute="adminPlugins.show.discourse-ai-models.new"
           @emptyLabel="discourse_ai.models.empty"
         />

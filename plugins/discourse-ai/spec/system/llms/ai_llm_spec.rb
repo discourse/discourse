@@ -13,6 +13,7 @@ RSpec.describe "Managing LLM configurations" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.llms.new.preset
   it "correctly sets defaults" do
     visit "/admin/plugins/discourse-ai/ai-models/new?type=llm"
 
@@ -57,6 +58,7 @@ RSpec.describe "Managing LLM configurations" do
     expect(form.field("display_name")).to have_value("")
   end
 
+  # parity: plugin-ai.llms.new.manual
   it "manually configures an LLM" do
     llm_count = LlmModel.count
 
@@ -146,6 +148,7 @@ RSpec.describe "Managing LLM configurations" do
   end
 
   context "when changing the provider" do
+    # parity: plugin-ai.llms.edit
     it "has the correct provider params when visiting the edit page" do
       llm =
         Fabricate(:llm_model, provider: "anthropic", provider_params: { enable_reasoning: true })
@@ -183,6 +186,7 @@ RSpec.describe "Managing LLM configurations" do
 
     fab!(:quota) { Fabricate(:llm_quota, group: group_1, llm_model: llm_model_1, max_tokens: 1000) }
 
+    # parity: plugin-ai.llms.quotas
     it "shows the existing quota, adds another one and removes quotas down to none" do
       visit "/admin/plugins/discourse-ai/ai-llms/#{llm_model_1.id}/edit"
       expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)

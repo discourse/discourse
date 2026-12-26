@@ -18,6 +18,7 @@ describe "Admin Site Setting Value Lists" do
       before { SiteSetting.enable_new_reordering_controls = true }
 
       context "when on non-touch devices" do
+        # parity: all-settings.value-list.reorder-handle-simple-list-settings
         it "shows the reorder handle for simple-list settings" do
           settings_page.visit("top_menu")
           expect(page).to have_css("html.discourse-no-touch")
@@ -26,12 +27,14 @@ describe "Admin Site Setting Value Lists" do
       end
 
       context "when on touch devices", mobile: true do
+        # parity: all-settings.value-list.same-reorder-handle-simple-list
         it "shows the same reorder handle for simple-list settings" do
           settings_page.visit("top_menu")
           expect(page).to have_css("html.discourse-touch")
           expect(settings_page).to have_reorder_handle("top_menu")
         end
 
+        # parity: all-settings.value-list.same-reorder-handle-emoji-list
         it "shows the same reorder handle for emoji-list settings" do
           settings_page.visit("default_emoji_reactions")
           expect(page).to have_css("html.discourse-touch")
@@ -39,6 +42,7 @@ describe "Admin Site Setting Value Lists" do
         end
       end
 
+      # parity: all-settings.value-list.emoji-reorder-handle-keeps-emoji
       it "shows the emoji reorder handle and keeps an emoji where the admin moved it" do
         settings_page.visit("default_emoji_reactions")
         expect(page).to have_css("html.discourse-no-touch")
@@ -60,6 +64,7 @@ describe "Admin Site Setting Value Lists" do
       # destination before it has been placed asks the browser to scroll to
       # wherever the float still sits, which throws the reader to the top of the
       # settings page they were working in.
+      # parity: all-settings.value-list.not-scroll-page-move-menu
       it "does not scroll the page when the move menu opens" do
         # Short enough that the settings page has somewhere to scroll from, which
         # is the whole of what this measures.
@@ -85,6 +90,7 @@ describe "Admin Site Setting Value Lists" do
       # A pointer press does not set focus-visible, and the menu places focus on
       # a destination as it opens, so a highlight keyed on that alone leaves a
       # mouse user with a focused item and no way to see which one it is.
+      # parity: all-settings.value-list.highlights-focused-destination-menu-opened
       it "highlights the focused destination when the menu is opened by pointer" do
         settings_page.visit_category("basic")
         expect(settings_page).to have_reorder_handle("top_menu")

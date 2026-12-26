@@ -8,17 +8,21 @@ discourse_events:
   holiday_status_emoji:
     client: true
     default: "date"
+    admin_level: advanced
   delete_expired_event_posts_after:
     min: -1
     default: -1
+    admin_level: advanced
   all_day_event_start_time:
     default: ""
     client: true
     validator: "DiscourseEvents::Configuration::TimeOfDayValidator"
+    admin_level: advanced
   all_day_event_end_time:
     default: ""
     client: true
     validator: "DiscourseEvents::Configuration::TimeOfDayValidator"
+    admin_level: advanced
   calendar_categories:
     type: list
     list_type: simple
@@ -32,6 +36,7 @@ discourse_events:
       - auto
       - block
       - list-item
+    admin_level: advanced
   calendar_categories_outlet:
     client: true
     default: "discovery-list-container-top"
@@ -40,21 +45,28 @@ discourse_events:
       - none
       - discovery-list-container-top
       - before-topic-list-body
+    admin_level: advanced
   working_days:
     type: list
     list_type: simple
     default: Monday|Tuesday|Wednesday|Thursday|Friday
     client: true
+    admin_level: advanced
   working_day_start_hour:
     default: 8
     client: true
+    admin_level: advanced
   working_day_end_hour:
     default: 17
     client: true
+    admin_level: advanced
   close_to_working_day_hours_extension:
     default: 2
     client: true
-  calendar_automatic_holidays_enabled: true
+    admin_level: advanced
+  calendar_automatic_holidays_enabled:
+    default: true
+    admin_level: advanced
   split_grouped_events_by_timezone_threshold:
     default: 0
     client: true
@@ -69,6 +81,7 @@ discourse_events:
       - going
       - interested
       - not going
+    admin_level: advanced
   discourse_post_event_enabled:
     default: false
     client: true
@@ -84,16 +97,20 @@ discourse_events:
     default: 10
     client: false
     max: 25
+    admin_level: advanced
   display_post_event_date_on_topic_title:
     default: true
     client: true
+    admin_level: advanced
   discourse_post_event_recurring_topic_mode:
     type: enum
     enum: "DiscourseEvents::Configuration::RecurringTopicMode"
     default: reuse_topic
+    admin_level: advanced
   use_local_event_date:
     default: false
     client: true
+    admin_level: advanced
   discourse_post_event_max_bulk_invitees:
     default: 500
     hidden: true
@@ -104,12 +121,14 @@ discourse_events:
   discourse_post_event_edit_notifications_time_extension:
     default: 0
     min: 0
+    admin_level: advanced
   discourse_post_event_allowed_custom_fields:
     type: list
     list_type: simple
     client: true
     default: ""
     validator: "DiscourseEvents::Configuration::EventCustomFieldsValidator"
+    admin_level: advanced
   events_calendar_categories:
     type: category_list
     client: true
@@ -117,9 +136,11 @@ discourse_events:
   sort_categories_by_event_start_date_enabled:
     default: false
     client: true
+    admin_level: advanced
   disable_resorting_on_categories_enabled:
     default: false
     client: true
+    admin_level: advanced
   sidebar_show_upcoming_events:
     default: true
     client: true
@@ -127,10 +148,12 @@ discourse_events:
     client: true
     default: "[]"
     json_schema: DiscourseEvents::Configuration::MapEventTagColorsJsonSchema
+    admin_level: advanced
   map_events_title:
     client: true
     default: ""
     json_schema: DiscourseEvents::Configuration::MapEventsTitleJsonSchema
+    admin_level: advanced
   calendar_first_day_of_week:
     type: enum
     enum: "DiscourseEvents::Configuration::FirstDayOfWeek"
@@ -141,10 +164,12 @@ discourse_events:
     enum: "DiscourseEvents::Configuration::UpcomingEventsDefaultView"
     default: month
     client: true
+    admin_level: advanced
   calendar_upcoming_events_default_category:
     type: category
     default: ""
     client: true
+    admin_level: advanced
   enable_improved_event_reminders:
     default: false
     hidden: true
@@ -162,11 +187,14 @@ discourse_events:
   livestream_zoom_enabled:
     default: false
     client: true
+    admin_level: advanced
   livestream_zoom_sdk_key:
     default: ""
+    admin_level: advanced
   livestream_zoom_sdk_secret:
     default: ""
     secret: true
+    admin_level: advanced
   livestream_embeddable_chat_allowed_paths:
     type: list
     default: "/t"
@@ -175,3 +203,4 @@ discourse_events:
   livestream_enable_modal_chat_on_mobile:
     default: true
     client: true
+    admin_level: advanced

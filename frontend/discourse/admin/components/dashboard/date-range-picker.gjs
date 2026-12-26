@@ -80,7 +80,12 @@ export default class DashboardDateRangePicker extends Component {
     if (!this.pendingStart || !this.pendingEnd) {
       return true;
     }
-    if (!this.args.from || !this.args.to) {
+    // A page's own preset can cover part of its days, like the last hour.
+    if (
+      (this.args.presetsArePartial && this.args.activePreset) ||
+      !this.args.from ||
+      !this.args.to
+    ) {
       return false;
     }
     return (

@@ -1,0 +1,28 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: solved/settings
+features:
+- section: spaces
+  after: documentation
+  item:
+    id: solved
+    icon: square-check
+    current_href: /admin/plugins/discourse-solved
+    plugin: discourse-solved
+    toggle_setting: solved_enabled
+  tabs:
+  - id: settings
+    groups:
+    - id: who_can_use
+      settings:
+      - accept_all_solutions_allowed_groups
+      - allow_solved_on_all_topics
+    - id: interface
+      settings:
+      - show_who_marked_solved
+      - show_filter_by_solved_status
+      - prioritize_solved_topics_in_search
+    - id: topics
+      settings:
+      - solved_topics_auto_close_hours

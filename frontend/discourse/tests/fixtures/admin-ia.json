@@ -1,0 +1,2872 @@
+{
+  "sections": [
+    {
+      "id": "appearance",
+      "icon": "paintbrush",
+      "plugins": []
+    },
+    {
+      "id": "moderation",
+      "icon": "shield-halved",
+      "plugins": []
+    },
+    {
+      "id": "login-and-authentication",
+      "icon": "right-to-bracket",
+      "plugins": [
+        "discourse-apple-auth",
+        "discourse-login-with-amazon",
+        "discourse-lti",
+        "discourse-microsoft-auth",
+        "discourse-narrative-bot",
+        "discourse-oauth2-basic",
+        "discourse-openid-connect"
+      ]
+    },
+    {
+      "id": "spaces",
+      "icon": "layer-group",
+      "plugins": []
+    },
+    {
+      "id": "community",
+      "icon": "comments",
+      "plugins": [
+        "checklist",
+        "discourse-details",
+        "discourse-graphviz",
+        "discourse-lazy-videos",
+        "discourse-local-dates",
+        "discourse-math",
+        "discourse-reactions",
+        "discourse-templates",
+        "footnote",
+        "poll",
+        "spoiler-alert"
+      ]
+    },
+    {
+      "id": "members",
+      "icon": "users",
+      "plugins": [
+        "discourse-user-notes"
+      ]
+    },
+    {
+      "id": "site",
+      "icon": "globe",
+      "plugins": [
+        "discourse-captcha"
+      ]
+    },
+    {
+      "id": "monetization",
+      "icon": "coins",
+      "plugins": []
+    },
+    {
+      "id": "analytics",
+      "icon": "chart-line",
+      "plugins": []
+    },
+    {
+      "id": "ai",
+      "icon": "wand-magic-sparkles",
+      "plugins": []
+    },
+    {
+      "id": "integrations",
+      "icon": "plug",
+      "plugins": []
+    },
+    {
+      "id": "developers",
+      "icon": "code",
+      "plugins": []
+    },
+    {
+      "id": "advanced",
+      "icon": "screwdriver-wrench",
+      "plugins": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "appearance",
+      "entries": [
+        {
+          "section": "appearance"
+        }
+      ]
+    },
+    {
+      "id": "community",
+      "entries": [
+        {
+          "section": "moderation",
+          "card": true
+        },
+        {
+          "section": "login-and-authentication",
+          "card": true
+        },
+        {
+          "section": "spaces",
+          "card": true
+        },
+        {
+          "section": "community"
+        }
+      ]
+    },
+    {
+      "id": "members",
+      "entries": [
+        {
+          "section": "members"
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "entries": [
+        {
+          "section": "site"
+        },
+        {
+          "section": "monetization",
+          "card": true,
+          "after": "security"
+        }
+      ]
+    },
+    {
+      "id": "analytics",
+      "entries": [
+        {
+          "section": "analytics"
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "entries": [
+        {
+          "section": "ai",
+          "card": true
+        }
+      ]
+    },
+    {
+      "id": "integrations",
+      "entries": [
+        {
+          "section": "integrations"
+        }
+      ]
+    },
+    {
+      "id": "developers",
+      "entries": [
+        {
+          "section": "developers"
+        }
+      ]
+    },
+    {
+      "id": "advanced",
+      "entries": [
+        {
+          "section": "advanced"
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    "dashboard",
+    "updates",
+    "manage-account",
+    "support"
+  ],
+  "features": [
+    {
+      "section": "appearance",
+      "item": {
+        "id": "themes-and-components",
+        "icon": "paintbrush"
+      },
+      "tabs": [
+        {
+          "id": "themes",
+          "route": "adminConfig.customize.themes",
+          "details": [
+            "adminCustomizeThemes"
+          ]
+        },
+        {
+          "id": "components",
+          "route": "adminConfig.customize.components",
+          "details": [
+            "adminCustomizeThemes"
+          ],
+          "detailsFor": "component"
+        },
+        {
+          "id": "theme-site-settings",
+          "route": "adminConfig.customize.themeSiteSettings"
+        }
+      ]
+    },
+    {
+      "section": "appearance",
+      "item": {
+        "id": "setup-wizard",
+        "icon": "wand-magic"
+      },
+      "tabs": [
+        {
+          "id": "setup-wizard",
+          "href": "/wizard",
+          "requiresUser": "can_run_setup_wizard",
+          "linkCard": {
+            "href": "/wizard",
+            "description": "admin.new_navigation.setup_wizard.description",
+            "label": "admin.new_navigation.setup_wizard.open"
+          }
+        },
+        {
+          "id": "design-wizard",
+          "requiresUser": "can_run_design_wizard"
+        }
+      ]
+    },
+    {
+      "section": "appearance",
+      "item": {
+        "id": "branding",
+        "icon": "palette"
+      },
+      "tabs": [
+        {
+          "id": "logo",
+          "covers": [
+            "adminConfig.logo"
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "mobile",
+          "hasSettings": true
+        },
+        {
+          "id": "email-and-social",
+          "hasSettings": true
+        },
+        {
+          "id": "fonts",
+          "route": "adminConfig.fonts",
+          "hasSettings": true
+        },
+        {
+          "id": "color-palettes",
+          "route": "adminConfig.colorPalettes",
+          "details": [
+            "adminColorPalette"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "appearance",
+      "item": {
+        "id": "interface-and-layout",
+        "icon": "table-cells"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.interface"
+          ],
+          "groups": [
+            {
+              "id": "homepage",
+              "settings": [
+                "default_homepage",
+                "top_menu",
+                "categories_topics"
+              ]
+            },
+            {
+              "id": "header_and_colors",
+              "settings": [
+                "short_title",
+                "interface_color_selector",
+                "enable_welcome_banner"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "navigation",
+          "covers": [
+            "adminConfig.navigation.settings"
+          ],
+          "groups": [
+            {
+              "id": "sidebar",
+              "settings": [
+                "navigation_menu",
+                "default_navigation_menu_categories",
+                "default_navigation_menu_tags",
+                "default_sidebar_show_count_of_new_items"
+              ]
+            },
+            {
+              "id": "mobile_footer",
+              "settings": [
+                "mobile_footer_navigation_tabs"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "welcome-banner",
+          "route": "adminConfig.adminWelcomeBanner"
+        }
+      ]
+    },
+    {
+      "section": "moderation",
+      "item": {
+        "id": "review",
+        "icon": "flag",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "queue",
+          "route": "review",
+          "moderator": true
+        },
+        {
+          "id": "settings",
+          "route": "review.settings"
+        }
+      ]
+    },
+    {
+      "section": "moderation",
+      "item": {
+        "id": "logs-and-screening",
+        "icon": "user-shield",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "staff-actions",
+          "route": "adminLogs.staffActionLogs",
+          "covers": [
+            "adminLogs"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "screened-emails",
+          "route": "adminLogs.screenedEmails",
+          "moderator": true,
+          "requiresUser": "can_see_emails"
+        },
+        {
+          "id": "screened-ips",
+          "route": "adminLogs.screenedIpAddresses",
+          "moderator": true,
+          "requiresUser": "can_see_ip"
+        },
+        {
+          "id": "screened-urls",
+          "route": "adminLogs.screenedUrls",
+          "moderator": true
+        },
+        {
+          "id": "search-logs",
+          "route": "adminSearchLogs",
+          "moderator": true
+        }
+      ]
+    },
+    {
+      "section": "moderation",
+      "item": {
+        "id": "moderation",
+        "icon": "gavel"
+      },
+      "tabs": [
+        {
+          "id": "flags",
+          "route": "adminConfig.flags.index",
+          "covers": [
+            "adminConfig.flags"
+          ],
+          "details": [
+            "adminFlag",
+            "adminFlagNew"
+          ]
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.flags.settings"
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "moderation",
+      "item": {
+        "id": "watched-words",
+        "icon": "eye",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "block",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "block"
+          ],
+          "covers": [
+            "adminWatchedWords"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "censor",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "censor"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "require-approval",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "require_approval"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "flag",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "flag"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "replace",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "replace"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "link",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "link"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "tag",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "tag"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "silence",
+          "route": "adminWatchedWords.action",
+          "routeModels": [
+            "silence"
+          ],
+          "moderator": true
+        }
+      ]
+    },
+    {
+      "section": "moderation",
+      "item": {
+        "id": "trust-levels",
+        "icon": "user-shield"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.trustLevels.settings"
+          ],
+          "groups": [
+            {
+              "id": "starting_level",
+              "settings": [
+                "default_trust_level",
+                "default_invitee_trust_level"
+              ]
+            },
+            {
+              "id": "promotion_requirements",
+              "settings": [
+                "tl1_requires_read_posts",
+                "tl2_requires_days_visited",
+                "tl3_requires_days_visited",
+                "tl3_promotion_min_duration"
+              ]
+            },
+            {
+              "id": "promotion_messages",
+              "settings": [
+                "send_tl1_welcome_message",
+                "send_tl2_promotion_message"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "moderation",
+      "item": {
+        "id": "spam",
+        "icon": "robot"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.spam.settings"
+          ],
+          "groups": [
+            {
+              "id": "links",
+              "settings": [
+                "add_rel_nofollow_to_user_content",
+                "newuser_spam_host_threshold",
+                "allowed_spam_host_domains"
+              ]
+            },
+            {
+              "id": "new_accounts",
+              "settings": [
+                "max_new_accounts_per_registration_ip",
+                "auto_silence_fast_typers_on_first_post"
+              ]
+            },
+            {
+              "id": "flagged_posts",
+              "settings": [
+                "hide_post_sensitivity"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "login-and-authentication",
+      "item": {
+        "id": "sign-up-and-login",
+        "icon": "unlock"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.login",
+            "adminConfig.login.settings"
+          ],
+          "groups": [
+            {
+              "id": "who_can_join",
+              "settings": [
+                "allow_new_registrations",
+                "invite_only",
+                "must_approve_users",
+                "login_required"
+              ]
+            },
+            {
+              "id": "how_people_log_in",
+              "settings": [
+                "enable_local_logins",
+                "enable_local_logins_via_email",
+                "allow_passkeys_for_2fa",
+                "enforce_second_factor"
+              ]
+            },
+            {
+              "id": "email_domains",
+              "settings": [
+                "blocked_email_domains",
+                "allowed_email_domains",
+                "auto_approve_email_domains"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "login-and-authentication",
+      "item": {
+        "id": "discourse-id",
+        "icon": "id-card"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "route": "adminConfig.login.discourse-id",
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "login-and-authentication",
+      "item": {
+        "id": "social-login",
+        "icon": "user-group"
+      },
+      "tabs": [
+        {
+          "id": "discord",
+          "toggleSetting": "enable_discord_logins",
+          "covers": [
+            "adminConfig.login.authenticators"
+          ],
+          "groups": [
+            {
+              "id": "credentials",
+              "settings": [
+                "discord_client_id",
+                "discord_secret"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "facebook",
+          "toggleSetting": "enable_facebook_logins",
+          "groups": [
+            {
+              "id": "credentials",
+              "settings": [
+                "facebook_app_id",
+                "facebook_app_secret"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "github",
+          "toggleSetting": "enable_github_logins",
+          "groups": [
+            {
+              "id": "credentials",
+              "settings": [
+                "github_client_id",
+                "github_client_secret"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "google",
+          "toggleSetting": "enable_google_oauth2_logins",
+          "groups": [
+            {
+              "id": "credentials",
+              "settings": [
+                "google_oauth2_client_id",
+                "google_oauth2_client_secret"
+              ]
+            },
+            {
+              "id": "hosted_domain",
+              "settings": [
+                "google_oauth2_hd",
+                "google_oauth2_hd_groups",
+                "google_oauth2_hd_groups_allowed",
+                "google_oauth2_hd_groups_service_account_admin_email",
+                "google_oauth2_hd_groups_service_account_json"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "linkedin",
+          "toggleSetting": "enable_linkedin_oidc_logins",
+          "groups": [
+            {
+              "id": "credentials",
+              "settings": [
+                "linkedin_oidc_client_id",
+                "linkedin_oidc_client_secret"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "twitter",
+          "toggleSetting": "enable_twitter_logins",
+          "groups": [
+            {
+              "id": "credentials",
+              "settings": [
+                "twitter_consumer_key",
+                "twitter_consumer_secret"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "login-and-authentication",
+      "item": {
+        "id": "single-sign-on",
+        "icon": "key"
+      },
+      "tabs": [
+        {
+          "id": "discourseconnect",
+          "toggleSetting": "enable_discourse_connect",
+          "covers": [
+            "adminConfig.login.discourseconnect"
+          ],
+          "groups": [
+            {
+              "id": "discourse_connect_client",
+              "settings": [
+                "discourse_connect_url",
+                "discourse_connect_secret",
+                "discourse_connect_overrides_groups"
+              ]
+            },
+            {
+              "id": "discourse_connect_provider",
+              "settings": [
+                "enable_discourse_connect_provider",
+                "discourse_connect_provider_secrets"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "spaces",
+      "item": {
+        "id": "discussion",
+        "icon": "comment-dots"
+      },
+      "tabs": [
+        {
+          "id": "posting",
+          "covers": [
+            "adminConfig.content",
+            "adminConfig.content.sharing",
+            "adminConfig.content.postsAndTopics",
+            "adminConfig.content.statsAndThresholds"
+          ],
+          "groups": [
+            {
+              "id": "topics",
+              "settings": [
+                "min_topic_title_length",
+                "max_topic_title_length",
+                "allow_uncategorized_topics",
+                "topic_featured_link_enabled",
+                "auto_close_topics_post_count"
+              ]
+            },
+            {
+              "id": "posts",
+              "settings": [
+                "min_post_length",
+                "max_post_length"
+              ]
+            },
+            {
+              "id": "mentions_and_edits",
+              "settings": [
+                "enable_mentions",
+                "here_mention",
+                "post_edit_time_limit",
+                "edit_history_visible_to_public"
+              ]
+            },
+            {
+              "id": "reading",
+              "settings": [
+                "suggested_topics",
+                "nested_replies_enabled"
+              ]
+            },
+            {
+              "id": "sharing",
+              "settings": [
+                "share_links",
+                "enable_page_publishing"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "categories",
+          "route": "adminConfig.categoryManagement.type",
+          "routeModels": [
+            "all"
+          ],
+          "covers": [
+            "adminConfig.categoryManagement"
+          ]
+        },
+        {
+          "id": "category-settings",
+          "covers": [
+            "adminConfig.content.categoriesAndTags",
+            "adminConfig.categoryManagement.settings"
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "tags",
+          "href": "/tag_groups",
+          "covers": [
+            "adminConfig.content.categoriesAndTags"
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "community",
+      "item": {
+        "id": "composer",
+        "icon": "pen-to-square"
+      },
+      "tabs": [
+        {
+          "id": "formatting",
+          "groups": [
+            {
+              "id": "text_formatting",
+              "settings": [
+                "details_enabled",
+                "spoiler_enabled",
+                "enable_markdown_footnotes",
+                "checklist_enabled"
+              ]
+            },
+            {
+              "id": "rich_content",
+              "settings": [
+                "discourse_math_enabled",
+                "discourse_graphviz_enabled",
+                "discourse_local_dates_enabled",
+                "lazy_videos_enabled"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "form-templates",
+          "route": "adminCustomizeFormTemplates",
+          "details": [
+            "adminFormTemplateEdit",
+            "adminFormTemplateNew",
+            "adminFormTemplateTranslations"
+          ],
+          "requiresSetting": "enable_form_templates"
+        }
+      ]
+    },
+    {
+      "section": "community",
+      "item": {
+        "id": "emoji-and-reactions",
+        "icon": "face-grin-hearts"
+      },
+      "tabs": [
+        {
+          "id": "emoji",
+          "route": "adminEmojis",
+          "covers": [
+            "adminEmojis.settings"
+          ],
+          "details": [
+            "adminEmojiNew",
+            "adminEmojiImport"
+          ],
+          "toggleSetting": "enable_emoji",
+          "hasSettings": true
+        },
+        {
+          "id": "gifs",
+          "covers": [
+            "adminConfig.gifs.settings"
+          ],
+          "toggleSetting": "enable_gifs",
+          "groups": [
+            {
+              "id": "provider",
+              "settings": [
+                "klipy_api_key",
+                "klipy_content_filter",
+                "klipy_country",
+                "klipy_locale"
+              ]
+            },
+            {
+              "id": "results",
+              "settings": [
+                "klipy_file_detail",
+                "klipy_max_results_limit",
+                "klipy_limit_infinite_search_results"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "community",
+      "item": {
+        "id": "uploads-and-previews",
+        "icon": "file-image"
+      },
+      "tabs": [
+        {
+          "id": "files",
+          "covers": [
+            "adminConfig.files.settings"
+          ],
+          "groups": [
+            {
+              "id": "sizes_and_types",
+              "settings": [
+                "max_image_size_kb",
+                "max_attachment_size_kb",
+                "authorized_extensions",
+                "authorized_extensions_for_staff"
+              ]
+            },
+            {
+              "id": "images",
+              "settings": [
+                "download_remote_images_to_local",
+                "block_hotlinked_media",
+                "strip_image_metadata",
+                "default_avatars"
+              ]
+            },
+            {
+              "id": "storage",
+              "settings": [
+                "enable_s3_uploads",
+                "s3_upload_bucket",
+                "s3_cdn_url",
+                "secure_uploads"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "onebox",
+          "covers": [
+            "adminConfig.onebox.settings"
+          ],
+          "groups": [
+            {
+              "id": "links",
+              "settings": [
+                "blocked_onebox_domains",
+                "max_oneboxes_per_post",
+                "allowed_inline_onebox_domains",
+                "enable_inline_onebox_on_all_domains"
+              ]
+            },
+            {
+              "id": "credentials",
+              "settings": [
+                "facebook_app_access_token",
+                "github_onebox_access_tokens"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "members",
+      "item": {
+        "id": "users",
+        "icon": "users",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "all-users",
+          "route": "adminUsersList.show",
+          "routeModels": [
+            "active"
+          ],
+          "covers": [
+            "adminUsers",
+            "adminUsersList.show"
+          ],
+          "details": [
+            "adminUser",
+            "adminUserPage",
+            "adminUserTl3Requirements",
+            "adminUserBadges",
+            "adminBotsNew",
+            "adminBotNew"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminUsers.settings"
+          ],
+          "groups": [
+            {
+              "id": "usernames_and_names",
+              "settings": [
+                "min_username_length",
+                "username_change_period",
+                "enable_names",
+                "full_name_requirement"
+              ]
+            },
+            {
+              "id": "accounts",
+              "settings": [
+                "min_password_length",
+                "email_editable",
+                "invite_expiry_days",
+                "allow_anonymous_mode"
+              ]
+            },
+            {
+              "id": "profiles",
+              "settings": [
+                "enable_user_directory",
+                "hide_user_profiles_from_public",
+                "enable_user_status"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "members",
+      "item": {
+        "id": "groups",
+        "icon": "user-group",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "all-groups",
+          "route": "adminGroups",
+          "moderator": true
+        },
+        {
+          "id": "group-permissions",
+          "covers": [
+            "adminConfig.groupPermissions.settings"
+          ],
+          "groups": [
+            {
+              "id": "topics",
+              "settings": [
+                "create_topic_allowed_groups",
+                "personal_message_enabled_groups",
+                "shared_drafts_allowed_groups"
+              ]
+            },
+            {
+              "id": "posts",
+              "settings": [
+                "edit_post_allowed_groups",
+                "whispers_allowed_groups",
+                "here_mention_allowed_groups",
+                "post_links_allowed_groups",
+                "embedded_media_post_allowed_groups"
+              ]
+            },
+            {
+              "id": "tags",
+              "settings": [
+                "create_tag_allowed_groups",
+                "tag_topic_allowed_groups"
+              ]
+            },
+            {
+              "id": "accounts",
+              "settings": [
+                "uploaded_avatars_allowed_groups",
+                "invite_allowed_groups"
+              ]
+            },
+            {
+              "id": "moderators",
+              "settings": [
+                "enable_category_group_moderation"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminGroups.settings"
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "members",
+      "item": {
+        "id": "invites",
+        "icon": "paper-plane"
+      },
+      "tabs": [
+        {
+          "id": "invites",
+          "stub": true
+        }
+      ]
+    },
+    {
+      "section": "members",
+      "item": {
+        "id": "user-fields",
+        "icon": "user-pen"
+      },
+      "tabs": [
+        {
+          "id": "user-fields",
+          "route": "adminUserFields",
+          "details": [
+            "adminUserFieldEdit",
+            "adminUserFieldNew"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "members",
+      "item": {
+        "id": "badges",
+        "icon": "certificate",
+        "toggleSetting": "enable_badges"
+      },
+      "tabs": [
+        {
+          "id": "badges",
+          "route": "adminBadges",
+          "details": [
+            "adminBadge",
+            "adminBadgeAward"
+          ]
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminBadges.settings"
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "about-your-site",
+        "icon": "circle-info"
+      },
+      "tabs": [
+        {
+          "id": "community",
+          "covers": [
+            "adminConfig.about"
+          ],
+          "groups": [
+            {
+              "id": "about",
+              "component": "about-general",
+              "required": [
+                "title"
+              ],
+              "settings": [
+                "title",
+                "site_description",
+                "extended_site_description",
+                "short_site_description",
+                "about_banner_image"
+              ]
+            },
+            {
+              "id": "team",
+              "component": "about-extra-groups",
+              "description": "admin.config_areas.about.team_description",
+              "required": [
+                "about_page_extra_groups_order"
+              ],
+              "settings": [
+                "about_page_extra_groups",
+                "about_page_extra_groups_initial_members",
+                "about_page_extra_groups_order",
+                "about_page_extra_groups_show_description",
+                "about_page_hidden_groups"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "organization",
+          "groups": [
+            {
+              "id": "your_organization",
+              "component": "about-your-organization",
+              "description": "admin.config_areas.about.your_organization_description",
+              "settings": [
+                "company_name",
+                "company_url"
+              ]
+            },
+            {
+              "id": "contact",
+              "component": "about-contact-information",
+              "settings": [
+                "community_owner",
+                "contact_email",
+                "contact_url",
+                "site_contact_username",
+                "site_contact_group_name"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "legal",
+          "covers": [
+            "adminConfig.legal.settings"
+          ],
+          "groups": [
+            {
+              "id": "policy_pages",
+              "settings": [
+                "tos_url",
+                "privacy_policy_url",
+                "faq_url"
+              ]
+            },
+            {
+              "id": "privacy",
+              "settings": [
+                "log_anonymizer_details",
+                "display_eu_visitor_stats"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "site-admin",
+          "covers": [
+            "adminConfig.siteAdmin"
+          ],
+          "groups": [
+            {
+              "id": "site_notice",
+              "settings": [
+                "global_notice"
+              ]
+            },
+            {
+              "id": "discourse_updates",
+              "settings": [
+                "version_checks",
+                "new_version_emails"
+              ]
+            },
+            {
+              "id": "sharing_with_discourse",
+              "settings": [
+                "share_anonymized_statistics",
+                "include_in_discourse_discover",
+                "enable_powered_by_discourse"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "advanced",
+          "advanced": true,
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "domain",
+        "icon": "link"
+      },
+      "tabs": [
+        {
+          "id": "domain",
+          "stub": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "tracking-and-seo",
+        "icon": "chart-pie"
+      },
+      "tabs": [
+        {
+          "id": "analytics",
+          "covers": [
+            "adminAnalytics"
+          ],
+          "groups": [
+            {
+              "id": "google_analytics",
+              "settings": [
+                "ga_version",
+                "ga_universal_tracking_code",
+                "gtm_container_id"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "search-engines",
+          "groups": [
+            {
+              "id": "indexing",
+              "settings": [
+                "allow_index_in_robots_txt",
+                "enable_sitemap",
+                "google_site_verification_token",
+                "exclude_rel_nofollow_domains"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "crawlers",
+          "hasSettings": true
+        },
+        {
+          "id": "permalinks",
+          "route": "adminPermalinks",
+          "covers": [
+            "adminPermalinks.settings"
+          ],
+          "details": [
+            "adminPermalink",
+            "adminPermalinkNew"
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "robots-txt",
+          "route": "adminCustomizeRobotsTxt"
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "user-defaults",
+        "icon": "circle-user"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.userDefaults.settings"
+          ],
+          "groups": [
+            {
+              "id": "email",
+              "settings": [
+                "default_email_digest_frequency",
+                "default_email_level",
+                "default_email_messages_level",
+                "default_email_mailing_list_mode"
+              ]
+            },
+            {
+              "id": "privacy",
+              "settings": [
+                "default_hide_profile",
+                "default_hide_presence"
+              ]
+            },
+            {
+              "id": "tags",
+              "settings": [
+                "default_tags_watching",
+                "default_tags_muted"
+              ]
+            },
+            {
+              "id": "interface",
+              "settings": [
+                "default_other_external_links_in_new_tab",
+                "default_title_count_mode"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "notifications",
+        "icon": "bell"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.notifications.settings"
+          ],
+          "groups": [
+            {
+              "id": "push_notifications",
+              "settings": [
+                "push_notifications_prompt",
+                "enable_desktop_push_notifications",
+                "push_notifications_icon"
+              ]
+            },
+            {
+              "id": "mentions_and_edits",
+              "settings": [
+                "max_mentions_per_post",
+                "max_users_notified_per_group_mention",
+                "disable_system_edit_notifications"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "localization",
+        "icon": "globe"
+      },
+      "tabs": [
+        {
+          "id": "languages",
+          "covers": [
+            "adminConfig.localization.settings"
+          ],
+          "groups": [
+            {
+              "id": "member_languages",
+              "settings": [
+                "default_locale",
+                "allowed_user_locales",
+                "set_locale_from_accept_language_header",
+                "support_mixed_text_direction"
+              ]
+            },
+            {
+              "id": "translated_content",
+              "settings": [
+                "content_localization_enabled",
+                "content_localization_supported_locales",
+                "content_localization_language_switcher"
+              ]
+            },
+            {
+              "id": "usernames",
+              "settings": [
+                "unicode_usernames"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "site-texts",
+          "route": "adminSiteText",
+          "details": [
+            "adminSiteTextEdit"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "search",
+        "icon": "magnifying-glass"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.search.settings"
+          ],
+          "groups": [
+            {
+              "id": "who_can_search",
+              "settings": [
+                "allow_anonymous_search",
+                "min_search_term_length"
+              ]
+            },
+            {
+              "id": "results",
+              "settings": [
+                "search_experience",
+                "search_default_sort_order",
+                "search_ignore_accents"
+              ]
+            },
+            {
+              "id": "logging",
+              "settings": [
+                "log_search_queries"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "security",
+        "icon": "lock"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.security.settings"
+          ],
+          "groups": [
+            {
+              "id": "site_security",
+              "settings": [
+                "force_https",
+                "content_security_policy",
+                "cors_origins",
+                "allowed_iframes",
+                "use_admin_ip_allowlist"
+              ]
+            },
+            {
+              "id": "moderators",
+              "settings": [
+                "moderators_manage_categories",
+                "moderators_view_emails",
+                "moderators_change_trust_levels"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "email-settings",
+        "icon": "gear"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminEmail"
+          ],
+          "groups": [
+            {
+              "id": "sender",
+              "settings": [
+                "notification_email",
+                "email_site_title",
+                "email_prefix"
+              ]
+            },
+            {
+              "id": "sending",
+              "settings": [
+                "disable_emails",
+                "max_emails_per_day_per_user",
+                "unsubscribe_via_email"
+              ]
+            },
+            {
+              "id": "digests",
+              "settings": [
+                "disable_digest_emails",
+                "digest_topics"
+              ]
+            },
+            {
+              "id": "colors",
+              "settings": [
+                "email_accent_bg_color",
+                "email_link_color"
+              ]
+            }
+          ],
+          "hasSettings": true
+        },
+        {
+          "id": "server",
+          "route": "adminEmail.serverSettings"
+        },
+        {
+          "id": "incoming",
+          "hasSettings": true
+        },
+        {
+          "id": "appearance",
+          "route": "adminCustomizeEmailStyle",
+          "covers": [
+            "adminCustomizeEmailStyle.edit"
+          ]
+        },
+        {
+          "id": "templates",
+          "route": "adminEmailTemplates",
+          "details": [
+            "adminEmailTemplateEdit"
+          ]
+        },
+        {
+          "id": "preview",
+          "route": "adminEmail.previewDigest"
+        },
+        {
+          "id": "advanced-test",
+          "route": "adminEmail.advancedTest"
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "updates",
+        "icon": "arrows-rotate",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "what-s-new",
+          "route": "admin.whatsNew",
+          "moderator": true
+        },
+        {
+          "id": "upcoming-changes",
+          "route": "adminConfig.upcomingChanges"
+        },
+        {
+          "id": "experimental",
+          "covers": [
+            "adminConfig.experimental.settings"
+          ],
+          "groups": [
+            {
+              "id": "composer",
+              "settings": [
+                "enable_auto_grid_images",
+                "enable_rich_text_paste",
+                "enable_form_templates"
+              ]
+            },
+            {
+              "id": "illegal_content",
+              "settings": [
+                "dsa_reporting_enabled",
+                "dsa_notice_group",
+                "dsa_community_rules",
+                "dsa_moderation_appeal_email"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "manage-account",
+        "icon": "id-card"
+      },
+      "tabs": []
+    },
+    {
+      "section": "site",
+      "item": {
+        "id": "support",
+        "icon": "life-ring"
+      },
+      "tabs": []
+    },
+    {
+      "section": "analytics",
+      "item": {
+        "id": "dashboard",
+        "icon": "gauge-high",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "highlights",
+          "route": "adminDashboard",
+          "moderator": true
+        }
+      ]
+    },
+    {
+      "section": "analytics",
+      "item": {
+        "id": "reports",
+        "icon": "chart-bar",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "reports",
+          "route": "adminReports",
+          "details": [
+            "adminReport"
+          ],
+          "moderator": true
+        },
+        {
+          "id": "advanced",
+          "advanced": true,
+          "covers": [
+            "adminReports.dashboardSettings"
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "developers",
+      "item": {
+        "id": "api-keys",
+        "icon": "key"
+      },
+      "tabs": [
+        {
+          "id": "api-keys",
+          "route": "adminApiKeys",
+          "details": [
+            "adminApiKey",
+            "adminApiKeyNew"
+          ]
+        },
+        {
+          "id": "user-api-keys",
+          "hasSettings": true
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminApiKeys.settings"
+          ],
+          "groups": [
+            {
+              "id": "api_keys",
+              "settings": [
+                "revoke_api_keys_unused_days",
+                "api_key_default_allowed_ips"
+              ]
+            },
+            {
+              "id": "webhook_events",
+              "settings": [
+                "retain_web_hook_events_period_days",
+                "retain_web_hook_events_aggregate_days",
+                "retry_web_hook_events"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "developers",
+      "item": {
+        "id": "webhooks",
+        "icon": "arrows-rotate"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "route": "adminWebHooks",
+          "details": [
+            "adminWebHook",
+            "adminWebHookEdit",
+            "adminWebHookNew"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "developers",
+      "item": {
+        "id": "mcp-server",
+        "icon": "plug",
+        "toggleSetting": "mcp_server_enabled"
+      },
+      "tabs": [
+        {
+          "id": "overview",
+          "route": "adminConfig.mcp.index",
+          "overview": true
+        },
+        {
+          "id": "capabilities",
+          "route": "adminConfig.mcp.capabilities"
+        },
+        {
+          "id": "access",
+          "route": "adminConfig.mcp.access",
+          "details": [
+            "adminMcpAccessNew",
+            "adminMcpAccessEdit"
+          ]
+        },
+        {
+          "id": "oauth-clients",
+          "route": "adminConfig.mcp.clients",
+          "details": [
+            "adminMcpClientNew",
+            "adminMcpClient",
+            "adminMcpClientEdit"
+          ]
+        },
+        {
+          "id": "authorizations",
+          "route": "adminConfig.mcp.authorizations"
+        },
+        {
+          "id": "activity",
+          "route": "adminConfig.mcp.activity"
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.mcp.settings"
+          ],
+          "groups": [
+            {
+              "id": "access",
+              "settings": [
+                "mcp_access_token_lifetime_minutes",
+                "mcp_global_rate_limit_per_minute"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "developers",
+      "item": {
+        "id": "embed-on-your-site",
+        "icon": "code"
+      },
+      "tabs": [
+        {
+          "id": "hosts",
+          "route": "adminEmbedding.index",
+          "covers": [
+            "adminEmbedding"
+          ],
+          "details": [
+            "adminEmbeddingHostNew",
+            "adminEmbeddingHost"
+          ]
+        },
+        {
+          "id": "posts-and-topics",
+          "route": "adminEmbedding.postsAndTopics",
+          "hasSettings": true
+        },
+        {
+          "id": "crawlers",
+          "route": "adminEmbedding.crawlers",
+          "hasSettings": true
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "adminEmbedding.settings"
+          ],
+          "groups": [
+            {
+              "id": "embedded_topics",
+              "settings": [
+                "embed_any_origin",
+                "embed_topics_list",
+                "embed_set_canonical_url",
+                "embed_full_app"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "developers",
+      "item": {
+        "id": "debug",
+        "icon": "keyboard"
+      },
+      "tabs": [
+        {
+          "id": "debug",
+          "covers": [
+            "adminConfig.developer.settings"
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "developers",
+      "item": {
+        "id": "rate-limits",
+        "icon": "rocket"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.rate-limits.settings"
+          ],
+          "groups": [
+            {
+              "id": "wait_between_posts",
+              "settings": [
+                "rate_limit_create_topic",
+                "rate_limit_create_post"
+              ]
+            },
+            {
+              "id": "daily_limits",
+              "settings": [
+                "max_topics_per_day",
+                "max_likes_per_day",
+                "max_edits_per_day",
+                "max_invites_per_day"
+              ]
+            },
+            {
+              "id": "first_day",
+              "settings": [
+                "max_topics_in_first_day",
+                "max_replies_in_first_day"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
+        "id": "all-settings",
+        "icon": "gears"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "route": "adminAllSettings",
+          "covers": [
+            "adminSiteSettingsCategory",
+            "adminSiteSettings"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
+        "id": "plugins",
+        "icon": "puzzle-piece"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "route": "adminPlugins.index"
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
+        "id": "backups",
+        "icon": "box-archive"
+      },
+      "tabs": [
+        {
+          "id": "overview",
+          "overview": true
+        },
+        {
+          "id": "backups",
+          "route": "admin.backups"
+        },
+        {
+          "id": "logs",
+          "route": "admin.backups.logs"
+        },
+        {
+          "id": "settings",
+          "covers": [
+            "admin.backups.settings"
+          ],
+          "groups": [
+            {
+              "id": "schedule",
+              "settings": [
+                "enable_backups",
+                "backup_frequency",
+                "backup_time_of_day",
+                "maximum_backups"
+              ]
+            },
+            {
+              "id": "storage",
+              "settings": [
+                "backup_location",
+                "s3_backup_bucket",
+                "backup_with_uploads"
+              ]
+            },
+            {
+              "id": "restore",
+              "settings": [
+                "allow_restore"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
+        "id": "email-logs",
+        "icon": "square-envelope"
+      },
+      "tabs": [
+        {
+          "id": "sent",
+          "route": "adminEmailLogs.sent",
+          "covers": [
+            "adminEmailLogs"
+          ]
+        },
+        {
+          "id": "skipped",
+          "route": "adminEmailLogs.skipped"
+        },
+        {
+          "id": "bounced",
+          "route": "adminEmailLogs.bounced"
+        },
+        {
+          "id": "received",
+          "route": "adminEmailLogs.received"
+        },
+        {
+          "id": "rejected",
+          "route": "adminEmailLogs.rejected"
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
+        "id": "problem-checks",
+        "icon": "heart-pulse",
+        "moderator": true
+      },
+      "tabs": [
+        {
+          "id": "overview",
+          "overview": true
+        },
+        {
+          "id": "problems",
+          "href": "/admin/problem-checks",
+          "moderator": true
+        },
+        {
+          "id": "checks",
+          "route": "adminProblemChecks"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "from": "/admin/site_settings",
+      "to": "/admin/all-settings",
+      "filter_words": {
+        "dependsOn": "depends_on:"
+      },
+      "note": "The classic site settings page is retired; dependsOn becomes a depends_on word."
+    },
+    {
+      "from": "/admin/site_settings/category/all_results",
+      "to": "/admin/all-settings",
+      "filter_words": {
+        "dependsOn": "depends_on:"
+      }
+    },
+    {
+      "from": "/admin/site_settings/category/:category_id",
+      "to": "/admin/all-settings?filter=category::category_id",
+      "filter_words": {
+        "dependsOn": "depends_on:"
+      },
+      "note": "The category becomes a category word unless the URL names a filter."
+    },
+    {
+      "from": "/admin/customize/watched_words/action/require_approval",
+      "to": "/admin/features/moderation/watched-words/require-approval"
+    },
+    {
+      "from": "/admin/customize/watched_words/action/:action_id",
+      "to": "/admin/features/moderation/watched-words/:action_id"
+    },
+    {
+      "from": "/admin/users/list/active",
+      "to": "/admin/features/members/users/all-users"
+    },
+    {
+      "from": "/admin/users/list/:filter",
+      "to": "/admin/features/members/users/all-users?list=:filter"
+    },
+    {
+      "from": "/admin/users/bots/new",
+      "to": "/admin/features/members/users/all-users/bots/new"
+    },
+    {
+      "from": "/admin/users/:user_id/:username",
+      "to": "/admin/features/members/users/all-users/:user_id/:username"
+    },
+    {
+      "from": "/admin/users/:user_id/:username/badges",
+      "to": "/admin/features/members/users/all-users/:user_id/:username/badges"
+    },
+    {
+      "from": "/admin/users/:user_id/:username/tl3_requirements",
+      "to": "/admin/features/members/users/all-users/:user_id/:username/tl3_requirements"
+    },
+    {
+      "from": "/admin/search",
+      "to": "/admin/all-settings",
+      "note": "The full-page admin search is replaced by the command center; All settings searches settings."
+    },
+    {
+      "from": "/admin/customize/email_style/html",
+      "to": "/admin/features/site/email-settings/appearance"
+    },
+    {
+      "from": "/admin/customize/email_style/:field_name",
+      "to": "/admin/features/site/email-settings/appearance?field=:field_name"
+    },
+    {
+      "from": "/admin/config/category-management/all",
+      "to": "/admin/features/spaces/discussion/categories"
+    },
+    {
+      "from": "/admin/api",
+      "to": "/admin/features/developers/api-keys/api-keys"
+    },
+    {
+      "from": "/admin/api/keys",
+      "to": "/admin/features/developers/api-keys/api-keys"
+    },
+    {
+      "from": "/admin/api/keys/settings",
+      "to": "/admin/features/developers/api-keys/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/api/web_hooks",
+      "to": "/admin/features/developers/webhooks/settings"
+    },
+    {
+      "from": "/admin/api/keys/new",
+      "to": "/admin/features/developers/api-keys/api-keys/new"
+    },
+    {
+      "from": "/admin/api/keys/:api_key_id",
+      "to": "/admin/features/developers/api-keys/api-keys/:api_key_id"
+    },
+    {
+      "from": "/admin/api/web_hooks/new",
+      "to": "/admin/features/developers/webhooks/settings/new"
+    },
+    {
+      "from": "/admin/api/web_hooks/:web_hook_id",
+      "to": "/admin/features/developers/webhooks/settings/:web_hook_id"
+    },
+    {
+      "from": "/admin/api/web_hooks/:web_hook_id/edit",
+      "to": "/admin/features/developers/webhooks/settings/:web_hook_id/edit"
+    },
+    {
+      "from": "/admin/backups",
+      "to": "/admin/features/advanced/backups/backups"
+    },
+    {
+      "from": "/admin/backups/logs",
+      "to": "/admin/features/advanced/backups/logs"
+    },
+    {
+      "from": "/admin/backups/settings",
+      "to": "/admin/features/advanced/backups/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/badges",
+      "to": "/admin/features/members/badges/badges"
+    },
+    {
+      "from": "/admin/badges/settings",
+      "to": "/admin/features/members/badges/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/badges/award/:badge_id",
+      "to": "/admin/features/members/badges/badges/:badge_id/award"
+    },
+    {
+      "from": "/admin/badges/:badge_id",
+      "to": "/admin/features/members/badges/badges/:badge_id"
+    },
+    {
+      "from": "/admin/config/about",
+      "to": "/admin/features/site/about-your-site/community",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/analytics-and-seo",
+      "to": "/admin/features/site/tracking-and-seo/analytics",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/category-management",
+      "to": "/admin/features/spaces/discussion/categories"
+    },
+    {
+      "from": "/admin/config/category-management/settings",
+      "to": "/admin/features/spaces/discussion/category-settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/category-management/:category_type_id",
+      "to": "/admin/features/spaces/discussion/categories?type=:category_type_id",
+      "note": "A category type's list (e.g. Support, Documentation) is the Categories tab filtered to it."
+    },
+    {
+      "from": "/admin/config/colors",
+      "to": "/admin/features/appearance/branding/color-palettes"
+    },
+    {
+      "from": "/admin/config/colors/:palette_id",
+      "to": "/admin/features/appearance/branding/color-palettes/:palette_id"
+    },
+    {
+      "from": "/admin/config/content",
+      "to": "/admin/features/spaces/discussion/category-settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/content/posts-and-topics",
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/content/settings",
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/content/sharing",
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/content/stats-and-thresholds",
+      "to": "/admin/features/spaces/discussion/posting",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/customize",
+      "to": "/admin/features/appearance/themes-and-components/themes"
+    },
+    {
+      "from": "/admin/config/customize/components",
+      "to": "/admin/features/appearance/themes-and-components/components"
+    },
+    {
+      "from": "/admin/config/customize/theme-site-settings",
+      "to": "/admin/features/appearance/themes-and-components/theme-site-settings"
+    },
+    {
+      "from": "/admin/config/customize/themes",
+      "to": "/admin/features/appearance/themes-and-components/themes"
+    },
+    {
+      "from": "/admin/config/developer",
+      "to": "/admin/features/developers/debug/debug",
+      "settings": true
+    },
+    {
+      "from": "/admin/features/developers/developer",
+      "to": "/admin/features/developers/debug/debug"
+    },
+    {
+      "from": "/admin/features/developers/developer/:tab",
+      "to": "/admin/features/developers/debug/debug",
+      "note": "Developer's tabs are cards on Debug's one tab now."
+    },
+    {
+      "from": "/admin/features/site/about-your-site/general",
+      "to": "/admin/features/site/about-your-site/community",
+      "note": "About your site's General tab split into Community and Organization."
+    },
+    {
+      "from": "/admin/config/emoji",
+      "to": "/admin/features/community/emoji-and-reactions/emoji"
+    },
+    {
+      "from": "/admin/config/emoji/settings",
+      "to": "/admin/features/community/emoji-and-reactions/emoji",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/emoji/new",
+      "to": "/admin/features/community/emoji-and-reactions/emoji/new"
+    },
+    {
+      "from": "/admin/config/emoji/import",
+      "to": "/admin/features/community/emoji-and-reactions/emoji/import"
+    },
+    {
+      "from": "/admin/config/experimental",
+      "to": "/admin/features/site/updates/experimental",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/files",
+      "to": "/admin/features/community/uploads-and-previews/files",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/flags",
+      "to": "/admin/features/moderation/moderation/flags"
+    },
+    {
+      "from": "/admin/config/flags/settings",
+      "to": "/admin/features/moderation/moderation/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/flags/new",
+      "to": "/admin/features/moderation/moderation/flags/new"
+    },
+    {
+      "from": "/admin/config/flags/:flag_id",
+      "to": "/admin/features/moderation/moderation/flags/:flag_id"
+    },
+    {
+      "from": "/admin/config/fonts",
+      "to": "/admin/features/appearance/branding/fonts"
+    },
+    {
+      "from": "/admin/config/gifs",
+      "to": "/admin/features/community/emoji-and-reactions/gifs",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/group-permissions",
+      "to": "/admin/features/members/groups/group-permissions",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/interface",
+      "to": "/admin/features/appearance/interface-and-layout/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/legal",
+      "to": "/admin/features/site/about-your-site/legal",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/localization",
+      "to": "/admin/features/site/localization/languages",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/login-and-authentication",
+      "to": "/admin/features/login-and-authentication/sign-up-and-login/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/login-and-authentication/authenticators",
+      "to": "/admin/features/login-and-authentication/social-login"
+    },
+    {
+      "from": "/admin/config/login-and-authentication/discourse-id",
+      "to": "/admin/features/login-and-authentication/discourse-id/settings"
+    },
+    {
+      "from": "/admin/config/login-and-authentication/discourseconnect",
+      "to": "/admin/features/login-and-authentication/single-sign-on/discourseconnect",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/logo",
+      "to": "/admin/features/appearance/branding/logo"
+    },
+    {
+      "from": "/admin/config/mcp",
+      "to": "/admin/features/developers/mcp-server/overview"
+    },
+    {
+      "from": "/admin/config/mcp/access",
+      "to": "/admin/features/developers/mcp-server/access"
+    },
+    {
+      "from": "/admin/config/mcp/activity",
+      "to": "/admin/features/developers/mcp-server/activity"
+    },
+    {
+      "from": "/admin/config/mcp/authorizations",
+      "to": "/admin/features/developers/mcp-server/authorizations"
+    },
+    {
+      "from": "/admin/config/mcp/capabilities",
+      "to": "/admin/features/developers/mcp-server/capabilities"
+    },
+    {
+      "from": "/admin/config/mcp/clients",
+      "to": "/admin/features/developers/mcp-server/oauth-clients"
+    },
+    {
+      "from": "/admin/config/mcp/settings",
+      "to": "/admin/features/developers/mcp-server/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/mcp/access/new",
+      "to": "/admin/features/developers/mcp-server/access/new"
+    },
+    {
+      "from": "/admin/config/mcp/access/:group_id/edit",
+      "to": "/admin/features/developers/mcp-server/access/:group_id/edit"
+    },
+    {
+      "from": "/admin/config/mcp/clients/new",
+      "to": "/admin/features/developers/mcp-server/oauth-clients/new"
+    },
+    {
+      "from": "/admin/config/mcp/clients/:id",
+      "to": "/admin/features/developers/mcp-server/oauth-clients/:id"
+    },
+    {
+      "from": "/admin/config/mcp/clients/:id/edit",
+      "to": "/admin/features/developers/mcp-server/oauth-clients/:id/edit"
+    },
+    {
+      "from": "/admin/config/navigation",
+      "to": "/admin/features/appearance/interface-and-layout/navigation",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/notifications",
+      "to": "/admin/features/site/notifications/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/onebox",
+      "to": "/admin/features/community/uploads-and-previews/onebox",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/permalinks",
+      "to": "/admin/features/site/tracking-and-seo/permalinks"
+    },
+    {
+      "from": "/admin/config/permalinks/settings",
+      "to": "/admin/features/site/tracking-and-seo/permalinks",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/permalinks/new",
+      "to": "/admin/features/site/tracking-and-seo/permalinks/new"
+    },
+    {
+      "from": "/admin/config/permalinks/:permalink_id",
+      "to": "/admin/features/site/tracking-and-seo/permalinks/:permalink_id"
+    },
+    {
+      "from": "/admin/config/rate-limits",
+      "to": "/admin/features/developers/rate-limits/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/search",
+      "to": "/admin/features/site/search/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/security",
+      "to": "/admin/features/site/security/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/site-admin",
+      "to": "/admin/features/site/about-your-site/site-admin",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/spam",
+      "to": "/admin/features/moderation/spam/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/trust-levels",
+      "to": "/admin/features/moderation/trust-levels/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/upcoming-changes",
+      "to": "/admin/features/site/updates/upcoming-changes"
+    },
+    {
+      "from": "/admin/config/user-defaults",
+      "to": "/admin/features/site/user-defaults/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/config/user-fields",
+      "to": "/admin/features/members/user-fields/user-fields"
+    },
+    {
+      "from": "/admin/config/user-fields/new",
+      "to": "/admin/features/members/user-fields/user-fields/new"
+    },
+    {
+      "from": "/admin/config/user-fields/:id/edit",
+      "to": "/admin/features/members/user-fields/user-fields/:id/edit"
+    },
+    {
+      "from": "/admin/config/welcome-banner",
+      "to": "/admin/features/appearance/interface-and-layout/welcome-banner"
+    },
+    {
+      "from": "/admin/customize",
+      "to": "/admin/features/appearance/themes-and-components/themes"
+    },
+    {
+      "from": "/admin/customize/colors",
+      "to": "/admin/features/appearance/branding/color-palettes"
+    },
+    {
+      "from": "/admin/customize/colors/:palette_id",
+      "to": "/admin/features/appearance/branding/color-palettes/:palette_id"
+    },
+    {
+      "from": "/admin/customize/email_style",
+      "to": "/admin/features/site/email-settings/appearance"
+    },
+    {
+      "from": "/admin/customize/embedding",
+      "to": "/admin/features/developers/embed-on-your-site/hosts"
+    },
+    {
+      "from": "/admin/customize/embedding/crawlers",
+      "to": "/admin/features/developers/embed-on-your-site/crawlers"
+    },
+    {
+      "from": "/admin/customize/embedding/posts_and_topics",
+      "to": "/admin/features/developers/embed-on-your-site/posts-and-topics"
+    },
+    {
+      "from": "/admin/customize/embedding/settings",
+      "to": "/admin/features/developers/embed-on-your-site/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/customize/embedding/new",
+      "to": "/admin/features/developers/embed-on-your-site/hosts/new"
+    },
+    {
+      "from": "/admin/customize/embedding/:id",
+      "to": "/admin/features/developers/embed-on-your-site/hosts/:id"
+    },
+    {
+      "from": "/admin/customize/form-templates",
+      "to": "/admin/features/community/composer/form-templates"
+    },
+    {
+      "from": "/admin/customize/form-templates/new",
+      "to": "/admin/features/community/composer/form-templates/new"
+    },
+    {
+      "from": "/admin/customize/form-templates/:id",
+      "to": "/admin/features/community/composer/form-templates/:id"
+    },
+    {
+      "from": "/admin/customize/form-templates/:id/translations",
+      "to": "/admin/features/community/composer/form-templates/:id/translations"
+    },
+    {
+      "from": "/admin/customize/robots",
+      "to": "/admin/features/site/tracking-and-seo/robots-txt"
+    },
+    {
+      "from": "/admin/customize/site_texts",
+      "to": "/admin/features/site/localization/site-texts"
+    },
+    {
+      "from": "/admin/customize/site_texts/:id",
+      "to": "/admin/features/site/localization/site-texts/:id"
+    },
+    {
+      "from": "/admin/customize/watched_words",
+      "to": "/admin/features/moderation/watched-words/block"
+    },
+    {
+      "from": "/admin/dashboard",
+      "to": "/admin/features/analytics/dashboard/highlights"
+    },
+    {
+      "from": "/admin/email",
+      "to": "/admin/features/site/email-settings/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/email-logs",
+      "to": "/admin/features/advanced/email-logs/sent"
+    },
+    {
+      "from": "/admin/email-logs/bounced",
+      "to": "/admin/features/advanced/email-logs/bounced"
+    },
+    {
+      "from": "/admin/email-logs/received",
+      "to": "/admin/features/advanced/email-logs/received"
+    },
+    {
+      "from": "/admin/email-logs/rejected",
+      "to": "/admin/features/advanced/email-logs/rejected"
+    },
+    {
+      "from": "/admin/email-logs/skipped",
+      "to": "/admin/features/advanced/email-logs/skipped"
+    },
+    {
+      "from": "/admin/email/advanced-test",
+      "to": "/admin/features/site/email-settings/advanced-test"
+    },
+    {
+      "from": "/admin/email/preview",
+      "to": "/admin/features/site/email-settings/preview"
+    },
+    {
+      "from": "/admin/email/preview-digest",
+      "to": "/admin/features/site/email-settings/preview"
+    },
+    {
+      "from": "/admin/email/server-settings",
+      "to": "/admin/features/site/email-settings/server"
+    },
+    {
+      "from": "/admin/email/templates",
+      "to": "/admin/features/site/email-settings/templates"
+    },
+    {
+      "from": "/admin/email/templates/:id",
+      "to": "/admin/features/site/email-settings/templates/:id"
+    },
+    {
+      "from": "/admin/groups",
+      "to": "/admin/features/members/groups/all-groups"
+    },
+    {
+      "from": "/admin/groups/settings",
+      "to": "/admin/features/members/groups/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/logs",
+      "to": "/admin/features/moderation/logs-and-screening/staff-actions"
+    },
+    {
+      "from": "/admin/logs/screened_emails",
+      "to": "/admin/features/moderation/logs-and-screening/screened-emails"
+    },
+    {
+      "from": "/admin/logs/screened_ip_addresses",
+      "to": "/admin/features/moderation/logs-and-screening/screened-ips"
+    },
+    {
+      "from": "/admin/logs/screened_urls",
+      "to": "/admin/features/moderation/logs-and-screening/screened-urls"
+    },
+    {
+      "from": "/admin/logs/search_logs",
+      "to": "/admin/features/moderation/logs-and-screening/search-logs"
+    },
+    {
+      "from": "/admin/logs/staff_action_logs",
+      "to": "/admin/features/moderation/logs-and-screening/staff-actions"
+    },
+    {
+      "from": "/admin/plugins",
+      "to": "/admin/features/advanced/plugins/settings"
+    },
+    {
+      "from": "/admin/problem-checks",
+      "to": "/admin/features/advanced/problem-checks/checks"
+    },
+    {
+      "from": "/admin/reports",
+      "to": "/admin/features/analytics/reports/reports"
+    },
+    {
+      "from": "/admin/reports/dashboard-settings",
+      "to": "/admin/features/analytics/reports/advanced",
+      "settings": true
+    },
+    {
+      "from": "/admin/features/analytics/reports/settings",
+      "to": "/admin/features/analytics/reports/advanced"
+    },
+    {
+      "from": "/admin/reports/:type",
+      "to": "/admin/features/analytics/reports/reports/:type"
+    },
+    {
+      "from": "/admin/users",
+      "to": "/admin/features/members/users/all-users"
+    },
+    {
+      "from": "/admin/users/list",
+      "to": "/admin/features/members/users/all-users"
+    },
+    {
+      "from": "/admin/users/settings",
+      "to": "/admin/features/members/users/settings",
+      "settings": true
+    },
+    {
+      "from": "/admin/whats-new",
+      "to": "/admin/features/site/updates/what-s-new"
+    },
+    {
+      "from": "/admin/users/list/new",
+      "to": "/admin/features/members/users/all-users?list=new"
+    },
+    {
+      "from": "/admin/users/list/staff",
+      "to": "/admin/features/members/users/all-users?list=staff"
+    },
+    {
+      "from": "/admin/users/list/suspended",
+      "to": "/admin/features/members/users/all-users?list=suspended"
+    },
+    {
+      "from": "/admin/users/list/silenced",
+      "to": "/admin/features/members/users/all-users?list=silenced"
+    },
+    {
+      "from": "/admin/users/list/bots",
+      "to": "/admin/features/members/users/all-users?list=bots"
+    },
+    {
+      "from": "/admin/customize/themes",
+      "to": "/admin/features/appearance/themes-and-components/themes"
+    },
+    {
+      "from": "/admin/customize/components",
+      "to": "/admin/features/appearance/themes-and-components/components"
+    }
+  ]
+}

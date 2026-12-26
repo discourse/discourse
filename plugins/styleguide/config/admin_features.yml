@@ -1,0 +1,18 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: styleguide/styleguide
+features:
+- section: developers
+  after: debug
+  item:
+    id: styleguide
+    icon: book-open
+    plugin: styleguide
+    toggle_setting: styleguide_enabled
+  tabs:
+  - id: styleguide
+    link_card:
+      href: /styleguide
+      description: admin.styleguide.tab.description
+      label: admin.styleguide.tab.open

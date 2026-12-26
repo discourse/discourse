@@ -1,21 +1,15 @@
-import RedesignedAdminDashboard from "discourse/admin/components/redesigned-admin-dashboard";
+import AdminDashboardPage from "discourse/admin/components/admin-dashboard-page";
+import AdminHome from "discourse/admin/components/admin-home";
 
 export default <template>
-  <RedesignedAdminDashboard
-    @loadedSections={{@controller.loadedSections}}
-    @loadingSections={{@controller.loadingSections}}
-    @loadSection={{@controller.loadSection}}
-    @onIgnoreProblem={{@controller.ignoreProblem}}
-    @onRefreshProblems={{@controller.refreshSiteAdvice}}
-    @problems={{@controller.problems}}
-    @refreshSection={{@controller.refreshSection}}
-    @reorderSections={{@controller.reorderSections}}
-    @requestedEndDate={{@controller.endDate}}
-    @requestedPeriod={{@controller.safePeriod}}
-    @requestedStartDate={{@controller.startDate}}
-    @sectionsFetchError={{@controller.sectionsFetchError}}
-    @setCustomDateRange={{@controller.setCustomDateRange}}
-    @setPeriod={{@controller.setPeriod}}
-    @toggleSection={{@controller.toggleSection}}
-  />
+  {{#if @controller.showsHome}}
+    <AdminHome />
+  {{else}}
+    <AdminDashboardPage
+      @endDate={{@controller.end_date}}
+      @onChangeQueryParams={{@controller.changeQueryParams}}
+      @range={{@controller.range}}
+      @startDate={{@controller.start_date}}
+    />
+  {{/if}}
 </template>

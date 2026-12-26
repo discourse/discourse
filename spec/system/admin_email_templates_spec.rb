@@ -8,6 +8,8 @@ describe "Admin Email Templates" do
 
   before { sign_in(admin) }
 
+  # parity: email.templates.edit
+  # parity: email.templates.preview
   it "lets an admin preview and save an email template in Markdown-only mode" do
     email_templates_page.visit_template("user_notifications.account_exists")
 
@@ -34,6 +36,7 @@ describe "Admin Email Templates" do
     expect(composer).to have_value(body_text)
   end
 
+  # parity: email.templates.multiple-keys-link
   it "shows link to site texts for template with multiple subjects" do
     email_templates_page.visit_template("system_messages.pending_users_reminder")
     expect(email_templates_page).to have_multiple_subjects_link(
@@ -41,6 +44,7 @@ describe "Admin Email Templates" do
     )
   end
 
+  # parity: email.templates.multiple-keys-link
   it "shows link to site texts for template with multiple bodies" do
     email_templates_page.visit_template("system_messages.reviewables_reminder")
     expect(email_templates_page).to have_multiple_bodies_link(
@@ -48,6 +52,7 @@ describe "Admin Email Templates" do
     )
   end
 
+  # parity: email.templates.interpolation-keys
   it "shows interpolation keys for templates that have them" do
     email_templates_page.visit_template("user_notifications.admin_login")
     expect(email_templates_page).to have_interpolation_keys(
@@ -55,6 +60,7 @@ describe "Admin Email Templates" do
     )
   end
 
+  # parity: email.templates.interpolation-keys
   it "does not show interpolation keys for templates without any" do
     email_templates_page.visit_template("system_messages.download_remote_images_disabled")
     expect(email_templates_page).to have_no_interpolation_keys

@@ -9,12 +9,17 @@ const HouseAdsIndex = <template>
   <div class="discourse-adplugin__house-ads admin-detail">
     <DPageSubheader
       @descriptionLabel={{i18n "admin.adplugin.house_ads.description"}}
+      @hideHeaderActions={{not @controller.houseAds.length}}
       @titleLabel={{i18n "admin.adplugin.house_ads.title"}}
     >
       <:actions as |actions|>
         <actions.Primary
           @icon="plus"
-          @label="admin.adplugin.house_ads.new"
+          @label={{if
+            @controller.siteSettings.admin_new_navigation
+            "admin.adplugin.house_ads.add"
+            "admin.adplugin.house_ads.new"
+          }}
           @route="adminPlugins.show.houseAds.show"
           @routeModels="new"
         />
@@ -50,7 +55,11 @@ const HouseAdsIndex = <template>
       {{/if}}
     {{else}}
       <AdminConfigAreaEmptyList
-        @ctaLabel="admin.adplugin.house_ads.new"
+        @ctaLabel={{if
+          @controller.siteSettings.admin_new_navigation
+          "admin.adplugin.house_ads.add"
+          "admin.adplugin.house_ads.new"
+        }}
         @ctaRoute="adminPlugins.show.houseAds.show"
         @ctaRouteModels="new"
         @emptyLabel="admin.adplugin.house_ads.get_started"

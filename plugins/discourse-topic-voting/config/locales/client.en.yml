@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            topic_voting:
+              name: Topic Voting
+              description: Let members vote on ideas and feature requests in the categories you choose.
+          tabs:
+            topic_voting:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_topic_voting: "Discourse Topic Voting"

@@ -43,6 +43,19 @@ interface DBreadcrumbsItemSignature {
 
     /** The route the item links to. */
     route?: string;
+
+    /**
+     * Whether the trail ends with this item: items registered after the last
+     * one that ends the trail are not shown.
+     */
+    endsTrail?: boolean;
+
+    /**
+     * Whether the item comes before the page's own, whichever registered
+     * first. One of the page's with the label of the last leading item is not
+     * shown.
+     */
+    leadsTrail?: boolean;
   };
 }
 

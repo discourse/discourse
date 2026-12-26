@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
+import adminUserPath from "discourse/lib/admin-user-path";
 import { bind } from "discourse/lib/decorators";
 import DiscourseURL from "discourse/lib/url";
 import DModal from "discourse/ui-kit/d-modal";
@@ -28,7 +29,7 @@ export default class MergeUsersProgress extends Component {
         DiscourseURL.redirectTo(location.href);
       } else {
         DiscourseURL.redirectTo(
-          `/admin/users/${data.user.id}/${data.user.username}`
+          adminUserPath(data.user.id, data.user.username)
         );
       }
     } else if (data.message) {

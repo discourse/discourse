@@ -1,9 +1,12 @@
 import Component from "@glimmer/component";
+import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 
 export default class HorizontalScrollSyncWrapper extends Component {
+  @service siteSettings;
+
   scrollableElement;
   topHorizontalScrollBar;
   fakeScrollContent;
@@ -82,9 +85,11 @@ export default class HorizontalScrollSyncWrapper extends Component {
     }
 
     this.intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry.boundingClientRect.bottom < entry.rootBounds.height) {
+      ([entry]) => {
+        if (
+          !this.siteSettings.admin_new_navigation &&
+          entry.boundingClientRect.bottom < entry.rootBounds.height
+        ) {
           // bottom is visible, hide the top scrollbar
           this.fakeScrollContent.style.height = "0";
         } else {
@@ -104,7 +109,10 @@ export default class HorizontalScrollSyncWrapper extends Component {
   syncScrollWidth() {
     if (this.scrollableElement && this.fakeScrollContent) {
       this.fakeScrollContent.style.width = `${this.scrollableElement.scrollWidth}px`;
-      this.fakeScrollContent.style.height = "12px"; // needs height to show the scrollbar
+      // needs height to show the scrollbar
+      this.fakeScrollContent.style.height = this.#needsTopScrollBar()
+        ? "12px"
+        : "0";
     }
   }
 
@@ -114,6 +122,19 @@ export default class HorizontalScrollSyncWrapper extends Component {
       this.intersectionObserver.disconnect();
       this.intersectionObserver = null;
     }
+  }
+
+  // With the new admin navigation, it takes no room when there's nothing to
+  // scroll or the content's own scrollbar is in view. Measured on every sync:
+  // content that loads after insert moves its bottom without the element
+  // entering or leaving the viewport.
+  #needsTopScrollBar() {
+    if (!this.siteSettings.admin_new_navigation) {
+      return true;
+    }
+    const { scrollWidth, clientWidth } = this.scrollableElement;
+    const { bottom } = this.scrollableElement.getBoundingClientRect();
+    return scrollWidth > clientWidth && bottom >= window.innerHeight;
   }
 
   <template>

@@ -835,6 +835,11 @@ table.group-reports {
     .query-desc {
       @include line-clamp(2);
       color: var(--primary-high);
+
+      // Only `anywhere` lets the table get narrower than a long word
+      .admin-feature-item & {
+        overflow-wrap: anywhere;
+      }
     }
 
     .query-created-by {

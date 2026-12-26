@@ -1,0 +1,11 @@
+# This plugin's place in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: sign-up-and-login/settings
+redirects:
+- from: /admin/plugins/discourse-narrative-bot
+  to: /admin/all-settings?filter=plugin:discourse-narrative-bot
+  note: Narrative bot's settings are Legacy, on All settings only.
+- from: /admin/plugins/discourse-narrative-bot/settings
+  to: /admin/all-settings?filter=plugin:discourse-narrative-bot
+  note: Narrative bot's settings are Legacy, on All settings only.

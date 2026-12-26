@@ -21,7 +21,11 @@ export default <template>
       <:actions as |actions|>
         <actions.Primary
           @icon="plus"
-          @label="explorer.new_query"
+          @label={{if
+            @controller.siteSettings.admin_new_navigation
+            "explorer.add_query"
+            "explorer.new_query"
+          }}
           @route="adminPlugins.show.explorer.new"
         />
         <actions.Wrapped>

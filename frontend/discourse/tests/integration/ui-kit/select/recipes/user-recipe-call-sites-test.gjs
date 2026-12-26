@@ -5,8 +5,8 @@ import sinon from "sinon";
 import AboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
 import AdminConfigAreasApiKeysNew from "discourse/admin/components/admin-config-areas/api-keys-new";
+import EmbeddingPostsAndTopics from "discourse/admin/components/admin-config-areas/embedding-posts-and-topics";
 import AdminEmbeddingHostForm from "discourse/admin/components/admin-embedding-host-form";
-import EmbeddingPostsAndTopics from "discourse/admin/templates/admin-embedding/posts-and-topics";
 import ComposerUserSelector from "discourse/components/composer-user-selector";
 import InvitePanel from "discourse/components/invite-panel";
 import ChangeOwnerModal from "discourse/components/modal/change-owner";
@@ -508,17 +508,16 @@ module(
     });
 
     module("admin embedding", function () {
-      test("the default author is stored as a one-item list", async function (assert) {
+      test("the default author is saved as a username", async function (assert) {
         stubUserSearch();
-        const controller = {
-          siteSettings: this.siteSettings,
-          formData: { embed_by_username: ["alice"] },
-          save: sinon.spy(),
+        const embedding = {
+          embed_by_username: "alice",
+          update: sinon.stub().resolves(),
         };
 
         await render(
           <template>
-            <EmbeddingPostsAndTopics @controller={{controller}} />
+            <EmbeddingPostsAndTopics @embedding={{embedding}} />
           </template>
         );
         const picker =
@@ -528,9 +527,10 @@ module(
         await pick(dSelect(picker), "bo", "bob");
         await formKit().submit();
 
-        assert.deepEqual(controller.save.lastCall.args[0].embed_by_username, [
-          "bob",
-        ]);
+        assert.strictEqual(
+          embedding.update.lastCall.args[0].embed_by_username,
+          "bob"
+        );
       });
 
       test("a host's post author is saved as a username", async function (assert) {

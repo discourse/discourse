@@ -7,6 +7,7 @@ describe "Admin Config Login and Authentication" do
 
   before { sign_in(current_user) }
 
+  # parity: login.tabs
   it "shows the login and authentication tabs and allows navigation between them" do
     admin_login_page.visit
 

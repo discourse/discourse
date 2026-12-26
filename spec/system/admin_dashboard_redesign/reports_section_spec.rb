@@ -25,6 +25,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     sign_in(current_user)
   end
 
+  # parity: dashboard.reports.reorder-handles-only-once-more
   it "shows reorder handles only once more than one report is enabled" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
@@ -42,6 +43,7 @@ describe "Admin Dashboard Redesign | Reports section" do
   context "when enable_new_reordering_controls is enabled" do
     before { SiteSetting.enable_new_reordering_controls = true }
 
+    # parity: dashboard.reports.marks-unavailable-destinations-at-ends
     it "marks the unavailable destinations at the ends of the enabled list on mobile",
        mobile: true do
       AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
@@ -57,6 +59,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       expect(modal).to have_no_move_down("core_report:topics")
     end
 
+    # parity: dashboard.reports.drag-reports-handle-without-preventing
     it "lets admins drag reports by the handle without preventing text selection" do
       # A row is a drag source, and a draggable element turns a press-drag into a
       # drag rather than a selection. The grip is what should be draggable, so the
@@ -90,6 +93,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       end
     end
 
+    # parity: dashboard.reports.keeps-report-sizes-add-reorder
     it "keeps report sizes when admins add and reorder reports" do
       Fabricate(:tall_admin_dashboard_report, position: 0)
       Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
@@ -112,6 +116,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     end
   end
 
+  # parity: dashboard.reports.customize-reports-section-manage-reports
   it "lets admins customize the reports section via the manage-reports modal" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
     AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
@@ -160,6 +165,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     )
   end
 
+  # parity: dashboard.reports.keeps-existing-report-sizes-add
   it "keeps existing report sizes when admins add another report" do
     Fabricate(:tall_admin_dashboard_report, position: 0)
     Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
@@ -177,6 +183,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     expect(dashboard).to have_card_size("core_report:admin_logins", rows: 1, cols: 1)
   end
 
+  # parity: dashboard.reports.hides-add-report-tile-cap
   it "hides the Add Report tile when the cap is reached" do
     identifiers =
       Reports::ListQuery
@@ -201,6 +208,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     expect(dashboard).to have_no_add_tile
   end
 
+  # parity: dashboard.reports.not-render-label-pill-standard
   it "does not render a label pill for standard reports" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
@@ -209,6 +217,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     expect(dashboard).to have_no_label_for("core_report:signups")
   end
 
+  # parity: dashboard.reports.moderators-view-section-but-hides
   it "lets moderators view the section but hides all edit affordances" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 

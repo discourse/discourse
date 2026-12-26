@@ -18,6 +18,7 @@ RSpec.describe "Create channel" do
     sign_in(admin)
   end
 
+  # parity: plugin-chat-integration.create-channel.creates-displays-new-channel
   it "creates and displays a new channel" do
     visit("/admin/plugins/discourse-chat-integration/providers/discord")
 
@@ -38,6 +39,7 @@ RSpec.describe "Create channel" do
     expect(find(".channel-details")).to have_content("bloop")
   end
 
+  # parity: plugin-chat-integration.create-channel.error-channel-modal
   it "shows the error in the channel modal" do
     DiscourseChatIntegration::Rule.create!(
       channel: chan1,

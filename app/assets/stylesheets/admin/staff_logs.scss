@@ -171,7 +171,16 @@
   }
 }
 
-.staff-action-logs-filters .filter {
+// In the new navigation: the filters set from a row, below the search.
+.staff-action-logs-row-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.staff-action-logs-filters .filter,
+.staff-action-logs-row-filters__filter {
   gap: var(--space-2);
   max-width: 100%;
   text-align: start;
@@ -189,6 +198,7 @@
 .screened-ip-controls {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-4) var(--space-2);
 
   .screened-ip-address-form {
     .d-select,
@@ -198,10 +208,6 @@
 
     @media screen and (width >= 900px) {
       margin-left: auto;
-    }
-
-    @media screen and (width <= 899px) {
-      margin-top: 1em;
     }
   }
 }
@@ -270,6 +276,12 @@ table.screened-ip-addresses {
 
 // Screened emails
 .screened-emails {
+  td.email {
+    @include viewport.from(md) {
+      max-width: 20vw;
+    }
+  }
+
   td.ip_address {
     overflow-wrap: break-word;
 
@@ -344,6 +356,8 @@ table.screened-ip-addresses {
   display: inline-block;
 
   label {
+    // Holds the hidden file input, which would widen the page otherwise
+    position: relative;
     font-weight: normal;
   }
 }

@@ -31,7 +31,11 @@
 
   /* The highlight colour is too pale to read as text, so a warning tints only the fill. */
   &.--warning {
-    background: var(--highlight-medium);
-    color: var(--primary-high);
+    background: color-mix(
+      in srgb,
+      var(--highlight-medium) 50%,
+      var(--secondary)
+    );
+    color: var(--primary-very-high);
   }
 }

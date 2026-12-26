@@ -105,6 +105,8 @@ add_admin_route "live.admin.title", "live", use_new_show_route: true
 require_relative "lib/live"
 
 after_initialize do
+  register_admin_feature_summary("live", "Live::AdminSummary")
+
   register_stat("live_users", expose_via_api: true) { Live::Statistics.about_users }
 
   SeedFu.fixture_paths << Rails.root.join("plugins/live/db/fixtures").to_s

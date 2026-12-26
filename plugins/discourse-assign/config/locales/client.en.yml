@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        settings_form:
+          groups:
+            assignments: "Assignments"
+            statuses: "Statuses"
+        registry:
+          items:
+            assign:
+              name: Assign
+              description: Give topics and posts an owner, a person or a group, so nothing slips through.
+          tabs:
+            assign:
+              settings:
+                name: Settings
       api:
         scopes:
           descriptions:

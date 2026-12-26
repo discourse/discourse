@@ -1,0 +1,50 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: subscriptions/settings
+features:
+- section: monetization
+  after: affiliate
+  item:
+    id: subscriptions
+    icon: credit-card
+    current_href: /admin/plugins/discourse-subscriptions
+    plugin: discourse-subscriptions
+    toggle_setting: discourse_subscriptions_enabled
+  tabs:
+  - id: products
+    route: adminPlugins.show.discourse-subscriptions-products
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
+  - id: coupons
+    route: adminPlugins.show.discourse-subscriptions-coupons
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
+  - id: subscriptions
+    route: adminPlugins.show.discourse-subscriptions-subscriptions
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
+  - id: settings
+    groups:
+    - id: stripe
+      settings:
+      - discourse_subscriptions_public_key
+      - discourse_subscriptions_secret_key
+      - discourse_subscriptions_webhook_secret
+      - discourse_subscriptions_currency
+    - id: interface
+      settings:
+      - discourse_subscriptions_extra_nav_subscribe
+    - id: campaign
+      settings:
+      - discourse_subscriptions_campaign_enabled
+      - discourse_subscriptions_campaign_product
+      - discourse_subscriptions_campaign_type
+      - discourse_subscriptions_campaign_goal
+      - discourse_subscriptions_campaign_banner_location
+      - discourse_subscriptions_campaign_banner_bg_image
+      - discourse_subscriptions_campaign_banner_shadow_color
+      - discourse_subscriptions_campaign_show_contributors

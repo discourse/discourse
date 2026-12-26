@@ -5,6 +5,7 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import AdminUser from "discourse/admin/models/admin-user";
 import Form from "discourse/components/form";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
@@ -44,6 +45,7 @@ const AiLlmReassignment = <template>
 </template>;
 
 export default class AiLlmEditorForm extends Component {
+  @service adminFeatureToggles;
   @service toasts;
   @service router;
   @service dialog;
@@ -282,6 +284,7 @@ export default class AiLlmEditorForm extends Component {
 
     try {
       await this.args.model.save(updatedData);
+      this.adminFeatureToggles.recheckSetup();
 
       if (isNew) {
         addUniqueValueToArray(this.args.llms.content, this.args.model);
@@ -395,6 +398,7 @@ export default class AiLlmEditorForm extends Component {
           reassign_agents: reassignAgents,
           clear_site_default: clearSiteDefault,
         });
+        this.adminFeatureToggles.recheckSetup();
       } else {
         await model.destroyRecord();
       }
@@ -693,7 +697,10 @@ export default class AiLlmEditorForm extends Component {
             >
               {{dBoundAvatarTemplate @model.user.avatar_template "small"}}
             </a>
-            <LinkTo @model={{this.adminUser}} @route="adminUser">
+            <LinkTo
+              @model={{this.adminUser}}
+              @route={{adminPageRouteName "adminUser"}}
+            >
               {{@model.user.username}}
             </LinkTo>
           </form.Container>

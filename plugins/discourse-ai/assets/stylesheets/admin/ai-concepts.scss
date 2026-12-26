@@ -273,6 +273,18 @@ a.ai-concept-pill {
   margin-top: var(--space-4);
 }
 
+// In the new navigation, each view starts as far below its tabs as other
+// pages' content does.
+.admin-feature-tab__page-embed {
+  .ai-concepts-list__views {
+    gap: var(--space-4);
+  }
+
+  .ai-concepts-hierarchy {
+    margin-top: 0;
+  }
+}
+
 .ai-concepts-summary {
   display: flex;
   flex-wrap: wrap;

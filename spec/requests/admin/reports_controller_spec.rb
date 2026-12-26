@@ -9,17 +9,60 @@ RSpec.describe Admin::ReportsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: reports.access.admin-only-reports
       it "includes admin-only reports" do
         get "/admin/reports.json"
         expect(response.parsed_body["reports"].map { |r| r["type"] }).to include(
           *Report::ADMIN_ONLY_REPORTS,
         )
       end
+
+      it "leaves out the dashboard state with the new admin navigation off" do
+        SiteSetting.admin_new_navigation = false
+
+        get "/admin/reports.json"
+
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mounted")
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mountable")
+      end
+
+      context "with the new admin navigation on" do
+        before { SiteSetting.admin_new_navigation = true }
+
+        it "says which reports are on the dashboard and which can be" do
+          AdminDashboardReport.create!(source: "core_report", identifier: "signups")
+          Report.dashboard_excluded_report_types << "topics"
+
+          get "/admin/reports.json"
+
+          reports = response.parsed_body["reports"].index_by { |r| r["type"] }
+          expect(reports["signups"]).to include(
+            "dashboard_mounted" => true,
+            "dashboard_mountable" => true,
+          )
+          expect(reports["posts"]).to include(
+            "dashboard_mounted" => false,
+            "dashboard_mountable" => true,
+          )
+          expect(reports["topics"]).to include("dashboard_mountable" => false)
+        ensure
+          Report.dashboard_excluded_report_types.delete("topics")
+        end
+      end
     end
 
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
 
+      it "leaves out the dashboard state with the new admin navigation on" do
+        SiteSetting.admin_new_navigation = true
+
+        get "/admin/reports.json"
+
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mounted")
+      end
+
+      # parity: reports.access.admin-only-reports
       it "excludes admin-only reports" do
         get "/admin/reports.json"
         expect(response.parsed_body["reports"].map { |r| r["type"] }).not_to include(
@@ -95,6 +138,27 @@ RSpec.describe Admin::ReportsController do
 
           expect(response.status).to eq(200)
           expect(response.parsed_body["reports"].count).to eq(2)
+        end
+
+        # parity: reports.bulk.cached
+        it "answers from the cache only when asked to" do
+          count = ->(cache) do
+            get "/admin/reports/bulk.json",
+                params: {
+                  reports: {
+                    topics: {
+                      cache:,
+                      facets: %w[total],
+                    },
+                  },
+                }
+            response.parsed_body["reports"].first["total"]
+          end
+          first = count.(true)
+          Fabricate(:topic)
+
+          expect(count.(true)).to eq(first)
+          expect(count.(nil)).to eq(first + 1)
         end
 
         it "uses the user's locale for report names and descriptions" do
@@ -214,6 +278,7 @@ RSpec.describe Admin::ReportsController do
         expect(response.parsed_body["reports"].count).to eq(2)
       end
 
+      # parity: reports.access.admin-only-reports
       it "marks admin-only reports as not_found" do
         get "/admin/reports/bulk.json",
             params: {
@@ -241,6 +306,7 @@ RSpec.describe Admin::ReportsController do
         expect(response.parsed_body["reports"][3]).to include("error" => "not_found", "data" => nil)
       end
 
+      # parity: reports.show.moderator-aggregates-only
       it "returns aggregates but not related items for identity-level reports" do
         get "/admin/reports/bulk.json",
             params: {
@@ -289,6 +355,7 @@ RSpec.describe Admin::ReportsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: reports.access.non-staff-404
       it "denies access with a 404 response" do
         get "/admin/reports/bulk.json",
             params: {

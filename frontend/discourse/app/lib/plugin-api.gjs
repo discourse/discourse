@@ -45,6 +45,7 @@ import { registerCustomUserNavMessagesDropdownRow } from "discourse/controllers/
 import { addUsernameSelectorDecorator } from "discourse/helpers/decorate-username-selector";
 import { registerReviewableStatusName } from "discourse/helpers/reviewable-status";
 import { addBeforeAuthCompleteCallback } from "discourse/instance-initializers/auth-complete";
+import { registerAdminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
 import { registerAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { registerPluginHeaderActionComponent } from "discourse/lib/admin-plugin-header-actions";
 import { registerReportModeComponent } from "discourse/lib/admin-report-additional-modes";
@@ -3469,6 +3470,34 @@ class _PluginApi {
     }
 
     registerAdminPluginConfigNav(pluginId, links);
+  }
+
+  /**
+   * Renders a purpose-built component in a tab of an admin feature, in the
+   * new admin navigation. The tab itself is declared in the plugin's
+   * config/admin_features.yml; settings-only tabs need no component (`groups:`
+   * there makes them a simple form).
+   *
+   * ```
+   * api.registerAdminFeatureTabComponent("foo/reports", FooReports, {
+   *   embedsPage: true,
+   * });
+   * ```
+   *
+   * @param {string} key - `<item id>/<tab id>`
+   * @param {Component} component
+   * @param {Object} [flags]
+   * @param {boolean} [flags.embedsPage] - renders in the tab's body, in place
+   *   of the "Manage" button to the tab's page
+   * @param {boolean} [flags.ownsSettings] - shows the tab's settings itself,
+   *   so the tab doesn't list them
+   * @param {boolean} [flags.isForm] - is a form that saves on its own, so the
+   *   tab keeps today's settings list under it
+   * @param {boolean} [flags.simpleForm] - the tab's settings still follow it
+   *   as a simple form
+   */
+  registerAdminFeatureTabComponent(key, component, flags) {
+    registerAdminFeatureTabComponent(key, component, flags);
   }
 
   /**

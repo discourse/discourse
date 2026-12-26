@@ -607,6 +607,7 @@ en:
             no_rooms: "No live calls are using LiveKit right now."
         rooms_title: "Live rooms"
         create_room: "New room"
+        add_room: "Add room"
         edit: "Edit"
         update: "Update"
         create: "Create"
@@ -667,3 +668,26 @@ en:
         title: "Live"
         toggle_mute: "Mute or unmute microphone"
         toggle_camera: "Turn camera on or off"
+  admin_js:
+    admin:
+      new_navigation:
+        settings_form:
+          groups:
+            rooms: "Rooms"
+        registry:
+          items:
+            live:
+              name: Live
+              description: Voice and video rooms members can drop into without leaving your site.
+          tabs:
+            live:
+              overview:
+                name: Overview
+              live_rooms:
+                name: Live rooms
+              recordings:
+                name: Recordings
+              reports:
+                name: Reports
+              settings:
+                name: Settings

@@ -13,6 +13,7 @@ describe "Data explorer new query" do
     sign_in admin
   end
 
+  # parity: plugin-data-explorer.new-query.creates-query-name-description-sql
   it "creates a query with name, description, SQL, and group access" do
     Fabricate(:group, name: "support")
 
@@ -41,12 +42,14 @@ describe "Data explorer new query" do
     expect(query_runner).to have_query_groups("support")
   end
 
+  # parity: plugin-data-explorer.new-query.navigates-new-query-page-index
   it "navigates to the new query page from the index" do
     visit("/admin/plugins/discourse-data-explorer/queries")
     find(".d-page-subheader .btn-primary").click
     expect(page).to have_current_path("/admin/plugins/discourse-data-explorer/queries/new")
   end
 
+  # parity: plugin-data-explorer.new-query.creates-query-name-only-fresh
   it "creates a query with name only from a fresh new-query page" do
     query_runner.visit_new_query.fill_new_query_name("Name Only Query").submit_new_query
 

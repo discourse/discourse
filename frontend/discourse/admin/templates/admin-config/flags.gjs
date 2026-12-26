@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
@@ -23,10 +23,10 @@ class FlagsTemplate extends Component {
       @titleLabel={{i18n "admin.config.flags.title"}}
     >
       <:breadcrumbs>
-        <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem
+        <AdminPageBreadcrumbs
           @label={{i18n "admin.config.flags.title"}}
           @path="/admin/config/flags"
+          @route="adminConfig.flags"
         />
       </:breadcrumbs>
       <:actions as |actions|>

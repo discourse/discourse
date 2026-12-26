@@ -4,6 +4,10 @@ import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import WebhookEventChooser from "discourse/admin/components/webhook-event-chooser";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import GroupSelector from "discourse/components/group-selector";
@@ -58,6 +62,10 @@ export default class AdminConfigAreasWebhookForm extends Component {
     return this.siteSettings.tagging_enabled;
   }
 
+  get listRoute() {
+    return adminPageRoute("adminWebHooks.index", [], this.siteSettings);
+  }
+
   get saveButtonLabel() {
     return this.webhook.isNew
       ? "admin.web_hooks.create"
@@ -77,9 +85,18 @@ export default class AdminConfigAreasWebhookForm extends Component {
       await this.webhook.save();
 
       if (isNew) {
-        this.router.transitionTo("adminWebHooks.show", this.webhook);
+        transitionToAdminPage(
+          this.router,
+          this.siteSettings,
+          "adminWebHooks.show",
+          this.webhook
+        );
       } else {
-        this.router.transitionTo("adminWebHooks.index");
+        transitionToAdminPage(
+          this.router,
+          this.siteSettings,
+          "adminWebHooks.index"
+        );
       }
     } catch (e) {
       popupAjaxError(e);
@@ -108,7 +125,11 @@ export default class AdminConfigAreasWebhookForm extends Component {
   }
 
   <template>
-    <BackButton @label="admin.web_hooks.back" @route="adminWebHooks.index" />
+    <BackButton
+      @label="admin.web_hooks.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
 
     <div class="admin-config-area user-field">
       <div class="admin-config-area__primary-content">
@@ -305,7 +326,8 @@ export default class AdminConfigAreasWebhookForm extends Component {
                   <form.Button
                     class="btn-default"
                     @label="admin.web_hooks.cancel"
-                    @route="adminWebHooks.index"
+                    @route={{this.listRoute.route}}
+                    @routeModels={{this.listRoute.models}}
                   />
                 </form.Actions>
               </Form>

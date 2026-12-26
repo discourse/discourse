@@ -20,7 +20,10 @@ class Admin::DashboardController < Admin::StaffController
                 ]
 
   def show
-    store_preloaded("adminDashboard", MultiJson.dump(dashboard_sections_payload))
+    # With the new navigation on, /admin is Home, not the dashboard.
+    if !UpcomingChanges.enabled_for_user?(:admin_new_navigation, current_user)
+      store_preloaded("adminDashboard", MultiJson.dump(dashboard_sections_payload))
+    end
     render "default/empty"
   end
 

@@ -1,10 +1,8 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { service } from "@ember/service";
-import ConfigureMenu from "discourse/admin/components/dashboard/configure-menu";
-import ConfigureMenuReorderable from "discourse/admin/components/dashboard/configure-menu-reorderable";
-import DashboardDateRange from "discourse/admin/components/dashboard/date-range";
 import DashboardEngagement from "discourse/admin/components/dashboard/engagement";
+import DashboardHeaderActions from "discourse/admin/components/dashboard/header-actions";
 import DashboardHighlights from "discourse/admin/components/dashboard/highlights";
 import DashboardReports from "discourse/admin/components/dashboard/reports";
 import DashboardSearch from "discourse/admin/components/dashboard/search";
@@ -14,10 +12,10 @@ import DashboardSystem from "discourse/admin/components/dashboard/system";
 import DashboardTraffic from "discourse/admin/components/dashboard/traffic";
 import { lookupAdminDashboardSection } from "discourse/admin/lib/admin-dashboard-sections";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import DMenu from "discourse/float-kit/components/d-menu";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersection";
 import { i18n } from "discourse-i18n";
@@ -61,58 +59,57 @@ export default class RedesignedAdminDashboard extends Component {
   }
 
   <template>
-    <DPageHeader
-      @collapseActionsOnMobile={{false}}
-      @hideTabs={{true}}
-      @titleLabel={{i18n "admin.dashboard.title"}}
-    >
-      <:breadcrumbs>
-        <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem
-          @label={{i18n "admin.dashboard.title"}}
-          @path="/admin"
-        />
-      </:breadcrumbs>
+    {{#if @embedded}}
+      <DPageSubheader>
+        <:actions as |actions|>
+          {{! One action: menus can't fold into the phone menu. }}
+          <actions.Wrapped>
+            <div class="db-actions">
+              <DashboardHeaderActions
+                @compact={{true}}
+                @disabled={{@loadingSections}}
+                @endDate={{@requestedEndDate}}
+                @onReorder={{@reorderSections}}
+                @onToggleVisibility={{@toggleSection}}
+                @period={{@requestedPeriod}}
+                @sections={{this.configurationSections}}
+                @setCustomDateRange={{@setCustomDateRange}}
+                @setPeriod={{@setPeriod}}
+                @startDate={{@requestedStartDate}}
+              />
+            </div>
+          </actions.Wrapped>
+        </:actions>
+      </DPageSubheader>
+    {{else}}
+      <DPageHeader
+        @collapseActionsOnMobile={{false}}
+        @hideTabs={{true}}
+        @titleLabel={{i18n "admin.dashboard.title"}}
+      >
+        <:breadcrumbs>
+          <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
+          <DBreadcrumbsItem
+            @label={{i18n "admin.dashboard.title"}}
+            @path="/admin"
+          />
+        </:breadcrumbs>
 
-      <:actions>
-        <DashboardDateRange
-          @endDate={{@requestedEndDate}}
-          @period={{@requestedPeriod}}
-          @setCustomDateRange={{@setCustomDateRange}}
-          @setPeriod={{@setPeriod}}
-          @startDate={{@requestedStartDate}}
-        />
-        {{#if this.currentUser.admin}}
-          <DMenu
+        <:actions>
+          <DashboardHeaderActions
             @disabled={{@loadingSections}}
-            @icon="gear"
-            @identifier="db-configure"
-            @label={{i18n "admin.dashboard.configure.button"}}
-            @modalForMobile={{true}}
-            @title={{i18n "admin.dashboard.configure.tooltip"}}
-            @triggerClass="btn-default"
-          >
-            <:content>
-              {{! TODO (ui-kit-reorderable-list-cleanup) drop the branch and the
-                  legacy component once the change ships. }}
-              {{#if this.siteSettings.enable_new_reordering_controls}}
-                <ConfigureMenuReorderable
-                  @onReorder={{@reorderSections}}
-                  @onToggleVisibility={{@toggleSection}}
-                  @sections={{this.configurationSections}}
-                />
-              {{else}}
-                <ConfigureMenu
-                  @onReorder={{@reorderSections}}
-                  @onToggleVisibility={{@toggleSection}}
-                  @sections={{this.configurationSections}}
-                />
-              {{/if}}
-            </:content>
-          </DMenu>
-        {{/if}}
-      </:actions>
-    </DPageHeader>
+            @endDate={{@requestedEndDate}}
+            @onReorder={{@reorderSections}}
+            @onToggleVisibility={{@toggleSection}}
+            @period={{@requestedPeriod}}
+            @sections={{this.configurationSections}}
+            @setCustomDateRange={{@setCustomDateRange}}
+            @setPeriod={{@setPeriod}}
+            @startDate={{@requestedStartDate}}
+          />
+        </:actions>
+      </DPageHeader>
+    {{/if}}
 
     <PluginOutlet
       @name="admin-dashboard-after-header"

@@ -11,6 +11,7 @@ describe "Admin Users Page" do
 
   before { sign_in(current_user) }
 
+  # parity: users.bulk.select-all
   it "selects and clears all actionable users with the bulk select buttons" do
     admin_users_page.visit
     admin_users_page.bulk_select_button.click
@@ -40,6 +41,7 @@ describe "Admin Users Page" do
       end
     end
 
+    # parity: users.bulk.protected-disabled
     it "disables checkboxes for users that can't be deleted or suspended" do
       admin_users_page.visit
 
@@ -55,6 +57,7 @@ describe "Admin Users Page" do
       )
     end
 
+    # parity: users.bulk.toggle
     it "has a button that toggles the bulk select checkboxes" do
       admin_users_page.visit
 
@@ -110,6 +113,7 @@ describe "Admin Users Page" do
       expect(User.where(id: [user_1.id, user_2.id]).count).to eq(0)
     end
 
+    # parity: users.bulk.delete.confirm
     it "accepts the confirmation phrase case-insensitively" do
       admin_users_page.visit
       admin_users_page.bulk_select_button.click
@@ -125,6 +129,7 @@ describe "Admin Users Page" do
       expect(confirmation_modal).to have_confirm_button_enabled
     end
 
+    # parity: users.bulk.keeps-selection-on-search
     it "remembers selected users when the user list refreshes due to search" do
       admin_users_page.visit
       admin_users_page.bulk_select_button.click
@@ -169,6 +174,7 @@ describe "Admin Users Page" do
       expect(User.where(id: [user_1.id, user_2.id]).count).to eq(0)
     end
 
+    # parity: users.bulk.delete.error
     it "displays an error message if bulk delete fails" do
       admin_users_page.visit
       admin_users_page.bulk_select_button.click
@@ -222,6 +228,7 @@ describe "Admin Users Page" do
     let(:confirmation_modal) { PageObjects::Modals::BulkUserSuspendConfirmation.new }
 
     shared_examples "suspending in bulk" do
+      # parity: users.bulk.suspend
       it "can suspend multiple users" do
         admin_users_page.visit
         admin_users_page.bulk_select_button.click
@@ -269,6 +276,7 @@ describe "Admin Users Page" do
   end
 
   context "when visiting an admin's page" do
+    # parity: users.list.happy-path
     it "shows the active users and breadcrumbs, and only shows emails on request" do
       admin_users_page.visit
       expect(admin_users_page).to have_active_tab("active")
@@ -282,6 +290,7 @@ describe "Admin Users Page" do
       expect(admin_users_page).to have_emails
     end
 
+    # parity: users.list.suspended
     it "shows list of suspended users" do
       admin_users_page.visit
       admin_users_page.click_tab("suspended")
@@ -289,6 +298,7 @@ describe "Admin Users Page" do
       expect(admin_users_page).to have_none_users
     end
 
+    # parity: users.list.silenced
     it "shows list of silenced users" do
       admin_users_page.visit
       user_1.update!(silenced_till: 1.day.from_now)
@@ -298,6 +308,7 @@ describe "Admin Users Page" do
       expect(admin_users_page).to have_users([user_1.id])
     end
 
+    # parity: users.header.send-invites.redirect
     it "redirect to invites page" do
       admin_users_page.visit
       admin_users_page.click_tab("settings")
@@ -306,6 +317,7 @@ describe "Admin Users Page" do
       expect(page).to have_current_path("/u/#{current_user.username}/invited/pending")
     end
 
+    # parity: users.header.export-csv
     it "allows to export users" do
       admin_users_page.visit
       admin_users_page.click_tab("settings")

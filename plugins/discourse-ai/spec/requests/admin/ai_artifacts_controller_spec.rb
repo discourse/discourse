@@ -120,6 +120,19 @@ RSpec.describe DiscourseAi::Admin::AiArtifactsController, type: :request do
       expect(artifact.name).to eq("Updated Name")
       expect(artifact.metadata["public"]).to eq(true)
     end
+
+    # parity: plugin-ai.artifacts.update.invalid
+    it "returns the validation errors when the name is too long" do
+      put "/admin/plugins/discourse-ai/ai-artifacts/#{artifact.id}.json",
+          params: { ai_artifact: { name: "a" * 256 } }.to_json,
+          headers: {
+            "CONTENT_TYPE" => "application/json",
+          }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to eq(["Name is too long (maximum is 255 characters)"])
+      expect(artifact.reload.name).not_to eq("a" * 256)
+    end
   end
 
   describe "DELETE #destroy" do

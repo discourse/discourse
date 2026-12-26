@@ -1,9 +1,12 @@
 import Component from "@glimmer/component";
-import { inject as controller } from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -20,10 +23,13 @@ export default class AdminEmbeddingHostForm extends Component {
   @service router;
   @service siteSettings;
   @service store;
-  @controller adminEmbedding;
 
   get isEditing() {
     return this.args.host;
+  }
+
+  get listRoute() {
+    return adminPageRoute("adminEmbedding", [], this.siteSettings);
   }
 
   get header() {
@@ -58,16 +64,20 @@ export default class AdminEmbeddingHostForm extends Component {
         tags: data.tags?.map((t) => t.id),
       });
       if (!this.isEditing) {
-        this.adminEmbedding.embedding.embeddable_hosts.push(host);
+        this.args.embedding?.embeddable_hosts.push(host);
       }
-      this.router.transitionTo("adminEmbedding");
+      transitionToAdminPage(this.router, this.siteSettings, "adminEmbedding");
     } catch (error) {
       popupAjaxError(error);
     }
   }
 
   <template>
-    <BackButton @label="admin.embedding.back" @route="adminEmbedding" />
+    <BackButton
+      @label="admin.embedding.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content admin-embedding-host-form">
         <AdminConfigAreaCard @heading={{this.header}}>

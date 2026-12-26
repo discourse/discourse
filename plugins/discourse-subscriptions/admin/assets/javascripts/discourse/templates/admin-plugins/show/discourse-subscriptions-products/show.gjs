@@ -116,7 +116,13 @@ export default <template>
               @models={{array @controller.model.product.id "new"}}
               @route="adminPlugins.show.discourse-subscriptions-products.show.plans.show"
             >
-              {{i18n "discourse_subscriptions.admin.plans.operations.add"}}
+              {{i18n
+                (if
+                  @controller.siteSettings.admin_new_navigation
+                  "discourse_subscriptions.admin.plans.operations.add_plan"
+                  "discourse_subscriptions.admin.plans.operations.add"
+                )
+              }}
             </LinkTo>
           </th>
         </thead>

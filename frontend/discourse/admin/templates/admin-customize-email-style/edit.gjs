@@ -1,24 +1,17 @@
-import EmailStylesEditor from "discourse/admin/components/email-styles-editor";
+import AdminEmailStyleForm from "discourse/admin/components/admin-email-style-form";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import DButton from "discourse/ui-kit/d-button";
 
 export default <template>
-  <PluginOutlet @name="admin-customize-email-style-edit">
-    <EmailStylesEditor
+  <PluginOutlet
+    @deprecated={{hash
+      since="2026.12.0"
+      message="The admin-customize-email-style-edit outlet will be removed when the email style editor moves to the Email settings › Appearance tab of the new admin navigation."
+    }}
+    @name="admin-customize-email-style-edit"
+  >
+    <AdminEmailStyleForm
       @fieldName={{@controller.fieldName}}
-      @save={{@controller.save}}
       @styles={{@controller.model}}
     />
-
-    <div class="admin-footer">
-      <div class="buttons">
-        <DButton
-          class="btn-primary"
-          @action={{@controller.save}}
-          @disabled={{@controller.saveDisabled}}
-          @translatedLabel={{@controller.saveButtonText}}
-        />
-      </div>
-    </div>
   </PluginOutlet>
 </template>

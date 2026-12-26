@@ -19,6 +19,7 @@ RSpec.describe "Admin EmbeddableHost Management" do
     PageObjects::Pages::AdminEmbeddingPostsAndTopics.new
   end
 
+  # parity: embedding.hosts.crud
   it "allows admin to add, edit and delete embeddable hosts" do
     admin_embedding_page.visit
 
@@ -62,6 +63,7 @@ RSpec.describe "Admin EmbeddableHost Management" do
     expect(page).not_to have_css(".admin-embedding-index__code")
   end
 
+  # parity: embedding.full-app-mode
   it "allows admin to toggle full app mode and updates the snippet" do
     Fabricate(:embeddable_host)
 
@@ -85,6 +87,7 @@ RSpec.describe "Admin EmbeddableHost Management" do
     expect(SiteSetting.embed_full_app).to eq(false)
   end
 
+  # parity: embedding.posts-and-topics
   it "allows admin to save posts and topics settings" do
     Fabricate(:embeddable_host)
 

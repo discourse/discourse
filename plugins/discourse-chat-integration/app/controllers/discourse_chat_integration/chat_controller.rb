@@ -26,6 +26,7 @@ class DiscourseChatIntegration::ChatController < ApplicationController
                 []
               end
             ),
+          **provider_site_settings(provider_klass),
         }
       end
 
@@ -205,6 +206,24 @@ class DiscourseChatIntegration::ChatController < ApplicationController
   end
 
   private
+
+  # With the new admin navigation, a provider's page edits its settings: its
+  # switch first, then its other visible settings.
+  def provider_site_settings(provider_klass)
+    return {} if !UpcomingChanges.enabled_for_user?(:admin_new_navigation, current_user)
+
+    enabled = provider_klass::PROVIDER_ENABLED_SETTING.to_s
+    prefix = "chat_integration_#{provider_klass::PROVIDER_NAME}_"
+    hidden = SiteSetting.hidden_settings.map(&:to_s)
+    others =
+      SiteSetting
+        .defaults
+        .all
+        .keys
+        .map(&:to_s)
+        .select { |name| name.start_with?(prefix) && name != enabled && hidden.exclude?(name) }
+    { enabled_setting: enabled, site_settings: [enabled, *others] }
+  end
 
   def permitted_provider_site_settings(provider_name)
     keys = SETUP_PROVIDER_SITE_SETTING_KEYS[provider_name]

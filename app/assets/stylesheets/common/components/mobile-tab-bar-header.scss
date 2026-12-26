@@ -138,7 +138,8 @@ html.mobile-tab-bar-titled .d-page-header {
     display: none;
   }
 
-  .d-page-header__title-row {
+  .d-page-header__title-row,
+  .d-page-header__title-row .d-page-header__actions.--icons-only {
     justify-content: flex-end;
   }
 }

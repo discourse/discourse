@@ -22,6 +22,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     sign_in(current_user)
   end
 
+  # parity: navigation.pbc.admin-menu
   it "takes the user back to where they left each section" do
     SiteSetting.mobile_footer_navigation_tabs = "main|admin"
 

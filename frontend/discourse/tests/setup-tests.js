@@ -25,6 +25,7 @@ import { removeCookie } from "discourse/lib/cookie";
 import { setDefaultOwner } from "discourse/lib/get-owner";
 import { setupS3CDN, setupURL } from "discourse/lib/get-url";
 import { setLoadedFaker } from "discourse/lib/load-faker";
+import { cloneJSON } from "discourse/lib/object";
 import PreloadStore from "discourse/lib/preload-store";
 import { loadSprites } from "discourse/lib/svg-sprite-loader";
 import { resetSettings as resetThemeSettings } from "discourse/lib/theme-settings-store";
@@ -54,6 +55,7 @@ import {
   currentSettings,
   resetSettings,
 } from "discourse/tests/helpers/site-settings";
+import adminIaFixture from "discourse/tests/fixtures/admin-ia.json";
 import setupNavigationGuard from "discourse/tests/navigation-guard";
 import {
   disableLoadMoreObserver,
@@ -315,6 +317,8 @@ export default async function setupTests(config) {
 
     PreloadStore.reset();
     resetSite();
+    // The admin navigation's map, as an admin's registry.json carries it.
+    PreloadStore.store("adminIa", cloneJSON(adminIaFixture));
 
     resetCategoryCache();
 

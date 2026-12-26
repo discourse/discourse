@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import { i18n } from "discourse-i18n";
@@ -19,9 +20,14 @@ const BOT_OPTION = {
  */
 export default class AdminNewBotButton extends Component {
   @service router;
+  @service siteSettings;
 
   get options() {
     return applyValueTransformer("admin-new-bot-options", [BOT_OPTION]);
+  }
+
+  get newBotRoute() {
+    return adminPageRoute(BOT_OPTION.route, [], this.siteSettings).route;
   }
 
   get hasChoices() {
@@ -40,7 +46,12 @@ export default class AdminNewBotButton extends Component {
   @action
   select(id) {
     const option = this.options.find((o) => o.id === id);
-    this.router.transitionTo(option.route, ...(option.routeModels ?? []), {
+    const { route, models } = adminPageRoute(
+      option.route,
+      option.routeModels ?? [],
+      this.siteSettings
+    );
+    this.router.transitionTo(route, ...models, {
       queryParams: option.queryParams ?? {},
     });
   }
@@ -64,7 +75,7 @@ export default class AdminNewBotButton extends Component {
       <@actions.Primary
         class="admin-users__subheader-new-bot"
         @label="admin.users.bots.new"
-        @route="adminBotsNew"
+        @route={{this.newBotRoute}}
       />
     {{/if}}
   </template>

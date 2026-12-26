@@ -1,0 +1,1053 @@
+@use "lib/viewport";
+
+// All features and section pages of the new admin navigation. Not
+// `.admin-features`: that's also the route class on `.admin-contents`, around
+// every feature page.
+.admin-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2em;
+
+  &__note {
+    margin: 0;
+    color: var(--primary-medium);
+  }
+
+  &__section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: var(--font-up-1);
+    margin: 0 0 0.75em;
+
+    a {
+      color: var(--primary);
+    }
+  }
+}
+
+.admin-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  gap: 1em;
+}
+
+.admin-feature-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 1em;
+  border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius-large);
+  background: var(--secondary);
+  color: var(--primary);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--tertiary);
+  }
+
+  &.--shortcut {
+    border-style: dashed;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2em;
+    height: 2em;
+    border-radius: var(--d-border-radius);
+    background: var(--tertiary-very-low);
+    color: var(--tertiary);
+    flex-shrink: 0;
+  }
+
+  // The global link rules are more specific than one class, so a visited or
+  // hovered card's title would turn link blue next to the others.
+  &__link {
+    &,
+    &:visited,
+    &:hover,
+    &:active {
+      color: inherit;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .admin-feature-toggle {
+    position: relative;
+    align-self: flex-start;
+    margin-top: auto;
+  }
+
+  &__title {
+    font-size: var(--font-0);
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__badge {
+    font-size: var(--font-down-2);
+    padding: 0.1em 0.5em;
+    border-radius: 1em;
+    background: var(--success-low);
+    color: var(--success);
+
+    &.--ai {
+      background: var(--tertiary-low);
+      color: var(--tertiary);
+    }
+
+    &.--soon {
+      background: var(--primary-very-low);
+      color: var(--primary-medium);
+    }
+
+    &.--moderator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25em;
+      background: var(--primary-very-low);
+      color: var(--primary-high);
+    }
+  }
+
+  &__shortcut {
+    color: var(--primary-medium);
+  }
+
+  &__description {
+    margin: 0;
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    margin: auto 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__tab {
+    // Above the card's link, so each tab opens directly.
+    position: relative;
+    font-size: var(--font-down-2);
+    border-radius: var(--d-border-radius);
+    background: var(--primary-very-low);
+
+    a {
+      display: block;
+      padding: 0.15em 0.5em;
+      color: var(--primary-high);
+    }
+
+    &:hover {
+      background: var(--tertiary-very-low);
+    }
+  }
+}
+
+.admin-feature-card__lives-in {
+  margin: auto 0 0;
+  font-size: var(--font-down-2);
+  color: var(--primary-medium);
+}
+
+// Every kind of tab content (bar, description, embedded page, simple form,
+// settings list) sits in this one layout, which owns the space between the
+// tabs and its content and between blocks: every tab starts at the same place.
+.admin-feature-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  padding-top: 1em;
+
+  &__description {
+    margin: 0;
+    color: var(--primary-high);
+  }
+
+  &__page {
+    align-self: flex-start;
+  }
+
+  // An embedded page (a core page a tab embeds, or a plugin page a tab
+  // opens, see AdminFeatureShell) starts where every other tab's content
+  // does: the pages that lead with their own top margin (kept on their own
+  // pages, under a header) drop it here, where the tab's layout owns the
+  // space above them.
+  &__page-embed {
+    // A filter bar that opens a page (Reports, Upcoming changes, Email
+    // templates, Plugins, Workflow templates), or follows a subheader that
+    // shows nothing here (Workflows, Queries); its space below stays.
+    .d-filter-controls:first-child,
+    .d-page-subheader:not(
+        :has(.d-page-subheader__actions, .d-page-subheader__description)
+      )
+      + .d-filter-controls {
+      margin-top: 0;
+    }
+
+    // Review (the queue's container, the settings' first heading), email
+    // logs, the email server's settings, the problem checks list, and a
+    // report page (Sentiment analysis) without its back button.
+    .reviewable > .reviewable-container:first-child,
+    .reviewable-settings > h4:first-child,
+    .email-list,
+    > .loading-container > .table:first-child,
+    .admin-problem-checks__items,
+    > .admin-config-page__main-area:first-child {
+      margin-top: 0;
+    }
+
+    // Plugin pages: Live, Blog, Automations, House ads, Chat integrations.
+    .live-rooms-table,
+    .live-dashboard__header,
+    .empty-state__container.--blog-setup,
+    .blog-admin-intro,
+    .admin-plugin-config-area > .discourse-automations-table:first-child,
+    .adplugin-mgmt,
+    .discourse-chat-integration-providers-empty-list {
+      margin-top: 0;
+    }
+
+    // AI's agents, usage and logs, inset on their own pages
+    .ai-agent-list-editor__current {
+      padding-inline-start: 0;
+    }
+
+    .ai-usage,
+    .ai-logs {
+      padding: 0;
+    }
+
+    // Live's title and period, on phones
+    .live-dashboard__header {
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+  }
+
+  // On phones a list's rows start where the rest of the tab does, so a changed
+  // setting's marker has no room left of the name and leads it.
+  @include viewport.until(sm) {
+    .row.setting > .form-kit.--horizontal {
+      padding-inline-start: 0;
+    }
+
+    .settings .setting.overridden .form-kit__container-title::before {
+      position: static;
+      display: inline-block;
+      margin-inline: 0 var(--space-2);
+      vertical-align: middle;
+    }
+  }
+
+  // A purpose-built form is as wide as the simple forms on its sibling tabs.
+  &__page-embed.--form {
+    max-width: var(--admin-content-max-width);
+  }
+
+  // The page a tab shows also has a page of its own, where its subheader says
+  // its title. Here the feature's header and tab already do: hide the title,
+  // keep the actions and the description.
+  &__page-embed .d-page-subheader {
+    &__title {
+      display: none;
+    }
+
+    &__title-row {
+      justify-content: flex-end;
+
+      &:not(:has(.d-page-subheader__actions)) {
+        display: none;
+
+        + .d-page-subheader__description {
+          margin-top: 0;
+        }
+      }
+    }
+  }
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1em;
+
+    // A switch the user can't change renders nothing: not a block of the
+    // layout, so the content leads. Template whitespace defeats :empty.
+    &:not(:has(> *)) {
+      display: none;
+    }
+  }
+
+  &__legacy {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+
+  // As wide as the widest label, so the fields line up.
+  .watched-word-input > label:first-child {
+    min-width: 12em;
+  }
+
+  // On tablets too, its name lines up with the names of the settings below it.
+  .admin-heat-presets.setting .setting-label {
+    @include viewport.from(sm) {
+      margin-left: 18px;
+    }
+  }
+}
+
+.admin-feature-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+
+  // The header spaces its buttons with this margin until it stacks them
+  .d-page-header__actions & {
+    @media (width > 700px) {
+      margin-left: var(--space-2);
+    }
+  }
+
+  &__state,
+  &__setup {
+    font-size: var(--font-down-1);
+  }
+
+  &__state {
+    color: var(--primary-high);
+  }
+}
+
+// The open tab's actions line up with the header's own.
+.admin-feature-item__tab-actions {
+  display: contents;
+
+  .d-page-subheader__actions {
+    &:not(:has(*)) {
+      display: none;
+    }
+
+    // The main one goes last. The pages today's admin has too list it first.
+    > .btn-primary {
+      order: 1;
+    }
+  }
+}
+
+.admin-feature-item > .admin-plugin-config-page {
+  margin-top: 1em;
+}
+
+// A report's page starts as high as its sibling tabs
+.admin-container:has(> .admin-feature-item) {
+  margin-top: 0;
+}
+
+// Long names and URLs without spaces wrap instead of widening the page. Only
+// the new navigation's pages: today's pages use these tables too.
+.admin-feature-item,
+.admin-recent-changes {
+  .d-table__cell.--overview {
+    overflow-wrap: anywhere;
+  }
+
+  .status-label {
+    white-space: nowrap;
+  }
+
+  .d-table__cell.--detail {
+    @include viewport.until(md) {
+      column-gap: var(--space-2);
+      overflow-wrap: anywhere;
+
+      .badge-category__wrapper {
+        white-space: normal;
+      }
+    }
+  }
+
+  .d-table__mobile-label {
+    @include viewport.until(md) {
+      overflow-wrap: normal;
+    }
+  }
+
+  // On phones the row's buttons sit on top of the overview cell: its text
+  // wraps around a float of about their size (one button, or two; a list whose
+  // buttons have longer labels sets its width), with room for longer
+  // translations.
+  .d-table__row:has(> .d-table__cell.--controls .btn) {
+    @include viewport.until(md) {
+      > .d-table__cell.--overview::before {
+        content: "";
+        float: right;
+        width: var(--d-table-controls-width, 6.5em);
+        height: 1.6em;
+      }
+
+      &:has(.btn ~ .btn) > .d-table__cell.--overview::before {
+        width: var(--d-table-controls-width, 7.25em);
+      }
+
+      // Scripts with tall letters (Arabic, Thai) would make the buttons higher
+      // than the float.
+      > .d-table__cell.--controls .btn {
+        line-height: var(--line-height-medium);
+      }
+    }
+  }
+
+  .admin-backups-list {
+    --d-table-controls-width: 11.75em;
+  }
+
+  // The API keys list keeps its own room for the buttons
+  .admin-api_keys__items .d-table__row > .d-table__cell.key::before {
+    display: none;
+  }
+}
+
+.admin-feature-item {
+  .d-page-header__title-row {
+    column-gap: var(--space-2);
+
+    .d-page-header__actions,
+    .d-page-subheader__actions {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    // An upload button is a label
+    .d-page-action-wrapped-button label.btn {
+      margin-left: var(--space-2);
+    }
+
+    .d-page-action-wrapped-button > .d-combo-button.--has-menu {
+      margin-left: var(--space-2);
+
+      button {
+        margin-left: 0;
+      }
+    }
+
+    // Live's Reports gets the dashboard's wide buttons otherwise: its route's
+    // name has "dashboard" in it
+    .d-page-header__actions {
+      @include viewport.until(md) {
+        width: auto;
+        margin-block: 0;
+      }
+    }
+  }
+
+  // A period with its dates fits a phone, as on the users directory
+  .period-chooser {
+    @include viewport.until(sm) {
+      max-width: 100%;
+    }
+
+    .period-chooser-header h2.selected-name {
+      @include viewport.until(sm) {
+        max-width: calc(100% - 2.5rem);
+        font-size: var(--font-up-1);
+      }
+    }
+  }
+
+  // A list's introduction can hold a URL
+  .d-page-subheader__description {
+    overflow-wrap: anywhere;
+  }
+
+  // Nothing sits beside the tab's list, so on phones it takes the full width
+  .badges > .content-list:only-child {
+    @include viewport.until(md) {
+      float: none;
+      width: 100%;
+    }
+  }
+
+  // On phones Edit and Delete sit at the foot of the row's card, clear of the
+  // name, instead of on top of each other past the page's edge.
+  .admin-mcp__access-table {
+    @include viewport.until(md) {
+      --d-table-controls-width: 0;
+
+      .--controls {
+        position: static;
+        display: inline-block;
+        width: auto;
+      }
+    }
+  }
+
+  // On phones each label sits above its field
+  .email-preview .inline-form > label {
+    @include viewport.until(sm) {
+      flex-basis: 100%;
+    }
+  }
+
+  .admin-badge-list .user-badge {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .color-palette__details h3 {
+    overflow-wrap: anywhere;
+  }
+
+  // Long labels, like Arabic's, don't fit side by side on phones
+  .discourse-id-stats {
+    flex-wrap: wrap;
+  }
+
+  // A dark scheme that keeps the default highlight has a bright yellow fill
+  // under the pill's grey text.
+  .d-pill.--warning {
+    background: color-mix(
+      in srgb,
+      var(--highlight-medium) 50%,
+      var(--secondary)
+    );
+    color: var(--primary-very-high);
+  }
+}
+
+.admin-all-settings {
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    margin-bottom: 0.5em;
+  }
+
+  &__bulk {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5em;
+    margin-top: 0.5em;
+  }
+
+  // While you scroll, a section's title and its open group's title stay on
+  // top, one below the other.
+  &__list {
+    --all-settings-title-height: 2.75rem;
+    --all-settings-pinned-height: calc(
+      var(--header-offset, 60px) + 2 * var(--all-settings-title-height)
+    );
+
+    // Keeps what the keyboard or a link goes to out from under the titles.
+    .row.setting,
+    .row.setting :is(a, button, input, select, summary, textarea) {
+      scroll-margin-top: calc(
+        var(--all-settings-pinned-height) + var(--space-4)
+      );
+    }
+  }
+
+  &__section {
+    margin-top: var(--space-4);
+  }
+
+  &__section-title,
+  &__group-toggle {
+    position: sticky;
+    box-sizing: border-box;
+    height: var(--all-settings-title-height);
+    background: var(--d-content-background, var(--secondary));
+  }
+
+  &__section-title {
+    @include ellipsis;
+    top: var(--header-offset, 60px);
+    z-index: 3;
+    margin: 0;
+    font-size: var(--font-up-1);
+    line-height: var(--all-settings-title-height);
+  }
+
+  &__group {
+    border-bottom: 1px solid var(--content-border-color);
+    scroll-margin-top: calc(
+      var(--header-offset, 60px) + var(--all-settings-title-height)
+    );
+
+    &.--open {
+      padding-bottom: var(--space-4);
+    }
+
+    // The tab names rank below the section's and the feature's titles.
+    .form-kit__section-title {
+      font-size: var(--font-down-1);
+      color: var(--primary-high);
+    }
+  }
+
+  &__group-toggle {
+    // 1px under the section's title, so no setting shows between the two.
+    top: calc(
+      var(--header-offset, 60px) + var(--all-settings-title-height) - 1px
+    );
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: 0;
+    border: 0;
+    color: var(--primary);
+    font-size: var(--font-0);
+    text-align: left;
+    cursor: pointer;
+
+    .--open > & {
+      border-bottom: 1px solid var(--content-border-color);
+    }
+  }
+
+  &__group-name {
+    font-weight: bold;
+  }
+
+  &__group-count {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+}
+
+.admin-favorites-empty-state {
+  margin: 0;
+  padding: 0.25em var(--d-sidebar-row-horizontal-padding, 1.25em);
+  font-size: var(--font-down-1);
+  color: var(--primary-medium);
+
+  .d-icon {
+    margin-right: 0.25em;
+  }
+}
+
+// Laid out like the cards: icon and title on one line, text below.
+.admin-feature-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 1em;
+  border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius-large);
+  background: var(--secondary);
+  color: var(--primary);
+  overflow-wrap: anywhere;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--tertiary);
+    color: var(--primary);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__title {
+    min-width: 0;
+    font-weight: bold;
+    color: var(--primary);
+  }
+
+  &__meta {
+    font-size: var(--font-down-2);
+    color: var(--primary-medium);
+  }
+
+  &__description {
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+}
+
+.admin-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 60em;
+  margin: var(--space-4) auto var(--space-8);
+
+  &__search {
+    justify-content: flex-start;
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    background: var(--secondary);
+    border: var(--d-input-border);
+    border-radius: var(--d-input-border-radius);
+    color: var(--primary-medium);
+
+    .d-button-label {
+      @include ellipsis;
+    }
+
+    .d-shortcut {
+      margin-left: auto;
+    }
+  }
+
+  &__problems {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: var(--space-2);
+    margin-top: calc(-1 * var(--space-4));
+    padding: var(--space-1) var(--space-3);
+    background: var(--danger-low);
+    border-radius: 1em;
+
+    &,
+    &:visited,
+    &:hover,
+    .d-icon {
+      color: var(--danger);
+    }
+
+    &:hover {
+      background: var(--danger-low-mid);
+    }
+  }
+
+  &__group-title {
+    font-size: var(--font-up-1);
+    margin: 0 0 var(--space-3);
+
+    a,
+    a:visited,
+    a:hover {
+      color: var(--primary);
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// The header's margin is the space above the filter row, as on All settings.
+.admin-history__content,
+.admin-recent-changes__content {
+  .d-filter-controls {
+    margin-top: 0;
+  }
+}
+
+// Not on the block itself, a class that the page around the header has too.
+.admin-history {
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5em;
+  }
+
+  &__pages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+  }
+}
+
+.admin-recent-changes {
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+  }
+
+  &__place {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__values {
+    del {
+      color: var(--danger);
+    }
+
+    ins {
+      color: var(--success);
+      text-decoration: none;
+    }
+  }
+
+  // Long values wrap, and don't squeeze the setting's name. On phones the
+  // cell is a flex row, which would make each value a column.
+  .d-table__cell.admin-recent-changes__values {
+    display: block;
+    overflow-wrap: anywhere;
+
+    @include viewport.from(md) {
+      display: table-cell;
+    }
+  }
+
+  .d-table__cell.--overview {
+    @include viewport.from(md) {
+      min-width: 12em;
+    }
+  }
+}
+
+// A detail page under a feature tab leads with the feature's breadcrumbs.
+.admin-detail-page__breadcrumbs {
+  margin-bottom: var(--space-4);
+}
+
+// The settings follow at the tab's own gap
+.admin-feature-tag-groups .tag-groups-container {
+  padding-bottom: 0;
+
+  .tag-groups-sidebar ul li:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// On phones the list is narrow only beside a group's form
+.admin-feature-tag-groups .tag-groups-sidebar:only-child {
+  @include viewport.until(md) {
+    grid-area: fullwidth;
+    max-width: none;
+  }
+}
+
+.admin-feature-tag-groups__group .d-button-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+// Before the first tag group, the explanation spans the Tags tab.
+.admin-feature-tag-groups__empty {
+  grid-area: fullwidth;
+}
+
+.admin-feature-overview {
+  &__status {
+    margin-bottom: var(--space-4);
+  }
+
+  &__facts {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+  }
+
+  &__fact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+
+    dt {
+      min-width: 12em;
+      color: var(--primary-medium);
+    }
+
+    dd {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin: 0;
+      min-width: 0;
+    }
+
+    code {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+
+    .admin-config-area-card {
+      margin: 0;
+    }
+  }
+
+  &__checklist,
+  &__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    &.--complete {
+      color: var(--success);
+    }
+  }
+
+  &__list-item {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__list-meta {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+
+  &__view-all {
+    font-size: var(--font-down-1);
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.admin-version-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// Same readable width as today's config pages (e.g. About).
+.admin-settings-form {
+  max-width: var(--admin-content-max-width);
+
+  // FormKit only spaces its direct children, and its cards would otherwise
+  // size to their widest control (an editor's toolbar), past a phone's width.
+  > .admin-settings-form__card {
+    align-self: stretch;
+  }
+
+  &__card
+    .admin-config-area-card__content:has(
+      > .form-kit__field,
+      > .form-kit__object
+    ) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5em;
+
+    > .admin-config-area-card__description {
+      margin: 0;
+    }
+  }
+
+  &__history {
+    align-self: flex-start;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  // Descriptions with a URL
+  .form-kit__container-description {
+    overflow-wrap: anywhere;
+  }
+
+  .form-kit__field.--not-in-effect {
+    .form-kit__container-title,
+    .form-kit__control-checkbox-label {
+      color: var(--primary-medium);
+    }
+
+    .form-kit__control-input,
+    .form-kit__control-textarea,
+    .select-kit-header {
+      color: var(--primary-medium);
+      background: var(--d-input-bg-color--disabled);
+    }
+  }
+}
+
+.admin-design-wizard-launch {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+
+  &__description {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+}
+
+.admin-feature-link-card {
+  max-width: var(--admin-content-max-width);
+}
+
+// Review › Queue
+.reviewable.admin-feature-review-queue {
+  // The usual filter row, until there are more filters than it has room for.
+  .reviewable-filters.--collapsed {
+    align-items: center;
+    padding: 0;
+    border: 0;
+
+    // Out of sight, though the dropdowns still take their names from them.
+    .filter-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .reviewable-filter {
+      flex: 0 1 14em;
+
+      @include viewport.until(sm) {
+        flex: 1 1 8rem;
+      }
+    }
+
+    .reviewable-filters-actions {
+      width: auto;
+    }
+  }
+}
+
+// Developers › Debug: one card per tool, spaced like the tab's sections.
+.admin-feature-debug {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--admin-content-max-width);
+}

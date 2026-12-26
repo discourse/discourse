@@ -1,7 +1,10 @@
-import { render } from "@ember/test-helpers";
+import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import ActivityByCategory from "discourse/admin/components/dashboard/engagement/activity-by-category";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 module(
@@ -187,6 +190,64 @@ module(
       );
 
       assert.dom(".multiple-categories-selector").exists();
+    });
+
+    // parity: dashboard.engagement.activity-by-category.refused
+    test("says when the picked categories can't be shown or saved", async function (assert) {
+      const toasts = this.owner.lookup("service:toasts");
+      const errorToast = sinon.spy(toasts.error);
+      sinon.replaceGetter(toasts, "error", () => errorToast);
+      this.currentUser.admin = true;
+      pretender.get("/admin/reports/activity_by_category.json", () =>
+        response(422, { errors: ["No report"] })
+      );
+      pretender.put(
+        "/admin/dashboard/sections/engagement/settings/activity_by_category.json",
+        () => response(500, {})
+      );
+      await render(
+        <template>
+          <ActivityByCategory
+            @activity={{activity}}
+            @endDate={{end}}
+            @startDate={{start}}
+          />
+          <DialogHolder />
+        </template>
+      );
+      const picker = selectKit(".multiple-categories-selector");
+      await picker.expand();
+      await picker.deselectItemByValue(7);
+
+      assert.dom(".dialog-body").includesText("No report");
+      assert.true(errorToast.calledOnce);
+      assert.dom(".db-activity-table tbody tr").exists({ count: 3 });
+    });
+
+    // parity: dashboard.engagement.activity-by-category.sort
+    test("sorts by a column, highest first, then lowest first", async function (assert) {
+      await render(
+        <template>
+          <ActivityByCategory
+            @activity={{activity}}
+            @endDate={{end}}
+            @startDate={{start}}
+          />
+        </template>
+      );
+      const header = ".db-activity-table th:last-child";
+      const changes = () =>
+        findAll(".db-activity-table tbody tr").map((row) =>
+          row.lastElementChild.textContent.trim()
+        );
+
+      await click(`${header} button`);
+      assert.deepEqual(changes(), ["+12%", "+5%", "-8%"]);
+      assert.dom(header).hasAria("sort", "descending");
+
+      await click(`${header} button`);
+      assert.deepEqual(changes(), ["-8%", "+5%", "+12%"]);
+      assert.dom(header).hasAria("sort", "ascending");
     });
 
     test("prefills the selector with the categories shown by default", async function (assert) {

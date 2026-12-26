@@ -11,6 +11,7 @@ RSpec.describe "Browse queries" do
     sign_in(admin)
   end
 
+  # parity: plugin-data-explorer.browse-queries.browse-every-query-author-groups
   it "lets the admin browse every query, its author, groups and last run" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     recent = Fabricate(:query, user: alice, last_run_at: 1.hour.ago)
@@ -35,6 +36,23 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_view_only(default_query)
   end
 
+  it "fits a long word in a query's description in the new admin navigation" do
+    SiteSetting.admin_new_navigation = true
+    Fabricate(:query, description: "Telecommunicationsinfrastructuremaintenance" * 4)
+
+    resize_window(width: 390, height: 844) do
+      visit("/admin/features/analytics/data-explorer/queries")
+      expect(page).to have_css(".admin-feature-item .query-desc")
+
+      overflow = page.evaluate_script(<<~JS)
+        document.documentElement.scrollWidth - document.documentElement.clientWidth
+      JS
+
+      expect(overflow).to eq(0)
+    end
+  end
+
+  # parity: plugin-data-explorer.browse-queries.narrow-queries-tags-search-keeps
   it "lets the admin narrow queries by tags and search, and keeps that when they come back" do
     monthly_revenue = Fabricate(:query, name: "Monthly revenue")
     refunds = Fabricate(:query, name: "Refunds")
@@ -58,6 +76,7 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_queries([monthly_revenue])
   end
 
+  # parity: plugin-data-explorer.browse-queries.delete-query-list
   it "lets the admin delete a query from the list" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     obsolete = Fabricate(:query, name: "Zebra obsolete")
@@ -75,6 +94,7 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_no_delete_option(default_query)
   end
 
+  # parity: plugin-data-explorer.browse-queries.add-query-dashboard-list-remove
   it "lets the admin add a query to the dashboard from the list and remove it again" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     default_query = DiscourseDataExplorer::Query.where("id < 0").first

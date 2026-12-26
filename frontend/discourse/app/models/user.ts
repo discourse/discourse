@@ -13,6 +13,7 @@ import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import type { MomentInput } from "moment";
 import { Promise } from "rsvp";
+import adminUserPath from "discourse/lib/admin-user-path";
 import { ajax } from "discourse/lib/ajax";
 import {
   addUniqueValueToArray,
@@ -283,6 +284,7 @@ export interface UserFields {
   can_post_anonymously?: boolean;
   can_review?: boolean;
   can_run_design_wizard?: true;
+  can_run_setup_wizard?: true;
   can_see_emails?: boolean;
   can_see_ip?: boolean;
   can_send_private_email_messages?: boolean;
@@ -981,7 +983,7 @@ export default class User extends RestModel.extend(Evented) {
 
   @computed("id", "username_lower")
   get adminPath(): string {
-    return getURL(`/admin/users/${this.id}/${this.username_lower}`);
+    return getURL(adminUserPath(this.id, this.username_lower));
   }
 
   @computed("trust_level")

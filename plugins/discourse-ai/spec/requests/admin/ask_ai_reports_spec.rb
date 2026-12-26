@@ -12,6 +12,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     allow(SiteSetting).to receive(:ai_default_llm_model).and_return(llm_model.id)
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.accepts-dashboard-date-range-browser
   it "accepts the dashboard date range when the browser is ahead of UTC" do
     freeze_time Time.utc(2026, 9, 16, 17)
     sign_in(admin)
@@ -38,6 +39,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(report.total_ask_count).to eq(1)
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.expires-abandoned-reports-only-returns
   it "expires abandoned reports and only returns summaries when a report is opened" do
     sign_in(admin)
     report =
@@ -65,6 +67,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(response.parsed_body["report"]["summary"]).to eq("Questions about 猫.")
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.lists-latest-twenty-reports-without
   it "lists the latest twenty reports without loading subjects or topics" do
     sign_in(admin)
     reports =
@@ -86,6 +89,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(queries.grep(/FROM "(?:ask_ai_report_subjects|topics)"/i)).to be_empty
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.restricts-report-details
   it "restricts report details to admins" do
     report =
       AskAiReport.create!(
@@ -102,6 +106,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(response.status).to eq(404)
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.only-exposes-query-data-explorer
   it "only exposes the query when Data Explorer is available" do
     sign_in(admin)
     SiteSetting.data_explorer_enabled = true
@@ -119,6 +124,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(response.parsed_body["data_explorer_query_id"]).to be_nil
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.explores-only-saved-report-memberships
   it "explores only saved report memberships, including overlapping subjects" do
     SiteSetting.data_explorer_enabled = true
     report =
@@ -190,6 +196,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     end
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.requires-both-reading-reports-requesting
   it "requires an admin for both reading reports and requesting them" do
     [nil, moderator].each do |user|
       sign_in(user) if user
@@ -204,6 +211,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     end
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.returns-queued-snapshot-report-history
   it "returns the queued snapshot and report history" do
     sign_in(admin)
     AskAiLog.create!(user:, query: "猫", asked_at: Time.current)
@@ -223,6 +231,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(response.parsed_body).to include("recipient_groups" => ["admins"])
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.accepts-custom-period-longer-than
   it "accepts a custom period longer than a year and persists its selected asks" do
     sign_in(admin)
     ask = AskAiLog.create!(user:, query: "猫", asked_at: Time.current)
@@ -239,6 +248,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(response.parsed_body["report"]["start_date"]).to eq(start_date)
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.rejects-reports-ask-ai-disabled
   it "rejects reports when Ask AI is disabled" do
     sign_in(admin)
     SiteSetting.ai_ask_ai_enabled = false
@@ -250,6 +260,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(response.status).to eq(404)
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.paginates-only-surviving-asks-belonging
   it "paginates only surviving asks belonging to the requested subject and report" do
     sign_in(admin)
     report =
@@ -311,6 +322,7 @@ describe DiscourseAi::Admin::AskAiReportsController do
     expect(response.status).to eq(404)
   end
 
+  # parity: plugin-ai.ask-ai-reports.api.restricts-question-browsing
   it "restricts question browsing to admins" do
     path = "/admin/plugins/discourse-ai/ask-ai-reports/1/subjects/1/asks.json"
     [nil, moderator, Fabricate(:user)].each do |user|

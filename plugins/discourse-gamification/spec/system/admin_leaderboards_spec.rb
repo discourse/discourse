@@ -12,6 +12,7 @@ describe "Admin leaderboards" do
     sign_in(current_user)
   end
 
+  # parity: plugin-gamification.leaderboards.create-leaderboard
   it "can create a leaderboard" do
     visit("/admin/plugins/discourse-gamification")
 
@@ -48,6 +49,7 @@ describe "Admin leaderboards" do
   context "when there is an existing leaderboard" do
     fab!(:leaderboard) { Fabricate(:gamification_leaderboard, name: "Coolest duders") }
 
+    # parity: plugin-gamification.leaderboards.opens-same-edit-form-name
     it "opens the same edit form from the name and edit button and saves a rename" do
       visit("/admin/plugins/discourse-gamification")
 
@@ -69,6 +71,7 @@ describe "Admin leaderboards" do
       expect(leaderboard.reload.name).to eq("Coolest dudettes")
     end
 
+    # parity: plugin-gamification.leaderboards.creator-card-opens-public-leaderboard
     it "shows the creator card and opens the public leaderboard from the row menu" do
       creator = User.find(leaderboard.created_by_id)
       user_card = PageObjects::Components::UserCard.new
@@ -90,6 +93,7 @@ describe "Admin leaderboards" do
       expect(page).to have_current_path("/leaderboard/#{leaderboard.id}")
     end
 
+    # parity: plugin-gamification.leaderboards.loads-new-edit-pages-directly
     it "loads the new and edit pages directly" do
       visit("/admin/plugins/discourse-gamification/leaderboards/new")
       expect(admin_leaderboard_page.new_form.field("name")).to be_present
@@ -98,6 +102,7 @@ describe "Admin leaderboards" do
       expect(admin_leaderboard_page.full_form.field("name").value).to eq("Coolest duders")
     end
 
+    # parity: plugin-gamification.leaderboards.redirects-old-edit-url
     it "redirects the old edit URL" do
       visit("/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}")
 
@@ -106,6 +111,7 @@ describe "Admin leaderboards" do
       )
     end
 
+    # parity: plugin-gamification.leaderboards.keeps-score-overrides-saving-scoring
     it "keeps score overrides when saving with the scoring section collapsed" do
       leaderboard.update!(score_overrides: { "like_given" => 5 })
 
@@ -117,6 +123,7 @@ describe "Admin leaderboards" do
       expect(leaderboard.reload.score_overrides).to eq({ "like_given" => 5 })
     end
 
+    # parity: plugin-gamification.leaderboards.delete-leaderboard
     it "can delete a leaderboard" do
       visit("/admin/plugins/discourse-gamification")
 

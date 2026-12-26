@@ -1,5 +1,4 @@
-import { trackedArray } from "@ember/reactive/collections";
-import Badge from "discourse/models/badge";
+import { setupUserBadges } from "discourse/admin/lib/admin-user-badges";
 import UserBadge from "discourse/models/user-badge";
 import DiscourseRoute from "discourse/routes/discourse";
 
@@ -9,22 +8,7 @@ export default class AdminUserBadgesRoute extends DiscourseRoute {
     return UserBadge.findByUsername(username);
   }
 
-  async setupController(controller, model) {
-    super.setupController(controller, trackedArray(model));
-
-    // Find all badges.
-    controller.loading = true;
-    try {
-      const badges = await Badge.findAll();
-      controller.setProperties({ badges, expandedBadges: [] });
-      if (badges.length > 0) {
-        let grantableBadges = controller.availableBadges;
-        if (grantableBadges.length > 0) {
-          controller.selectedBadgeId = grantableBadges[0].id;
-        }
-      }
-    } finally {
-      controller.loading = false;
-    }
+  setupController(controller, model) {
+    return setupUserBadges(controller, this.modelFor("adminUser"), model);
   }
 }

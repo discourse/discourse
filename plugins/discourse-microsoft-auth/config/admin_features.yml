@@ -1,0 +1,19 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: login-and-authentication
+  item: social-login
+  after: linkedin
+  tab:
+    id: microsoft
+    toggle_setting: microsoft_auth_enabled
+    groups:
+    - id: credentials
+      settings:
+      - microsoft_auth_client_id
+      - microsoft_auth_client_secret
+      - microsoft_auth_tenant_id
+    - id: accounts
+      settings:
+      - microsoft_auth_email_verified
+settings_tab: social-login/microsoft

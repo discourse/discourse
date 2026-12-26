@@ -1,6 +1,34 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { BACK_TO_DASHBOARD } from "discourse/admin/controllers/admin-reports/show";
+import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
+
+const DASHBOARD_ROUTES = ["admin.dashboard", "adminDashboard"];
+
+// The dashboard a report was opened from, if any: today's page or the
+// feature tab showing it.
+function backToDashboard(from) {
+  const query = from?.queryParams;
+  if (DASHBOARD_ROUTES.includes(from?.name)) {
+    return { route: from.name, query, label: BACK_TO_DASHBOARD };
+  }
+  if (from?.name !== "adminFeatures.item.tab") {
+    return;
+  }
+  const { section_id, item_id } = from.parent?.params ?? {};
+  const tab = findAdminIaItem(section_id, item_id)?.tabs.find(
+    ({ id }) => id === from.params.tab_id
+  );
+  if (DASHBOARD_ROUTES.includes(tab?.route)) {
+    return {
+      route: from.name,
+      models: [section_id, item_id, tab.id],
+      query,
+      label: BACK_TO_DASHBOARD,
+    };
+  }
+}
 
 export default class AdminReportsShowRoute extends DiscourseRoute {
   @service router;
@@ -18,14 +46,7 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
       return;
     }
 
-    this.backLink =
-      transition.from?.name === "admin.dashboard"
-        ? {
-            route: "admin.dashboard",
-            query: transition.from.queryParams,
-            label: "admin.reports.back_to_dashboard",
-          }
-        : null;
+    this.backLink = backToDashboard(transition.from) ?? null;
   }
 
   setupController(controller, model) {
@@ -86,7 +107,7 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
       params.type === "site_traffic" &&
       this.siteSettings.use_legacy_pageviews
     ) {
-      this.router.transitionTo("adminReports.show", "consolidated_page_views", {
+      this.router.transitionTo(this.routeName, "consolidated_page_views", {
         queryParams: {
           ...params,
           type: "consolidated_page_views",
@@ -110,6 +131,6 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
         : null,
     };
 
-    this.router.transitionTo("adminReports.show", { queryParams });
+    this.router.transitionTo(this.routeName, { queryParams });
   }
 }

@@ -6,6 +6,7 @@ export default <template>
     @asc={{@controller.isAscending}}
     @filters={{@controller.filters}}
     @loadMore={{@controller.loadMore}}
+    @onRevoked={{@controller.refreshList}}
     @onSort={{@controller.updateSort}}
     @order={{@controller.activeOrder}}
   />

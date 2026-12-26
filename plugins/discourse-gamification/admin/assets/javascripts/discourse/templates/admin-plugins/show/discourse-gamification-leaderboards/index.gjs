@@ -24,7 +24,11 @@ export default <template>
           <actions.Primary
             class="leaderboard-admin__btn-new"
             @icon="plus"
-            @label="gamification.leaderboard.new"
+            @label={{if
+              @controller.siteSettings.admin_new_navigation
+              "gamification.leaderboard.add"
+              "gamification.leaderboard.new"
+            }}
             @route="adminPlugins.show.discourse-gamification-leaderboards.new"
           />
 

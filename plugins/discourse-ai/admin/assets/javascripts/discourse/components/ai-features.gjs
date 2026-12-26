@@ -17,6 +17,7 @@ const NOT_ENABLED = "not enabled";
 
 export default class AiFeatures extends Component {
   @service adminPluginNavManager;
+  @service siteSettings;
   @service store;
 
   @tracked filterValue = "";
@@ -180,7 +181,9 @@ export default class AiFeatures extends Component {
   resetAndFocus() {
     this.filterValue = "";
     this.selectedFeatureGroup = ALL;
-    document.querySelector(".admin-filter__input")?.focus();
+    document
+      .querySelector(".admin-filter__input, .d-filter-controls__input")
+      ?.focus();
   }
 
   @action
@@ -195,31 +198,48 @@ export default class AiFeatures extends Component {
       @path="/admin/plugins/{{this.adminPluginNavManager.currentPlugin.name}}/ai-features"
     />
     <section class="ai-features admin-detail">
-      <DPageSubheader
-        @descriptionLabel={{i18n "discourse_ai.features.description"}}
-        @titleLabel={{i18n "discourse_ai.features.short_title"}}
-      />
+      {{! @embedded: in a feature tab (AI › Overview), whose header already
+          says what the page is for. }}
+      {{#unless @embedded}}
+        <DPageSubheader
+          @descriptionLabel={{i18n "discourse_ai.features.description"}}
+          @titleLabel={{i18n "discourse_ai.features.short_title"}}
+        />
+      {{/unless}}
 
       <AiDefaultLlmSelector @onChange={{this.refreshFeatures}} />
 
-      <div class="ai-features__controls">
-        <DFilterInput
-          class="admin-filter__input"
-          placeholder={{i18n "discourse_ai.features.filters.text"}}
-          @filterAction={{this.onFilterChange}}
-          @icons={{hash left="magnifying-glass"}}
-          @value={{this.filterValue}}
-        />
-
+      {{#if this.siteSettings.admin_new_navigation}}
         <DFilterControls
+          @array={{this.filteredFeatures}}
           @dropdownOptions={{this.featureGroupOptions}}
           @dropdownValue={{this.selectedFeatureGroup}}
+          @inputPlaceholder={{i18n "discourse_ai.features.filters.text"}}
+          @noResultsMessage={{i18n "discourse_ai.features.filters.no_results"}}
           @onDropdownFilterChange={{this.onFeatureGroupChange}}
-          @showNoResults={{false}}
-          @showResetButton={{false}}
-          @showTextFilter={{false}}
+          @onResetFilters={{this.resetAndFocus}}
+          @onTextFilterChange={{this.onFilterChange}}
         />
-      </div>
+      {{else}}
+        <div class="ai-features__controls">
+          <DFilterInput
+            class="admin-filter__input"
+            placeholder={{i18n "discourse_ai.features.filters.text"}}
+            @filterAction={{this.onFilterChange}}
+            @icons={{hash left="magnifying-glass"}}
+            @value={{this.filterValue}}
+          />
+
+          <DFilterControls
+            @dropdownOptions={{this.featureGroupOptions}}
+            @dropdownValue={{this.selectedFeatureGroup}}
+            @onDropdownFilterChange={{this.onFeatureGroupChange}}
+            @showNoResults={{false}}
+            @showResetButton={{false}}
+            @showTextFilter={{false}}
+          />
+        </div>
+      {{/if}}
 
       {{#if this.filteredFeatures.length}}
         <AiFeaturesList
@@ -228,7 +248,7 @@ export default class AiFeatures extends Component {
           @onChange={{this.refreshFeatures}}
           @targetModule={{@targetModule}}
         />
-      {{else}}
+      {{else if (not this.siteSettings.admin_new_navigation)}}
         <div class="ai-features__no-results">
           <h3>{{i18n "discourse_ai.features.filters.no_results"}}</h3>
           <DButton

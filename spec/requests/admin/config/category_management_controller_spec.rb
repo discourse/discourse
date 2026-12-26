@@ -43,6 +43,7 @@ RSpec.describe Admin::Config::CategoryManagementController do
       )
     end
 
+    # parity: category-management.api.type-filter
     it "returns all, discussion-only, and typed categories" do
       typed_category = Fabricate(:category, name: "Virtual all typed", slug: "virtual-all-typed")
       discussion_category =
@@ -153,6 +154,7 @@ RSpec.describe Admin::Config::CategoryManagementController do
       )
     end
 
+    # parity: category-management.api.visibility-filter
     it "filters categories by visibility" do
       public_category = Fabricate(:category, name: "Visible public category")
       restricted_category =

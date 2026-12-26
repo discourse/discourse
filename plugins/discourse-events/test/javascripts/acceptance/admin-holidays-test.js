@@ -52,6 +52,7 @@ acceptance("Admin - Events - Holidays", function (needs) {
     });
   });
 
+  // parity: plugin-events.holidays.viewing-holidays-selected-region
   test("viewing holidays for a selected region", async (assert) => {
     const regions = selectKit(".region-input");
 
@@ -82,6 +83,7 @@ acceptance("Admin - Events - Holidays", function (needs) {
       .includesText("2022-04-15", "it displays holiday dates");
   });
 
+  // parity: plugin-events.holidays.disabling-enabling-holiday
   test("disabling and enabling a holiday", async (assert) => {
     const regions = selectKit(".region-input");
 

@@ -9,6 +9,7 @@ RSpec.describe "AI Spam Configuration" do
   end
 
   context "when no LLMs are configured" do
+    # parity: plugin-ai.spam.no-llm
     it "shows the placeholder when no LLM is configured" do
       visit "/admin/plugins/discourse-ai/ai-spam"
 
@@ -27,6 +28,7 @@ RSpec.describe "AI Spam Configuration" do
 
   context "when LLMs are configured" do
     fab!(:llm_model)
+    # parity: plugin-ai.spam.configure
     it "can properly configure spam settings" do
       visit "/admin/plugins/discourse-ai/ai-spam"
 
@@ -50,6 +52,7 @@ RSpec.describe "AI Spam Configuration" do
       )
     end
 
+    # parity: plugin-ai.spam.test
     it "can detect spam with only a decision model" do
       decision_model = Fabricate(:decision_model)
       visit "/admin/plugins/discourse-ai/ai-spam"

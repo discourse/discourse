@@ -7,7 +7,10 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import { i18n } from "discourse-i18n";
-import { DFP_CATEGORY_SETTINGS_PATH as PATH } from "../lib/dfp-settings.js";
+import {
+  DFP_CATEGORY_SETTINGS_PATH as PATH,
+  PLUGIN_ID,
+} from "../lib/dfp-settings.js";
 
 export default class DfpCategorySettingsPanel extends Component {
   @service dialog;
@@ -106,7 +109,7 @@ export default class DfpCategorySettingsPanel extends Component {
                     class="btn-default btn-small dfp-category-settings__edit"
                     @icon="pencil"
                     @route="adminPlugins.show.dfpSettings.edit"
-                    @routeModels={{setting.id}}
+                    @routeModels={{array PLUGIN_ID setting.id}}
                     @title="admin.adplugin.dfp_settings.edit"
                   />
                   <DButton
@@ -125,6 +128,7 @@ export default class DfpCategorySettingsPanel extends Component {
       <AdminConfigAreaEmptyList
         @ctaLabel="admin.adplugin.dfp_settings.add"
         @ctaRoute="adminPlugins.show.dfpSettings.new"
+        @ctaRouteModels={{PLUGIN_ID}}
         @emptyLabel="admin.adplugin.dfp_settings.empty"
       />
     {{/if}}

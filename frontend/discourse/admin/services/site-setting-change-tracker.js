@@ -13,6 +13,8 @@ import { i18n } from "discourse-i18n";
 import SiteSettingDefaultCategoriesModal from "../components/modal/site-setting-default-categories.gjs";
 
 export default class SiteSettingChangeTracker extends Service {
+  @service adminFeatureToggles;
+  @service appEvents;
   @service dialog;
   @service modal;
   @service session;
@@ -107,6 +109,11 @@ export default class SiteSettingChangeTracker extends Service {
         };
       }
       await SiteSetting.bulkUpdate(params);
+      this.adminFeatureToggles.saved(
+        Object.fromEntries(
+          [...values].map(([{ setting }, value]) => [setting, value])
+        )
+      );
 
       const refreshParams = {};
       for (const [setting, value] of values) {
@@ -124,6 +131,14 @@ export default class SiteSettingChangeTracker extends Service {
       if (Object.keys(refreshParams).length > 0) {
         this.refreshPage(refreshParams);
       }
+
+      // Lets a page react to what was saved, e.g. leave a feature switched off.
+      this.appEvents.trigger(
+        "site-settings:saved",
+        Object.fromEntries(
+          [...values].map(([setting, value]) => [setting.setting, value])
+        )
+      );
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -229,6 +244,50 @@ export default class SiteSettingChangeTracker extends Service {
         },
       });
     });
+  }
+
+  /**
+   * Asks what to do with unsaved changes before leaving a page of the new
+   * admin navigation. Dismissing the dialog (clicking outside it, Escape)
+   * keeps the user on the page, as does a failed save.
+   *
+   * @returns {Promise<boolean>} whether the transition may go ahead
+   */
+  async confirmLeave() {
+    const choice = await new Promise((resolve) => {
+      let picked = null;
+      this.dialog.dialog({
+        type: "confirm",
+        message: i18n("admin.site_settings.dirty_banner", {
+          count: this.count,
+        }),
+        buttons: [
+          {
+            label: i18n("admin.site_settings.save", { count: this.count }),
+            class: "btn-primary",
+            action: () => (picked = "save"),
+          },
+          {
+            label: i18n("admin.site_settings.discard", { count: this.count }),
+            class: "btn-default",
+            action: () => (picked = "discard"),
+          },
+        ],
+        // Called on every close, button or dismissal; the choice is acted on
+        // after the dialog is gone, so saving can open its own confirmations.
+        didCancel: () => resolve(picked),
+      });
+    });
+
+    if (choice === "save") {
+      await this.save();
+      return !this.hasUnsavedChanges;
+    }
+    if (choice === "discard") {
+      this.discard();
+      return true;
+    }
+    return false;
   }
 
   async configureBackfill(setting, pendingValue = setting.pendingValue) {

@@ -37,6 +37,7 @@ acceptance("Admin - Site Settings", function (needs) {
     updatedTitle = null;
   });
 
+  // parity: all-settings.upload-site-setting
   test("upload site setting", async function (assert) {
     await visit("/admin/site_settings");
 
@@ -47,6 +48,7 @@ acceptance("Admin - Site Settings", function (needs) {
     assert.dom(".row.setting.upload .undo").exists("undo button is present");
   });
 
+  // parity: all-settings.links-staff-action-log
   test("links to staff action log", async function (assert) {
     await visit("/admin/site_settings");
 
@@ -59,6 +61,7 @@ acceptance("Admin - Site Settings", function (needs) {
       );
   });
 
+  // parity: all-settings.changing-value-updates-dirty-state
   test("changing value updates dirty state", async function (assert) {
     await visit("/admin/site_settings");
     await fillIn("#setting-filter", " title ");
@@ -98,6 +101,7 @@ acceptance("Admin - Site Settings", function (needs) {
       .doesNotExist("setting isn't marked as overridden after undo");
   });
 
+  // parity: all-settings.always-filtered-site-settings-if
   test("always shows filtered site settings if a filter is set", async function (assert) {
     await visit("/admin/site_settings");
     await fillIn("#setting-filter", "title");
@@ -113,6 +117,7 @@ acceptance("Admin - Site Settings", function (needs) {
     assert.dom(".row.setting").exists({ count: 6 });
   });
 
+  // parity: all-settings.filtering-overridden-settings
   test("filtering overridden settings", async function (assert) {
     await visit("/admin/site_settings");
     assert.dom(".row.setting").exists({ count: 4 });
@@ -121,6 +126,36 @@ acceptance("Admin - Site Settings", function (needs) {
     assert.dom(".row.setting").exists({ count: 2 });
   });
 
+  // parity: all-settings.depends-on-url
+  test("shows the settings that depend on the one in the URL", async function (assert) {
+    const setting = (name, extra = {}) => ({
+      setting: name,
+      description: name,
+      default: "",
+      value: "",
+      category: "required",
+      type: "string",
+      ...extra,
+    });
+    pretender.get("/admin/site_settings", () => [
+      200,
+      { "Content-Type": "application/json" },
+      JSON.stringify({
+        site_settings: [
+          setting("parent_setting"),
+          setting("child_setting", { depends_on: ["parent_setting"] }),
+          setting("other_setting"),
+        ],
+      }),
+    ]);
+
+    await visit("/admin/site_settings?dependsOn=parent_setting");
+
+    assert.dom(".row.setting").exists({ count: 1 });
+    assert.dom(".row.setting").hasAttribute("data-setting", "child_setting");
+  });
+
+  // parity: all-settings.filter-settings-plugin-name
   test("filter settings by plugin name", async function (assert) {
     await visit("/admin/site_settings");
 
@@ -132,6 +167,7 @@ acceptance("Admin - Site Settings", function (needs) {
     assert.dom(".row.setting").exists({ count: 0 });
   });
 
+  // parity: all-settings.renders-inline-dependent-site-settings
   test("renders inline dependent site settings under their parent setting", async function (assert) {
     pretender.get("/admin/site_settings", () => {
       return [
@@ -208,6 +244,7 @@ acceptance("Admin - Site Settings", function (needs) {
       .doesNotExist("the parent already shows the dependency");
   });
 
+  // parity: all-settings.filtering-inline-dependent-site-setting
   test("filtering by an inline dependent site setting shows its parent setting", async function (assert) {
     pretender.get("/admin/site_settings", () => {
       return [
@@ -264,6 +301,7 @@ acceptance("Admin - Site Settings", function (needs) {
       .doesNotExist("the dependent setting is not rendered as its own row");
   });
 
+  // parity: all-settings.inline-dependent-site-settings-use
   test("inline dependent site settings use their parent setting controls", async function (assert) {
     const updatedSettings = [];
 
@@ -368,6 +406,7 @@ acceptance("Admin - Site Settings", function (needs) {
     );
   });
 
+  // parity: all-settings.category-name-preserved
   test("category name is preserved", async function (assert) {
     await visit("/admin/site_settings/category/basic?filter=menu");
     assert.strictEqual(
@@ -376,6 +415,7 @@ acceptance("Admin - Site Settings", function (needs) {
     );
   });
 
+  // parity: all-settings.labels-mcp-settings-category-client
   test("labels the MCP settings category and client policies", async function (assert) {
     pretender.get("/admin/site_settings", () => {
       return [
@@ -446,6 +486,7 @@ acceptance("Admin - Site Settings", function (needs) {
       .hasText(i18n("mcp_oauth_client_id_metadata_policy.any_domain"));
   });
 
+  // parity: all-settings.all-results-if-current-category
   test("shows all_results if current category has none", async function (assert) {
     await visit("/admin/site_settings");
 
@@ -465,6 +506,7 @@ acceptance("Admin - Site Settings", function (needs) {
     );
   });
 
+  // parity: all-settings.filters-domain-lists
   test("filters * and ? for domain lists", async (assert) => {
     pretender.put("/admin/site_settings/blocked_onebox_domains", () => [200]);
 
@@ -491,6 +533,7 @@ acceptance("Admin - Site Settings", function (needs) {
     );
   });
 
+  // parity: all-settings.nav-menu-items-have-titles
   test("nav menu items have titles", async (assert) => {
     await visit("/admin/site_settings");
 
@@ -508,6 +551,7 @@ acceptance("Admin - Site Settings", function (needs) {
     }
   });
 
+  // parity: all-settings.perform-fuzzy-search
   test("can perform fuzzy search", async function (assert) {
     await visit("/admin/site_settings");
 

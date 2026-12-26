@@ -855,7 +855,7 @@ export default class DFilterControls<T = unknown> extends Component<
           <div class="d-filter-controls__inputs">
             {{#if this.showTextFilter}}
               <DFilterInput
-                class="d-filter-controls__input"
+                class="d-filter-controls__input no-blur"
                 placeholder={{@inputPlaceholder}}
                 @filterAction={{this.onTextFilterChange}}
                 @icons={{hash left="magnifying-glass"}}

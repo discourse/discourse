@@ -60,6 +60,8 @@ acceptance("Blog admin with one blog", function (needs) {
     pretender.get("/admin/plugins/blog/blogs/1.json", () => response(blog));
   });
 
+  // parity: plugin-blog.blogs.list.single
+  // parity: plugin-blog.blogs.edit
   test("lists the only blog and edits it on a page of its own", async function (assert) {
     await visit("/admin/plugins/blog/blogs");
 
@@ -87,6 +89,7 @@ acceptance("Blog admin with one blog", function (needs) {
       .doesNotExist("the main blog is always published");
   });
 
+  // parity: plugin-blog.blogs.setup
   test("offers to set up a blog that has not been named yet", async function (assert) {
     pretender.get("/admin/plugins/blog/blogs.json", () =>
       response({ blogs: [blog], can_add_blog: true, needs_setup: true })
@@ -111,6 +114,7 @@ acceptance("Blog admin with one blog", function (needs) {
     );
   });
 
+  // parity: plugin-blog.blogs.legacy-identity-redirect
   test("keeps the old identity link working", async function (assert) {
     await visit("/admin/plugins/blog/identity");
 
@@ -121,6 +125,7 @@ acceptance("Blog admin with one blog", function (needs) {
     );
   });
 
+  // parity: plugin-blog.blogs.edit.about
   test("saves the blog's name and description", async function (assert) {
     let saved;
     pretender.put("/admin/plugins/blog/blogs/1.json", (request) => {
@@ -146,6 +151,7 @@ acceptance("Blog admin with one blog", function (needs) {
     assert.false(saved.has("blog[path_format]"), "only About fields are sent");
   });
 
+  // parity: plugin-blog.blogs.edit.settings
   test("saves the article address format with the blog's publishing settings", async function (assert) {
     const saved = [];
     pretender.put("/admin/plugins/blog/blogs/1.json", (request) => {
@@ -262,6 +268,7 @@ acceptance("Blog admin with one blog", function (needs) {
     assert.verifySteps([], "nothing is saved");
   });
 
+  // parity: plugin-blog.blogs.edit.theme
   test("activates a theme for this blog", async function (assert) {
     let activation;
     let listedFor;
@@ -377,6 +384,8 @@ acceptance("Blog admin with several blogs", function (needs) {
     });
   });
 
+  // parity: plugin-blog.blogs.list
+  // parity: plugin-blog.blogs.list.limit
   test("lists the blogs and leaves out Add blog at the site's limit", async function (assert) {
     await visit("/admin/plugins/blog/blogs");
 
@@ -389,6 +398,7 @@ acceptance("Blog admin with several blogs", function (needs) {
       .doesNotIncludeText("Add blog", "the site's limit hides Add blog");
   });
 
+  // parity: plugin-blog.blogs.new
   test("adds a blog and opens its page", async function (assert) {
     this.owner
       .lookup("service:site")
@@ -418,6 +428,7 @@ acceptance("Blog admin with several blogs", function (needs) {
     );
   });
 
+  // parity: plugin-blog.blogs.new.error
   test("shows a refused slug on its field", async function (assert) {
     pretender.post("/admin/plugins/blog/blogs.json", () =>
       response(422, {
@@ -457,6 +468,7 @@ acceptance("Blog admin with several blogs", function (needs) {
       .hasValue("news", "a typed slug is kept");
   });
 
+  // parity: plugin-blog.blogs.publish
   test("publishes a blog after confirmation", async function (assert) {
     let saved;
     pretender.put("/admin/plugins/blog/blogs/2.json", (request) => {
@@ -555,6 +567,7 @@ acceptance("Blog admin with several blogs", function (needs) {
     assert.strictEqual(saved.get("blog[category_id]"), "2");
   });
 
+  // parity: plugin-blog.blogs.delete.has-articles-ui
   test("greys out Delete while a blog has articles", async function (assert) {
     engineering = { ...engineering, can_delete: false };
 
@@ -606,6 +619,7 @@ acceptance(
       });
     });
 
+    // parity: plugin-blog.blogs.delete
     test("lists a new blog, then drops it once deleted", async function (assert) {
       await visit("/admin/plugins/blog/blogs");
       await click(".blog-blogs .d-page-subheader .btn-primary");

@@ -33,6 +33,7 @@ describe "Admin staff action logs" do
 
   before { sign_in(current_user) }
 
+  # parity: logs.staff-actions.restrictions
   it "shows scheduled restrictions alongside their reasons" do
     user = Fabricate(:user, username: "example_user")
     created_at = 3.hours.ago
@@ -91,6 +92,7 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page.log_row(legacy)).to have_no_content("Scheduled duration:")
   end
 
+  # parity: logs.staff-actions.details-escaped
   it "shows action details and displays HTML values as text" do
     post = Fabricate(:post)
     deletion = Fabricate(:user_history, action: UserHistory.actions[:delete_post], post: post)
@@ -119,6 +121,7 @@ describe "Admin staff action logs" do
     )
   end
 
+  # parity: logs.staff-actions.category-links
   it "links to available categories and keeps missing category IDs as text" do
     category = Fabricate(:category)
     change =
@@ -141,6 +144,7 @@ describe "Admin staff action logs" do
           )
   end
 
+  # parity: logs.staff-actions.user-link
   it "opens the target user's admin page from their avatar" do
     user = Fabricate(:user)
     history =
@@ -153,6 +157,7 @@ describe "Admin staff action logs" do
     expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username_lower}")
   end
 
+  # parity: logs.staff-actions.layout
   it "keeps long log entries within the available width on desktop and mobile" do
     history =
       Fabricate(
@@ -171,6 +176,7 @@ describe "Admin staff action logs" do
     end
   end
 
+  # parity: logs.staff-actions.self-deletion-escaped
   it "keeps HTML submitted through self-deletion as context text" do
     attacker = Fabricate(:user, refresh_auto_groups: true)
     payload = %(<img src="https://attacker.invalid/staff-action-log-context">)
@@ -207,6 +213,7 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page.log_row(history)).to have_css(".context", text: payload)
   end
 
+  # parity: logs.staff-actions.filter
   it "can filter by type of action and staff user" do
     history_1.update!(acting_user: current_user)
     other_history = Fabricate(:site_setting_change_history)
@@ -256,6 +263,7 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page).to have_log_row(history_3)
   end
 
+  # parity: logs.staff-actions.export
   it "can export filtered logs" do
     visit "/admin/logs/staff_action_logs"
 
@@ -279,12 +287,14 @@ describe "Admin staff action logs" do
     expect(args).to include({ "action_id" => UserHistory.actions[:change_site_setting].to_s })
   end
 
+  # parity: logs.staff-actions.empty
   it "displays no result" do
     visit "/admin/logs/staff_action_logs"
     staff_action_logs_page.filter_by_action(:toggle_flag)
     expect(page).to have_text(I18n.t("js.search.no_results"))
   end
 
+  # parity: logs.staff-actions.details-modal
   it "can show details for an action" do
     history_1.update!(
       details:
@@ -303,6 +313,7 @@ describe "Admin staff action logs" do
       end
     end
 
+    # parity: logs.staff-actions.date-filter
     it "can filter logs by date and export the results" do
       visit "/admin/logs/staff_action_logs"
 

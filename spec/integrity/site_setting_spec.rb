@@ -23,6 +23,93 @@ RSpec.describe "site setting integrity checks" do
     include_examples "validating optional setting flags", property: "client"
   end
 
+  it "places settings only on tabs of the new admin navigation" do
+    core_tabs =
+      AdminFeatures.core[:features].flat_map do |feature|
+        feature[:tabs].map { "#{feature.dig(:item, :id)}/#{_1[:id]}" }
+      end
+
+    plugin_tabs =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        features = YAML.load_file(file)
+        Array(features["features"]).flat_map do |f|
+          f["tabs"].map { "#{f["item"]["id"]}/#{_1["id"]}" }
+        end + Array(features["tabs"]).map { "#{_1["item"]}/#{_1["tab"]["id"]}" }
+      end
+
+    # A plugin's settings without an `admin_tab` sit on its `settings_tab`, as
+    # SiteSetting.load_settings places them.
+    files = [site_setting_file, *Dir[Rails.root.join("plugins/*/config/settings.yml")]]
+    placed =
+      files
+        .flat_map do |file|
+          plugin = file.start_with?(Rails.root.join("plugins").to_s)
+          settings_tab = plugin && SiteSetting.plugin_settings_tab(file)
+          tabs = []
+          SiteSettings::YamlLoader
+            .new(file)
+            .load do |_category, _name, _default, opts|
+              opts = SiteSetting.plugin_admin_placement(opts, settings_tab) if plugin
+              tabs << opts[:admin_tab] if opts[:admin_tab]
+            end
+          tabs
+        end
+        .uniq
+
+    expect(placed).not_to be_empty
+    expect(placed - core_tabs - plugin_tabs).to be_empty
+  end
+
+  # parity: <area>.settings
+  # Areas and categories of the settings pages the new navigation replaces.
+  it "places every visible setting those pages list on a tab" do
+    areas = %w[
+      analytics
+      api_keys
+      authenticators
+      badges
+      categories_and_tags
+      discourseconnect
+      email
+      embedding
+      emojis
+      experimental
+      flags
+      gifs
+      group_permissions
+      interface
+      legal
+      localization
+      login
+      mcp
+      navigation
+      notifications
+      permalinks
+      posts_and_topics
+      reports
+      sharing
+      site_admin
+      stats_and_thresholds
+      trust_levels
+      user_defaults
+      users
+    ]
+    categories = %w[developer files groups onebox rate_limits search security spam]
+
+    unplaced =
+      yaml.flat_map do |category, settings|
+        settings.filter_map do |name, setting|
+          setting = { "default" => setting } if !setting.is_a?(Hash)
+          next if setting["hidden"] || setting["admin_tab"]
+          listed =
+            categories.include?(category) || setting["area"].to_s.split("|").intersect?(areas)
+          name if listed
+        end
+      end
+
+    expect(unplaced).to eq([])
+  end
+
   it "has no duplicate keys" do
     duplicates = DuplicateKeyFinder.new.find_duplicates(site_setting_file)
     expect(duplicates).to be_empty

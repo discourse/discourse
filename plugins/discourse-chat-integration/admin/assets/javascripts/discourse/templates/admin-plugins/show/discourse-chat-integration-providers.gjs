@@ -18,6 +18,7 @@ export default class DiscourseChatIntegrationProviders extends Component {
   @service router;
   @service modal;
   @service dialog;
+  @service siteSettings;
   @service toasts;
 
   isProviderActive = (providerName) => {
@@ -69,38 +70,35 @@ export default class DiscourseChatIntegrationProviders extends Component {
 
     if (provider.additional_site_settings_required) {
       this.openProviderSetupModal(disabledProvider);
+    } else if (this.siteSettings.admin_new_navigation) {
+      await this.setupProvider(disabledProvider);
     } else {
       this.dialog.confirm({
         message: i18n("chat_integration.confirm_setup_provider", {
           provider: this.providerTitle(disabledProvider),
         }),
-        didConfirm: async () => {
-          try {
-            await ajax(
-              "/admin/plugins/discourse-chat-integration/setup-provider",
-              {
-                type: "POST",
-                data: {
-                  provider: {
-                    name: disabledProvider.name,
-                  },
-                },
-              }
-            );
-            this.toasts.success({
-              data: {
-                message: i18n("chat_integration.setup_provider_modal.success", {
-                  provider: this.providerTitle(disabledProvider),
-                }),
-              },
-              duration: "short",
-            });
-            this.navigateToProvider(disabledProvider);
-          } catch (error) {
-            popupAjaxError(error);
-          }
-        },
+        didConfirm: () => this.setupProvider(disabledProvider),
       });
+    }
+  }
+
+  async setupProvider(provider) {
+    try {
+      await ajax("/admin/plugins/discourse-chat-integration/setup-provider", {
+        type: "POST",
+        data: { provider: { name: provider.name } },
+      });
+      this.toasts.success({
+        data: {
+          message: i18n("chat_integration.setup_provider_modal.success", {
+            provider: this.providerTitle(provider),
+          }),
+        },
+        duration: "short",
+      });
+      this.navigateToProvider(provider);
+    } catch (error) {
+      popupAjaxError(error);
     }
   }
 

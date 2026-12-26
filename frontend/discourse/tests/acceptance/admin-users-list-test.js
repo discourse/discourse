@@ -2,11 +2,13 @@ import {
   click,
   currentURL,
   fillIn,
+  findAll,
   settled,
   triggerEvent,
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 import {
@@ -140,6 +142,7 @@ acceptance("Admin - Users List", function (needs) {
     });
   });
 
+  // parity: users.list.bots.tab
   test("shows Bots without Groups in the users tabs", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -320,6 +323,7 @@ acceptance("Admin - Users List", function (needs) {
     }
   });
 
+  // parity: users.list.bots.source-column
   test("only shows the Source column on the Bots tab", async function (assert) {
     await visit("/admin/users/list/bots");
 
@@ -343,6 +347,7 @@ acceptance("Admin - Users List", function (needs) {
     }
   });
 
+  // parity: users.list.bots.interactive
   test("shows whether each bot is interactive only on the Bots tab", async function (assert) {
     await visit("/admin/users/list/bots");
 
@@ -371,6 +376,7 @@ acceptance("Admin - Users List", function (needs) {
       .doesNotExist("omits the column on other tabs");
   });
 
+  // parity: users.list.bots.sort-activity
   test("shows posts created on Bots and sorts activity columns in both directions", async function (assert) {
     await visit("/admin/users/list/bots");
 
@@ -499,6 +505,7 @@ acceptance("Admin - Users List", function (needs) {
       );
   });
 
+  // parity: users.list.show
   test("lists users", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -508,6 +515,7 @@ acceptance("Admin - Users List", function (needs) {
       .doesNotExist("escapes email");
   });
 
+  // parity: users.list.search.empty
   test("searching users with no matches", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -518,6 +526,7 @@ acceptance("Admin - Users List", function (needs) {
       .hasText(i18n("search.no_results"));
   });
 
+  // parity: users.list.sort
   test("sorts users", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -540,6 +549,7 @@ acceptance("Admin - Users List", function (needs) {
       .includesText("discobot", "list should be sorted ascending by username");
   });
 
+  // parity: users.list.show-emails
   test("toggles email visibility", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -558,6 +568,20 @@ acceptance("Admin - Users List", function (needs) {
       .hasNoText("hides the emails");
   });
 
+  // parity: users.list.show-emails.kept
+  test("emails stay shown on another tab and after leaving the page", async function (assert) {
+    await visit("/admin/users/list/active");
+    await click(".admin-users__subheader-show-emails");
+
+    await click('a[href="/admin/users/list/new"]');
+    assert.dom(".admin-users__subheader-hide-emails").exists();
+
+    await visit("/latest");
+    await visit("/admin/users/list/active");
+    assert.dom(".admin-users__subheader-hide-emails").exists();
+  });
+
+  // parity: users.list.tabs
   test("switching tabs", async function (assert) {
     const activeUser = "eviltrout";
     const suspectUser = "sam";
@@ -599,6 +623,7 @@ acceptance("Admin - Users List", function (needs) {
       .hasHtml("<strong>spam</strong>");
   });
 
+  // parity: users.list.suspended.reason
   test("shows the suspend reason on the suspended tab", async function (assert) {
     await visit("/admin/users/list/suspended");
 
@@ -608,6 +633,7 @@ acceptance("Admin - Users List", function (needs) {
       .hasHtml("<strong>spam</strong>");
   });
 
+  // parity: users.list.new.activation-filter
   test("activation filter is only shown on the new tab", async function (assert) {
     await visit("/admin/users/list/active");
     assert.dom(".d-filter-controls__dropdown").doesNotExist();
@@ -616,6 +642,7 @@ acceptance("Admin - Users List", function (needs) {
     assert.dom(".d-filter-controls__dropdown").exists();
   });
 
+  // parity: users.list.new.activation-filter
   test("filters the new tab by activation status", async function (assert) {
     await visit("/admin/users/list/new");
 
@@ -655,6 +682,7 @@ acceptance("Admin - Users List - email permissions", function (needs) {
   needs.user({ admin: false, moderator: true });
   needs.settings({ moderators_view_emails: false });
 
+  // parity: users.list.moderator.show-emails
   test("shows the email action only when moderators can view emails", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -688,6 +716,7 @@ acceptance("Admin - Users List - pagination", function (needs) {
     });
   });
 
+  // parity: users.list.load-more
   test("loads more users only after a full page", async function (assert) {
     enableLoadMoreObserver();
     const observations = stubIntersectionObserver();
@@ -743,6 +772,7 @@ acceptance("Admin - Users List - moderator bots", function (needs) {
     );
   });
 
+  // parity: users.list.bots.moderator-no-source
   test("omits the admin-only Source column and keeps the grid aligned", async function (assert) {
     this.siteSettings.must_approve_users = false;
 
@@ -778,6 +808,19 @@ acceptance("Admin - Users List - moderator bots", function (needs) {
   });
 });
 
+acceptance("Admin - Users List - moderator header", function (needs) {
+  needs.user({ admin: false, moderator: true, can_invite_to_forum: true });
+
+  // parity: users.header.send-invites
+  // parity: users.header.export-csv.admin-only
+  test("offers Send invites but not Export to moderators", async function (assert) {
+    await visit("/admin/users/list/active");
+
+    assert.dom(".admin-users__header-send-invites").exists();
+    assert.dom(".admin-users__header-export-users").doesNotExist();
+  });
+});
+
 acceptance("Admin - Users List - staff account types", function (needs) {
   needs.user();
 
@@ -797,6 +840,7 @@ acceptance("Admin - Users List - staff account types", function (needs) {
     });
   });
 
+  // parity: users.list.staff.account-type
   test("selects account types and resets to human accounts", async function (assert) {
     await visit("/admin/users/list/staff");
 
@@ -870,6 +914,7 @@ acceptance("Admin - Users List - staff account types", function (needs) {
     );
   });
 
+  // parity: users.list.filters-in-url
   test("restores URL filters, keeps them when sorting, and clears them between tabs", async function (assert) {
     await visit("/admin/users/list/staff?account_type=bot&filter=sam");
 
@@ -964,6 +1009,7 @@ acceptance("Admin - Users List - bulk search", function (needs) {
     server.get("/admin/users/list/new.json", respond);
   });
 
+  // parity: users.list.search.multiple
   test("searches multiple users at once and reflects the search in the URL", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -1010,6 +1056,7 @@ acceptance("Admin - Users List - bulk search", function (needs) {
     );
   });
 
+  // parity: users.list.search.from-url
   test("prefills and applies the search from the URL", async function (assert) {
     await visit("/admin/users/list/active?filter=sam");
 
@@ -1018,6 +1065,7 @@ acceptance("Admin - Users List - bulk search", function (needs) {
     assert.dom(".users-list .user").exists({ count: 1 });
   });
 
+  // parity: users.list.search.legacy-username-param
   test("prefills the search from the legacy username query param", async function (assert) {
     await visit("/admin/users/list/active?username=sam");
 
@@ -1025,6 +1073,7 @@ acceptance("Admin - Users List - bulk search", function (needs) {
     assert.strictEqual(lastFilter, "sam", "sends the filter from the URL");
   });
 
+  // parity: users.list.search.clears-on-tab
   test("clears the search when switching tabs", async function (assert) {
     await visit("/admin/users/list/active");
 
@@ -1049,5 +1098,87 @@ acceptance("Admin - Users List - bulk search", function (needs) {
       currentURL().includes("filter="),
       "does not restore the search in the URL"
     );
+  });
+});
+
+acceptance("Admin - Users List - bulk selection", function (needs) {
+  const CHECKBOXES = "input.directory-table__cell-bulk-select";
+  let users;
+
+  needs.user({ admin: true });
+  needs.pretender((server, helper) => {
+    server.get("/admin/users/list/active.json", () => helper.response(users));
+  });
+
+  async function openWithUsers(count, attrs = () => {}) {
+    users = Array.from({ length: count }, (_, index) => ({
+      id: index + 1,
+      username: `user${index + 1}`,
+      can_be_deleted: true,
+      can_be_suspended: true,
+      ...attrs(index),
+    }));
+    await visit("/admin/users/list/active");
+    await click(".btn.bulk-select");
+  }
+
+  // parity: users.bulk.range
+  test("shift-click selects everyone in between", async function (assert) {
+    await openWithUsers(5);
+    const checkboxes = findAll(CHECKBOXES);
+
+    await click(checkboxes[1]);
+    await click(checkboxes[3], { shiftKey: true });
+
+    assert.deepEqual(
+      checkboxes.map(({ checked }) => checked),
+      [false, true, true, true, false]
+    );
+  });
+
+  // parity: users.bulk.limit
+  test("selects at most 100 people", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+    await openWithUsers(101);
+    await click(".btn.bulk-select-all");
+
+    assert.dom(`${CHECKBOXES}:checked`).exists({ count: 100 });
+    assert.strictEqual(
+      errorToast.lastCall.args[0].data.message,
+      i18n("admin.users.bulk_actions.too_many_selected_users", { count: 100 })
+    );
+
+    await click(findAll(CHECKBOXES).at(-1));
+    assert.dom(`${CHECKBOXES}:checked`).exists({ count: 100 });
+  });
+
+  // parity: users.bulk.nobody-eligible
+  test("says so when nobody selected can be deleted or suspended", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+
+    await openWithUsers(2, (index) => ({
+      can_be_deleted: index === 1,
+      can_be_suspended: index === 0,
+    }));
+
+    for (const [index, button, permission] of [
+      [0, "delete", "can_be_deleted"],
+      [1, "suspend", "can_be_suspended"],
+    ]) {
+      await click(findAll(CHECKBOXES)[index]);
+      await click(".bulk-select-admin-users-dropdown-trigger");
+      await click(`.bulk-${button}`);
+
+      assert.strictEqual(
+        errorToast.lastCall.args[0].data.message,
+        i18n(`admin.users.bulk_actions.no_users_${permission}`)
+      );
+      await click(findAll(CHECKBOXES)[index]);
+    }
+    assert.dom(".d-modal").doesNotExist();
   });
 });

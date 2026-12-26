@@ -158,6 +158,23 @@ module SiteSettingExtension
     @field_formats ||= {}
   end
 
+  ADMIN_LEVELS = %w[common advanced form legacy].freeze
+
+  # Where a setting shows in the new admin navigation, from its
+  # `admin_tab: item/tab` and `admin_level:` attributes.
+  def admin_placements
+    # default_locale isn't in site_settings.yml, so it's placed here.
+    @admin_placements ||= { default_locale: { tab: "localization/languages", level: "common" } }
+  end
+
+  # { "item/tab" => { "common" => [names], ... } }, in settings file order.
+  def admin_tab_settings
+    admin_placements.each_with_object({}) do |(name, placement), result|
+      levels = (result[placement[:tab]] ||= {})
+      (levels[placement[:level]] ||= []) << name.to_s
+    end
+  end
+
   def mandatory_values
     @mandatory_values ||= {}
   end
@@ -263,11 +280,26 @@ module SiteSettingExtension
   end
 
   def load_settings(file, plugin: nil)
+    settings_tab = plugin && plugin_settings_tab(file)
     SiteSettings::YamlLoader
       .new(file)
       .load do |category, name, default, opts|
+        opts = plugin_admin_placement(opts, settings_tab) if plugin
         setting(name, default, opts.merge(category: category, plugin: plugin))
       end
+  end
+
+  # A plugin's visible settings sit on its `settings_tab`
+  # (config/admin_features.yml) at `common`; `admin_tab` / `admin_level` on a
+  # setting are for the exceptions.
+  def plugin_admin_placement(opts, settings_tab)
+    tab = opts[:admin_tab] || settings_tab
+    return opts if opts[:hidden] || !tab
+    opts.merge(admin_tab: tab, admin_level: opts[:admin_level] || "common")
+  end
+
+  def plugin_settings_tab(file)
+    AdminFeatures.load(File.join(File.dirname(file), "admin_features.yml"))[:settings_tab]
   end
 
   def settings_hash
@@ -436,12 +468,15 @@ module SiteSettingExtension
     # in a loop, we call it once here.
     current_hidden_settings = hidden_settings
 
+    in_configurable_plugin = ->(setting_name) do
+      plugin_name = plugins[setting_name]
+      !plugin_name || Discourse.plugins_by_name[plugin_name].configurable?
+    end
+
     defaults
       .all(default_locale)
       .reject do |setting_name, _|
-        plugin_name = plugins[setting_name]
-        next false if !plugin_name
-        next false if Discourse.plugins_by_name[plugin_name].configurable?
+        next false if in_configurable_plugin.(setting_name)
 
         # Non-configurable plugin. Surface an upcoming change only when a
         # :hidden_site_settings modifier has explicitly un-hidden it.
@@ -503,6 +538,10 @@ module SiteSettingExtension
         opts[:section] = sections[s] if sections[s]
         opts[:unit] = units[s] if units[s]
         opts[:field_format] = field_formats[s] if field_formats[s]
+        if (placement = admin_placements[s])
+          opts[:admin_tab] = placement[:tab]
+          opts[:admin_level] = placement[:level]
+        end
 
         next opts if basic_attributes
 
@@ -582,6 +621,23 @@ module SiteSettingExtension
           opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
           if display = dependent_setting_display[s]
             opts_data[:dependent_setting_display] = display
+          end
+        end
+
+        dependents =
+          type_supervisor
+            .dependencies
+            .dependents(s)
+            .select do |dependent|
+              !current_hidden_settings.include?(dependent) && in_configurable_plugin.(dependent)
+            end
+        if dependents.present?
+          opts_data[:dependents] = dependents.map do |dependent|
+            {
+              setting: dependent,
+              humanized_name: humanized_names(dependent),
+              depends_on_values: dependency_values[dependent]&.with_indifferent_access&.[](s),
+            }.compact
           end
         end
 
@@ -1375,6 +1431,21 @@ module SiteSettingExtension
     end
   end
 
+  def admin_placement(name, tab, level)
+    level = (level || "advanced").to_s
+    if !tab.to_s.match?(%r{\A[a-z0-9-]+/[a-z0-9-]+\z})
+      raise Discourse::InvalidParameters.new(
+              "admin_tab #{tab} for setting #{name} is invalid, expected item/tab",
+            )
+    end
+    if ADMIN_LEVELS.exclude?(level)
+      raise Discourse::InvalidParameters.new(
+              "admin_level #{level} for setting #{name} is invalid, valid levels are: #{ADMIN_LEVELS.join(", ")}",
+            )
+    end
+    { tab: tab.to_s, level: level }
+  end
+
   def setting(name_arg, default = nil, opts = {})
     name = name_arg.to_sym
 
@@ -1490,6 +1561,16 @@ module SiteSettingExtension
         field_formats[name] = opts[:field_format].to_s
       else
         field_formats.delete(name)
+      end
+
+      if opts[:admin_tab]
+        admin_placements[name] = admin_placement(name, opts[:admin_tab], opts[:admin_level])
+      elsif opts[:admin_level]
+        raise Discourse::InvalidParameters.new(
+                "Setting #{name} has an admin_level but no admin_tab",
+              )
+      else
+        admin_placements.delete(name)
       end
 
       hidden_settings_provider.add_hidden(name) if opts[:hidden]

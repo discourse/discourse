@@ -14,7 +14,9 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
@@ -66,30 +68,37 @@ export default class WebhookEvents extends Component {
     ];
   }
 
+  get statusOptions() {
+    return ["all", "successful", "failed"].map((value) => ({
+      value,
+      label: i18n(`admin.web_hooks.events.filter_status.${value}`),
+    }));
+  }
+
+  @action
   async loadEvents() {
-    this.loading = true;
+    const { status, webhookId } = this.args;
 
     try {
-      this.events = await this.store.findAll("web-hook-event", {
-        webhookId: this.args.webhookId,
-        status: this.args.status,
+      const events = await this.store.findAll("web-hook-event", {
+        webhookId,
+        status,
       });
+      // A slower answer to an earlier status would replace the latest one's.
+      if (status !== this.args.status) {
+        return;
+      }
+      this.events = events;
     } catch (error) {
       popupAjaxError(error);
-    } finally {
-      this.loading = false;
     }
 
     this.redeliverEnabled = this.failedEventIds.length;
   }
 
-  @bind
-  reloadEvents() {
-    if (this.loading) {
-      return;
-    }
-
-    this.loadEvents();
+  @action
+  changeStatus(update, value) {
+    update(value === "all" ? undefined : value);
   }
 
   @bind
@@ -212,50 +221,79 @@ export default class WebhookEvents extends Component {
     <div
       class="web-hook-events-listing"
       {{didInsert this.subscribe}}
-      {{didUpdate this.reloadEvents @status}}
+      {{didUpdate this.loadEvents @status}}
       {{willDestroy this.unsubscribe}}
     >
-      <div class="web-hook-events-actions">
-        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-        {{#if this.siteSettings.enable_new_select_controls}}
-          <DSelect
-            class="delivery-status-filters"
-            @noneOption={{true}}
-            @onChange={{fn (mut @status)}}
-            @options={{this.statuses}}
-            @texts={{hash
-              ariaLabel=(i18n "admin.web_hooks.events.filter_by_status")
-              noneLabel=(i18n "admin.web_hooks.events.filter_status.all")
-            }}
-            @value={{@status}}
-            @variant="static"
-          />
-        {{else}}
-          <ComboBox
-            class="delivery-status-filters"
-            @content={{this.statuses}}
-            @onChange={{fn (mut @status)}}
-            @options={{hash none="admin.web_hooks.events.filter_status.all"}}
-            @value={{@status}}
-          />
-        {{/if}}
+      {{#if this.siteSettings.admin_new_navigation}}
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Default
+              class="webhook-events__redeliver-button"
+              @action={{this.redeliverFailed}}
+              @disabled={{not this.redeliverEnabled}}
+              @icon="arrows-rotate"
+              @label="admin.web_hooks.events.redeliver_failed"
+            />
+            <actions.Default
+              class="webhook-events__ping-button"
+              @action={{this.ping}}
+              @disabled={{not this.pingEnabled}}
+              @icon="paper-plane"
+              @label="admin.web_hooks.events.ping"
+            />
+          </:actions>
+        </DPageSubheader>
 
-        <DButton
-          class="btn-default"
-          @action={{this.redeliverFailed}}
-          @disabled={{not this.redeliverEnabled}}
-          @icon="arrows-rotate"
-          @label="admin.web_hooks.events.redeliver_failed"
+        <DFilterControls
+          @dropdownOptions={{this.statusOptions}}
+          @dropdownValue={{@status}}
+          @onDropdownChange={{fn this.changeStatus (fn (mut @status))}}
+          @showNoResults={{false}}
+          @showTextFilter={{false}}
         />
+      {{else}}
+        <div class="web-hook-events-actions">
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="delivery-status-filters"
+              @noneOption={{true}}
+              @onChange={{fn (mut @status)}}
+              @options={{this.statuses}}
+              @texts={{hash
+                ariaLabel=(i18n "admin.web_hooks.events.filter_by_status")
+                noneLabel=(i18n "admin.web_hooks.events.filter_status.all")
+              }}
+              @value={{@status}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="delivery-status-filters"
+              @content={{this.statuses}}
+              @onChange={{fn (mut @status)}}
+              @options={{hash none="admin.web_hooks.events.filter_status.all"}}
+              @value={{@status}}
+            />
+          {{/if}}
 
-        <DButton
-          class="btn-default webhook-events__ping-button"
-          @action={{this.ping}}
-          @disabled={{not this.pingEnabled}}
-          @icon="paper-plane"
-          @label="admin.web_hooks.events.ping"
-        />
-      </div>
+          <DButton
+            class="btn-default"
+            @action={{this.redeliverFailed}}
+            @disabled={{not this.redeliverEnabled}}
+            @icon="arrows-rotate"
+            @label="admin.web_hooks.events.redeliver_failed"
+          />
+
+          <DButton
+            class="btn-default webhook-events__ping-button"
+            @action={{this.ping}}
+            @disabled={{not this.pingEnabled}}
+            @icon="paper-plane"
+            @label="admin.web_hooks.events.ping"
+          />
+        </div>
+      {{/if}}
 
       {{#if this.events.content}}
         <DLoadMore @action={{this.loadMore}}>

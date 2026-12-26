@@ -7,6 +7,7 @@ $mobile-breakpoint: 700px;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: stretch;
+    column-gap: var(--space-2);
     margin-bottom: var(--space-2);
 
     // Keyed on the title classes as well as the tags: a subheader nested under
@@ -43,6 +44,25 @@ $mobile-breakpoint: 700px;
           margin-left: 0;
         }
       }
+    }
+
+    // Icon-only actions, and a subheader's shown among them, sit in a row and
+    // wrap when they don't fit.
+    .d-page-header__actions.--icons-only,
+    .d-page-header__actions.--icons-only .d-page-subheader__actions {
+      flex-flow: row wrap;
+      gap: var(--space-2);
+
+      button,
+      a.btn {
+        width: auto;
+        margin: 0;
+      }
+    }
+
+    // Below the title they start where it does, on one row or more.
+    .d-page-header__actions.--icons-only:not(:only-child) {
+      justify-content: flex-start;
     }
   }
 

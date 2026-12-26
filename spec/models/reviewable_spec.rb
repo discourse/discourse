@@ -370,6 +370,17 @@ RSpec.describe Reviewable, type: :model do
           expect(reviewables).to match_array [reviewable]
         end
 
+        # parity: review.queue.filters.priority
+        it "supports filtering by priority" do
+          Reviewable.set_priorities(high: 50)
+          low = Fabricate(:reviewable, score: 10)
+          high = Fabricate(:reviewable, score: 100)
+
+          expect(Reviewable.list_for(user, priority: :high)).to contain_exactly(high)
+          expect(Reviewable.list_for(user, priority: :low)).to contain_exactly(low, high)
+        end
+
+        # parity: review.queue.filters.sort
         it "supports sorting" do
           r0 = Fabricate(:reviewable, score: 100, created_at: 3.months.ago)
           r1 = Fabricate(:reviewable, score: 999, created_at: 1.month.ago)

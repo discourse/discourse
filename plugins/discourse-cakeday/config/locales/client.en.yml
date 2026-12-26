@@ -43,3 +43,15 @@ en:
         empty: "There are no users celebrating their anniversaries today."
       tomorrow:
         empty: "There are no users celebrating their anniversaries tomorrow."
+  admin_js:
+    admin:
+      new_navigation:
+        registry:
+          items:
+            anniversaries:
+              name: Anniversaries
+              description: Celebrate members' birthdays and join anniversaries, and recap their year.
+          tabs:
+            anniversaries:
+              cake_day:
+                name: Cake day

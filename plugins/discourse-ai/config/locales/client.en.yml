@@ -1,6 +1,128 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            sentiment_analysis:
+              name: Sentiment analysis
+              description: Track the mood of conversations over time.
+            ai_overview:
+              name: Overview
+              description: 'Every AI feature at a glance: whether it''s on, and the agents and models it uses.'
+            llms_and_usage:
+              name: LLMs & usage
+              description: The language models your AI features use, and what they cost.
+            ai_helper:
+              name: AI Helper
+              description: Help members proofread, translate and improve what they write.
+            automated_reports:
+              name: Automated reports
+              description: Scheduled AI reports on what's happening in your community.
+            bot:
+              name: Bot
+              description: AI agents members can chat with in PMs, chat and topics.
+            concepts:
+              name: Concepts
+              description: Find the themes and ideas people keep talking about.
+            embeddings:
+              name: Embeddings
+              description: Power related topics and semantic search.
+            image_caption:
+              name: Image caption
+              description: Suggest captions and alt text for uploaded images.
+            sentiment_and_emotion:
+              name: Sentiment and emotion
+              description: Classify posts by sentiment and emotion.
+            summaries:
+              name: Summaries
+              description: Catch up on long topics and chat channels in seconds.
+            posts_triage:
+              name: Posts triage
+              description: Let AI tag, categorize or flag new posts.
+            review_queue_suggestions:
+              name: Review queue suggestions
+              description: AI suggests an action for each item in the review queue.
+            discord_integration:
+              name: Discord integration
+              description: Bring your AI agents into your Discord server.
+          tabs:
+            spam:
+              overview:
+                name: Overview
+              ai_spam_detection:
+                name: AI spam detection
+                description: Catch spam from new members before anyone sees it.
+            localization:
+              overview:
+                name: Overview
+              ai_translation:
+                name: AI translation
+                description: Translate posts so everyone can read them in their own language.
+            search:
+              ai_search:
+                name: AI search
+                description: AI-powered search that understands what people mean.
+            sentiment_analysis:
+              settings:
+                name: Settings
+              report:
+                name: Report
+            ai_overview:
+              features:
+                name: Features
+            llms_and_usage:
+              overview:
+                name: Overview
+              models:
+                name: Models
+              credentials:
+                name: Credentials
+              tools:
+                name: Tools
+              usage:
+                name: Usage
+              logs:
+                name: Logs
+              settings:
+                name: Settings
+            ai_helper:
+              settings:
+                name: Settings
+            automated_reports:
+              settings:
+                name: Settings
+            bot:
+              agents:
+                name: Agents
+              settings:
+                name: Settings
+            concepts:
+              concepts:
+                name: Concepts
+              settings:
+                name: Settings
+            embeddings:
+              settings:
+                name: Settings
+            image_caption:
+              settings:
+                name: Settings
+            sentiment_and_emotion:
+              settings:
+                name: Settings
+            summaries:
+              settings:
+                name: Settings
+            posts_triage:
+              settings:
+                name: Settings
+            review_queue_suggestions:
+              settings:
+                name: Settings
+            discord_integration:
+              settings:
+                name: Settings
       api:
         scopes:
           descriptions:
@@ -655,6 +777,7 @@ en:
           reset: "Reset"
 
         no_automations: "There are no automations yet"
+        automation_unavailable: "Turn on the Automation plugin to set up AI automations."
 
         sentiment:
           name: "Sentiment and emotion"
@@ -1173,6 +1296,7 @@ en:
           one: "See %{count} new log"
           other: "See %{count} new logs"
         periods:
+          all_time: "All time"
           hour: "Last hour"
           day: "Last 24 hours"
           week: "Last 7 days"
@@ -1563,6 +1687,7 @@ en:
         allowed_groups: "Allowed groups"
         confirm_delete: "Are you sure you want to delete this agent?"
         new: "New agent"
+        add: "Add agent"
         edit_agent: "Edit AI agent"
         new_group: "New or duplicate agent"
         duplicate: "Duplicate"
@@ -1684,6 +1809,7 @@ en:
         name: "Name"
         name_help: "Shown when you choose tools in Discourse."
         new: "New tool"
+        add: "Add tool"
         tool_name: "Tool name"
         tool_name_help: "Agents use this identifier to call the tool."
         tool_name_taken: "“%{name}” is already in use. Enter a different tool name."
@@ -1790,6 +1916,7 @@ en:
         description: "Inspect, curate, and organize inferred concepts discovered across the forum"
         chooser_placeholder: "Search concepts..."
         new: "New concept"
+        add: "Add concept"
         edit: "Edit"
         edit_heading: "Edit concept"
         back: "Back to concepts"
@@ -2048,6 +2175,7 @@ en:
       mcp_servers:
         short_title: "MCP servers"
         new: "New MCP server"
+        add: "Add MCP server"
         name: "Name"
         description: "Description"
         url: "URL"
@@ -2131,6 +2259,7 @@ en:
         short_title: "Models"
         description: "Connect the models that power AI features and workflows."
         new: "New model"
+        add: "Add model"
         back: "Back to models"
         back_to_types: "Back to model types"
         empty: "You haven't set up any models yet"

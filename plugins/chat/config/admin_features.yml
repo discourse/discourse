@@ -1,0 +1,32 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: chat/settings
+features:
+- section: spaces
+  after: discussion
+  item:
+    id: chat
+    icon: comment
+    current_href: /admin/plugins/chat
+    plugin: chat
+    toggle_setting: chat_enabled
+  tabs:
+  - id: settings
+    groups:
+    - id: who_can_chat
+      settings:
+      - enable_public_channels
+      - chat_allowed_groups
+      - direct_message_enabled_groups
+      - chat_allow_uploads
+    - id: retention
+      settings:
+      - chat_channel_retention_days
+      - chat_dm_retention_days
+      - chat_allow_archiving_channels
+  - id: incoming-webhooks
+    route: adminPlugins.show.discourse-chat-incoming-webhooks
+    route_models:
+    - chat
+    plugin: chat

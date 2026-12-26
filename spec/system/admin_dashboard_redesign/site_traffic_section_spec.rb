@@ -21,6 +21,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     sign_in(current_user)
   end
 
+  # parity: dashboard.traffic.staff-review-pageview-totals-inspect
   it "lets staff review pageview totals, inspect tooltips, and compare another period",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate(:embeddable_host)
@@ -74,6 +75,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     )
   end
 
+  # parity: dashboard.traffic.staff-pageviews-down-compared-previous
   it "shows staff when pageviews are down compared with the previous period",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate(:logged_in_browser_application_request, date: "2026-03-16", count: 80)
@@ -87,6 +89,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     expect(traffic).to have_down_trend("down 75%")
   end
 
+  # parity: dashboard.traffic.staff-traffic-selected-custom-date
   it "shows staff traffic for a selected custom date range",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate(:logged_in_browser_application_request, date: "2026-04-28", count: 10)
@@ -105,6 +108,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     )
   end
 
+  # parity: dashboard.traffic.staff-login-required-pageviews-without
   it "shows staff login-required pageviews without logged-in share",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     SiteSetting.login_required = true
@@ -123,6 +127,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     expect(traffic).to have_no_metric("Logged-in share")
   end
 
+  # parity: dashboard.traffic.staff-zero-value-traffic-chart
   it "shows staff a zero-value traffic chart when no pageviews were recorded",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     ApplicationRequest.delete_all
@@ -136,6 +141,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     expect(traffic).to have_chart
   end
 
+  # parity: dashboard.traffic.takes-traffic-explorer-selected-period
   it "takes an admin to the traffic explorer with the selected period when they click See details" do
     Fabricate(:logged_in_browser_application_request, date: "2026-05-05", count: 10)
 
@@ -152,6 +158,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     )
   end
 
+  # parity: dashboard.traffic.keeps-aggregate-traffic-report-available
   it "keeps the aggregate traffic report available to admins when legacy pageviews are enabled" do
     SiteSetting.use_legacy_pageviews = true
 
@@ -163,6 +170,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     )
   end
 
+  # parity: dashboard.traffic.keeps-aggregate-traffic-report-available-2
   it "keeps the aggregate traffic report available to moderators" do
     sign_in(moderator)
 
@@ -180,6 +188,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       Discourse.cache.clear
     end
 
+    # parity: dashboard.traffic.cards.pending
     it "renders the chart while the traffic cards are pending" do
       traffic = dashboard.site_traffic
       PageObjects::CDP
@@ -195,6 +204,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       expect(traffic).to have_top_entry_urls_empty_state
     end
 
+    # parity: dashboard.traffic.ranked-top-countries-top-referrers
     it "shows ranked top countries and top referrers when events exist in the period",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       2.times do
@@ -262,6 +272,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       )
     end
 
+    # parity: dashboard.traffic.identify-urls-started-most-browser
     it "lets admins identify the URLs that started the most browser entries in the selected period",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       {
@@ -293,6 +304,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       )
     end
 
+    # parity: dashboard.traffic.empty-states-but-keeps-report
     it "shows empty states but keeps the report headers as drill-down links when no events qualify",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       dashboard.visit_with_query(range: "custom", start_date: "2026-05-02", end_date: "2026-05-14")
@@ -307,6 +319,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       expect(traffic).to have_no_metric("Direct traffic")
     end
 
+    # parity: dashboard.traffic.drills-full-top-referrers-report
     it "drills into the full top referrers report scoped to the dashboard period",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       Fabricate(
@@ -327,6 +340,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       )
     end
 
+    # parity: dashboard.traffic.drills-full-top-countries-report
     it "drills into the full top countries report scoped to the dashboard period",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       Fabricate(:browser_pageview_event, country_code: "US", created_at: "2026-05-12")
@@ -345,6 +359,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
   end
 
   context "with bounce rate and average session duration metrics" do
+    # parity: dashboard.traffic.staff-bounce-rate-average-session
     it "shows staff the bounce rate and average session duration for the period",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       Fabricate(
@@ -371,6 +386,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       expect(traffic).to have_average_session_duration("1m 0s")
     end
 
+    # parity: dashboard.traffic.staff-placeholder-tooltip-no-visits
     it "shows staff a placeholder and tooltip when no visits fall in the period",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       dashboard.visit

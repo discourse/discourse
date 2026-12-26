@@ -1,4 +1,51 @@
 en:
+  admin_feature_summaries:
+    llms_and_usage:
+      status:
+        "off": "AI is turned off"
+        needs_llm: "Add an LLM to start using AI"
+        "on": "On"
+      last_30_days: "Last 30 days"
+      llms: "LLMs"
+      requests: "Requests"
+      tokens: "Tokens"
+      steps:
+        add_llm: "Add an LLM"
+        enable: "Turn on AI"
+    spam:
+      status:
+        "on": "AI spam detection is on"
+        "off": "AI spam detection is off"
+        needs_model: "Choose a model for AI spam detection"
+      last_7_days: "Last 7 days"
+      scanned_count: "Scanned"
+      spam_detected: "Spam detected"
+      false_positives: "False positives"
+      false_negatives: "False negatives"
+      tooltips:
+        false_positives: "Items that the AI bot flagged as spam where moderators disagreed"
+        false_negatives: "Items flagged by the community as spam that were not detected by the AI bot, which moderators agreed with"
+      steps:
+        choose_model: "Choose a model"
+        enable: "Turn on AI spam detection"
+    translations:
+      status:
+        "on":
+          one: "AI translation is on for %{count} language"
+          other: "AI translation is on for %{count} languages"
+        "off": "AI translation is off"
+        no_languages: "Choose the languages to translate into"
+        no_model: "Choose a model for AI translation"
+      translated: "Translated"
+      targets:
+        post: "Posts"
+        topic: "Topics"
+        category: "Categories"
+        tag: "Tags"
+      steps:
+        languages: "Choose languages"
+        model: "Choose a model"
+        enable: "Turn on AI translation"
   activerecord:
     attributes:
       llm_model:

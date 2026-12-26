@@ -3,6 +3,8 @@ import Controller from "@ember/controller";
 import { computed } from "@ember/object";
 import { applyValueTransformer } from "discourse/lib/transformer";
 
+export const BACK_TO_DASHBOARD = "admin.reports.back_to_dashboard";
+
 const DEFAULT_BACK_LINK = {
   route: "adminReports",
   label: "admin.reports.back",
@@ -53,8 +55,12 @@ export default class AdminReportsShowController extends Controller {
     return options;
   }
 
-  setBackLink({ route, query, label }) {
-    this.backLink = { route, query, label };
+  get returnsToDashboard() {
+    return this.backLink?.label === BACK_TO_DASHBOARD;
+  }
+
+  setBackLink({ route, models, query, label }) {
+    this.backLink = { route, models, query, label };
   }
 
   resetBackLink() {

@@ -83,6 +83,7 @@ expectTypeOf(user.pending_profile_report_id).toEqualTypeOf<
 expectTypeOf(user.pending_profile_report_flag_count).toEqualTypeOf<
   number | undefined
 >();
+expectTypeOf(user.can_run_setup_wizard).toEqualTypeOf<true | undefined>();
 expectTypeOf(user.can_report_profile_by_email).toEqualTypeOf<
   boolean | undefined
 >();

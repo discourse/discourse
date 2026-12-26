@@ -1,0 +1,21 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: community
+  item: emoji-and-reactions
+  after: gifs
+  tab:
+    id: reactions
+    toggle_setting: discourse_reactions_enabled
+    groups:
+    - id: reactions
+      settings:
+      - discourse_reactions_enabled_reactions
+      - discourse_reactions_allow_any_emoji
+      - discourse_reactions_excluded_from_like
+    - id: like_button
+      settings:
+      - discourse_reactions_like_icon
+      - discourse_reactions_reaction_for_like
+      - discourse_reactions_desaturated_reaction_panel
+settings_tab: emoji-and-reactions/reactions

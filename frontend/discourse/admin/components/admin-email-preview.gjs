@@ -1,0 +1,254 @@
+import DatePickerPast from "discourse/components/date-picker-past";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
+import ComboBox from "discourse/select-kit/components/combo-box";
+import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
+import DButton from "discourse/ui-kit/d-button";
+import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DTextField from "discourse/ui-kit/d-text-field";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
+import { i18n } from "discourse-i18n";
+
+// The email preview form and the rendered preview. `@state` holds the preview
+// params, the preview and their actions.
+const AdminEmailPreview = <template>
+  <PluginOutlet @name="admin-email-preview-digest">
+    <DPageSubheader
+      @descriptionLabel={{i18n
+        "admin.config.email.sub_pages.preview_summary.header_description"
+      }}
+    />
+
+    <div class="admin-controls email-preview">
+      <div class="controls">
+        <div class="inline-form">
+          <label for="email-preview-type-selector">{{i18n
+              "admin.email.preview_type"
+            }}</label>
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="email-preview__type-selector"
+              @clearMode="never"
+              @id="email-preview-type-selector"
+              @onChange={{@state.updateEmailType}}
+              @options={{@state.emailTypes}}
+              @value={{@state.emailType}}
+              @valueField="value"
+            />
+          {{else}}
+            <ComboBox
+              class="email-preview__type-selector"
+              @content={{@state.emailTypes}}
+              @id="email-preview-type-selector"
+              @onChange={{@state.updateEmailType}}
+              @options={{hash
+                filterable=true
+                headerAriaLabel=(i18n "admin.email.preview_type")
+              }}
+              @value={{@state.emailType}}
+              @valueProperty="value"
+            />
+          {{/if}}
+          {{#if @state.isDigest}}
+            <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
+            <DatePickerPast
+              @id="last-seen"
+              @onSelect={{fn (mut @state.lastSeen)}}
+              @value={{@state.lastSeen}}
+            />
+          {{/if}}
+          <label>{{i18n "admin.email.user"}}:</label>
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelectUser
+              class="email-preview__user-selector"
+              @clearMode="button"
+              @onChange={{legacyPickOne @state.updateUsername}}
+              @texts={{hash ariaLabel=(i18n "admin.email.user")}}
+              @value={{@state.username}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <EmailGroupUserChooser
+              @onChange={{@state.updateUsername}}
+              @options={{hash
+                maximum=1
+                caretDownIcon="angle-down"
+                caretUpIcon="angle-up"
+              }}
+              @value={{@state.username}}
+            />
+          {{/if}}
+          <label for="digest-locale-selector">{{i18n
+              "admin.email.preview_locale"
+            }}</label>
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelectLocale
+              class="email-preview__locale-selector"
+              @id="digest-locale-selector"
+              @noneOption={{true}}
+              @onChange={{@state.updateLocale}}
+              @texts={{hash noneLabel=(i18n "admin.email.preview_user_locale")}}
+              @value={{@state.locale}}
+            />
+          {{else}}
+            <ComboBox
+              class="email-preview__locale-selector"
+              @content={{@state.availableLocales}}
+              @id="digest-locale-selector"
+              @onChange={{@state.updateLocale}}
+              @options={{hash
+                filterable=true
+                headerAriaLabel=(i18n "admin.email.preview_locale")
+                none="admin.email.preview_user_locale"
+                clearable=true
+              }}
+              @value={{@state.locale}}
+              @valueProperty="value"
+            />
+          {{/if}}
+          <label for="email-preview-theme-selector">{{i18n
+              "admin.email.preview_theme"
+            }}</label>
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @state.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="email-preview__theme-selector"
+              @id="email-preview-theme-selector"
+              @noneOption={{true}}
+              @onChange={{@state.updateTheme}}
+              @options={{@state.brandingThemes}}
+              @texts={{hash
+                noneLabel=(i18n "admin.email.preview_default_theme")
+              }}
+              @value={{@state.themeValue}}
+              @valueField="value"
+            />
+          {{else}}
+            <ComboBox
+              class="email-preview__theme-selector"
+              @content={{@state.brandingThemes}}
+              @id="email-preview-theme-selector"
+              @onChange={{@state.updateTheme}}
+              @options={{hash
+                clearable=true
+                filterable=true
+                headerAriaLabel=(i18n "admin.email.preview_theme")
+                none="admin.email.preview_default_theme"
+              }}
+              @value={{@state.themeId}}
+              @valueProperty="value"
+            />
+          {{/if}}
+          <DButton
+            class="btn-primary digest-refresh-button"
+            @action={{@state.refresh}}
+            @label="admin.email.refresh"
+          />
+          <div class="toggle">
+            <label>{{i18n "admin.email.format"}}</label>
+            {{#if @state.showHtml}}
+              <span>{{i18n "admin.email.html"}}</span>
+              |
+              <a
+                class="show-text-link"
+                href
+                {{on "click" @state.toggleShowHtml}}
+              >
+                {{i18n "admin.email.text"}}
+              </a>
+            {{else}}
+              <a
+                class="show-html-link"
+                href
+                {{on "click" @state.toggleShowHtml}}
+              >{{i18n "admin.email.html"}}</a>
+              |
+              <span>{{i18n "admin.email.text"}}</span>
+            {{/if}}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <DConditionalLoadingSpinner @condition={{@state.loading}}>
+
+      <div class="email-preview-digest">
+        {{#if @state.previewStale}}
+          <p class="email-preview__stale alert alert-info">{{i18n
+              "admin.email.preview_stale"
+            }}</p>
+        {{/if}}
+        {{#if @state.isTemplatePreview}}
+          <div class="email-preview__template-notice alert alert-info">
+            {{i18n "admin.email.template_preview_notice"}}
+          </div>
+        {{/if}}
+        {{#if @state.missingTranslationsWarning}}
+          <div class="email-preview__missing-translations alert alert-warning">
+            {{@state.missingTranslationsWarning}}
+          </div>
+        {{/if}}
+
+        {{#if @state.model.subject}}
+          <p class="email-preview__subject">
+            <strong>{{i18n "admin.email.preview_subject"}}:</strong>
+            <span>{{@state.model.subject}}</span>
+          </p>
+        {{/if}}
+
+        {{#unless @state.htmlEmpty}}
+          <div class="controls">
+            <div class="inline-form">
+              {{#if @state.sendingEmail}}
+                {{i18n "admin.email.sending_test"}}
+              {{else}}
+                <label>{{i18n "admin.email.send_digest_label"}}</label>
+                <DTextField
+                  @placeholderKey="admin.email.test_email_address"
+                  @value={{@state.email}}
+                />
+                <DButton
+                  class="btn-default"
+                  @action={{@state.sendEmail}}
+                  @disabled={{@state.sendEmailDisabled}}
+                  @label="admin.email.send_digest"
+                />
+                {{#if @state.sentEmail}}
+                  <span class="result-message">{{i18n
+                      "admin.email.sent_test"
+                    }}</span>
+                {{/if}}
+              {{/if}}
+            </div>
+          </div>
+        {{/unless}}
+
+        <div class="preview-output">
+          {{#if @state.showHtml}}
+            {{#if @state.htmlEmpty}}
+              <p>{{i18n "admin.email.no_result"}}</p>
+            {{else}}
+              <iframe
+                referrerpolicy="no-referrer"
+                sandbox=""
+                srcdoc={{@state.model.html_content}}
+                title={{i18n "admin.email.html_preview"}}
+              ></iframe>
+            {{/if}}
+          {{else}}
+            <pre>{{@state.model.text_content}}</pre>
+          {{/if}}
+        </div>
+      </div>
+
+    </DConditionalLoadingSpinner>
+  </PluginOutlet>
+</template>;
+
+export default AdminEmailPreview;

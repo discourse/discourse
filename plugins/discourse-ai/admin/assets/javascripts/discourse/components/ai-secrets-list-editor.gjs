@@ -10,6 +10,7 @@ import AiSecretEditorForm from "discourse/plugins/discourse-ai/discourse/compone
 
 export default class AiSecretsListEditor extends Component {
   @service adminPluginNavManager;
+  @service siteSettings;
 
   get hasSecrets() {
     return this.args.secrets.content?.length > 0;
@@ -26,13 +27,18 @@ export default class AiSecretsListEditor extends Component {
       {{else}}
         <DPageSubheader
           @descriptionLabel={{i18n "discourse_ai.secrets.description"}}
+          @hideHeaderActions={{not this.hasSecrets}}
           @titleLabel={{i18n "discourse_ai.secrets.short_title"}}
         >
           <:actions as |actions|>
             <actions.Primary
               class="ai-secret-list-editor__new-btn"
               @icon="plus"
-              @label="discourse_ai.secrets.create_new"
+              @label={{if
+                this.siteSettings.admin_new_navigation
+                "discourse_ai.secrets.add_secret"
+                "discourse_ai.secrets.create_new"
+              }}
               @route="adminPlugins.show.discourse-ai-secrets.new"
             />
           </:actions>
@@ -144,7 +150,11 @@ export default class AiSecretsListEditor extends Component {
         {{else}}
           <AdminConfigAreaEmptyList
             @ctaClass="ai-secret-list-editor__empty-new-btn"
-            @ctaLabel="discourse_ai.secrets.create_new"
+            @ctaLabel={{if
+              this.siteSettings.admin_new_navigation
+              "discourse_ai.secrets.add_secret"
+              "discourse_ai.secrets.create_new"
+            }}
             @ctaRoute="adminPlugins.show.discourse-ai-secrets.new"
             @emptyLabel="discourse_ai.secrets.no_secrets"
           />

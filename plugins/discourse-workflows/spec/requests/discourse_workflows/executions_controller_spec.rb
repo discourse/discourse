@@ -15,6 +15,7 @@ RSpec.describe DiscourseWorkflows::ExecutionsController do
 
     before { sign_in(user) }
 
+    # parity: plugin-workflows.executions.access.non-staff
     it "returns 404" do
       get "/admin/plugins/discourse-workflows/executions.json"
       expect(response).to have_http_status(:not_found)
@@ -57,6 +58,7 @@ RSpec.describe DiscourseWorkflows::ExecutionsController do
   end
 
   describe "GET /admin/plugins/discourse-workflows/executions" do
+    # parity: plugin-workflows.executions.list.json
     it "returns executions" do
       execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
 

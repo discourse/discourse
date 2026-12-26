@@ -6,10 +6,96 @@ RSpec.describe Admin::WebHooksController do
   fab!(:moderator)
   fab!(:user)
 
+  describe "#index" do
+    # parity: webhooks.api.list
+    it "lists webhooks with the event types and options the form needs" do
+      sign_in(admin)
+
+      get "/admin/api/web_hooks.json"
+
+      expect(response.status).to eq(200)
+      json = response.parsed_body
+      expect(json["web_hooks"].pluck("id")).to eq([web_hook.id])
+      expect(json["total_rows_web_hooks"]).to eq(1)
+      expect(json["extras"].keys).to include(
+        "grouped_event_types",
+        "default_event_types",
+        "content_types",
+        "delivery_statuses",
+      )
+    end
+
+    # parity: webhooks.api.access
+    it "returns 404 for a moderator and a user" do
+      [moderator, user].each do |who|
+        sign_in(who)
+        get "/admin/api/web_hooks.json"
+        expect(response.status).to eq(404)
+      end
+    end
+  end
+
+  describe "#show" do
+    # parity: webhooks.api.show
+    it "returns the webhook with its extras" do
+      sign_in(admin)
+
+      get "/admin/api/web_hooks/#{web_hook.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["web_hook"]["payload_url"]).to eq(web_hook.payload_url)
+      expect(response.parsed_body).to have_key("extras")
+    end
+  end
+
+  describe "#edit" do
+    # parity: webhooks.api.edit
+    # Today edit.json serializes nothing: the webhook and its categories come back
+    # null. The edit page loads the webhook through #show instead.
+    it "returns null webhook data" do
+      sign_in(admin)
+      category = Fabricate(:category)
+      web_hook.categories << category
+
+      get "/admin/api/web_hooks/#{web_hook.id}/edit.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq("web_hook" => nil, "extras" => { "categories" => nil })
+    end
+  end
+
+  describe "#bulk_events" do
+    # parity: webhooks.events.bulk
+    it "returns only the requested events of this webhook" do
+      sign_in(admin)
+      event1 = Fabricate(:web_hook_event, web_hook:)
+      Fabricate(:web_hook_event, web_hook:)
+      other = Fabricate(:web_hook_event, web_hook: Fabricate(:web_hook))
+
+      get "/admin/api/web_hooks/#{web_hook.id}/events/bulk.json",
+          params: {
+            ids: [event1.id, other.id],
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.pluck("id")).to eq([event1.id])
+    end
+
+    # parity: webhooks.events.bulk.ids-required
+    it "returns 400 without ids" do
+      sign_in(admin)
+
+      get "/admin/api/web_hooks/#{web_hook.id}/events/bulk.json"
+
+      expect(response.status).to eq(400)
+    end
+  end
+
   describe "#create" do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.create
       it "creates a webhook" do
         post "/admin/api/web_hooks.json",
              params: {
@@ -38,6 +124,7 @@ RSpec.describe Admin::WebHooksController do
         ).to eq(1)
       end
 
+      # parity: webhooks.tag-filter.json
       it "creates a webhook with tag_ids" do
         tag1 = Fabricate(:tag)
         tag2 = Fabricate(:tag)
@@ -114,6 +201,7 @@ RSpec.describe Admin::WebHooksController do
         expect(webhook.tags).to contain_exactly(tag1)
       end
 
+      # parity: webhooks.create.validation
       it "returns error when field is not filled correctly" do
         post "/admin/api/web_hooks.json",
              params: {
@@ -137,6 +225,7 @@ RSpec.describe Admin::WebHooksController do
     end
 
     shared_examples "webhook creation not allowed" do
+      # parity: webhooks.access.admin-only
       it "prevents creation with a 404 response" do
         post "/admin/api/web_hooks.json",
              params: {
@@ -176,6 +265,7 @@ RSpec.describe Admin::WebHooksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.update.logged
       it "logs webhook update" do
         put "/admin/api/web_hooks/#{web_hook.id}.json",
             params: {
@@ -231,6 +321,7 @@ RSpec.describe Admin::WebHooksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.delete.logged
       it "logs webhook destroy" do
         delete "/admin/api/web_hooks/#{web_hook.id}.json",
                params: {
@@ -287,6 +378,7 @@ RSpec.describe Admin::WebHooksController do
     end
 
     context "when status is 'successful'" do
+      # parity: webhooks.events.filter.json
       it "lists the successfully delivered webhook events" do
         get "/admin/api/web_hook_events/#{web_hook.id}.json", params: { status: "successful" }
         expect(response.parsed_body["web_hook_events"].map { |c| c["id"] }).to eq(
@@ -318,6 +410,7 @@ RSpec.describe Admin::WebHooksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.ping
       it "enqueues the ping event" do
         expect do post "/admin/api/web_hooks/#{web_hook.id}/ping.json" end.to change {
           Jobs::EmitWebHookEvent.jobs.size
@@ -361,6 +454,7 @@ RSpec.describe Admin::WebHooksController do
 
     before { sign_in(admin) }
 
+    # parity: webhooks.events.redeliver
     it "emits the web hook and updates the response headers and body" do
       stub_request(:post, web_hook.payload_url).with(
         body: "abc",
@@ -396,6 +490,7 @@ RSpec.describe Admin::WebHooksController do
       expect(parsed_event["response_body"]).to eq("efg")
     end
 
+    # parity: webhooks.events.redeliver.internal-ip
     it "doesn't emit the web hook if the payload URL resolves to an internal IP" do
       FinalDestination::TestHelper.stub_to_fail do
         post "/admin/api/web_hooks/#{web_hook.id}/events/#{web_hook_event.id}/redeliver.json"
@@ -462,6 +557,7 @@ RSpec.describe Admin::WebHooksController do
 
     before { sign_in(admin) }
 
+    # parity: webhooks.events.redeliver-failed
     it "stores failed events" do
       post "/admin/api/web_hooks/#{web_hook.id}/events/failed_redeliver.json",
            params: {

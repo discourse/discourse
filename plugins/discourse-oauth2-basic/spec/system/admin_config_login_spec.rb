@@ -9,6 +9,7 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
 
   before { sign_in(current_user) }
 
+  # parity: everything-on.login-plugin-tabs.oauth2
   it "shows the login and authentication tabs and allows navigating to the oauth2 tab" do
     admin_login_page.visit
 
@@ -26,5 +27,36 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
     search_modal.find_result("page", 0).click
 
     expect(page).to have_current_path("/admin/config/login-and-authentication/oauth2")
+  end
+
+  describe "in the Login and authentication › Single sign-on › OAuth2 tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "edits the settings as a simple form, and today's URL opens the tab" do
+      admin_login_page.visit("oauth2")
+
+      expect(page).to have_current_path(
+        "/admin/features/login-and-authentication/single-sign-on/oauth2",
+      )
+      expect(page).to have_no_css(".admin-feature-tab__page")
+      expect(page).to have_css(
+        ".admin-settings-form [data-group='credentials'] .admin-config-area-card__title",
+        text: "Credentials",
+      )
+      expect(page).to have_css(
+        ".admin-settings-form [data-group='provider'] [data-name='oauth2_token_url']",
+      )
+
+      find(
+        ".admin-settings-form [data-group='credentials'] input[name='oauth2_client_id']",
+      ).fill_in(with: "my-client")
+      find(".d-floating-control-bar .btn-primary").click
+
+      expect(page).to have_no_css(".d-floating-control-bar")
+      expect(SiteSetting.oauth2_client_id).to eq("my-client")
+
+      visit "/admin/config/login-and-authentication/oauth2?filter=oauth2_debug_auth"
+      expect(page).to have_current_path("/admin/all-settings?filter=oauth2_debug_auth")
+    end
   end
 end

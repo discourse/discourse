@@ -6,6 +6,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import AdminUser from "discourse/admin/models/admin-user";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
@@ -41,6 +42,7 @@ import AiAutomaticImageTools from "./ai-automatic-image-tools.gjs";
 import AiAgentToolsModal from "./modal/ai-agent-tools-modal.gjs";
 
 export default class AgentEditor extends Component {
+  @service adminFeatureToggles;
   @service router;
   @service site;
   @service dialog;
@@ -248,6 +250,7 @@ export default class AgentEditor extends Component {
       );
 
       await agentToSave.save();
+      this.adminFeatureToggles.recheckSetup();
       await this.formApi.setProperties(this.formDataFor(agentToSave));
       this.formApi.commit();
       this.#sortAgents();
@@ -279,6 +282,7 @@ export default class AgentEditor extends Component {
       message: i18n("discourse_ai.ai_agent.confirm_delete"),
       didConfirm: () => {
         return this.args.model.destroyRecord().then(() => {
+          this.adminFeatureToggles.recheckSetup();
           removeValueFromArray(this.args.agents.content, this.args.model);
           this.router.transitionTo(
             "adminPlugins.show.discourse-ai-agents.index"
@@ -1092,7 +1096,10 @@ export default class AgentEditor extends Component {
                   >
                     {{dBoundAvatarTemplate data.user.avatar_template "small"}}
                   </a>
-                  <LinkTo @model={{this.adminUser}} @route="adminUser">
+                  <LinkTo
+                    @model={{this.adminUser}}
+                    @route={{adminPageRouteName "adminUser"}}
+                  >
                     {{data.user.username}}
                   </LinkTo>
                 {{else}}

@@ -16,6 +16,7 @@ describe "Admin | Sidebar Navigation" do
     sign_in(admin)
   end
 
+  # parity: sidebar.shown-on-admin-routes
   it "shows the sidebar when navigating to an admin route and hides it when leaving" do
     visit("/latest")
     expect(sidebar).to have_section("categories")
@@ -30,6 +31,7 @@ describe "Admin | Sidebar Navigation" do
     expect(sidebar).to have_no_section("admin-root")
   end
 
+  # parity: sidebar.back-to-forum
   it "goes back to exactly the same page when clicking back to forum" do
     visit("/hot")
 
@@ -42,6 +44,7 @@ describe "Admin | Sidebar Navigation" do
   context "with subfolder" do
     before { set_subfolder "/discuss" }
 
+    # parity: sidebar.back-to-forum.subfolder
     it "navigates back to homepage correctly" do
       visit("/discuss/admin")
 
@@ -50,6 +53,7 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
+  # parity: sidebar.sections.collapsible
   it "shows a panel header and lets the admin toggle sections that start collapsed" do
     visit("/admin")
     expect(sidebar).to have_panel_header
@@ -97,6 +101,7 @@ describe "Admin | Sidebar Navigation" do
   end
 
   context "when on mobile" do
+    # parity: sidebar.mobile.header-dropdown
     it "shows the admin sidebar links in the header-dropdown when navigating to an admin route and hides them when leaving",
        mobile: true do
       visit("/latest")
@@ -116,6 +121,7 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
+  # parity: sidebar.highlight.child-routes
   it "highlights the 'Themes and components' link when either the themes, themes components or theme site settings admin page is visited" do
     visit("/admin/config/customize/themes")
 
@@ -140,6 +146,7 @@ describe "Admin | Sidebar Navigation" do
     )
   end
 
+  # parity: sidebar.highlight.all-settings
   it "highlights the 'All site settings' link on the all settings page" do
     visit("/admin/site_settings/category/all_results")
 
@@ -148,6 +155,7 @@ describe "Admin | Sidebar Navigation" do
     )
   end
 
+  # parity: sidebar.no-customize
   it "does not show the button to customize sidebar sections, that is only supported in the main panel" do
     visit("/")
     expect(sidebar).to have_add_section_button
@@ -155,6 +163,8 @@ describe "Admin | Sidebar Navigation" do
     expect(sidebar).to have_no_add_section_button
   end
 
+  # parity: sidebar.moderator.links
+  # parity: sidebar.filter
   it "displays limited links for moderator" do
     sign_in(moderator)
     visit("/admin")
