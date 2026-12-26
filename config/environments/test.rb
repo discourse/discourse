@@ -13,7 +13,8 @@ Discourse::Application.configure do
   # this is usually not necessary, and can slow down your test suite. However, it's
   # recommended that you enable it in continuous integration systems to ensure eager
   # loading is working properly before deploying your code.
-  config.eager_load = ENV["CI"].present?
+  config.eager_load =
+    ENV.fetch("DISCOURSE_ZEITWERK_EAGER_LOAD", ENV["CI"].present? ? "1" : "0") == "1"
 
   # Configure static asset server for tests with Cache-Control for performance
   config.public_file_server.enabled = true
@@ -51,7 +52,6 @@ Discourse::Application.configure do
   config.assets.digest = false
 
   config.active_record.verbose_query_logs = true
-  config.active_record.query_log_tags_enabled = true
 
   config.active_record.query_log_tags = [
     :application,

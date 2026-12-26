@@ -55,6 +55,52 @@ task "assets:precompile:css" => "environment" do
   end
 end
 
+task "assets:precompile:test_stylesheets" => "environment" do
+  abort "assets:precompile:test_stylesheets can only run in test environment" unless Rails.env.test?
+
+  previous_force_hostname = SiteSetting.force_hostname
+  had_force_hostname = SiteSetting.provider.find(:force_hostname).present?
+  previous_port = SiteSetting.port
+  had_port = SiteSetting.provider.find(:port).present?
+
+  begin
+    SiteSetting.force_hostname = ENV["CAPYBARA_SERVER_HOST"].presence || "localhost"
+    SiteSetting.port = (ENV["CAPYBARA_SERVER_PORT"].presence || "31_337").to_i.to_s
+    StylesheetCache.delete_all
+    Stylesheet::Manager.rm_cache_folder
+
+    theme = Theme.find_default
+    manager = Stylesheet::Manager.new(theme_id: theme&.id)
+    targets =
+      %i[common admin wizard] +
+        Discourse.find_plugin_css_assets(
+          include_disabled: true,
+          mobile_view: true,
+          desktop_view: true,
+          include_admin: true,
+        )
+    targets.each { |target| manager.stylesheet_details(target) }
+
+    manager.color_scheme_stylesheet_details(theme&.color_scheme_id, fallback_to_base: true)
+    dark_scheme_id = theme&.dark_color_scheme_id
+    if dark_scheme_id.present? && dark_scheme_id != -1
+      manager.color_scheme_stylesheet_details(dark_scheme_id, fallback_to_base: false)
+    end
+  ensure
+    Stylesheet::Manager.rm_cache_folder
+    if had_force_hostname
+      SiteSetting.force_hostname = previous_force_hostname
+    else
+      SiteSetting.remove_override!(:force_hostname)
+    end
+    if had_port
+      SiteSetting.port = previous_port
+    else
+      SiteSetting.remove_override!(:port)
+    end
+  end
+end
+
 task "assets:flush_sw" => "environment" do
   hostname = Discourse.current_hostname
   default_port = SiteSetting.force_https? ? 443 : 80
