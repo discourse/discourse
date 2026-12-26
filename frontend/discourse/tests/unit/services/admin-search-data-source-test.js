@@ -190,6 +190,15 @@ module("Unit | Service | AdminSearchDataSource", function (hooks) {
     );
   });
 
+  test("buildMap - Dashboard opens its own page in the new navigation, where /admin is Home", async function (assert) {
+    getOwner(this).lookup("service:site-settings").admin_new_navigation = true;
+    await this.subject.buildMap();
+
+    const [dashboard] = this.subject.pageDataSourceItems;
+    assert.strictEqual(dashboard.label, i18n("admin.dashboard.title"));
+    assert.strictEqual(dashboard.url, "/admin/dashboard");
+  });
+
   test("buildMap - labels are correct for top-level, second-level, and third-level nav", async function (assert) {
     await this.subject.buildMap();
 
