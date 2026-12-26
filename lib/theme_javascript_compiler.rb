@@ -60,6 +60,28 @@ class ThemeJavascriptCompiler
     @content
   end
 
+  def content_with_source_map
+    result = content
+    if (map = source_map)
+      result +=
+        "\n//# sourceMappingURL=data:application/json;base64,#{Base64.strict_encode64(map)}\n"
+    end
+    result
+  end
+
+  def digest
+    Digest::SHA1.hexdigest(
+      [
+        Theme.compiler_version,
+        AssetProcessor.digest,
+        @theme_id,
+        @theme_name,
+        @minify && !@@terser_disabled,
+        @input_tree.to_a,
+      ].to_json,
+    )
+  end
+
   def error
     compile!
     @error

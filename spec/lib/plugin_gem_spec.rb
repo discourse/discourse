@@ -211,7 +211,9 @@ RSpec.describe PluginGem do
   around do |example|
     load_path = $LOAD_PATH.dup
     mirror = "BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/"
+    previous_retry = ENV["BUNDLE_RETRY"]
     ENV[mirror] = "file://#{repo}/"
+    ENV["BUNDLE_RETRY"] = "0"
     application_lockfile = Bundler.default_lockfile
     application_lock = File.read(application_lockfile)
     stub_const(PluginGem, :GEMS_DIR, gems_dir) do
@@ -220,6 +222,7 @@ RSpec.describe PluginGem do
     expect(File.read(application_lockfile)).to eq(application_lock)
   ensure
     ENV.delete(mirror)
+    previous_retry ? ENV["BUNDLE_RETRY"] = previous_retry : ENV.delete("BUNDLE_RETRY")
     $LOAD_PATH.replace(load_path)
     FileUtils.rm_rf(tmp_dir)
   end
