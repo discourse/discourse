@@ -1,11 +1,20 @@
+import { service } from "@ember/service";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class DiscourseAiToolsEditRoute extends DiscourseRoute {
+  @service router;
+
   async model(params) {
     const allTools = this.modelFor("adminPlugins.show.discourse-ai-tools");
     const id = parseInt(params.id, 10);
 
-    return allTools.tools.content.find((tool) => tool.id === id);
+    const record = allTools.tools.content.find((tool) => tool.id === id);
+
+    if (!record) {
+      return this.router.replaceWith("/404");
+    }
+
+    return record;
   }
 
   setupController(controller) {
