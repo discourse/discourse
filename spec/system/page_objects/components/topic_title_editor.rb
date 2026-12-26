@@ -20,6 +20,16 @@ module PageObjects
         filter.fill_in(with: name)
       end
 
+      def has_visible_border?(field)
+        field.evaluate_script(<<~JS)
+          (() => {
+            const style = getComputedStyle(this);
+            return parseFloat(style.borderTopWidth) > 0 &&
+              style.borderTopColor !== "rgba(0, 0, 0, 0)";
+          })()
+        JS
+      end
+
       def has_controls_within_viewport?
         has_css?(".edit-topic-title") { |editor| editor.evaluate_script(<<~JS) }
             Array.from(this.querySelectorAll("textarea, .select-kit-header, .edit-controls button")).every((control) => {
