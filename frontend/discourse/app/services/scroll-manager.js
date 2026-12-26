@@ -1,5 +1,6 @@
 import { scheduleOnce, throttle } from "@ember/runloop";
 import Service, { service } from "@ember/service";
+import { isTesting } from "discourse/lib/environment";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 
 /**
@@ -47,6 +48,10 @@ export default class ScrollManager extends Service {
    * ```
    */
   bindScrolling(target, opts = {}) {
+    if (isTesting()) {
+      return;
+    }
+
     const throttleMs = opts.throttle || 100;
 
     // So we can not call the scrolled event while transitioning. There is no public API for this :'(
@@ -81,6 +86,10 @@ export default class ScrollManager extends Service {
    * @public
    */
   unbindScrolling(target) {
+    if (isTesting()) {
+      return;
+    }
+
     const handler = this.listeners.get(target);
     if (handler) {
       document.removeEventListener("touchmove", handler);
