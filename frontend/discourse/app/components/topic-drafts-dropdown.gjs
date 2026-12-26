@@ -91,13 +91,11 @@ export default class TopicDraftsDropdown extends Component {
   @action
   async resumeDraft(draft) {
     const requestId = ++this.#resumeRequestId;
-    const initialModel = this.composer.model;
-    const initialDraftKey = initialModel?.draftKey;
+    const initialState = this.composer.snapshotOpenState();
     const isStale = () =>
       this.isDestroying ||
       requestId !== this.#resumeRequestId ||
-      this.composer.model !== initialModel ||
-      this.composer.model?.draftKey !== initialDraftKey;
+      this.composer.hasOpenStateChanged(initialState);
 
     await this.dMenu.close();
     if (isStale()) {

@@ -1727,42 +1727,7 @@ export default class ComposerService extends Service {
       return;
     }
 
-    this.setProperties({
-      showEditReason: false,
-      editReason: null,
-      scopedCategoryId: null,
-      prioritizedCategoryId: null,
-      readOnlyCategoryId: null,
-      skipAutoSave: true,
-      skipJumpOnSave: !!opts.skipJumpOnSave,
-      skipFormTemplate: !!opts.skipFormTemplate,
-    });
-
-    if (opts.hijackPreview) {
-      this.set("hijackPreview", opts.hijackPreview);
-    }
-
-    this.selectedTranslationLocale = opts.selectedTranslationLocale ?? null;
-
-    // Scope the categories drop down to the category we opened the composer with.
-    if (opts.categoryId && !opts.disableScopedCategory) {
-      const category = Category.findById(opts.categoryId);
-      if (category) {
-        this.set("scopedCategoryId", opts.categoryId);
-      }
-    }
-
-    if (opts.prioritizedCategoryId) {
-      const category = Category.findById(opts.prioritizedCategoryId);
-
-      if (category) {
-        this.set("prioritizedCategoryId", opts.prioritizedCategoryId);
-      }
-    }
-
-    if (opts.readOnlyCategoryId) {
-      this.set("readOnlyCategoryId", opts.readOnlyCategoryId);
-    }
+    this.set("skipAutoSave", true);
 
     // If we want a different draft than the current composer, close it and clear our model.
     if (
@@ -1824,6 +1789,42 @@ export default class ComposerService extends Service {
         (await this._setModel(composerModel, opts, openRequestId)) === false;
 
       if (!staleOpen) {
+        this.setProperties({
+          showEditReason: false,
+          editReason: null,
+          scopedCategoryId: null,
+          prioritizedCategoryId: null,
+          readOnlyCategoryId: null,
+          skipJumpOnSave: !!opts.skipJumpOnSave,
+          skipFormTemplate: !!opts.skipFormTemplate,
+        });
+
+        if (opts.hijackPreview) {
+          this.set("hijackPreview", opts.hijackPreview);
+        }
+
+        this.selectedTranslationLocale = opts.selectedTranslationLocale ?? null;
+
+        // Scope the categories drop down to the category we opened the composer with.
+        if (opts.categoryId && !opts.disableScopedCategory) {
+          const category = Category.findById(opts.categoryId);
+          if (category) {
+            this.set("scopedCategoryId", opts.categoryId);
+          }
+        }
+
+        if (opts.prioritizedCategoryId) {
+          const category = Category.findById(opts.prioritizedCategoryId);
+
+          if (category) {
+            this.set("prioritizedCategoryId", opts.prioritizedCategoryId);
+          }
+        }
+
+        if (opts.readOnlyCategoryId) {
+          this.set("readOnlyCategoryId", opts.readOnlyCategoryId);
+        }
+
         this.#onSaved = opts.onSaved ?? null;
       }
     } finally {
@@ -1832,6 +1833,9 @@ export default class ComposerService extends Service {
         this.appEvents.trigger("composer:open", { model: this.model });
       } else if (openRequestId === this.#openRequestId) {
         this.skipAutoSave = false;
+        if (this.model?.anyDirty) {
+          this._shouldSaveDraft();
+        }
       }
     }
   }
@@ -2056,6 +2060,42 @@ export default class ComposerService extends Service {
     this.appEvents.trigger("composer-service:last-validated-at-cleared");
   }
 
+  snapshotOpenState() {
+    const model = this.model;
+    return {
+      model,
+      draftKey: model?.draftKey,
+      wasDirty: Boolean(model?.anyDirty),
+      reply: model?.reply,
+      title: model?.title,
+    };
+  }
+
+  hasOpenStateChanged(snapshot, { allowDraftKey = null } = {}) {
+    const model = this.model;
+    if (model !== snapshot.model || model?.draftKey !== snapshot.draftKey) {
+      if (
+        allowDraftKey &&
+        model &&
+        model.draftKey === allowDraftKey &&
+        !model.editingPost
+      ) {
+        return false;
+      }
+      return true;
+    }
+
+    if (!model) {
+      return false;
+    }
+
+    return (
+      model.reply !== snapshot.reply ||
+      model.title !== snapshot.title ||
+      (!snapshot.wasDirty && Boolean(model.anyDirty))
+    );
+  }
+
   @bind
   _beaconSaveDraft() {
     if (!this._saveDraftDebounce || !this.model || !this.model.canSaveDraft) {
@@ -2132,13 +2172,7 @@ export default class ComposerService extends Service {
 
   // Given a potential instance and options, set the model for this composer.
   async _setModel(optionalComposerModel, opts, openRequestId) {
-    this.set("linkLookup", null);
-
-    const initialModel = this.model;
-    const initialDraftKey = initialModel?.draftKey;
-    const initialWasDirty = Boolean(initialModel?.anyDirty);
-    const initialReply = initialModel?.reply;
-    const initialTitle = initialModel?.title;
+    const initialState = this.snapshotOpenState();
     let composerModel;
     if (opts.draft) {
       composerModel = await loadDraft(this.store, opts);
@@ -2162,22 +2196,20 @@ export default class ComposerService extends Service {
       composerModel = model;
     }
 
-    const initialModelEdited =
-      initialModel &&
-      (initialModel.reply !== initialReply ||
-        initialModel.title !== initialTitle ||
-        (!initialWasDirty && Boolean(initialModel.anyDirty)));
+    const initialModelChanged =
+      composerModel === initialState.model
+        ? this.model !== initialState.model
+        : this.hasOpenStateChanged(initialState);
 
     if (
       this.isDestroying ||
       (openRequestId != null && openRequestId !== this.#openRequestId) ||
-      this.model !== initialModel ||
-      (composerModel !== initialModel &&
-        (this.model?.draftKey !== initialDraftKey || initialModelEdited))
+      initialModelChanged
     ) {
       return false;
     }
 
+    this.set("linkLookup", null);
     this.set("model", composerModel);
 
     composerModel.setProperties({

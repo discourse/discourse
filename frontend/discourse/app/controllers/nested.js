@@ -472,31 +472,14 @@ export default class NestedController extends Controller {
       }
     }
 
-    const initialModel = this.composer.model;
-    const initialDraftKey = initialModel?.draftKey;
-    const isStale = ({ allowSameDraftKey = false } = {}) => {
-      if (
-        this.isDestroying ||
-        this.topic !== topic ||
-        requestId !== this.#replyDraftRequestId
-      ) {
-        return true;
-      }
-
-      const composerChanged =
-        this.composer.model !== initialModel ||
-        this.composer.model?.draftKey !== initialDraftKey;
-
-      if (!composerChanged) {
-        return false;
-      }
-
-      return !(
-        allowSameDraftKey &&
-        this.composer.model?.draftKey === opts.draftKey &&
-        !this.composer.model.editingPost
-      );
-    };
+    const initialState = this.composer.snapshotOpenState();
+    const isStale = ({ allowSameDraftKey = false } = {}) =>
+      this.isDestroying ||
+      this.topic !== topic ||
+      requestId !== this.#replyDraftRequestId ||
+      this.composer.hasOpenStateChanged(initialState, {
+        allowDraftKey: allowSameDraftKey ? opts.draftKey : null,
+      });
 
     if (opts.draftKey && this.composer.model?.draftKey === opts.draftKey) {
       opts.draftSequence = this.composer.model.draftSequence;

@@ -1454,6 +1454,13 @@ module("Unit | Service | composer", function (hooks) {
 
     this.composer.close();
 
+    const abandonedAutoSaves = [];
+    pretender.post("/drafts.json", (request) => {
+      abandonedAutoSaves.push(new URLSearchParams(request.requestBody));
+      return response({ draft_sequence: 1 });
+    });
+
+    this.composer.selectedTranslationLocale = "ja";
     this.composer.set(
       "model",
       store.createRecord("composer", {
@@ -1493,9 +1500,26 @@ module("Unit | Service | composer", function (hooks) {
       this.composer.model.whisper,
       "preserves whisper on the surviving composer when an async edit is abandoned"
     );
+    assert.strictEqual(
+      this.composer.selectedTranslationLocale,
+      "ja",
+      "preserves service composer state when an async edit is abandoned"
+    );
     assert.false(
       this.composer.skipAutoSave,
       "restores autosave after abandoning an async edit over a newly edited composer"
+    );
+
+    await waitUntil(() => abandonedAutoSaves.length === 1, { timeout: 4000 });
+    assert.strictEqual(
+      abandonedAutoSaves[0].get("draft_key"),
+      "topic_whisper_reply",
+      "persists text typed during loading via automatic draft save without further typing"
+    );
+    assert.strictEqual(
+      JSON.parse(abandonedAutoSaves[0].get("data")).reply,
+      "Typed while edit was loading",
+      "autosaves the text typed while the abandoned async edit was loading"
     );
 
     this.composer.close();
@@ -2178,6 +2202,37 @@ module("Unit | Service | composer", function (hooks) {
       this.composer.model.title,
       "Title edited mid-fetch",
       "preserves the mid-fetch title edit"
+    );
+    this.composer.close();
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "new_topic_clean_during_nested_fetch",
+        draftSequence: 0,
+        title: "",
+        reply: "",
+      })
+    );
+    const delayedOverCleanComposerTitle =
+      nestedController.replyToPost(secondPost);
+    await waitUntil(() => delayedEditGets.length === 2);
+
+    this.composer.model.set("title", "Title typed on existing composer");
+    pretender.resolve(delayedEditGets[1]);
+    await delayedOverCleanComposerTitle;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "new_topic_clean_during_nested_fetch",
+      "ignores delayed nested reply when the user typed a title into an existing clean composer"
+    );
+    assert.strictEqual(
+      this.composer.model.title,
+      "Title typed on existing composer",
+      "preserves a title typed into an existing clean composer during nested Draft.get"
     );
     this.composer.close();
 

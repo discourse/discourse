@@ -382,6 +382,44 @@ module("Integration | Component | topic-drafts-dropdown", function (hooks) {
       "Reused model title",
       "keeps the reused model's title intact"
     );
+
+    composer.set(
+      "model",
+      this.owner.lookup("service:store").createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "new_topic_clean_for_title",
+        draftSequence: 0,
+        title: "",
+        reply: "",
+      })
+    );
+
+    await click("button.topic-drafts-menu-trigger");
+    await waitUntil(() =>
+      document.querySelector(".topic-drafts-menu-content .topic-drafts-item")
+    );
+
+    const titleEditClickPromise = click(
+      ".topic-drafts-menu-content .topic-drafts-item:first-child button"
+    );
+    await waitUntil(() => secondGetRequests.length === 2);
+
+    composer.model.set("title", "Title typed during dropdown Draft.get");
+    pretender.resolve(secondGetRequests[1]);
+    await titleEditClickPromise;
+    await settled();
+
+    assert.strictEqual(
+      composer.model.draftKey,
+      "new_topic_clean_for_title",
+      "ignores a delayed dropdown draft when the user typed a title into an existing clean composer"
+    );
+    assert.strictEqual(
+      composer.model.title,
+      "Title typed during dropdown Draft.get",
+      "preserves the title typed into an existing clean composer during dropdown Draft.get"
+    );
   });
 
   test("selecting a topic reply draft supersedes a pending new topic draft GET and suppresses stale errors", async function (assert) {
