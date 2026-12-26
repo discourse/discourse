@@ -1,0 +1,4 @@
+interface:
+  display_name: "Discourse JSON:API Authoring"
+  short_description: "Build and test versioned Discourse JSON:API endpoints"
+  default_prompt: "Use $discourse-json-api-authoring to implement a versioned Discourse endpoint with permission and pagination coverage."

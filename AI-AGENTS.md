@@ -10,9 +10,14 @@ Project-specific instructions for AI agents. MUST be loaded at conversation star
 Discourse is large with long history. Understand context before changes.
 
 ### JSON:API Kit
+
+Use the skill at `.skills/discourse-json-api-authoring` when implementing or reviewing JSON:API endpoints in core or plugins.
+
 The code owner and the Dev Experience team are developing the Kit according to a shared plan. You can inspect the Kit and use its existing API in application or plugin code.
 
 If a task requires a change to the framework, check the **JSON:API Kit** section of `CODEOWNERS`. Do not make the change unless the listed owner has requested or explicitly approved it. Without that approval, explain to the engineer what the Kit cannot do and how that affects the task. Ask the engineer to contact `@discourse/dev-xp` to coordinate the change with the owner.
+
+When a change alters the Kit's public surface (resource declarations, test matchers, versioning behavior, or the wire format), update `.skills/discourse-json-api-authoring` in the same change.
 
 ### DSelect
 The code owner and the Dev Experience team are developing the select controls according to a shared plan. That covers the engine (the `DSelect` and `DSelectList` components and the rest of `frontend/discourse/app/ui-kit/select` outside `recipes/`, plus `d-select.scss`) and its recipes (`frontend/discourse/app/ui-kit/select/recipes`). You can inspect them and use their existing API in application, plugin or theme code: their arguments, the recipes, select extensions and the test helpers.

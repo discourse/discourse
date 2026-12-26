@@ -70,6 +70,7 @@ acl_* @martin-brennan
 /spec/support/matchers/json_api_kit/ @Flink
 /spec/support/matchers/json_api_kit_matchers.rb @Flink
 /spec/support/shared_examples/json_api_kit/ @Flink
+/.skills/discourse-json-api-authoring/ @ducks
 
 # Ruby service framework
 /lib/service.rb @Flink
