@@ -144,10 +144,11 @@ class RemoteTheme < ActiveRecord::Base
     directory,
     theme_id: nil,
     allow_out_of_sequence_migration: false,
-    before_save: nil
+    before_save: nil,
+    only: nil
   )
     update_theme(
-      ThemeStore::DirectoryImporter.new(directory),
+      ThemeStore::DirectoryImporter.new(directory, only: only),
       update_components: "none",
       theme_id: theme_id,
       allow_out_of_sequence_migration: allow_out_of_sequence_migration,
@@ -463,8 +464,9 @@ class RemoteTheme < ActiveRecord::Base
 
     if !skip_update
       self.remote_updated_at = Time.zone.now
-      self.remote_version = importer.version
-      self.local_version = importer.version
+      version = importer.version
+      self.remote_version = version
+      self.local_version = version
       self.local_compat_ref = self.remote_compat_ref = importer.compatibility_resolved_ref
       self.commits_behind = 0
     end

@@ -53,13 +53,13 @@ class ThemeJavascriptsController < ApplicationController
     theme = Theme.find_by(id: params[:theme_id])
     raise Discourse::NotFound if theme.blank?
 
-    content, content_digest = theme.baked_js_tests_with_digest
-    raise Discourse::NotFound if content.blank? || content_digest != digest
+    compiler = theme.js_tests_compiler
+    raise Discourse::NotFound if compiler.nil? || compiler.digest != digest
 
     @cache_file = "#{TESTS_DISK_CACHE_PATH}/#{digest}.js"
     return head :not_modified if not_modified?
 
-    write_if_not_cached(@cache_file) { content }
+    write_if_not_cached(@cache_file) { compiler.content_with_source_map.presence }
 
     serve_file @cache_file
   end
