@@ -14,6 +14,7 @@ import topicFixtures from "discourse/tests/fixtures/topic";
 import pretender, {
   parsePostData,
   response,
+  stubLongTopic,
 } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
@@ -285,6 +286,7 @@ acceptance(`Topic featured links`, function (needs) {
     prioritize_username_in_ux: true,
   });
   needs.pretender((server, helper) => {
+    stubLongTopic(server);
     server.get("/inline-onebox", () => {
       return helper.response({ "inline-oneboxes": [] });
     });
@@ -657,6 +659,7 @@ acceptance(`Topic pinning/unpinning as a group moderator`, function (needs) {
 });
 
 acceptance(`Topic last visit line`, function (needs) {
+  needs.pretender(stubLongTopic);
   needs.user({ moderator: false, admin: false, trust_level: 1 });
 
   test("visit topic", async function (assert) {
@@ -756,6 +759,7 @@ acceptance(`Navigating between topics`, function (needs) {
 
 acceptance(`Cooked quoted content`, function (needs) {
   needs.pretender((server, helper) => {
+    stubLongTopic(server);
     server.get("/posts/by_number/280/3", () =>
       helper.response(200, topicFixtures["/t/280/1.json"].post_stream.posts[2])
     );

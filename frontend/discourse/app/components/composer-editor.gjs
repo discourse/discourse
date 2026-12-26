@@ -1,6 +1,7 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers, ember/require-tagless-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
+import { isDestroying } from "@ember/destroyable";
 import EmberObject, { action, computed } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -665,11 +666,13 @@ export default class ComposerEditor extends Component {
   _composerClosed() {
     this.appEvents.trigger(`${this.composerEventPrefix}:will-close`);
 
-    // need to wait a bit for the "slide down" transition of the composer
-    discourseLater(
-      () => this.appEvents.trigger(`${this.composerEventPrefix}:closed`),
-      400
-    );
+    if (!isDestroying(this.appEvents)) {
+      // need to wait a bit for the "slide down" transition of the composer
+      discourseLater(
+        () => this.appEvents.trigger(`${this.composerEventPrefix}:closed`),
+        400
+      );
+    }
   }
 
   @action
