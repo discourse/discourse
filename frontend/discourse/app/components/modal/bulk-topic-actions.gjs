@@ -10,6 +10,7 @@ import BulkPinOptions from "discourse/components/modal/feature-topic/bulk-pin-op
 import { extractError } from "discourse/lib/ajax-error";
 import { topicLevels } from "discourse/lib/notification-levels";
 import renderTag from "discourse/lib/render-tag";
+import { sanitize } from "discourse/lib/text";
 import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import { escapeExpression } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
@@ -48,7 +49,7 @@ export default class BulkTopicActions extends Component {
   /** @type {string | null} */
   @tracked closeNote = null;
 
-  /** @type {{ message: string, count: number, trustHtml?: boolean }[] | null} */
+  /** @type {{ message: string, count: number }[] | null} */
   @tracked failureMessages = null;
   @tracked successTopicCount = 0;
   @tracked skippedTopicCount = 0;
@@ -465,10 +466,9 @@ export default class BulkTopicActions extends Component {
       ...(tagCategoryErrors || []).map((error) => ({
         message: this._buildTagCategoryError(error),
         count: error.count,
-        trustHtml: true,
       })),
       ...Object.entries(errors || {}).map(([message, count]) => ({
-        message,
+        message: sanitize(message),
         count,
       })),
     ];
@@ -510,11 +510,7 @@ export default class BulkTopicActions extends Component {
               <ul>
                 {{#each this.failureMessages as |error|}}
                   <li>
-                    {{#if error.trustHtml}}
-                      {{trustHTML error.message}}
-                    {{else}}
-                      {{error.message}}
-                    {{/if}}
+                    {{trustHTML error.message}}
                     ({{i18n
                       "topics.bulk.error_topic_count"
                       count=error.count
