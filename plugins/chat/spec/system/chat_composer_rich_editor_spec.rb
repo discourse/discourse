@@ -79,33 +79,7 @@ RSpec.describe "Chat composer rich editor" do
     expect(page).to have_css("#reply-control .composer-popup", text: warning)
   end
 
-  it "preserves list item boundaries when pasting a table cell into chat" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.click
-    page.execute_script(<<~JS)
-      const data = new DataTransfer();
-      data.setData("text/html", "<table><tr><td>Colors<ul><li>Red</li><li><span>Bl</span>ue</li></ul>Done</td></tr></table>");
-      document.querySelector(".chat-composer__input").dispatchEvent(
-        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })
-      );
-    JS
-    expect(page).to have_css(".chat-composer__input :is(td,th)", exact_text: "Colors Red Blue Done")
-    channel_page.click_send_message
-    expect(page).to have_css(".chat-message-text :is(td,th)", exact_text: "Colors Red Blue Done")
-  end
-
-  it "keeps the markdown editor while the upcoming change is off" do
-    SiteSetting.enable_composer_picker_and_rich_chat = false
-    chat_page.visit_channel(channel_1)
-
-    expect(channel_page.composer).to have_markdown_editor
-    channel_page.open_action_menu
-    expect(page).to have_css(".chat-composer-dropdown__item")
-    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-editor")
-    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-formatting")
-  end
-
-  it "lists the formatting bar shortcut only while the upcoming change is on" do
+  it "handles upcoming change disabled state and formatting bar shortcut visibility" do
     formatting_bar =
       I18n.t(
         "js.keyboard_shortcuts_help.chat.keyboard_shortcuts.composer_formatting_bar",
@@ -120,34 +94,33 @@ RSpec.describe "Chat composer rich editor" do
 
     chat_page.visit_channel(channel_1)
     open_shortcuts_help.call
-
     expect(page).to have_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
 
     SiteSetting.enable_composer_picker_and_rich_chat = false
     chat_page.visit_channel(channel_1)
-    open_shortcuts_help.call
+    expect(channel_page.composer).to have_markdown_editor
+    channel_page.open_action_menu
+    expect(page).to have_css(".chat-composer-dropdown__item")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-editor")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-formatting")
+    page.send_keys(:escape)
 
+    open_shortcuts_help.call
     expect(page).to have_css(".keyboard-shortcuts-modal")
     expect(page).to have_no_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
   end
 
-  it "uses the editor the user prefers" do
+  it "uses user preference, switches editors via menu and shortcut, and edits and sends rich text" do
     chat_page.visit_channel(channel_1)
-
     expect(channel_page.composer).to have_rich_editor
 
-    current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
-    chat_page.visit_channel(channel_1)
+    find("body").send_keys(:escape)
+    find("body").send_keys("-")
+    find("body").send_keys("#")
+    expect(channel_page.composer).to have_value("\\-#")
 
-    expect(channel_page.composer).to have_markdown_editor
-  end
-
-  it "switches editors from the composer menu, keeping the draft and saving the preference" do
-    chat_page.visit_channel(channel_1)
     channel_page.composer.fill_in(with: "draft text")
-
     channel_page.composer.toggle_editor
-
     expect(channel_page.composer).to have_markdown_editor
     expect(channel_page.composer).to have_value("draft text")
     try_until_success do
@@ -156,8 +129,11 @@ RSpec.describe "Chat composer rich editor" do
       )
     end
 
-    channel_page.composer.toggle_editor
+    chat_page.visit_channel(channel_1)
+    expect(channel_page.composer).to have_markdown_editor
 
+    channel_page.composer.fill_in(with: "draft text")
+    channel_page.composer.toggle_editor
     expect(channel_page.composer).to have_rich_editor
     expect(channel_page.composer).to have_value("draft text")
     try_until_success do
@@ -165,15 +141,108 @@ RSpec.describe "Chat composer rich editor" do
         UserOption.composition_mode_types[:rich],
       )
     end
+
+    channel_page.composer.input.send_keys([:control, "m"])
+    expect(channel_page.composer).to have_markdown_editor
+    channel_page.composer.input.send_keys([:control, "m"])
+    expect(channel_page.composer).to have_rich_editor
+
+    channel_page.composer.fill_in(with: "")
+    channel_page.composer.edit_last_message_shortcut
+    expect(channel_page.composer).to be_editing_message(message_1)
+    channel_page.composer.cancel_shortcut
+    expect(channel_page.composer).to be_editing_no_message
+
+    channel_page.composer.bold_text_shortcut
+    expect(channel_page.composer).to have_value("**strong text**")
+
+    channel_page.composer.fill_in(with: "- item")
+    expect(channel_page.composer.input).to have_css("li")
+    channel_page.composer.input.send_keys(:escape)
+    expect(channel_page.composer.input).to have_no_css(".ProseMirror-selectednode")
+
+    channel_page.composer.fill_in(with: "")
+    channel_page.composer.input.send_keys("intro", %i[shift enter], "- first")
+    channel_page.composer.enter_shortcut
+    channel_page.composer.input.send_keys("second")
+    expect(channel_page.composer.component).to have_css("li", count: 2)
+    expect(channel_page.composer).to have_value("intro\n\n* first\n* second")
+
+    channel_page.composer.fill_in(with: "")
+    channel_page.composer.input.send_keys("- first")
+    channel_page.composer.enter_shortcut
+    channel_page.composer.input.send_keys("second")
+    expect(channel_page.composer).to have_value("* first\n* second")
+    expect(channel_page.composer.input).to have_no_xpath("./p")
+    channel_page.composer.enter_shortcut
+    channel_page.composer.enter_shortcut
+    expect(channel_page.composer).to have_value("* first\n* second")
+    channel_page.composer.enter_shortcut
+    expect(channel_page.messages).to have_message(text: "first")
+    expect(page).to have_css(".chat-message-text ul li", count: 2)
+    expect(page).to have_no_css(".chat-composer.is-sending")
+
+    channel_page.composer.input.send_keys("selected text")
+    channel_page.composer.input.send_keys(%i[shift left], %i[shift left])
+    channel_page.composer.enter_shortcut
+    expect(channel_page.messages).to have_message(text: "selected text")
+    expect(page).to have_no_css(".chat-composer.is-sending")
+
+    channel_page.composer.fill_in(with: "**bold** text")
+    channel_page.composer.enter_shortcut
+    expect(channel_page.messages).to have_message(text: "bold text")
+    expect(page).to have_css(".chat-message-text strong", text: "bold")
+    expect(page).to have_no_css(".chat-composer.is-sending")
+
+    channel_page.composer.input.send_keys("# not a heading")
+    expect(channel_page.composer.component).to have_no_css("h1")
+    channel_page.composer.enter_shortcut
+    expect(channel_page.messages).to have_message(text: "# not a heading")
+    expect(page).to have_no_css(".chat-composer.is-sending")
+
+    channel_page.composer.input.click
+    page.execute_script(<<~JS)
+      const data = new DataTransfer();
+      data.setData("text/html", "<table><tr><td>Colors<ul><li>Red</li><li><span>Bl</span>ue</li></ul>Done</td></tr></table>");
+      document.querySelector(".chat-composer__input").dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })
+      );
+    JS
+    expect(page).to have_css(".chat-composer__input :is(td,th)", exact_text: "Colors Red Blue Done")
+    channel_page.click_send_message
+    expect(page).to have_css(".chat-message-text :is(td,th)", exact_text: "Colors Red Blue Done")
+    expect(page).to have_no_css(".chat-composer.is-sending")
+
+    channel_page.composer.input.send_keys(":grimac")
+    find(".emoji-shortname", text: "grimacing").click
+    expect(page).to have_css(".chat-composer__input:focus")
+    page.send_keys("@#{other_user.username}")
+    find(".autocomplete.ac-user", text: other_user.username).click
+    expect(channel_page.composer).to have_value(":grimacing: @#{other_user.username} ")
+
+    channel_page.composer.fill_in(with: "")
+    channel_page.composer.input.send_keys("hey :gri")
+    click_link(I18n.t("js.composer.more_emoji"))
+    find(".emoji-picker [data-emoji='grimacing']").click
+    expect(channel_page.composer).to have_value("hey :grimacing: ")
   end
 
-  it "keeps focus in the open menu after switching editors from it" do
+  it "keeps menu focus on editor toggle, syncs open composers, and focuses after switching channels" do
     current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
-    chat_page.visit_channel(channel_1)
+    channel_1.update!(threading_enabled: true)
+    thread = chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, other_user])
+    thread_page = PageObjects::Pages::ChatThread.new
+    channel_2 = Fabricate(:chat_channel)
+    channel_2.add(current_user)
+
+    chat_page.visit_thread(thread)
+    expect(thread_page.composer).to have_markdown_editor
+
     channel_page.composer.open_dropdown
     find(".chat-composer-dropdown__toggle.toggle-editor .d-toggle-switch__checkbox-slider").click
 
     expect(channel_page.composer).to have_rich_editor
+    expect(thread_page.composer).to have_rich_editor
 
     # a bounded wait, since the focus would move a moment after the switch
     stolen = page.evaluate_async_script(<<~JS)
@@ -191,115 +260,12 @@ RSpec.describe "Chat composer rich editor" do
     expect(stolen).to eq(false)
 
     page.send_keys(:escape)
-
     expect(page).to have_no_css(".chat-composer-dropdown__list")
-  end
-
-  it "switches editors with the keyboard shortcut" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys([:control, "m"])
-
-    expect(channel_page.composer).to have_markdown_editor
-
-    channel_page.composer.input.send_keys([:control, "m"])
-
-    expect(channel_page.composer).to have_rich_editor
-  end
-
-  it "switches every open composer when the preference changes in one" do
-    current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
-    channel_1.update!(threading_enabled: true)
-    thread = chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, other_user])
-    thread_page = PageObjects::Pages::ChatThread.new
-
-    chat_page.visit_thread(thread)
-    expect(thread_page.composer).to have_markdown_editor
-
-    channel_page.composer.toggle_editor
-
-    expect(channel_page.composer).to have_rich_editor
-    expect(thread_page.composer).to have_rich_editor
-  end
-
-  it "focuses the composer after switching channels" do
-    channel_2 = Fabricate(:chat_channel)
-    channel_2.add(current_user)
-    chat_page.visit_channel(channel_1)
-    expect(channel_page.composer).to have_rich_editor
 
     find(".sidebar-section-link.channel-#{channel_2.id}").click
-
     expect(page).to have_current_path(%r{/chat/c/#{channel_2.slug}/})
     expect(channel_page.composer).to have_rich_editor
     expect(page).to have_css(".chat-composer__input.ProseMirror:focus")
-  end
-
-  it "keeps Enter structural inside a list and sends from a plain paragraph" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("- first")
-    channel_page.composer.enter_shortcut
-    channel_page.composer.input.send_keys("second")
-
-    expect(channel_page.composer).to have_value("* first\n* second")
-    expect(channel_page.composer.input).to have_no_xpath("./p")
-
-    channel_page.composer.enter_shortcut
-    channel_page.composer.enter_shortcut
-
-    expect(channel_page.composer).to have_value("* first\n* second")
-
-    channel_page.composer.enter_shortcut
-
-    expect(channel_page.messages).to have_message(text: "first")
-    expect(page).to have_css(".chat-message-text ul li", count: 2)
-  end
-
-  it "inserts keys typed before focusing the composer as plain text" do
-    chat_page.visit_channel(channel_1)
-    find("body").send_keys(:escape)
-    find("body").send_keys("-")
-    find("body").send_keys("#")
-
-    expect(channel_page.composer).to have_value("\\-#")
-  end
-
-  it "sends on Enter while text is selected" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("selected text")
-    channel_page.composer.input.send_keys(%i[shift left], %i[shift left])
-    channel_page.composer.enter_shortcut
-
-    expect(channel_page.messages).to have_message(text: "selected text")
-  end
-
-  it "sends rich text as markdown" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.fill_in(with: "**bold** text")
-    channel_page.composer.enter_shortcut
-
-    expect(channel_page.messages).to have_message(text: "bold text")
-    expect(page).to have_css(".chat-message-text strong", text: "bold")
-  end
-
-  it "starts a list on a line added with Shift+Enter" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("intro", %i[shift enter], "- first")
-    channel_page.composer.enter_shortcut
-    channel_page.composer.input.send_keys("second")
-
-    expect(channel_page.composer.component).to have_css("li", count: 2)
-    expect(channel_page.composer).to have_value("intro\n\n* first\n* second")
-  end
-
-  it "keeps markup chat doesn't render as plain text" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("# not a heading")
-
-    expect(channel_page.composer.component).to have_no_css("h1")
-
-    channel_page.composer.enter_shortcut
-
-    expect(channel_page.messages).to have_message(text: "# not a heading")
   end
 
   it "adds a line break on Enter when sending needs Mod+Enter" do
@@ -316,46 +282,6 @@ RSpec.describe "Chat composer rich editor" do
     expect(channel_page.messages).to have_message(text: "line two")
   end
 
-  it "edits the last message with ArrowUp and cancels with Escape" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.edit_last_message_shortcut
-
-    expect(channel_page.composer).to be_editing_message(message_1)
-
-    channel_page.composer.cancel_shortcut
-
-    expect(channel_page.composer).to be_editing_no_message
-  end
-
-  it "doesn't select the parent node on Escape inside a list" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.fill_in(with: "- item")
-
-    expect(channel_page.composer.input).to have_css("li")
-
-    channel_page.composer.input.send_keys(:escape)
-
-    expect(channel_page.composer.input).to have_no_css(".ProseMirror-selectednode")
-  end
-
-  it "applies formatting shortcuts as marks" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.bold_text_shortcut
-
-    expect(channel_page.composer).to have_value("**strong text**")
-  end
-
-  it "completes emojis and mentions" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys(":grimac")
-    find(".emoji-shortname", text: "grimacing").click
-    expect(page).to have_css(".chat-composer__input:focus")
-    page.send_keys("@#{other_user.username}")
-    find(".autocomplete.ac-user", text: other_user.username).click
-
-    expect(channel_page.composer).to have_value(":grimacing: @#{other_user.username} ")
-  end
-
   it "completes mentions before the online users are known" do
     chat_page.visit_channel(channel_1)
     page.execute_script(<<~JS)
@@ -370,18 +296,55 @@ RSpec.describe "Chat composer rich editor" do
     expect(page).to have_css(".autocomplete.ac-user", text: other_user.username)
   end
 
-  it "uploads a pasted embedded image as an attachment" do
+  it "uploads pasted embedded images, handles mixed unreadable images, and respects simultaneous upload limits" do
     chat_page.visit_channel(channel_1)
     expect(channel_page.composer).to have_rich_editor
 
     paste_embedded_image
-
     expect(page).to have_css(".chat-composer-upload--image")
+    expect(page).to have_no_css(".chat-composer-upload--in-progress")
     expect(channel_page.composer).to have_value("look  here")
+    find(".chat-composer-upload").hover
+    find(".chat-composer-upload__remove-btn").click
+    expect(page).to have_no_css(".chat-composer-upload")
+
+    channel_page.composer.fill_in(with: "")
+    paste_embedded_image(unreadable: 1)
+    expect(page).to have_css(".chat-composer-upload--image")
+    expect(page).to have_no_css(".chat-composer-upload--in-progress")
+    expect(channel_page.composer).to have_value("look image here")
+    find(".chat-composer-upload").hover
+    find(".chat-composer-upload__remove-btn").click
+    expect(page).to have_no_css(".chat-composer-upload")
+
+    channel_2 = Fabricate(:chat_channel)
+    channel_2.add(current_user)
+    SiteSetting.simultaneous_uploads = 0
+    chat_page.visit_channel(channel_2)
+    expect(channel_page.composer).to have_rich_editor
+    paste_embedded_image
+    expect(page).to have_css(".chat-composer-upload--image")
+    expect(page).to have_no_css(".chat-composer-upload--in-progress")
+    expect(channel_page.composer).to have_value("look  here")
+    find(".chat-composer-upload").hover
+    find(".chat-composer-upload__remove-btn").click
+    expect(page).to have_no_css(".chat-composer-upload")
+
+    channel_3 = Fabricate(:chat_channel)
+    channel_3.add(current_user)
+    SiteSetting.simultaneous_uploads = 2
+    chat_page.visit_channel(channel_3)
+    expect(channel_page.composer).to have_rich_editor
+    paste_embedded_image(count: 3)
+    expect(channel_page.composer).to have_value("look image image image here")
+    expect(page).to have_no_css(".dialog-container")
+    expect(page).to have_no_css(".chat-composer-upload")
   end
 
-  it "keeps a pasted embedded image away from an open topic composer when chat uploads are off" do
+  it "keeps a pasted embedded image as text when chat uploads are off" do
     SiteSetting.chat_allow_uploads = false
+    channel_2 = Fabricate(:chat_channel)
+    channel_2.add(current_user)
     topic = Fabricate(:post).topic
     PageObjects::Pages::Topic.new.visit_topic_and_open_composer(topic)
     chat_page.open_from_header
@@ -389,59 +352,11 @@ RSpec.describe "Chat composer rich editor" do
     expect(channel_page.composer).to have_rich_editor
 
     paste_embedded_image
-
     expect(channel_page.composer).to have_value("look image here")
-  end
 
-  it "keeps pasted embedded images as text when they're more than chat uploads at once" do
-    SiteSetting.simultaneous_uploads = 2
-    chat_page.visit_channel(channel_1)
+    chat_page.visit_channel(channel_2)
     expect(channel_page.composer).to have_rich_editor
-
-    paste_embedded_image(count: 3)
-
-    expect(channel_page.composer).to have_value("look image image image here")
-    expect(page).to have_no_css(".dialog-container")
-    expect(page).to have_no_css(".chat-composer-upload")
-  end
-
-  it "uploads the readable images of a paste and leaves the others as text" do
-    chat_page.visit_channel(channel_1)
-    expect(channel_page.composer).to have_rich_editor
-
-    paste_embedded_image(unreadable: 1)
-
-    expect(page).to have_css(".chat-composer-upload--image")
-    expect(channel_page.composer).to have_value("look image here")
-  end
-
-  it "uploads pasted embedded images when uploads at once are unlimited" do
-    SiteSetting.simultaneous_uploads = 0
-    chat_page.visit_channel(channel_1)
-    expect(channel_page.composer).to have_rich_editor
-
     paste_embedded_image
-
-    expect(page).to have_css(".chat-composer-upload--image")
-    expect(channel_page.composer).to have_value("look  here")
-  end
-
-  it "keeps a pasted embedded image as text when chat uploads are off" do
-    SiteSetting.chat_allow_uploads = false
-    chat_page.visit_channel(channel_1)
-    expect(channel_page.composer).to have_rich_editor
-
-    paste_embedded_image
-
     expect(channel_page.composer).to have_value("look image here")
-  end
-
-  it "replaces a partial emoji term picked from the full picker" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("hey :gri")
-    click_link(I18n.t("js.composer.more_emoji"))
-    find(".emoji-picker [data-emoji='grimacing']").click
-
-    expect(channel_page.composer).to have_value("hey :grimacing: ")
   end
 end

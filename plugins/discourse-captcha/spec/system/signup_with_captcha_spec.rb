@@ -21,11 +21,33 @@ RSpec.describe "Signup with captcha" do
       SiteSetting.hcaptcha_secret_key = "0x0000000000000000000000000000000000000000"
     end
 
-    it "loads only the hCaptcha container and iframe on signup" do
+    it "renders hCaptcha on password signup, requires completion, works with login_required, and hides when disabled" do
       signup_page.open
       expect(captcha).to have_hcaptcha_container
       expect(captcha).to have_hcaptcha_widget
       expect(captcha).to have_no_recaptcha_container
+
+      signup_page
+        .fill_email("test@example.com")
+        .fill_username("testuser")
+        .fill_password("supersecurepassword")
+      expect(signup_page).to have_valid_fields
+
+      signup_page.click_create_account
+
+      expect(signup_page).to have_flash_message(I18n.t("js.discourse_captcha.missing_token"))
+
+      SiteSetting.login_required = true
+      signup_page.open
+      expect(captcha).to have_hcaptcha_container
+
+      SiteSetting.login_required = false
+      SiteSetting.discourse_captcha_enabled = false
+      signup_page.open
+      expect(signup_page).to be_open
+      expect(captcha).to have_no_hcaptcha_container
+      expect(captcha).to have_no_recaptcha_container
+      expect(captcha).to have_no_recaptcha_v3_container
     end
 
     context "with code-based signup" do
@@ -61,15 +83,6 @@ RSpec.describe "Signup with captcha" do
       end
     end
 
-    context "when site requires login" do
-      before { SiteSetting.login_required = true }
-
-      it "displays the captcha widget on signup page" do
-        signup_page.open
-        expect(captcha).to have_hcaptcha_container
-      end
-    end
-
     it "submits a code signup for approval without a second CAPTCHA" do
       SiteSetting.enable_local_logins_via_email = true
       SiteSetting.enable_local_logins_via_code = true
@@ -96,33 +109,6 @@ RSpec.describe "Signup with captcha" do
       code_signup.submit_for_approval
 
       expect(code_signup).to have_pending_approval
-    end
-
-    context "when submitting signup without completing captcha" do
-      it "shows error message when captcha is not completed" do
-        signup_page
-          .open
-          .fill_email("test@example.com")
-          .fill_username("testuser")
-          .fill_password("supersecurepassword")
-        expect(signup_page).to have_valid_fields
-
-        signup_page.click_create_account
-
-        expect(signup_page).to have_flash_message(I18n.t("js.discourse_captcha.missing_token"))
-      end
-    end
-
-    context "when captcha is disabled" do
-      before { SiteSetting.discourse_captcha_enabled = false }
-
-      it "does not display any captcha widget" do
-        signup_page.open
-        expect(signup_page).to be_open
-        expect(captcha).to have_no_hcaptcha_container
-        expect(captcha).to have_no_recaptcha_container
-        expect(captcha).to have_no_recaptcha_v3_container
-      end
     end
   end
 
@@ -236,7 +222,7 @@ RSpec.describe "Signup with captcha" do
       ).to_return(status: 200, body: { success: true, action: "signup", score: 0.9 }.to_json)
     end
 
-    it "fetches a new token when retrying after verification fails" do
+    it "fetches a new token when retrying password signup and login code requests after verification fails" do
       signup_page
         .open
         .fill_email("test@example.com")
@@ -249,9 +235,8 @@ RSpec.describe "Signup with captcha" do
       signup_page.click_create_account
 
       expect(page).to have_current_path("/u/account-created")
-    end
 
-    it "fetches a new token when retrying a login code request" do
+      ActionMailer::Base.deliveries.clear
       SiteSetting.enable_local_logins_via_email = true
       SiteSetting.enable_local_logins_via_code = true
       SiteSetting.must_approve_users = true

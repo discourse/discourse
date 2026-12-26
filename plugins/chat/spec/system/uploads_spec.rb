@@ -16,7 +16,7 @@ describe "Uploading files in chat messages" do
       sign_in(current_user)
     end
 
-    it "allows to drag files to start upload" do
+    it "supports drag drop zone, single, multiple, thumbnail, and preprocessed image uploads" do
       chat.visit_channel(channel_1)
 
       # Define the JavaScript to simulate dragging an external image
@@ -37,9 +37,7 @@ describe "Uploading files in chat messages" do
       expect(find(".chat-upload-drop-zone__text__title")).to have_content(
         I18n.t("js.chat.upload_to_channel", { title: channel_1.title }),
       )
-    end
 
-    it "sends single-image uploads with or without text and renders their dominant color" do
       chat.visit_channel(channel_1)
       file_path = file_from_fixtures("logo.png", "images").path
       attach_file("channel-file-uploader", file_path, make_visible: true)
@@ -60,14 +58,23 @@ describe "Uploading files in chat messages" do
       channel_page.click_send_message
 
       expect(channel_page.messages).to have_css(".chat-img-upload[data-dominant-color]", count: 2)
-    end
 
-    it "adds a thumbnail for large images" do
+      file_path_2 = file_from_fixtures("logo.jpg", "images").path
+      attach_file("channel-file-uploader", [file_path, file_path_2], make_visible: true)
+
+      expect(page).to have_css(".chat-composer-upload .preview .preview-img", count: 2)
+      channel_page.send_message("multi upload testing")
+
+      expect(page).to have_no_css(".chat-composer-upload")
+      expect(channel_page.messages).to have_message(
+        text: "multi upload testing\n#{I18n.t("js.chat.uploaded_files", count: 2)}",
+        persisted: true,
+      )
+      expect(Chat::Message.last.uploads.count).to eq(2)
+
       SiteSetting.create_thumbnails = true
-
-      chat.visit_channel(channel_1)
-      file_path = file_from_fixtures("2000x2000.png", "images").path
-      attach_file("channel-file-uploader", file_path, make_visible: true)
+      large_file_path = file_from_fixtures("2000x2000.png", "images").path
+      attach_file("channel-file-uploader", large_file_path, make_visible: true)
 
       expect(page).to have_css(".chat-composer-upload .preview .preview-img")
 
@@ -87,41 +94,19 @@ describe "Uploading files in chat messages" do
       expect(channel_page).to have_css(
         ".chat-uploads img[src$='#{upload.thumbnail.url}'][data-large-src$='#{upload.url}']",
       )
-    end
 
-    it "allows uploading multiple files" do
-      chat.visit_channel(channel_1)
-
-      file_path_1 = file_from_fixtures("logo.png", "images").path
-      file_path_2 = file_from_fixtures("logo.jpg", "images").path
-      attach_file("channel-file-uploader", [file_path_1, file_path_2], make_visible: true)
-
-      expect(page).to have_css(".chat-composer-upload .preview .preview-img", count: 2)
-      channel_page.send_message("upload testing")
-
-      expect(page).to have_no_css(".chat-composer-upload")
-      expect(channel_page.messages).to have_message(
-        text: "upload testing\n#{I18n.t("js.chat.uploaded_files", count: 2)}",
-        persisted: true,
-      )
-
-      expect(Chat::Message.last.uploads.count).to eq(2)
-    end
-
-    it "allows uploading an image with client-side preprocessing enabled" do
       SiteSetting.composer_media_optimization_image_bytes_optimization_threshold = 1
       chat.visit_channel(channel_1)
 
-      file_path = file_from_fixtures("logo.jpg", "images").path
-      attach_file("channel-file-uploader", file_path, make_visible: true)
+      attach_file("channel-file-uploader", file_path_2, make_visible: true)
 
       expect(page).to have_css(".chat-composer-upload .preview .preview-img")
 
-      channel_page.send_message("upload testing")
+      channel_page.send_message("preprocessed upload testing")
 
       expect(page).to have_no_css(".chat-composer-upload")
       expect(channel_page.messages).to have_message(
-        text: "upload testing\n#{File.basename(file_path)}",
+        text: "preprocessed upload testing\n#{File.basename(file_path_2)}",
         persisted: true,
       )
       expect(Chat::Message.last.uploads.count).to eq(1)
@@ -130,12 +115,16 @@ describe "Uploading files in chat messages" do
 
   context "when editing a message with uploads" do
     fab!(:message_2) { Fabricate(:chat_message, user: current_user, chat_channel: channel_1) }
+    fab!(:message_3) { Fabricate(:chat_message, user: current_user, chat_channel: channel_1) }
     fab!(:upload_reference) do
       Fabricate(
         :upload_reference,
         target: message_2,
         upload: Fabricate(:upload, user: current_user),
       )
+    end
+    fab!(:upload_reference_3) do
+      Fabricate(:upload_reference, target: message_3, upload: upload_reference.upload)
     end
 
     before do
@@ -147,8 +136,9 @@ describe "Uploading files in chat messages" do
       upload_reference.upload.update!(url: url, sha1: Upload.generate_digest(file))
     end
 
-    it "allows deleting uploads" do
+    it "allows deleting and adding uploads" do
       chat.visit_channel(channel_1)
+
       channel_page.messages.edit(message_2)
       find(".chat-composer-upload").hover
       find(".chat-composer-upload__remove-btn").click
@@ -157,11 +147,8 @@ describe "Uploading files in chat messages" do
       channel_page.click_send_message
 
       try_until_success { expect(message_2.reload.upload_ids).to be_empty }
-    end
 
-    it "allows adding more uploads" do
-      chat.visit_channel(channel_1)
-      channel_page.messages.edit(message_2)
+      channel_page.messages.edit(message_3)
       file_path = file_from_fixtures("logo.png", "images").path
       attach_file("channel-file-uploader", file_path, make_visible: true)
 
@@ -170,10 +157,10 @@ describe "Uploading files in chat messages" do
       channel_page.click_send_message
 
       expect(page).to have_no_css(".chat-composer-upload")
-      expect(page).to have_css(".chat-img-upload", count: 2)
+      expect(channel_page.message_by_id(message_3.id)).to have_css(".chat-img-upload", count: 2)
       # The edited uploads render before the save request finishes.
       expect(page).to have_no_css(".chat-channel--sending")
-      expect(message_2.reload.uploads.count).to eq(2)
+      expect(message_3.reload.uploads.count).to eq(2)
     end
   end
 
@@ -189,13 +176,11 @@ describe "Uploading files in chat messages" do
       sign_in(current_user)
     end
 
-    it "does not show the action button for uploading files in public channels" do
+    it "does not show the action button for uploading files in public or direct message channels" do
       chat.visit_channel(channel_1)
       channel_page.open_action_menu
       expect(page).to have_no_css(".chat-upload-btn")
-    end
 
-    it "does not show the action button for uploading files in direct message channels" do
       chat.visit_channel(direct_message_channel_1)
       channel_page.open_action_menu
       expect(page).to have_no_css(".chat-upload-btn")

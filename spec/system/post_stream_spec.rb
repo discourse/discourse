@@ -78,12 +78,20 @@ describe "Post stream" do
   end
 
   context "when scrolling" do
-    let!(:topic) { Fabricate(:topic) }
-    let!(:posts) { Fabricate.times(20, :post, topic: topic) }
+    fab!(:topic)
+    fab!(:posts) { Fabricate.times(20, :post, topic: topic) }
 
     before { sign_in(user) }
 
-    it "cloaks posts that are far from the viewport" do
+    it "cloaks distant posts, preserves expanded quote state, and only updates toggled post styles" do
+      first_post = posts[0]
+      second_post = posts[1]
+      second_post.raw =
+        "[quote=\"#{first_post.user.username}, post:1, topic:#{topic.id}\"]\nHello\n[/quote]\n#{first_post.raw}"
+
+      # Rebake the post to process the quote markup
+      second_post.rebake!
+
       # Visit the topic page
       visit "/t/#{topic.slug}/#{topic.id}/1"
 
@@ -91,6 +99,7 @@ describe "Post stream" do
       expect(page).to have_css(".topic-post")
 
       post_stream = find(".post-stream")
+      post2_selector = "[data-post-number='2']"
 
       # Ensure the first post is uncloaked
       expect(post_stream).to have_css("> [data-post-number='1']")
@@ -99,6 +108,28 @@ describe "Post stream" do
       # Check that some posts are cloaked (not all posts should be fully rendered at once)
       # The posts that are far from the viewport should have the "post-stream--cloaked" class
       expect(post_stream).to have_css(".post-stream--cloaked")
+
+      # Verify the second post is initially visible (uncloaked)
+      expect(post_stream).to have_css(post2_selector)
+      expect(post_stream).to have_no_css("#{post2_selector}.post-stream--cloaked")
+
+      # Verify the quote starts collapsed
+      expect(post_stream).to have_css("#{post2_selector} aside.quote[data-expanded='false']")
+
+      # Find the blockquote and verify the initial state
+      blockquote = post_stream.find("#{post2_selector} aside.quote blockquote")
+      expect(blockquote).to have_content("Hello")
+      expect(blockquote).to have_no_content(first_post.raw)
+
+      # Expand the quote by clicking the toggle button
+      post_stream.find(
+        "#{post2_selector} aside.quote[data-expanded='false'] button.quote-toggle",
+      ).click
+      expect(post_stream).to have_css("#{post2_selector} aside.quote[data-expanded='true']")
+
+      # Verify the expanded quote shows full content
+      blockquote = post_stream.find("#{post2_selector} aside.quote blockquote")
+      expect(blockquote).to have_content(first_post.raw)
 
       # Get the number of the last post
       last_post_number = topic.highest_post_number
@@ -114,9 +145,23 @@ describe "Post stream" do
       # Verify that some posts at the top are now cloaked
       # we can check the first post to see if it's cloaked
       expect(post_stream).to have_css("> [data-post-number='1'].post-stream--cloaked")
-    end
 
-    it "only updates the style of the posts that are cloaked or uncloaked while scrolling" do
+      # Verify that the second post gets cloaked and the quote is removed
+      expect(post_stream).to have_css("#{post2_selector}.post-stream--cloaked")
+      expect(post_stream).to have_no_css("#{post2_selector} aside.quote")
+
+      # Scroll back to top
+      send_keys(SystemHelpers::PAGE_TOP_KEY)
+
+      # Verify that the second post becomes visible again
+      expect(post_stream).to have_css(post2_selector)
+      expect(post_stream).to have_no_css("#{post2_selector}.post-stream--cloaked")
+
+      # Verify that the quote maintains an expanded state after uncloaking
+      expect(post_stream).to have_css("#{post2_selector} aside.quote[data-expanded='true']")
+      blockquote = post_stream.find("#{post2_selector} aside.quote blockquote")
+      expect(blockquote).to have_content(first_post.raw)
+
       # a short viewport ensures many posts are cloaked at once
       resize_window(height: 400) do
         visit "/t/#{topic.slug}/#{topic.id}/1"
@@ -166,65 +211,6 @@ describe "Post stream" do
         expect(style_changes["flipped"]).to include(nearest_cloaked_post_number)
         expect(style_changes["rewritten"]).to be_empty
       end
-    end
-
-    it "keeps the state of quoted posts after uncloaking them" do
-      first_post = posts[0]
-      second_post = posts[1]
-      second_post.raw =
-        "[quote=\"#{first_post.user.username}, post:1, topic:#{topic.id}\"]\nHello\n[/quote]\n#{first_post.raw}"
-
-      # Rebake the post to process the quote markup
-      second_post.rebake!
-
-      # Visit the topic page
-      visit "/t/#{topic.slug}/#{topic.id}/1"
-
-      post2_selector = "[data-post-number='2']"
-
-      # Find the post-stream container
-      post_stream = find(".post-stream")
-
-      # Verify the second post is initially visible (uncloaked)
-      expect(post_stream).to have_css(post2_selector)
-      expect(post_stream).to have_no_css("#{post2_selector}.post-stream--cloaked")
-
-      # Verify the quote starts collapsed
-      expect(post_stream).to have_css("#{post2_selector} aside.quote[data-expanded='false']")
-
-      # Find the blockquote and verify the initial state
-      blockquote = post_stream.find("#{post2_selector} aside.quote blockquote")
-      expect(blockquote).to have_content("Hello")
-      expect(blockquote).to have_no_content(first_post.raw)
-
-      # Expand the quote by clicking the toggle button
-      post_stream.find(
-        "#{post2_selector} aside.quote[data-expanded='false'] button.quote-toggle",
-      ).click
-      expect(post_stream).to have_css("#{post2_selector} aside.quote[data-expanded='true']")
-
-      # Verify the expanded quote shows full content
-      blockquote = post_stream.find("#{post2_selector} aside.quote blockquote")
-      expect(blockquote).to have_content(first_post.raw)
-
-      # Scroll to bottom to trigger post cloaking
-      send_keys(SystemHelpers::PAGE_BOTTOM_KEY)
-
-      # Verify that the second post gets cloaked and the quote is removed
-      expect(post_stream).to have_css("#{post2_selector}.post-stream--cloaked")
-      expect(post_stream).to have_no_css("#{post2_selector} aside.quote")
-
-      # Scroll back to top
-      send_keys(SystemHelpers::PAGE_TOP_KEY)
-
-      # Verify that the second post becomes visible again
-      expect(post_stream).to have_css(post2_selector)
-      expect(post_stream).to have_no_css("#{post2_selector}.post-stream--cloaked")
-
-      # Verify that the quote maintains an expanded state after uncloaking
-      expect(post_stream).to have_css("#{post2_selector} aside.quote[data-expanded='true']")
-      blockquote = post_stream.find("#{post2_selector} aside.quote blockquote")
-      expect(blockquote).to have_content(first_post.raw)
     end
   end
 
