@@ -92,7 +92,7 @@ RSpec.describe TurboTests::Runner do
 
             RSpec.describe "slow" do
               before(:all) do
-                File.write("slow_started", "")
+                File.write("slow_started", "") if ENV["TEST_ENV_NUMBER"]
                 File.open("events.log", "a") { |f| f.puts("before_all:\#{ENV["TEST_ENV_NUMBER"]}") }
               end
 
