@@ -19,6 +19,7 @@ import zoomFrameUrl from "../../lib/zoom-frame-url.js";
 import { isWithinEventTimeframe } from "../../models/discourse-post-event-event.js";
 import dismissKeyboardOnChatSend from "../../modifiers/dismiss-keyboard-on-chat-send.js";
 import zoomPageViewportFit from "../../modifiers/zoom-page-viewport-fit.js";
+import LivestreamChatDisabled from "./chat-disabled.gjs";
 import EmbeddableChatChannel from "./embeddable-chat-channel.gjs";
 import LivestreamNotificationPause from "./notification-pause.gjs";
 
@@ -143,8 +144,19 @@ export default class LivestreamZoomPage extends Component {
     );
   }
 
+  get showChatDisabledPrompt() {
+    return (
+      !!this.currentUser &&
+      this.siteSettings.chat_enabled &&
+      this.embeddableChat.chatDisabledInPreferences &&
+      !!this.chatChannelId
+    );
+  }
+
   get showChatPanel() {
-    return this.canRenderChat || this.showChatSignup;
+    return (
+      this.canRenderChat || this.showChatSignup || this.showChatDisabledPrompt
+    );
   }
 
   @bind
@@ -291,6 +303,10 @@ export default class LivestreamZoomPage extends Component {
             @chatChannelId={{this.chatChannelId}}
             @inline={{true}}
           />
+        </div>
+      {{else if this.showChatDisabledPrompt}}
+        <div class="discourse-calendar-livestream-zoom-page__chat">
+          <LivestreamChatDisabled @inline={{true}} />
         </div>
       {{else if this.showChatSignup}}
         <div class="discourse-calendar-livestream-zoom-page__chat">

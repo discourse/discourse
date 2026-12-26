@@ -19,6 +19,10 @@ export default class EmbeddableChat extends Service {
     return this.chat?.userCanChat ?? false;
   }
 
+  get chatDisabledInPreferences() {
+    return this.chat?.chatDisabledInPreferences ?? false;
+  }
+
   get isChannelOpenInDrawer() {
     return (
       this.chatStateManager?.isDrawerActive &&
@@ -58,6 +62,7 @@ export default class EmbeddableChat extends Service {
   get showLivestreamHeaderChatIcon() {
     return (
       this.isMobileViewport &&
+      this.isPathAllowed &&
       this.livestreamChatActive &&
       !!this.chatChannelId &&
       !this.isZoomRoute &&
@@ -113,7 +118,10 @@ export default class EmbeddableChat extends Service {
   get isChatDocked() {
     return (
       this.useLivestreamLayout &&
-      (this.canRenderChatChannel(false) || this.canRenderChatChannel(true))
+      (this.canRenderChatChannel(false) ||
+        this.canRenderChatChannel(true) ||
+        this.canRenderChatDisabledPrompt(false) ||
+        this.canRenderChatDisabledPrompt(true))
     );
   }
 
@@ -134,6 +142,19 @@ export default class EmbeddableChat extends Service {
     }
 
     return false;
+  }
+
+  canRenderChatDisabledPrompt(mobileViewAllowed = false) {
+    return (
+      this.isMobileViewport === mobileViewAllowed &&
+      this.siteSettings.chat_enabled &&
+      !!this.currentUser &&
+      this.chatDisabledInPreferences &&
+      this.isPathAllowed &&
+      !!this.chatChannelId &&
+      this.livestreamChatActive &&
+      !this.isChannelOpenInDrawer
+    );
   }
 
   @action

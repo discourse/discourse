@@ -1,6 +1,6 @@
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
-import { render, settled } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -28,13 +28,17 @@ function stubFrameUrl(context) {
 // The channel itself is chat's to render and needs a live channel record, so
 // only the decision to embed it is exercised here. Registering is repeatable,
 // which a test flipping `userCanChat` for itself depends on.
-function stubChat(context, userCanChat = true) {
+function stubChat(
+  context,
+  userCanChat = true,
+  { chatDisabledInPreferences = false } = {}
+) {
   const owner = getOwner(context);
 
   owner.unregister("service:embeddable-chat");
   owner.register(
     "service:embeddable-chat",
-    { userCanChat },
+    { userCanChat, chatDisabledInPreferences },
     { instantiate: false }
   );
 
@@ -177,6 +181,28 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
     );
 
     assert.dom(CHAT_SELECTOR).doesNotExist();
+  });
+
+  test("shows an inline enable-chat prompt when chat is disabled in preferences", async function (assert) {
+    stubChat(this, false, { chatDisabledInPreferences: true });
+
+    const owner = getOwner(this);
+    const enableChat = sinon.fake.resolves();
+    owner.unregister("service:chat");
+    owner.register("service:chat", { enableChat }, { instantiate: false });
+
+    await render(
+      <template><LivestreamZoomPage @topic={{this.topic}} /></template>
+    );
+
+    assert.dom(CHAT_SELECTOR).exists("renders the chat panel");
+    assert
+      .dom(`${CHAT_SELECTOR} .livestream-chat-disabled`)
+      .hasClass("inline", "renders the disabled-chat prompt inline");
+
+    await click(`${CHAT_SELECTOR} .empty-state__cta button`);
+
+    assert.true(enableChat.calledOnce, "enables chat without leaving the page");
   });
   // Chat beside the webinar is read-only for anyone the event has no "going"
   // answer from, so reaching the webinar is taken as that answer.

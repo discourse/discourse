@@ -60,7 +60,11 @@ function overrideChat(api, container) {
   const chatService = container.lookup("service:chat");
   const appEvents = container.lookup("service:appEvents");
 
-  if (!currentUser || !siteSettings.chat_enabled || !chatService?.userCanChat) {
+  if (
+    !currentUser ||
+    !siteSettings.chat_enabled ||
+    (!chatService?.userCanChat && !chatService?.chatDisabledInPreferences)
+  ) {
     return;
   }
 
@@ -76,8 +80,10 @@ function overrideChat(api, container) {
     });
   });
 
+  // the chat icon is absent while chat is disabled in preferences
   api.headerIcons.add("livestream", ResponsiveLivestreamChatIcon, {
-    before: "chat",
+    before: ["chat", "hamburger"],
+    after: "search",
   });
 
   api.onPageChange(() => {
