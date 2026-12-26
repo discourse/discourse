@@ -30,6 +30,8 @@ function buildNotificationOptions(payload) {
       actionData: payload.action_data || {},
     },
     tag: payload.tag,
+    // Otherwise a notification replacing an older one with the same tag is silent.
+    renotify: !!payload.tag && payload.renotify === true,
   };
 
   if (Array.isArray(payload.actions) && payload.actions.length > 0) {
