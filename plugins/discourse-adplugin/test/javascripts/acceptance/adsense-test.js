@@ -2,6 +2,7 @@ import { visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import groupFixtures from "discourse/tests/fixtures/group-fixtures";
+import { stubLongTopic } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   updateCurrentUser,
@@ -9,6 +10,7 @@ import {
 
 acceptance(`AdSense`, function (needs) {
   needs.user();
+  needs.pretender(stubLongTopic);
   needs.settings({
     no_ads_for_groups: "47",
     no_ads_for_categories: "1",

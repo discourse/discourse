@@ -1,3 +1,4 @@
+import { next } from "@ember/runloop";
 import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -553,6 +554,7 @@ module("Integration | Component | SharedArtifactsList", function (hooks) {
     activate(filter);
     activate(filter);
     activate(find(".shared-artifacts__sort"));
+    await new Promise((resolve) => next(resolve));
     await waitUntil(() => requests.count === 1);
     assert.strictEqual(requests.count, 1, "only one reload starts");
     assert.true(filter.disabled, "filters are disabled in flight");
@@ -587,6 +589,7 @@ module("Integration | Component | SharedArtifactsList", function (hooks) {
     const sort = find(".shared-artifacts__sort");
     activate(sort);
     activate(sort);
+    await new Promise((resolve) => next(resolve));
     await waitUntil(() => requests.count === 1);
     assert.strictEqual(requests.count, 1, "only one sort request starts");
     assert.true(sort.disabled, "sort is disabled while loading");

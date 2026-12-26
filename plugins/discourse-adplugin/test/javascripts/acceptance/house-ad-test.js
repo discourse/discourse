@@ -1,6 +1,10 @@
 import { visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import {
+  stubLongLatest,
+  stubLongTopic,
+} from "discourse/tests/helpers/create-pretender";
+import {
   acceptance,
   publishToMessageBus,
   updateCurrentUser,
@@ -50,6 +54,8 @@ acceptance(`House Ads`, function (needs) {
   });
 
   needs.pretender((server, helper) => {
+    stubLongTopic(server);
+    stubLongLatest(server);
     server.get("/site.json", () =>
       helper.response({
         house_creatives: {

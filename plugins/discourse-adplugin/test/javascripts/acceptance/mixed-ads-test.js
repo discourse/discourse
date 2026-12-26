@@ -1,6 +1,7 @@
 import { visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
+import { stubLongTopic } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   updateCurrentUser,
@@ -8,6 +9,7 @@ import {
 
 acceptance("Mixed Ads", function (needs) {
   needs.user();
+  needs.pretender(stubLongTopic);
   needs.settings({
     house_ads_after_nth_post: 6,
     house_ads_frequency: 50,

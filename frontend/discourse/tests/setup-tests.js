@@ -11,6 +11,7 @@ import {
   getSettledState,
   isSettled,
   pauseTest,
+  registerHook,
   setApplication,
 } from "@ember/test-helpers";
 import $ from "jquery";
@@ -241,6 +242,40 @@ export default async function setupTests(config) {
   const headlessTestem =
     window.Testem && navigator.userAgent.includes("HeadlessChrome");
 
+  if (typeof MessageChannel === "function") {
+    const { port1, port2 } = new MessageChannel();
+    const pending = [];
+    port1.onmessage = () => {
+      pending.shift()?.();
+    };
+    const resetTimerNesting = () =>
+      new Promise((resolve) => {
+        pending.push(resolve);
+        port2.postMessage(null);
+      });
+
+    for (const helper of [
+      "render",
+      "visit",
+      "click",
+      "doubleClick",
+      "tap",
+      "focus",
+      "blur",
+      "fillIn",
+      "typeIn",
+      "select",
+      "tab",
+      "scrollTo",
+      "triggerEvent",
+      "triggerKeyEvent",
+    ]) {
+      registerHook(helper, "end", resetTimerNesting);
+    }
+
+    QUnit.hooks.beforeEach(resetTimerNesting);
+  }
+
   // In the browser UI, toolbar changes and manual reloads navigate on purpose
   if (window.Testem) {
     setupNavigationGuard({
@@ -291,6 +326,10 @@ export default async function setupTests(config) {
   pretender.checkPassthrough = (request) =>
     request.requestHeaders["Discourse-Script"];
 
+  const pristineTestContainer = document
+    .getElementById("ember-testing-container")
+    .cloneNode(true);
+
   let app;
   QUnit.testStart(async function (ctx) {
     resetSettings();
@@ -317,11 +356,6 @@ export default async function setupTests(config) {
     resetSite();
 
     resetCategoryCache();
-
-    // Access the container that's set up in createApplication
-    const scrollManager = app.__container__.lookup("service:scroll-manager");
-    sinon.stub(scrollManager, "bindScrolling");
-    sinon.stub(scrollManager, "unbindScrolling");
 
     disableLoadMoreObserver();
 
@@ -387,13 +421,9 @@ export default async function setupTests(config) {
     let html = document.documentElement;
     html.removeAttribute("class");
     html.removeAttribute("style");
-    let testing = document.getElementById("ember-testing");
-    testing.removeAttribute("class");
-    testing.removeAttribute("style");
 
     const testContainer = document.getElementById("ember-testing-container");
-    testContainer.scrollTop = 0;
-    testContainer.scrollLeft = 0;
+    testContainer.replaceWith(pristineTestContainer.cloneNode(true));
 
     flushMap();
     clearExtraAttributes();
