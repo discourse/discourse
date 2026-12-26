@@ -1056,8 +1056,11 @@ class Plugin::Instance
 
     seed_data.each { |key, value| DiscoursePluginRegistry.register_seed_data(key, value) }
 
-    # Automatically include rake tasks
-    Rake.add_rakelib(File.dirname(path) + "/lib/tasks")
+    # Automatically include rake tasks, unless the plugin's Rails engine already
+    # loads them from Application.load_tasks. Loading them twice gives every
+    # task two actions, so it runs twice.
+    tasks_path = File.join(directory, "lib/tasks")
+    Rake.add_rakelib(tasks_path) if !engine_loads_tasks?(tasks_path)
 
     # Automatically include migrations
     migration_paths = ActiveRecord::Tasks::DatabaseTasks.migrations_paths
@@ -2065,6 +2068,12 @@ class Plugin::Instance
   end
 
   private
+
+  def engine_loads_tasks?(tasks_path)
+    Rails::Engine.descendants.any? do |engine|
+      engine.paths["lib/tasks"].paths.any? { |engine_path| engine_path.to_s == tasks_path }
+    end
+  end
 
   def setting_category
     return if @enabled_site_setting.blank?
