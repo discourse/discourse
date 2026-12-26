@@ -7,12 +7,33 @@ require_relative "json_rows_formatter"
 
 module TurboTests
   class Worker
-    def initialize(channel)
+    def self.configure_rspec(seed:, selectors:, configuration: RSpec.configuration)
+      args = ["--order", "random:#{seed}", "--", *selectors]
+      options = RSpec::Core::ConfigurationOptions.new(args)
+      options.options.delete(:formatters)
+
+      RSpec::Core::Runner.disable_autorun!
+      configuration.define_singleton_method(:filter_run_when_matching) do |*filters|
+        if files_to_run.size > 1
+          raise ArgumentError,
+                "Use bin/rspec for filter_run_when_matching across multiple files. " \
+                  "bin/turbo_rspec starts examples before it loads every file."
+        end
+        super(*filters)
+      end
+
+      runner = RSpec::Core::Runner.new(options)
+      runner.configure($stderr, $stdout)
+      runner
+    end
+
+    def initialize(channel, preconfigured_runner: nil)
       @channel = channel
       @channel.close_on_exec = true
       @channel.sync = true
       @configuration = RSpec.configuration
       @world = RSpec.world
+      @rspec_runner = preconfigured_runner
     end
 
     def run
@@ -21,22 +42,14 @@ module TurboTests
 
       @multisite = setup.fetch("multisite")
       @ordered = setup.fetch("ordered")
-      args = ["--order", "random:#{setup.fetch("seed")}", "--", *setup.fetch("selectors")]
-      options = RSpec::Core::ConfigurationOptions.new(args)
-      options.options.delete(:formatters)
 
-      RSpec::Core::Runner.disable_autorun!
-      @configuration.define_singleton_method(:filter_run_when_matching) do |*filters|
-        if files_to_run.size > 1
-          raise ArgumentError,
-                "Use bin/rspec for filter_run_when_matching across multiple files. " \
-                  "bin/turbo_rspec starts examples before it loads every file."
-        end
-        super(*filters)
-      end
       @configuration.add_formatter(JsonRowsFormatter.new(@channel, &method(:report_example?)))
-      @rspec_runner = RSpec::Core::Runner.new(options)
-      @rspec_runner.configure($stderr, $stdout)
+      @rspec_runner ||=
+        self.class.configure_rspec(
+          seed: setup.fetch("seed"),
+          selectors: setup.fetch("selectors"),
+          configuration: @configuration,
+        )
       @configuration.fail_fast = false
       if telemetry_path = setup["telemetry_path"]
         @telemetry_output = File.open(telemetry_path, "w")
@@ -127,10 +140,17 @@ module TurboTests
       @world.instance_variable_set(:@descending_declaration_line_numbers_by_file, nil)
       groups = @world.example_groups.drop(offset)
       @current_groups = groups.flat_map(&:descendants).to_set
+      multisite_checked = false
       @current_groups.each do |group|
         next if @ordered
         group.filtered_examples.select! do |example|
           multisite = Array(example.metadata[:type]).any? { |type| type.to_s == "multisite" }
+          if multisite && !@multisite && !multisite_checked
+            unless TurboTests.multisite_file?(files.first)
+              raise "#{files.first} defines multisite examples without referencing multisite"
+            end
+            multisite_checked = true
+          end
           multisite == @multisite
         end
       end
@@ -196,9 +216,4 @@ module TurboTests
       success ? 0 : 1
     end
   end
-end
-
-if $PROGRAM_NAME == __FILE__
-  worker = TurboTests::Worker.new(UNIXSocket.for_fd(3))
-  exit(worker.run)
 end
