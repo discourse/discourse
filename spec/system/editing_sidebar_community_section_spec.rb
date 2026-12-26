@@ -167,6 +167,6 @@ RSpec.describe "Editing Sidebar Community Section" do
     expect(sidebar).to have_community_section_link("Untranslated Link", href: "/untranslated-link")
 
     sidebar.click_community_section_more_button
-    expect(sidebar).to have_no_customize_community_section_button
+    I18n.with_locale(user.locale) { expect(sidebar).to have_no_customize_community_section_button }
   end
 end
