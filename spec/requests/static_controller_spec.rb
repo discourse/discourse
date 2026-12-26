@@ -87,7 +87,7 @@ RSpec.describe StaticController do
 
       before do
         setup_s3
-        FileUtils.rm_rf(FileStore::BaseStore::CACHE_DIR)
+        FileUtils.rm_rf(FileStore::BaseStore.cache_dir)
       end
 
       it "can proxy a favicon correctly" do
