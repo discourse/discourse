@@ -177,12 +177,18 @@ describe "Composer redesign" do
       end
     end
 
-    it "lets the user create a topic with the redesigned composer" do
+    it "lets the user create topics, reply, compose personal messages, keep footer toolbar layout, and fall back to legacy layout when disabled" do
       visit("/new-topic")
 
       expect(composer).to be_opened
       expect(composer).to have_footer_toolbar
       expect(composer).to have_title_below_category_row
+
+      [560, 610, 625, 638, 655, 700].each do |width|
+        resize_window(width: width, height: 900) do
+          expect(composer).to have_uncollapsed_footer_toolbar, "toolbar collapsed at #{width}px"
+        end
+      end
 
       composer.fill_title("Topic from the redesigned composer")
       composer.fill_content("The content of the topic")
@@ -190,9 +196,7 @@ describe "Composer redesign" do
 
       expect(topic_page).to have_topic_title("Topic from the redesigned composer")
       expect(topic_page).to have_post_content(post_number: 1, content: "The content of the topic")
-    end
 
-    it "lets the user reply to a topic with the redesigned composer" do
       topic_page.visit_topic(topic)
       topic_page.click_reply_button
 
@@ -206,14 +210,20 @@ describe "Composer redesign" do
         post_number: 2,
         content: "A reply from the redesigned composer",
       )
-    end
 
-    it "shows the recipient selector in the top row when the user composes a personal message" do
       visit("/new-message")
 
       expect(composer).to be_opened
       expect(composer).to have_pm_recipients_in_category_row
       expect(composer).to have_title_below_category_row
+
+      SiteSetting.enable_composer_redesign = false
+      visit("/new-topic")
+
+      expect(composer).to be_opened
+      expect(composer).to have_inline_toolbar
+      expect(composer).to have_no_footer_toolbar
+      expect(composer).to have_title_in_category_row
     end
 
     it "shows the toolbar even if the user hid it in the legacy composer", mobile: true do
@@ -225,31 +235,10 @@ describe "Composer redesign" do
       expect(composer).to be_opened
       expect(composer).to have_footer_toolbar
     end
-
-    it "keeps the toolbar laid out as the composer narrows past the footer breakpoint" do
-      visit("/new-topic")
-
-      expect(composer).to be_opened
-
-      [560, 610, 625, 638, 655, 700].each do |width|
-        resize_window(width: width, height: 900) do
-          expect(composer).to have_uncollapsed_footer_toolbar, "toolbar collapsed at #{width}px"
-        end
-      end
-    end
   end
 
   context "when enable_composer_redesign is disabled" do
     before { SiteSetting.enable_composer_redesign = false }
-
-    it "shows the user the legacy composer layout" do
-      visit("/new-topic")
-
-      expect(composer).to be_opened
-      expect(composer).to have_inline_toolbar
-      expect(composer).to have_no_footer_toolbar
-      expect(composer).to have_title_in_category_row
-    end
 
     it "lets the user hide and show the toolbar on mobile", mobile: true do
       SiteSetting.tagging_enabled = true

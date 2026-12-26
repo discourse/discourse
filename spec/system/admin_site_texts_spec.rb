@@ -9,7 +9,7 @@ describe "Admin Site Texts Page" do
 
   after { I18n.reload! }
 
-  it "lets an admin search client and server texts in the default locale" do
+  it "lets an admin search client and server texts across locales and load more results" do
     site_texts_page.visit
     site_texts_page.search("skip to main content")
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
@@ -41,13 +41,15 @@ describe "Admin Site Texts Page" do
     )
 
     site_texts_page.click_replace_text_button
-
     expect(page.all(".d-modal label span").map(&:text)).to eq(["Uncategorized"])
-  end
+    page.send_keys(:escape)
+    expect(page).to have_no_css(".d-modal")
 
-  it "can search for text using the selected locale" do
-    site_texts_page.visit
-    site_texts_page.select_locale("it")
+    site_texts_page.toggle_only_show_results_in_selected_locale
+    site_texts_page.search("themes.other_error")
+    expect(site_texts_page).to have_translation_key("themes.other_error")
+    expect(page).to have_no_css(".site-text", text: "js.skip_to_main_content")
+
     site_texts_page.search("Passa al contenuto principale")
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
     expect(site_texts_page).to have_translation_value(
@@ -60,60 +62,61 @@ describe "Admin Site Texts Page" do
     expect(site_texts_page).to have_translation_value(
       I18n.t("js.skip_to_main_content", locale: "it"),
     )
+
+    site_texts_page.select_locale("en")
+    site_texts_page.search("e")
+    expect(page).to have_css(".site-text", minimum: 50)
+    initial_count = page.all(".site-text").count
+
+    page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+    expect(page).to have_css(".site-text", minimum: initial_count + 1)
   end
 
-  it "can show only overridden translations" do
+  it "filters overridden and outdated translations and allows editing a translation string" do
     site_texts_page.visit
     site_texts_page.search("skip")
     site_texts_page.toggle_only_show_overridden
     expect(page).to have_css(".site-text", count: 0)
 
-    TranslationOverride.create!(
-      locale: "en",
-      translation_key: "js.skip_to_main_content",
-      value: "Overridden skip text",
-      original_translation: I18n.t("js.skip_to_main_content"),
-    )
-    I18n.reload!
-
-    site_texts_page.visit
-    site_texts_page.search("skip")
     site_texts_page.toggle_only_show_overridden
-    expect(page).to have_css(".site-text", count: 1)
-    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
-  end
-
-  it "can show only outddated translations" do
-    site_texts_page.visit
-    site_texts_page.search("skip")
     site_texts_page.toggle_only_show_outdated
     expect(page).to have_css(".site-text", count: 0)
 
-    TranslationOverride.create!(
-      locale: "en",
-      translation_key: "js.skip_to_main_content",
-      value: "Overridden skip text",
-      original_translation: I18n.t("js.skip_to_main_content"),
-      status: "outdated",
-    )
-    I18n.reload!
-
-    site_texts_page.visit
-    site_texts_page.search("skip")
     site_texts_page.toggle_only_show_outdated
-    expect(page).to have_css(".site-text", count: 1)
-    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
-  end
-
-  it "can edit a translation string" do
-    site_texts_page.visit
     site_texts_page.search("skip to main content")
     site_texts_page.edit_translation("js.skip_to_main_content")
     site_texts_page.override_translation("Some overridden value")
+
     site_texts_page.visit
-    site_texts_page.search("js.skip_to_main_content")
+    site_texts_page.search("skip")
     expect(site_texts_page).to have_translation_value("Some overridden value")
-    expect(TranslationOverride.exists?(translation_key: "js.skip_to_main_content")).to eq(true)
+    expect(
+      TranslationOverride.exists?(
+        translation_key: "js.skip_to_main_content",
+        value: "Some overridden value",
+      ),
+    ).to eq(true)
+
+    site_texts_page.toggle_only_show_overridden
+    expect(page).to have_css(".site-text", count: 1)
+    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
+
+    site_texts_page.toggle_only_show_overridden
+    site_texts_page.toggle_only_show_outdated
+    expect(page).to have_css(".site-text", count: 0)
+    site_texts_page.toggle_only_show_outdated
+
+    TranslationOverride.find_by!(
+      locale: "en",
+      translation_key: "js.skip_to_main_content",
+    ).update_column(:status, TranslationOverride.statuses[:outdated])
+    I18n.reload!
+
+    site_texts_page.visit
+    site_texts_page.search("skip")
+    site_texts_page.toggle_only_show_outdated
+    expect(page).to have_css(".site-text", count: 1)
+    expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
   end
 
   it "can filter, edit, and revert a component translation in the selected language" do
@@ -166,17 +169,5 @@ describe "Admin Site Texts Page" do
     site_texts_page.reset_filters
     expect(site_texts_page).to have_all_site_texts_selected
     expect(page).to have_current_path("/admin/customize/site_texts?locale=it&q=resource_intro")
-  end
-
-  it "can load more results" do
-    site_texts_page.visit
-    site_texts_page.search("e")
-
-    expect(page).to have_css(".site-text", minimum: 50)
-    initial_count = page.all(".site-text").count
-
-    page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
-
-    expect(page).to have_css(".site-text", minimum: initial_count + 1)
   end
 end

@@ -73,63 +73,25 @@ describe "Admin Color Palettes Config Area Page" do
 
   before { sign_in(admin) }
 
-  it "can create new color palettes" do
+  it "can create new color palettes from built-in and custom bases" do
     config_area.visit
 
     config_area.create_button.click
     create_color_palette_modal.select_base("Grey Amber")
     create_color_palette_modal.create_button.click
-
     expect(page).to have_current_path(%r{/admin/config/colors/\d+})
-  end
 
-  it "can create new color palette from custom palette" do
     config_area.visit
-
     config_area.create_button.click
     create_color_palette_modal.select_base("A Test Palette")
-
     create_color_palette_modal.create_button.click
 
     expect(page).to have_current_path(%r{/admin/config/colors/\d+})
     expect(page).to have_no_css(".revert")
   end
 
-  describe "filtering" do
-    it "shows filters, finds palettes by text and reports an empty search" do
-      config_area.visit
-
-      expect(page).to have_css(".d-filter-controls__input")
-
-      find(".d-filter-controls__input").fill_in(with: user_selectable_palette.name)
-
-      expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
-      expect(page).to have_no_css("[data-palette-id='#{regular_palette.id}']")
-
-      find(".d-filter-controls__input").fill_in(with: "")
-      expect(page).to have_css("[data-palette-id='#{regular_palette.id}']")
-
-      find(".d-filter-controls__input").fill_in(with: "bananas")
-
-      expect(page).to have_css(".d-filter-controls__no-results")
-      expect(page).to have_css("button", text: I18n.t("js.filter_controls.reset"))
-    end
-
-    it "can filter by type" do
-      config_area.visit
-
-      PageObjects::Components::DFilterControls.new(".d-filter-controls").select_dropdown_value(
-        "user_selectable",
-      )
-
-      expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
-      expect(page).to have_no_css("[data-palette-id='#{regular_palette.id}']")
-      expect(page).to have_no_css(".color-palette:not([data-palette-id])")
-    end
-  end
-
-  describe "color palette list items" do
-    it "shows palette details and lets an admin make a palette user selectable" do
+  describe "filtering and managing color palette list items" do
+    it "filters palettes, shows details, marks user selectable, and sets theme defaults" do
       config_area.visit
 
       expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
@@ -143,30 +105,36 @@ describe "Admin Color Palettes Config Area Page" do
       within("[data-palette-id='#{theme_palette.id}']") { expect(page).to have_link(theme.name) }
 
       palette_item = find("[data-palette-id='#{regular_palette.id}'] .color-palette__preview")
-
       expect(palette_item[:style]).to include("--primary--preview:")
       expect(palette_item[:style]).to include("--secondary--preview:")
       expect(palette_item[:style]).to include("--tertiary--preview:")
 
+      expect(page).to have_css(".d-filter-controls__input")
+      find(".d-filter-controls__input").fill_in(with: user_selectable_palette.name)
+      expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
+      expect(page).to have_no_css("[data-palette-id='#{regular_palette.id}']")
+
+      find(".d-filter-controls__input").fill_in(with: "")
+      expect(page).to have_css("[data-palette-id='#{regular_palette.id}']")
+
+      find(".d-filter-controls__input").fill_in(with: "bananas")
+      expect(page).to have_css(".d-filter-controls__no-results")
+      expect(page).to have_css("button", text: I18n.t("js.filter_controls.reset"))
+      find("button", text: I18n.t("js.filter_controls.reset")).click
+      expect(page).to have_css("[data-palette-id='#{regular_palette.id}']")
+
+      filter_controls = PageObjects::Components::DFilterControls.new(".d-filter-controls")
+      filter_controls.select_dropdown_value("user_selectable")
+      expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
+      expect(page).to have_no_css("[data-palette-id='#{regular_palette.id}']")
+      expect(page).to have_no_css(".color-palette:not([data-palette-id])")
+
+      filter_controls.select_dropdown_value("all")
+      expect(page).to have_css("[data-palette-id='#{regular_palette.id}']")
+
       within("[data-palette-id='#{regular_palette.id}']") { find(".btn-flat").click }
-
       expect(page).to have_css(".dropdown-menu")
-      click_button(I18n.t("admin_js.admin.customize.theme.user_selectable_button_label"))
-
-      within("[data-palette-id='#{regular_palette.id}']") do
-        expect(page).to have_css(".theme-card__badge.--selectable")
-      end
-    end
-
-    it "can set as light and dark default for theme" do
-      config_area.visit
-
-      within("[data-palette-id='#{regular_palette.id}']") { find(".btn-flat").click }
-
-      expect(page).to have_css(".dropdown-menu")
-
       click_button(I18n.t("admin_js.admin.customize.colors.set_default_light"))
-
       within("[data-palette-id='#{regular_palette.id}']") do
         expect(page).to have_css(
           ".theme-card__badge.--default",
@@ -175,22 +143,26 @@ describe "Admin Color Palettes Config Area Page" do
       end
 
       within("[data-palette-id='#{regular_palette.id}']") { find(".btn-flat").click }
-
       expect(page).to have_css(".dropdown-menu")
-
       click_button(I18n.t("admin_js.admin.customize.colors.set_default_dark"))
-
       within("[data-palette-id='#{regular_palette.id}']") do
         expect(page).to have_css(
           ".theme-card__badge.--default",
           text: I18n.t("admin_js.admin.customize.colors.default_dark_badge.text"),
         )
       end
+
+      within("[data-palette-id='#{regular_palette.id}']") { find(".btn-flat").click }
+      expect(page).to have_css(".dropdown-menu")
+      click_button(I18n.t("admin_js.admin.customize.theme.user_selectable_button_label"))
+      within("[data-palette-id='#{regular_palette.id}']") do
+        expect(page).to have_css(".theme-card__badge.--selectable")
+      end
     end
   end
 
   describe "live preview functionality" do
-    it "does not show toast when live preview is available" do
+    it "shows a toast only when the admin cannot see live preview" do
       admin.user_option.update!(
         theme_ids: [Theme.find_default.id],
         color_scheme_id: -1,
@@ -200,15 +172,13 @@ describe "Admin Color Palettes Config Area Page" do
       config_area.visit
 
       within("[data-palette-id='#{regular_palette.id}']") { find(".btn-flat").click }
-
       expect(page).to have_css(".dropdown-menu")
-
       click_button(I18n.t("admin_js.admin.customize.colors.set_default_light"))
-
+      within("[data-palette-id='#{regular_palette.id}']") do
+        expect(page).to have_css(".theme-card__badge.--default")
+      end
       expect(page).to have_no_css(".fk-d-default-toast.-success")
-    end
 
-    it "shows toast when admin cannot see live preview" do
       custom_scheme = Fabricate(:color_scheme, name: "Custom Scheme", user_selectable: true)
       admin.user_option.update!(
         theme_ids: [Theme.find_default.id],
@@ -217,16 +187,14 @@ describe "Admin Color Palettes Config Area Page" do
 
       config_area.visit
 
-      within("[data-palette-id='#{regular_palette.id}']") { find(".btn-flat").click }
-
+      within("[data-palette-id='#{user_selectable_palette.id}']") { find(".btn-flat").click }
       expect(page).to have_css(".dropdown-menu")
-
       click_button(I18n.t("admin_js.admin.customize.colors.set_default_light"))
 
       expected_message =
         I18n.t(
           "admin_js.admin.customize.colors.set_default_success",
-          schemeName: regular_palette.name,
+          schemeName: user_selectable_palette.name,
           themeName: Theme.find_default.name,
         )
       expect(toasts).to have_success(expected_message)
@@ -256,7 +224,7 @@ describe "Admin Color Palettes Config Area Page" do
       )
     end
 
-    it "sorts schemes in order: selectable, custom, current default theme, alphabetical for horizon theme" do
+    it "sorts schemes by selectable, custom, current default theme, and name for horizon and foundation themes" do
       SiteSetting.default_theme_id = Theme.horizon_theme.id
       config_area.visit
       color_schemes = page.all(".color-palette__details h3").map(&:text)
@@ -279,9 +247,7 @@ describe "Admin Color Palettes Config Area Page" do
           I18n.t("admin_js.admin.customize.theme.default_light_scheme"),
         ],
       )
-    end
 
-    it "sorts schemes in order: selectable, custom, current default theme, alphabetical for foundation theme" do
       SiteSetting.default_theme_id = Theme.foundation_theme.id
       config_area.visit
       color_schemes = page.all(".color-palette__details h3").map(&:text)

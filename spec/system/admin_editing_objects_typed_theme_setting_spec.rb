@@ -96,26 +96,11 @@ describe "Admin editing objects type" do
       expect(page).to have_css(".category-resources p", text: "Learn with your local community")
     end
 
-    it "previews nested keys and opens the component's translations in Site texts" do
+    it "previews nested keys, warns on unsaved changes, and opens translations in Site texts" do
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       admin_objects_setting_editor_page.click_child_link("Community guidelines")
       expect(admin_objects_setting_editor_page).to have_translation_key(key)
-      admin_objects_setting_editor_page.manage_translations
-      expect(page).to have_current_path("/admin/customize/site_texts?theme_id=#{theme.id}")
-      site_texts_page.select_locale("ja")
-      site_texts_page.edit_translation(
-        "js.theme_translations.#{theme.id}.#{key}",
-        locale: "ja",
-        theme_id: theme.id,
-      )
-      expect(page).to have_content("Default text · English")
-      site_texts_page.override_translation("ガイドライン")
-      expect(page).to have_css(".saved")
-      page.refresh
-      expect(page).to have_field("site-text-value", with: "ガイドライン")
-    end
 
-    it "warns before managing translations with unsaved object text" do
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       admin_objects_setting_editor_page.fill_in_field("title", "Unsaved title")
       admin_objects_setting_editor_page.manage_translations
@@ -128,25 +113,28 @@ describe "Admin editing objects type" do
       admin_objects_setting_editor_page.manage_translations
       click_button(I18n.t("admin_js.admin.customize.theme.discard"))
       expect(page).to have_current_path("/admin/customize/site_texts?theme_id=#{theme.id}")
+
+      site_texts_page.select_locale("ja")
+      site_texts_page.edit_translation(
+        "js.theme_translations.#{theme.id}.#{key}",
+        locale: "ja",
+        theme_id: theme.id,
+      )
+      expect(page).to have_content("Default text · English")
+      site_texts_page.override_translation("ガイドライン")
+      expect(page).to have_css(".saved")
+      page.refresh
+      expect(page).to have_field("site-text-value", with: "ガイドライン")
+
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       expect(admin_objects_setting_editor_page).to have_setting_field("title", "Resources")
     end
 
-    it "refreshes theme translations after saving object text" do
+    it "validates identifiers before saving and refreshes theme translations after saving" do
       themes_page = PageObjects::Pages::AdminCustomizeThemes.new
       themes_page.visit(theme)
       expect(themes_page).to have_translation(key, "Community guidelines")
       themes_page.click_edit_objects_setting_button("resource_sections")
-      admin_objects_setting_editor_page.click_child_link("Community guidelines")
-      admin_objects_setting_editor_page.fill_in_field("label", "Updated guidelines").save
-
-      expect(themes_page).to have_translation(key, "Updated guidelines")
-      page.refresh
-      expect(themes_page).to have_translation(key, "Updated guidelines")
-    end
-
-    it "keeps the editor open and preserves saved values when identifiers are invalid" do
-      admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       admin_objects_setting_editor_page.click_child_link("Community guidelines")
       admin_objects_setting_editor_page.fill_in_field("translation_key", "Invalid key").save
       expect(admin_objects_setting_editor_page).to have_validation_error
@@ -156,6 +144,12 @@ describe "Admin editing objects type" do
         "translation_key",
         "guidelines",
       )
+
+      admin_objects_setting_editor_page.fill_in_field("label", "Updated guidelines").save
+
+      expect(themes_page).to have_translation(key, "Updated guidelines")
+      page.refresh
+      expect(themes_page).to have_translation(key, "Updated guidelines")
     end
   end
 
@@ -174,7 +168,7 @@ describe "Admin editing objects type" do
       theme.save!
     end
 
-    it "displays property labels and descriptions from the locale file" do
+    it "displays property labels and descriptions from the locale file and accepts float values" do
       theme.set_field(
         target: :translations,
         name: "en",
@@ -207,9 +201,30 @@ describe "Admin editing objects type" do
       )
 
       expect(admin_objects_setting_editor_page).to have_setting_field_label("url", "URL")
+
+      theme.set_field(target: :settings, name: "yaml", value: <<~YAML)
+        ratios:
+          type: objects
+          default:
+            - {}
+          schema:
+            name: ratio
+            properties:
+              ratio:
+                type: float
+      YAML
+      theme.save!
+
+      admin_objects_setting_editor_page
+        .visit_theme(theme, "ratios")
+        .type_in_field("ratio", "7.5")
+        .save
+
+      expect(page).to have_current_path("/admin/customize/themes/#{theme.id}")
+      expect(theme.reload.settings[:ratios].value).to eq([{ "ratio" => 7.5 }])
     end
 
-    it "allows admins to edit an objects theme setting" do
+    it "edits, resets, validates, and updates an objects theme setting via the settings editor" do
       visit("/admin/customize/themes/#{theme.id}")
 
       expect(admin_customize_themes_page).to have_no_overriden_setting("objects_setting")
@@ -245,11 +260,8 @@ describe "Admin editing objects type" do
         admin_customize_themes_page.click_edit_objects_setting_button("objects_setting")
 
       expect(admin_objects_theme_setting_editor).to have_setting_field("name", "section 1")
-    end
 
-    it "displays the validation errors when an admin tries to save the setting with an invalid value" do
-      admin_objects_setting_editor_page
-        .visit_theme(theme, "objects_setting")
+      admin_objects_theme_setting_editor
         .fill_in_field("name", "")
         .click_link("section 2")
         .fill_in_field("name", "")
@@ -260,32 +272,7 @@ describe "Admin editing objects type" do
       expect(find(".schema-setting-editor__errors")).to have_text(
         "The property at JSON Pointer '/0/name' must be present. The property at JSON Pointer '/1/name' must be present. The property at JSON Pointer '/1/links/0/name' must be present.",
       )
-    end
 
-    it "allows an admin to type a decimal into a float property" do
-      theme.set_field(target: :settings, name: "yaml", value: <<~YAML)
-        ratios:
-          type: objects
-          default:
-            - {}
-          schema:
-            name: ratio
-            properties:
-              ratio:
-                type: float
-      YAML
-      theme.save!
-
-      admin_objects_setting_editor_page
-        .visit_theme(theme, "ratios")
-        .type_in_field("ratio", "7.5")
-        .save
-
-      expect(page).to have_current_path("/admin/customize/themes/#{theme.id}")
-      expect(theme.reload.settings[:ratios].value).to eq([{ "ratio" => 7.5 }])
-    end
-
-    it "allows an admin to edit a theme setting of objects type via the settings editor" do
       visit "/admin/customize/themes/#{theme.id}"
 
       theme_settings_editor = admin_customize_themes_page.click_theme_settings_editor_button
