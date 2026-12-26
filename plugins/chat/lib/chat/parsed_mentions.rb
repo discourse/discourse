@@ -5,8 +5,16 @@ module Chat
     def initialize(message)
       @message = message
 
-      mentions = parse_mentions(message)
-      group_mentions = parse_group_mentions(message)
+      html = message.cooked.to_s
+      if html.valid_encoding? && html.encoding.ascii_compatible? &&
+           html.match?(%r{\A(?:[^<]*|<p>[^<]*</p>)\z})
+        mentions = []
+        group_mentions = []
+      else
+        cooked = cooked_stripped(message)
+        mentions = cooked.css(".mention").map(&:text)
+        group_mentions = cooked.css(".mention-group").map(&:text)
+      end
 
       @has_global_mention = mentions.include?("@all")
       @has_here_mention = mentions.include?("@here")
@@ -18,6 +26,11 @@ module Chat
                   :has_here_mention,
                   :parsed_direct_mentions,
                   :parsed_group_mentions
+
+    def empty?
+      @parsed_direct_mentions.empty? && @parsed_group_mentions.empty? && !@has_global_mention &&
+        !@has_here_mention
+    end
 
     def count
       @count ||=
@@ -35,10 +48,14 @@ module Chat
     end
 
     def direct_mentions
+      return User.none if @parsed_direct_mentions.empty?
+
       chat_users.where(username_lower: @parsed_direct_mentions)
     end
 
     def group_mentions
+      return User.none if @parsed_group_mentions.empty?
+
       group_ids = groups_to_mention.pluck(:id)
       group_user_ids = GroupUser.where(group_id: group_ids).pluck(:user_id)
       chat_users.where(id: group_user_ids)
@@ -65,6 +82,8 @@ module Chat
     end
 
     def groups_with_too_many_members
+      return Group.none if @parsed_group_mentions.empty?
+
       @groups_with_too_many_members ||=
         mentionable_groups.members_visible_groups(@message.user).where(
           "user_count > ?",
@@ -73,6 +92,8 @@ module Chat
     end
 
     def visible_groups
+      return Group.none if @parsed_group_mentions.empty?
+
       @visible_groups ||=
         Group.where("LOWER(name) IN (?)", @parsed_group_mentions).visible_groups(@message.user)
     end
@@ -93,16 +114,10 @@ module Chat
     end
 
     def mentionable_groups
+      return Group.none if @parsed_group_mentions.empty?
+
       @mentionable_groups ||=
         Group.mentionable(@message.user, include_public: false).where(id: visible_groups.map(&:id))
-    end
-
-    def parse_mentions(message)
-      cooked_stripped(message).css(".mention").map(&:text)
-    end
-
-    def parse_group_mentions(message)
-      cooked_stripped(message).css(".mention-group").map(&:text)
     end
 
     def cooked_stripped(message)

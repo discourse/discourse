@@ -704,7 +704,7 @@ class ColorScheme < ActiveRecord::Base
 
       Theme.notify_theme_change(
         theme_ids,
-        with_scheme: true,
+        with_scheme: theme_ids.include?(SiteSetting.default_theme_id),
         clear_manager_cache: false,
         all_themes: true,
       )

@@ -452,9 +452,9 @@ class PostCreator
   end
 
   def delete_owned_bookmarks
-    return if !@post.topic_id
+    return if new_topic? || !@post.topic_id
     BookmarkManager.new(@user).destroy_for_topic(
-      Topic.with_deleted.find(@post.topic_id),
+      @topic,
       { auto_delete_preference: Bookmark.auto_delete_preferences[:on_owner_reply] },
       @opts,
     )

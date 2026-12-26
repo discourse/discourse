@@ -857,7 +857,10 @@ class Group < ActiveRecord::Base
 
   def self.refresh_automatic_groups_for_user!(user)
     automatic_group_ids = auto_groups_between(:admins, :trust_level_4)
-    groups_by_id = automatic_group_ids.index_with { |group_id| self[AUTO_GROUP_IDS[group_id]] }
+    groups_by_id = where(id: automatic_group_ids).index_by(&:id)
+    if groups_by_id.size < automatic_group_ids.size
+      groups_by_id = automatic_group_ids.index_with { |group_id| self[AUTO_GROUP_IDS[group_id]] }
+    end
 
     desired_group_ids = desired_trust_level_groups(user.trust_level)
     desired_group_ids << AUTO_GROUPS[:admins] if user.admin?
@@ -887,15 +890,20 @@ class Group < ActiveRecord::Base
 
     GroupUser.where(group_id: undesired, user_id: user_id).delete_all
 
+    groups_by_id = where(id: desired).index_by(&:id)
+    event_triggered = false
+
     desired.each do |id|
-      if group = find_by(id: id)
+      if group = (event_triggered ? find_by(id: id) : groups_by_id[id])
         unless GroupUser.where(group_id: id, user_id: user_id).exists?
           group_user = group.group_users.create!(user_id: user_id)
           group.trigger_user_added_event(group_user.user, true)
+          event_triggered = true
         end
       else
         name = AUTO_GROUP_IDS[trust_level]
         refresh_automatic_group!(name)
+        event_triggered = true
       end
     end
   end

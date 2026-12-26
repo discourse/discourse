@@ -305,4 +305,48 @@ RSpec.describe ColorScheme do
       )
     end
   end
+
+  describe ".publish_discourse_stylesheets!" do
+    it "skips shared core targets for non default theme schemes while clearing distributed cache" do
+      scheme = ColorScheme.create_from_base(name: "Custom")
+      theme = Fabricate(:theme, color_scheme: scheme)
+      theme.set_field(target: :common, name: :scss, value: "body { color: red; }")
+      theme.save!
+
+      manager = Stylesheet::Manager.new(theme_id: theme.id)
+      old_href = manager.color_scheme_stylesheet_link_tag_href(scheme.id)
+      Stylesheet::Manager.cache.hash.clear
+      allow(Stylesheet::Manager.cache).to receive(:clear).and_call_original
+
+      messages =
+        MessageBus
+          .track_publish do
+            ColorSchemeRevisor.revise(scheme, { colors: [{ name: "primary", hex: "111111" }] })
+          end
+          .filter { |m| m.channel == "/file-change" }
+      expect(Stylesheet::Manager.cache).to have_received(:clear)
+      expect(messages.count).to eq(1)
+      expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(:common_theme)
+      expect(manager.color_scheme_stylesheet_link_tag_href(scheme.id)).not_to eq(old_href)
+    end
+
+    it "republishes shared core targets when the scheme is used by the default theme" do
+      scheme = Fabricate(:color_scheme)
+      theme = Fabricate(:theme, color_scheme: scheme)
+      theme.set_field(target: :common, name: :scss, value: "body { color: red; }")
+      theme.save!
+      theme.set_default!
+
+      messages =
+        MessageBus
+          .track_publish { ColorScheme.publish_discourse_stylesheets!(scheme.id) }
+          .filter { |m| m.channel == "/file-change" }
+      expect(messages.count).to eq(1)
+      expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(
+        :common,
+        :admin,
+        :common_theme,
+      )
+    end
+  end
 end

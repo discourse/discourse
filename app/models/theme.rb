@@ -379,15 +379,11 @@ class Theme < ActiveRecord::Base
     SvgSprite.expire_cache
   end
 
-  def self.expire_site_setting_cache!
-    Theme
-      .not_components
-      .pluck(:id)
-      .each do |theme_id|
-        Discourse.cache.delete(SiteSettingExtension.theme_site_settings_cache_key(theme_id))
-      end
-
-    Discourse.cache.delete(SiteSettingExtension.theme_site_settings_cache_key(nil))
+  def self.expire_site_setting_cache!(theme_ids: nil)
+    theme_ids ||= not_components.pluck(:id)
+    keys = theme_ids.map { |theme_id| SiteSettingExtension.theme_site_settings_cache_key(theme_id) }
+    keys << SiteSettingExtension.theme_site_settings_cache_key(nil)
+    Discourse.cache.delete_multi(keys)
   end
 
   def self.clear_default!
@@ -608,7 +604,12 @@ class Theme < ActiveRecord::Base
   def notify_theme_change(with_scheme: false)
     DB.after_commit do
       theme_ids = Theme.transform_ids(id)
-      self.class.notify_theme_change(theme_ids, with_scheme: with_scheme)
+      Stylesheet::Manager.cache.clear if with_scheme
+      self.class.notify_theme_change(
+        theme_ids,
+        with_scheme: with_scheme && default?,
+        clear_manager_cache: false,
+      )
     end
   end
 
@@ -1273,13 +1274,13 @@ class Theme < ActiveRecord::Base
     setting_row.save!
   end
 
-  def baked_js_tests_with_digest
+  def js_tests_compiler
     tests_tree =
       theme_fields_to_tree(
         theme_fields.where(target_id: Theme.targets[:tests_js]).order(name: :asc),
       )
 
-    return nil, nil if tests_tree.blank?
+    return if tests_tree.blank?
 
     migrations_tree =
       theme_fields_to_tree(
@@ -1290,15 +1291,14 @@ class Theme < ActiveRecord::Base
     compiler.append_tree(load_all_extra_js)
     compiler.append_tree(migrations_tree)
     compiler.append_tree(tests_tree)
+    compiler
+  end
 
-    content = compiler.content
+  def baked_js_tests_with_digest
+    compiler = js_tests_compiler
+    return nil, nil if compiler.nil?
 
-    if compiler.source_map
-      content +=
-        "\n//# sourceMappingURL=data:application/json;base64,#{Base64.strict_encode64(compiler.source_map)}\n"
-    end
-
-    [content, Digest::SHA1.hexdigest(content)]
+    [compiler.content_with_source_map, compiler.digest]
   end
 
   def repository_url

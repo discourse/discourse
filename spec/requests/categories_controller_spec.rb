@@ -2082,7 +2082,7 @@ RSpec.describe CategoriesController do
   end
 
   describe "#categories_and_topics" do
-    fab!(:topics) { Fabricate.times(10, :topic) }
+    fab!(:topics) { Fabricate.times(10, :topic, user: user) }
 
     it "works when SiteSetting.categories_topics is non-null" do
       SiteSetting.categories_topics = 5
@@ -2143,7 +2143,14 @@ RSpec.describe CategoriesController do
     it "includes more_topics_url in the response to /categories_and_top" do
       SiteSetting.categories_topics = 5
 
-      Fabricate.times(10, :topic, category: category, like_count: 1000, posts_count: 100)
+      Fabricate.times(
+        10,
+        :topic,
+        user: user,
+        category: category,
+        like_count: 1000,
+        posts_count: 100,
+      )
       TopTopic.refresh!
 
       get "/categories_and_top.json"
@@ -2154,7 +2161,14 @@ RSpec.describe CategoriesController do
     it "includes more_topics_url in the response to /categories_and_hot" do
       SiteSetting.categories_topics = 5
 
-      Fabricate.times(10, :topic, category: category, like_count: 1000, posts_count: 100)
+      Fabricate.times(
+        10,
+        :topic,
+        user: user,
+        category: category,
+        like_count: 1000,
+        posts_count: 100,
+      )
       TopicHotScore.update_scores
 
       get "/categories_and_hot.json"

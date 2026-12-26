@@ -595,6 +595,16 @@ RSpec.describe WordWatcher do
 
       expect(watcher.word_matches_across_actions(%i[block flag])).to contain_exactly("blocked")
     end
+
+    it "checks watched_words existence once when cache is disabled and no watched words exist" do
+      watcher = described_class.new("clean text")
+      queries =
+        track_sql_queries do
+          expect(watcher.word_matches_across_actions(%i[block flag censor])).to eq([])
+        end
+      watched_word_queries = queries.select { |query| query.include?('"watched_words"') }
+      expect(watched_word_queries.size).to eq(1)
+    end
   end
 
   describe "word replacement" do

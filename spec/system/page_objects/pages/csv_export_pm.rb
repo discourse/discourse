@@ -10,7 +10,7 @@ module PageObjects
 
       def download_and_extract
         original_save_path = Capybara.save_path
-        Capybara.save_path = Downloads::FOLDER.join("_unused")
+        Capybara.save_path = Downloads.folder.join("_unused")
 
         zip_path =
           page.driver.with_browser_page do |browser_page|
@@ -39,8 +39,8 @@ module PageObjects
         paths = []
         Zip::File.open(file) do |zip_file|
           zip_file.each do |f|
-            f.extract(f.name, destination_directory: Downloads::FOLDER)
-            paths << File.join(Downloads::FOLDER, f.name)
+            f.extract(f.name, destination_directory: Downloads.folder)
+            paths << File.join(Downloads.folder, f.name)
           end
         end
 

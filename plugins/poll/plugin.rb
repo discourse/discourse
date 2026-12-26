@@ -135,10 +135,11 @@ after_initialize do
   end
 
   on(:post_created) do |post, _opts, _user|
+    next if post.custom_fields[DiscoursePoll::HAS_POLLS].blank?
+
     DiscoursePoll::Poll.schedule_jobs(post)
 
     next if post.is_first_post?
-    next if post.custom_fields[DiscoursePoll::HAS_POLLS].blank?
 
     post.publish_poll_message!
   end

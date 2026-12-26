@@ -24,6 +24,7 @@ class QunitRunner
     @rails_port = ENV["UNICORN_PORT"]&.to_i || 3000
 
     @standalone_mode = false
+    @start_server_mode = false
 
     @parallel = ENV["QUNIT_PARALLEL"]
     @seed = ENV["QUNIT_SEED"]
@@ -45,6 +46,12 @@ class QunitRunner
   end
 
   def run
+    if @start_server_mode
+      abort "Error: --start-server cannot be combined with --standalone" if @standalone_mode
+      start_detached_rails_server
+      return
+    end
+
     ensure_chromium! if browser == "Chrome" && !@dry_run
 
     if @standalone_mode
@@ -86,6 +93,11 @@ class QunitRunner
         opts.on("--standalone", "Use standalone mode (spins up own test server)") do
           @standalone_mode = true
         end
+
+        opts.on(
+          "--start-server",
+          "Start the test Rails server detached, wait for readiness, and exit",
+        ) { @start_server_mode = true }
 
         opts.on(
           "--parallel N",
@@ -385,7 +397,7 @@ class QunitRunner
     http.read_timeout = 5
 
     begin
-      response = http.get("/")
+      response = http.get("/srv/status")
       if response.is_a?(Net::HTTPSuccess) || response.is_a?(Net::HTTPRedirection)
         puts "? #{name} server responding on :#{port}" if @verbose
         true
@@ -407,6 +419,7 @@ class QunitRunner
 
     ensure_pnpm_installed!
     install_node_dependencies!
+    sync_core_themes_for_test_env!
 
     @rails_port = next_available_port(4_566)
     server_env = build_server_environment(@rails_port)
@@ -427,11 +440,53 @@ class QunitRunner
           )
       end
 
-      wait_for_rails_server(@rails_port, log_path)
+      wait_for_rails_server(@rails_port, log_path, server_pid: server_pid)
 
       yield
     ensure
       stop_server(server_pid, server_env["UNICORN_PID_PATH"]) if server_pid
+    end
+  end
+
+  def start_detached_rails_server
+    if !@dry_run && !port_available?(@rails_port)
+      abort "Error: port #{@rails_port} is already in use"
+    end
+
+    server_env = build_server_environment(@rails_port)
+    server_env["SKIP_PRELOAD_EMBER_ASSETS"] = "1"
+    log_path = File.join(rails_root, "tmp", "test_server_#{@rails_port}.log")
+    server_pid = nil
+    started = false
+
+    begin
+      if @dry_run
+        puts "[dry-run] skipping detached server startup on port #{@rails_port}"
+      else
+        FileUtils.mkdir_p(File.dirname(server_env["UNICORN_PID_PATH"]))
+        FileUtils.mkdir_p(File.dirname(log_path))
+        server_pid =
+          Process.spawn(
+            server_env,
+            File.join(rails_root, "bin", "pitchfork"),
+            pgroup: true,
+            in: File::NULL,
+            out: log_path,
+            err: %i[child out],
+          )
+      end
+
+      wait_for_rails_server(
+        @rails_port,
+        log_path,
+        server_pid: server_pid,
+        timeout: 120,
+        require_success: true,
+      )
+      started = true
+      Process.detach(server_pid) if server_pid
+    ensure
+      stop_server(server_pid, server_env["UNICORN_PID_PATH"]) if server_pid && !started
     end
   end
 
@@ -456,6 +511,38 @@ class QunitRunner
       end
 
     system("pnpm", "install", exception: true) if node_modules_outdated
+  end
+
+  def sync_core_themes_for_test_env!
+    return if @dry_run || @qunit_path != "/theme-qunit" || @rails_env != "test"
+
+    theme_name = @theme_name.to_s
+    theme_ids = [@theme_id, ENV["THEME_IDS"]].compact.flat_map { |v| v.to_s.split("|") }
+    matching_name =
+      !theme_name.empty? &&
+        Dir.children(File.join(rails_root, "themes")).any? { |dir| dir.casecmp?(theme_name) }
+    matching_id = theme_ids.any? { |id| id.to_i < 0 }
+    return unless matching_name || matching_id
+
+    sync_script = <<~RUBY
+      theme_name, *raw_ids = ARGV
+      requested_ids = raw_ids.map(&:to_i)
+      Theme::CORE_THEMES.each do |name, id|
+        matches = (!theme_name.empty? && name.casecmp?(theme_name)) || requested_ids.include?(id)
+        SystemThemesManager.sync_theme!(name) if matches
+      end
+    RUBY
+
+    system(
+      { "RAILS_ENV" => "test" },
+      File.join(rails_root, "bin", "rails"),
+      "runner",
+      sync_script,
+      theme_name,
+      *theme_ids,
+      chdir: rails_root,
+      exception: true,
+    )
   end
 
   def browser
@@ -496,7 +583,8 @@ class QunitRunner
       "DISCOURSE_SKIP_CSS_WATCHER" => "1",
       "UNICORN_LISTENER" => "127.0.0.1:#{server_port}",
       "LOGSTASH_UNICORN_URI" => nil,
-      "UNICORN_WORKERS" => "1",
+      "UNICORN_WORKERS" => @parallel.to_i.clamp(1, 4).to_s,
+      "APP_SERVER_FORK_THROTTLE" => ENV.fetch("APP_SERVER_FORK_THROTTLE", "0"),
       "UNICORN_TIMEOUT" => "90",
     }
 
@@ -505,7 +593,7 @@ class QunitRunner
     env
   end
 
-  def wait_for_rails_server(port, log_path)
+  def wait_for_rails_server(port, log_path, server_pid: nil, timeout: 60, require_success: false)
     if @dry_run
       puts "[dry-run] skipping Rails server warm-up"
       return
@@ -513,24 +601,58 @@ class QunitRunner
     uri = URI("http://localhost:#{port}/srv/status")
     puts "Warming up Rails server"
 
-    deadline = Time.now + 60
-    begin
-      Net::HTTP.get(uri)
-    rescue Errno::ECONNREFUSED,
-           Errno::EADDRNOTAVAIL,
-           Net::ReadTimeout,
-           Net::HTTPBadResponse,
-           EOFError
-      if Time.now <= deadline
-        sleep 1
-        retry
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    loop do
+      if server_pid && Process.waitpid(server_pid, Process::WNOHANG)
+        puts "Rails server exited prematurely (status: #{$?.exitstatus})!"
+        puts File.read(log_path) if File.exist?(log_path)
+        exit 1
       end
 
-      puts "Timed out. Cannot connect to forked server!"
-      puts File.read(log_path) if File.exist?(log_path)
-      puts "\n--- Sockets on port #{port} ---"
-      system("ss -tlnp 'sport = :#{port}' 2>/dev/null || ss -tlnp | grep ':#{port} '")
-      exit 1
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      if remaining <= 0
+        puts "Timed out. Cannot connect to forked server!"
+        puts File.read(log_path) if File.exist?(log_path)
+        puts "\n--- Sockets on port #{port} ---"
+        system("ss -tlnp 'sport = :#{port}' 2>/dev/null || ss -tlnp | grep ':#{port} '")
+        exit 1
+      end
+
+      begin
+        request_timeout = [remaining, 5].min
+        response =
+          Net::HTTP.start(
+            uri.host,
+            uri.port,
+            open_timeout: request_timeout,
+            read_timeout: request_timeout,
+            max_retries: 0,
+          ) { |http| http.get(uri.request_uri) }
+
+        if (!require_success || response.is_a?(Net::HTTPOK)) &&
+             Process.clock_gettime(Process::CLOCK_MONOTONIC) <= deadline
+          break
+        end
+        raise Net::HTTPBadResponse, "unexpected status #{response.code}"
+      rescue Errno::ECONNREFUSED,
+             Errno::ECONNRESET,
+             Errno::EADDRNOTAVAIL,
+             Net::OpenTimeout,
+             Net::ReadTimeout,
+             Net::HTTPBadResponse,
+             EOFError => e
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        if remaining > 0
+          sleep([remaining, 0.1].min)
+          next
+        end
+
+        puts "Timed out. Cannot connect to forked server! (#{e.message})"
+        puts File.read(log_path) if File.exist?(log_path)
+        puts "\n--- Sockets on port #{port} ---"
+        system("ss -tlnp 'sport = :#{port}' 2>/dev/null || ss -tlnp | grep ':#{port} '")
+        exit 1
+      end
     end
 
     puts "Rails server is warmed up"

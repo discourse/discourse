@@ -63,6 +63,13 @@ export function buildConfig({ devMode } = {}) {
 
   return {
     tsconfig: false,
+    transform: {
+      define: {
+        "import.meta.env.SKIP_CORE_TESTS": JSON.stringify(
+          process.env.DISCOURSE_SKIP_CORE_TESTS === "1"
+        ),
+      },
+    },
     resolve: {
       extensions,
       conditionNames: isProduction ? ["production"] : ["development"],
@@ -79,7 +86,8 @@ export function buildConfig({ devMode } = {}) {
     },
     input: {
       discourse: "discourse.js",
-      ...(!isProduction || process.env.FORCE_BUILD_TESTS
+      ...((!isProduction || process.env.FORCE_BUILD_TESTS) &&
+      process.env.DISCOURSE_SKIP_TEST_BUNDLE !== "1"
         ? {
             "test-entrypoint": "tests/test-entrypoint.js",
             "qunit-live-reload": "qunit-live-reload.js",

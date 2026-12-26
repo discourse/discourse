@@ -21,18 +21,35 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     sign_in(current_user)
   end
 
-  it "lets staff review pageview totals, inspect tooltips, and compare another period",
+  it "lets staff review pageview totals, tooltips, presets, custom range, session metrics, and traffic explorer",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate(:embeddable_host)
 
     Fabricate(:logged_in_browser_application_request, date: "2025-11-18", count: 25)
     Fabricate(:logged_in_browser_application_request, date: "2026-03-16", count: 5)
 
-    Fabricate(:logged_in_browser_application_request, date: "2026-05-01", count: 15)
+    may_1_request = Fabricate(:logged_in_browser_application_request, date: "2026-05-01", count: 15)
     Fabricate(:logged_in_browser_application_request, date: "2026-05-12", count: 20)
     Fabricate(:anonymous_browser_application_request, date: "2026-05-12", count: 10)
     Fabricate(:crawler_application_request, date: "2026-05-12", count: 5)
     Fabricate(:embedded_application_request, date: "2026-05-12", count: 3)
+
+    Fabricate(
+      :browser_pageview_session_engagement_daily_rollup,
+      date: Date.new(2026, 5, 12),
+      logged_in: false,
+      sessions: 8,
+      bounced: 3,
+      engaged_seconds_total: 480,
+    )
+    Fabricate(
+      :browser_pageview_session_engagement_daily_rollup,
+      date: Date.new(2026, 5, 12),
+      logged_in: true,
+      sessions: 12,
+      bounced: 2,
+      engaged_seconds_total: 720,
+    )
 
     dashboard.visit
     expect(dashboard).to have_section("traffic")
@@ -42,6 +59,8 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     expect(traffic).to have_headline("45 pageviews in the last 30 days")
     expect(traffic).to have_up_trend("up 800%")
     expect(traffic).to have_metric("Logged-in share", "78%")
+    expect(traffic).to have_bounce_rate("25%")
+    expect(traffic).to have_average_session_duration("1m 0s")
 
     traffic.hover_comparison_tooltip
     expect(traffic).to have_comparison_tooltip(
@@ -72,84 +91,54 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     expect(traffic).to have_comparison_tooltip(
       "Compared with the previous 3 months (Nov 18, 2025 – Feb 14, 2026)",
     )
+
+    Fabricate(:logged_in_browser_application_request, date: "2026-04-28", count: 10)
+    may_1_request.update!(count: 20)
+
+    dashboard.visit_with_query(range: "custom", start_date: "2026-05-01", end_date: "2026-05-03")
+
+    expect(traffic).to have_headline("20 pageviews in the selected period")
+    expect(traffic).to have_trend("up 100%")
+    expect(traffic).to have_chart
+    expect(traffic).to have_see_details_link
+
+    traffic.hover_comparison_tooltip
+    expect(traffic).to have_comparison_tooltip(
+      "Compared with the previous 3 days (Apr 28 – Apr 30, 2026)",
+    )
+
+    traffic.click_see_details
+
+    expect(page).to have_current_path(
+      "/admin/dashboard/site-traffic-explorer?end_date=2026-05-03&range=custom&start_date=2026-05-01",
+    )
   end
 
-  it "shows staff when pageviews are down compared with the previous period",
+  it "shows down trends and hides logged-in share when login is required",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate(:logged_in_browser_application_request, date: "2026-03-16", count: 80)
 
-    Fabricate(:logged_in_browser_application_request, date: "2026-05-12", count: 20)
+    may_12_request =
+      Fabricate(:logged_in_browser_application_request, date: "2026-05-12", count: 20)
 
     dashboard.visit
     traffic = dashboard.site_traffic
 
     expect(traffic).to have_headline("20 pageviews in the last 30 days")
     expect(traffic).to have_down_trend("down 75%")
-  end
 
-  it "shows staff traffic for a selected custom date range",
-     time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-    Fabricate(:logged_in_browser_application_request, date: "2026-04-28", count: 10)
-
-    Fabricate(:logged_in_browser_application_request, date: "2026-05-01", count: 20)
-
-    dashboard.visit_with_query(range: "custom", start_date: "2026-05-01", end_date: "2026-05-03")
-    traffic = dashboard.site_traffic
-
-    expect(traffic).to have_headline("20 pageviews in the selected period")
-    expect(traffic).to have_trend("up 100%")
-
-    traffic.hover_comparison_tooltip
-    expect(traffic).to have_comparison_tooltip(
-      "Compared with the previous 3 days (Apr 28 – Apr 30, 2026)",
-    )
-  end
-
-  it "shows staff login-required pageviews without logged-in share",
-     time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     SiteSetting.login_required = true
 
     Fabricate(:embeddable_host)
-    Fabricate(:logged_in_browser_application_request, date: "2026-05-12", count: 9)
+    may_12_request.update!(count: 9)
     Fabricate(:anonymous_browser_application_request, date: "2026-05-12", count: 19)
-
     Fabricate(:crawler_application_request, date: "2026-05-12", count: 29)
     Fabricate(:embedded_application_request, date: "2026-05-12", count: 5)
 
     dashboard.visit
-    traffic = dashboard.site_traffic
 
     expect(traffic).to have_headline("9 pageviews in the last 30 days")
     expect(traffic).to have_no_metric("Logged-in share")
-  end
-
-  it "shows staff a zero-value traffic chart when no pageviews were recorded",
-     time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-    ApplicationRequest.delete_all
-
-    dashboard.visit
-    traffic = dashboard.site_traffic
-
-    expect(traffic).to have_headline("0 pageviews in the last 30 days")
-    expect(traffic).to have_no_trend
-    expect(traffic).to have_no_comparison_tooltip
-    expect(traffic).to have_chart
-  end
-
-  it "takes an admin to the traffic explorer with the selected period when they click See details" do
-    Fabricate(:logged_in_browser_application_request, date: "2026-05-05", count: 10)
-
-    dashboard.visit_with_query(range: "custom", start_date: "2026-05-01", end_date: "2026-05-12")
-    traffic = dashboard.site_traffic
-
-    expect(traffic).to have_chart
-    expect(traffic).to have_see_details_link
-
-    traffic.click_see_details
-
-    expect(page).to have_current_path(
-      "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&start_date=2026-05-01",
-    )
   end
 
   it "keeps the aggregate traffic report available to admins when legacy pageviews are enabled" do
@@ -180,8 +169,11 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       Discourse.cache.clear
     end
 
-    it "renders the chart while the traffic cards are pending" do
+    it "shows loading states while cards are pending and empty states with placeholders when no traffic exists",
+       time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
+      ApplicationRequest.delete_all
       traffic = dashboard.site_traffic
+
       PageObjects::CDP
         .new
         .with_paused_request(%r{/traffic/cards\.json}) do |request|
@@ -190,12 +182,28 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
           expect(traffic).to have_chart
           expect(traffic).to have_top_entry_urls_loading
         end
+
+      expect(traffic).to have_headline("0 pageviews in the last 30 days")
+      expect(traffic).to have_no_trend
+      expect(traffic).to have_no_comparison_tooltip
+      expect(traffic).to have_chart
       expect(traffic).to have_top_countries_empty_state
       expect(traffic).to have_top_referrers_empty_state
       expect(traffic).to have_top_entry_urls_empty_state
+      expect(traffic).to have_top_referrers_drilldown
+      expect(traffic).to have_top_countries_drilldown
+      expect(traffic).to have_top_entry_urls_drilldown
+      expect(traffic).to have_no_metric("Direct traffic")
+      expect(traffic).to have_bounce_rate("—")
+      expect(traffic).to have_average_session_duration("—")
+
+      traffic.hover_bounce_rate_tooltip
+      expect(traffic).to have_session_metric_tooltip(
+        "Shown once visits are recorded for this period.",
+      )
     end
 
-    it "shows ranked top countries and top referrers when events exist in the period",
+    it "shows ranked top countries, top referrers, top entry URLs, and drills into each report",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       2.times do
         Fabricate(
@@ -237,6 +245,16 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
         end_date: "2026-05-14".to_date,
       )
 
+      {
+        "/t/viral-topic/1" => 5,
+        "/associate/secret-token" => 4,
+        "/categories" => 3,
+        "/email/unsubscribe/secret-key" => 2,
+        "/faq" => 1,
+      }.each do |entry_url, count|
+        Fabricate(:browser_pageview_entry_url_daily_rollup, date: "2026-05-12", entry_url:, count:)
+      end
+
       dashboard.visit
       traffic = dashboard.site_traffic
 
@@ -260,22 +278,8 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       expect(traffic).to have_direct_traffic_tooltip(
         "The share of pageviews that came directly to your community, such as by typing your URL or using a browser bookmark.",
       )
-    end
-
-    it "lets admins identify the URLs that started the most browser entries in the selected period",
-       time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-      {
-        "/t/viral-topic/1" => 5,
-        "/associate/secret-token" => 4,
-        "/categories" => 3,
-        "/email/unsubscribe/secret-key" => 2,
-        "/faq" => 1,
-      }.each do |entry_url, count|
-        Fabricate(:browser_pageview_entry_url_daily_rollup, date: "2026-05-12", entry_url:, count:)
-      end
 
       dashboard.visit_with_query(range: "custom", start_date: "2026-05-12", end_date: "2026-05-12")
-      traffic = dashboard.site_traffic
 
       expect(traffic).to have_top_entry_url_rows(
         [
@@ -291,97 +295,19 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       expect(page).to have_current_path(
         "/admin/reports/top_entry_urls?end_date=2026-05-12&start_date=2026-05-12",
       )
-    end
-
-    it "shows empty states but keeps the report headers as drill-down links when no events qualify",
-       time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-      dashboard.visit_with_query(range: "custom", start_date: "2026-05-02", end_date: "2026-05-14")
-      traffic = dashboard.site_traffic
-
-      expect(traffic).to have_top_countries_empty_state
-      expect(traffic).to have_top_referrers_empty_state
-      expect(traffic).to have_top_entry_urls_empty_state
-      expect(traffic).to have_top_referrers_drilldown
-      expect(traffic).to have_top_countries_drilldown
-      expect(traffic).to have_top_entry_urls_drilldown
-      expect(traffic).to have_no_metric("Direct traffic")
-    end
-
-    it "drills into the full top referrers report scoped to the dashboard period",
-       time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-      Fabricate(
-        :browser_pageview_event,
-        normalized_referrer: "news.ycombinator.com/item?id=42",
-        created_at: "2026-05-12",
-      )
-      BrowserPageviewReferrerDailyRollup.aggregate(
-        start_date: "2026-05-01".to_date,
-        end_date: "2026-05-14".to_date,
-      )
 
       dashboard.visit_with_query(range: "custom", start_date: "2026-05-01", end_date: "2026-05-12")
-      dashboard.site_traffic.click_top_referrers_drilldown
+      traffic.click_top_referrers_drilldown
 
       expect(page).to have_current_path(
         "/admin/reports/top_referrers_by_browser_pageviews?end_date=2026-05-12&start_date=2026-05-01",
       )
-    end
-
-    it "drills into the full top countries report scoped to the dashboard period",
-       time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-      Fabricate(:browser_pageview_event, country_code: "US", created_at: "2026-05-12")
-      BrowserPageviewCountryDailyRollup.aggregate(
-        start_date: "2026-05-01".to_date,
-        end_date: "2026-05-14".to_date,
-      )
 
       dashboard.visit_with_query(range: "custom", start_date: "2026-05-01", end_date: "2026-05-12")
-      dashboard.site_traffic.click_top_countries_drilldown
+      traffic.click_top_countries_drilldown
 
       expect(page).to have_current_path(
         "/admin/reports/top_countries_by_browser_pageviews?end_date=2026-05-12&start_date=2026-05-01",
-      )
-    end
-  end
-
-  context "with bounce rate and average session duration metrics" do
-    it "shows staff the bounce rate and average session duration for the period",
-       time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-      Fabricate(
-        :browser_pageview_session_engagement_daily_rollup,
-        date: Date.new(2026, 5, 12),
-        logged_in: false,
-        sessions: 8,
-        bounced: 3,
-        engaged_seconds_total: 480,
-      )
-      Fabricate(
-        :browser_pageview_session_engagement_daily_rollup,
-        date: Date.new(2026, 5, 12),
-        logged_in: true,
-        sessions: 12,
-        bounced: 2,
-        engaged_seconds_total: 720,
-      )
-
-      dashboard.visit
-      traffic = dashboard.site_traffic
-
-      expect(traffic).to have_bounce_rate("25%")
-      expect(traffic).to have_average_session_duration("1m 0s")
-    end
-
-    it "shows staff a placeholder and tooltip when no visits fall in the period",
-       time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-      dashboard.visit
-      traffic = dashboard.site_traffic
-
-      expect(traffic).to have_bounce_rate("—")
-      expect(traffic).to have_average_session_duration("—")
-
-      traffic.hover_bounce_rate_tooltip
-      expect(traffic).to have_session_metric_tooltip(
-        "Shown once visits are recorded for this period.",
       )
     end
   end

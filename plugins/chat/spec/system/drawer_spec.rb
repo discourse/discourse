@@ -12,71 +12,59 @@ RSpec.describe "Drawer" do
     chat_page.prefers_drawer
   end
 
-  it "opens the channels list with a footer and updates the layout when maximized" do
-    visit("/")
+  context "when opening, collapsing, closing, and maximizing" do
+    fab!(:channel_1, :chat_channel)
+    fab!(:message_1) { Fabricate(:chat_message, chat_channel: channel_1) }
+    fab!(:membership) { channel_1.add(current_user) }
 
-    chat_page.open_from_header
-    expect(page).to have_css(
-      "body.has-drawer-chat.has-chat.chat-drawer-active.chat-drawer-expanded",
-    )
-    expect(page).to have_css("html.has-drawer-chat.has-chat")
-    expect(page).to have_no_css("body.has-full-page-chat")
-    expect(drawer_page).to have_open_channels
-    expect(page).to have_css(".chat-drawer .c-footer")
-    expect(page).to have_css(".chat-drawer .c-footer__item", count: 3)
+    it "opens with default size, collapses, resets active message on close, persists preference, and maximizes" do
+      visit("/")
 
-    drawer_page.maximize
-    expect(page).to have_css("body.has-chat.has-full-page-chat")
-    expect(page).to have_css("html.has-chat.has-full-page-chat")
-    expect(page).to have_no_css("body.has-drawer-chat")
-    expect(page).to have_no_css("html.has-drawer-chat")
-  end
+      chat_page.open_from_header
+      expect(page).to have_css(
+        "body.has-drawer-chat.has-chat.chat-drawer-active.chat-drawer-expanded",
+      )
+      expect(page).to have_css("html.has-drawer-chat.has-chat")
+      expect(page).to have_no_css("body.has-full-page-chat")
+      expect(drawer_page).to have_open_channels
+      expect(page).to have_css(".chat-drawer .c-footer")
+      expect(page).to have_css(".chat-drawer .c-footer__item", count: 3)
 
-  it "respects drawer preference after page refresh" do
-    visit("/")
-    chat_page.open_from_header
-    expect(page).to have_css("body.has-drawer-chat")
+      chat_drawer = page.find(".chat-drawer.is-expanded")
+      expect(chat_drawer).to have_computed_style(width: "400px")
+      expect(chat_drawer).to have_computed_style(height: "530px")
 
-    drawer_page.close
-    expect(page).to have_no_css("body.chat-drawer-active")
+      chat_drawer.find(".c-navbar").click
+      expect(page).to have_css(".chat-drawer:not(.is-expanded)")
+      expect(page).to have_no_css("body.chat-drawer-expanded")
 
-    refresh
+      drawer_page.expand
+      chat_drawer = page.find(".chat-drawer.is-expanded")
+      expect(chat_drawer).to have_computed_style(width: "400px")
+      expect(chat_drawer).to have_computed_style(height: "530px")
+      expect(page).to have_css("body.chat-drawer-active.chat-drawer-expanded")
 
-    chat_page.open_from_header
-    expect(page).to have_css("body.has-drawer-chat")
-    expect(page).to have_no_css("body.has-full-page-chat")
-  end
+      drawer_page.open_channel(channel_1)
+      channel_page.hover_message(message_1)
+      expect(page).to have_css(".chat-message-actions-container", visible: :all)
 
-  context "when on channel" do
-    fab!(:channel, :chat_channel)
-    fab!(:membership) do
-      Fabricate(:user_chat_channel_membership, user: current_user, chat_channel: channel)
+      drawer_page.close
+      expect(page).to have_no_css(".chat-message-actions-container")
+      expect(page).to have_no_css("body.chat-drawer-active")
+
+      refresh
+
+      chat_page.open_from_header
+      expect(page).to have_css("body.has-drawer-chat")
+      expect(page).to have_no_css("body.has-full-page-chat")
+
+      drawer_page.maximize
+      expect(page).to have_css("body.has-chat.has-full-page-chat")
+      expect(page).to have_css("html.has-chat.has-full-page-chat")
+      expect(page).to have_no_css("body.has-drawer-chat")
+      expect(page).to have_no_css("html.has-drawer-chat")
     end
 
-    context "when clicking channel title" do
-      before do
-        visit("/")
-        chat_page.open_from_header
-        drawer_page.open_channel(channel)
-        page.find(".c-navbar__channel-title").click
-      end
-
-      it "opens preferences with a back button and working settings and members tabs" do
-        expect(drawer_page).to have_channel_preferences
-        expect(drawer_page).to have_css(".c-channel-info__nav li a", text: "Settings")
-        expect(drawer_page).to have_css(".c-channel-info__nav li a", text: "Members")
-        expect(drawer_page).to have_css(".c-navbar__back-button")
-
-        page.find(".c-channel-info__nav li a", text: "Members").click
-        expect(drawer_page).to have_channel_members
-
-        page.find(".c-channel-info__nav li a", text: "Settings").click
-        expect(drawer_page).to have_channel_settings
-      end
-    end
-  end
-
-  context "when opening" do
     it "uses stored size" do
       # Sign-in has already loaded a same-origin document, without booting chat.
       page.execute_script "window.localStorage.setItem('discourse_chat_drawer_size_width','500');"
@@ -90,62 +78,45 @@ RSpec.describe "Drawer" do
       expect(chat_drawer).to have_computed_style(width: "500px")
       expect(chat_drawer).to have_computed_style(height: "500px")
     end
-
-    it "uses the default size, collapses from the header, and clears its active state on close" do
-      visit("/")
-      chat_page.open_from_header
-
-      chat_drawer = page.find(".chat-drawer.is-expanded")
-      expect(chat_drawer).to have_computed_style(width: "400px")
-      expect(chat_drawer).to have_computed_style(height: "530px")
-      expect(page).to have_css("body.chat-drawer-active.chat-drawer-expanded")
-
-      chat_drawer.find(".c-navbar").click
-      expect(page).to have_css(".chat-drawer:not(.is-expanded)")
-      expect(page).to have_no_css("body.chat-drawer-expanded")
-
-      drawer_page.expand
-      chat_drawer = page.find(".chat-drawer.is-expanded")
-      expect(chat_drawer).to have_computed_style(width: "400px")
-      expect(chat_drawer).to have_computed_style(height: "530px")
-      expect(page).to have_css("body.chat-drawer-active.chat-drawer-expanded")
-
-      drawer_page.close
-      expect(page).to have_no_css("body.chat-drawer-active")
-    end
   end
 
-  context "when closing the drawer" do
-    fab!(:channel_1, :chat_channel)
-    fab!(:message_1) { Fabricate(:chat_message, chat_channel: channel_1) }
-
-    fab!(:membership) { channel_1.add(current_user) }
-
-    it "resets the active message" do
-      visit("/")
-      chat_page.open_from_header
-      drawer_page.open_channel(channel_1)
-      channel_page.hover_message(message_1)
-
-      expect(page).to have_css(".chat-message-actions-container", visible: :all)
-
-      drawer_page.close
-
-      expect(page).to have_no_css(".chat-message-actions-container")
-    end
-  end
-
-  context "when the drawer is collapsed" do
+  context "when navigating footer, channel preferences, and collapsed controls" do
     fab!(:channel) { Fabricate(:chat_channel, threading_enabled: true) }
+    fab!(:other_user, :user)
     fab!(:membership) do
       Fabricate(:user_chat_channel_membership, user: current_user, chat_channel: channel)
     end
+    fab!(:other_membership) { channel.add(other_user) }
+    fab!(:message) { Fabricate(:chat_message, chat_channel: channel, user: current_user) }
+    fab!(:thread) do
+      chat_thread_with_replies(
+        channel: channel,
+        original_message: message,
+        reply_users: [other_user],
+      )
+    end
 
-    before { SiteSetting.chat_search_enabled = true }
+    before do
+      SiteSetting.chat_search_enabled = true
+      SiteSetting.chat_threads_enabled = true
+    end
 
-    it "hides unusable navbar controls when collapsed and can expand by keyboard or click" do
-      drawer_page.visit_channel(channel)
+    it "navigates footer items, opens channel preferences tabs, and toggles collapsed navbar controls" do
+      visit("/")
+      chat_page.open_from_header
 
+      drawer_page.click_direct_messages
+      expect(page).to have_css("#c-footer-direct-messages.--active")
+      expect(drawer_page).to have_open_direct_messages
+
+      drawer_page.click_user_threads
+      expect(drawer_page).to have_open_user_threads
+      expect(drawer_page).to have_css(".c-user-thread[data-id='#{thread.id}']")
+
+      drawer_page.click_channels
+      expect(drawer_page).to have_open_channels
+
+      drawer_page.open_channel(channel)
       expect(page).to have_selector(".c-navbar__star-channel-button")
       expect(page).to have_selector(".c-navbar__filter")
       expect(page).to have_selector(".c-navbar__threads-list-button")
@@ -178,6 +149,18 @@ RSpec.describe "Drawer" do
       expect(page).to have_selector(".c-navbar__star-channel-button")
       expect(page).to have_selector(".c-navbar__filter")
       expect(page).to have_selector(".c-navbar__threads-list-button")
+
+      page.find(".c-navbar__channel-title").click
+      expect(drawer_page).to have_channel_preferences
+      expect(drawer_page).to have_css(".c-channel-info__nav li a", text: "Settings")
+      expect(drawer_page).to have_css(".c-channel-info__nav li a", text: "Members")
+      expect(drawer_page).to have_css(".c-navbar__back-button")
+
+      page.find(".c-channel-info__nav li a", text: "Members").click
+      expect(drawer_page).to have_channel_members
+
+      page.find(".c-channel-info__nav li a", text: "Settings").click
+      expect(drawer_page).to have_channel_settings
     end
   end
 
@@ -230,31 +213,12 @@ RSpec.describe "Drawer" do
       set_subfolder "/discuss"
     end
 
-    it "works to go from full page to drawer" do
+    it "minimizes to drawer, avoids doubling subfolder on return, and toggles fullscreen back to homepage" do
       visit("/discuss/chat")
+      expect(page).to have_css("html.has-chat")
       chat_page.minimize_full_page
-
       expect(drawer_page).to have_open_channel(channel)
-    end
 
-    it "returns to the homepage when toggling chat icon after expanding drawer to full page" do
-      SiteSetting.chat_separate_sidebar_mode = "fullscreen"
-      SiteSetting.top_menu = "categories|latest|new"
-
-      visit("/discuss/")
-      chat_page.open_from_header
-      expect(page).to have_css("body.has-drawer-chat")
-
-      drawer_page.maximize
-      expect(page).to have_css("body.has-full-page-chat")
-
-      find(".chat-header-icon").click
-
-      expect(page).to have_current_path("/discuss/categories")
-      expect(page).to have_no_css("body.has-full-page-chat")
-    end
-
-    it "does not double the subfolder when returning to a chat channel via the header icon after a programmatic navigation" do
       visit("/discuss/chat")
       expect(page).to have_css("html.has-chat")
 
@@ -271,6 +235,21 @@ RSpec.describe "Drawer" do
       expect(page).to have_current_path("/discuss/")
       expect(page).to have_css("body.has-drawer-chat")
       expect(page).to have_css(".chat-channel.--loaded[data-id='#{channel.id}']")
+
+      SiteSetting.chat_separate_sidebar_mode = "fullscreen"
+      SiteSetting.top_menu = "categories|latest|new"
+
+      visit("/discuss/")
+      chat_page.open_from_header
+      expect(page).to have_css("body.has-drawer-chat")
+
+      drawer_page.maximize
+      expect(page).to have_css("body.has-full-page-chat")
+
+      find(".chat-header-icon").click
+
+      expect(page).to have_current_path("/discuss/categories")
+      expect(page).to have_no_css("body.has-full-page-chat")
     end
   end
 
@@ -318,51 +297,6 @@ RSpec.describe "Drawer" do
       chat_page.open_from_header
 
       expect(page).to have_no_css(".chat-drawer .c-footer")
-    end
-
-    context "when clicking footer nav items" do
-      fab!(:channel) { Fabricate(:chat_channel, threading_enabled: true) }
-      fab!(:other_user, :user)
-
-      before do
-        SiteSetting.chat_threads_enabled = true
-        channel.add(current_user)
-        channel.add(other_user)
-      end
-
-      it "shows active state" do
-        visit("/")
-        chat_page.open_from_header
-
-        drawer_page.click_direct_messages
-        expect(page).to have_css("#c-footer-direct-messages.--active")
-      end
-
-      context "with viewable threads" do
-        fab!(:message) { Fabricate(:chat_message, chat_channel: channel, user: current_user) }
-        fab!(:thread) do
-          chat_thread_with_replies(
-            channel: channel,
-            original_message: message,
-            reply_users: [other_user],
-          )
-        end
-
-        it "redirects to correct route" do
-          visit("/")
-          chat_page.open_from_header
-
-          drawer_page.click_direct_messages
-          expect(drawer_page).to have_open_direct_messages
-
-          drawer_page.click_channels
-          expect(drawer_page).to have_open_channels
-
-          drawer_page.click_user_threads
-          expect(drawer_page).to have_open_user_threads
-          expect(drawer_page).to have_css(".c-user-thread[data-id='#{thread.id}']")
-        end
-      end
     end
   end
 end

@@ -70,6 +70,9 @@ jobs:
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && matrix.target != 'themes' && '1' || '' }}
+      DISCOURSE_SKIP_CORE_TESTS: ${{ (matrix.build_type == 'system' || (matrix.build_type == 'frontend' && matrix.target != 'core')) && '1' || '' }}
+      DISCOURSE_SKIP_TEST_BUNDLE: ${{ matrix.build_type == 'system' && matrix.target != 'themes' && '1' || '' }}
+      DISCOURSE_SKIP_PLUGIN_TEST_ASSETS: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
@@ -127,15 +130,27 @@ jobs:
         if: matrix.build_type != 'frontend'
         run: |
           cores=$(nproc)
-          workers=$cores
-          if [[ "${{ matrix.build_type }}" == system ]] && (( cores >= 16 )); then
-            workers=$((cores - 2))
-          fi
-          echo "PARALLEL_TEST_PROCESSORS=$workers" >> "$GITHUB_ENV"
+          echo "PARALLEL_TEST_PROCESSORS=$cores" >> "$GITHUB_ENV"
 
       - name: Set QUNIT_PARALLEL for QUnit tests
         if: matrix.build_type == 'frontend'
         run: echo "QUNIT_PARALLEL=$(nproc)" >> "$GITHUB_ENV"
+
+      - name: Seed Git objects from image
+        run: |
+          image=/var/www/discourse/.git
+          if [[ ! -e .git && -d "$image/objects" ]] && sha=$(git --git-dir="$image" rev-parse --verify -q HEAD); then
+            if ! (
+              git init -q &&
+                git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" &&
+                git config remote.origin.promisor true &&
+                git config core.alternateRefsPrefixes refs/heads/ &&
+                echo "$image/objects" > .git/objects/info/alternates &&
+                git update-ref --no-deref HEAD "$sha"
+            ); then
+              rm -rf .git
+            fi
+          fi
 
       - uses: actions/checkout@v7
         timeout-minutes: 5
@@ -170,7 +185,6 @@ jobs:
               sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
               createdb discourse_test
               if [[ "${{ matrix.build_type }}" == backend ]]; then
-                createdb discourse_test_multisite
                 createdb discourse_checks
               fi
 
@@ -183,11 +197,22 @@ jobs:
               bundle clean
 
           - name: pnpm install
-            run: pnpm install --frozen-lockfile --store-dir /home/discourse/.local/share/pnpm/store
+            run: |
+              pnpm install --frozen-lockfile --ignore-scripts --store-dir /home/discourse/.local/share/pnpm/store
+              node script/copy_vendored_assets.mjs
 
-      - name: Checkout official plugins
-        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
-        run: bin/rake plugin:install_all_official
+          - name: Checkout official plugins
+            if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
+            run: |
+              ruby --disable=gems -rjson -e 'puts JSON.load_file("config/official_plugins.json")' |
+                xargs -P 16 -I{} sh -c '
+                  [ -d "plugins/$1" ] && exit 0
+                  for i in 1 2 3; do
+                    git clone --quiet "https://github.com/discourse/$1" "plugins/$1" && exit 0
+                    rm -rf "plugins/$1"
+                  done
+                  exit 1
+                ' _ {}
 
       - name: Symlinking plugin gems from image
         if: env.LOAD_PLUGINS == '1'
@@ -237,14 +262,24 @@ jobs:
           - name: Prepare test databases
             env:
               RAISE_SEED_ERRORS: "1"
+              SKIP_MULTISITE: "1"
+              SKIP_SEED_FU: ${{ matrix.build_type == 'frontend' && matrix.target == 'core' && '1' || '' }}
+              SKIP_OPTIMIZE_ICONS: ${{ matrix.build_type == 'frontend' && matrix.target == 'core' && '1' || '' }}
             run: |
-              if [[ "${{ matrix.build_type }}" != backend ]]; then
-                export SKIP_MULTISITE=1
-              fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
+                if [[ "${{ matrix.target }}" == plugins || "${{ matrix.target }}" == core ]]; then
+                  DISCOURSE_ZEITWERK_EAGER_LOAD=0 bin/qunit --start-server --rails-port 4566 --target "${{ matrix.target }}"
+                fi
+              elif [[ "${{ matrix.build_type }}" == backend ]]; then
+                bin/rake db:migrate db:abort_if_pending_migrations parallel:clone parallel:clone_multisite
+              elif [[ "${{ matrix.build_type }}" == system && "$LOAD_PLUGINS" == "1" && "${{ matrix.target }}" != themes ]]; then
+                bin/rake db:migrate db:abort_if_pending_migrations assets:precompile:test_stylesheets parallel:clone
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
+              fi
+              if [[ "${{ matrix.build_type }}" == backend ]]; then
+                createdb --maintenance-db=postgres --template=discourse_test discourse_zeitwerk
               fi
 
           - name: Ember Build
@@ -315,18 +350,10 @@ jobs:
               redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
               bin/rake db:check_structure_dump
 
-      - name: Check Zeitwerk reloading
-        if: matrix.build_type == 'backend'
-        run: |
-          if ! bin/rails runner 'Rails.application.reloader.reload!'; then
-            echo
-            echo "---------------------------------------------"
-            echo
-            echo "::error::Zeitwerk reload failed - the app will not be able to reload properly in development."
-            echo "To reproduce locally, run \`bin/rails runner 'Rails.application.reloader.reload!'\`."
-            echo
-            exit 1
-          fi
+          - name: Asset Processor Tests
+            if: matrix.build_type == 'frontend' && matrix.target == 'core'
+            working-directory: frontend/asset-processor
+            run: pnpm test
 
       - name: Stage the system test source map reader
         if: matrix.build_type == 'system'
@@ -346,25 +373,59 @@ jobs:
           RAILS_DB: discourse_theme_test
           DISCOURSE_DEV_DB: discourse_theme_test
           DISCOURSE_REDIS_PORT: "6381"
-          QUNIT_PARALLEL: 2
+          QUNIT_PARALLEL: 6
           DEPRECATION_REPORT_GROUP: frontend-themes
         run: |
           mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
           dbus-daemon --system --fork 2>/dev/null || true
           bus_addr=$(dbus-daemon --session --fork --print-address 2>/dev/null)
           export DBUS_SESSION_BUS_ADDRESS="$bus_addr"
-          createdb "$RAILS_DB"
+          createdb --maintenance-db=postgres --template=discourse_test "$RAILS_DB"
           redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-          bin/rake db:migrate themes:qunit_all_official
+          bin/rake themes:qunit_all_official
 
       # Drop node_modules to match production
       - name: Remove node_modules
         if: ${{ (success() && (matrix.build_type == 'backend' || matrix.build_type == 'system')) || (!cancelled() && matrix.target == 'themes' && steps.theme-qunit.outcome == 'failure') }}
-        run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
+        run: |
+          mkdir -p tmp
+          trash=$(mktemp -d tmp/removed_node_modules.XXXXXX)
+          i=0
+          find . -name node_modules -type d -prune -not -path './tmp/*' -print0 |
+            while IFS= read -r -d '' dir; do
+              mv "$dir" "$trash/$((i++))"
+            done
 
-      - name: Core RSpec
-        if: matrix.build_type == 'backend' && matrix.target == 'core'
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
+      - parallel:
+          - name: Core RSpec
+            if: matrix.build_type == 'backend' && matrix.target == 'core'
+            env:
+              RUBY_GC_OLDMALLOC_LIMIT: "134217728"
+            run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
+
+          - name: Plugins RSpec
+            if: matrix.build_type == 'backend' && matrix.target == 'plugins'
+            env:
+              RUBY_GC_OLDMALLOC_LIMIT: "134217728"
+            run: |
+              LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress --exclude-pattern='plugins/*/spec/system/*' plugins/*/spec
+
+          - name: Check Zeitwerk reloading
+            if: matrix.build_type == 'backend'
+            env:
+              RAILS_DB: discourse_zeitwerk
+              DISCOURSE_REDIS_PORT: "6383"
+            run: |
+              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+              if ! bin/rails runner 'Rails.application.reloader.reload!'; then
+                echo
+                echo "---------------------------------------------"
+                echo
+                echo "::error::Zeitwerk reload failed - the app will not be able to reload properly in development."
+                echo "To reproduce locally, run \`bin/rails runner 'Rails.application.reloader.reload!'\`."
+                echo
+                exit 1
+              fi
 
       - name: Prepare Chrome environment for QUnit
         if: matrix.build_type == 'frontend'
@@ -376,24 +437,32 @@ jobs:
 
       - name: Core QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
-        run: QUNIT_WRITE_EXECUTION_FILE=1 bin/rake qunit:test
-
-      - name: Asset Processor Tests
-        if: matrix.build_type == 'frontend' && matrix.target == 'core'
-        working-directory: frontend/asset-processor
-        run: pnpm test
-
-      - name: Plugins RSpec
-        if: matrix.build_type == 'backend' && matrix.target == 'plugins'
+        env:
+          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
+          if ! QUNIT_WRITE_EXECUTION_FILE=1 bin/qunit --rails-port 4566 --target core; then
+            if [[ -f tmp/test_server_4566.log ]]; then
+              echo "--- Pitchfork server log ---"
+              cat tmp/test_server_4566.log
+            fi
+            exit 1
+          fi
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
-        run: bin/rake 'plugin:qunit[*]'
+        env:
+          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
+        run: |
+          if ! bin/qunit --rails-port 4566 --target plugins; then
+            if [[ -f tmp/test_server_4566.log ]]; then
+              echo "--- Pitchfork server log ---"
+              cat tmp/test_server_4566.log
+            fi
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v7
-        if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'
+        if: failure() && matrix.build_type == 'frontend' && matrix.target == 'core'
         with:
           name: ember-exam-execution-${{ matrix.target }}-${{ matrix.browser }}-frontend-${{ hashFiles('./frontend/discourse/test-execution-*.json') }}
           path: ./frontend/discourse/test-execution-*.json
@@ -403,13 +472,20 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t all_files < <(git ls-files -z 'spec/system/*_spec.rb')
-          files=()
-          for i in "${!all_files[@]}"; do
-            if (( i % 3 == ${{ matrix.core_shard }} - 1 )); then
-              files+=("${all_files[i]}")
-            fi
-          done
+          mapfile -d '' -t files < <(
+            git ls-files -z 'spec/system/*_spec.rb' ':!spec/system/theme_qunit_spec.rb' | ruby --disable=gems -e '
+              shards, idx = ARGV[0].to_i, ARGV[1].to_i - 1
+              buckets = Array.new(shards) { [] }
+              loads = Array.new(shards, 0)
+              STDIN.read.split("\0").sort_by { |f| [-File.size(f), f] }.each do |f|
+                b = loads.each_index.min_by { |i| [loads[i], i] }
+                buckets[b] << f
+                loads[b] += File.size(f)
+              end
+              buckets[idx].sort.each { |f| print f, "\0" }
+            ' 3 ${{ matrix.core_shard }}
+          )
+          wait "$!"
           (( ${#files[@]} > 0 ))
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
@@ -418,13 +494,20 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t all_files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb')
-          files=()
-          for i in "${!all_files[@]}"; do
-            if (( i % 2 == ${{ matrix.bundled_shard }} - 1 )); then
-              files+=("${all_files[i]}")
-            fi
-          done
+          mapfile -d '' -t files < <(
+            git ls-files -z 'plugins/*/spec/system/*_spec.rb' | ruby --disable=gems -e '
+              shards, idx = ARGV[0].to_i, ARGV[1].to_i - 1
+              buckets = Array.new(shards) { [] }
+              loads = Array.new(shards, 0)
+              STDIN.read.split("\0").sort_by { |f| [-File.size(f), f] }.each do |f|
+                b = loads.each_index.min_by { |i| [loads[i], i] }
+                buckets[b] << f
+                loads[b] += File.size(f)
+              end
+              buckets[idx].sort.each { |f| print f, "\0" }
+            ' 2 ${{ matrix.bundled_shard }}
+          )
+          wait "$!"
           (( ${#files[@]} > 0 ))
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
@@ -439,7 +522,7 @@ jobs:
         if: ${{ !cancelled() && matrix.build_type == 'system' && matrix.target == 'themes' && (steps.theme-qunit.outcome == 'success' || steps.theme-qunit.outcome == 'failure') }}
         env:
           CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose tmp/themes/*/spec/system themes/*/spec/system
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose spec/system/theme_qunit_spec.rb tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Prepare JS deprecation reports
         if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')

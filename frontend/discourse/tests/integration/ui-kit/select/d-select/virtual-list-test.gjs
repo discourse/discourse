@@ -1707,7 +1707,11 @@ module(
     test("ArrowUp never leaves the active row hidden under a sticky row", async function (assert) {
       await renderSticky();
       for (let i = 0; i < 21; i++) {
+        const scrollTopBefore = viewport().scrollTop;
         await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+        if (viewport().scrollTop !== scrollTopBefore) {
+          await triggerEvent(viewport(), "scroll");
+        }
       }
       assert.strictEqual(activeText(), "Item 20", "the cursor is on Item 20");
 
@@ -1749,8 +1753,13 @@ module(
       assert.true(gap > 0, "the list keeps a gap at its ends");
 
       for (let i = 0; i < 21; i++) {
+        const scrollTopBefore = viewport().scrollTop;
         await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+        if (viewport().scrollTop !== scrollTopBefore) {
+          await triggerEvent(viewport(), "scroll");
+        }
       }
+      assert.strictEqual(activeText(), "Item 20", "the cursor is on Item 20");
       assert.true(viewport().scrollTop > 0, "the cursor scrolled the list");
 
       // The test container is scaled, so the padding is converted to the rects' units.
